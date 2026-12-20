@@ -12,7 +12,14 @@ import {
 
 const getRunningJobList = (decision) => JOB_LIST.filter((job) => decision.jobs[job].run);
 
-const ANY_CODE_JOB_LIST = [JOB.LINT, JOB.FMT_CHECK, JOB.TYPE_CHECK, JOB.BUILD, JOB.TEST];
+const ANY_CODE_JOB_LIST = [
+  JOB.LINT,
+  JOB.ARCH_CONTOUR,
+  JOB.FMT_CHECK,
+  JOB.TYPE_CHECK,
+  JOB.BUILD,
+  JOB.TEST,
+];
 
 describe('getJobDecision', () => {
   it('runs only fmt-check for a docs-only change', () => {
@@ -56,6 +63,7 @@ describe('getJobDecision', () => {
 
     expect(getRunningJobList(actual)).toEqual([
       JOB.LINT,
+      JOB.ARCH_CONTOUR,
       JOB.FMT_CHECK,
       JOB.TYPE_CHECK,
       JOB.STYLELINT,
@@ -114,6 +122,26 @@ describe('getJobDecision', () => {
 
   it('runs the code jobs, not e2e, for the afk scripts', () => {
     expect(getRunningJobList(getJobDecision(['scripts/afk/queue.mjs']))).toEqual(ANY_CODE_JOB_LIST);
+  });
+
+  it.each([
+    'packages/lint-config/rules/registry.mjs',
+    'packages/lint-config/architecture-limits.json',
+    'packages/lint-config/fixtures/contour/no-unsanctioned-disable/bad/disable-self.ts',
+    'apps/money-tracker/src/proxy.ts',
+    'scripts/check-fixtures.mjs',
+    'commitlint.config.ts',
+  ])('runs arch-contour when %s changes', (path) => {
+    expect(getJobDecision([path]).jobs[JOB.ARCH_CONTOUR]).toEqual({ run: true, reason: path });
+  });
+
+  it('skips arch-contour for a docs-only change, also inside the lint-config package', () => {
+    const actual = getJobDecision([
+      'packages/lint-config/AGENTS.md',
+      'docs/modernization/decisions.md',
+    ]);
+
+    expect(actual.jobs[JOB.ARCH_CONTOUR].run).toBe(false);
   });
 
   it('runs everything for a root file it does not know', () => {

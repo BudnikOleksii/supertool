@@ -10,7 +10,13 @@ import {
   parseSeconds,
   prepareBuildEnvironment,
 } from './e2e-run.mjs';
-import { getPushDecision, parsePushedRefList } from './pre-push.mjs';
+import {
+  CONTOUR_SCRIPT_LIST,
+  getPushDecision,
+  parsePushedRefList,
+  runArchitectureContour,
+  runPushChecks,
+} from './pre-push.mjs';
 
 const LOCAL_SHA = 'a'.repeat(40);
 const OTHER_SHA = 'b'.repeat(40);
@@ -81,6 +87,106 @@ describe('getPushDecision', () => {
     });
 
     expect(actual.jobs[JOB.E2E]).toEqual({ run: true, reason: 'no merge base with fork/main' });
+  });
+});
+
+describe('runArchitectureContour', () => {
+  it('runs the fixture harness and then the limits check', () => {
+    const scriptList = [];
+    const actual = runArchitectureContour((script) => {
+      scriptList.push(script);
+
+      return 0;
+    });
+
+    expect(actual).toBe(0);
+    expect(scriptList).toEqual(CONTOUR_SCRIPT_LIST);
+    expect(scriptList).toEqual(['scripts/check-fixtures.mjs', 'scripts/check-architecture.mjs']);
+  });
+
+  it.each(CONTOUR_SCRIPT_LIST)('fails when %s fails', (failingScript) => {
+    expect(runArchitectureContour((script) => (script === failingScript ? 1 : 0))).toBe(1);
+  });
+});
+
+describe('runPushChecks', () => {
+  const prepareDecision = ({ contour, e2e }) => ({
+    jobs: {
+      [JOB.ARCH_CONTOUR]: { run: contour, reason: 'apps/a.ts' },
+      [JOB.E2E]: { run: e2e, reason: 'apps/a.ts' },
+    },
+  });
+
+  const run = async ({ contour, e2e, contourExitCode = 0, e2eExitCode = 0 }) => {
+    const stepList = [];
+    const exitCode = await runPushChecks({
+      decision: prepareDecision({ contour, e2e }),
+      runContourStep: () => {
+        stepList.push('contour');
+
+        return contourExitCode;
+      },
+      runE2eStep: () => {
+        stepList.push('e2e');
+
+        return Promise.resolve(e2eExitCode);
+      },
+      write: () => {},
+    });
+
+    return { exitCode, stepList };
+  };
+
+  it('runs nothing for a push that needs neither', async () => {
+    expect(await run({ contour: false, e2e: false })).toEqual({ exitCode: 0, stepList: [] });
+  });
+
+  it('runs the contour first and then e2e', async () => {
+    expect(await run({ contour: true, e2e: true })).toEqual({
+      exitCode: 0,
+      stepList: ['contour', 'e2e'],
+    });
+  });
+
+  it('runs the contour alone for a change that cannot affect the app', async () => {
+    expect(await run({ contour: true, e2e: false })).toEqual({
+      exitCode: 0,
+      stepList: ['contour'],
+    });
+  });
+
+  it('rejects the push without starting e2e when the contour fails', async () => {
+    expect(await run({ contour: true, e2e: true, contourExitCode: 1 })).toEqual({
+      exitCode: 1,
+      stepList: ['contour'],
+    });
+  });
+
+  it('rejects the push when e2e fails after a green contour', async () => {
+    expect(await run({ contour: true, e2e: true, e2eExitCode: 3 })).toEqual({
+      exitCode: 3,
+      stepList: ['contour', 'e2e'],
+    });
+  });
+
+  it('still runs e2e when the contour is not needed', async () => {
+    expect(await run({ contour: false, e2e: true })).toEqual({ exitCode: 0, stepList: ['e2e'] });
+  });
+});
+
+describe('getPushDecision for the architecture contour', () => {
+  const decide = (pathList) =>
+    getPushDecision({
+      pushedRefList: [{ localSha: LOCAL_SHA }],
+      remote: 'origin',
+      findMergeBase: () => 'base',
+      listChangedPaths: () => pathList,
+    });
+
+  it('runs the contour for a code change and skips it for docs and claim pushes', () => {
+    expect(decide(['packages/shell/src/a.ts']).jobs[JOB.ARCH_CONTOUR].run).toBe(true);
+    expect(decide(['docs/modernization/README.md']).jobs[JOB.ARCH_CONTOUR].run).toBe(false);
+    expect(decide([]).jobs[JOB.ARCH_CONTOUR].run).toBe(false);
   });
 });
 
