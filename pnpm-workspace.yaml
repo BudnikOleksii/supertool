@@ -39,7 +39,7 @@ catalog:
   sass: 1.100.0
   stylelint: 17.13.0
   typescript: 6.0.3
-  vitest: 4.1.8
+  vitest: 5.1.2
   zod: 4.4.3
 overrides:
-  'vitest>vite': 8.0.16
+  'vitest>vite': 8.4.4
