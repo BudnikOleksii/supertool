@@ -8,14 +8,14 @@ import { NAME_MAX_LENGTH, NAME_MIN_LENGTH } from '@supertool/shared/constants/va
 import { OPENAPI_ENUM_NAME } from '../../../shared/constants/openapi-enum-name';
 
 export class UpdateUserDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: String, minLength: NAME_MIN_LENGTH, maxLength: NAME_MAX_LENGTH })
   @IsOptional()
   @IsString()
   @MinLength(NAME_MIN_LENGTH)
   @MaxLength(NAME_MAX_LENGTH)
   firstName?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: String, maxLength: NAME_MAX_LENGTH })
   @IsOptional()
   @IsString()
   @MaxLength(NAME_MAX_LENGTH)

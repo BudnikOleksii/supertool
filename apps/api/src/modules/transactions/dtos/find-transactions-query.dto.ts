@@ -10,7 +10,7 @@ export class FindTransactionsQueryDto extends IntersectionType(
   PaginationQueryDto,
   TransactionFilterQueryDto,
 ) {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: TRANSACTION_SEARCH_MAX_LENGTH })
   @IsOptional()
   @IsString()
   @MaxLength(TRANSACTION_SEARCH_MAX_LENGTH)

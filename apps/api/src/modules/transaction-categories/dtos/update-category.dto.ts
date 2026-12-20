@@ -8,7 +8,7 @@ const trimValue = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
 export class UpdateCategoryDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: String, minLength: NAME_MIN_LENGTH, maxLength: NAME_MAX_LENGTH })
   @IsOptional()
   @Transform(trimValue)
   @IsString()

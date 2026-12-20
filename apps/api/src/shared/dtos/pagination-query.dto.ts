@@ -10,7 +10,7 @@ import {
 } from '@supertool/shared/constants/pagination';
 
 export class PaginationQueryDto {
-  @ApiPropertyOptional({ default: FIRST_PAGE })
+  @ApiPropertyOptional({ minimum: FIRST_PAGE, maximum: MAX_PAGE, default: FIRST_PAGE })
   @Type(() => Number)
   @IsInt()
   @Min(FIRST_PAGE)
@@ -18,7 +18,11 @@ export class PaginationQueryDto {
   @IsOptional()
   page?: number;
 
-  @ApiPropertyOptional({ default: DEFAULT_PAGE_SIZE })
+  @ApiPropertyOptional({
+    minimum: FIRST_PAGE,
+    maximum: MAX_PAGE_SIZE,
+    default: DEFAULT_PAGE_SIZE,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(FIRST_PAGE)
