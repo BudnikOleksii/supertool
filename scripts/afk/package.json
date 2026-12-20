@@ -1,0 +1,14 @@
+{
+  "name": "@supertool/afk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "afk — deterministic state scripts of the spec-driven delivery framework",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}

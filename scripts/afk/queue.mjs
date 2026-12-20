@@ -1,0 +1,286 @@
+import { parseArgs } from 'node:util';
+
+import { getClaimState, getLastStatus } from './claim.mjs';
+import { createUsageError, runCli } from './cli.mjs';
+import { createContext, withDryRunReport } from './context.mjs';
+import { checkHasLabelKey, checkIsInputAnswered, checkIsLabelAppliedByHuman } from './labels.mjs';
+import { assertAgentId, checkIsTrustedLogin, findLatestMarkerComment } from './markers.mjs';
+import { unblockStories } from './unblock.mjs';
+
+export const ITEM_TYPE = {
+  ISSUE: 'issue',
+  PULL: 'pull',
+};
+
+export const SKIP_REASON = {
+  UNTRUSTED_AUTHOR: 'untrusted-author',
+  NEEDS_HUMAN: 'needs-human',
+  NEEDS_INPUT: 'needs-input',
+  CLAIMED: 'claimed-by-another-agent',
+  ORPHAN_LABEL: 'in-progress-label-without-claim',
+  NOT_HUMAN_LABELED: 'human-only-label-not-applied-by-human',
+  DRAFT: 'draft',
+  REVIEWED: 'head-sha-already-reviewed',
+};
+
+export const ROLE_QUEUE_MAP = {
+  'concept-reviewer': { type: ITEM_TYPE.ISSUE, labelKeyList: ['propose'] },
+  'product-manager': {
+    type: ITEM_TYPE.ISSUE,
+    labelKeyList: ['approvedConcept'],
+    humanOnlyLabelKey: 'approvedConcept',
+  },
+  'team-lead': { type: ITEM_TYPE.ISSUE, labelKeyList: ['story', 'ready'], unblockFirst: true },
+  'bug-fixer': { type: ITEM_TYPE.ISSUE, labelKeyList: ['bug'] },
+  'code-reviewer': {
+    type: ITEM_TYPE.PULL,
+    labelKeyList: [],
+    excludedLabelKeyList: ['prd'],
+    reviewsHeadSha: true,
+  },
+  'prd-reviewer': { type: ITEM_TYPE.PULL, labelKeyList: ['prd'], reviewsHeadSha: true },
+  researcher: { backpressure: { limitKey: 'ideas', labelKeyList: ['propose', 'initialConcept'] } },
+  'bug-hunter': { backpressure: { limitKey: 'bugs', labelKeyList: ['bug'] } },
+};
+
+const REVIEW_KIND = 'review';
+
+const getItemType = (item) => (item.pull_request === undefined ? ITEM_TYPE.ISSUE : ITEM_TYPE.PULL);
+
+const summarizeItem = (item) => ({
+  number: item.number,
+  type: getItemType(item),
+  title: item.title,
+  createdAt: item.created_at,
+  labelList: item.labels.map((label) => label.name),
+});
+
+const sortOldestFirst = (itemList) =>
+  itemList.toSorted(
+    (left, right) =>
+      Date.parse(left.created_at) - Date.parse(right.created_at) || left.number - right.number,
+  );
+
+const findHeldItem = async (ctx, { agent }) => {
+  const { gh, config, now } = ctx;
+  const inProgressList = sortOldestFirst(
+    await gh.listIssues({ labelList: [config.labels.inProgress] }),
+  );
+
+  for (const item of inProgressList) {
+    const commentList = await gh.listComments(item.number);
+    const { holder, staleList } = getClaimState({ commentList, config, now: now() });
+    const ownClaim = holder ?? staleList.at(-1) ?? null;
+
+    if (ownClaim?.agent === agent) {
+      const lastStatus = getLastStatus({ commentList, config });
+
+      return {
+        ...summarizeItem(item),
+        held: true,
+        claimCommentId: ownClaim.id,
+        heartbeatOverdue: holder === null,
+        phase: lastStatus?.phase ?? null,
+        round: lastStatus?.round ?? null,
+        danglingClaim: lastStatus === null,
+      };
+    }
+  }
+
+  return null;
+};
+
+const checkIsHeadShaReviewed = async ({ gh, config }, { item, commentList, role }) => {
+  const pull = await gh.getPull(item.number);
+  const latest = findLatestMarkerComment(
+    commentList,
+    config.humans,
+    (marker) => marker.kind === REVIEW_KIND && marker.role === role,
+  );
+
+  return { headSha: pull.head.sha, reviewed: latest?.marker.sha === pull.head.sha };
+};
+
+const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
+  const { gh, config, now } = ctx;
+  const skip = (reason) => ({ skipped: { number: item.number, reason } });
+
+  if (!checkIsTrustedLogin(item.user?.login, config.humans)) {
+    return skip(SKIP_REASON.UNTRUSTED_AUTHOR);
+  }
+
+  if (item.draft === true) {
+    return skip(SKIP_REASON.DRAFT);
+  }
+
+  if (checkHasLabelKey(item, config, 'needsHuman')) {
+    return skip(SKIP_REASON.NEEDS_HUMAN);
+  }
+
+  const hasNeedsInput = checkHasLabelKey(item, config, 'needsInput');
+
+  if (hasNeedsInput && !(await checkIsInputAnswered(ctx, { number: item.number }))) {
+    return skip(SKIP_REASON.NEEDS_INPUT);
+  }
+
+  if (
+    queue.humanOnlyLabelKey !== undefined &&
+    !(await checkIsLabelAppliedByHuman(ctx, {
+      number: item.number,
+      labelKey: queue.humanOnlyLabelKey,
+    }))
+  ) {
+    return skip(SKIP_REASON.NOT_HUMAN_LABELED);
+  }
+
+  const commentList = await gh.listComments(item.number);
+  const claimState = getClaimState({ commentList, config, now: now() });
+
+  if (claimState.holder !== null && claimState.holder.agent !== agent) {
+    return skip(SKIP_REASON.CLAIMED);
+  }
+
+  const staleClaim = claimState.staleList.at(-1) ?? null;
+
+  if (
+    checkHasLabelKey(item, config, 'inProgress') &&
+    claimState.holder === null &&
+    staleClaim === null
+  ) {
+    return skip(SKIP_REASON.ORPHAN_LABEL);
+  }
+
+  const review = queue.reviewsHeadSha
+    ? await checkIsHeadShaReviewed(ctx, { item, commentList, role })
+    : null;
+
+  if (review?.reviewed) {
+    return skip(SKIP_REASON.REVIEWED);
+  }
+
+  return {
+    item: {
+      ...summarizeItem(item),
+      held: false,
+      ...(review === null ? {} : { headSha: review.headSha }),
+      ...(hasNeedsInput ? { inputAnswered: true } : {}),
+      ...(staleClaim === null
+        ? {}
+        : { takeover: { staleClaimCommentId: staleClaim.id, staleAgent: staleClaim.agent } }),
+    },
+  };
+};
+
+const listCandidateList = async ({ gh, config }, queue) => {
+  const itemList = await gh.listIssues({
+    labelList: queue.labelKeyList.map((labelKey) => config.labels[labelKey]),
+  });
+
+  return sortOldestFirst(
+    itemList.filter(
+      (item) =>
+        getItemType(item) === queue.type &&
+        (queue.excludedLabelKeyList ?? []).every(
+          (labelKey) => !checkHasLabelKey(item, config, labelKey),
+        ),
+    ),
+  );
+};
+
+const getBackpressure = async ({ gh, config }, { limitKey, labelKeyList }) => {
+  const numberSet = new Set();
+
+  for (const labelKey of labelKeyList) {
+    const itemList = await gh.listIssues({ labelList: [config.labels[labelKey]] });
+
+    for (const item of itemList.filter((candidate) => candidate.pull_request === undefined)) {
+      numberSet.add(item.number);
+    }
+  }
+
+  const limit = config.backpressure[limitKey];
+
+  return { openCount: numberSet.size, limit, mustWait: numberSet.size >= limit };
+};
+
+export const getQueue = async (ctx, { role, agent }) => {
+  const queue = ROLE_QUEUE_MAP[role];
+
+  if (queue === undefined || ctx.config.roles[role] === undefined) {
+    throw createUsageError(
+      `"${role}" has no queue; use one of ${Object.keys(ROLE_QUEUE_MAP).join(', ')}`,
+    );
+  }
+
+  if (queue.backpressure !== undefined) {
+    return {
+      ok: true,
+      role,
+      agent,
+      item: null,
+      backpressure: await getBackpressure(ctx, queue.backpressure),
+    };
+  }
+
+  const unblock = queue.unblockFirst ? await unblockStories(ctx) : null;
+  const heldItem = await findHeldItem(ctx, { agent });
+  const skippedList = [];
+  let nextItem = null;
+
+  if (heldItem === null) {
+    for (const item of await listCandidateList(ctx, queue)) {
+      const evaluation = await evaluateCandidate(ctx, { item, role, agent, queue });
+
+      if (evaluation.item !== undefined) {
+        nextItem = evaluation.item;
+        break;
+      }
+
+      skippedList.push(evaluation.skipped);
+    }
+  }
+
+  return {
+    ok: true,
+    role,
+    agent,
+    item: heldItem ?? nextItem,
+    skippedList,
+    ...(unblock === null ? {} : { unblockedList: unblock.unblockedList }),
+  };
+};
+
+export const main = async (argList, createCtx = createContext) => {
+  const { values, positionals } = parseArgs({
+    args: argList,
+    allowPositionals: true,
+    options: {
+      agent: { type: 'string' },
+      'dry-run': { type: 'boolean', default: false },
+    },
+  });
+  const [role] = positionals;
+
+  if (role === undefined) {
+    throw createUsageError(
+      `usage: queue.mjs <role> [--agent <role>-<n>] [--dry-run]; roles: ${Object.keys(ROLE_QUEUE_MAP).join(', ')}`,
+    );
+  }
+
+  const ctx = createCtx({ dryRun: values['dry-run'] });
+  const agent = values.agent ?? `${role}-1`;
+
+  if (ctx.config.roles[role] !== undefined) {
+    const parsedAgent = assertAgentId(agent, ctx.config);
+
+    if (parsedAgent.role !== role) {
+      throw createUsageError(`agent "${agent}" does not belong to role "${role}"`);
+    }
+  }
+
+  return { output: withDryRunReport(ctx, await getQueue(ctx, { role, agent })) };
+};
+
+if (import.meta.main) {
+  await runCli(main);
+}

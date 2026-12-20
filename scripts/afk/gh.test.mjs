@@ -1,0 +1,210 @@
+import { describe, expect, it } from 'vitest';
+
+import { EXIT_CODE } from './cli.mjs';
+import { createGh, DRY_RUN_COMMENT_ID, GhError } from './gh.mjs';
+
+const createRunner = (responseList) => {
+  const callList = [];
+  const run = async (call) => {
+    callList.push(call);
+
+    const response = responseList[callList.length - 1] ?? {};
+
+    return {
+      exitCode: response.exitCode ?? 0,
+      stdout: response.stdout === undefined ? '' : JSON.stringify(response.stdout),
+      stderr: response.stderr ?? '',
+    };
+  };
+
+  return { run, callList };
+};
+
+describe('createGh reads', () => {
+  it('lists issues oldest first with every label and flattens the pages', async () => {
+    const { run, callList } = createRunner([{ stdout: [[{ number: 1 }], [{ number: 2 }]] }]);
+    const gh = createGh({ run });
+
+    expect(await gh.listIssues({ labelList: ['story', 'needs human'] })).toEqual([
+      { number: 1 },
+      { number: 2 },
+    ]);
+    expect(callList).toEqual([
+      {
+        argList: [
+          'api',
+          '--paginate',
+          '--slurp',
+          'repos/{owner}/{repo}/issues?state=open&sort=created&direction=asc&per_page=100&labels=story,needs%20human',
+        ],
+        input: undefined,
+      },
+    ]);
+  });
+
+  it('collects check runs across pages', async () => {
+    const { run } = createRunner([
+      { stdout: [{ check_runs: [{ name: 'lint' }] }, { check_runs: [{ name: 'test' }] }] },
+    ]);
+
+    expect(await createGh({ run }).listCheckRuns('abc')).toEqual([
+      { name: 'lint' },
+      { name: 'test' },
+    ]);
+  });
+
+  it('reads the required check contexts from the branch rules', async () => {
+    const { run, callList } = createRunner([
+      {
+        stdout: [
+          [
+            { type: 'deletion' },
+            {
+              type: 'required_status_checks',
+              parameters: { required_status_checks: [{ context: 'lint' }, { context: 'test' }] },
+            },
+          ],
+        ],
+      },
+    ]);
+
+    expect(await createGh({ run }).getRequiredCheckList('main')).toEqual(['lint', 'test']);
+    expect(callList[0].argList.at(-1)).toBe(
+      'repos/{owner}/{repo}/rules/branches/main?per_page=100',
+    );
+  });
+
+  it('finds the push time of the head SHA in the branch activity', async () => {
+    const pull = {
+      head: { sha: 'new', ref: 'TOOLS-1/x', repo: { full_name: 'o/r' } },
+      base: { repo: { full_name: 'o/r' } },
+    };
+    const { run, callList } = createRunner([
+      {
+        stdout: [
+          { after: 'new', timestamp: '2026-12-20T12:00:00Z' },
+          { after: 'old', timestamp: '2026-12-20T11:00:00Z' },
+        ],
+      },
+    ]);
+
+    expect(await createGh({ run }).getHeadPushedAt(pull)).toBe('2026-12-20T12:00:00Z');
+    expect(callList[0].argList).toEqual([
+      'api',
+      'repos/{owner}/{repo}/activity?ref=refs%2Fheads%2FTOOLS-1%2Fx&per_page=30',
+    ]);
+  });
+
+  it('returns no push time for a fork head or an unknown SHA', async () => {
+    const forkPull = {
+      head: { sha: 'new', ref: 'x', repo: { full_name: 'mallory/r' } },
+      base: { repo: { full_name: 'o/r' } },
+    };
+    const samePull = { ...forkPull, head: { ...forkPull.head, repo: { full_name: 'o/r' } } };
+    const { run, callList } = createRunner([{ stdout: [{ after: 'other', timestamp: 't' }] }]);
+    const gh = createGh({ run });
+
+    expect(await gh.getHeadPushedAt(forkPull)).toBeNull();
+    expect(callList).toHaveLength(0);
+    expect(await gh.getHeadPushedAt(samePull)).toBeNull();
+  });
+
+  it('throws GhError and recognises a 404', async () => {
+    const { run } = createRunner([{ exitCode: 1, stderr: 'gh: Not Found (HTTP 404)' }]);
+    const error = await createGh({ run })
+      .getIssue(999)
+      .catch((caught) => caught);
+
+    expect(error).toBeInstanceOf(GhError);
+    expect(error.isNotFound).toBe(true);
+    expect(error.exitCode).toBe(EXIT_CODE.FAILURE);
+  });
+});
+
+describe('createGh writes', () => {
+  it('sends the JSON body on stdin', async () => {
+    const { run, callList } = createRunner([{ stdout: { id: 7 } }, {}, {}]);
+    const gh = createGh({ run });
+
+    expect(await gh.createComment(12, 'hello')).toEqual({ id: 7 });
+    await gh.addLabels(12, ['in progress']);
+    await gh.removeLabel(12, 'needs human');
+
+    expect(callList).toEqual([
+      {
+        argList: [
+          'api',
+          '--method',
+          'POST',
+          'repos/{owner}/{repo}/issues/12/comments',
+          '--input',
+          '-',
+        ],
+        input: '{"body":"hello"}',
+      },
+      {
+        argList: [
+          'api',
+          '--method',
+          'POST',
+          'repos/{owner}/{repo}/issues/12/labels',
+          '--input',
+          '-',
+        ],
+        input: '{"labels":["in progress"]}',
+      },
+      {
+        argList: [
+          'api',
+          '--method',
+          'DELETE',
+          'repos/{owner}/{repo}/issues/12/labels/needs%20human',
+        ],
+        input: undefined,
+      },
+    ]);
+  });
+
+  it('records writes instead of running them in dry-run mode, and still reads', async () => {
+    const { run, callList } = createRunner([{ stdout: { number: 12 } }]);
+    const gh = createGh({ run, dryRun: true });
+
+    expect(await gh.getIssue(12)).toEqual({ number: 12 });
+    expect(await gh.createComment(12, 'hello')).toEqual({
+      id: DRY_RUN_COMMENT_ID,
+      body: 'hello',
+      dryRun: true,
+    });
+    await gh.deleteComment(5);
+    await gh.updateLabel('bug', { name: 'bug', color: 'd73a4a', description: 'x' });
+
+    expect(callList).toHaveLength(1);
+    expect(gh.plannedCallList).toEqual([
+      {
+        command: [
+          'gh',
+          'api',
+          '--method',
+          'POST',
+          'repos/{owner}/{repo}/issues/12/comments',
+          '--input',
+          '-',
+        ],
+        input: { body: 'hello' },
+      },
+      { command: ['gh', 'api', '--method', 'DELETE', 'repos/{owner}/{repo}/issues/comments/5'] },
+      {
+        command: [
+          'gh',
+          'api',
+          '--method',
+          'PATCH',
+          'repos/{owner}/{repo}/labels/bug',
+          '--input',
+          '-',
+        ],
+        input: { new_name: 'bug', color: 'd73a4a', description: 'x' },
+      },
+    ]);
+  });
+});

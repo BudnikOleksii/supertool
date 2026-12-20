@@ -1,0 +1,152 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+import { AfkError, EXIT_CODE } from './cli.mjs';
+import {
+  CONFIG_PATH,
+  loadConfig,
+  SCHEMA_PATH,
+  validateAgainstSchema,
+  validateConfig,
+} from './config.mjs';
+import { HUMAN_ONLY_LABEL_KEY_LIST } from './labels.mjs';
+import { ROLE_QUEUE_MAP } from './queue.mjs';
+
+const SPEC_LABEL_NAME_MAP = {
+  idea: 'idea',
+  propose: 'propose',
+  initialConcept: 'initial concept',
+  approvedConcept: 'approved concept',
+  inDiscovery: 'in discovery',
+  needsInput: 'needs input',
+  prd: 'PRD',
+  approved: 'approved',
+  story: 'story',
+  ready: 'ready',
+  blocked: 'blocked',
+  inProgress: 'in progress',
+  bug: 'bug',
+  needsHuman: 'needs human',
+  papercut: 'papercut',
+};
+
+const readSchema = () => JSON.parse(readFileSync(SCHEMA_PATH, 'utf8'));
+const readRawConfig = () => JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
+
+describe('afk.config.json', () => {
+  it('matches its schema', () => {
+    expect(validateConfig(readRawConfig(), readSchema())).toEqual([]);
+  });
+
+  it('names every label of spec section 4 with a colour and a description', () => {
+    const config = loadConfig();
+
+    expect(config.labels).toEqual(SPEC_LABEL_NAME_MAP);
+    expect(Object.keys(config.labelDetails).toSorted()).toEqual(
+      Object.keys(SPEC_LABEL_NAME_MAP).toSorted(),
+    );
+  });
+
+  it('lists the owner as the only human and the T-22 risky paths', () => {
+    const config = loadConfig();
+
+    expect(config.humans).toEqual(['BudnikOleksii']);
+    expect(config.riskyPaths).toEqual(
+      expect.arrayContaining([
+        'apps/api/src/database/migrations/**',
+        'apps/api/src/auth/**',
+        'packages/**/adapter-auth/**',
+        '**/api-contract/**',
+        'packages/shared/src/generated/**',
+        '**/openapi.json',
+      ]),
+    );
+  });
+
+  it('defines a role for every queue and keeps human-only labels in the label map', () => {
+    const config = loadConfig();
+
+    expect(Object.keys(config.roles)).toEqual(expect.arrayContaining(Object.keys(ROLE_QUEUE_MAP)));
+    expect(Object.keys(config.labels)).toEqual(expect.arrayContaining(HUMAN_ONLY_LABEL_KEY_LIST));
+  });
+});
+
+describe('validateConfig', () => {
+  it('reports a missing required key with its JSON pointer', () => {
+    const { humans: _humans, ...config } = readRawConfig();
+
+    expect(validateConfig(config, readSchema())).toEqual(['/humans: is required']);
+  });
+
+  it('rejects an empty humans list, an unknown key and a wrong type', () => {
+    const config = { ...readRawConfig(), humans: [], surprise: true, backoffMinutes: 'soon' };
+
+    expect(validateConfig(config, readSchema())).toEqual([
+      '/humans: must have at least 1 item(s)',
+      '/backoffMinutes: must be of type array',
+      '/surprise: is not an allowed property',
+    ]);
+  });
+
+  it('rejects a label without details and a heartbeat that is not below the TTL', () => {
+    const rawConfig = readRawConfig();
+    const { idea: _idea, ...labelDetails } = rawConfig.labelDetails;
+    const config = {
+      ...rawConfig,
+      labelDetails,
+      claim: { ...rawConfig.claim, heartbeatMinutes: 90 },
+    };
+
+    expect(validateConfig(config, readSchema())).toEqual([
+      '/labelDetails/idea: is required for label "idea"',
+      '/claim/heartbeatMinutes: must be lower than /claim/ttlMinutes',
+    ]);
+  });
+
+  it('rejects a label colour that is not six lowercase hex digits', () => {
+    const rawConfig = readRawConfig();
+    const config = {
+      ...rawConfig,
+      labelDetails: { ...rawConfig.labelDetails, bug: { color: '#FFF', description: 'x' } },
+    };
+
+    expect(validateConfig(config, readSchema())).toEqual([
+      '/labelDetails/bug/color: must match ^[0-9a-f]{6}$',
+    ]);
+  });
+});
+
+describe('validateAgainstSchema', () => {
+  it('checks enum, minimum, integer and unique items', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        mode: { enum: ['a', 'b'] },
+        count: { type: 'integer', minimum: 1 },
+        tagList: { type: 'array', uniqueItems: true, items: { type: 'string' } },
+      },
+    };
+
+    expect(
+      validateAgainstSchema({ mode: 'c', count: 0.5, tagList: ['x', 'x', 1] }, schema),
+    ).toEqual([
+      '/mode: must be one of a, b',
+      '/count: must be of type integer',
+      '/tagList: items must be unique',
+      '/tagList/2: must be of type string',
+    ]);
+  });
+});
+
+describe('loadConfig', () => {
+  it('throws a usage-class error when the file is missing', () => {
+    expect(() => loadConfig({ configPath: '/nonexistent/afk.config.json' })).toThrowError(AfkError);
+
+    try {
+      loadConfig({ configPath: '/nonexistent/afk.config.json' });
+    } catch (error) {
+      expect(error.code).toBe('invalid-config');
+      expect(error.exitCode).toBe(EXIT_CODE.USAGE);
+    }
+  });
+});
