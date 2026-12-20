@@ -219,6 +219,18 @@ describe('createGh pulls and merge', () => {
     );
   });
 
+  it('lists the most recently updated closed pulls, one page', async () => {
+    const { run, callList } = createRunner([{ stdout: [{ number: 5, merged_at: null }] }]);
+
+    expect(await createGh({ run }).listRecentClosedPulls()).toEqual([
+      { number: 5, merged_at: null },
+    ]);
+    expect(callList[0].argList).toEqual([
+      'api',
+      'repos/{owner}/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100',
+    ]);
+  });
+
   it('squash-merges at the given head SHA through gh pr merge', async () => {
     const callList = [];
     const run = async (call) => {

@@ -69,7 +69,7 @@ The questions the draft left open (PRD approval, an architecture phase per PRD, 
 
 ## Build plan
 
-Build the delivery half first: the team lead gets real value from day one, because the ARCH-08 slices are the backlog. Build the discovery half (researcher → PM) after that.
+Build the delivery half first: the team lead gets real value from day one, because the ARCH-08 slices are the backlog (the pilot itself starts on 3–5 small real stories and the owner merges until auto-merge is switched on: T-63, T-64). Build the discovery half (researcher → PM) after that.
 
 ```
 SDD-01 design ─┬─> SDD-02 core scripts ─┬─> SDD-03 runner ─┐

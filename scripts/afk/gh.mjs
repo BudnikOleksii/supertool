@@ -161,6 +161,9 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
     listOpenPulls: () =>
       readAll(`${REPO_PATH}/pulls?state=open&sort=created&direction=asc&per_page=${PAGE_SIZE}`),
 
+    listRecentClosedPulls: () =>
+      read(`${REPO_PATH}/pulls?state=closed&sort=updated&direction=desc&per_page=${PAGE_SIZE}`),
+
     mergePull: ({ number, headSha }) =>
       runCommand(['pr', 'merge', String(number), '--squash', '--match-head-commit', headSha]),
 
