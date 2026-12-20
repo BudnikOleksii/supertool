@@ -8,6 +8,7 @@ import {
 
 export class BulkDeleteTransactionsDto {
   @ApiProperty({
+    uniqueItems: true,
     type: [String],
     minItems: MIN_BULK_DELETE_IDS,
     maxItems: MAX_BULK_DELETE_IDS,

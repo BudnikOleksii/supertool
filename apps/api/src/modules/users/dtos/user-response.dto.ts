@@ -18,10 +18,10 @@ export class UserResponseDto {
   @ApiProperty()
   name!: string;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   firstName!: string | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   lastName!: string | null;
 
   @ApiProperty({ enum: roleEnum.enumValues, enumName: OPENAPI_ENUM_NAME.role })
