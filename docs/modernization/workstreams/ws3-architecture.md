@@ -52,13 +52,13 @@ The full list — one row per invariant with its rule ID and fixture names — i
 | Next.js modules only where allowed; `'use server'` only in `app-shell/src/server-actions`; `server-only` markers | `next-boundaries/{allowed-modules,use-server-placement,server-only-marker}` |
 | `createContext` only through the factory | `strict-context/no-direct-create-context` |
 | Hook does not decide UI reactions | `slice-boundaries/hook-reactions` |
-| No inline disables of architecture rules; suppressions only descend | `contour/no-unsanctioned-disable`, `contour/suppressions-descend` |
+| No inline disables of architecture rules; the architecture config keeps every rule at `error`; violation limits only descend | `contour/no-unsanctioned-disable`, `contour/config-severity`, `contour/suppressions-descend` |
 | API layering, module isolation, explicit `@Inject`, money as string, import fence (ARCH-11) | `api-boundaries/{layer-direction,module-isolation,explicit-inject,money-string,shared-imports}` |
 
 **Acceptance of Wave 0:**
 
 - **Negative fixtures.** `packages/lint-config/fixtures/<rule>/{bad,good}` + `scripts/check-fixtures.mjs`, which fails if a bad fixture produces no error (T-08).
-- **Descending limits.** Per-package `oxlint-suppressions.json` measured per rule. The count may only go down, a stale entry fails CI, and `--suppress-all` is never used.
+- **Descending limits.** Our own counter, not oxlint's suppression file (T-62; oxlint 1.98.0 has no `--suppress-rule`). The architecture rules run in a separate oxlint invocation; a script counts the violations per package and rule and compares them with `packages/lint-config/architecture-limits.json`. A count above its limit fails, a count below it fails until the limit is lowered (`pnpm lint:arch:lower-limits`, downwards only), and `--suppress-all` is never used.
 - **Where checks run.** IDE → pre-push → CI (blocking). Not pre-commit.
 
 ## Waves (compressed for supertool)

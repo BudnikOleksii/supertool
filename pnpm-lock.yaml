@@ -605,6 +605,9 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.98.0
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.2.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.1))
 
   packages/next-shared:
     dependencies:
@@ -9167,6 +9170,15 @@ snapshots:
     optionalDependencies:
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.0)
 
+  '@vitest/mocker@5.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.1))':
+    dependencies:
+      '@jridgewell/trace-mapping': 0.3.31
+      '@vitest/spy': 5.1.2
+      estree-walker: 3.0.3
+      magic-string: 1.5.1
+    optionalDependencies:
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.1)
+
   '@vitest/spy@5.1.2': {}
 
   accepts@2.0.0:
@@ -11523,6 +11535,28 @@ snapshots:
       tinyexec: 1.6.0
       tinyglobby: 0.2.17
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.0)
+      why-is-node-running: 3.2.1
+    optionalDependencies:
+      '@types/node': 26.6.12
+      jsdom: 31.3.0(@noble/hashes@2.2.0)
+    transitivePeerDependencies:
+      - msw
+
+  vitest@5.1.2(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.2.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.1)):
+    dependencies:
+      '@types/chai': 5.2.3
+      '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.1))
+      chai: 6.3.0
+      es-module-lexer: 2.3.2
+      expect-type: 1.4.0
+      magic-string: 1.5.1
+      obug: 3.0.0
+      picomatch: 4.0.7
+      std-env: 4.3.0
+      tinybench: 6.2.5
+      tinyexec: 1.6.0
+      tinyglobby: 0.2.17
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 26.6.12

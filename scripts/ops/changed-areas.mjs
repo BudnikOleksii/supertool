@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 export const JOB = {
   LINT: 'lint',
+  ARCH_CONTOUR: 'arch-contour',
   FMT_CHECK: 'fmt-check',
   TYPE_CHECK: 'type-check',
   STYLELINT: 'stylelint',
@@ -68,7 +69,7 @@ const KNOWN_CODE_PATTERN_LIST = [
   'commitlint.config.ts',
 ];
 
-const ANY_CODE_JOB_LIST = [JOB.LINT, JOB.TYPE_CHECK, JOB.BUILD, JOB.TEST];
+const ANY_CODE_JOB_LIST = [JOB.LINT, JOB.ARCH_CONTOUR, JOB.TYPE_CHECK, JOB.BUILD, JOB.TEST];
 
 const JOB_PATTERN_LIST_MAP = {
   [JOB.STYLELINT]: [

@@ -18,7 +18,8 @@ packages/
   widgets/         cross-app composed widgets (auth forms)
   shell/           platform shell: tool nav, sidebar, user menu, locale switcher
   next-shared/     Next-specific shared code (i18n routing, server API client factory)
-  lint-config/  stylelint-config/  typescript-config/    config packages
+  lint-config/     oxlint configs + the architecture contour             → packages/lint-config/AGENTS.md
+  stylelint-config/  typescript-config/                  config packages
 docs/              architecture, modernization cards, SDD spec, AI knowledge, BMAD archive (read-only)
 scripts/           ops (pre-push, e2e runner, machine lock, docker clean), afk, i18n parity
 docker/            compose file and Dockerfiles of the local runtime
@@ -36,6 +37,7 @@ pnpm dev                # turbo dev: api on :3001, money-tracker on :3000, story
 pnpm build              # turbo build
 pnpm test               # vitest in every package (the api integration specs need Docker)
 pnpm lint               # oxlint over the repo + per-package lint tasks   (pnpm lint:fix)
+pnpm lint:arch          # architecture rules against their descending limits
 pnpm fmt:check          # oxfmt                                           (pnpm fmt)
 pnpm stylelint          # stylelint over SCSS/CSS                         (pnpm stylelint:fix)
 pnpm type-check         # tsc (root config) + per-package type-check tasks
@@ -69,7 +71,7 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 - **Shared values have one home.** A constant used by more than one app or package lives once in `packages/shared/src/constants/`.
 - **Commits** are conventional commits (commitlint runs in the `commit-msg` hook). Every commit on `main` traces to a modernization card or a GitHub issue.
 - **Branches.** Card and issue work happens on `TOOLS-<id>/<brief-kebab-description>` (for example `TOOLS-AI-03/retire-bmad`). Never commit to `main`: it receives PR merges only, after local code review, CI and CodeRabbit.
-- **Pushing.** The pre-push hook runs the e2e suite when the pushed commits can affect the app, one run at a time per machine. Never push with `--no-verify`.
+- **Pushing.** The pre-push hook runs the architecture contour for any code change, then the e2e suite when the pushed commits can affect the app, one run at a time per machine. Never push with `--no-verify`.
 - **Dependency bots.** Dependabot PRs (`dependabot/*` branches, label `dependencies`, `chore(deps): …` commits) need no card or issue. A major that needs code changes becomes a DEP card.
 - **Docker.** Remove the containers, volumes and images you created before you report; never touch resources you did not create.
 
@@ -92,6 +94,7 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 | Change a page, a server action, routing or data fetching | `apps/money-tracker/AGENTS.md`                                                                               |
 | Add or change a story                                    | `apps/storybook/AGENTS.md`                                                                                   |
 | Write or debug an e2e spec, or update visual baselines   | `apps/e2e/AGENTS.md`                                                                                         |
+| Add an architecture lint rule, a fixture or a limit      | `packages/lint-config/AGENTS.md`                                                                             |
 | Write TypeScript or React anywhere                       | `.claude/rules/javascript.md`, `.claude/rules/typescript.md`, `.claude/rules/react.md`                       |
 | Add or change a user-facing string                       | `.claude/rules/i18n.md`                                                                                      |
 | Write SCSS                                               | `.claude/rules/styles.md`                                                                                    |

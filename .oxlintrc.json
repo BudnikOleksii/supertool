@@ -16,6 +16,7 @@
     ".agents/**",
     "example/**",
     "packages/shared/src/generated/**",
+    "packages/lint-config/fixtures/**",
     "**/*.mjs"
   ]
 }

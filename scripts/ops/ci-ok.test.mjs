@@ -43,6 +43,27 @@ describe('getAggregateVerdict', () => {
     ]);
   });
 
+  it.each(['failure', 'cancelled', 'skipped'])(
+    'fails when the architecture contour ended as %s',
+    (result) => {
+      const actual = getAggregateVerdict(
+        prepareNeeds({ resultMap: { [JOB.ARCH_CONTOUR]: result } }),
+      );
+
+      expect(actual.ok).toBe(false);
+      expect(actual.verdictList.filter((verdict) => !verdict.ok).map(({ job }) => job)).toEqual([
+        JOB.ARCH_CONTOUR,
+      ]);
+    },
+  );
+
+  it('fails when the architecture contour is missing from the needs context', () => {
+    const needs = prepareNeeds({});
+    delete needs[JOB.ARCH_CONTOUR];
+
+    expect(getAggregateVerdict(needs).ok).toBe(false);
+  });
+
   it('fails when a needed job was skipped although change detection wanted it', () => {
     const actual = getAggregateVerdict(prepareNeeds({ resultMap: { [JOB.BUILD]: 'skipped' } }));
 

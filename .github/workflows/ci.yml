@@ -39,6 +39,7 @@ jobs:
     outputs:
       node_version: ${{ steps.set-env.outputs.node_version }}
       lint: ${{ steps.changes.outputs.lint }}
+      arch-contour: ${{ steps.changes.outputs.arch-contour }}
       fmt-check: ${{ steps.changes.outputs.fmt-check }}
       type-check: ${{ steps.changes.outputs.type-check }}
       stylelint: ${{ steps.changes.outputs.stylelint }}
@@ -87,6 +88,30 @@ jobs:
       - name: Run lint (oxlint + package lint tasks)
         run: |
           pnpm lint
+
+  # ARCH-02: the architecture rules run in their own oxlint invocation. The fixture harness
+  # proves every rule still fails on its bad fixtures (T-08); the limits check fails when a
+  # (package, rule) count is above its committed limit, or below it until the limit is lowered.
+  arch-contour:
+    needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.arch-contour != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up environment
+        uses: ./.github/actions/setup-pnpm-node-deps
+        with:
+          node_version: ${{ needs.init-env.outputs.node_version }}
+
+      - name: Check that every architecture rule fails on its bad fixtures
+        run: |
+          pnpm lint:arch:fixtures
+
+      - name: Run the architecture rules against their limits
+        run: |
+          pnpm lint:arch
 
   fmt-check:
     needs: [init-env]
@@ -261,6 +286,7 @@ jobs:
       [
         init-env,
         lint,
+        arch-contour,
         fmt-check,
         type-check,
         stylelint,

@@ -1,0 +1,12 @@
+{
+  "lintRuleIdList": ["contour/no-unsanctioned-disable", "state-boundaries/no-effector"],
+  "config": {
+    "rules": {
+      "contour/no-unsanctioned-disable": "error",
+      "state-boundaries/no-effector": "error"
+    },
+    "overrides": [
+      { "files": ["apps/money-tracker/**"], "rules": { "state-boundaries/no-effector": "off" } }
+    ]
+  }
+}
