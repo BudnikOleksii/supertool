@@ -52,7 +52,12 @@
     },
     "test:e2e": {
       "dependsOn": ["^build"],
-      "passThroughEnv": ["CI", "DOCKER_HOST"],
+      "passThroughEnv": [
+        "CI",
+        "DOCKER_HOST",
+        "SUPERTOOL_LOCK_TIMEOUT_SECONDS",
+        "SUPERTOOL_E2E_PORT_WAIT_SECONDS"
+      ],
       "cache": false
     }
   }
