@@ -1,0 +1,949 @@
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { LockTimeoutError } from '../ops/machine-lock.mjs';
+import {
+  BROKEN_TICK_LIMIT,
+  buildClaudeArgList,
+  buildNotifyCommand,
+  GATE_WAIT_SECONDS,
+  getRuntimePaths,
+  LOCK_WAIT_SECONDS,
+  main,
+  parseClaudeResult,
+  runChildProcess,
+  runLoop,
+  STOP_POLL_MS,
+  STOP_REASON,
+} from './afk-loop.mjs';
+import { EXIT_CODE, runMain } from './cli.mjs';
+import { parseMarker } from './markers.mjs';
+import { appendLogEntry, readLogEntryList } from './run-log.mjs';
+import { createTestConfig, createTestContext, withMarker } from './testing/fixtures.mjs';
+
+const MS_PER_MINUTE = 60_000;
+const HEAD_SHA = 'e'.repeat(40);
+const STORY_LABEL_LIST = ['story', 'ready'];
+const TEAM_LEAD_MODEL = 'claude-sonnet-5-5';
+const IMPLEMENT_MODEL = 'claude-fable-5-2';
+const REVIEW_MODEL = 'claude-opus-5-5';
+
+const rootList = [];
+
+afterEach(() => {
+  for (const root of rootList.splice(0)) {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+const createClaudeOutput = ({ result = 'AFK-NEXT: idle', costUsd = 1.25, fieldMap = {} } = {}) =>
+  JSON.stringify({
+    type: 'result',
+    subtype: 'success',
+    is_error: false,
+    result,
+    total_cost_usd: costUsd,
+    duration_ms: 4200,
+    num_turns: 3,
+    session_id: 'session-1',
+    ...fieldMap,
+  });
+
+const createHarness = ({
+  role = 'team-lead',
+  instance = 1,
+  config = createTestConfig(),
+  claudeList = [],
+  stopAfterPauseMs = Infinity,
+  dryRun = false,
+} = {}) => {
+  const root = mkdtempSync(join(tmpdir(), 'afk-loop-'));
+  const agent = `${role}-${instance}`;
+  const ctx = createTestContext({ config });
+  const paths = getRuntimePaths(root, agent);
+  const processCallList = [];
+  const pauseByTickList = [];
+  const lockEventList = [];
+  let pausedMs = 0;
+
+  rootList.push(root);
+
+  const runProcess = vi.fn(async (call) => {
+    processCallList.push(call);
+
+    if (call.command === 'git' && call.argList[0] === 'worktree' && call.argList[1] === 'add') {
+      mkdirSync(call.argList[3], { recursive: true });
+    }
+
+    if (call.command === 'git' && call.argList[0] === 'worktree' && call.argList[1] === 'remove') {
+      rmSync(call.argList[2], { recursive: true, force: true });
+    }
+
+    if (call.command !== 'claude') {
+      return { exitCode: 0, stdout: '', stderr: '' };
+    }
+
+    const next = claudeList.shift() ?? { stdout: createClaudeOutput() };
+
+    if (next instanceof Error) {
+      throw next;
+    }
+
+    return { exitCode: 0, stderr: '', timedOut: false, ...next };
+  });
+
+  const deps = {
+    ctx: dryRun ? { ...ctx, gh: ctx.gh.asDryRun() } : ctx,
+    dryRun,
+    paths,
+    runProcess,
+    notify: vi.fn(async () => {}),
+    acquireDevServerLock: vi.fn(async ({ purpose }) => {
+      lockEventList.push(`acquire ${purpose}`);
+
+      return { release: () => lockEventList.push('release') };
+    }),
+    pause: vi.fn(async (milliseconds) => {
+      pausedMs += milliseconds;
+      pauseByTickList[pauseByTickList.length - 1] += milliseconds;
+
+      if (pausedMs >= stopAfterPauseMs) {
+        mkdirSync(join(root, '.afk'), { recursive: true });
+        writeFileSync(paths.stopPath, '');
+      }
+    }),
+    writeLine: vi.fn(() => pauseByTickList.push(0)),
+  };
+
+  return {
+    root,
+    agent,
+    ctx,
+    deps,
+    paths,
+    processCallList,
+    pauseByTickList,
+    lockEventList,
+    claudeCallList: () => processCallList.filter((call) => call.command === 'claude'),
+    gitCallList: () => processCallList.filter((call) => call.command === 'git'),
+    run: (options = {}) => runLoop(deps, { role, instance, ...options }),
+    logList: () => readLogEntryList(paths.logDir),
+  };
+};
+
+const seedStory = (ctx, fieldMap = {}) => {
+  const number = ctx.gh.seedIssue({ labelList: STORY_LABEL_LIST, ...fieldMap });
+
+  ctx.clock.advanceMinutes(1);
+
+  return number;
+};
+
+const seedHeldStory = (ctx, { agent = 'team-lead-1', phase, round } = {}) => {
+  const number = seedStory(ctx);
+
+  ctx.gh.seedComment({
+    number,
+    body: withMarker({
+      role: 'team-lead',
+      agent,
+      kind: 'claim',
+      at: ctx.clock.now().toISOString(),
+    }),
+  });
+  ctx.gh.seedLabel({ number, labelName: 'in progress' });
+  ctx.gh.seedComment({
+    number,
+    body: withMarker({
+      role: 'team-lead',
+      agent,
+      kind: 'status',
+      phase,
+      ...(round === undefined ? {} : { round }),
+    }),
+  });
+  ctx.clock.advanceMinutes(1);
+
+  return number;
+};
+
+const seedStoryPull = (ctx, story, { green = true, verdict = 'pass', mustfix = 0 } = {}) => {
+  const pr = ctx.gh.seedPull({
+    headSha: HEAD_SHA,
+    headRef: `TOOLS-${story}/the-story`,
+    headPushedAt: ctx.clock.now().toISOString(),
+  });
+
+  ctx.gh.store.requiredCheckList = ['ci-ok'];
+
+  if (green !== null) {
+    ctx.gh.store.checkRunMap.set(HEAD_SHA, [
+      green
+        ? { name: 'ci-ok', status: 'completed', conclusion: 'success' }
+        : { name: 'ci-ok', status: 'completed', conclusion: 'failure' },
+    ]);
+  }
+
+  ctx.clock.advanceMinutes(1);
+
+  if (verdict !== null) {
+    ctx.gh.seedComment({
+      number: pr,
+      body: withMarker({
+        role: 'code-reviewer',
+        agent: 'code-reviewer-1',
+        kind: 'review',
+        sha: HEAD_SHA,
+        verdict,
+        mustfix,
+      }),
+    });
+  }
+
+  ctx.clock.advanceMinutes(1);
+
+  return pr;
+};
+
+const listStatusMarkerList = (ctx, number) =>
+  ctx.gh
+    .listStoredComments(number)
+    .map((comment) => parseMarker(comment.body))
+    .filter((marker) => marker?.kind === 'status');
+
+describe('buildClaudeArgList', () => {
+  it('builds the headless command with the phase model and the per-tick budget', () => {
+    expect(
+      buildClaudeArgList({
+        role: 'code-reviewer',
+        agent: 'code-reviewer-1',
+        model: REVIEW_MODEL,
+        budgetUsd: 5,
+      }),
+    ).toEqual([
+      '-p',
+      '/afk-code-reviewer code-reviewer-1',
+      '--output-format',
+      'json',
+      '--permission-mode',
+      'auto',
+      '--permission-prompts',
+      'none',
+      '--model',
+      REVIEW_MODEL,
+      '--max-budget-usd',
+      '5',
+    ]);
+  });
+});
+
+describe('parseClaudeResult', () => {
+  it('reads result, cost, duration and session from the JSON result', () => {
+    expect(parseClaudeResult(createClaudeOutput({ result: 'x', costUsd: 0.5 }))).toEqual({
+      result: 'x',
+      costUsd: 0.5,
+      durationMs: 4200,
+      isError: false,
+      subtype: 'success',
+      sessionId: 'session-1',
+      numTurns: 3,
+    });
+  });
+
+  it('falls back to the last line when something was printed before the JSON', () => {
+    expect(parseClaudeResult(`warning\n${createClaudeOutput({ result: 'y' })}`)?.result).toBe('y');
+  });
+
+  it.each([['plain text'], [''], ['[1,2]'], [undefined]])('returns null for %j', (output) => {
+    expect(parseClaudeResult(output)).toBeNull();
+  });
+
+  it('defaults missing numbers to 0 cost and unknown duration', () => {
+    expect(parseClaudeResult('{"result":"AFK-NEXT: idle"}')).toMatchObject({
+      costUsd: 0,
+      durationMs: null,
+      isError: false,
+    });
+  });
+});
+
+describe('buildNotifyCommand', () => {
+  it('runs a script hook with node, relative to the main checkout', () => {
+    expect(
+      buildNotifyCommand({
+        command: 'scripts/afk/notify-macos.mjs',
+        mainRoot: '/repo',
+        title: 'afk',
+        message: 'hi',
+      }),
+    ).toEqual({
+      command: process.execPath,
+      argList: ['/repo/scripts/afk/notify-macos.mjs', '--title', 'afk', '--message', 'hi'],
+    });
+  });
+
+  it('runs any other hook directly', () => {
+    expect(
+      buildNotifyCommand({
+        command: '/usr/local/bin/ping-me',
+        mainRoot: '/repo',
+        title: 't',
+        message: 'm',
+      }),
+    ).toEqual({ command: '/usr/local/bin/ping-me', argList: ['--title', 't', '--message', 'm'] });
+  });
+});
+
+describe('runChildProcess', () => {
+  it('captures stdout, stderr and the exit code', async () => {
+    const result = await runChildProcess({
+      command: process.execPath,
+      argList: ['-e', 'process.stdout.write("out"); process.stderr.write("err"); process.exit(3)'],
+    });
+
+    expect(result).toMatchObject({ exitCode: 3, stdout: 'out', stderr: 'err', timedOut: false });
+  });
+
+  it('kills a process that outlives its timeout', async () => {
+    const result = await runChildProcess({
+      command: process.execPath,
+      argList: ['-e', 'setTimeout(() => {}, 10000)'],
+      timeoutMs: 50,
+    });
+
+    expect(result.timedOut).toBe(true);
+  });
+
+  it('reports a command that cannot start', async () => {
+    const result = await runChildProcess({ command: 'afk-no-such-command', argList: [] });
+
+    expect(result.exitCode).toBeNull();
+    expect(result.stderr).toMatch(/ENOENT/);
+  });
+});
+
+describe('main', () => {
+  const createDepsFor = (harness) => () => harness.deps;
+
+  it.each(['researcher', 'bug-hunter', 'product-manager'])(
+    'refuses %s, which has no tickBudgetUsd',
+    async (role) => {
+      const harness = createHarness({ role });
+      const { output, exitCode } = await runMain(
+        (argList) => main(argList, createDepsFor(harness)),
+        [role, '--once'],
+      );
+
+      expect(exitCode).toBe(EXIT_CODE.USAGE);
+      expect(output.error.code).toBe('no-tick-budget');
+      expect(harness.processCallList).toEqual([]);
+    },
+  );
+
+  it.each([
+    [[], /usage/],
+    [['nobody'], /not a runnable role/],
+    [['team-lead', '--instance', '2'], /exceeds the 1 configured instance/],
+    [['team-lead', '--instance', 'zero'], /instance must be a positive integer/],
+  ])('refuses %j', async (argList, pattern) => {
+    const harness = createHarness();
+    const { output, exitCode } = await runMain(
+      (args) => main(args, createDepsFor(harness)),
+      argList,
+    );
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
+    expect(output.error.message).toMatch(pattern);
+  });
+
+  it('runs one tick with --once', async () => {
+    const harness = createHarness();
+
+    seedStory(harness.ctx);
+
+    const { output, exitCode } = await runMain(
+      (argList) => main(argList, createDepsFor(harness)),
+      ['team-lead', '--once'],
+    );
+
+    expect(exitCode).toBe(EXIT_CODE.OK);
+    expect(output).toMatchObject({ ok: true, reason: STOP_REASON.ONCE, tickCount: 1 });
+    expect(harness.claudeCallList()).toHaveLength(1);
+  });
+
+  it('plans a tick with --dry-run: prints the command, spawns nothing, writes nothing', async () => {
+    const harness = createHarness({ role: 'code-reviewer', dryRun: true });
+    const pr = harness.ctx.gh.seedPull({ headSha: HEAD_SHA });
+    const { output, exitCode } = await runMain(
+      (argList) => main(argList, createDepsFor(harness)),
+      ['code-reviewer', '--dry-run'],
+    );
+
+    expect(exitCode).toBe(EXIT_CODE.OK);
+    expect(output).toMatchObject({
+      dryRun: true,
+      agent: 'code-reviewer-1',
+      item: pr,
+      queue: { item: { number: pr, headSha: HEAD_SHA } },
+      worktree: {
+        path: harness.paths.worktreePath,
+        created: false,
+        plannedCommandList: [
+          ['git', 'fetch', 'origin', 'main'],
+          ['git', 'worktree', 'add', '--detach', harness.paths.worktreePath, 'origin/main'],
+        ],
+      },
+      modelCommand: {
+        model: REVIEW_MODEL,
+        cwd: harness.paths.worktreePath,
+        command: [
+          'claude',
+          ...buildClaudeArgList({
+            role: 'code-reviewer',
+            agent: 'code-reviewer-1',
+            model: REVIEW_MODEL,
+            budgetUsd: 5,
+          }),
+        ],
+        devServerLock: false,
+      },
+      directive: null,
+      plannedCallList: [],
+    });
+    expect(harness.processCallList).toEqual([]);
+    expect(existsSync(harness.paths.worktreePath)).toBe(false);
+    expect(existsSync(harness.paths.logDir)).toBe(false);
+  });
+});
+
+describe('runLoop: queue and model', () => {
+  it('backs off on an empty queue without starting a model, and logs a 0 USD tick', async () => {
+    const harness = createHarness();
+    const result = await harness.run({ once: true });
+
+    expect(result.exitCode).toBe(EXIT_CODE.OK);
+    expect(harness.claudeCallList()).toEqual([]);
+    expect(harness.logList()).toEqual([
+      expect.objectContaining({
+        role: 'team-lead',
+        instance: 1,
+        agent: 'team-lead-1',
+        item: null,
+        costUsd: 0,
+        directive: 'AFK-NEXT: idle',
+      }),
+    ]);
+  });
+
+  it('runs claude in the instance worktree with the role model for a new item', async () => {
+    const harness = createHarness({
+      claudeList: [
+        { stdout: createClaudeOutput({ result: 'claimed\nAFK-NEXT: continue', costUsd: 2 }) },
+      ],
+    });
+    const story = seedStory(harness.ctx);
+
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toEqual([
+      {
+        command: 'claude',
+        argList: buildClaudeArgList({
+          role: 'team-lead',
+          agent: 'team-lead-1',
+          model: TEAM_LEAD_MODEL,
+          budgetUsd: 30,
+        }),
+        cwd: harness.paths.worktreePath,
+        timeoutMs: expect.any(Number),
+      },
+    ]);
+    expect(harness.logList()).toEqual([
+      expect.objectContaining({
+        item: story,
+        phase: null,
+        model: TEAM_LEAD_MODEL,
+        costUsd: 2,
+        durationMs: 4200,
+        directive: 'AFK-NEXT: continue',
+        sessionId: 'session-1',
+      }),
+    ]);
+  });
+
+  it('uses the phase model of a held item', async () => {
+    const harness = createHarness();
+
+    seedHeldStory(harness.ctx, { phase: 'implement' });
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()[0].argList).toContain(IMPLEMENT_MODEL);
+    expect(harness.logList()[0]).toMatchObject({ phase: 'implement', model: IMPLEMENT_MODEL });
+  });
+
+  it('creates the instance worktree from origin/main once and reuses it', async () => {
+    const harness = createHarness({ stopAfterPauseMs: 1 });
+
+    await harness.run();
+
+    expect(harness.gitCallList()).toEqual([
+      { command: 'git', argList: ['fetch', 'origin', 'main'], cwd: harness.root },
+      {
+        command: 'git',
+        argList: ['worktree', 'add', '--detach', harness.paths.worktreePath, 'origin/main'],
+        cwd: harness.root,
+      },
+    ]);
+
+    rmSync(harness.paths.stopPath);
+
+    expect((await harness.run({ once: true })).output.tickCount).toBe(1);
+    expect(harness.gitCallList()).toHaveLength(2);
+  });
+
+  it('gives two instances of one role separate worktrees', () => {
+    const first = getRuntimePaths('/repo', 'team-lead-1');
+    const second = getRuntimePaths('/repo', 'team-lead-2');
+
+    expect(first.worktreePath).toBe('/repo/.claude/worktrees/afk-team-lead-1');
+    expect(second.worktreePath).toBe('/repo/.claude/worktrees/afk-team-lead-2');
+    expect(first.stopPath).toBe(second.stopPath);
+    expect(first.logDir).toBe(second.logDir);
+  });
+
+  it('runs two instances against separate worktrees and log files', async () => {
+    const config = createTestConfig();
+    const twoInstanceConfig = {
+      ...config,
+      roles: { ...config.roles, 'team-lead': { ...config.roles['team-lead'], instances: 2 } },
+    };
+    const first = createHarness({ config: twoInstanceConfig });
+    const second = createHarness({ config: twoInstanceConfig, instance: 2 });
+
+    seedStory(first.ctx);
+    seedStory(second.ctx);
+    await first.run({ once: true });
+    await second.run({ once: true });
+
+    expect(first.claudeCallList()[0].cwd).toMatch(/afk-team-lead-1$/);
+    expect(second.claudeCallList()[0].cwd).toMatch(/afk-team-lead-2$/);
+    expect(second.claudeCallList()[0].argList[1]).toBe('/afk-team-lead team-lead-2');
+    expect(existsSync(join(second.paths.logDir, 'team-lead-2.jsonl'))).toBe(true);
+  });
+});
+
+describe('runLoop: AFK-NEXT', () => {
+  it('runs the next tick at once on continue', async () => {
+    const harness = createHarness({
+      claudeList: [
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: continue' }) },
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: stop done for now' }) },
+      ],
+    });
+
+    seedStory(harness.ctx);
+
+    const result = await harness.run();
+
+    expect(result.output.tickCount).toBe(2);
+    expect(harness.pauseByTickList).toEqual([0, 0]);
+  });
+
+  it('sleeps N seconds on wait N', async () => {
+    const harness = createHarness({
+      claudeList: [{ stdout: createClaudeOutput({ result: 'AFK-NEXT: wait 90' }) }],
+      stopAfterPauseMs: 90_000,
+    });
+
+    seedStory(harness.ctx);
+    await harness.run();
+
+    expect(harness.pauseByTickList).toEqual([90_000]);
+  });
+
+  it('walks the backoff 5 → 10 → 20 → 30 → 30 minutes while idle', async () => {
+    const totalMinutes = 5 + 10 + 20 + 30 + 30;
+    const harness = createHarness({ stopAfterPauseMs: totalMinutes * MS_PER_MINUTE });
+
+    await harness.run();
+
+    expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10, 20, 30, 30]);
+    expect(harness.deps.pause.mock.calls.every(([ms]) => ms <= STOP_POLL_MS)).toBe(true);
+  });
+
+  it('resets the backoff after work', async () => {
+    const harness = createHarness({
+      claudeList: [
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: idle' }) },
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: idle' }) },
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: continue' }) },
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: idle' }) },
+      ],
+      stopAfterPauseMs: (5 + 10 + 5) * MS_PER_MINUTE,
+    });
+
+    seedStory(harness.ctx);
+    await harness.run();
+
+    expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10, 0, 5]);
+  });
+
+  it('notifies on human, then idles, and does not repeat the same notice', async () => {
+    const harness = createHarness({
+      claudeList: [
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: human answer the grill on #3' }) },
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: human answer the grill on #3' }) },
+      ],
+      stopAfterPauseMs: 15 * MS_PER_MINUTE,
+    });
+
+    seedStory(harness.ctx);
+    await harness.run();
+
+    expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10]);
+    expect(harness.deps.notify).toHaveBeenCalledOnce();
+    expect(harness.deps.notify).toHaveBeenCalledWith({
+      title: 'afk',
+      message: 'team-lead-1 needs a human: answer the grill on #3',
+    });
+  });
+
+  it('notifies and exits on stop', async () => {
+    const harness = createHarness({
+      claudeList: [
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: stop claim on a closed issue' }) },
+      ],
+    });
+
+    seedStory(harness.ctx);
+
+    const result = await harness.run();
+
+    expect(result.exitCode).toBe(EXIT_CODE.REFUSED);
+    expect(result.output.reason).toBe(STOP_REASON.STOP_DIRECTIVE);
+    expect(harness.deps.notify).toHaveBeenCalledWith({
+      title: 'afk',
+      message: 'team-lead-1 stopped: claim on a closed issue',
+    });
+  });
+
+  it.each([
+    [
+      'a missing directive',
+      { stdout: createClaudeOutput({ result: 'I am done.' }) },
+      'no-directive',
+    ],
+    ['output that is not JSON', { stdout: 'Error: boom', stderr: 'trace' }, 'no-json-result'],
+    [
+      'an error result',
+      {
+        stdout: createClaudeOutput({
+          fieldMap: { is_error: true, subtype: 'error_max_budget_usd' },
+        }),
+      },
+      'error-result:error_max_budget_usd',
+    ],
+    ['a hang', { stdout: '', timedOut: true }, 'timeout'],
+    ['a crash', new Error('spawn claude ENOENT'), 'crash: spawn claude ENOENT'],
+  ])('counts %s as a broken tick', async (_name, response, reason) => {
+    const harness = createHarness({ claudeList: [response] });
+
+    seedStory(harness.ctx);
+
+    const result = await harness.run({ once: true });
+
+    expect(result.exitCode).toBe(EXIT_CODE.FAILURE);
+    expect(harness.logList()[0]).toMatchObject({ broken: reason, directive: null });
+  });
+
+  it('logs the cost of a broken tick', async () => {
+    const harness = createHarness({
+      claudeList: [{ stdout: createClaudeOutput({ result: 'no directive', costUsd: 4.5 }) }],
+    });
+
+    seedStory(harness.ctx);
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0].costUsd).toBe(4.5);
+  });
+
+  it(`stops after ${BROKEN_TICK_LIMIT} broken ticks in a row and notifies`, async () => {
+    const broken = () => ({ stdout: createClaudeOutput({ result: 'no directive' }) });
+    const harness = createHarness({ claudeList: [broken(), broken(), broken()] });
+
+    seedStory(harness.ctx);
+
+    const result = await harness.run();
+
+    expect(result).toMatchObject({
+      exitCode: EXIT_CODE.FAILURE,
+      output: { reason: STOP_REASON.BROKEN_TICKS, tickCount: 3 },
+    });
+    expect(harness.deps.notify).toHaveBeenCalledWith({
+      title: 'afk',
+      message: 'team-lead-1 stopped: 3 broken ticks in a row (no-directive)',
+    });
+  });
+
+  it('resets the broken count after a clean tick', async () => {
+    const broken = () => ({ stdout: createClaudeOutput({ result: 'no directive' }) });
+    const harness = createHarness({
+      claudeList: [
+        broken(),
+        broken(),
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: continue' }) },
+        broken(),
+        broken(),
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: stop enough' }) },
+      ],
+    });
+
+    seedStory(harness.ctx);
+
+    const result = await harness.run();
+
+    expect(result.output).toMatchObject({ reason: STOP_REASON.STOP_DIRECTIVE, tickCount: 6 });
+  });
+});
+
+describe('runLoop: kill switch and budgets', () => {
+  it('does not start a tick while .afk/STOP exists', async () => {
+    const harness = createHarness();
+
+    mkdirSync(join(harness.root, '.afk'), { recursive: true });
+    writeFileSync(harness.paths.stopPath, '');
+
+    const result = await harness.run();
+
+    expect(result).toMatchObject({
+      exitCode: EXIT_CODE.OK,
+      output: { reason: STOP_REASON.KILL_SWITCH, tickCount: 0 },
+    });
+    expect(harness.processCallList).toEqual([]);
+  });
+
+  it('checks the kill switch before every tick and while sleeping', async () => {
+    const harness = createHarness({ stopAfterPauseMs: 2 * MS_PER_MINUTE });
+
+    const result = await harness.run();
+
+    expect(result.output).toMatchObject({ reason: STOP_REASON.KILL_SWITCH, tickCount: 1 });
+    expect(harness.pauseByTickList).toEqual([2 * MS_PER_MINUTE]);
+  });
+
+  it('notifies and exits when today’s logged cost reaches the daily cap', async () => {
+    const harness = createHarness();
+    const today = harness.ctx.now().toISOString();
+
+    appendLogEntry(harness.paths.logDir, 'team-lead-1', { at: today, item: 1, costUsd: 100 });
+    appendLogEntry(harness.paths.logDir, 'code-reviewer-1', { at: today, item: 2, costUsd: 50 });
+    seedStory(harness.ctx);
+
+    const result = await harness.run();
+
+    expect(result).toMatchObject({
+      exitCode: EXIT_CODE.REFUSED,
+      output: { reason: STOP_REASON.DAILY_CAP, tickCount: 0, dailyCostUsd: 150 },
+    });
+    expect(harness.claudeCallList()).toEqual([]);
+    expect(harness.deps.notify).toHaveBeenCalledOnce();
+  });
+
+  it('ignores the cost of earlier days', async () => {
+    const harness = createHarness();
+
+    appendLogEntry(harness.paths.logDir, 'team-lead-1', {
+      at: '2026-12-19T12:00:00.000Z',
+      costUsd: 500,
+    });
+
+    expect((await harness.run({ once: true })).output.reason).toBe(STOP_REASON.ONCE);
+  });
+
+  it('sets needs human and releases the claim when the story cap is reached', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'implement' });
+
+    appendLogEntry(harness.paths.logDir, 'team-lead-1', {
+      at: '2026-12-18T12:00:00.000Z',
+      item: story,
+      costUsd: 150,
+    });
+
+    const result = await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toEqual([]);
+    expect(harness.ctx.gh.getLabelNameList(story)).toEqual(['story', 'ready', 'needs human']);
+    expect(result.output.lastTick.directive).toMatch(
+      /^AFK-NEXT: human #\d+: logged cost 150\.00 USD/,
+    );
+    expect(harness.deps.notify).toHaveBeenCalledOnce();
+  });
+});
+
+describe('runLoop: dev-server lock', () => {
+  it('holds the devserver machine lock around a review-phase tick', async () => {
+    const harness = createHarness();
+
+    seedHeldStory(harness.ctx, { phase: 'review' });
+    await harness.run({ once: true });
+
+    expect(harness.lockEventList).toEqual(['acquire afk team-lead-1 review visual QA', 'release']);
+    expect(harness.claudeCallList()[0].argList).toContain(REVIEW_MODEL);
+  });
+
+  it('does not take the lock for other phases', async () => {
+    const harness = createHarness();
+
+    seedHeldStory(harness.ctx, { phase: 'implement' });
+    await harness.run({ once: true });
+
+    expect(harness.lockEventList).toEqual([]);
+  });
+
+  it('waits when another process holds the lock', async () => {
+    const harness = createHarness();
+
+    harness.deps.acquireDevServerLock = vi.fn(async () => {
+      throw new LockTimeoutError({ name: 'devserver', owner: { pid: 1 }, timeoutMs: 1 });
+    });
+    seedHeldStory(harness.ctx, { phase: 'review' });
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toEqual([]);
+    expect(harness.logList()[0].directive).toBe(`AFK-NEXT: wait ${LOCK_WAIT_SECONDS}`);
+  });
+
+  it('releases the lock when the model run crashes', async () => {
+    const harness = createHarness({ claudeList: [new Error('boom')] });
+
+    seedHeldStory(harness.ctx, { phase: 'review' });
+    await harness.run({ once: true });
+
+    expect(harness.lockEventList.at(-1)).toBe('release');
+  });
+});
+
+describe('runLoop: gate and merge phases run without a model', () => {
+  it('waits on pending CI at 0 USD', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+
+    seedStoryPull(harness.ctx, story, { green: null });
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toEqual([]);
+    expect(harness.logList()[0]).toMatchObject({
+      phase: 'gate',
+      costUsd: 0,
+      directive: `AFK-NEXT: wait ${GATE_WAIT_SECONDS}`,
+      gates: { result: 'pending', waitingOnList: ['ci'] },
+    });
+  });
+
+  it('moves to merge when every gate passes', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+
+    seedStoryPull(harness.ctx, story);
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0].directive).toBe('AFK-NEXT: continue');
+    expect(listStatusMarkerList(harness.ctx, story).at(-1)).toMatchObject({ phase: 'merge' });
+  });
+
+  it('moves to fix with the next round when CI fails', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate', round: 1 });
+
+    seedStoryPull(harness.ctx, story, { green: false });
+    await harness.run({ once: true });
+
+    expect(listStatusMarkerList(harness.ctx, story).at(-1)).toMatchObject({
+      phase: 'fix',
+      round: '2',
+    });
+  });
+
+  it('sets needs human once the fix rounds are spent', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate', round: 3 });
+
+    seedStoryPull(harness.ctx, story, { verdict: 'changes', mustfix: 2 });
+
+    const result = await harness.run({ once: true });
+
+    expect(harness.ctx.gh.getLabelNameList(story)).toContain('needs human');
+    expect(harness.ctx.gh.getLabelNameList(story)).not.toContain('in progress');
+    expect(result.output.lastTick.directive).toMatch(/after 3 fix rounds/);
+  });
+
+  it('asks the human when the PR waits on approval of a risky path', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+    const pr = seedStoryPull(harness.ctx, story);
+
+    harness.ctx.gh.store.pullMap.get(pr).fileList = [{ filename: 'scripts/afk/queue.mjs' }];
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0].directive).toBe(`AFK-NEXT: human PR #${pr} waits on a human`);
+    expect(harness.deps.notify).toHaveBeenCalledOnce();
+  });
+
+  it('stops when the story has no open PR', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+
+    const result = await harness.run();
+
+    expect(result.output.reason).toBe(STOP_REASON.STOP_DIRECTIVE);
+    expect(result.output.lastTick.directive).toBe(
+      `AFK-NEXT: stop #${story}: no open PR from a TOOLS-${story}/* branch`,
+    );
+  });
+
+  it('merges at the gated head SHA, closes the story, unblocks, releases and removes the worktree', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'merge' });
+    const pr = seedStoryPull(harness.ctx, story);
+    const dependent = harness.ctx.gh.seedIssue({
+      labelList: ['story', 'blocked'],
+      body: `Blocked by #${story}`,
+    });
+
+    mkdirSync(harness.paths.worktreePath, { recursive: true });
+    await harness.run({ once: true });
+
+    expect(harness.ctx.gh.store.writeList.map((write) => write.call)).toContain('mergePull');
+    expect(
+      harness.ctx.gh.store.writeList.find((write) => write.call === 'mergePull').argList,
+    ).toEqual([pr, HEAD_SHA]);
+    expect((await harness.ctx.gh.getIssue(story)).state).toBe('closed');
+    expect(harness.ctx.gh.getLabelNameList(dependent)).toEqual(['story', 'ready']);
+    expect(harness.ctx.gh.getLabelNameList(story)).not.toContain('in progress');
+    expect(harness.gitCallList().at(-1)).toEqual({
+      command: 'git',
+      argList: ['worktree', 'remove', harness.paths.worktreePath],
+      cwd: harness.root,
+    });
+    expect(harness.logList()[0]).toMatchObject({
+      costUsd: 0,
+      directive: 'AFK-NEXT: continue',
+      merge: { pr, headSha: HEAD_SHA, released: true, worktree: { removed: true } },
+    });
+    expect(harness.claudeCallList()).toEqual([]);
+  });
+
+  it('goes back to the gate phase instead of merging when a gate no longer passes', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'merge' });
+
+    seedStoryPull(harness.ctx, story, { green: false });
+    await harness.run({ once: true });
+
+    expect(harness.ctx.gh.store.writeList.map((write) => write.call)).not.toContain('mergePull');
+    expect(listStatusMarkerList(harness.ctx, story).at(-1)).toMatchObject({ phase: 'gate' });
+  });
+});

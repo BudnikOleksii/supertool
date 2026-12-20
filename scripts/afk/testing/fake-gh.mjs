@@ -254,7 +254,56 @@ export const createFakeGh = ({
 
           const { number: _number, pull_request: _pullRequest, ...issue } = getStoredIssue(number);
 
-          return { number, ...issue, ...pull, fileList: undefined, pushedAtBySha: undefined };
+          return {
+            number,
+            ...issue,
+            ...pull,
+            fileList: undefined,
+            pushedAtBySha: undefined,
+            closesList: undefined,
+          };
+        }),
+
+      listOpenPulls: () =>
+        read(() =>
+          [...store.pullMap.entries()]
+            .filter(([number]) => getStoredIssue(number).state === OPEN_STATE)
+            .map(([number, pull]) => ({
+              number,
+              user: getStoredIssue(number).user,
+              head: pull.head,
+              base: pull.base,
+              draft: pull.draft,
+            })),
+        ),
+
+      mergePull: ({ number, headSha }) =>
+        write('mergePull', [number, headSha], () => {
+          const pull = store.pullMap.get(number);
+
+          if (pull === undefined || pull.head.sha !== headSha) {
+            throw new GhError({
+              argList: ['pr', 'merge', String(number)],
+              exitCode: 1,
+              stderr: 'head commit does not match',
+            });
+          }
+
+          getStoredIssue(number).state = 'closed';
+          pull.merged = true;
+
+          for (const closedNumber of pull.closesList ?? []) {
+            getStoredIssue(closedNumber).state = 'closed';
+          }
+
+          return 'merged';
+        }),
+
+      closeIssue: (number) =>
+        write('closeIssue', [number], () => {
+          getStoredIssue(number).state = 'closed';
+
+          return null;
         }),
 
       listPullFiles: (number) => read(() => store.pullMap.get(number)?.fileList ?? []),
@@ -323,6 +372,7 @@ export const createFakeGh = ({
     fileNameList = ['apps/money-tracker/src/app/page.tsx'],
     isFork = false,
     draft = false,
+    closesList = [],
     ...issueFieldMap
   } = {}) => {
     const number = seedIssue({ ...issueFieldMap, isPull: true });
@@ -339,6 +389,7 @@ export const createFakeGh = ({
       base: { ref: DEFAULT_BASE_BRANCH, repo: { full_name: repo } },
       fileList: fileNameList.map((filename) => ({ filename })),
       pushedAtBySha: { [headSha]: headPushedAt },
+      closesList,
     });
 
     return number;
