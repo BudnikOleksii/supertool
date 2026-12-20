@@ -2,7 +2,7 @@
 
 The Money Tracker tool: Next.js 16 App Router, server-first, next-intl with `en` and `uk`. It talks to the API only through the generated client (hard rule 2 of the root `AGENTS.md`); the browser reaches the API same-origin through the `/api/*` rewrite in `next.config.ts`.
 
-This file is the only committed agent file of the app. Next.js itself can write managed blocks into an `AGENTS.md` next to `next.config.ts` when `next dev` runs; do not commit such a block unless the owner has decided to keep it.
+This file is the single source of agent instructions for the app. The managed blocks that `next dev` would write into it are switched off in `next.config.ts` (`agentRules: false`, `experimental.agentUpgrade: false`); the pointer to the bundled Next.js docs below is kept by hand instead.
 
 ## Next.js is newer than your training data
 

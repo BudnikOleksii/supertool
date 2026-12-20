@@ -67,7 +67,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [AI-01](tasks/AI-01-prune-agents-commands.md) | Prune generic agents, dead commands, duplicate `.agents/` | — | S | done |
 | [AI-02](tasks/AI-02-rules-rewrite.md) | Rewrite rules: fix contradictions, scope paths, drop linter-restating text | AI-01 | M | done |
 | [AI-03](tasks/AI-03-retire-bmad.md) | Retire BMAD: remove skills/config, archive outputs, drop PNGs | — | M | done |
-| [AI-04](tasks/AI-04-agents-md-ladder.md) | AGENTS.md as root map + nested AGENTS/CLAUDE pairs; context budget ≤ 7.5k tokens | AI-02, AI-03 | M | todo |
+| [AI-04](tasks/AI-04-agents-md-ladder.md) | AGENTS.md as root map + nested AGENTS/CLAUDE pairs; context budget ≤ 7.5k tokens | AI-02, AI-03 | M | done |
 | [AI-05](tasks/AI-05-guardrails-ci.md) | AI-setup guardrails in CI: size budget, dead links, AGENTS/CLAUDE pairs | AI-04 | S | todo |
 | [AI-06](tasks/AI-06-settings-permissions.md) | Settings, permissions, hooks, MCP: tighten and clean | AI-01 | S | done |
 | [AI-07](tasks/AI-07-memory-cleanup.md) | Prune the auto-memory; move repo facts into docs | AI-04 | S | todo |
@@ -127,7 +127,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 2. **Claim it.** Create the branch `TOOLS-<ID>/<kebab-slug>` in a separate worktree and push it right away. The pushed branch is the claim.
 3. **Read only what the card lists.** That is the card itself, its workstream doc, [decisions.md](decisions.md), and the sources named under "Context". Do not read the whole `_sources/` folder.
 4. **Stop on open decisions.** If the task needs one that is still open in `decisions.md`, stop and ask the human. Never decide it yourself.
-5. **Do the work.** Follow CLAUDE.md hard rules: exact versions, no eslint/prettier, tests in the same change, en+uk parity, conventional commits.
+5. **Do the work.** Follow the hard rules of the root `AGENTS.md`: exact versions, no eslint/prettier, tests in the same change, en+uk parity, conventional commits.
 6. **Prove it.** Run every command under "Verification" with `--force` for turbo (the turbo cache can replay stale results). For UI-touching tasks, do visual QA with playwright-cli in both themes. The dev server must be on `:3000` because auth is pinned there, so only one UI-QA task can run at a time.
    - **e2e runs on `git push`, not as a separate step.** The pre-push hook (`.husky/pre-push`) runs the Playwright suite when the pushed commits can affect the app and skips it for docs-only and claim pushes. Do not run `pnpm test:e2e` as an extra verification step; a card that needs e2e evidence quotes the hook's output in its PR. The hook serialises runs across worktrees with the machine lock `devserver`: if another run holds it, the push waits. Wait with it.
    - **Never push with `--no-verify`.** That switch is for the human. If the hook stops the push (Docker not running, a port held by another process, a failing spec), fix the cause or report it.
