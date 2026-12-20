@@ -20,7 +20,7 @@ case "$file_path" in
 esac
 
 case "$file_path" in
-  */example/* | */node_modules/* | */_bmad/* | */_bmad-output/*)
+  */example/* | */node_modules/* | */docs/history/*)
     exit 0
     ;;
   *.ts | *.tsx | *.cts | *.mts | *.js | *.jsx | *.cjs | *.mjs | *.json | *.md)
