@@ -6,7 +6,7 @@
   "main": "index.js",
   "devDependencies": {
     "@stylistic/stylelint-config": "5.0.0",
-    "stylelint": "17.13.0",
+    "stylelint": "catalog:",
     "stylelint-config-standard": "40.0.0",
     "stylelint-config-standard-scss": "17.0.0",
     "stylelint-declaration-block-no-ignored-properties": "3.0.0",

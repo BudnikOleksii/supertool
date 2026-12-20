@@ -25,7 +25,7 @@ Dependency direction: `shared` → `ui` → `widgets`/`shell` → apps. `next-sh
 ## Commands
 
 ```bash
-pnpm install            # Node 22 LTS, pnpm self-switches to the pinned version
+pnpm install            # Node 26 LTS, pnpm self-switches to the pinned version
 pnpm dev                # turbo dev (apps arrive in later stories)
 pnpm build              # turbo build
 pnpm test               # vitest via turbo

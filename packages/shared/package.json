@@ -21,8 +21,8 @@
   "devDependencies": {
     "@hey-api/openapi-ts": "0.98.2",
     "@supertool/typescript-config": "workspace:*",
-    "oxlint": "1.69.0",
-    "typescript": "6.0.3",
-    "vitest": "4.1.8"
+    "oxlint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

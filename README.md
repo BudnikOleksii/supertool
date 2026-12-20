@@ -6,8 +6,8 @@ Personal tool platform: independent tool apps (first: **Money Tracker**) sharing
 
 ## Prerequisites
 
-- **Node.js 22 LTS** (pinned: 22.15.0 — see `.nvmrc`)
-- **pnpm** — any recent version; pnpm ≥10 self-switches to the pinned `packageManager` version (11.5.2)
+- **Node.js 26 LTS** (pinned: 26.15.1 — see `.nvmrc`)
+- **pnpm** — any recent version; pnpm ≥10 self-switches to the pinned `packageManager` version (12.30.1)
 - **Docker** — for PostgreSQL and the full local runtime (`pnpm compose:up`)
 
 ## Getting started

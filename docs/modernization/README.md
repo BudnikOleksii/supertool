@@ -73,7 +73,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [AI-07](tasks/AI-07-memory-cleanup.md) | Prune the auto-memory; move repo facts into docs | AI-04 | S | todo |
 | [AI-08](tasks/AI-08-third-party-skills.md) | Review third-party skills; keep a minimal pinned set | AI-03 | S | todo |
 | **WS2 — Dependencies** |||||
-| [DEP-01](tasks/DEP-01-toolchain-catalog.md) | Node 26 LTS, pnpm, turbo; pnpm catalog for shared deps | — | M | todo |
+| [DEP-01](tasks/DEP-01-toolchain-catalog.md) | Node 26 LTS, pnpm, turbo; pnpm catalog for shared deps | — | M | done |
 | [DEP-02](tasks/DEP-02-lint-format-tooling.md) | oxlint, oxfmt (repo reformat), stylelint 18 | DEP-01 | M | todo |
 | [DEP-03](tasks/DEP-03-typescript-7.md) | TypeScript 7 (spike for Nest decorator metadata first) | DEP-01 | M | todo |
 | [DEP-04](tasks/DEP-04-frontend-stack.md) | Next, React, next-intl, zod, RHF + resolvers 7, sass 2 (Radix left as is → DEP-09) | DEP-01, ARCH-03 | L | todo |
