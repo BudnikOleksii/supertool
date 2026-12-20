@@ -4,7 +4,7 @@ title: Automated dependency updates (Dependabot) with exact pins and grouping
 workstream: WS2
 status: review
 depends_on: [DEP-01]
-touches: [.github/dependabot.yml, .github/workflows/ci.yml, pnpm-workspace.yaml, package.json, scripts/ops/check-pinned-versions.mjs, docker/docker-compose.yml, apps/e2e/docker-compose.yml, apps/api/test/helpers/postgres-container.ts]
+touches: [.github/dependabot.yml, .github/workflows/ci.yml, package.json, scripts/ops/check-pinned-versions.mjs, docker/docker-compose.yml, apps/e2e/docker-compose.yml, apps/api/test/helpers/postgres-container.ts]
 size: S
 human_gate: true
 ---
@@ -28,7 +28,7 @@ Dependencies stay current without manual audits.
 Decisions approved by the owner, 2026-12-20 (grilling session); recorded as T-59 and T-60 in [decisions.md](../decisions.md).
 
 - **Tool:** GitHub Dependabot, `.github/dependabot.yml` (version 2). No Renovate, no secrets.
-- **Release age 3 days:** `minimumReleaseAge: 4320` (minutes) in `pnpm-workspace.yaml`; Dependabot `cooldown` 3 days (npm majors 14 days).
+- **Release age 3 days:** Dependabot `cooldown` 3 days (npm majors 14 days). `minimumReleaseAge: 4320` is **not** in `pnpm-workspace.yaml` yet: pnpm 12 checks the existing lockfile against it even on `--frozen-lockfile`, and main's lockfile has entries younger than 3 days, so every install would fail (owner, 2026-12-20: ship without it). Until it lands, the 3-day rule for direct dependencies is enforced by worker briefs and the Dependabot cooldown.
 - **npm** (`/`): weekly, Saturday 08:00 Europe/Kyiv; at most 4 open PRs; `versioning-strategy: increase` (exact pins stay exact); `rebase-strategy: disabled`; label `dependencies`; commit prefix `chore(deps)` (no `include: scope`, which would produce `chore(deps)(deps-dev): …`).
 - **Groups (minor + patch only):** `next-stack`, `nest-stack`, `data-auth`, `forms`, `lint`, `testing`, `storybook`, then `prod-rest` and `dev-rest` for everything else. Majors are never grouped: one PR per package.
 - **Ignored:** `@radix-ui/*` until DEP-09; `@types/node` majors.
@@ -45,3 +45,4 @@ Acceptance (open): the first Saturday run opens grouped PRs with exact versions 
 ## Follow-ups
 
 - Enable auto-merge for devDependency patch updates only after the SDD-05 gates exist.
+- Separate PR adds `minimumReleaseAge: 4320` once no lockfile entry on main is younger than 3 days (after the DEP-02/04/05 wave); until then the 3-day rule for direct deps is enforced by worker briefs and Dependabot cooldown.

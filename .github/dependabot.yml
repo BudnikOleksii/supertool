@@ -1,8 +1,8 @@
 # Automated dependency updates (DEP-08, decisions T-59 and T-60).
 #
 # Weekly on Saturday morning, Kyiv time. Minor and patch updates are grouped; a major update
-# always gets its own pull request. The 3-day cooldown matches `minimumReleaseAge: 4320` in
-# pnpm-workspace.yaml. Commit subjects are `chore(deps): …` (commitlint); `include: scope`
+# always gets its own pull request. A version is proposed only once it is 3 days old (cooldown);
+# pnpm's `minimumReleaseAge: 4320` follows in a separate PR (see the DEP-08 card). Commit subjects are `chore(deps): …` (commitlint); `include: scope`
 # is left out because it would append `(deps)`/`(deps-dev)` after the `chore(deps)` prefix.
 # Versions that must move together (Node, Playwright, Postgres) are checked in CI by
 # scripts/ops/check-pinned-versions.mjs, so a pull request that bumps only one place goes red.
