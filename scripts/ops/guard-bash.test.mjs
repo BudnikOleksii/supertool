@@ -1,0 +1,229 @@
+import { describe, expect, it } from 'vitest';
+
+import { DECISION, evaluateCommand, formatHookOutput, main, parseScript } from './guard-bash.mjs';
+
+const REPO = '/repo';
+const HOME = '/home/agent';
+
+const prepareContext = ({ branch = 'TOOLS-AI-06/tighten-permissions', cwd = REPO } = {}) => ({
+  cwd,
+  home: HOME,
+  getToplevel: (path) => (path === REPO || path.startsWith(`${REPO}/`) ? REPO : null),
+  getCurrentBranch: () => branch,
+});
+
+const getDecision = (command, options) =>
+  evaluateCommand({ ...prepareContext(options), command }).decision;
+
+describe('parseScript', () => {
+  it('splits compound commands and drops redirect targets', () => {
+    const segmentList = parseScript('cd /repo && git status 2>&1 | head -5 > out.txt; echo done');
+
+    expect(segmentList.map(({ wordList }) => wordList.map((word) => word.value))).toEqual([
+      ['cd', '/repo'],
+      ['git', 'status'],
+      ['head', '-5'],
+      ['echo', 'done'],
+    ]);
+  });
+
+  it('skips heredoc bodies so data is never read as a command', () => {
+    const segmentList = parseScript("git commit -F - <<'EOF'\ngit push --force\nEOF\necho after");
+
+    expect(segmentList.map(({ wordList }) => wordList[0].value)).toEqual(['git', 'echo']);
+  });
+
+  it('parses command substitutions as nested commands', () => {
+    const segmentList = parseScript('echo "$(git push -f)"');
+
+    expect(
+      segmentList.some(({ isNested, wordList }) => isNested && wordList[0].value === 'git'),
+    ).toBe(true);
+  });
+
+  it('rejects an unterminated quote', () => {
+    expect(() => parseScript("echo 'open")).toThrow('unterminated single quote');
+  });
+});
+
+describe('evaluateCommand: blocked', () => {
+  it.each([
+    ['git push --force', 'git push --force'],
+    ['git push -f after the remote', 'git push origin TOOLS-X/y -f'],
+    ['a combined short flag', 'git push -uf origin TOOLS-X/y'],
+    ['--force-with-lease', 'git push --force-with-lease origin TOOLS-X/y'],
+    ['a +refspec', 'git push origin +TOOLS-X/y'],
+    ['git -C with a force-push', 'git -C /repo push origin x --force'],
+    ['push to main by name', 'git push origin main'],
+    ['push to main through HEAD:main', 'git push origin HEAD:main'],
+    ['push to refs/heads/main', 'git push origin feature:refs/heads/main'],
+    ['push --all', 'git push --all origin'],
+    ['git commit --no-verify', 'git commit --no-verify -m "x"'],
+    ['git commit -n', 'git commit -n -m "x"'],
+    ['git commit -an', 'git commit -an -m "x"'],
+    ['git push --no-verify', 'git push --no-verify origin TOOLS-X/y'],
+    ['core.hooksPath override', 'git -c core.hooksPath=/dev/null commit -m x'],
+    ['core.hooksPath config', 'git config core.hooksPath /dev/null'],
+    ['HUSKY=0 prefix', 'HUSKY=0 git commit -m x'],
+    ['export HUSKY=0', 'export HUSKY=0; git commit -m x'],
+    ['a force-push inside bash -c', `bash -c 'git push --force'`],
+    ['a force-push inside a substitution', 'echo $(git push -f)'],
+    ['a force-push behind env and timeout', 'env FOO=1 timeout 60 git push -f'],
+    ['a variable bash -c script', 'bash -c "$CMD"'],
+    ['a force-push inside a for loop', 'for remote in origin; do git push -f $remote x; done'],
+    ['a force-push inside an if', 'if true; then git push --force; fi'],
+    ['rm -rf outside the checkout', 'rm -rf /tmp/scratch'],
+    ['rm -rf of the checkout itself', 'rm -rf .'],
+    ['rm -rf of the home directory', 'rm -rf ~/projects'],
+    ['rm -rf through a parent path', 'rm -rf ../other'],
+    ['rm -rf after cd out of the checkout', 'cd /tmp && rm -rf build'],
+    ['rm -rf with a variable', 'rm -rf "$DIR"'],
+    ['rm -r with a root glob', 'rm -r /*'],
+    ['pnpm install --fix-lockfile', 'pnpm install --fix-lockfile'],
+    ['cp onto the project settings', 'cp /tmp/settings.json .claude/settings.json'],
+    ['a redirect into local settings', 'echo {} > .claude/settings.local.json'],
+    [
+      'tee into a worktree settings file',
+      'echo {} | tee .claude/worktrees/x/.claude/settings.json',
+    ],
+    ['sed -i on settings', "sed -i '' 's/a/b/' .claude/settings.json"],
+    ['a redirect into .env', 'echo SECRET=1 >> apps/api/.env'],
+    ['mv onto .env.local', 'mv /tmp/x .env.local'],
+    ['mv of settings away', 'mv .claude/settings.json /tmp/x.json'],
+    ['an unparsable command', "echo 'unterminated"],
+  ])('blocks %s', (_name, command) => {
+    expect(getDecision(command)).toBe(DECISION.DENY);
+  });
+
+  it('blocks a bare git push while on main', () => {
+    expect(getDecision('git push', { branch: 'main' })).toBe(DECISION.DENY);
+    expect(getDecision('git push origin HEAD', { branch: 'main' })).toBe(DECISION.DENY);
+  });
+});
+
+describe('evaluateCommand: ask the owner', () => {
+  it.each([
+    ['gh api PUT', 'gh api --method PUT repos/o/r/rulesets/1 --input -'],
+    ['gh api with -X', 'gh api -X DELETE repos/o/r/labels/x'],
+    ['gh api with a field (implicit POST)', 'gh api repos/o/r/issues/1/comments -f body=hi'],
+    ['gh pr merge', 'gh pr merge 71 --squash'],
+    ['gh pr edit', 'gh pr edit 71 --add-label approved'],
+    ['gh issue close', 'gh issue close 70'],
+    ['gh issue comment', 'gh issue comment 70 -b hi'],
+    ['gh label create', 'gh label create x'],
+    ['gh repo edit', 'gh repo edit --delete-branch-on-merge'],
+    ['gh run rerun', 'gh run rerun 1 --failed'],
+    ['docker rmi', 'docker rmi supertool-api:latest'],
+    ['docker volume rm', 'docker volume rm abc'],
+    ['docker system prune', 'docker system prune -af'],
+    ['docker builder prune', 'docker builder prune --force'],
+    ['docker volume rm inside a loop', 'for v in a b; do docker volume rm $v; done'],
+    ['an unscoped docker:clean', 'pnpm docker:clean'],
+    ['docker:clean with --skip-build-cache only', 'pnpm docker:clean --skip-build-cache'],
+    ['docker-clean.mjs directly', 'node scripts/ops/docker-clean.mjs'],
+    ['afk:bootstrap-labels', 'pnpm -s afk:bootstrap-labels'],
+    ['git checkout -- path', 'git checkout -- src/app.ts'],
+    ['git checkout .', 'git checkout .'],
+    ['git checkout of a file from another ref', 'git checkout origin/main -- pnpm-lock.yaml'],
+    ['git restore', 'git restore src/app.ts'],
+    ['git reset --hard', 'git reset --hard origin/main'],
+    ['git clean -fd', 'git clean -fd'],
+    ['git stash', 'git stash'],
+    ['git stash pop', 'git stash pop'],
+    ['git worktree remove --force', 'git worktree remove --force .claude/worktrees/x'],
+    ['git branch -D', 'git branch -D TOOLS-X/y'],
+    ['kill through xargs', 'lsof -ti:3000 | xargs kill'],
+    ['pkill', 'pkill -f next-server'],
+  ])('asks for %s', (_name, command) => {
+    expect(getDecision(command)).toBe(DECISION.ASK);
+  });
+});
+
+describe('evaluateCommand: allowed', () => {
+  it.each([
+    ['a normal push of a card branch', 'git push -u origin TOOLS-AI-06/tighten-permissions'],
+    ['a bare push from a card branch', 'git push'],
+    ['deleting a remote card branch', 'git push origin --delete TOOLS-70/claim-race'],
+    [
+      'pushing main onto a new card branch',
+      'git push origin origin/main:refs/heads/TOOLS-70/claim-race',
+    ],
+    ['a commit with a message that mentions -n', 'git commit -m "use -n carefully"'],
+    [
+      'a commit from a heredoc that mentions --force',
+      "git commit -q -F - <<'EOF'\nnever git push --force\nEOF",
+    ],
+    ['git checkout of a branch', 'git checkout TOOLS-X/y'],
+    ['git checkout -b', 'git checkout -b TOOLS-X/y origin/main'],
+    ['git switch', 'git switch main'],
+    ['git restore --staged', 'git restore --staged file.ts'],
+    ['git reset --soft', 'git reset --soft HEAD~1'],
+    ['git clean -n', 'git clean -n'],
+    ['git stash list', 'git stash list'],
+    ['git worktree remove', 'git worktree remove .claude/worktrees/x'],
+    ['git branch -d', 'git branch -d TOOLS-X/y'],
+    ['gh pr create', 'gh pr create --base main --title t --body b'],
+    ['gh pr view', 'gh pr view 71 --json state -q .state'],
+    ['gh pr checks', 'gh pr checks 71'],
+    ['gh run view', 'gh run view 1 --log-failed'],
+    ['gh api GET', 'gh api repos/o/r/rulesets/1 -q .rules'],
+    ['gh api with -R', 'gh pr list -R owner/repo'],
+    ['docker compose down of an own project', 'docker compose -p bug-01 down --volumes'],
+    ['docker ps', 'docker ps --format "{{.Names}}"'],
+    ['docker:clean --dry-run', 'pnpm docker:clean --dry-run'],
+    ['docker:clean --project', 'pnpm docker:clean --project bug-01'],
+    ['afk:bootstrap-labels --dry-run', 'pnpm afk:bootstrap-labels --dry-run'],
+    ['pnpm test with a filter', 'pnpm --filter @supertool/afk test'],
+    ['rm -rf inside the checkout', 'rm -rf node_modules/.cache'],
+    ['rm -rf of a glob inside the checkout', 'rm -rf dist/*'],
+    ['rm -rf after cd into the checkout', 'cd /repo/apps/web && rm -rf .next'],
+    ['plain rm outside the checkout', 'rm /tmp/file.txt'],
+    ['a read-only chain', 'git status --short; git log --oneline -5 | head -3'],
+    ['reading settings', 'cat .claude/settings.json | jq .permissions'],
+    ['copying settings out', 'cp .claude/settings.json /tmp/settings-backup.json'],
+  ])('allows %s', (_name, command) => {
+    expect(getDecision(command)).toBe(DECISION.NONE);
+  });
+});
+
+describe('main', () => {
+  it('ignores tools other than Bash', () => {
+    expect(
+      main(JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: '/x' } })).exitCode,
+    ).toBe(0);
+  });
+
+  it('fails closed on input that is not JSON', () => {
+    expect(main('not json').exitCode).toBe(2);
+  });
+
+  it('fails closed when the command is missing', () => {
+    expect(main(JSON.stringify({ tool_name: 'Bash', tool_input: {} })).exitCode).toBe(2);
+  });
+
+  it('blocks with exit 2 and the reason on stderr', () => {
+    const output = main(
+      JSON.stringify({
+        tool_name: 'Bash',
+        tool_input: { command: 'git push --force' },
+        cwd: '/tmp',
+      }),
+    );
+
+    expect(output.exitCode).toBe(2);
+    expect(output.stderrText).toContain('force-push');
+  });
+});
+
+describe('formatHookOutput', () => {
+  it('asks through permissionDecision on stdout with exit 0', () => {
+    const output = formatHookOutput({ decision: DECISION.ASK, reason: 'why' });
+
+    expect(output.exitCode).toBe(0);
+    expect(JSON.parse(output.stdoutText).hookSpecificOutput).toEqual({
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'ask',
+      permissionDecisionReason: 'guard-bash: why',
+    });
+  });
+});
