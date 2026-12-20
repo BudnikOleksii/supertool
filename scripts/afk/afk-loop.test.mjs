@@ -207,6 +207,11 @@ const seedStoryPull = (ctx, story, { green = true, verdict = 'pass', mustfix = 0
   return pr;
 };
 
+const createAutoMergeHarness = () =>
+  createHarness({ config: createTestConfig({ autoMerge: true }) });
+
+const listWriteCallList = (ctx) => ctx.gh.store.writeList.map((write) => write.call);
+
 const listStatusMarkerList = (ctx, number) =>
   ctx.gh
     .listStoredComments(number)
@@ -843,8 +848,8 @@ describe('runLoop: gate and merge phases run without a model', () => {
     });
   });
 
-  it('moves to merge when every gate passes', async () => {
-    const harness = createHarness();
+  it('moves to merge when every gate passes and auto-merge is on', async () => {
+    const harness = createAutoMergeHarness();
     const story = seedHeldStory(harness.ctx, { phase: 'gate' });
 
     seedStoryPull(harness.ctx, story);
@@ -905,7 +910,7 @@ describe('runLoop: gate and merge phases run without a model', () => {
   });
 
   it('merges at the gated head SHA, closes the story, unblocks, releases and removes the worktree', async () => {
-    const harness = createHarness();
+    const harness = createAutoMergeHarness();
     const story = seedHeldStory(harness.ctx, { phase: 'merge' });
     const pr = seedStoryPull(harness.ctx, story);
     const dependent = harness.ctx.gh.seedIssue({
@@ -931,13 +936,19 @@ describe('runLoop: gate and merge phases run without a model', () => {
     expect(harness.logList()[0]).toMatchObject({
       costUsd: 0,
       directive: 'AFK-NEXT: continue',
-      merge: { pr, headSha: HEAD_SHA, released: true, worktree: { removed: true } },
+      merge: {
+        pr,
+        headSha: HEAD_SHA,
+        mergedBy: 'runner',
+        released: true,
+        worktree: { removed: true },
+      },
     });
     expect(harness.claudeCallList()).toEqual([]);
   });
 
   it('goes back to the gate phase instead of merging when a gate no longer passes', async () => {
-    const harness = createHarness();
+    const harness = createAutoMergeHarness();
     const story = seedHeldStory(harness.ctx, { phase: 'merge' });
 
     seedStoryPull(harness.ctx, story, { green: false });
@@ -945,5 +956,235 @@ describe('runLoop: gate and merge phases run without a model', () => {
 
     expect(harness.ctx.gh.store.writeList.map((write) => write.call)).not.toContain('mergePull');
     expect(listStatusMarkerList(harness.ctx, story).at(-1)).toMatchObject({ phase: 'gate' });
+  });
+});
+
+describe('runLoop: human-merge stage (autoMerge off)', () => {
+  it('stops at a passed gate: no merge call, the claim is kept, the human is notified once', async () => {
+    const harness = createHarness({ stopAfterPauseMs: 15 * MS_PER_MINUTE });
+    const story = seedHeldStory(harness.ctx, { phase: 'gate', round: 1 });
+    const pr = seedStoryPull(harness.ctx, story);
+
+    await harness.run();
+
+    const directive = `AFK-NEXT: human PR #${pr} passed every gate at ${HEAD_SHA.slice(0, 7)} and is ready for a human merge`;
+
+    expect(harness.logList().map((entry) => entry.directive)).toEqual([directive, directive]);
+    expect(harness.logList()[0]).toMatchObject({
+      costUsd: 0,
+      gates: { pr, result: 'pass', readyForHumanMerge: true },
+    });
+    expect(listWriteCallList(harness.ctx)).not.toContain('mergePull');
+    expect(harness.ctx.gh.getLabelNameList(story)).toContain('in progress');
+    expect((await harness.ctx.gh.getIssue(story)).state).toBe('open');
+    expect(listStatusMarkerList(harness.ctx, story).slice(1)).toEqual([
+      expect.objectContaining({ phase: 'merge', round: '1' }),
+    ]);
+    expect(harness.deps.notify).toHaveBeenCalledOnce();
+    expect(harness.deps.notify.mock.calls[0][0].message).toMatch(/ready for a human merge/);
+    expect(harness.pauseByTickList[0]).toBe(5 * MS_PER_MINUTE);
+    expect(harness.claudeCallList()).toEqual([]);
+  });
+
+  it('does not merge from the merge phase either, and keeps the heartbeat fresh', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'merge' });
+
+    seedStoryPull(harness.ctx, story);
+    harness.ctx.clock.advanceMinutes(40);
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0].directive).toMatch(/ready for a human merge$/);
+    expect(listWriteCallList(harness.ctx)).not.toContain('mergePull');
+    expect(listWriteCallList(harness.ctx)).toEqual(['updateComment']);
+  });
+
+  it('goes to fix when a gate fails while the PR waits for the human', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'merge' });
+
+    seedStoryPull(harness.ctx, story, { green: false });
+    await harness.run({ once: true });
+
+    expect(listStatusMarkerList(harness.ctx, story).at(-1)).toMatchObject({
+      phase: 'fix',
+      round: '1',
+    });
+  });
+
+  it('finishes the story after the human merged the PR and GitHub closed the story', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'merge' });
+    const pr = seedStoryPull(harness.ctx, story);
+    const dependent = harness.ctx.gh.seedIssue({
+      labelList: ['story', 'blocked'],
+      body: `Blocked by #${story}`,
+    });
+
+    harness.ctx.gh.store.pullMap.get(pr).closesList = [story];
+    harness.ctx.gh.closePull(pr);
+    mkdirSync(harness.paths.worktreePath, { recursive: true });
+    await harness.run({ once: true });
+
+    expect(listWriteCallList(harness.ctx)).not.toContain('mergePull');
+    expect(listWriteCallList(harness.ctx)).not.toContain('closeIssue');
+    expect(harness.ctx.gh.getLabelNameList(story)).not.toContain('in progress');
+    expect(harness.ctx.gh.getLabelNameList(dependent)).toEqual(['story', 'ready']);
+    expect(existsSync(harness.paths.worktreePath)).toBe(false);
+    expect(harness.logList()[0]).toMatchObject({
+      item: story,
+      costUsd: 0,
+      directive: 'AFK-NEXT: continue',
+      merge: { pr, mergedBy: 'human', released: true, worktree: { removed: true } },
+    });
+    expect(harness.claudeCallList()).toEqual([]);
+  });
+
+  it('closes the story itself when the human merge left it open', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+    const pr = seedStoryPull(harness.ctx, story);
+
+    harness.ctx.gh.closePull(pr);
+    await harness.run({ once: true });
+
+    expect((await harness.ctx.gh.getIssue(story)).state).toBe('closed');
+    expect(harness.ctx.gh.getLabelNameList(story)).not.toContain('in progress');
+    expect(harness.logList()[0]).toMatchObject({
+      directive: 'AFK-NEXT: continue',
+      merge: { pr, mergedBy: 'human', released: true },
+    });
+  });
+
+  it('idles on the next tick once the story is finished', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'merge' });
+    const pr = seedStoryPull(harness.ctx, story);
+
+    harness.ctx.gh.store.pullMap.get(pr).closesList = [story];
+    harness.ctx.gh.closePull(pr);
+    await harness.run({ once: true });
+    await harness.run({ once: true });
+
+    expect(harness.logList().map((entry) => entry.directive)).toEqual([
+      'AFK-NEXT: continue',
+      'AFK-NEXT: idle',
+    ]);
+  });
+
+  it('stops when the PR was closed without a merge', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+    const pr = seedStoryPull(harness.ctx, story);
+
+    harness.ctx.gh.closePull(pr, { merged: false });
+
+    const result = await harness.run();
+
+    expect(result.output.lastTick.directive).toBe(
+      `AFK-NEXT: stop #${story}: no open PR from a TOOLS-${story}/* branch`,
+    );
+    expect(harness.ctx.gh.getLabelNameList(story)).toContain('in progress');
+  });
+
+  it('stops when a held story was closed by hand without a merged PR', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'implement' });
+
+    await harness.ctx.gh.closeIssue(story);
+
+    const result = await harness.run();
+
+    expect(result.output.reason).toBe(STOP_REASON.STOP_DIRECTIVE);
+    expect(result.output.lastTick.directive).toMatch(
+      new RegExp(`^AFK-NEXT: stop #${story} is closed under a claim of team-lead-1`),
+    );
+    expect(harness.claudeCallList()).toEqual([]);
+  });
+
+  it('ignores a merged PR of another story and a merged fork PR', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+    const other = harness.ctx.gh.seedPull({ headRef: `TOOLS-${story}0/other-story` });
+    const fork = harness.ctx.gh.seedPull({ headRef: `TOOLS-${story}/forged`, isFork: true });
+
+    harness.ctx.gh.closePull(other);
+    harness.ctx.gh.closePull(fork);
+
+    const result = await harness.run();
+
+    expect(result.output.lastTick.directive).toMatch(/^AFK-NEXT: stop .*no open PR/);
+  });
+
+  it('stops instead of finishing when a merged PR and several open PRs share the story prefix', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+    const merged = seedStoryPull(harness.ctx, story);
+
+    harness.ctx.gh.closePull(merged);
+    harness.ctx.gh.seedPull({ headRef: `TOOLS-${story}/second` });
+    harness.ctx.gh.seedPull({ headRef: `TOOLS-${story}/third` });
+
+    const result = await harness.run();
+
+    expect(result.output.lastTick.directive).toBe(
+      `AFK-NEXT: stop #${story}: 2 open PRs from TOOLS-${story}/* branches`,
+    );
+    expect(harness.ctx.gh.getLabelNameList(story)).toContain('in progress');
+  });
+
+  it('plans the cleanup in a dry run without writing', async () => {
+    const harness = createHarness({ dryRun: true });
+    const story = seedHeldStory(harness.ctx, { phase: 'merge' });
+    const pr = seedStoryPull(harness.ctx, story);
+
+    harness.ctx.gh.closePull(pr);
+
+    const { output } = await runMain(
+      (argList) => main(argList, () => harness.deps),
+      ['team-lead', '--dry-run'],
+    );
+
+    expect(output).toMatchObject({ item: story, merge: { pr, mergedBy: 'human' } });
+    expect(output.plannedCallList.map((planned) => planned.call)).toContain('closeIssue');
+    expect(harness.ctx.gh.store.writeList).toEqual([]);
+  });
+});
+
+describe('runLoop: auto-merge applies to story issues only', () => {
+  it('keeps a bug-fixer PR for the human even when autoMerge is on', async () => {
+    const config = createTestConfig({ autoMerge: true });
+    const harness = createHarness({
+      role: 'bug-fixer',
+      config: {
+        ...config,
+        roles: {
+          ...config.roles,
+          'bug-fixer': { ...config.roles['bug-fixer'], tickBudgetUsd: 30 },
+        },
+      },
+    });
+    const bug = harness.ctx.gh.seedIssue({ labelList: ['bug'] });
+
+    harness.ctx.gh.seedComment({
+      number: bug,
+      body: withMarker({
+        role: 'bug-fixer',
+        agent: 'bug-fixer-1',
+        kind: 'claim',
+        at: harness.ctx.clock.now().toISOString(),
+      }),
+    });
+    harness.ctx.gh.seedLabel({ number: bug, labelName: 'in progress' });
+    harness.ctx.gh.seedComment({
+      number: bug,
+      body: withMarker({ role: 'bug-fixer', agent: 'bug-fixer-1', kind: 'status', phase: 'merge' }),
+    });
+    harness.ctx.clock.advanceMinutes(1);
+    seedStoryPull(harness.ctx, bug);
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0].directive).toMatch(/ready for a human merge$/);
+    expect(listWriteCallList(harness.ctx)).not.toContain('mergePull');
   });
 });
