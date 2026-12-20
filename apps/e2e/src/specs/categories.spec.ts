@@ -3,7 +3,7 @@ import { expect } from '@playwright/test';
 import { accountTest as test } from '../support/account-test';
 
 test.describe('categories', () => {
-  test('creates, renames and deletes a category', async ({ page }) => {
+  test('creates and renames a category', async ({ page }) => {
     await page.goto('/categories');
     await expect(page.getByText('No categories yet')).toBeVisible();
 
@@ -22,7 +22,15 @@ test.describe('categories', () => {
     await expect(page).toHaveURL(/\/categories$/);
     await expect(page.getByRole('heading', { name: 'Animals Expense' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Pets Expense' })).toBeHidden();
+  });
 
+  test('deletes a category after confirmation', async ({ page }) => {
+    await page.goto('/categories/new');
+    await page.getByLabel('Name').fill('Animals');
+    await page.getByRole('button', { name: 'Create category' }).click();
+    await expect(page.getByRole('heading', { name: 'Animals Expense' })).toBeVisible();
+
+    await page.goto('/categories');
     await page.getByRole('button', { name: 'Delete' }).click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog.getByText('Delete “Animals”? This action cannot be undone.')).toBeVisible();

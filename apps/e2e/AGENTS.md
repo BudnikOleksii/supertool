@@ -55,4 +55,7 @@ The version appears in three places that must match exactly: the `@playwright/te
 
 ## Known gaps
 
-- `auth.spec.ts` › "rejects a second sign-up with an email that is already registered" is `test.fixme`: the app shows the generic error instead of the "already exists" message (see ARCH-03 Follow-ups).
+Both are app defects recorded in ARCH-03 Follow-ups; remove the `fixme` when the defect is fixed.
+
+- `auth.spec.ts` › "rejects a second sign-up with an email that is already registered" is `test.fixme`: the app shows the generic error instead of the "already exists" message.
+- `transactions.spec.ts` › "bulk-deletes the selected transactions" is `test.fixme`: after deleting part of the visible rows the list intermittently stays stale with every checkbox disabled. `categories.spec.ts` deletes a category only after a fresh navigation to `/categories` for what looks like the same defect.
