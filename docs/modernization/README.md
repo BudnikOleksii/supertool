@@ -83,15 +83,15 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEP-08](tasks/DEP-08-automated-updates.md) | Renovate/Dependabot with exact pins and grouping | DEP-01 | S | todo |
 | [DEP-09](tasks/DEP-09-radix-to-base-ui.md) | Migrate `packages/ui` from Radix UI to Base UI (3 parallel sub-tasks) | DEP-04, ARCH-03 | L | todo |
 | **WS3 — Architecture** |||||
-| [ARCH-01](tasks/ARCH-01-target-design.md) | Target architecture for supertool: mapping, package map, decisions | — | M | todo |
+| [ARCH-01](tasks/ARCH-01-target-design.md) | Target architecture for supertool: mapping, package map, decisions | — | M | done |
 | [ARCH-02](tasks/ARCH-02-lint-contour.md) | Wave 0: enforcement contour (oxlint JS plugins, fixtures, suppressions, CI) | ARCH-01, DEP-02 | L | todo |
 | [ARCH-03](tasks/ARCH-03-e2e-safety-net.md) | Playwright e2e + visual baselines for key flows (also guards DEP-04) | DEP-01 | M | todo |
-| [ARCH-04](tasks/ARCH-04-shared-foundation.md) | Wave 1: `shared/{core,lib,config,ui}` packages | ARCH-02, DEP-09 | M | todo |
-| [ARCH-05](tasks/ARCH-05-ports-adapters.md) | Ports & adapters: env, backend-api, auth (+ others found in ARCH-01) | ARCH-04 | L | todo |
-| [ARCH-06](tasks/ARCH-06-entities.md) | Entities: transaction, category, session/user, period | ARCH-04 | M | todo |
-| [ARCH-07](tasks/ARCH-07-feature-slice-skill.md) | Feature-slice skill + reference slice | ARCH-05, ARCH-06 | M | todo |
-| [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate feature slices (one sub-task per slice, parallel) | ARCH-07, ARCH-03 | XL | todo |
-| [ARCH-09](tasks/ARCH-09-widgets-surfaces-shell.md) | Widgets, surfaces, app-shell; thin `apps/money-tracker` | ARCH-08 | L | todo |
+| [ARCH-04](tasks/ARCH-04-shared-foundation.md) | Wave 1: `shared/{ui,core,config,lib}` packages (`core`/`config` shared with the API) | ARCH-02, DEP-09 | M | todo |
+| [ARCH-05](tasks/ARCH-05-ports-adapters.md) | Ports & adapters: env + app-shell skeleton, error-reporter, backend-api (+ `api-contract` split), auth, port-fakes | ARCH-04 | L | todo |
+| [ARCH-06](tasks/ARCH-06-entities.md) | Entities: period, category, transaction, session | ARCH-04, ARCH-05 | M | todo |
+| [ARCH-07](tasks/ARCH-07-feature-slice-skill.md) | Feature-slice skill + two reference slices (`transactions-export`, `transaction-delete`) with baseline specs | ARCH-05, ARCH-06 | M | todo |
+| [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate the 12 remaining feature slices (one sub-task per slice, parallel), each with its baseline spec | ARCH-07, ARCH-03 | XL | todo |
+| [ARCH-09](tasks/ARCH-09-widgets-surfaces-shell.md) | Widgets (`app-frame`), 7 surfaces, app-shell; thin `apps/money-tracker` | ARCH-08 | L | todo |
 | [ARCH-10](tasks/ARCH-10-close-contour.md) | Close the contour: delete legacy packages, suppressions, legacy rules | ARCH-09 | M | todo |
 | [ARCH-11](tasks/ARCH-11-api-boundaries.md) | API (NestJS) layer boundaries as lint rules | ARCH-02 | S | todo |
 | **WS4 — Custom SDD** |||||

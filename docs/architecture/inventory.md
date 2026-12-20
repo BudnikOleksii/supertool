@@ -6,7 +6,7 @@ The file tables are generated: a throwaway script walks `git ls-files` for the s
 
 How to read a row: **Target package / Slice / Segment** is where the file's content ends up. It does not promise a 1:1 `git mv`: a note such as "thin; body → surfaces/…" means the file is split. Every slice migration still writes its own Inventory + Mapping table (ws3 "Migration rules"); this appendix is the starting point, not a substitute.
 
-Mappings that depend on an undecided question carry the `OPEN-Qn` tag of [open-questions.md](open-questions.md).
+Where a mapping rests on a decision of the ARCH-01 interview, the note names it (T-40 … T-56 in `docs/modernization/decisions.md`).
 
 ## 1. Vendor and global usage
 
@@ -43,9 +43,9 @@ Mappings that depend on an undecided question carry the `OPEN-Qn` tag of [open-q
 | `zod` | 9 | 0 | allowed in `model`, `api`, adapters |
 | `createContext` | 2 | 0 | `createStrictContext` factory |
 | browser globals (`window.`, `document.`, `matchMedia`, `navigator.`) | 1 | 0 | UI-only use; no port |
-| `console.*` | 1 | 0 | `ErrorReporter` port (OPEN-Q7) |
+| `console.*` | 1 | 0 | `ErrorReporter` port (T-46) |
 | raw `fetch(` | 0 | 0 | none (hard rule 2 holds today) |
-| `'use server'` files | 17 | 0 | server-action bindings (OPEN-Q1) |
+| `'use server'` files | 17 | 0 | server-action bindings (T-40) |
 | React `cache()` readers | 11 | 0 | readers in `entities/*/api` and `features/*/api` |
 | `zustand` / `effector` | 0 | 0 | none |
 | `server-only` / `client-only` markers | 0 | 0 | none today; added to `api` readers and composition roots |
@@ -498,7 +498,7 @@ Mappings that depend on an undecided question carry the `OPEN-Qn` tag of [open-q
 | `adapter-auth` | **Keep** | The better-auth React client is created in `packages/widgets/src/auth/auth-client.ts` and consumed by four files (three forms + `AppShellSection.tsx` for sign-out). `proxy.ts` uses `better-auth/cookies` for the session-cookie check. `delete-account.ts` knows the `better-auth` cookie prefix as a string. |
 | `adapter-cookies` | **Drop** | No `document.cookie`, no cookie library. `cookies()` from `next/headers` appears in 27 files, always to forward the incoming Cookie header to the API; one file also deletes the auth cookies. That is request plumbing of the server composition root plus one `AuthGateway` server method, not a general cookie service. |
 | `adapter-key-value-store` | **Drop** | Zero uses of `localStorage` / `sessionStorage`. The ban rule is still active from day one; the adapter is created when the first real need appears. |
-| `adapter-error-reporter` | **Keep, minimal (OPEN-Q7)** | One `console.error` today (`on-translate-error.ts`). Server actions currently swallow unexpected failures into an `UNKNOWN` code without logging. |
+| `adapter-error-reporter` | **Keep, minimal (T-46)** | One `console.error` today (`on-translate-error.ts`). Server actions currently swallow unexpected failures into an `UNKNOWN` code without logging. |
 
 Other findings:
 
@@ -507,8 +507,8 @@ Other findings:
 - `apps/money-tracker/src/constants/currency-option-list.ts` and `app/[locale]/transactions/constants/currency-option-list.ts` are byte-identical duplicates.
 - There are no toasts in the app: `sonner` is imported only inside `packages/ui`, and `Toaster` is mounted nowhere in `apps/money-tracker`. No `Notifier` port is needed.
 - Two contexts are created with a bare `createContext`: `BulkDeleteContext.ts` and `SidebarProvider.tsx`.
-- `apps/api` imports from `@supertool/shared` too: 13 `constants/*` modules, `types/object-values-union`, `utils/full-name`, and (in one place) the generated client. The split of `packages/shared` therefore changes API imports as well (OPEN-Q5).
-- `next.config.ts` lists `transpilePackages` by hand and reads `API_URL` at build time for the `/api/*` rewrite (OPEN-Q9).
+- `apps/api` imports from `@supertool/shared` too: 13 `constants/*` modules, `types/object-values-union`, `utils/full-name`, and (in one place) the generated client. The split of `packages/shared` therefore changes API imports as well (T-44).
+- `next.config.ts` lists `transpilePackages` by hand and reads `API_URL` at build time for the `/api/*` rewrite (T-48).
 
 ## 2. File inventory
 
@@ -608,7 +608,7 @@ Other findings:
 | `messages/uk/transactions-by-category-page.json` | json | apps/money-tracker | — | messages | stays; namespace files re-cut per slice/surface |
 | `messages/uk/transactions-import-page.json` | json | apps/money-tracker | — | messages | stays; namespace files re-cut per slice/surface |
 | `messages/uk/transactions-page.json` | json | apps/money-tracker | — | messages | stays; namespace files re-cut per slice/surface |
-| `next.config.ts` | ts | apps/money-tracker | — | config | stays; env read moves to adapter-env (OPEN-Q9) |
+| `next.config.ts` | ts | apps/money-tracker | — | config | stays; keeps a local parse of `API_URL` (T-48) |
 | `package.json` | json | apps/money-tracker | — | config | stays |
 | `src/actions/assign-default-categories.test.ts` | test | @supertool/features | onboarding | api |  |
 | `src/actions/assign-default-categories.ts` | ts | @supertool/features | onboarding | api |  |
@@ -1144,22 +1144,22 @@ Other findings:
 | `.oxlintrc.json` | json | — | — | package config | package split into shared/{core,config,lib} |
 | `openapi-ts.config.ts` | ts | @supertool/adapter-backend-api | — | package config | output split: types → core, SDK → adapter |
 | `package.json` | json | — | — | package config | package split into shared/{core,config,lib} |
-| `src/constants/analytics.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (OPEN-Q5) |
-| `src/constants/currency.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (OPEN-Q5) |
+| `src/constants/analytics.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
+| `src/constants/currency.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
 | `src/constants/error-codes.ts` | ts | @supertool/core | — | app-error | AppError needs it; core imports nothing |
 | `src/constants/http-status-code.ts` | ts | @supertool/core | — | app-error |  |
 | `src/constants/i18n-namespace.ts` | ts | @supertool/config | — | i18n | split per owner when namespaces move (see i18n section) |
 | `src/constants/locales.ts` | ts | @supertool/config | — | i18n |  |
-| `src/constants/pagination.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (OPEN-Q5) |
+| `src/constants/pagination.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
 | `src/constants/tools.ts` | ts | @supertool/config | — | tools-registry |  |
-| `src/constants/transaction-bulk.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (OPEN-Q5) |
-| `src/constants/transaction-export.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (OPEN-Q5) |
-| `src/constants/transaction-import.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (OPEN-Q5) |
-| `src/constants/transaction-search.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (OPEN-Q5) |
-| `src/constants/transaction-sort.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (OPEN-Q5) |
-| `src/constants/transaction-validation.spec.ts` | test | @supertool/config | — | api-limits | shared with apps/api (OPEN-Q5) |
-| `src/constants/transaction-validation.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (OPEN-Q5) |
-| `src/constants/validation.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (OPEN-Q5) |
+| `src/constants/transaction-bulk.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
+| `src/constants/transaction-export.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
+| `src/constants/transaction-import.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
+| `src/constants/transaction-search.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
+| `src/constants/transaction-sort.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
+| `src/constants/transaction-validation.spec.ts` | test | @supertool/config | — | api-limits | shared with apps/api (T-44) |
+| `src/constants/transaction-validation.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
+| `src/constants/validation.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
 | `src/generated/client.gen.ts` | ts | @supertool/adapter-backend-api | — | generated | T-16: SDK + fetch client |
 | `src/generated/client/client.gen.ts` | ts | @supertool/adapter-backend-api | — | generated | T-16: SDK + fetch client |
 | `src/generated/client/index.ts` | ts | @supertool/adapter-backend-api | — | generated | T-16: SDK + fetch client |
@@ -1197,10 +1197,10 @@ Other findings:
 | `src/client/create-browser-api-client.ts` | ts | — | — | deleted | dead code: no importer outside its own test |
 | `src/client/create-server-api-client.test.ts` | test | @supertool/adapter-backend-api | — | adapter | env + cookie header arrive as factory params |
 | `src/client/create-server-api-client.ts` | ts | @supertool/adapter-backend-api | — | adapter | env + cookie header arrive as factory params |
-| `src/i18n/navigation/NavigationLink.tsx` | tsx | @supertool/lib | — | i18n-navigation | the only Next-importing part of lib (OPEN-Q6) |
-| `src/i18n/navigation/navigation.ts` | ts | @supertool/lib | — | i18n-navigation | the only Next-importing part of lib (OPEN-Q6) |
-| `src/i18n/routing.test.ts` | test | @supertool/lib | — | i18n-navigation | the only Next-importing part of lib (OPEN-Q6) |
-| `src/i18n/routing.ts` | ts | @supertool/lib | — | i18n-navigation | the only Next-importing part of lib (OPEN-Q6) |
+| `src/i18n/navigation/NavigationLink.tsx` | tsx | @supertool/lib | — | i18n-navigation | the only Next-importing part of lib (T-45) |
+| `src/i18n/navigation/navigation.ts` | ts | @supertool/lib | — | i18n-navigation | the only Next-importing part of lib (T-45) |
+| `src/i18n/routing.test.ts` | test | @supertool/lib | — | i18n-navigation | the only Next-importing part of lib (T-45) |
+| `src/i18n/routing.ts` | ts | @supertool/lib | — | i18n-navigation | the only Next-importing part of lib (T-45) |
 | `src/i18n/utils/get-translation-message-fallback.ts` | ts | @supertool/app-shell | — | i18n | console.error → ErrorReporter |
 | `src/i18n/utils/on-translate-error.ts` | ts | @supertool/app-shell | — | i18n | console.error → ErrorReporter |
 | `src/types/action-state.ts` | ts | @supertool/lib | — | action-state |  |

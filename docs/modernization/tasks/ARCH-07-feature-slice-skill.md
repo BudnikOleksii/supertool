@@ -1,32 +1,37 @@
 ---
 id: ARCH-07
-title: Feature-slice skill + one reference slice
+title: Feature-slice skill + two reference slices (transactions-export, transaction-delete)
 workstream: WS3
 status: todo
 depends_on: [ARCH-05, ARCH-06]
-touches: [.claude/skills/feature-slice/, .claude/skills/slice-migration/, docs/ai/knowledge/slice-migration.md, packages/features/]
+touches: [.claude/skills/feature-slice/, .claude/skills/slice-migration/, docs/ai/knowledge/slice-migration.md, packages/features/, packages/app-shell/src/server-actions/, docs/specs/import-export/, docs/specs/transactions/, apps/money-tracker/]
 size: M
 human_gate: true
 ---
 ## Goal
-Make the correct shape the default. A skill scaffolds and guides slice work, and one migrated slice serves as the reference that everyone copies.
+Make the correct shape the default. A skill scaffolds and guides slice work, and two migrated slices serve as the references that everyone copies.
 
 ## Context
+- `docs/architecture/target-architecture.md` §3 (segments, public API), §4 (slices and slots), §7 (readers, action factories, bindings), §11 (namespaces, testing per segment), §15 (capabilities and baseline specs), §16 (daily rules).
+- Decisions: T-40 (action factory in `api`, `'use server'` binding in `app-shell`, props downward — and its recorded fallback), T-47 (`ui → api → model → lib`), T-49 (one namespace per slice), T-51 (reference slices), T-56 (baseline specs).
+- `docs/sdd/spec.md` for the spec format (written by SDD-01). If it is not merged yet, write the baseline in SHALL + GIVEN/WHEN/THEN form and note in the PR that the format follows the SDD draft.
 - Notion "механізми контролю" → AI rules §4: our own skill. Don't install `feature-sliced/skills`, which assumes barrels and `pages`. Use its table of contents as a plan.
-- pdfaid `.claude/skills/feature-slice/SKILL.md` (8 decisions: slice, form on page, backend gateway, state criterion, files, tests, debt, consumers) and `docs/ai/knowledge/slice-migration.md` + `feature-slice-templates.md`
+- pdfaid `.claude/skills/feature-slice/SKILL.md` and `docs/ai/knowledge/slice-migration.md` + `feature-slice-templates.md` (ideas only, T-19)
 - `workstreams/ws3-architecture.md` → Migration rules
 
 ## Scope
 - **`@supertool/features`** package skeleton, with its `AGENTS.md` + `CLAUDE.md` and a "Debt by slice" table.
-- **Reference slice.** Migrate one small, representative slice end to end, for example `change-password` or `transactions-export`. Follow the migration rules: inventory, mapping table, commits in order `git mv → consumers → reshape → delete`, and the e2e suite green.
-- **`feature-slice` skill.** For a new slice it creates the segments (`ui/ model/ api/ lib/`) and a test stub for `model`/`api`, then records the 8 decisions in the plan. It links to the reference slice.
+- **Reference slice 1: `transactions-export`.** Migrate it end to end: export menu, download helper, format types, the export action as a factory in `api`, its binding in `app-shell/src/server-actions/`, the action passed down as a prop. Follow the migration rules: inventory, mapping table, commits in order `git mv → consumers → reshape → delete`, and the e2e suite green. Write its baseline spec into `docs/specs/import-export/spec.md`.
+- **Reference slice 2: `transaction-delete`, immediately after.** The canonical `ActionState` + `revalidatePath` mutation, and a slice rendered through a slot of its (still legacy) host. Write its baseline spec into `docs/specs/transactions/spec.md`.
+- **`feature-slice` skill.** For a new slice it creates only the segments the plan needs and a test stub for `model` / `api`, then records the decisions in the plan: slice name and capability, segments, which actions the slice exports and where they are bound, which slots it exposes or fills, state criterion (T-15), message namespace, tests per segment, debt, consumers. It links to the reference slices.
 - **`slice-migration` skill + `docs/ai/knowledge/slice-migration.md`.**
-  - Covers the procedure, the plan template (Inventory + Mapping), and the commit order.
+  - Covers the procedure, the plan template (Inventory + Mapping), the commit order, moving message keys into the slice's namespace in both locales, **and the baseline-spec step** (document the migrated behaviour in the matching capability file; every scenario names its test).
   - The SDD team lead (SDD-05) will call this skill for every ARCH-08 story.
+- **Verdict on T-40.** The PR of reference slice 2 states whether the prop threading is acceptable. If it is too heavy, stop and ask the human for the fallback decision before ARCH-08 starts.
 
 ## Human gate
-The human reviews the reference slice before the skill is declared the template.
+The human reviews the reference slices before the skill is declared the template.
 
 ## Acceptance criteria
-- The reference slice is merged with zero suppressions in `features/<slice>`.
+- Both reference slices are merged with zero suppressions in `features/<slice>`, each with its baseline spec and a test behind every scenario.
 - Running the skill on a dummy slice produces lint-clean output, and that output is deleted afterwards.
