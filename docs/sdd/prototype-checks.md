@@ -9,6 +9,7 @@ Three questions have to be answered by running code before the team-lead pilot (
 - **Run in.** SDD-03.
 - **Method.** Run team-lead ticks against real stories until 10 consecutive ticks have passed. Together they must cover every model-driven phase at least once, and must include a Testcontainers test run, a visual-QA pass through playwright-cli, and one long-running subagent.
 - **Threshold.** 10 consecutive ticks with no stop caused by a permission prompt, no hang, and a valid `AFK-NEXT:` line as the last line of every tick.
+- **Harness.** `pnpm afk:loop team-lead --once` (SDD-03), repeated; every tick appends a line to `.afk/logs/team-lead-<N>.jsonl` whose `broken` field names a missing directive, an error result, a timeout or a crash. Needs the team-lead skill (SDD-05), so the check runs there. Not run yet.
 - **If missed.** Fix the permission allowlist and repeat. A phase that still fails is run through `/loop` in a session until its cause is removed; the pilot does not go unattended with such a phase.
 
 | Date | Ticks | Phases covered | Permission stops | Hangs | Invalid directives | Result |
@@ -38,6 +39,7 @@ Three questions have to be answered by running code before the team-lead pilot (
 - **Threshold.**
   - Idle tick and CI-wait tick: 0 USD, because both are script-only.
   - Full cycle: a median of at most 50 USD per size-M story, finished within 3 fix rounds.
+- **Harness.** The runner (SDD-03) logs `costUsd` from `total_cost_usd` of the `claude -p` JSON result for model ticks and `0` for the empty-queue, `gate` and `merge` ticks, which never start a model. The live idle-tick row needs the owner (SDD-03 card, "How to run the live checks"). Not run yet.
 - **If missed.** Find the phase that takes the budget before adding stories or instances. The 50 USD figure is an estimate made without measurements; record the measured median here and reset the threshold and the config budgets from it.
 
 | Date | Idle tick | CI-wait tick | Story | Size | Cost | Fix rounds | Result |
