@@ -54,7 +54,7 @@
     "drizzle-kit": "0.31.11",
     "oxlint": "catalog:",
     "testcontainers": "12.2.3",
-    "typescript": "catalog:",
+    "typescript": "catalog:nest-ts6",
     "unplugin-swc": "2.0.0",
     "vitest": "catalog:"
   }
