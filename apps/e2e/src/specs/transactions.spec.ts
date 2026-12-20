@@ -118,7 +118,7 @@ test.describe('transactions: add, edit, delete', () => {
     );
   });
 
-  test.fixme('bulk-deletes the selected transactions', async ({ page }) => {
+  test('bulk-deletes the selected transactions', async ({ page }) => {
     await openSampleTransactionList(page);
     await getRowByAmount(page, 'UAH 30.00').getByRole('checkbox').check();
     await getRowByAmount(page, 'UAH 120.50').getByRole('checkbox').check();

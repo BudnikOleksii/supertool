@@ -64,10 +64,3 @@ What a run does:
 ## Upgrading Playwright
 
 The version appears in three places that must match exactly: the `@playwright/test` catalog entry in `pnpm-workspace.yaml`, and the image tag and `playwright@<version>` in `docker-compose.yml`. After a bump run the suite; regenerate baselines only if the new browser build renders differently. `pnpm docker:clean` removes the Playwright images of the old version.
-
-## Known gaps
-
-Both are app defects recorded in ARCH-03 Follow-ups; remove the `fixme` when the defect is fixed.
-
-- `auth.spec.ts` › "rejects a second sign-up with an email that is already registered" is `test.fixme`: the app shows the generic error instead of the "already exists" message.
-- `transactions.spec.ts` › "bulk-deletes the selected transactions" is `test.fixme`: after deleting part of the visible rows the list intermittently stays stale with every checkbox disabled. `categories.spec.ts` deletes a category only after a fresh navigation to `/categories` for what looks like the same defect.
