@@ -5,7 +5,8 @@ import { createUsageError, runCli } from './cli.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
 import { checkIsForkHead } from './gates.mjs';
 import { checkHasLabelKey, checkIsInputAnswered, checkIsLabelAppliedByHuman } from './labels.mjs';
-import { assertAgentId, checkIsTrustedLogin, findLatestMarkerComment } from './markers.mjs';
+import { assertAgentId, checkIsTrustedLogin } from './markers.mjs';
+import { findLatestReview, summarizeReview } from './review.mjs';
 import { unblockStories } from './unblock.mjs';
 
 export const ITEM_TYPE = {
@@ -44,8 +45,6 @@ export const ROLE_QUEUE_MAP = {
   researcher: { backpressure: { limitKey: 'ideas', labelKeyList: ['propose', 'initialConcept'] } },
   'bug-hunter': { backpressure: { limitKey: 'bugs', labelKeyList: ['bug'] } },
 };
-
-const REVIEW_KIND = 'review';
 
 const getItemType = (item) => (item.pull_request === undefined ? ITEM_TYPE.ISSUE : ITEM_TYPE.PULL);
 
@@ -94,16 +93,13 @@ const findHeldItem = async (ctx, { agent }) => {
 
 const readPullReviewState = async ({ gh, config }, { item, commentList, role }) => {
   const pull = await gh.getPull(item.number);
-  const latest = findLatestMarkerComment(
-    commentList,
-    config.humans,
-    (marker) => marker.kind === REVIEW_KIND && marker.role === role,
-  );
+  const latest = findLatestReview({ commentList, config, role });
 
   return {
     headSha: pull.head.sha,
     isForkHead: checkIsForkHead(pull),
     isReviewed: latest?.marker.sha === pull.head.sha,
+    previousReview: summarizeReview(latest),
   };
 };
 
@@ -174,6 +170,7 @@ const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
       ...summarizeItem(item),
       held: false,
       ...(pullState === null ? {} : { headSha: pullState.headSha }),
+      ...(pullState?.previousReview ? { previousReview: pullState.previousReview } : {}),
       ...(hasNeedsInput ? { inputAnswered: true } : {}),
       ...(staleClaim === null
         ? {}
