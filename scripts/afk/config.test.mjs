@@ -39,6 +39,22 @@ describe('afk.config.json', () => {
     expect(validateConfig(readRawConfig(), readSchema())).toEqual([]);
   });
 
+  it('keeps auto-merge off and the pilot story cap at 60 USD (T-64)', () => {
+    const config = loadConfig();
+
+    expect(config.autoMerge).toBe(false);
+    expect(config.budgets).toEqual({ dailyUsd: 150, storyUsd: 60 });
+  });
+
+  it('requires autoMerge to be a boolean', () => {
+    const { autoMerge: _autoMerge, ...withoutSwitch } = readRawConfig();
+
+    expect(validateConfig(withoutSwitch, readSchema())).toEqual(['/autoMerge: is required']);
+    expect(validateConfig({ ...readRawConfig(), autoMerge: 'yes' }, readSchema())).toEqual([
+      '/autoMerge: must be of type boolean',
+    ]);
+  });
+
   it('names every label of spec section 4 with a colour and a description', () => {
     const config = loadConfig();
 

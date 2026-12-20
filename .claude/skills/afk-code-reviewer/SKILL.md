@@ -5,7 +5,7 @@ description: 'One afk code-reviewer tick: reviews the next non-PRD pull request 
 
 # afk code reviewer
 
-One tick reviews one pull request and posts one comment: must-fix findings, nits, and a verdict marker bound to the head SHA. `gates.mjs` reads that marker, so a `pass` here lets an agent merge. The contract is `docs/sdd/spec.md` (§3, §6, §9.4, §10, §11); the review itself runs on the model in `afk.config.json` (T-65).
+One tick reviews one pull request and posts one comment: must-fix findings, nits, and a verdict marker bound to the head SHA. `gates.mjs` reads that marker, so a `pass` here opens the merge gate: the human merges while `autoMerge` is off, the runner once it is on (spec §10). The team lead runs its own local review before the PR (`afk-reviewer`); this review is independent of it and is the one the gate reads. The contract is `docs/sdd/spec.md` (§3, §6, §9.4, §10, §11); the review itself runs on the model in `afk.config.json` (T-65).
 
 Arguments: $ARGUMENTS
 

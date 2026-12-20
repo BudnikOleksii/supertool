@@ -4,7 +4,7 @@ title: Own background code reviewer (verdict per head SHA, possibly on Codex); r
 workstream: WS4
 status: review
 depends_on: [SDD-02]
-touches: [.claude/skills/afk-code-reviewer/, scripts/afk/review.mjs, scripts/afk/comment.mjs, scripts/afk/queue.mjs, docs/sdd/spec.md, .claude/commands/review-pr.md (delete at the end), .claude/skills/review-comments/]
+touches: [.claude/skills/afk-code-reviewer/, .claude/skills/afk-preamble/SKILL.md (one table row), scripts/afk/review.mjs, scripts/afk/comment.mjs, scripts/afk/queue.mjs, docs/sdd/spec.md, .claude/commands/review-pr.md (delete at the end), .claude/skills/review-comments/]
 size: M
 human_gate: false
 ---
@@ -47,6 +47,8 @@ Every non-PRD PR gets a project-aware review. The review's verdict is bound to t
 1. **No inline comments in v1.** One comment; findings name `path:line`.
 2. **Must-fix means a written rule.** A violation on a changed line of a rule written in the root `AGENTS.md` (hard rules, conventions; the `[review]`-tagged hard rules are the ones only this reviewer watches), in the nested `AGENTS.md` of the touched path or in a matching `.claude/rules/*.md` is a must-fix, and the finding names the rule file. A finding that cannot name one is a nit and never blocks. Three kinds stay must-fix on their own terms: security defects, missing tests for the change, spec mismatches. Reason: the team lead has only 3 fix rounds.
 3. **A `needs human` PR is still reviewed.** The human should not be asked to approve an unreviewed PR. The rule is the simple one: the code-reviewer queue ignores `needs human` on a pull request (a head SHA that already has a verdict is skipped as before). The queue cannot tell "risky path" from other reasons without re-deriving what `gates.mjs` decided, and the other reasons (fix rounds spent) arise only after a verdict exists. The reviewer never removes or changes the label. Drafts, fork heads, authors outside `humans` and an unanswered `needs input` are still skipped; the PRD reviewer and the issue queues still skip `needs human`.
+
+**After the SDD-05 merge (PR #99):** the `afk-preamble` command table gained the `--kind review` row; the skill names the two-stage merge (`autoMerge`, T-64) and the team lead's local pre-PR reviewer (`.claude/agents/afk-reviewer.md`), which is a separate, earlier review and posts no verdict.
 
 ### The skill
 
@@ -101,7 +103,7 @@ If a tick is logged as `broken`, its `stderrTail` and `subtype` say why. A denie
 
 ## Verification (2026-12-21)
 
-`pnpm --filter @supertool/afk test` (18 files, 388 tests), `pnpm test --force`, `pnpm lint`, `pnpm type-check --force`, `pnpm fmt:check`, `pnpm afk:loop code-reviewer --dry-run` (read-only). No live tick was run and nothing was posted to GitHub.
+`pnpm --filter @supertool/afk test` (18 files, 410 tests after merging SDD-05), `pnpm test --force`, `pnpm lint`, `pnpm type-check --force`, `pnpm fmt:check`, `pnpm afk:specs check`, `pnpm afk:loop code-reviewer --dry-run` and `pnpm afk:loop team-lead --dry-run` (read-only). No live tick was run and nothing was posted to GitHub.
 
 ## Follow-ups
 
@@ -112,6 +114,5 @@ If a tick is logged as `broken`, its `stderrTail` and `subtype` say why. A denie
 - **Inline comments.** If the single comment proves too coarse, add a script that posts one GitHub review whose body starts with the marker and whose inline comments are children of it, and teach `markers.mjs` readers to ignore review comments. Not before the pilot shows the need.
 - **The runner does not refresh an existing instance worktree.** `ensureWorktree` in `afk-loop.mjs` creates `.claude/worktrees/afk-<role>-<N>` from `origin/main` once; the team lead's is removed at every merge, the code reviewer's never, so it would run stale scripts and a stale skill for ever. The skill brings a detached clean worktree to `origin/main` itself as a stopgap (the new skill text then applies from the next tick); the right place is the runner (SDD-05 owns `afk-loop.mjs`).
 - **The PR template and the `create-pr` skill do not ask for the `Knowledge delta:` line** (spec §9.4), so the reviewer will report its absence on every PR written by hand: a nit when nothing about how the system is built changed, a must-fix otherwise. Add the line to `.github/pull_request_template.md` and `create-pr` (AI-09 already edits both).
-- **`afk-preamble`'s command table** does not list `--kind review` and its required `--set` keys; the code-reviewer skill does. Add a row when SDD-05 next edits the preamble.
 - **A review that runs out of budget** leaves no verdict, so the next tick starts the same PR again; three broken ticks in a row stop the runner (15 USD). The skill tells the reviewer to answer `changes: split it` for a diff it cannot read in one pass, but a per-PR attempt counter in the runner would be the deterministic guard.
 - **Two reviewer instances** can review the same head at the same time (the reviewer takes no claim). The second post is refused with `head-sha-already-reviewed` unless both post inside the same second; `afk.config.json` allows one instance today. Add a claim or a lock before raising `instances`.

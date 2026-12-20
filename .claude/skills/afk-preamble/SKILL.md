@@ -18,6 +18,7 @@ You are one `afk` role agent running one tick. The contract is `docs/sdd/spec.md
 | What do I work on | `pnpm afk:queue <role> --agent <agent-id>` |
 | Claim, heartbeat, take over, release, list stale | `pnpm afk:claim claim\|heartbeat\|takeover\|release <n> --agent <agent-id>`, `pnpm afk:claim reap` |
 | Post or edit a comment | `pnpm afk:comment post <n> \| edit <comment-id> --agent <agent-id> --kind <kind> [--set key=value] --body-file <path>` |
+| Post a verdict (reviewer roles; once per head SHA, never edited) | `pnpm afk:comment post <pr> --agent <agent-id> --kind review --set sha=<head sha> --set verdict=pass\|changes --set mustfix=<count> --body-file <path>` |
 | Move a label | `pnpm afk:labels move <n> <from-key\|none> <to-key\|none>` |
 | Can this PR merge | `pnpm afk:gates <pr>` |
 | Unblock dependents | `pnpm afk:unblock` |
@@ -40,12 +41,12 @@ Exit codes: `0` ok, `1` failure, `2` usage or config error, `3` refused or negat
 
 ## Safety limits
 
-- Retries: spec review 2 rounds, implementation 2 attempts, review and fix 3 rounds. Then add `needs human` and release.
+- Retries: spec review 2 rounds, implementation 2 attempts, review and fix 3 rounds (the numbers are `retries` in `afk.config.json`; read them there). Then add `needs human` and release.
 - Never: force-push, push to `main`, merge with red or pending CI, merge a head SHA the reviewer has not passed, edit `.claude/settings*.json` or `.env*`.
 - **Never push with `--no-verify`.** The pre-push hook runs the e2e suite when the pushed commits can affect the app, one run at a time per machine; if another run holds the lock, the push waits. Do not run `pnpm test:e2e` as a separate step: the push is the e2e run, and its output is the evidence. If the hook rejects the push, fix the cause or report it.
 - **Clean up Docker.** Start compose projects under your own project name and remove what you created before the tick ends (`docker compose -p <name> down --volumes`, then `pnpm docker:clean --project <name>`). Never remove a container, volume or image you did not create.
 - **A denied permission is a stop.** Do not look for another route. Post a `kind=report` comment that names what was denied, then return `AFK-NEXT: human <reason>`.
-- If `.afk/STOP` exists, do nothing.
+- **Kill switch.** A tick runs inside `.claude/worktrees/afk-<role>-<N>`, so a relative `.afk/STOP` is the wrong file. The switch lives in the main checkout: `ls "$(git rev-parse --path-format=absolute --git-common-dir)/../.afk/STOP"`. If that file exists, do nothing and return `AFK-NEXT: stop kill switch`.
 - When GitHub contradicts reality (a claim on a closed issue, a branch that does not match its PR), report and return `stop`. Never repair history.
 
 ## AFK-NEXT
