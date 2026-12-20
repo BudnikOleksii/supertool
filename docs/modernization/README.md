@@ -85,7 +85,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | **WS3 — Architecture** |||||
 | [ARCH-01](tasks/ARCH-01-target-design.md) | Target architecture for supertool: mapping, package map, decisions | — | M | todo |
 | [ARCH-02](tasks/ARCH-02-lint-contour.md) | Wave 0: enforcement contour (oxlint JS plugins, fixtures, suppressions, CI) | ARCH-01, DEP-02 | L | todo |
-| [ARCH-03](tasks/ARCH-03-e2e-safety-net.md) | Playwright e2e + visual baselines for key flows (also guards DEP-04) | DEP-01 | M | todo |
+| [ARCH-03](tasks/ARCH-03-e2e-safety-net.md) | Playwright e2e + visual baselines for key flows (also guards DEP-04) | DEP-01 | M | done |
 | [ARCH-04](tasks/ARCH-04-shared-foundation.md) | Wave 1: `shared/{core,lib,config,ui}` packages | ARCH-02, DEP-09 | M | todo |
 | [ARCH-05](tasks/ARCH-05-ports-adapters.md) | Ports & adapters: env, backend-api, auth (+ others found in ARCH-01) | ARCH-04 | L | todo |
 | [ARCH-06](tasks/ARCH-06-entities.md) | Entities: transaction, category, session/user, period | ARCH-04 | M | todo |

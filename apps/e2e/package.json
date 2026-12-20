@@ -1,0 +1,28 @@
+{
+  "name": "@supertool/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "description": "supertool Playwright end-to-end suite and visual baselines for Money Tracker",
+  "type": "module",
+  "scripts": {
+    "stack:up": "docker compose -f docker-compose.yml up --detach --wait",
+    "stack:down": "docker compose -f docker-compose.yml down --volumes",
+    "test:e2e": "pnpm stack:up && playwright test",
+    "test:e2e:update": "pnpm stack:up && playwright test --update-snapshots",
+    "report": "playwright show-report",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "type-check": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@supertool/api": "workspace:*",
+    "@supertool/money-tracker": "workspace:*",
+    "@supertool/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "oxlint": "catalog:",
+    "pg": "catalog:",
+    "typescript": "catalog:"
+  }
+}

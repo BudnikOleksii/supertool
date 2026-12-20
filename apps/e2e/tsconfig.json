@@ -1,0 +1,14 @@
+{
+  "extends": "@supertool/typescript-config/base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler"
+  },
+  "include": ["playwright.config.ts", "src/**/*.ts"],
+  "exclude": ["node_modules"]
+}

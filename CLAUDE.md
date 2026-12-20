@@ -11,6 +11,7 @@ apps/
   money-tracker/   # Next.js 16 tool app (Story 1.4+)
   api/             # NestJS API, better-auth host, owns PostgreSQL (Story 1.2+)
   storybook/       # component playground (Story 1.4+)
+  e2e/             # Playwright e2e suite + visual baselines (see apps/e2e/AGENTS.md)
 packages/
   shell/           # platform shell: tool nav, user menu, locale switcher
   widgets/         # cross-app composed widgets (auth forms first)
@@ -29,6 +30,7 @@ pnpm install            # Node 26 LTS, pnpm self-switches to the pinned version
 pnpm dev                # turbo dev (apps arrive in later stories)
 pnpm build              # turbo build
 pnpm test               # vitest via turbo
+pnpm test:e2e           # Playwright suite (needs Docker; ports 3000/3001 free)
 pnpm lint / lint:fix    # oxlint (whole repo) + per-package lint tasks
 pnpm fmt / fmt:check    # oxfmt
 pnpm stylelint          # stylelint (whole repo SCSS/CSS) + per-package tasks
