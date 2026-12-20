@@ -40,6 +40,7 @@ export const ROLE_QUEUE_MAP = {
     labelKeyList: [],
     excludedLabelKeyList: ['prd'],
     reviewsHeadSha: true,
+    reviewsNeedsHuman: true,
   },
   'prd-reviewer': { type: ITEM_TYPE.PULL, labelKeyList: ['prd'], reviewsHeadSha: true },
   researcher: { backpressure: { limitKey: 'ideas', labelKeyList: ['propose', 'initialConcept'] } },
@@ -115,7 +116,7 @@ const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
     return skip(SKIP_REASON.DRAFT);
   }
 
-  if (checkHasLabelKey(item, config, 'needsHuman')) {
+  if (!queue.reviewsNeedsHuman && checkHasLabelKey(item, config, 'needsHuman')) {
     return skip(SKIP_REASON.NEEDS_HUMAN);
   }
 

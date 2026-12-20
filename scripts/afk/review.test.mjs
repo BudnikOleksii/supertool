@@ -417,6 +417,57 @@ describe('the verdict marker and queue.mjs', () => {
     ]);
   });
 
+  it('offers a needs human pull request until its head SHA has a verdict, and leaves the label alone', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx, { labelList: ['needs human'] });
+
+    expect((await getReviewQueue(ctx)).item).toMatchObject({ number, headSha: HEAD_SHA });
+
+    await postVerdict(ctx, number);
+
+    const reviewed = await getReviewQueue(ctx);
+
+    expect(reviewed.item).toBeNull();
+    expect(reviewed.skippedList).toEqual([{ number, reason: SKIP_REASON.REVIEWED }]);
+    expect(ctx.gh.getLabelNameList(number)).toEqual(['needs human']);
+
+    pushNewHead(ctx, number);
+
+    expect((await getReviewQueue(ctx)).item).toMatchObject({ number, headSha: NEXT_SHA });
+    expect(ctx.gh.store.writeList.map((write) => write.call)).toEqual(['createComment']);
+  });
+
+  it.each([
+    ['a draft', { draft: true }, SKIP_REASON.DRAFT],
+    ['a fork head', { isFork: true }, SKIP_REASON.FORK_HEAD],
+    ['an outsider', { authorLogin: OUTSIDER_LOGIN }, SKIP_REASON.UNTRUSTED_AUTHOR],
+    [
+      'an unanswered needs input',
+      { labelList: ['needs human', 'needs input'] },
+      SKIP_REASON.NEEDS_INPUT,
+    ],
+  ])('still skips a needs human pull request that is %s', async (_name, pullFieldMap, reason) => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx, { labelList: ['needs human'], ...pullFieldMap });
+    const queue = await getReviewQueue(ctx);
+
+    expect(queue.item).toBeNull();
+    expect(queue.skippedList).toEqual([{ number, reason }]);
+  });
+
+  it('keeps needs human as a skip for the PRD reviewer and for issue queues', async () => {
+    const ctx = createTestContext();
+    const prd = seedGreenPull(ctx, { labelList: ['PRD', 'needs human'] });
+    const story = ctx.gh.seedIssue({ labelList: ['story', 'ready', 'needs human'] });
+
+    expect(
+      (await getQueue(ctx, { role: 'prd-reviewer', agent: 'prd-reviewer-1' })).skippedList,
+    ).toEqual([{ number: prd, reason: SKIP_REASON.NEEDS_HUMAN }]);
+    expect((await getQueue(ctx, { role: 'team-lead', agent: 'team-lead-1' })).skippedList).toEqual([
+      { number: story, reason: SKIP_REASON.NEEDS_HUMAN },
+    ]);
+  });
+
   it('does not report a verdict forged by an outsider as the previous review', async () => {
     const ctx = createTestContext();
     const number = seedGreenPull(ctx);

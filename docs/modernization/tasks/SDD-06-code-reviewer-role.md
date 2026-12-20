@@ -42,6 +42,12 @@ Every non-PRD PR gets a project-aware review. The review's verdict is bound to t
 
 **Owner decisions (2026-12-21, T-65):** the first version runs on Claude (`claude -p`, the model of `roles.code-reviewer` in `afk.config.json`, today `claude-opus-5-5`); the Codex / cross-model evaluation is out of this PR and is a follow-up. The role was built now because the team-lead pilot (SDD-05) cannot pass `gates.mjs` without a `pass` verdict for the head SHA.
 
+**Owner decisions on the review rules (2026-12-21, T-65):**
+
+1. **No inline comments in v1.** One comment; findings name `path:line`.
+2. **Must-fix means a written rule.** A violation on a changed line of a rule written in the root `AGENTS.md` (hard rules, conventions; the `[review]`-tagged hard rules are the ones only this reviewer watches), in the nested `AGENTS.md` of the touched path or in a matching `.claude/rules/*.md` is a must-fix, and the finding names the rule file. A finding that cannot name one is a nit and never blocks. Three kinds stay must-fix on their own terms: security defects, missing tests for the change, spec mismatches. Reason: the team lead has only 3 fix rounds.
+3. **A `needs human` PR is still reviewed.** The human should not be asked to approve an unreviewed PR. The rule is the simple one: the code-reviewer queue ignores `needs human` on a pull request (a head SHA that already has a verdict is skipped as before). The queue cannot tell "risky path" from other reasons without re-deriving what `gates.mjs` decided, and the other reasons (fix rounds spent) arise only after a verdict exists. The reviewer never removes or changes the label. Drafts, fork heads, authors outside `humans` and an unanswered `needs input` are still skipped; the PRD reviewer and the issue queues still skip `needs human`.
+
 ### The skill
 
 `.claude/skills/afk-code-reviewer/SKILL.md`, invoked as `/afk-code-reviewer <agent-id> [--dry-run]`. One tick:
@@ -74,9 +80,9 @@ pnpm afk:comment post <pr> --agent code-reviewer-1 --kind review --set sha=<sha>
 
 - **`scripts/afk/review.mjs`** (new, a library; no new `pnpm` script, so the committed permission allowlist `pnpm afk:comment *` already covers the post): `assertReviewAllowed`, `getReviewState`, `findLatestReview`, `summarizeReview`.
 - **`comment.mjs`**: `post --kind review` now runs `assertReviewAllowed` first. Usage error (exit 2): `sha` is not a full SHA, `verdict` is not `pass` or `changes`, `mustfix` is not a non-negative integer, `pass` with `mustfix>0` or `changes` with `mustfix=0`, an empty body or one over 60 000 characters. Refusal (exit 3): `head-moved` (the SHA is no longer the head: a push arrived during the review), `head-sha-already-reviewed` (one verdict per head SHA), `not-open`, `draft`, `untrusted-author`, `fork-head`, `wrong-reviewer-role` (code reviewer on a `PRD` PR and the reverse), `not-a-reviewer-role`. `edit --kind review` is refused with `verdict-is-immutable`. The output gains `review: { pr, headSha, verdict, mustfix, marker, previousReview }`; with `--dry-run` the full body is in `plannedCallList`. Other kinds behave as before.
-- **`queue.mjs`**: a pull-request item gains `previousReview: { commentId, agent, sha, verdict, mustfix }` when a trusted verdict for an earlier head SHA exists. Nothing else changed; `gates.mjs`, `afk-loop.mjs` and `afk.config.json` are untouched.
+- **`queue.mjs`**: the `code-reviewer` queue no longer skips `needs human` (flag `reviewsNeedsHuman`); a pull-request item gains `previousReview: { commentId, agent, sha, verdict, mustfix }` when a trusted verdict for an earlier head SHA exists. Nothing else changed; `gates.mjs`, `afk-loop.mjs` and `afk.config.json` are untouched.
 - **Verified, not assumed:** the queue already skipped authors outside `humans`, fork heads, drafts and head SHAs with a verdict (`queue.test.mjs`); `review.test.mjs` repeats it end to end through the real post path.
-- **`review.test.mjs`** (34 tests, fake `gh`): the marker ↔ `gates.mjs` contract (pass for the head → `verdict` and `mustfix` pass and the PR passes; `changes` → both fail, waiting on the author; a new push → pending on the reviewer with `verdict-for-another-sha`, and the queue offers the PR again with `previousReview`; a pass after a fix push wins), every usage error and refusal above, redaction of a quoted token, the dry-run output, the PRD reviewer on a PRD PR, a forged verdict by an outsider.
+- **`review.test.mjs`** (40 tests, fake `gh`): the marker ↔ `gates.mjs` contract (pass for the head → `verdict` and `mustfix` pass and the PR passes; `changes` → both fail, waiting on the author; a new push → pending on the reviewer with `verdict-for-another-sha`, and the queue offers the PR again with `previousReview`; a pass after a fix push wins), every usage error and refusal above, redaction of a quoted token, the dry-run output, the PRD reviewer on a PRD PR, a forged verdict by an outsider.
 
 ### How to run the live checks (needs the owner)
 
@@ -95,7 +101,7 @@ If a tick is logged as `broken`, its `stderrTail` and `subtype` say why. A denie
 
 ## Verification (2026-12-21)
 
-`pnpm --filter @supertool/afk test` (18 files, 382 tests), `pnpm test --force`, `pnpm lint`, `pnpm type-check --force`, `pnpm fmt:check`, `pnpm afk:loop code-reviewer --dry-run` (read-only). No live tick was run and nothing was posted to GitHub.
+`pnpm --filter @supertool/afk test` (18 files, 388 tests), `pnpm test --force`, `pnpm lint`, `pnpm type-check --force`, `pnpm fmt:check`, `pnpm afk:loop code-reviewer --dry-run` (read-only). No live tick was run and nothing was posted to GitHub.
 
 ## Follow-ups
 
@@ -105,7 +111,6 @@ If a tick is logged as `broken`, its `stderrTail` and `subtype` say why. A denie
 - **Does the reviewer's cost count toward the story cap?** (SDD-03 follow-up, still open.) Reviewer ticks are logged under the PR number, the story cap sums the ticks of the story issue, so today they count only toward the daily cap. A story with 3 fix rounds adds up to 4 reviewer ticks (at most 20 USD) outside `budgets.storyUsd`. Decide with the pilot numbers of SDD-05.
 - **Inline comments.** If the single comment proves too coarse, add a script that posts one GitHub review whose body starts with the marker and whose inline comments are children of it, and teach `markers.mjs` readers to ignore review comments. Not before the pilot shows the need.
 - **The runner does not refresh an existing instance worktree.** `ensureWorktree` in `afk-loop.mjs` creates `.claude/worktrees/afk-<role>-<N>` from `origin/main` once; the team lead's is removed at every merge, the code reviewer's never, so it would run stale scripts and a stale skill for ever. The skill brings a detached clean worktree to `origin/main` itself as a stopgap (the new skill text then applies from the next tick); the right place is the runner (SDD-05 owns `afk-loop.mjs`).
-- **A PR that `gates.mjs` labelled `needs human` leaves the reviewer queue.** `gates.mjs` adds `needs human` to a risky-path PR, and the queue skips `needs human` for every role. If the team lead's `gate` phase runs before the reviewer's tick, the human is asked to approve a PR that has no review, and the review comes only after the approval. Decide in SDD-05 whether the reviewer queue should ignore a `needs human` that `gates.mjs` set.
 - **The PR template and the `create-pr` skill do not ask for the `Knowledge delta:` line** (spec §9.4), so the reviewer will report its absence on every PR written by hand: a nit when nothing about how the system is built changed, a must-fix otherwise. Add the line to `.github/pull_request_template.md` and `create-pr` (AI-09 already edits both).
 - **`afk-preamble`'s command table** does not list `--kind review` and its required `--set` keys; the code-reviewer skill does. Add a row when SDD-05 next edits the preamble.
 - **A review that runs out of budget** leaves no verdict, so the next tick starts the same PR again; three broken ticks in a row stop the runner (15 USD). The skill tells the reviewer to answer `changes: split it` for a diff it cannot read in one pass, but a per-PR attempt counter in the runner would be the deterministic guard.
