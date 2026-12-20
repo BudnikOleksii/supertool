@@ -69,6 +69,12 @@ DEBT-06 (gaps of the `packages/ui` primitives) is **not** part of this card: it 
 
 Setup and the four simple components are done. 09b and 09c can start; 09d closes the card.
 
+### Owner decisions (2026-12-21)
+
+- **`@base-ui/react` stays at 1.9.0 in the 09a PR.** 1.10.0 arrives through Dependabot as a minor update. 09b and 09c re-check the version when they start and do not bump it inside a component PR unless Dependabot's PR has already merged.
+- **The AspectRatio DOM difference is accepted:** one element with CSS `aspect-ratio` instead of Radix's wrapper plus absolutely positioned inner `div`. Props and exports are unchanged, the app has no consumer, and the stories are pixel-identical.
+- **The `asChild` edge case is an accepted behaviour change:** a child that is not a single element now renders the component's default element instead of nothing or an error.
+
 ### Version
 
 `@base-ui/react` **1.9.0** (published 2026-10-09), in the catalog and in `packages/ui`. 1.10.0 came out on 2026-12-18 12:50 UTC and was 2 days 10 hours old when 09a ran, so it fell under the 3-day release-age rule. It can be taken from 2026-12-21 12:50 UTC on. The site documents the newest release, so every API used here was checked against the installed 1.9.0 sources.
