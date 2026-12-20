@@ -56,6 +56,8 @@ describe('checkHasChartColors', () => {
   });
 
   it('returns true once the income token resolves', () => {
-    expect(checkHasChartColors(resolveChartColors(readFrom(DARK_PALETTE)))).toBe(true);
+    const colors = resolveChartColors(readFrom(DARK_PALETTE));
+
+    expect(checkHasChartColors(colors)).toBe(true);
   });
 });

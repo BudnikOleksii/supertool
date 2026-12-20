@@ -241,19 +241,18 @@ export class TransactionsRepository {
   }
 
   async findCategoryNameSetsByUserId(userId: string): Promise<CategoryNameSets> {
+    const ownedByUser = eq(transactionCategories.userId, userId);
+    const isTopLevel = and(ownedByUser, isNull(transactionCategories.parentId));
+    const isChild = and(ownedByUser, isNotNull(transactionCategories.parentId));
     const [topLevelRowList, childRowList] = await Promise.all([
       this.db
         .select({ name: transactionCategories.name })
         .from(transactionCategories)
-        .where(
-          and(eq(transactionCategories.userId, userId), isNull(transactionCategories.parentId)),
-        ),
+        .where(isTopLevel),
       this.db
         .select({ name: transactionCategories.name })
         .from(transactionCategories)
-        .where(
-          and(eq(transactionCategories.userId, userId), isNotNull(transactionCategories.parentId)),
-        ),
+        .where(isChild),
     ]);
 
     return {

@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { unstable_rethrow } from 'next/navigation';
 import { useCallback, useMemo, useState, useTransition } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import type { DeleteAccountFormValues } from '../../../constants/delete-account-form-schema';
 
@@ -25,7 +25,7 @@ export const useDeleteAccount = ({ email }: UseDeleteAccountParams) => {
     register,
     handleSubmit,
     reset,
-    watch,
+    control,
     formState: { errors },
   } = useForm<DeleteAccountFormValues>({
     resolver: zodResolver(schema),
@@ -33,7 +33,7 @@ export const useDeleteAccount = ({ email }: UseDeleteAccountParams) => {
     mode: 'onChange',
   });
 
-  const confirmation = watch('confirmation');
+  const confirmation = useWatch({ control, name: 'confirmation' });
   const isMatch = confirmation === email;
 
   const handleConfirm = useCallback((): void => {

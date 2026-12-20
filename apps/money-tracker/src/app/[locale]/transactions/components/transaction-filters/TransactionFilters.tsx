@@ -75,6 +75,7 @@ export const TransactionFilters: FC<Props> = ({ categoryList, params }) => {
   const debouncedSearchChange = useDebouncedCallback(handleSearchChange, SEARCH_DEBOUNCE_MS);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- mirrors the URL search param into the debounced input; refactor is follow-up DEP-02-F2
     setSearchTerm(params.search ?? '');
   }, [params.search]);
 

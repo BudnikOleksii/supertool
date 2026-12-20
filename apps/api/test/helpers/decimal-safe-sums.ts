@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 
-import Decimal from 'decimal.js';
+import { Decimal } from 'decimal.js';
 import { expect } from 'vitest';
 
 import type { SeedSourceRecord } from '../../src/database/seeds/seed.types.js';

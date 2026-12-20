@@ -160,10 +160,12 @@ export const useDeleteCategory = ({
   }, [category, categoryList, topLevelLabel]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- resets the dialog when another category is targeted; moving to a keyed remount is follow-up DEP-02-F2
     setMode('confirm');
     setTransactionTargetId('');
     setChildrenTargetId('');
     setErrorCode(null);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- category id is the reset trigger, not a value read by the effect
   }, [category?.id]);
 
   const runDelete = useCallback(

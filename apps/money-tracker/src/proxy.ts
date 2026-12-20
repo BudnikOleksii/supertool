@@ -42,5 +42,6 @@ const proxy = (request: NextRequest): NextResponse => {
 export default proxy;
 
 export const config = {
+  // oxlint-disable-next-line unicorn/prefer-string-raw -- Next.js reads config.matcher by static analysis and accepts only plain string literals
   matcher: '/((?!api|_next|.*\\..*).*)',
 };

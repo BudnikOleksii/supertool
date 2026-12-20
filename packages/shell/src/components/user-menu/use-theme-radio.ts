@@ -17,6 +17,7 @@ export const useThemeRadio = (): ThemeRadio => {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- hydration guard for next-themes; useSyncExternalStore replacement is follow-up DEP-02-F2
     setMounted(true);
   }, []);
 
