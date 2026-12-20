@@ -1,5 +1,11 @@
 const groups = require('./groups');
 
+const STYLISTIC_RULES = {
+  indentation: 2,
+  stringQuotes: 'double',
+  colorHexCase: 'lower',
+};
+
 /** @type {import('stylelint').Config} */
 module.exports = {
   extends: [
@@ -71,9 +77,9 @@ module.exports = {
       },
     ],
 
-    '@stylistic/indentation': 2,
-    '@stylistic/string-quotes': 'double',
-    '@stylistic/color-hex-case': 'lower',
+    '@stylistic/indentation': STYLISTIC_RULES.indentation,
+    '@stylistic/string-quotes': STYLISTIC_RULES.stringQuotes,
+    '@stylistic/color-hex-case': STYLISTIC_RULES.colorHexCase,
 
     'plugin/declaration-block-no-ignored-properties': true,
     'order/properties-order': groups.map((group) => ({
@@ -82,4 +88,14 @@ module.exports = {
       noEmptyLineBetween: true,
     })),
   },
+  overrides: [
+    {
+      files: ['**/*.scss'],
+      rules: {
+        '@stylistic/scss/indentation': STYLISTIC_RULES.indentation,
+        '@stylistic/scss/string-quotes': STYLISTIC_RULES.stringQuotes,
+        '@stylistic/scss/color-hex-case': STYLISTIC_RULES.colorHexCase,
+      },
+    },
+  ],
 };
