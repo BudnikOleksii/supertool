@@ -15,6 +15,7 @@ Prepare the repo on GitHub to act as the coordination bus.
 - **Labels.** Create every label from the config: run `bootstrap-labels.mjs` from SDD-02, or `gh label create` if SDD-02 hasn't landed yet. Give them colours and descriptions.
 - **Protect `main`.**
   - Required checks: the existing CI jobs plus `arch-contour`, `ai-setup` and `e2e` once they exist.
+  - Once DEP-10 lands, require only its aggregate `ci-ok` job: individually required jobs that DEP-10 skips by path would never report and would block the PR.
   - Squash-only merges, auto-delete of head branches, and no direct pushes.
 - **Identity (T-18).** Single owner account. Document how human approval works: the `approved` label plus a human comment with no marker.
 
