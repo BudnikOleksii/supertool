@@ -1,0 +1,110 @@
+# supertool
+
+Personal tool platform: independent Next.js tool apps (first: Money Tracker) on a shared shell, backed by one NestJS API. pnpm + Turborepo monorepo. Local-only runtime (Docker), no external telemetry. The GitHub repository is **public**: commit nothing company-internal.
+
+This file is the map every session starts with. It says what is where and which file to read for which task; the details live next to the code they describe.
+
+## Workspace map
+
+```
+apps/
+  money-tracker/   Next.js 16 tool app                                  → apps/money-tracker/AGENTS.md
+  api/             NestJS API, better-auth host, owns PostgreSQL        → apps/api/AGENTS.md
+  storybook/       component playground for packages/ui and widgets     → apps/storybook/AGENTS.md
+  e2e/             Playwright e2e suite + visual baselines              → apps/e2e/AGENTS.md
+packages/
+  shared/          constants, types, tools registry, generated API client (src/generated/)
+  ui/              framework-pure design-system primitives and SCSS tokens
+  widgets/         cross-app composed widgets (auth forms)
+  shell/           platform shell: tool nav, sidebar, user menu, locale switcher
+  next-shared/     Next-specific shared code (i18n routing, server API client factory)
+  lint-config/  stylelint-config/  typescript-config/    config packages
+docs/              architecture, modernization cards, SDD spec, AI knowledge, BMAD archive (read-only)
+scripts/           ops (pre-push, e2e runner, machine lock, docker clean), afk, i18n parity
+docker/            compose file and Dockerfiles of the local runtime
+```
+
+Dependency direction: `shared` → `ui` → `widgets` / `shell` → apps. `next-shared` depends on `shared` only and is used by `shell` and the app. `shared` and `ui` never import Next.js. The shell never imports from a tool app. `apps/api` imports `shared` only.
+
+## Commands
+
+Node 26 (`.nvmrc`); pnpm switches itself to the pinned version. Run tools through the pnpm scripts, never through `node_modules/.bin`.
+
+```bash
+pnpm install
+pnpm dev                # turbo dev: api on :3001, money-tracker on :3000, storybook on :6006
+pnpm build              # turbo build
+pnpm test               # vitest in every package (the api integration specs need Docker)
+pnpm lint               # oxlint over the repo + per-package lint tasks   (pnpm lint:fix)
+pnpm fmt:check          # oxfmt                                           (pnpm fmt)
+pnpm stylelint          # stylelint over SCSS/CSS                         (pnpm stylelint:fix)
+pnpm type-check         # tsc (root config) + per-package type-check tasks
+pnpm i18n:parity        # en/uk message key parity
+pnpm test:e2e           # Playwright suite; normally run by the pre-push hook, see apps/e2e/AGENTS.md
+pnpm compose:up         # full local runtime in Docker (pnpm compose:down)
+pnpm docker:clean --dry-run            # list stale Docker resources this repo created
+pnpm docker:clean --project <name>     # remove the resources of one compose project
+```
+
+- One package: `pnpm --filter @supertool/<name> <script>`.
+- Turbo replays cached results. When a gate is the proof of your change, run it with `--force` (`pnpm test --force`).
+
+## Hard rules (merge-blocking)
+
+The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/ci.yml`, `[review]` means only the reviewer does.
+
+1. **Money is strings end-to-end.** Postgres `numeric(14,2)`, string amounts in every DTO and in JS. An amount typed as `number`, or float arithmetic on money, is a defect. `[review]`
+2. **API access only through the generated client** (`packages/shared/src/generated/`). A hand-written `fetch` to `/api/*` is a defect. `[review]`; a stale client fails `[ci: client-drift]`
+3. **Repositories are the only DB-touching layer** in the API: controllers → services → repositories, no layer skipping. `[review]`
+4. **Every user-facing string lands in both locales in the same commit**: `messages/en/<namespace>.json` and `messages/uk/<namespace>.json`. `[ci: i18n-parity]`
+5. **Tests ship in the same change as the feature.** `[review]`
+6. **Exact dependency versions only** (no `^` or `~`), and **never introduce eslint or prettier**: this repo uses oxlint and oxfmt. `[review]`
+7. **Never import from or copy code out of a reference repository.** Configuration patterns may be carried; code may not. `[review]`
+
+## Conventions that apply everywhere
+
+- **Files and directories** are kebab-case. The exception is a component file and its co-located `.module.scss`, `.test.tsx` and `.stories.tsx`, which are PascalCase after the component (`components/app-shell/AppShell.tsx` exports `AppShell`); directories stay kebab-case.
+- **Dates.** Transaction dates are `date` columns and `"YYYY-MM-DD"` strings, with no timezone math. Timestamps are `timestamptz` and ISO 8601 UTC.
+- **Tests are co-located**: `*.spec.ts` in the API, `*.test.ts(x)` in the frontend packages and apps.
+- **Shared values have one home.** A constant used by more than one app or package lives once in `packages/shared/src/constants/`.
+- **Commits** are conventional commits (commitlint runs in the `commit-msg` hook). Every commit on `main` traces to a modernization card or a GitHub issue.
+- **Branches.** Card and issue work happens on `TOOLS-<id>/<brief-kebab-description>` (for example `TOOLS-AI-03/retire-bmad`). Never commit to `main`: it receives PR merges only, after local code review, CI and CodeRabbit.
+- **Pushing.** The pre-push hook runs the e2e suite when the pushed commits can affect the app, one run at a time per machine. Never push with `--no-verify`.
+- **Dependency bots.** Dependabot PRs (`dependabot/*` branches, label `dependencies`, `chore(deps): …` commits) need no card or issue. A major that needs code changes becomes a DEP card.
+- **Docker.** Remove the containers, volumes and images you created before you report; never touch resources you did not create.
+
+## Pattern authority
+
+- `docs/architecture/target-architecture.md` is the pattern authority for the frontend. Read it before you introduce a dependency or a pattern. It describes the **target**: a package named there exists only once its migration wave has landed.
+- `docs/history/bmad/planning-artifacts/architecture.md` is the reference for the system as it is built today, until the migration lands. `docs/history/bmad/` is a read-only archive.
+- `docs/modernization/decisions.md` holds the decisions (T-xx) both documents rest on.
+
+**Knowledge delta.** A code PR that changes how the system is built updates the living docs in the same PR: the target-architecture document, the nested `AGENTS.md` of every app or package it touches, and `docs/modernization/decisions.md` when it takes or changes a decision. A PR with nothing to update says `Knowledge delta: none` in its body.
+
+**A rule never describes something that does not exist.** A nested `AGENTS.md` for a new package is written in the PR that creates the package, not before.
+
+## Where to look next
+
+| If you are about to…                                     | Read                                                                                                         |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Pick up, claim or finish a modernization card            | `docs/modernization/README.md` (board + "Protocol for agents"), then the card in `docs/modernization/tasks/` |
+| Change the NestJS API, a DTO, the database or an env var | `apps/api/AGENTS.md`                                                                                         |
+| Change a page, a server action, routing or data fetching | `apps/money-tracker/AGENTS.md`                                                                               |
+| Add or change a story                                    | `apps/storybook/AGENTS.md`                                                                                   |
+| Write or debug an e2e spec, or update visual baselines   | `apps/e2e/AGENTS.md`                                                                                         |
+| Write TypeScript or React anywhere                       | `.claude/rules/javascript.md`, `.claude/rules/typescript.md`, `.claude/rules/react.md`                       |
+| Add or change a user-facing string                       | `.claude/rules/i18n.md`                                                                                      |
+| Write SCSS                                               | `.claude/rules/styles.md`                                                                                    |
+| Decide where new frontend code goes                      | `docs/architecture/target-architecture.md` §16 "Daily rules"                                                 |
+| Write or run unit and integration tests                  | `docs/ai/knowledge/testing.md`                                                                               |
+| Change anything a user can see                           | `docs/ai/knowledge/visual-qa.md`                                                                             |
+| Add, update or remove a skill                            | `docs/ai/knowledge/skills.md`                                                                                |
+| Work as an afk role, or change the afk scripts           | `docs/sdd/spec.md`                                                                                           |
+
+The files in `.claude/rules/` are scoped by path: Claude Code loads each one when it touches a matching file. Other agents read the ones listed above for the task at hand.
+
+## Changing these instructions
+
+- Before you add a line here, try the stronger places first: a lint rule, then a hook, a permission or a CI step, then a skill for an occasional procedure, then the nested `AGENTS.md` of the one app it concerns. A line lands in this file only when almost every task needs it.
+- Every nested `AGENTS.md` has a sibling `CLAUDE.md` whose only content is `@AGENTS.md`.
+- This file stays under 200 lines.

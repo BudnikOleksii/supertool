@@ -1,6 +1,7 @@
 ---
 name: story-cycle
-description: 'DEPRECATED — BMAD is retired (modernization card AI-03) and the bmad-* skills this pipeline calls are gone; do not run it. It is kept only as an idea source for the afk team-lead role that replaces it (card SDD-05). Former purpose: autonomously advance the BMad story delivery pipeline: create the next story, implement it, code-review it, open a PR, wait out CI + CodeRabbit, fix review comments, merge, and roll to the next story. Use when the user says "run the story cycle", "continue the pipeline", "do the next story", or wants unattended story delivery — especially as the body of a /loop. Each invocation detects the current state from sprint-status.yaml + git + open PRs, advances as far as it safely can, and ends with a NEXT directive telling the loop driver whether to continue, wait, or stop.'
+description: 'DEPRECATED, do not run: BMAD is retired (AI-03). Kept only as an idea source for the afk team-lead role (SDD-05).'
+disable-model-invocation: true
 ---
 
 # Story Cycle
