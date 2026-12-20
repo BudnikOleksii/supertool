@@ -10,6 +10,6 @@
     "./nest": "./configs/nest.json"
   },
   "devDependencies": {
-    "oxlint": "1.69.0"
+    "oxlint": "catalog:"
   }
 }
