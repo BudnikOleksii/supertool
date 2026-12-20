@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 export const useDebouncedCallback = <Args extends unknown[]>(
   callback: (...argList: Args) => void,
@@ -7,7 +7,9 @@ export const useDebouncedCallback = <Args extends unknown[]>(
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const callbackRef = useRef(callback);
 
-  callbackRef.current = callback;
+  useLayoutEffect(() => {
+    callbackRef.current = callback;
+  }, [callback]);
 
   useEffect(
     () => () => {

@@ -15,6 +15,7 @@ const CTA_TITLE_ID = 'cta-title';
 export const FooterSection: FC = () => {
   const translateCta = useTranslations(`${I18N_NAMESPACE.homePage}.content.cta`);
   const translateFooter = useTranslations(`${I18N_NAMESPACE.homePage}.content.footer`);
+  // oxlint-disable-next-line react/purity -- Server Component: rendered once per request, never re-rendered or memoized on the client
   const currentYear = new Date().getFullYear();
 
   return (

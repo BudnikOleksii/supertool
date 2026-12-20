@@ -3,7 +3,7 @@ import type { DefaultValues } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocale } from 'next-intl';
 import { useActionState, useCallback, useEffect, useMemo, useTransition } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import type { ActionState } from '@supertool/next-shared/src/types/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/next-shared/src/types/action-state';
@@ -78,7 +78,6 @@ export const useTransactionForm = ({
     register,
     handleSubmit,
     control,
-    watch,
     getValues,
     setValue,
     formState: { errors },
@@ -88,7 +87,7 @@ export const useTransactionForm = ({
     mode: 'onBlur',
   });
 
-  const selectedType = watch('type');
+  const selectedType = useWatch({ control, name: 'type' });
 
   const validCategoryIdSet = useMemo(
     () =>

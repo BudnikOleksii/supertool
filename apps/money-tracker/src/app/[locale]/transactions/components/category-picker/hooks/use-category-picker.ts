@@ -107,6 +107,7 @@ export const useCategoryPicker = ({
       return undefined;
     }
 
+    // oxlint-disable-next-line react/set-state-in-effect -- syncs the open panel to the selected category on open; moving it to the open handler is follow-up DEP-02-F2
     setActiveCategoryId(selectedMainCategoryId);
 
     const handleClickOutside = (event: MouseEvent) => {

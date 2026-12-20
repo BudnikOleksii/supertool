@@ -15,7 +15,6 @@ vi.mock('./DashboardDailySpending.module.scss', () => ({
 }));
 
 vi.mock('next/dynamic', () => ({
-  // oxlint-disable-next-line unicorn/consistent-function-scoping -- factory cannot reference module-scope (vi.mock is hoisted above declarations)
   default: () => (props: { chartData: { label: string; value: number }[] }) => (
     <div data-testid="chart">
       {props.chartData.map((datum) => (

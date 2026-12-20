@@ -21,6 +21,7 @@ export const useActiveSubmenu = (
   const [openHrefList, setOpenHrefList] = useState<string[]>(activeParentHrefList);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- opens the parent of a newly active route; refactor is follow-up DEP-02-F2
     setOpenHrefList((previous) => {
       const merged = new Set([...previous, ...activeParentHrefList]);
 

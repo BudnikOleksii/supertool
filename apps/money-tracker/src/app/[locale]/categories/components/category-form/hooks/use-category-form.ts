@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useActionState, useCallback, useEffect, useMemo, useTransition } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import { useRouter } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import type { ActionState } from '@supertool/next-shared/src/types/action-state';
@@ -34,7 +34,6 @@ export const useCategoryForm = ({ category, categoryList }: UseCategoryFormParam
     register,
     handleSubmit,
     control,
-    watch,
     formState: { errors },
   } = useForm<CategoryFormValues>({
     resolver: zodResolver(categoryFormSchema),
@@ -42,7 +41,7 @@ export const useCategoryForm = ({ category, categoryList }: UseCategoryFormParam
     mode: 'onBlur',
   });
 
-  const selectedType = watch('type');
+  const selectedType = useWatch({ control, name: 'type' });
 
   const parentOptionList = useMemo(() => {
     const descendantIdSet = category ? getDescendantIdSet(categoryList, category.id) : new Set();
