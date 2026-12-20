@@ -4,22 +4,34 @@ The regression net for Money Tracker: one spec per user flow plus visual baselin
 
 ## Run it
 
+**The suite runs on `git push`.** The pre-push hook (`.husky/pre-push` → `scripts/ops/pre-push.mjs`) builds the API and the web app and runs the whole suite when the pushed commits touch `apps/**`, `packages/**`, `docker/**`, the lockfile or the root build config, and skips it for docs-only and claim pushes. The path list is `scripts/ops/changed-areas.mjs`, the same one CI uses. Agents do not run the suite as a separate verification step and never push with `--no-verify`; a PR that needs e2e evidence quotes the hook's output.
+
+By hand, while writing or debugging specs:
+
 ```bash
 pnpm test:e2e                                  # from the repo root: builds api + web, then runs the suite
 pnpm --filter @supertool/e2e test:e2e          # skip the turbo build (reuse existing builds)
-pnpm --filter @supertool/e2e exec playwright test src/specs/transactions.spec.ts   # one spec
+pnpm --filter @supertool/e2e test:e2e src/specs/transactions.spec.ts   # one spec
+pnpm --filter @supertool/e2e test:e2e --keep-stack                     # leave the containers up afterwards
 pnpm --filter @supertool/e2e report            # open the last HTML report
-pnpm --filter @supertool/e2e stack:down        # remove the e2e containers when you are done
+pnpm --filter @supertool/e2e stack:down        # remove a stack kept with --keep-stack
 ```
 
-Needs Docker running and ports `3000`, `3001`, `3200` and `5433` free. No `.env` file is read or needed: every value the stack needs is a constant in `src/constants/environment.ts`.
+Needs Docker running and ports `3000`, `3001`, `3200` and `5433` free. No `.env` file is read or needed: every value the stack needs is a constant in `src/constants/environment.ts`, and the hook fills the build-time placeholders itself when they are not set.
+
+Every command above goes through `scripts/ops/e2e-run.mjs`, which:
+
+- **takes the machine lock `devserver`** (a file under `<git common dir>/supertool-locks/`, shared by all worktrees), so only one run uses `:3000`/`:3001` at a time. A second run waits (30 minutes by default, `SUPERTOOL_LOCK_TIMEOUT_SECONDS`); a lock left by a dead process is taken over. `node scripts/ops/machine-lock.mjs status devserver` shows the holder; `node scripts/ops/machine-lock.mjs run devserver -- <command>` runs anything else that needs the dev-server ports under the same lock;
+- **stops with one line and the command to run by hand** when Docker is not running, a port is held by another process, or the lock times out. It never kills a process it did not start. `SUPERTOOL_E2E_PORT_WAIT_SECONDS=<n>` makes it wait for busy ports instead of failing at once;
+- **removes the stack after the run** (`docker compose down --volumes`), whether the suite passed, failed or was interrupted with Ctrl-C. `--keep-stack` keeps it for debugging.
 
 What a run does:
 
-1. `stack:up` starts the compose project `supertool-e2e` (`docker-compose.yml`): Postgres 16 with the database `supertool_e2e` on `127.0.0.1:5433` (tmpfs, no volume) and the pinned Playwright browser server on `127.0.0.1:3200`. It stays up between runs.
-2. Playwright starts the API (`node dist/main.js`, port 3001) and the web app (`next start`, port 3000) from the build output, pointed at the e2e database. It never reuses a server that is already listening: if `:3000` or `:3001` is taken (a dev server, the default compose stack), the run fails instead of testing the wrong app.
+1. Starts the compose project `supertool-e2e` (`docker-compose.yml`): Postgres 16 with the database `supertool_e2e` on `127.0.0.1:5433` (tmpfs, no volume) and the pinned Playwright browser server on `127.0.0.1:3200`.
+2. Playwright starts the API (`node dist/main.js`, port 3001) and the web app (`next start`, port 3000) from the build output, pointed at the e2e database. It never reuses a server that is already listening.
 3. `src/setup/global-setup.ts` truncates every table and re-runs the seed, so each run starts from the same data.
 4. The `setup` project signs in once as the seeded operator and stores the session in `.auth/operator.json`; the `desktop` and `mobile` projects reuse it.
+5. The stack is removed.
 
 ## Data rules
 
@@ -51,7 +63,7 @@ What a run does:
 
 ## Upgrading Playwright
 
-The version appears in three places that must match exactly: the `@playwright/test` catalog entry in `pnpm-workspace.yaml`, and the image tag and `playwright@<version>` in `docker-compose.yml`. After a bump run `stack:down`, then the suite; regenerate baselines only if the new browser build renders differently.
+The version appears in three places that must match exactly: the `@playwright/test` catalog entry in `pnpm-workspace.yaml`, and the image tag and `playwright@<version>` in `docker-compose.yml`. After a bump run the suite; regenerate baselines only if the new browser build renders differently. `pnpm docker:clean` removes the Playwright images of the old version.
 
 ## Known gaps
 

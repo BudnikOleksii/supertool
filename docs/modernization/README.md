@@ -82,8 +82,8 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEP-07](tasks/DEP-07-test-stack.md) | Vitest 5, jsdom 31, testing-library, testcontainers; fix dead `test:e2e` | DEP-01 | M | done |
 | [DEP-08](tasks/DEP-08-automated-updates.md) | Renovate/Dependabot with exact pins and grouping | DEP-01 | S | todo |
 | [DEP-09](tasks/DEP-09-radix-to-base-ui.md) | Migrate `packages/ui` from Radix UI to Base UI (3 parallel sub-tasks) | DEP-04, ARCH-03 | L | todo |
-| [DEP-10](tasks/DEP-10-ci-optimization.md) | CI optimization: path-aware jobs behind one aggregate required check (docs-only PRs skip build/test) | ARCH-03 | M | todo |
-| [DEP-11](tasks/DEP-11-pre-push-e2e-docker-hygiene.md) | e2e on pre-push (path-aware, one run at a time); Docker containers, volumes and images cleaned up after every use | ARCH-03 | M | todo |
+| [DEP-10](tasks/DEP-10-ci-optimization.md) | CI optimization: path-aware jobs behind one aggregate required check (docs-only PRs skip build/test) | ARCH-03 | M | review |
+| [DEP-11](tasks/DEP-11-pre-push-e2e-docker-hygiene.md) | e2e on pre-push (path-aware, one run at a time); Docker containers, volumes and images cleaned up after every use | ARCH-03 | M | done |
 | **WS3 — Architecture** |||||
 | [ARCH-01](tasks/ARCH-01-target-design.md) | Target architecture for supertool: mapping, package map, decisions | — | M | done |
 | [ARCH-02](tasks/ARCH-02-lint-contour.md) | Wave 0: enforcement contour (oxlint JS plugins, fixtures, suppressions, CI) | ARCH-01, DEP-02 | L | todo |
@@ -128,6 +128,9 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 4. **Stop on open decisions.** If the task needs one that is still open in `decisions.md`, stop and ask the human. Never decide it yourself.
 5. **Do the work.** Follow CLAUDE.md hard rules: exact versions, no eslint/prettier, tests in the same change, en+uk parity, conventional commits.
 6. **Prove it.** Run every command under "Verification" with `--force` for turbo (the turbo cache can replay stale results). For UI-touching tasks, do visual QA with playwright-cli in both themes. The dev server must be on `:3000` because auth is pinned there, so only one UI-QA task can run at a time.
+   - **e2e runs on `git push`, not as a separate step.** The pre-push hook (`.husky/pre-push`) runs the Playwright suite when the pushed commits can affect the app and skips it for docs-only and claim pushes. Do not run `pnpm test:e2e` as an extra verification step; a card that needs e2e evidence quotes the hook's output in its PR. The hook serialises runs across worktrees with the machine lock `devserver`: if another run holds it, the push waits. Wait with it.
+   - **Never push with `--no-verify`.** That switch is for the human. If the hook stops the push (Docker not running, a port held by another process, a failing spec), fix the cause or report it.
+   - **Clean up Docker after yourself.** An agent that starts a compose project or builds or pulls images uses its own project name (`docker compose -p <card-id> …`), and before it reports it removes what it created: `docker compose -p <card-id> down --volumes`, then `pnpm docker:clean --project <card-id>`. Never remove a container, volume or image you did not create; plain `pnpm docker:clean` (everything stale that this repo created, on the whole machine) is for the human or the `afk` runner. `pnpm docker:clean --dry-run` only lists.
 7. **Finish it.** In the same PR, set `status: done` in the card, update this board, and record any follow-ups as new cards (or in "Follow-ups" in the card). Open the PR with the `create-pr` skill.
 8. **No side quests.** If you find something outside the card's scope, write it down; don't fix it.
 

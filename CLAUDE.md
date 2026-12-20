@@ -35,6 +35,7 @@ pnpm lint / lint:fix    # oxlint (whole repo) + per-package lint tasks
 pnpm fmt / fmt:check    # oxfmt
 pnpm stylelint          # stylelint (whole repo SCSS/CSS) + per-package tasks
 pnpm type-check         # tsc (root config) + per-package type-check tasks
+pnpm docker:clean       # remove stale Docker resources this repo created (--dry-run lists, --project <name> limits)
 ```
 
 ## Hard rules (merge-blocking — from architecture.md Enforcement Guidelines)
@@ -57,4 +58,5 @@ Each convention has one home. Path-scoped details live in `.claude/rules/`: `jav
 - Dates: transaction dates are `date` columns / `"YYYY-MM-DD"` strings — no timezone math; timestamps are `timestamptz` / ISO 8601 UTC.
 - Tests co-located (`*.spec.ts` API, `*.test.ts(x)` frontend); Testcontainers integration tests in `apps/api/test/integration/`.
 - Commits: conventional commits, enforced by commitlint.
+- Pushing: the pre-push hook runs the e2e suite when the pushed commits can affect the app (one run at a time per machine); never push with `--no-verify`.
 - Branches: card/issue work happens on `TOOLS-<id>/<brief-kebab-description>` (e.g. `TOOLS-AI-03/retire-bmad`) — never commit directly to `main`. `main` receives PR merges only, after local code review + CI + CodeRabbit (NFR2). Open PRs via the `create-pr` skill.
