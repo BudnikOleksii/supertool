@@ -40,8 +40,15 @@ const withNextThemes: Preview['decorators'] = [
   },
 ];
 
+const PORTAL_ROOT_STYLE = { isolation: 'isolate' } as const;
+
+const withPortalRoot: Preview['decorators'] = [
+  (Story: ComponentType) =>
+    createElement('div', { style: PORTAL_ROOT_STYLE }, createElement(Story)),
+];
+
 const preview: Preview = {
-  decorators: [withDataTheme, ...withNextThemes],
+  decorators: [...withPortalRoot, withDataTheme, ...withNextThemes],
   parameters: {
     layout: 'centered',
     a11y: {

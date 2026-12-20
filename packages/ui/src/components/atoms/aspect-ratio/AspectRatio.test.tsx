@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { AspectRatio } from './AspectRatio';
 
+const SLOT_SELECTOR = '[data-slot="aspect-ratio"]';
+
 describe('AspectRatio', () => {
   it('renders its children', () => {
     render(
@@ -21,6 +23,33 @@ describe('AspectRatio', () => {
       </AspectRatio>,
     );
 
-    expect(container.querySelector('[data-slot="aspect-ratio"]')).not.toBeNull();
+    expect(container.querySelector(SLOT_SELECTOR)?.tagName).toBe('DIV');
+  });
+
+  it('passes the ratio to the stylesheet and keeps the consumer style', () => {
+    const { container } = render(
+      <AspectRatio ratio={2} style={{ maxWidth: '10px' }}>
+        <span>content</span>
+      </AspectRatio>,
+    );
+    const node = container.querySelector<HTMLElement>(SLOT_SELECTOR);
+
+    expect(node?.style.getPropertyValue('--aspect-ratio')).toBe('2');
+    expect(node?.style.maxWidth).toBe('10px');
+  });
+
+  it('renders the consumer element when asChild is set', () => {
+    const { container } = render(
+      <AspectRatio asChild ratio={1}>
+        <figure>
+          <span>content</span>
+        </figure>
+      </AspectRatio>,
+    );
+    const node = container.querySelector<HTMLElement>(SLOT_SELECTOR);
+
+    expect(node?.tagName).toBe('FIGURE');
+    expect(node?.style.getPropertyValue('--aspect-ratio')).toBe('1');
+    screen.getByText('content');
   });
 });

@@ -31,7 +31,7 @@ describe('Breadcrumb', () => {
     );
 
     screen.getByRole('navigation', { name: 'Breadcrumb' });
-    screen.getByRole('link', { name: 'Home' });
+    expect(screen.getByRole('link', { name: 'Home' }).tagName).toBe('A');
     screen.getByRole('link', { name: 'Transactions' });
 
     const current = screen.getByText('Details');
@@ -41,8 +41,10 @@ describe('Breadcrumb', () => {
 
   it('renders the consumer element when asChild is set', () => {
     render(
-      <BreadcrumbLink asChild>
-        <button type="button">Go back</button>
+      <BreadcrumbLink asChild className="extra">
+        <button type="button" className="own">
+          Go back
+        </button>
       </BreadcrumbLink>,
     );
 
@@ -50,5 +52,7 @@ describe('Breadcrumb', () => {
 
     expect(link.tagName).toBe('BUTTON');
     expect(link.getAttribute('data-slot')).toBe('breadcrumb-link');
+    expect(link.classList.contains('extra')).toBe(true);
+    expect(link.classList.contains('own')).toBe(true);
   });
 });
