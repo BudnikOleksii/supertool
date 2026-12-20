@@ -47,3 +47,6 @@ Show the new root `AGENTS.md` to the human before deleting the old text.
 
 ## Verification
 Run `/context` in a fresh worktree. Check links, using the AI-05 script if it has already been merged.
+
+## Follow-ups
+- From ARCH-01: `AGENTS.md` must name `docs/architecture/target-architecture.md` as the frontend pattern authority (with `docs/history/bmad/planning-artifacts/architecture.md` as the as-built reference until the migration lands), the same pointer ARCH-01 put into `CLAUDE.md`. It should also carry the knowledge-delta rule of the architecture doc §16 (a code PR that changes how the system is built updates the architecture doc, the nested `AGENTS.md` and `decisions.md`, or states "no delta").

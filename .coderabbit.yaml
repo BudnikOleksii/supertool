@@ -22,10 +22,9 @@ reviews:
         - Money amounts must be strings end-to-end; an amount typed as `number` or float arithmetic on money is a defect (D1).
         - Frontend code must call the API only through the generated client from @supertool/shared; a hand-written fetch to '/api/*' is a defect (NFR6).
         - Database access only inside repository classes; controllers and services must never touch Drizzle/SQL directly (D7).
-        - Every user-facing string must exist in both en.json and uk.json in the same PR (FR20).
+        - Every user-facing string must exist in both locales (messages/en/*.json and messages/uk/*.json) in the same PR (FR20).
         - Dependencies must be pinned exactly (no ^ or ~); eslint and prettier must never be introduced (NFR2).
         - Nothing may be imported or copied from the example/ directory (ED1).
-        - Files and directories must be kebab-case; no PascalCase filenames.
     - path: 'apps/money-tracker/**/*'
       instructions: |
         Confirm that the code adheres to the following:

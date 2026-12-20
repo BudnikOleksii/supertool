@@ -2,7 +2,7 @@
 
 Personal tool platform: independent Next.js tool apps (first: Money Tracker) on a shared shell, backed by one NestJS API. pnpm + Turborepo monorepo. Local-only runtime (Docker), private repo, no external telemetry.
 
-**Pattern authority:** `docs/history/bmad/planning-artifacts/architecture.md` — consult it before introducing any new dependency or pattern. Work is planned in `docs/modernization/`; every commit on `main` traces to a modernization card or a GitHub issue. `docs/history/bmad/` is a read-only archive of the retired BMAD artifacts.
+**Pattern authority:** `docs/architecture/target-architecture.md` — consult it before introducing any new dependency or pattern; `docs/history/bmad/planning-artifacts/architecture.md` remains the reference for the as-built system until the migration lands. Work is planned in `docs/modernization/`; every commit on `main` traces to a modernization card or a GitHub issue. `docs/history/bmad/` is a read-only archive of the retired BMAD artifacts.
 
 ## Workspace layout
 
@@ -42,20 +42,19 @@ pnpm type-check         # tsc (root config) + per-package type-check tasks
 1. **Money is strings end-to-end.** Postgres `numeric(14,2)`, string amounts in every DTO and in JS. An amount typed as `number` or float arithmetic on money is a defect (D1).
 2. **API access only via the generated client** (`packages/shared/src/generated/`). A hand-written `fetch` to `/api/*` is a defect (NFR6).
 3. **Repositories are the only DB-touching layer.** Controllers → services → repositories; no layer skipping (D7).
-4. **Every user-facing string lands in both `en.json` and `uk.json` in the same commit** — CI key-parity gate fails otherwise (FR19/FR20).
+4. **Every user-facing string lands in both locales in the same commit** — `messages/en/<namespace>.json` and `messages/uk/<namespace>.json`; the CI key-parity gate (`pnpm i18n:parity`) fails otherwise (FR19/FR20).
 5. **Tests ship in the same story as the feature** (NFR1).
 6. **Exact dependency versions only** (no `^`/`~`); **never introduce eslint or prettier** — this repo uses oxlint + oxfmt (NFR2).
-7. **Never import from or copy code out of `example/`** — reference-only, git-ignored (ED1). Configuration patterns may be carried; code may not.
+7. **Never import from or copy code out of a reference repository** (the former `track-my-life` example checkout, which is no longer on disk) — reference-only (ED1). Configuration patterns may be carried; code may not.
 
 ## Conventions
 
+Each convention has one home. Path-scoped details live in `.claude/rules/`: `javascript.md` (no comments, exports, naming), `typescript.md`, `react.md`, `next-app.md` (RSC reads, server actions, routing), `nestjs-apis.md` (explicit `@Inject`, DTOs, env), `i18n.md`, `styles.md`, `storybook.md`.
+
 - Files/dirs: kebab-case, except component files and their co-located `.module.scss`/`.test.tsx`/`.stories.tsx`, which are PascalCase after the component (`components/app-shell/AppShell.tsx` exporting `AppShell`); dirs stay kebab-case.
-- Do NOT leave comments — write self-documenting code; names describe what the code does. Tracked work goes into modernization cards or GitHub issues, never code comments.
-- NestJS DI: explicit `@Inject(ClassName)` on every constructor param; never `import type` an injectable — tsc resurrects type-only imports for decorator metadata but SWC under Vitest does not, so DI breaks in tests (`typescript/consistent-type-imports` stays enabled).
 - DB: snake_case tables/columns, Drizzle camelCase mapping; UUIDv7 app-side PKs; one schema file per table in `apps/api/src/database/schemas/`.
 - API: `/api/v1/...`, camelCase JSON, errors `{ statusCode, code, message, details? }`, offset pagination `{ data, meta }`, DELETE → 204.
 - Dates: transaction dates are `date` columns / `"YYYY-MM-DD"` strings — no timezone math; timestamps are `timestamptz` / ISO 8601 UTC.
-- Frontend: RSC reads via `fetch-*` actions, mutations via `'use server'` actions returning discriminated `ActionState`, `revalidatePath` after mutations; URL search params carry filter/period state; react-hook-form + zod; next-intl with ICU interpolation (no string concatenation).
 - Tests co-located (`*.spec.ts` API, `*.test.ts(x)` frontend); Testcontainers integration tests in `apps/api/test/integration/`.
 - Commits: conventional commits, enforced by commitlint.
 - Branches: card/issue work happens on `TOOLS-<id>/<brief-kebab-description>` (e.g. `TOOLS-AI-03/retire-bmad`) — never commit directly to `main`. `main` receives PR merges only, after local code review + CI + CodeRabbit (NFR2). Open PRs via the `create-pr` skill.

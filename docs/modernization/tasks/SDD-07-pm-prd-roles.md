@@ -25,7 +25,9 @@ Take an approved concept to a merged PRD and `story` issues that the team lead c
   4. Write the PRD and stories in `docs/product/prds/<NNN>-<slug>/` as a PR labelled `PRD`.
   5. After the merge, create the story issues (`story` + `ready`/`blocked`, `Blocked by #…`).
 - **PRD-reviewer tick.** Checks completeness, testable acceptance criteria, story size (one agent context each), ordering, and consistency with the architecture doc and earlier PRDs.
-- **Architecture phase.** Include it if SDD-01 decided to (update `docs/architecture` per PRD).
+- **No architecture phase (T-31).** Every PRD has a mandatory "Architecture impact" section; a real impact edits `docs/architecture/target-architecture.md` in the same PRD PR.
+- **Approval and merge (T-30).** Reviewer `pass` for the head SHA plus the human's `approved` label; the PM merges and materializes the stories.
+- **Open for this card.** Whether the PM writes spec deltas (`docs/changes/…`) in the PRD PR or only story files (spec §15).
 
 ## Human gate
 The first PRD goes through end to end with the human.

@@ -2,7 +2,7 @@
 id: ARCH-01
 title: Target architecture for supertool — mapping, package map, decisions
 workstream: WS3
-status: todo
+status: done
 depends_on: []
 touches: [docs/architecture/, docs/modernization/decisions.md, docs/modernization/workstreams/ws3-architecture.md]
 size: M
@@ -46,3 +46,8 @@ The human approves the doc before ARCH-02 starts.
 - The doc is merged. CLAUDE.md and AGENTS.md point at it as the pattern authority.
 - The decisions are closed in `decisions.md`.
 - The ARCH-02..10 cards are updated to match.
+
+## Follow-ups
+- `AGENTS.md` does not exist yet, so only `CLAUDE.md` points at the doc; the `AGENTS.md` pointer is recorded as a follow-up in AI-04.
+- O-15 (raised as OPEN-Q17 in the doc §15) is closed as T-57: the `app-frame` widget is specified by an eighth capability, `navigation`.
+- Out-of-scope findings were recorded as Follow-ups in ARCH-04 (unused `noop.ts`, duplicated `currency-option-list.ts`) and ARCH-05 (dead `create-browser-api-client.ts`, hey-api single-output-directory spike).

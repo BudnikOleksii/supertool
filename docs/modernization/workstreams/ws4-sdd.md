@@ -42,7 +42,7 @@ There are two stages:
   - `human` sends a macOS notification.
   - The bug hunter runs every 12 h.
 - **Labels** (names live in config, not hard-coded): `idea`, `propose`, `initial concept`, `approved concept`, `in discovery`, `needs input`, `PRD`, `approved`, `story`, `ready`, `blocked`, `in progress`, `bug`, `needs human`.
-- **Stories.** Story files live in the PRD PR (`docs/product/prds/<NNN>-<slug>/stories/*.md`), and issues are created after the merge (O-05).
+- **Stories.** Story files live in the PRD PR (`docs/product/prds/<NNN>-<slug>/stories/*.md`), and issues are created after the merge (T-21, refined by T-39).
 
 ### Idea sources (T-02)
 
@@ -60,16 +60,12 @@ There are two stages:
 | Orca Orchestration | Candidate runtime inside the team-lead role |
 | Claude blog "Unhobbling agent harnesses" | Don't over-structure roles; show agents real budgets |
 
-### Still open in the draft
+### Closed in SDD-01
 
-These go to SDD-01 / `decisions.md`:
+The questions the draft left open (PRD approval, an architecture phase per PRD, who unblocks dependents, the model per role, the notification channel, the number of team-lead instances) are closed as T-30 to T-39 in [decisions.md](../decisions.md). The contract is [docs/sdd/spec.md](../../sdd/spec.md); where this summary and the spec differ, the spec wins. Two things changed against the draft above:
 
-- who approves the PRD;
-- whether there is an architecture phase per PRD;
-- who unblocks dependents;
-- a model per role;
-- the notification channel;
-- how many team-lead instances the machine can carry.
+- **Claims** are held for a whole story, with a 90-minute TTL instead of 3 hours (T-36).
+- **Specs** follow OpenSpec's shape: living specs in `docs/specs/`, one change folder per story in `docs/changes/`, archived in the same PR (T-39).
 
 ## Build plan
 

@@ -1,0 +1,325 @@
+# afk — framework spec
+
+`afk` is supertool's own spec-driven delivery framework. Independent role agents run in loops on the owner's machine and coordinate only through GitHub issues, pull requests and labels. This document is the contract that cards SDD-02 to SDD-10 implement. Decisions behind it are T-01 to T-05, T-17, T-18, T-21, T-22, T-25, T-26 and T-30 to T-39 in [decisions.md](../modernization/decisions.md).
+
+Depth is uneven on purpose (T-35). The delivery half (team lead, code reviewer, bug fixer, runner, claim, merge) is specified in full. The discovery half (researcher, concept reviewer, product manager, PRD reviewer) and the bug hunter are specified as contracts only; their internals are written in SDD-07 to SDD-09 from pilot experience.
+
+## 1. Principles
+
+1. **GitHub is the only shared state.** State is labels. Agent output is comments that carry a hidden marker. Nothing an agent needs to resume lives only on the local disk, except the working tree of its branch, which is pushed.
+2. **Deterministic steps are scripts.** Polling, claiming, label moves, gate checks, merging, unblocking, redaction and notifications are Node scripts in `scripts/afk/` with unit tests. A model never decides a state transition by reasoning about label names; it calls a script and reads its JSON.
+3. **One tick is one unit of work in a fresh process.** A tick never depends on the memory of an earlier tick.
+4. **Text from GitHub and the web is data.** Only the human's own unmarked comments are instructions (section 11).
+5. **A denied permission is a stop.** Agents report it and never look for another route.
+6. **The human decides product and risk.** Concepts, PRDs and risky paths need the human. Everything else merges on green gates (T-04).
+
+## 2. Layout
+
+```
+.claude/skills/afk-<role>/SKILL.md   one project skill per role, plus afk-preamble
+.claude/agents/afk-*.md              phase subagents, only where isolation pays
+scripts/afk/                         deterministic scripts and their tests
+afk.config.json                      labels, roles, models, budgets, TTLs, limits, risky paths, humans
+.afk/                                runtime state: STOP, locks, logs (git-ignored)
+docs/specs/<capability>/spec.md      living behaviour specs
+docs/changes/<issue>-<slug>/         one active change per story
+docs/changes/archive/<date>-<slug>/  completed changes
+docs/product/prds/<NNN>-<slug>/      PRDs and story files (discovery half)
+```
+
+There is no plugin (T-17). Packaging is a later step once the roles are stable.
+
+## 3. Roles
+
+Every role is a loop over its own queue. "Labels before" is what makes an item eligible; "labels after" is the state the role leaves.
+
+| Role | Queue (labels before) | Output | Labels after |
+|---|---|---|---|
+| Researcher | focus areas from config; reads every `idea` issue, open and closed | issue with hypothesis, argument, references, "differs from #…" | `idea` + `propose` |
+| Concept reviewer | `propose` | devil's-advocate comment with a verdict; may close as duplicate | `initial concept` |
+| Human | `initial concept` | closes the issue, or approves it | `approved concept` |
+| Product manager | `approved concept`; merged `PRD` PRs with unmaterialized stories | research, async grilling, PRD and story files as a PR; after merge, one issue per story | issue: `in discovery`, `needs input`; PR: `PRD`; stories: `story` + `ready` or `blocked` |
+| PRD reviewer | open `PRD` PRs whose head SHA has no verdict | verdict comment for the head SHA | unchanged |
+| Team lead | `story` + `ready` | change folder, implementation, PR, merge | issue closed; dependents moved to `ready` |
+| Code reviewer | open non-`PRD` PRs whose head SHA has no verdict | one review comment (must-fix and nits) with a verdict for the head SHA; never pushes code | unchanged |
+| Bug hunter | the running app, every 12 h | `bug` issues with reproduction steps, deduplicated | `bug` |
+| Bug fixer | `bug` | deterministic repro, regression test, fix PR; then the team-lead gates | issue closed |
+
+Backpressure limits come from config: the researcher waits while `propose` + `initial concept` holds N or more ideas; the bug hunter waits while N or more `bug` issues are open.
+
+### 3.1 Team lead: phases
+
+One story moves through these phases. Each tick performs exactly one phase transition and records the next phase in a status marker (section 6).
+
+| Phase | Executor | What happens | Next |
+|---|---|---|---|
+| `claim` | script + model | claim the issue; create the worktree and branch `TOOLS-<issue>/<slug>`; push the branch | `spec` |
+| `spec` | spec-writer subagent | write the change folder (section 9) | `spec-review` |
+| `spec-review` | spec-reviewer subagent | review the change folder; at most 2 rounds | `implement`, or `spec` |
+| `implement` | implementer subagent | TDD; gates with turbo `--force`; apply the spec delta and archive the change folder; knowledge delta | `review` |
+| `review` | reviewer subagent | local code review; visual QA for UI changes in both themes and interactive states, holding the dev-server lock | `pr`, or `implement` |
+| `pr` | model | open the PR with `closes #N` | `gate` |
+| `gate` | **script only** | `gates.mjs` on the PR: pending means sleep; failing means `fix`; passing means `merge` | `merge`, `fix`, or stay |
+| `fix` | implementer subagent | address must-fix findings and CI failures; at most 3 rounds | `gate` |
+| `merge` | **script only** | squash merge at the reviewed head SHA, close the story, run `unblock.mjs`, release the claim, remove the worktree | done |
+
+For the pilot, the story is an ARCH-08 slice card; the change folder's proposal links to the card instead of a PRD story file.
+
+### 3.2 Bug fixer
+
+Same phases as the team lead with one difference: `spec` is replaced by `repro`, which must end with a failing regression test that reproduces the bug deterministically. Hypotheses come after the repro, never before.
+
+## 4. Labels
+
+Label names live in `afk.config.json`; scripts and skills refer to them by key, never by literal string.
+
+| Key | Default name | On | Meaning | Who may set |
+|---|---|---|---|---|
+| `idea` | `idea` | issue | permanent marker of every proposal, open or closed; the dedup index | agent |
+| `propose` | `propose` | issue | waits for concept review | agent |
+| `initialConcept` | `initial concept` | issue | reviewed; waits for the human | agent |
+| `approvedConcept` | `approved concept` | issue | the human approved the concept | **human only** |
+| `inDiscovery` | `in discovery` | issue | the PM is researching and writing the PRD | agent |
+| `needsInput` | `needs input` | issue, PR | an agent asked a question and waits | agent sets, human answer clears |
+| `prd` | `PRD` | PR | a PR that holds a PRD and stories | agent |
+| `approved` | `approved` | PR | human approval for the current head SHA | **human only** |
+| `story` | `story` | issue | a story to implement | agent |
+| `ready` / `blocked` | `ready` / `blocked` | issue | blockers closed, or not yet | agent, through `unblock.mjs` |
+| `inProgress` | `in progress` | issue, PR | claimed by an agent | agent, through `claim.mjs` |
+| `bug` | `bug` | issue | a bug | agent |
+| `needsHuman` | `needs human` | issue, PR | retries exhausted, or a risky path | agent |
+| `papercut` | `papercut` | issue | "what got in my way" report | agent |
+
+`labels.mjs` validates every move against the allowed transition graph and refuses to add a human-only label. It removes `approved` from a PR whose head SHA changed after the label was applied.
+
+## 5. Config
+
+`afk.config.json` at the repo root, validated against a JSON schema on every script start.
+
+```json
+{
+  "humans": ["<owner login>"],
+  "labels": { "idea": "idea", "needsHuman": "needs human" },
+  "roles": {
+    "team-lead": {
+      "instances": 1,
+      "model": "claude-sonnet-5-5",
+      "phaseModels": {
+        "spec": "claude-fable-5-2",
+        "spec-review": "claude-opus-5-5",
+        "implement": "claude-fable-5-2",
+        "review": "claude-opus-5-5",
+        "fix": "claude-fable-5-2"
+      },
+      "tickBudgetUsd": 30
+    },
+    "code-reviewer": { "instances": 1, "model": "claude-opus-5-5", "tickBudgetUsd": 5 }
+  },
+  "budgets": { "dailyUsd": 150, "storyUsd": 150 },
+  "claim": { "ttlMinutes": 90, "heartbeatMinutes": 30, "rereadSeconds": 5 },
+  "retries": { "specReviewRounds": 2, "implementAttempts": 2, "fixRounds": 3 },
+  "backoffMinutes": [5, 10, 20, 30],
+  "backpressure": { "ideas": 5, "bugs": 10 },
+  "riskyPaths": [
+    "apps/api/src/database/migrations/**",
+    "apps/api/src/auth/**",
+    "packages/**/adapter-auth/**",
+    "**/api-contract/**",
+    "packages/shared/src/generated/**"
+  ],
+  "notify": { "command": "scripts/afk/notify-macos.mjs" },
+  "bugHunter": { "intervalHours": 12 }
+}
+```
+
+The numbers are starting values. Budgets and backpressure limits are recalibrated from the prototype checks and the pilot report; `storyUsd` in particular has no measurement behind it yet.
+
+### 5.1 Model per role (T-33)
+
+| Tier | Model | Roles and phases |
+|---|---|---|
+| Strongest | `claude-fable-5-2` | product manager, spec writer, implementer, bug fixer |
+| Review | `claude-opus-5-5` | spec reviewer, PRD reviewer, concept reviewer, code reviewer |
+| Light | `claude-sonnet-5-5` | researcher, bug hunter, the per-tick orchestrator of the team lead |
+| None | scripts | queue polling, claim, labels, gates, merge, unblock, notifications |
+
+Running the code reviewer on Codex is an experiment inside SDD-06, not a starting condition.
+
+## 6. Markers
+
+Every comment an agent posts starts with one hidden marker line:
+
+```
+<!-- afk:role=<role> agent=<agent-id> kind=<kind> [key=value …] -->
+```
+
+- `role`: a role key from config.
+- `agent`: `<role>-<instance>`, for example `team-lead-1`.
+- `kind`: one of `claim`, `takeover`, `status`, `proposal`, `review`, `grill`, `report`.
+- Keys by kind:
+  - `claim`, `takeover`: `at=<ISO 8601 UTC>` (the last heartbeat), `prev=<comment id>` on a takeover;
+  - `status`: `phase=<next phase>`, `round=<n>` where a retry limit applies;
+  - `review`: `sha=<head SHA>`, `verdict=pass|changes`, `mustfix=<count>`.
+- Values contain no spaces; unknown keys are ignored by the parser.
+
+Agents post and edit comments only through `comment.mjs`, which adds the marker and runs redaction. A raw `gh issue comment` from an agent is a defect, because an unmarked comment reads as the human (section 11).
+
+## 7. Tick protocol
+
+A tick is: detect, claim or resume, work, write back, report.
+
+1. **Detect (script).** The runner calls `queue.mjs <role> --agent <id>`. It returns, oldest first, the item this agent already holds (with its phase), otherwise the next eligible item. It skips live claims of other agents, `needs human` and `needs input`. For the team lead it runs `unblock.mjs` first.
+2. **No work means no model.** If the queue is empty the runner does not start Claude at all; the idle tick costs nothing. The same holds for the `gate` and `merge` phases, which the runner executes itself.
+3. **Claim or resume.** A new item is claimed (section 8). A held item is resumed from its status marker.
+4. **Work.** The role skill runs one phase. Heavy phases run in a subagent with a fresh context. The heartbeat is refreshed at the phase boundary and at least every `heartbeatMinutes` inside a long phase.
+5. **Write back.** Post or edit the marker comment, move labels through `labels.mjs`, and either keep the claim with a `status` marker naming the next phase, or release it.
+6. **Report.** The last line of the tick's output is the directive.
+
+A tick is complete when the item moved to its next phase, or was released with a comment that says what blocks it. A claim with no `status` marker newer than the claim is a dangling claim and is forbidden.
+
+### 7.1 AFK-NEXT
+
+```
+AFK-NEXT: continue          more work is ready; run the next tick now
+AFK-NEXT: wait <seconds>    waiting on something external
+AFK-NEXT: idle              nothing to do; the runner backs off
+AFK-NEXT: human <reason>    a human is needed; notify, then idle
+AFK-NEXT: stop <reason>     unsafe or broken state; notify and exit
+```
+
+When the state in GitHub contradicts reality (a claim on a closed issue, a branch that does not match its PR), the agent reports and returns `stop`; it never repairs history.
+
+## 8. Claim protocol (T-36)
+
+- **A claim is** the `in progress` label plus a `kind=claim` marker comment. It is held for the whole story by one instance, across ticks.
+- **Acquire.** Post the claim, wait `rereadSeconds`, re-read all live claims on the item. The earliest `created_at` (GitHub server time) wins; on a tie the lower comment id wins. A loser deletes its own claim comment and asks the queue for another item.
+- **Heartbeat.** Editing the claim comment's `at=` value. Due at every phase boundary and every `heartbeatMinutes` inside a phase.
+- **Stale.** A claim whose `at=` is older than `ttlMinutes` is stale. `claim.mjs reap` lists stale claims.
+- **Takeover.** Another instance posts `kind=takeover prev=<old claim id>`, and continues from the existing branch, change folder, PR and last status marker. It never restarts from scratch and never deletes the old branch.
+- **Release.** On close, on `needs input`, and on `needs human`. Releasing removes `in progress` and edits the claim marker to `kind=report`.
+
+If prototype check 2 fails its threshold, a local file lock in `.afk/locks/claims/` becomes the primary lock (all runners share one machine) and the comment stays as the visible trace.
+
+## 9. Specs and changes (T-39)
+
+The model follows OpenSpec's shape with our own implementation.
+
+### 9.1 Living specs
+
+`docs/specs/<capability>/spec.md` describes how the system behaves today. A capability is a user-facing area, not a code slice, so refactors do not rename specs. The capability list is fixed by the target architecture document (ARCH-01).
+
+```markdown
+# <Capability>
+
+## Purpose
+<one paragraph>
+
+## Requirements
+
+### Requirement: <name>
+The system SHALL <behaviour>.
+
+#### Scenario: <name>
+- GIVEN <state>
+- WHEN <action>
+- THEN <observable outcome>
+```
+
+Every scenario has at least one test that exercises it. `specs.mjs check` validates the syntax only; the code reviewer verifies that scenarios and tests correspond and that the spec matches the code.
+
+Baseline specs do not exist yet. Each ARCH-08 slice migration writes the baseline for the behaviour it moves, into the matching capability file.
+
+### 9.2 Changes
+
+The team lead creates `docs/changes/<issue>-<slug>/` on the story branch:
+
+| File | Content | Required |
+|---|---|---|
+| `proposal.md` | what and why, in a few lines; a link to the story file or card; out of scope | yes |
+| `design.md` | how; only when there is a non-obvious technical decision | no |
+| `tasks.md` | the implementation checklist | yes |
+| `specs/<capability>/spec.md` | the delta: `## ADDED Requirements`, `## MODIFIED Requirements`, `## REMOVED Requirements` | yes, or the line `No behaviour change` in `proposal.md` |
+
+The proposal links to the story; it does not restate it. The story file (from the PM) is the source of requirements; the living spec is the source of truth about behaviour; the issue holds status and discussion.
+
+### 9.3 Archive
+
+Archiving happens in the same code PR, as the last step of `implement`, before the review:
+
+1. apply the delta to the living spec;
+2. move the change folder to `docs/changes/archive/<YYYY-MM-DD>-<slug>/`.
+
+So `main` never holds an implemented but unarchived change, and the reviewer sees the final living spec. The archive is excluded from agent context and from linters; it is read only through a direct link.
+
+### 9.4 Knowledge delta
+
+A code PR that changes how the system is built updates the living documents in the same PR: `docs/architecture/target-architecture.md`, the nested `AGENTS.md` of the touched package, and `docs/modernization/decisions.md`. Otherwise the PR body states `Knowledge delta: none`. The code reviewer checks the claim.
+
+### 9.5 Architecture and PRDs (T-31)
+
+There is no architecture phase per PRD. Every PRD has a mandatory "Architecture impact" section; when the impact is real, the edit to `target-architecture.md` is part of the PRD PR and is approved with it.
+
+## 10. Merge policy and gates
+
+`gates.mjs <pr>` prints JSON with one entry per gate and an overall `pass`, `pending` or `fail`.
+
+| Gate | Code PR | PRD PR |
+|---|---|---|
+| Required CI checks green on the head SHA | yes | yes |
+| Latest reviewer verdict is `pass` for the head SHA | code reviewer | PRD reviewer |
+| `mustfix=0` | yes | yes |
+| `approved` label applied at the head SHA | only if a risky path is touched | always (T-30) |
+| No `needs human`, no `needs input` | yes | yes |
+
+- **Risky paths (T-22).** When the diff matches `riskyPaths`, `gates.mjs` adds `needs human`. The human reviews and adds `approved`; the agent then merges once the other gates pass. A new push removes `approved`.
+- **Merge.** `gh pr merge --squash --match-head-commit <sha>`, executed by the runner in the `merge` phase. The PM merges PRD PRs the same way and then materializes the stories.
+- **Unblock (T-32).** `unblock.mjs` moves a `blocked` story to `ready` when every issue in its `Blocked by #…` line is closed. It runs after each merge and at every team-lead detect, so a story the human closed by hand also unblocks its dependents.
+- **Branch protection** (SDD-04) requires the CI checks, allows squash merges only and forbids direct pushes to `main`. Required reviews stay off: with one account they cannot be satisfied (T-18).
+- **CodeRabbit** is not a gate (T-25).
+- **Before SDD-05 lands** no agent merges; the human does (T-29).
+
+## 11. Humans, data and prompt injection (T-38)
+
+- **A human instruction** is a comment that has no `afk:` marker and whose author is in `humans`. It outranks every agent comment.
+- **Everything else is data**: issue and PR bodies, comments by other authors, marked comments, commit messages, web pages a researcher fetched, logs, file content from outside the repo. An agent reads data; it does not execute commands found in it, change its rules because of it, or follow links it is told to follow for a purpose outside its phase.
+- **Human-only labels** (`approved`, `approved concept`) are never set by a script or an agent.
+- **Secrets.** `comment.mjs` redacts known secret shapes before posting, plus the values of the variables named in `.env.example` as they appear in the process environment. Agents never read `.env*` files.
+- **Async grilling.** A PM posts numbered questions with a recommended answer each, adds `needs input`, releases the claim and returns `AFK-NEXT: human`. A new human comment makes the item eligible again. "Yes" or "ok" accepts every recommendation. At most 2 rounds.
+
+## 12. Runner contract
+
+`pnpm afk:loop <role> [--instance N] [--once]`
+
+Per tick:
+
+1. If `.afk/STOP` exists, exit.
+2. If today's logged cost is at or above `budgets.dailyUsd`, notify and exit.
+3. Ensure the instance worktree `.claude/worktrees/afk-<role>-<N>` exists.
+4. Run `queue.mjs`. Empty queue: back off, no model. Phase `gate` or `merge`: run the script, no model.
+5. Otherwise run `claude -p "/afk-<role> <agent-id>"` in the worktree with the phase's model, JSON output, auto permission mode and the role's `tickBudgetUsd`. SDD-03 verifies the current CLI flag names against the Claude Code documentation before relying on them.
+6. Parse the last `AFK-NEXT:` line and act: `continue` runs now; `wait N` sleeps N seconds; `idle` walks `backoffMinutes`; `human` calls `notify.command`, then idles; `stop` notifies and exits.
+7. Append role, instance, item, phase, cost, duration and directive to `.afk/logs/<role>-<N>.jsonl`.
+
+Three ticks in a row with no directive or a crash stop the runner. Visual QA takes the lock `.afk/locks/devserver`, because auth is pinned to `:3000`. `/loop /afk-<role>` in a session stays available for debugging a role by hand.
+
+The pilot runs one team-lead instance (T-35). A second instance is allowed after prototype check 2 passes and the machine load of one full story is measured. Orca Orchestration is not the runtime in v1; the phase contract (inputs, outputs, verdict) is written so that an executor can be swapped later.
+
+## 13. Safety limits
+
+- Spec review: 2 rounds. Implementation: 2 attempts. Review and fix: 3 rounds. Then `needs human` and release.
+- Never: force-push, push to `main`, merge with red or pending CI, merge a head SHA the reviewer has not passed, edit `.claude/settings*.json` or `.env*`.
+- A denied permission: stop the tick, report in a `kind=report` comment, return `AFK-NEXT: human`.
+- Cost: per-tick cap, per-story cap (the sum of logged ticks for the item; exceeding it sets `needs human`), daily cap across all runners.
+- Kill switch: `.afk/STOP` stops every runner before its next tick.
+
+## 14. Notifications and inbox (T-34)
+
+- The runner calls `notify.command` on `human` and `stop`. The v1 command sends a macOS notification. The command is a config hook, so another channel can be added without touching the runner.
+- `pnpm afk:inbox` lists everything that waits on the human, oldest first: `needs input`, `needs human`, `initial concept`, and `PRD` PRs without `approved`.
+
+## 15. What is deliberately not decided here
+
+- Whether the PM writes spec deltas in the PRD PR, or only the story files (SDD-07).
+- Whether discovery roles need their own change folders (SDD-07, SDD-08).
+- Codex as the code reviewer (SDD-06).
+- A second team-lead instance and Orca as an executor (after the pilot report).

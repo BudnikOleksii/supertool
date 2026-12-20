@@ -65,7 +65,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 |---|---|---|---|---|
 | **WS1 — AI setup** |||||
 | [AI-01](tasks/AI-01-prune-agents-commands.md) | Prune generic agents, dead commands, duplicate `.agents/` | — | S | done |
-| [AI-02](tasks/AI-02-rules-rewrite.md) | Rewrite rules: fix contradictions, scope paths, drop linter-restating text | AI-01 | M | todo |
+| [AI-02](tasks/AI-02-rules-rewrite.md) | Rewrite rules: fix contradictions, scope paths, drop linter-restating text | AI-01 | M | done |
 | [AI-03](tasks/AI-03-retire-bmad.md) | Retire BMAD: remove skills/config, archive outputs, drop PNGs | — | M | done |
 | [AI-04](tasks/AI-04-agents-md-ladder.md) | AGENTS.md as root map + nested AGENTS/CLAUDE pairs; context budget ≤ 7.5k tokens | AI-02, AI-03 | M | todo |
 | [AI-05](tasks/AI-05-guardrails-ci.md) | AI-setup guardrails in CI: size budget, dead links, AGENTS/CLAUDE pairs | AI-04 | S | todo |
@@ -82,20 +82,21 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEP-07](tasks/DEP-07-test-stack.md) | Vitest 5, jsdom 31, testing-library, testcontainers; fix dead `test:e2e` | DEP-01 | M | todo |
 | [DEP-08](tasks/DEP-08-automated-updates.md) | Renovate/Dependabot with exact pins and grouping | DEP-01 | S | todo |
 | [DEP-09](tasks/DEP-09-radix-to-base-ui.md) | Migrate `packages/ui` from Radix UI to Base UI (3 parallel sub-tasks) | DEP-04, ARCH-03 | L | todo |
+| [DEP-10](tasks/DEP-10-ci-optimization.md) | CI optimization: path-aware jobs behind one aggregate required check (docs-only PRs skip build/test) | ARCH-03 | M | todo |
 | **WS3 — Architecture** |||||
-| [ARCH-01](tasks/ARCH-01-target-design.md) | Target architecture for supertool: mapping, package map, decisions | — | M | todo |
+| [ARCH-01](tasks/ARCH-01-target-design.md) | Target architecture for supertool: mapping, package map, decisions | — | M | done |
 | [ARCH-02](tasks/ARCH-02-lint-contour.md) | Wave 0: enforcement contour (oxlint JS plugins, fixtures, suppressions, CI) | ARCH-01, DEP-02 | L | todo |
 | [ARCH-03](tasks/ARCH-03-e2e-safety-net.md) | Playwright e2e + visual baselines for key flows (also guards DEP-04) | DEP-01 | M | done |
-| [ARCH-04](tasks/ARCH-04-shared-foundation.md) | Wave 1: `shared/{core,lib,config,ui}` packages | ARCH-02, DEP-09 | M | todo |
-| [ARCH-05](tasks/ARCH-05-ports-adapters.md) | Ports & adapters: env, backend-api, auth (+ others found in ARCH-01) | ARCH-04 | L | todo |
-| [ARCH-06](tasks/ARCH-06-entities.md) | Entities: transaction, category, session/user, period | ARCH-04 | M | todo |
-| [ARCH-07](tasks/ARCH-07-feature-slice-skill.md) | Feature-slice skill + reference slice | ARCH-05, ARCH-06 | M | todo |
-| [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate feature slices (one sub-task per slice, parallel) | ARCH-07, ARCH-03 | XL | todo |
-| [ARCH-09](tasks/ARCH-09-widgets-surfaces-shell.md) | Widgets, surfaces, app-shell; thin `apps/money-tracker` | ARCH-08 | L | todo |
+| [ARCH-04](tasks/ARCH-04-shared-foundation.md) | Wave 1: `shared/{ui,core,config,lib}` packages (`core`/`config` shared with the API) | ARCH-02, DEP-09 | M | todo |
+| [ARCH-05](tasks/ARCH-05-ports-adapters.md) | Ports & adapters: env + app-shell skeleton, error-reporter, backend-api (+ `api-contract` split), auth, port-fakes | ARCH-04 | L | todo |
+| [ARCH-06](tasks/ARCH-06-entities.md) | Entities: period, category, transaction, session | ARCH-04, ARCH-05 | M | todo |
+| [ARCH-07](tasks/ARCH-07-feature-slice-skill.md) | Feature-slice skill + two reference slices (`transactions-export`, `transaction-delete`) with baseline specs | ARCH-05, ARCH-06 | M | todo |
+| [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate the 12 remaining feature slices (one sub-task per slice, parallel), each with its baseline spec | ARCH-07, ARCH-03 | XL | todo |
+| [ARCH-09](tasks/ARCH-09-widgets-surfaces-shell.md) | Widgets (`app-frame`), 7 surfaces, app-shell; thin `apps/money-tracker` | ARCH-08 | L | todo |
 | [ARCH-10](tasks/ARCH-10-close-contour.md) | Close the contour: delete legacy packages, suppressions, legacy rules | ARCH-09 | M | todo |
 | [ARCH-11](tasks/ARCH-11-api-boundaries.md) | API (NestJS) layer boundaries as lint rules | ARCH-02 | S | todo |
 | **WS4 — Custom SDD** |||||
-| [SDD-01](tasks/SDD-01-finalize-design.md) | Close open questions; write the framework spec | — | M | todo |
+| [SDD-01](tasks/SDD-01-finalize-design.md) | Close open questions; write the framework spec | — | M | done |
 | [SDD-02](tasks/SDD-02-plugin-core-scripts.md) | afk skeleton (project skills, no plugin) + deterministic state scripts (queue, claim, labels, gates) | SDD-01 | L | todo |
 | [SDD-03](tasks/SDD-03-runner.md) | `afk-loop` runner: `claude -p` per tick, AFK-NEXT, backoff, kill switch, budget | SDD-02 | M | todo |
 | [SDD-04](tasks/SDD-04-github-bootstrap.md) | GitHub bootstrap: labels, branch protection, merge policy, identity | SDD-01 | S | todo |
@@ -146,4 +147,4 @@ Sections: Goal · Context · Scope / Out of scope · Steps · Acceptance criteri
 
 ## After SDD-05 lands
 
-When the `afk` team-lead role works, the remaining ARCH and SDD cards move to GitHub issues with the `story` label, and this folder becomes the spec archive (decision O-05: the file is the spec, the issue is the status). Until then, this board is the source of truth.
+When the `afk` team-lead role works, the remaining ARCH and SDD cards move to GitHub issues with the `story` label, and this folder becomes the spec archive (decisions T-21 and T-39: the file is the spec, the issue is the status). Until then, this board is the source of truth.
