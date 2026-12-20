@@ -39,9 +39,9 @@ Three questions have to be answered by running code before the team-lead pilot (
 - **Threshold.**
   - Idle tick and CI-wait tick: 0 USD, because both are script-only.
   - Full cycle: a median of at most 50 USD per size-M story, finished within 3 fix rounds.
-- **Harness.** The runner (SDD-03) logs `costUsd` from `total_cost_usd` of the `claude -p` JSON result for model ticks and `0` for the empty-queue, `gate` and `merge` ticks, which never start a model. The live idle-tick row needs the owner (SDD-03 card, "How to run the live checks"). Not run yet.
+- **Harness.** The runner (SDD-03) logs `costUsd` from `total_cost_usd` of the `claude -p` JSON result for model ticks and `0` for the empty-queue, `gate` and `merge` ticks, which never start a model. The live idle tick ran on 2026-12-21 (first row below); the CI-wait tick and the stories come with the SDD-05 pilot.
 - **If missed.** Find the phase that takes the budget before adding stories or instances. The 50 USD figure is an estimate made without measurements; record the measured median here and reset the threshold and the config budgets from it.
 
 | Date | Idle tick | CI-wait tick | Story | Size | Cost | Fix rounds | Result |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| 2026-12-21 | 0 USD (`team-lead --once`, empty queue, no model, 4.0 s) | not run (SDD-05) | — | — | — | — | idle: pass |

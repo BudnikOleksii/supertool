@@ -80,9 +80,9 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEP-05](tasks/DEP-05-storybook-vite.md) | Storybook 11 + Vite 8 | DEP-04 | S | todo |
 | [DEP-06](tasks/DEP-06-backend-stack.md) | NestJS 12, nestjs-pino 5, helmet 9, better-auth 1.7, drizzle, unplugin-swc 2 | DEP-01 | L | done |
 | [DEP-07](tasks/DEP-07-test-stack.md) | Vitest 5, jsdom 31, testing-library, testcontainers; fix dead `test:e2e` | DEP-01 | M | done |
-| [DEP-08](tasks/DEP-08-automated-updates.md) | Dependabot with exact pins, grouping and a 3-day cooldown | DEP-01 | S | review |
+| [DEP-08](tasks/DEP-08-automated-updates.md) | Dependabot with exact pins, grouping and a 3-day cooldown | DEP-01 | S | done |
 | [DEP-09](tasks/DEP-09-radix-to-base-ui.md) | Migrate `packages/ui` from Radix UI to Base UI (3 parallel sub-tasks) | DEP-04, ARCH-03 | L | todo |
-| [DEP-10](tasks/DEP-10-ci-optimization.md) | CI optimization: path-aware jobs behind one aggregate required check (docs-only PRs skip build/test) | ARCH-03 | M | review |
+| [DEP-10](tasks/DEP-10-ci-optimization.md) | CI optimization: path-aware jobs behind one aggregate required check (docs-only PRs skip build/test) | ARCH-03 | M | done |
 | [DEP-11](tasks/DEP-11-pre-push-e2e-docker-hygiene.md) | e2e on pre-push (path-aware, one run at a time); Docker containers, volumes and images cleaned up after every use | ARCH-03 | M | done |
 | [DEP-12](tasks/DEP-12-explicit-api-property.md) | Explicit `@ApiProperty` on API DTOs instead of the swagger CLI plugin (removes a TS 7 blocker) | DEP-03 | M | todo |
 | **WS3 — Architecture** |||||
@@ -100,7 +100,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | **WS4 — Custom SDD** |||||
 | [SDD-01](tasks/SDD-01-finalize-design.md) | Close open questions; write the framework spec | — | M | done |
 | [SDD-02](tasks/SDD-02-plugin-core-scripts.md) | afk skeleton (project skills, no plugin) + deterministic state scripts (queue, claim, labels, gates) | SDD-01 | L | done |
-| [SDD-03](tasks/SDD-03-runner.md) | `afk-loop` runner: `claude -p` per tick, AFK-NEXT, backoff, kill switch, budget | SDD-02 | M | review |
+| [SDD-03](tasks/SDD-03-runner.md) | `afk-loop` runner: `claude -p` per tick, AFK-NEXT, backoff, kill switch, budget | SDD-02 | M | done |
 | [SDD-04](tasks/SDD-04-github-bootstrap.md) | GitHub bootstrap: labels, branch protection, merge policy, identity | SDD-01 | S | done |
 | [SDD-05](tasks/SDD-05-team-lead-role.md) | Team-lead role (story-cycle → issue-driven), piloted on ARCH slices | SDD-03, SDD-04 | L | todo |
 | [SDD-06](tasks/SDD-06-code-reviewer-role.md) | Own background code reviewer (verdict per head SHA, possibly Codex); replaces CodeRabbit | SDD-02 | M | todo |

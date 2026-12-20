@@ -2,7 +2,7 @@
 id: DEP-08
 title: Automated dependency updates (Dependabot) with exact pins and grouping
 workstream: WS2
-status: review
+status: done
 depends_on: [DEP-01]
 touches: [.github/dependabot.yml, .github/workflows/ci.yml, package.json, scripts/ops/check-pinned-versions.mjs, docker/docker-compose.yml, apps/e2e/docker-compose.yml, apps/api/test/helpers/postgres-container.ts]
 size: S
@@ -40,9 +40,19 @@ Decisions approved by the owner, 2026-12-20 (grilling session); recorded as T-59
 - **Auto-merge:** off.
 - **Merge order:** after DEP-02 and DEP-04; Dependabot starts on merge.
 
-Acceptance (open): the first Saturday run opens grouped PRs with exact versions and green CI. Then set `status: done`.
+Acceptance (met, 2026-12-20): Dependabot started on the merge of PR #76 and opened grouped PRs with exact versions.
+
+- `lint` group, PR #83 (3 updates, exact pins): green, merged.
+- `dev-rest` group, PR #92 (`@fontsource/poppins` 5.2.7 → 5.3.1, exact pin, label `dependencies`, title `chore(deps): …`): all eleven checks green.
+- github-actions majors, PRs #79 to #82: one PR per action, green, merged.
+- The first `dev-rest` PR (#85) was red: `@hey-api/openapi-ts` 0.99.0 changes the generated client, so `client-drift` failed as designed. The bump was done by hand with a regenerated client (PR #91), and Dependabot closed #85.
+- `check:pinned-versions` ran in `fmt-check` on every one of these PRs.
+- Majors arrive one PR per package (#86 vite, #87 `@storybook/addon-docs`, #90 `storybook`); a lock-step family cannot go green that way and is handled by its card (DEP-05). The owner decided on 2026-12-21 not to add major groups for such families for now.
 
 ## Follow-ups
+
+- `pnpm/action-setup` supports pnpm 12 and older only; switch to `pnpm/setup` before pnpm 13.
+- `open-pull-requests-limit: 4` hides the rest of a lock-step major family (no PRs came for `@storybook/addon-a11y`, `addon-themes`, `react-vite` 11). Revisit major groups for such families if split PRs keep arriving.
 
 - Enable auto-merge for devDependency patch updates only after the SDD-05 gates exist.
 - Separate PR adds `minimumReleaseAge: 4320` once no lockfile entry on main is younger than 3 days (after the DEP-02/04/05 wave); until then the 3-day rule for direct deps is enforced by worker briefs and Dependabot cooldown.
