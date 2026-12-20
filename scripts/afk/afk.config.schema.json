@@ -6,6 +6,7 @@
     "labels",
     "labelDetails",
     "roles",
+    "autoMerge",
     "budgets",
     "claim",
     "retries",
@@ -89,6 +90,7 @@
         }
       }
     },
+    "autoMerge": { "type": "boolean" },
     "budgets": {
       "type": "object",
       "additionalProperties": false,

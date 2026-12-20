@@ -32,8 +32,13 @@ export const ROLE_QUEUE_MAP = {
     labelKeyList: ['approvedConcept'],
     humanOnlyLabelKey: 'approvedConcept',
   },
-  'team-lead': { type: ITEM_TYPE.ISSUE, labelKeyList: ['story', 'ready'], unblockFirst: true },
-  'bug-fixer': { type: ITEM_TYPE.ISSUE, labelKeyList: ['bug'] },
+  'team-lead': {
+    type: ITEM_TYPE.ISSUE,
+    labelKeyList: ['story', 'ready'],
+    unblockFirst: true,
+    holdsClosedItems: true,
+  },
+  'bug-fixer': { type: ITEM_TYPE.ISSUE, labelKeyList: ['bug'], holdsClosedItems: true },
   'code-reviewer': {
     type: ITEM_TYPE.PULL,
     labelKeyList: [],
@@ -46,6 +51,7 @@ export const ROLE_QUEUE_MAP = {
 };
 
 const REVIEW_KIND = 'review';
+const CLOSED_STATE = 'closed';
 
 const getItemType = (item) => (item.pull_request === undefined ? ITEM_TYPE.ISSUE : ITEM_TYPE.PULL);
 
@@ -55,6 +61,7 @@ const summarizeItem = (item) => ({
   title: item.title,
   createdAt: item.created_at,
   labelList: item.labels.map((label) => label.name),
+  ...(item.state === CLOSED_STATE ? { closed: true } : {}),
 });
 
 const sortOldestFirst = (itemList) =>
@@ -63,11 +70,16 @@ const sortOldestFirst = (itemList) =>
       Date.parse(left.created_at) - Date.parse(right.created_at) || left.number - right.number,
   );
 
-const findHeldItem = async (ctx, { agent }) => {
+const listInProgressList = async ({ gh, config }, { includeClosed }) => {
+  const labelList = [config.labels.inProgress];
+  const closedList = includeClosed ? await gh.listIssues({ labelList, state: CLOSED_STATE }) : [];
+
+  return [...sortOldestFirst(closedList), ...sortOldestFirst(await gh.listIssues({ labelList }))];
+};
+
+const findHeldItem = async (ctx, { agent, includeClosed }) => {
   const { gh, config, now } = ctx;
-  const inProgressList = sortOldestFirst(
-    await gh.listIssues({ labelList: [config.labels.inProgress] }),
-  );
+  const inProgressList = await listInProgressList(ctx, { includeClosed });
 
   for (const item of inProgressList) {
     const commentList = await gh.listComments(item.number);
@@ -84,6 +96,8 @@ const findHeldItem = async (ctx, { agent }) => {
         heartbeatOverdue: holder === null,
         phase: lastStatus?.phase ?? null,
         round: lastStatus?.round ?? null,
+        attempt: lastStatus?.attempt ?? null,
+        statusCommentId: lastStatus?.commentId ?? null,
         danglingClaim: lastStatus === null,
       };
     }
@@ -169,12 +183,17 @@ const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
     return skip(SKIP_REASON.REVIEWED);
   }
 
+  const lastStatus = queue.type === ITEM_TYPE.ISSUE ? getLastStatus({ commentList, config }) : null;
+
   return {
     item: {
       ...summarizeItem(item),
       held: false,
       ...(pullState === null ? {} : { headSha: pullState.headSha }),
       ...(hasNeedsInput ? { inputAnswered: true } : {}),
+      ...(lastStatus === null
+        ? {}
+        : { resume: { phase: lastStatus.phase, statusCommentId: lastStatus.commentId } }),
       ...(staleClaim === null
         ? {}
         : { takeover: { staleClaimCommentId: staleClaim.id, staleAgent: staleClaim.agent } }),
@@ -234,7 +253,10 @@ export const getQueue = async (ctx, { role, agent }) => {
   }
 
   const unblock = queue.unblockFirst ? await unblockStories(ctx) : null;
-  const heldItem = await findHeldItem(ctx, { agent });
+  const heldItem = await findHeldItem(ctx, {
+    agent,
+    includeClosed: queue.holdsClosedItems === true,
+  });
   const skippedList = [];
   let nextItem = null;
 
