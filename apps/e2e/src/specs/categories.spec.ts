@@ -39,6 +39,27 @@ test.describe('categories', () => {
     await expect(page.getByText('No categories yet')).toBeVisible();
   });
 
+  test('renames a category, then deletes it', async ({ page }) => {
+    await page.goto('/categories/new');
+    await page.getByLabel('Name').fill('Pets');
+    await page.getByRole('button', { name: 'Create category' }).click();
+    await expect(page.getByRole('heading', { name: 'Pets Expense' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Edit' }).click();
+    await expect(page.getByRole('heading', { name: 'Edit category' })).toBeVisible();
+    await page.getByLabel('Name').fill('Animals');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page).toHaveURL(/\/categories$/);
+    await expect(page.getByRole('heading', { name: 'Animals Expense' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Delete' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog.getByText('Delete “Animals”? This action cannot be undone.')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Delete' }).click();
+
+    await expect(page.getByText('No categories yet')).toBeVisible();
+  });
+
   test('creates an income category and a subcategory under it', async ({ page }) => {
     await page.goto('/categories/new');
     await page.getByLabel('Name').fill('Side jobs');

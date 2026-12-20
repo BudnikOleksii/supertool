@@ -63,6 +63,24 @@ describe('redactText', () => {
     });
   });
 
+  it('redacts only variables whose name marks a secret', () => {
+    const result = redactText({
+      text: 'user supertool on db supertool_db signed with s3cr3t-value-from-env and api-token-value',
+      envNameList: ['POSTGRES_USER', 'POSTGRES_DB', 'BETTER_AUTH_SECRET', 'API_TOKEN'],
+      env: {
+        POSTGRES_USER: 'supertool',
+        POSTGRES_DB: 'supertool_db',
+        BETTER_AUTH_SECRET: 's3cr3t-value-from-env',
+        API_TOKEN: 'api-token-value',
+      },
+    });
+
+    expect(result).toEqual({
+      text: `user supertool on db supertool_db signed with ${REDACTED} and ${REDACTED}`,
+      redactionCount: 2,
+    });
+  });
+
   it('never redacts values of variables that .env.example does not name', () => {
     expect(
       redactText({

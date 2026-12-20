@@ -41,9 +41,7 @@ test.describe('sign-up and sign-in', () => {
     await expect(page).toHaveURL(/\/onboarding/);
   });
 
-  test.fixme('rejects a second sign-up with an email that is already registered', async ({
-    page,
-  }) => {
+  test('rejects a second sign-up with an email that is already registered', async ({ page }) => {
     const account = prepareAccount();
 
     await signUp(page, account);

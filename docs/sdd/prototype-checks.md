@@ -24,11 +24,11 @@ Three questions have to be answered by running code before the team-lead pilot (
 - **Method.** 50 trials. In each, 3 instances claim the same scratch issue at the same moment. Separately, 5 trials in which an instance takes over a claim whose heartbeat is older than the TTL.
 - **Threshold.** Exactly one winner in every trial; 0 double claims; 0 claim comments left behind by losers; 5 of 5 takeovers continue from the existing branch.
 - **If missed.** A local file lock in `.afk/locks/claims/` becomes the primary lock, since all runners share one machine. The claim comment stays as the visible trace in GitHub.
-- **Harness.** `node scripts/afk/prototype/claim-race.mjs --issue <n> --confirm-live` (SDD-02). It needs a scratch issue titled `[afk-scratch] …` and a branch `TOOLS-<n>/…`, and posts and deletes comments on that issue, so the owner approves each run. Not run yet: the table stays empty until then. `--fake` runs the same trials against an in-memory `gh` and proves only the tie-break logic.
+- **Harness.** `node scripts/afk/prototype/claim-race.mjs --issue <n> --confirm-live` (SDD-02). It needs a scratch issue titled `[afk-scratch] …` and a branch `TOOLS-<n>/…`, and posts and deletes comments on that issue, so the owner approves each run. First live run on 2026-12-20 against scratch issue #70 (closed afterwards, branch deleted), about 15 minutes. `--fake` runs the same trials against an in-memory `gh` and proves only the tie-break logic.
 
 | Date | Trials | Single winner | Double claims | Orphan comments | Takeovers | Result |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 2026-12-20 | 50 | 50 | 0 | 0 | 5 of 5 | pass |
 
 ## Check 3 — cost
 
