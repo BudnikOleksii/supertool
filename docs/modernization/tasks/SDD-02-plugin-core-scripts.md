@@ -2,7 +2,7 @@
 id: SDD-02
 title: afk skeleton (project skills, no plugin) + deterministic state scripts (queue, claim, labels, markers, gates)
 workstream: WS4
-status: review
+status: done
 depends_on: [SDD-01]
 touches: [scripts/afk/, .claude/skills/afk-preamble/, afk.config.json, package.json, pnpm-workspace.yaml, .gitignore, .lintstagedrc.mjs]
 size: L
@@ -38,7 +38,7 @@ Build the deterministic core that every role uses: all GitHub state operations a
 
 ## Outcome (2026-12-20)
 
-**Status is `review`, not `done`:** the code and its unit tests are complete, but prototype check 2 has not been run against GitHub. A live run posts and deletes comments on a real issue, so it needs the owner's approval and a scratch issue. Until it passes, the acceptance criterion "the prototype check meets the threshold" is open and a second team-lead instance stays forbidden (T-35).
+**Status `done` (2026-12-20):** prototype check 2 ran live with the owner's approval on scratch issue #70: 50 trials, 50 single winners, 0 double claims, 0 orphan comments, 5 of 5 takeovers continued from the existing branch: **pass**. The comment lock stays primary; the file-lock fallback is not needed. A second team-lead instance is still gated by the machine-load measurement of T-35.
 
 Delivered in `scripts/afk/` (a workspace package `@supertool/afk`, so `pnpm test` and CI run its vitest suite through turbo): `config.mjs` + `afk.config.schema.json`, `gh.mjs` (the only module that starts `gh`), `markers.mjs`, `redact.mjs`, `comment.mjs`, `labels.mjs`, `claim.mjs`, `queue.mjs`, `unblock.mjs`, `gates.mjs`, `specs.mjs`, `bootstrap-labels.mjs`, `prototype/claim-race.mjs`, an in-memory `gh` for tests in `testing/`, and the skill `.claude/skills/afk-preamble`. Every command prints JSON; exit codes are `0` ok, `1` failure, `2` usage or config, `3` refused or negative, `4` pending (gates). Every writing command has `--dry-run`, which prints the `gh` calls instead of making them.
 
@@ -73,11 +73,11 @@ Each item is a place where the code went beyond or read the spec in one particul
 
 ## Follow-ups
 
-- **Run prototype check 2 live** (above) and record the row; then set this card to `done`.
+- ~~Run prototype check 2 live~~ Done 2026-12-20: pass, recorded in `docs/sdd/prototype-checks.md`.
 - **`scripts/afk/**` is not linted.** `.oxlintrc.json` ignores `**/*.mjs`, so only oxfmt covers these files. Decide whether to lint root scripts (DEP-02 or ARCH-02).
 - ~~The framework's own files are not risky paths.~~ Resolved by T-58: `scripts/afk/**`, `afk.config.json`, `.claude/**` and `.github/**` are in `riskyPaths`.
 - **One GitHub account (T-18) limits the actor check.** A label applied by an agent has the same actor as one applied by the owner. The guard against an agent approving is that no script adds a human-only label and that agents write labels only through scripts; SDD-03 must keep raw `gh` label writes out of the permission allowlist.
 - **SDD-03: the runner refuses a role without `tickBudgetUsd`** (spec §5), and visual QA takes the machine lock `devserver` from `scripts/ops/machine-lock.mjs` (spec §12).
 - **`notify.command` points at `scripts/afk/notify-macos.mjs`,** which does not exist until SDD-03 / SDD-10.
-- **File-lock fallback** (`.afk/locks/claims/`) is not built; it is needed only if the live check misses its threshold.
+- **File-lock fallback** (`.afk/locks/claims/`) is not built and not needed: the live check passed.
 - **The transition graph covers the label moves named in spec §3–§4.** Roles that need another move (for example dropping `in discovery` when the PRD PR opens) add it to `TRANSITION_LIST` with a test in their own card.
