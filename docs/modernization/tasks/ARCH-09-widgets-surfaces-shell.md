@@ -13,7 +13,7 @@ Compose the screens from slices, move the frame (providers, proxy, i18n mechanic
 
 ## Context
 - `docs/architecture/target-architecture.md` §4 (widget admission criteria, the `app-frame` slice, the 7 surfaces and their public entries), §5 (composition roots), §7, §10 (contexts), §11 (i18n mechanics), §15.
-- Decisions: T-40, T-43, T-49, T-53. Open: **O-15** — which capability specifies `app-frame` behaviour; `09a` asks the human before writing a baseline spec for the frame.
+- Decisions: T-40, T-43, T-49, T-53. Capability for the frame: `navigation` (T-57); `09a` writes its baseline spec in `docs/specs/navigation/spec.md`.
 - `_sources/arch-2-approach.md` sections on `widgets/*`, `surfaces/*`, `app-shell`, `apps/*`
 - `_sources/arch-3-migration-plan.md` waves 19–23, 26, 28
 - Memories: `shell-sidebar-layout-decision`, `verify-middleware-redirect-changes-live`

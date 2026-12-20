@@ -61,11 +61,11 @@ Taken decisions are binding for every task. **Open** decisions block only the ta
 | T-53 | **A context read by exactly one slice is declared in a private directory of that slice's `ui` segment**, through `createStrictContext`, and is never exported. `model` stays free of React. | User 2026-12-20 (ARCH-01 interview) |
 | T-54 | **`AppError` carries `code` (`ErrorCode` or `UNKNOWN`), `message`, `statusCode?`, `details?`, `cause?`.** No `recovery` field. | User 2026-12-20 (ARCH-01 interview) |
 | T-55 | **Storybook may import** `@supertool/ui`, the `ui` segment of `entities` / `features` / `widgets`, `@supertool/lib` and `@supertool/port-fakes`. | User 2026-12-20 (ARCH-01 interview) |
-| T-56 | **Capabilities and baseline specs.** Behaviour specs live in `docs/specs/<capability>/spec.md` for the capabilities `auth`, `onboarding`, `dashboard`, `transactions`, `import-export`, `categories`, `settings` (`landing` has none while it is static). The slice → capability map is §15 of the architecture doc. Each ARCH-07 / ARCH-08 slice PR writes the baseline spec for the behaviour it migrates. Format and workflow: `docs/sdd/spec.md`. | User 2026-12-20 (ARCH-01 interview) |
+| T-56 | **Capabilities and baseline specs.** Behaviour specs live in `docs/specs/<capability>/spec.md` for the capabilities `auth`, `onboarding`, `dashboard`, `transactions`, `import-export`, `categories`, `settings`, plus `navigation` (T-57) (`landing` has none while it is static). The slice → capability map is §15 of the architecture doc. Each ARCH-07 / ARCH-08 slice PR writes the baseline spec for the behaviour it migrates. Format and workflow: `docs/sdd/spec.md`. | User 2026-12-20 (ARCH-01 interview) |
+| T-57 | **`navigation` capability** (closes O-15). An eighth capability, `docs/specs/navigation/spec.md`, specifies the `app-frame` widget: sidebar and mobile drawer navigation, theme switch, locale switch, user menu. `period-select` stays under `transactions`; the dashboard's own period filter stays under `dashboard`. | User 2026-12-20 |
 
 ## Open
 
 | ID | Question | Options | Recommendation | Blocks |
 |---|---|---|---|---|
-| O-15 | Which capability specifies the behaviour of the `app-frame` widget (navigation, mobile drawer, theme switch, locale switch, user menu)? | Join `settings` / an eighth capability / no spec | **Not recommended by the agent; raised by ARCH-01 as OPEN-Q17** | ARCH-09 `09a` (its baseline spec) |
 | O-09 | TypeScript 7 for the NestJS API? | TS 7 everywhere / TS 7 in frontend only, keep 6.x for `apps/api` if decorator metadata is not supported | **Decide after the DEP-03 spike** | DEP-03 |

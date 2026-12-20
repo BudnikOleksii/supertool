@@ -49,5 +49,5 @@ The human approves the doc before ARCH-02 starts.
 
 ## Follow-ups
 - `AGENTS.md` does not exist yet, so only `CLAUDE.md` points at the doc; the `AGENTS.md` pointer is recorded as a follow-up in AI-04.
-- O-15 (raised as OPEN-Q17 in the doc §15): which capability specifies the behaviour of the `app-frame` widget. Blocks only the baseline spec of ARCH-09 `09a`.
+- O-15 (raised as OPEN-Q17 in the doc §15) is closed as T-57: the `app-frame` widget is specified by an eighth capability, `navigation`.
 - Out-of-scope findings were recorded as Follow-ups in ARCH-04 (unused `noop.ts`, duplicated `currency-option-list.ts`) and ARCH-05 (dead `create-browser-api-client.ts`, hey-api single-output-directory spike).

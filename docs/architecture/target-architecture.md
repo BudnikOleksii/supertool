@@ -702,6 +702,7 @@ The current behaviour of the product is written down per **capability** in `docs
 | `import-export` | `transactions-import`, `transactions-export` | `transactions`: `TransactionsImportScreen`; the export menu on the list screens |
 | `categories` | `categories-manage` | `categories`: `CategoriesScreen`, `CategoryNewScreen`, `CategoryEditScreen` |
 | `settings` | `profile`, `delete-account`, `auth` (the change-password entry only) | `settings`: `SettingsScreen` |
+| `navigation` | — (widget `app-frame`: sidebar and mobile drawer navigation, theme switch, locale switch, user menu) | every authenticated screen, through the frame |
 | — (no spec while it is a static page) | — | `landing`: `LandingScreen` |
 
 Notes on the mapping:
@@ -709,7 +710,7 @@ Notes on the mapping:
 - A slice that serves two capabilities documents each behaviour in the capability where the user meets it: `auth`'s change-password form is specified under `settings`; the import flow embedded in onboarding's categories step is specified under `onboarding`, with a reference to `import-export` for the flow itself.
 - `period-select` (the month navigator) is listed under `transactions` because the three transaction list screens are its only consumers; the dashboard's own period selection is part of `analytics`. First-run auto-fit (`entities/period`) is specified where the user observes it.
 - Entities have no spec of their own: their rules show up as scenarios of the capabilities that use them.
-- **`OPEN-Q17` (O-15 in `decisions.md`) — the widget `app-frame` has no capability yet.** Sidebar and mobile drawer navigation, the theme switch, the locale switch and the user menu are user-facing behaviour (ARCH-03 lists e2e flows for them), but none of the seven approved capabilities covers the frame. The human decides whether it joins `settings`, gets an eighth capability, or stays without a spec; nothing before ARCH-09 `09a` waits on the answer.
+- `navigation` (T-57) covers the widget `app-frame`, which is not a feature slice: the frame is present on every authenticated screen, so its behaviour does not belong to `settings` or to any single screen's capability. ARCH-09 `09a` writes its baseline spec.
 
 **Baseline specs come from the migration.** Each slice PR of ARCH-07 and ARCH-08 writes the baseline spec for the behaviour it migrates into the matching capability file: behaviour unchanged, only documented, each scenario pointing at a test that exists after the PR. The first slice PR of a capability creates the file; later ones append to it.
 
