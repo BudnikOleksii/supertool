@@ -2,7 +2,7 @@
 id: SDD-04
 title: GitHub bootstrap — labels, branch protection, merge settings, identity
 workstream: WS4
-status: in-progress
+status: done
 depends_on: [SDD-01]
 touches: [GitHub repo settings (outward-facing), .github/]
 size: S
@@ -32,9 +32,10 @@ Every change to GitHub settings is outward-facing. Show the exact `gh` commands 
 - **Repo merge settings:** squash on, merge commits and rebase merges off; head branches are deleted on merge (was already on).
 - **Identity (T-18)** is documented in `docs/sdd/spec.md` §11: a human instruction is an unmarked comment from a login in `humans`; human approval is the `approved` label applied by such a login.
 
-## Remaining
-- **Labels.** Wait for SDD-02, which owns label names, colours and descriptions in `afk.config.json`. Run `pnpm afk:bootstrap-labels --dry-run`, show the list to the human, then run it for real. After that this card is `done`.
+## Labels (2026-12-20, owner-approved)
+- `pnpm afk:bootstrap-labels --dry-run` listed 14 creates and 1 update (the description of `bug`); the owner approved the list, then `pnpm afk:bootstrap-labels` ran: `createdCount 14`, `updatedCount 1`.
+- A second `--dry-run` reports `unchangedCount 15`, `createdCount 0`, `updatedCount 0`: `gh label list` matches `afk.config.json`. The repo's older labels (`documentation`, `CI/CD`, `security`, …) are left as they are.
 
 ## Follow-ups
-- Add `e2e` (ARCH-03), `arch-contour` (ARCH-02) and `ai-setup` (AI-05) to the required checks when those jobs exist; after DEP-10, replace the list with `ci-ok`.
+- Done 2026-12-20 (owner-approved): ruleset "Base" requires only `ci-ok`, which aggregates every CI job including `e2e`. `arch-contour` (ARCH-02) and `ai-setup` (AI-05) become required by joining the `needs` of `ci-ok`; the ruleset does not change again for them.
 - Each change to the ruleset needs the owner's approval of the exact command.

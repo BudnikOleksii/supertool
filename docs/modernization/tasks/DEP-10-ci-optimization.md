@@ -62,10 +62,10 @@ Open three throw-away PRs (docs-only, one package, lockfile) and compare the exe
 Status `review`: implemented and green on PR #65, which changes `ci.yml` and therefore runs everything. Still open, each needing the owner or a later PR:
 
 1. **The job-to-paths map needs the owner's review** (human gate). It is implemented from the starting map above and listed below.
-2. **A Markdown-only PR has not been observed yet.** No throw-away PRs were opened; the next docs-only PR shows it. Expected: `init-env`, `fmt-check`, `ci-ok` run, the other eight are skipped and green.
+2. **Done: a Markdown-only PR was observed** (PR #69, run `50663087951`): `init-env`, `fmt-check` and `ci-ok` ran and passed, the other eight jobs were skipped, and the PR was `CLEAN`/mergeable under the old eight-check ruleset.
 3. **The negative proof on a live PR is not done** (a failing needed job leaves `ci-ok` red). It is covered by unit tests of `scripts/ops/ci-ok.mjs` only.
 4. **Measurements exist for the full run only**, not for the three PR shapes.
-5. **The ruleset still requires the eight job names.** The switch to `ci-ok` is one command for the owner, in the PR body.
+5. **Done: the ruleset requires `ci-ok` only** (owner-approved, 2026-12-20). The PR #65 command ran as written; `gh api repos/BudnikOleksii/supertool/rules/branches/main` shows `required_status_checks: [ci-ok]`, and every other rule of "Base" is unchanged. `e2e` is now required in effect through `ci-ok`.
 
 ### What was built
 - `scripts/ops/changed-areas.mjs`: the single path map, with unit tests and a dry run (`node scripts/ops/changed-areas.mjs --paths <path…>`, or `--base <ref> --head <ref>`). The pre-push hook of DEP-11 uses the same file.
