@@ -1,6 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalDependencies": ["**/.env.*local"],
+  "globalDependencies": ["**/.env.*local", ".nvmrc", "packages/lint-config/configs/**"],
   "globalEnv": [
     "NODE_ENV",
     "PORT",

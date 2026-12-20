@@ -6,8 +6,8 @@ Personal tool platform: independent tool apps (first: **Money Tracker**) sharing
 
 ## Prerequisites
 
-- **Node.js 22 LTS** (pinned: 22.15.0 — see `.nvmrc`)
-- **pnpm** — any recent version; pnpm ≥10 self-switches to the pinned `packageManager` version (11.5.2)
+- **Node.js 26 LTS** (pinned: 26.15.1 — see `.nvmrc`)
+- **pnpm** — any recent version; pnpm ≥10 self-switches to the pinned `packageManager` version (12.30.1)
 - **Docker** — for PostgreSQL and the full local runtime (`pnpm compose:up`)
 
 ## Getting started
@@ -75,7 +75,7 @@ packages/
   shell/  widgets/  ui/  shared/  next-shared/   # (arrive in Stories 1.3–1.4)
 ```
 
-Planning artifacts live in `_bmad-output/` (committed — every commit traces to a story). `example/` holds reference repos and is git-ignored; its code is never committed.
+Work is planned in `docs/modernization/` (every commit traces to a modernization card or a GitHub issue). The retired BMAD planning and story artifacts are archived read-only in `docs/history/bmad/`. `example/` holds reference repos and is git-ignored; its code is never committed.
 
 ## Commands
 

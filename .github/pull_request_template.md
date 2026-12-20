@@ -2,11 +2,11 @@
 
 ## What & why
 
-<!-- One or two sentences. Link the story: e.g. "Story 4.1 — mobile navigation drawer". -->
+<!-- One or two sentences. Link the card or issue: e.g. "AI-03 — retire BMAD". -->
 
-## Story
+## Card / issue
 
-<!-- Path to the story file, e.g. _bmad-output/implementation-artifacts/4-1-mobile-navigation-drawer.md -->
+<!-- Path to the modernization card (e.g. docs/modernization/tasks/AI-03-retire-bmad.md) or the GitHub issue number -->
 
 ## Definition of Done
 

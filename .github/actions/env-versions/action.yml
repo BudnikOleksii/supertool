@@ -5,7 +5,7 @@ description: Single source of truth for the Node.js version used in CI. Must mat
 outputs:
   node_version:
     description: The version of Node.js to use
-    value: 22.15.0
+    value: 26.15.1
 
 runs:
   using: 'composite'

@@ -2,7 +2,7 @@
 
 Personal tool platform: independent Next.js tool apps (first: Money Tracker) on a shared shell, backed by one NestJS API. pnpm + Turborepo monorepo. Local-only runtime (Docker), private repo, no external telemetry.
 
-**Pattern authority:** `_bmad-output/planning-artifacts/architecture.md` — consult it before introducing any new dependency or pattern. Planning artifacts in `_bmad-output/` are committed; every commit on `main` traces to a planned story.
+**Pattern authority:** `docs/history/bmad/planning-artifacts/architecture.md` — consult it before introducing any new dependency or pattern. Work is planned in `docs/modernization/`; every commit on `main` traces to a modernization card or a GitHub issue. `docs/history/bmad/` is a read-only archive of the retired BMAD artifacts.
 
 ## Workspace layout
 
@@ -25,7 +25,7 @@ Dependency direction: `shared` → `ui` → `widgets`/`shell` → apps. `next-sh
 ## Commands
 
 ```bash
-pnpm install            # Node 22 LTS, pnpm self-switches to the pinned version
+pnpm install            # Node 26 LTS, pnpm self-switches to the pinned version
 pnpm dev                # turbo dev (apps arrive in later stories)
 pnpm build              # turbo build
 pnpm test               # vitest via turbo
@@ -48,7 +48,7 @@ pnpm type-check         # tsc (root config) + per-package type-check tasks
 ## Conventions
 
 - Files/dirs: kebab-case, except component files and their co-located `.module.scss`/`.test.tsx`/`.stories.tsx`, which are PascalCase after the component (`components/app-shell/AppShell.tsx` exporting `AppShell`); dirs stay kebab-case.
-- Do NOT leave comments — write self-documenting code; names describe what the code does. Tracked work goes into story files/epics, never code comments.
+- Do NOT leave comments — write self-documenting code; names describe what the code does. Tracked work goes into modernization cards or GitHub issues, never code comments.
 - NestJS DI: explicit `@Inject(ClassName)` on every constructor param; never `import type` an injectable — tsc resurrects type-only imports for decorator metadata but SWC under Vitest does not, so DI breaks in tests (`typescript/consistent-type-imports` stays enabled).
 - DB: snake_case tables/columns, Drizzle camelCase mapping; UUIDv7 app-side PKs; one schema file per table in `apps/api/src/database/schemas/`.
 - API: `/api/v1/...`, camelCase JSON, errors `{ statusCode, code, message, details? }`, offset pagination `{ data, meta }`, DELETE → 204.
@@ -56,4 +56,4 @@ pnpm type-check         # tsc (root config) + per-package type-check tasks
 - Frontend: RSC reads via `fetch-*` actions, mutations via `'use server'` actions returning discriminated `ActionState`, `revalidatePath` after mutations; URL search params carry filter/period state; react-hook-form + zod; next-intl with ICU interpolation (no string concatenation).
 - Tests co-located (`*.spec.ts` API, `*.test.ts(x)` frontend); Testcontainers integration tests in `apps/api/test/integration/`.
 - Commits: conventional commits, enforced by commitlint.
-- Branches: story/feature work happens on `TOOLS-<story number>/<brief-kebab-description>` (e.g. `TOOLS-1-2/api-foundation-health-check`) — never commit directly to `main`. `main` receives PR merges only, after local code review + CI + CodeRabbit (NFR2). Open PRs via the `create-pr` skill.
+- Branches: card/issue work happens on `TOOLS-<id>/<brief-kebab-description>` (e.g. `TOOLS-AI-03/retire-bmad`) — never commit directly to `main`. `main` receives PR merges only, after local code review + CI + CodeRabbit (NFR2). Open PRs via the `create-pr` skill.

@@ -1,13 +1,13 @@
-FROM node:22.15.0-alpine AS base
+FROM node:26.15.1-alpine AS base
 RUN apk add --no-cache libc6-compat
-RUN corepack enable && corepack prepare pnpm@11.5.2 --activate
+RUN npm install --global pnpm@12.30.1
 ENV DO_NOT_TRACK=1
 ENV TURBO_TELEMETRY_DISABLED=1
 
 FROM base AS pruner
 WORKDIR /app
 COPY . .
-RUN pnpm dlx turbo@2.9.17 prune @supertool/api --docker
+RUN pnpm dlx turbo@2.11.17 prune @supertool/api --docker
 
 FROM base AS builder
 WORKDIR /app

@@ -26,7 +26,7 @@ apps/api/openapi.json
 .DS_Store
 *.pem
 
-# Playwright CLI scratch captures (transient; curated screenshots live under _bmad-output)
+# Playwright CLI scratch captures (transient; never committed)
 .playwright-cli/
 
 # Debug
@@ -58,6 +58,7 @@ next-env.d.ts
 
 # AI
 **/settings.local.json
+.agents/
 
 # Modernization: local snapshots of internal Notion docs (not for commit)
 docs/modernization/_sources/
