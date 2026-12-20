@@ -12,6 +12,6 @@ export class ErrorResponseDto {
   @ApiProperty({ example: 'Resource not found' })
   message!: string;
 
-  @ApiPropertyOptional({ type: Object })
+  @ApiPropertyOptional({ type: Object, additionalProperties: true })
   details?: Record<string, unknown>;
 }

@@ -48,5 +48,3 @@ catalogs:
   # and hey-api run on TS 7 (decision T-61)
   nest-ts6:
     typescript: 6.0.3
-overrides:
-  'vitest>vite': 8.4.4
