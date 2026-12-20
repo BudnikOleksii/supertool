@@ -32,6 +32,7 @@ pnpm build              # turbo build
 pnpm test               # vitest via turbo
 pnpm test:e2e           # Playwright suite (needs Docker; ports 3000/3001 free)
 pnpm lint / lint:fix    # oxlint (whole repo) + per-package lint tasks
+pnpm lint:arch          # architecture rules against their limits (see packages/lint-config/AGENTS.md)
 pnpm fmt / fmt:check    # oxfmt
 pnpm stylelint          # stylelint (whole repo SCSS/CSS) + per-package tasks
 pnpm type-check         # tsc (root config) + per-package type-check tasks
@@ -58,6 +59,6 @@ Each convention has one home. Path-scoped details live in `.claude/rules/`: `jav
 - Dates: transaction dates are `date` columns / `"YYYY-MM-DD"` strings — no timezone math; timestamps are `timestamptz` / ISO 8601 UTC.
 - Tests co-located (`*.spec.ts` API, `*.test.ts(x)` frontend); Testcontainers integration tests in `apps/api/test/integration/`.
 - Commits: conventional commits, enforced by commitlint.
-- Pushing: the pre-push hook runs the e2e suite when the pushed commits can affect the app (one run at a time per machine); never push with `--no-verify`.
+- Pushing: the pre-push hook runs the architecture contour for any code change, then the e2e suite when the pushed commits can affect the app (one run at a time per machine); never push with `--no-verify`.
 - Branches: card/issue work happens on `TOOLS-<id>/<brief-kebab-description>` (e.g. `TOOLS-AI-03/retire-bmad`) — never commit directly to `main`. `main` receives PR merges only, after local code review + CI + CodeRabbit (NFR2). Open PRs via the `create-pr` skill.
 - Dependency bots: Dependabot PRs (`dependabot/*` branches, label `dependencies`, `chore(deps): …` commits) need no card or issue (T-59); a major that needs code changes becomes a DEP card.
