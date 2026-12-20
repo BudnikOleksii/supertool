@@ -1,0 +1,1 @@
+node scripts/ops/pre-push.mjs "$@"
