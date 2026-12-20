@@ -110,7 +110,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [SDD-09](tasks/SDD-09-bug-roles.md) | Bug hunter + bug fixer roles | SDD-05, ARCH-03 | M | todo |
 | [SDD-10](tasks/SDD-10-inbox-retro.md) | Human inbox, notifications, papercuts, retro agent | SDD-05 | M | todo |
 | **Carried-over debt (open items of the BMAD ledger, saved by AI-03; triaged on 2026-12-21, T-66; the verdict of every item is in its card)** |||||
-| [DEBT-01](tasks/DEBT-01-auth-fetch-resilience.md) | Auth and fetch-edge resilience (frontend) | — | M | todo |
+| [DEBT-01](tasks/DEBT-01-auth-fetch-resilience.md) | Auth and fetch-edge resilience (frontend) (every item moved to its ARCH card or closed) | — | M | done |
 | [DEBT-02](tasks/DEBT-02-import-seed-engine.md) | Import and seed engine correctness (engine frozen until ARCH-10; UI items moved to ARCH-08) | ARCH-10 | L | blocked |
 | [DEBT-03](tasks/DEBT-03-concurrency-multi-instance.md) | Concurrency, multi-instance readiness, security posture (API) | — | M | todo |
 | [DEBT-04](tasks/DEBT-04-api-robustness-tests.md) | API robustness and test hardening | — | M | todo |

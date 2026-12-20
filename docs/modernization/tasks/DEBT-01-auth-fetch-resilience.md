@@ -2,7 +2,7 @@
 id: DEBT-01
 title: Carried-over debt — auth and fetch-edge resilience (frontend)
 workstream: backlog
-status: todo
+status: done
 depends_on: []
 touches: [apps/money-tracker/src/actions/, apps/money-tracker/src/app/, packages/widgets/, packages/shell/]
 size: M
@@ -21,7 +21,8 @@ Triage is done (2026-12-21): the verdicts are in the tables below. `human_gate` 
 
 ## Triage (2026-12-21)
 Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md](../decisions.md)): frontend debt is not fixed on its own, it travels with the slice or wave that moves its code and becomes an acceptance item there; an item already fixed on `main` is closed with its evidence; code work happens only in separate stories or cards, never on a whole DEBT card at once. Every item was re-verified against `main` at `5c0a3a7` on 2026-12-21.
-- Almost every item sits in code that a migration wave rewrites or moves, so the card holds no work of its own: 12 of 13 items are moved, and item 1 waits for one live check.
+- Almost every item sits in code that a migration wave rewrites or moves, so the card holds no work of its own and is `done`: 12 of 13 items are moved and item 1 is closed.
+- Item 1, live check on 2026-12-21 (`main` at `5a78af2`): `next dev` of the app with `API_URL` pointing at a closed port; `GET /en` and `GET /uk` both answered 200 and rendered the landing, with no error in the dev-server log. This matches the code: the generated client catches the rejected fetch and `fetchProfile` returns `null`. Not checked live: the authenticated path, and a slow or hanging API (timeout).
 - Item 8 is a product decision: the sign-up locale is captured (T-68).
 - Same root cause: items 4 and 5 (read actions that swallow errors; the same template is in `fetch-profile.ts`, `fetch-profile-locale.ts` and `fetch-latest-transaction-date.ts`); items 2, 3, 9 and 10 (the three auth-form submit handlers); item 13 and DEBT-04 #3 (name length and trimming); item 6 is one pattern on every mutation surface (the `UNAUTHORIZED` copy exists in seven namespaces, none with a link).
 - Item 13: `category-form-schema.ts` has the same missing bound.
@@ -29,7 +30,7 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 ## Items
 | # | Item | Origin | Where | Verdict |
 |---|---|---|---|---|
-| 1 | Public landing returns 500 when the API is network-down: `fetchProfile()` rejects, the RSC throws. Treat a fetch failure as unauthenticated and render the landing. | 7-4 | `apps/money-tracker/src/app/[locale]/page.tsx`, `src/actions/fetch-profile.ts` | pending: live check with the API stopped. By reading, the generated client catches the rejected fetch, `fetchProfile` returns `null` and the landing renders; no test covers it |
+| 1 | Public landing returns 500 when the API is network-down: `fetchProfile()` rejects, the RSC throws. Treat a fetch failure as unauthenticated and render the landing. | 7-4 | `apps/money-tracker/src/app/[locale]/page.tsx`, `src/actions/fetch-profile.ts` | closed: not reproducible — the landing renders with the API unreachable (live check 2026-12-21); the item was inaccurate. The missing test moved → ARCH-05 (05c) |
 | 2 | No `try/catch` around `authClient` calls in `SignInForm`, `SignUpForm`, `ChangePasswordForm`: a network rejection is not mapped to the localized `generic` error. Fix all auth forms together. | 7-2, retro 7 action 1 | `packages/widgets/src/components/*-form/` | moved → ARCH-08 (`auth`); the `authClient` calls are replaced by the `AuthGateway` of ARCH-05 (05d) |
 | 3 | Double-submit window in the auth forms: the button disables only after async zod validation; a sign-up double-click can surface a false `userExists`. | 1-5 | `packages/widgets/src/components/sign-up-form/`, `sign-in-form/` | moved → ARCH-08 (`auth`) |
 | 4 | `fetch-category-list` drops `error` and returns `[]`, so an API failure renders the "No categories yet" empty state. | 2-6 | `apps/money-tracker/src/actions/fetch-category-list.ts` | moved → ARCH-05 (05c, backend-api port); the reader itself lands in ARCH-06 (06c) |
