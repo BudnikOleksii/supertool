@@ -69,7 +69,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [AI-03](tasks/AI-03-retire-bmad.md) | Retire BMAD: remove skills/config, archive outputs, drop PNGs | — | M | done |
 | [AI-04](tasks/AI-04-agents-md-ladder.md) | AGENTS.md as root map + nested AGENTS/CLAUDE pairs; context budget ≤ 7.5k tokens | AI-02, AI-03 | M | todo |
 | [AI-05](tasks/AI-05-guardrails-ci.md) | AI-setup guardrails in CI: size budget, dead links, AGENTS/CLAUDE pairs | AI-04 | S | todo |
-| [AI-06](tasks/AI-06-settings-permissions.md) | Settings, permissions, hooks, MCP: tighten and clean | AI-01 | S | todo |
+| [AI-06](tasks/AI-06-settings-permissions.md) | Settings, permissions, hooks, MCP: tighten and clean | AI-01 | S | done |
 | [AI-07](tasks/AI-07-memory-cleanup.md) | Prune the auto-memory; move repo facts into docs | AI-04 | S | todo |
 | [AI-08](tasks/AI-08-third-party-skills.md) | Review third-party skills; keep a minimal pinned set | AI-03 | S | todo |
 | **WS2 — Dependencies** |||||
@@ -98,8 +98,8 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [ARCH-11](tasks/ARCH-11-api-boundaries.md) | API (NestJS) layer boundaries as lint rules | ARCH-02 | S | todo |
 | **WS4 — Custom SDD** |||||
 | [SDD-01](tasks/SDD-01-finalize-design.md) | Close open questions; write the framework spec | — | M | done |
-| [SDD-02](tasks/SDD-02-plugin-core-scripts.md) | afk skeleton (project skills, no plugin) + deterministic state scripts (queue, claim, labels, gates) | SDD-01 | L | review |
-| [SDD-03](tasks/SDD-03-runner.md) | `afk-loop` runner: `claude -p` per tick, AFK-NEXT, backoff, kill switch, budget | SDD-02 | M | todo |
+| [SDD-02](tasks/SDD-02-plugin-core-scripts.md) | afk skeleton (project skills, no plugin) + deterministic state scripts (queue, claim, labels, gates) | SDD-01 | L | done |
+| [SDD-03](tasks/SDD-03-runner.md) | `afk-loop` runner: `claude -p` per tick, AFK-NEXT, backoff, kill switch, budget | SDD-02 | M | review |
 | [SDD-04](tasks/SDD-04-github-bootstrap.md) | GitHub bootstrap: labels, branch protection, merge policy, identity | SDD-01 | S | done |
 | [SDD-05](tasks/SDD-05-team-lead-role.md) | Team-lead role (story-cycle → issue-driven), piloted on ARCH slices | SDD-03, SDD-04 | L | todo |
 | [SDD-06](tasks/SDD-06-code-reviewer-role.md) | Own background code reviewer (verdict per head SHA, possibly Codex); replaces CodeRabbit | SDD-02 | M | todo |

@@ -8,6 +8,7 @@ export const ENV_EXAMPLE_PATH = join(REPO_ROOT, '.env.example');
 export const MIN_ENV_VALUE_LENGTH = 6;
 
 const ENV_NAME_PATTERN = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/;
+const SECRET_ENV_NAME_PATTERN = /SECRET|PASSWORD|TOKEN|KEY/i;
 
 const SECRET_SHAPE_LIST = [
   {
@@ -53,7 +54,11 @@ export const readEnvNameList = (envExamplePath = ENV_EXAMPLE_PATH) =>
   parseEnvNameList(readFileSync(envExamplePath, 'utf8'));
 
 const listEnvValueList = (envNameList, env) =>
-  [...new Set(envNameList.map((name) => env[name]))]
+  [
+    ...new Set(
+      envNameList.filter((name) => SECRET_ENV_NAME_PATTERN.test(name)).map((name) => env[name]),
+    ),
+  ]
     .filter((value) => typeof value === 'string' && value.length >= MIN_ENV_VALUE_LENGTH)
     .toSorted((left, right) => right.length - left.length);
 

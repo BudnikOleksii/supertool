@@ -77,6 +77,22 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
     return execute({ argList, input: hasBody ? JSON.stringify(body) : undefined });
   };
 
+  const runCommand = async (argList) => {
+    if (dryRun) {
+      plannedCallList.push({ command: ['gh', ...argList] });
+
+      return null;
+    }
+
+    const { exitCode, stdout, stderr } = await run({ argList });
+
+    if (exitCode !== 0) {
+      throw new GhError({ argList, exitCode, stderr });
+    }
+
+    return stdout.trim();
+  };
+
   return {
     dryRun,
     plannedCallList,
@@ -141,6 +157,19 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
       }),
 
     getPull: (number) => read(`${REPO_PATH}/pulls/${number}`),
+
+    listOpenPulls: () =>
+      readAll(`${REPO_PATH}/pulls?state=open&sort=created&direction=asc&per_page=${PAGE_SIZE}`),
+
+    mergePull: ({ number, headSha }) =>
+      runCommand(['pr', 'merge', String(number), '--squash', '--match-head-commit', headSha]),
+
+    closeIssue: (number) =>
+      write({
+        method: 'PATCH',
+        path: `${REPO_PATH}/issues/${number}`,
+        body: { state: 'closed', state_reason: 'completed' },
+      }),
 
     listPullFiles: (number) => readAll(`${REPO_PATH}/pulls/${number}/files?per_page=${PAGE_SIZE}`),
 

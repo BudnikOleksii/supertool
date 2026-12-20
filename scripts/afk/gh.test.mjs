@@ -208,3 +208,74 @@ describe('createGh writes', () => {
     ]);
   });
 });
+
+describe('createGh pulls and merge', () => {
+  it('lists open pulls oldest first', async () => {
+    const { run, callList } = createRunner([{ stdout: [[{ number: 3 }]] }]);
+
+    expect(await createGh({ run }).listOpenPulls()).toEqual([{ number: 3 }]);
+    expect(callList[0].argList.at(-1)).toBe(
+      'repos/{owner}/{repo}/pulls?state=open&sort=created&direction=asc&per_page=100',
+    );
+  });
+
+  it('squash-merges at the given head SHA through gh pr merge', async () => {
+    const callList = [];
+    const run = async (call) => {
+      callList.push(call);
+
+      return { exitCode: 0, stdout: 'merged\n', stderr: '' };
+    };
+
+    expect(await createGh({ run }).mergePull({ number: 7, headSha: 'abc' })).toBe('merged');
+    expect(callList).toEqual([
+      { argList: ['pr', 'merge', '7', '--squash', '--match-head-commit', 'abc'] },
+    ]);
+  });
+
+  it('throws GhError when the merge is refused', async () => {
+    const run = async () => ({ exitCode: 1, stdout: '', stderr: 'head commit mismatch' });
+
+    await expect(createGh({ run }).mergePull({ number: 7, headSha: 'abc' })).rejects.toThrow(
+      GhError,
+    );
+  });
+
+  it('closes an issue as completed', async () => {
+    const { run, callList } = createRunner([{ stdout: { number: 4 } }]);
+
+    await createGh({ run }).closeIssue(4);
+
+    expect(callList).toEqual([
+      {
+        argList: ['api', '--method', 'PATCH', 'repos/{owner}/{repo}/issues/4', '--input', '-'],
+        input: JSON.stringify({ state: 'closed', state_reason: 'completed' }),
+      },
+    ]);
+  });
+
+  it('plans the merge and the close in dry-run mode', async () => {
+    const { run, callList } = createRunner([]);
+    const gh = createGh({ run, dryRun: true });
+
+    await gh.mergePull({ number: 7, headSha: 'abc' });
+    await gh.closeIssue(4);
+
+    expect(callList).toEqual([]);
+    expect(gh.plannedCallList).toEqual([
+      { command: ['gh', 'pr', 'merge', '7', '--squash', '--match-head-commit', 'abc'] },
+      {
+        command: [
+          'gh',
+          'api',
+          '--method',
+          'PATCH',
+          'repos/{owner}/{repo}/issues/4',
+          '--input',
+          '-',
+        ],
+        input: { state: 'closed', state_reason: 'completed' },
+      },
+    ]);
+  });
+});
