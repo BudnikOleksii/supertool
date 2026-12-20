@@ -71,7 +71,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [AI-05](tasks/AI-05-guardrails-ci.md) | AI-setup guardrails in CI: size budget, dead links, AGENTS/CLAUDE pairs | AI-04 | S | todo |
 | [AI-06](tasks/AI-06-settings-permissions.md) | Settings, permissions, hooks, MCP: tighten and clean | AI-01 | S | done |
 | [AI-07](tasks/AI-07-memory-cleanup.md) | Prune the auto-memory; move repo facts into docs | AI-04 | S | todo |
-| [AI-08](tasks/AI-08-third-party-skills.md) | Review third-party skills; keep a minimal pinned set | AI-03 | S | todo |
+| [AI-08](tasks/AI-08-third-party-skills.md) | Review third-party skills; keep a minimal pinned set | AI-03 | S | done |
 | **WS2 — Dependencies** |||||
 | [DEP-01](tasks/DEP-01-toolchain-catalog.md) | Node 26 LTS, pnpm, turbo; pnpm catalog for shared deps | — | M | done |
 | [DEP-02](tasks/DEP-02-lint-format-tooling.md) | oxlint, oxfmt (repo reformat), stylelint 18 | DEP-01 | M | todo |

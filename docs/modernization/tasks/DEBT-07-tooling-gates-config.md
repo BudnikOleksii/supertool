@@ -4,7 +4,7 @@ title: Carried-over debt — tooling, gates and runtime config
 workstream: backlog
 status: todo
 depends_on: []
-touches: [scripts/, apps/api/tsconfig.json, apps/api/package.json, apps/money-tracker/src/i18n/, docker/, .claude/skills/ui-ux-pro-max/]
+touches: [scripts/, apps/api/tsconfig.json, apps/api/package.json, apps/money-tracker/src/i18n/, docker/]
 size: S
 human_gate: true
 ---
@@ -28,7 +28,7 @@ The human triages this card first: for each item, decide do / drop / move into a
 | 4 | `db:migrate` calls drizzle-kit through its internal `./node_modules/drizzle-kit/bin.cjs` path (needed for `--env-file-if-exists`). Re-check on every drizzle-kit upgrade. | 1-2 | `apps/api/package.json` | DEP-06 |
 | 5 | `apps/api/tsconfig.json` has `"types": ["multer"]`, which disables auto-inclusion of other `@types`; node typings arrive only transitively. Consider `["multer", "node"]`. | 5-1 | `apps/api/tsconfig.json` | DEP-03 |
 | 6 | Type-aware oxlint rules (`no-floating-promises`, `no-misused-promises`) were dropped because type-aware mode needed the experimental `oxlint-tsgolint`. Revisit when oxlint type-aware mode is stable. | 1-1 | `packages/lint-config/configs/base.json` | DEP-02 |
-| 7 | The vendored `ui-ux-pro-max` skill tells agents to run `sudo apt update && sudo apt install python3`. Remove the skill or fence that text as human-only. | 1-1 | `.claude/skills/ui-ux-pro-max/SKILL.md` | AI-08 |
+| 7 | ~~The vendored `ui-ux-pro-max` skill tells agents to run `sudo apt update && sudo apt install python3`.~~ Closed by AI-08 (2026-12-20): the skill was removed. | 1-1 | — | AI-08 |
 | 8 | `outputFileTracingRoot` in `next.config.ts` and the hard-coded `CMD` + standalone COPY layout in `web.Dockerfile` are coupled with no shared constant or build-time assertion. | 1-7 | `apps/money-tracker/next.config.ts`, `docker/web.Dockerfile` | standalone |
 
 ## Acceptance criteria

@@ -51,6 +51,6 @@ Rules (AI-02), BMAD (AI-03), third-party skills (AI-08).
 - **AI-02 / AI-06:** `.oxlintrc.json`, `.oxfmtrc.json` and `.stylelintignore` still list `.agents/`. The entries are harmless and keep a locally regenerated copy out of lint; drop them once no installer writes there.
 - **AI-03:** `.claude/commands/fix-issue.md` points at `_bmad-output/planning-artifacts/architecture.md`. The file exists today; repoint it when the architecture doc moves.
 - **AI-03:** removing `_bmad/` removes the `cursor` IDE target that wrote the `bmad-*` half of `.agents/skills`.
-- **AI-08:** install third-party skills for Claude Code only, so the `skills` CLI stops writing `.agents/skills`. `story-cycle` is in `.claude/skills` but has no `skills-lock.json` entry.
-- **AI-08:** `.claude/skills/subagent-driven-development` dispatches `superpowers:code-reviewer`, a plugin agent that is not installed here. It was never one of the 23 deleted agents.
+- **AI-08:** install third-party skills for Claude Code only, so the `skills` CLI stops writing `.agents/skills`. `story-cycle` is in `.claude/skills` but has no `skills-lock.json` entry. Done in AI-08: skills are vendored by hand from pinned commits (see `docs/ai/knowledge/skills.md`) and `story-cycle` has a lock entry.
+- **AI-08:** `.claude/skills/subagent-driven-development` dispatches `superpowers:code-reviewer`, a plugin agent that is not installed here. It was never one of the 23 deleted agents. Done in AI-08: the skill was removed.
 - **Docs left as written:** `context/current-state.md` (audit snapshot of 2026-12-20) and `workstreams/ws4-sdd.md` (idea sources) still name the deleted agents and `/find-improvements`. SDD-08 already says to read that command from git history.

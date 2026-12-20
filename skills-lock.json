@@ -1,74 +1,65 @@
 {
   "version": 1,
   "skills": {
-    "brainstorming": {
-      "source": "obra/superpowers",
-      "sourceType": "github",
-      "computedHash": "8df9b47092524833138b58682d03f2e153a242e550d1693657afdbee0cc9cdb0"
+    "afk-code-reviewer": {
+      "source": "homegrown (afk code-reviewer role, stub until SDD-06)",
+      "sourceType": "local"
+    },
+    "afk-preamble": {
+      "source": "homegrown (shared rules of every afk role, SDD-02)",
+      "sourceType": "local"
     },
     "create-pr": {
       "source": "homegrown (converted from the legacy create-pr command)",
       "sourceType": "local"
-    },
-    "frontend-design": {
-      "source": "anthropics/skills",
-      "sourceType": "github",
-      "computedHash": "063a0e6448123cd359ad0044cc46b0e490cc7964d45ef4bb9fd842bd2ffbca67"
     },
     "grill-me": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "ref": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
       "path": "skills/productivity/grill-me",
-      "license": "MIT"
+      "license": "MIT",
+      "computedHash": "9cdbb4b8f7a3aeaef82e6230c9e823500d4a8a1214c726cf342cf9829d34fc7d"
     },
     "grilling": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "ref": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
       "path": "skills/productivity/grilling",
-      "license": "MIT"
+      "license": "MIT",
+      "computedHash": "b65708da8429a4861e3468eb3ac333342fc7de305e57a5525a7c459c89539036"
     },
     "handoff": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "ref": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
       "path": "skills/productivity/handoff",
-      "license": "MIT"
+      "license": "MIT",
+      "computedHash": "81d73eb4ca50100609ff091154ff1e5916dc7c5b8a4b63d4c26b19d57a121f28"
     },
     "next-best-practices": {
       "source": "vercel-labs/next-skills",
       "sourceType": "github",
-      "computedHash": "db85045827ebeb83ac8dbc992b69188755eeb74dcf01cbf5e694d58aa494a106"
+      "ref": "34d5a7775ef1c49c0a656f810493c18af7948bbd",
+      "path": "skills/next-best-practices",
+      "license": "NOASSERTION",
+      "computedHash": "923cf68cb8f4ce917d81744b78b93ff586d3146b6c96dacfef797237b4897f16"
     },
     "review-comments": {
       "source": "example/track-my-life (carried config, ED3)",
       "sourceType": "local"
     },
-    "skill-creator": {
-      "source": "anthropics/skills",
-      "sourceType": "github",
-      "computedHash": "b122f4d1e91aa1d83027e050b5b37c3156203ee85458d7b1360bc48167c9e02a"
-    },
-    "subagent-driven-development": {
-      "source": "obra/superpowers",
-      "sourceType": "github",
-      "computedHash": "a197f8e5fba5ea59013e1adbaa90dd42db35de8f074feca200c8038de584a83b"
-    },
-    "ui-ux-pro-max": {
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
-      "sourceType": "github",
-      "computedHash": "0a413bf988d06481f69bb81df2070741c3ba12dd9f1be2706d57f259c905992d"
+    "story-cycle": {
+      "source": "homegrown (deprecated BMAD story pipeline; SDD-05 removes it)",
+      "sourceType": "local"
     },
     "vercel-composition-patterns": {
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
-      "computedHash": "575757e3e25761c8c562d6e395d29f0b76c98b1273c0bd72d88e6ab1bc9c7d42"
-    },
-    "vercel-react-best-practices": {
-      "source": "vercel-labs/agent-skills",
-      "sourceType": "github",
-      "computedHash": "bbc31a48537b473ff4feea6360ef0de3bfdcbef26c14f4967a5deefe8ca801d3"
+      "ref": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "path": "skills/composition-patterns",
+      "license": "MIT",
+      "computedHash": "0cb99a5d380ce763a488afb27ffeba8ec95f252d25cd6afa8834f4a676ff5859"
     }
   }
 }
