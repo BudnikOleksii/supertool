@@ -31,9 +31,11 @@ Upgrade to Storybook 11 and Vite 8, and keep every story rendering.
 | @storybook/addon-themes | 10.4.4 | 11.0.7 | 2026-12-16 |
 | vite | 7.3.5 | 8.4.4 | 2026-12-15 |
 
+`@fontsource/poppins` 5.2.7 → 5.3.1 came in from main (#92) while this card was open; the visual check ran on 5.2.7 first and the build was re-run on 5.3.1.
+
 Each is the newest stable on the registry and at least three days old. `apps/storybook/package.json` is the only manifest that pins any of them; there is no `@vitejs/*` package in the repo.
 
-- **`vitest>vite` override removed** from `pnpm-workspace.yaml` (the note in DEP-01 hands this to DEP-05). The workspace's only vite is now 8.4.4, so pnpm fills vitest's `vite` peer with it. The lockfile holds one `vite@8.4.4` with or without the override; the only lockfile difference is the recorded peer range.
+- **`vitest>vite` override removed** from `pnpm-workspace.yaml` (the note in DEP-01 hands this to DEP-05). The workspace's only vite is now 8.4.4, so pnpm fills vitest's `vite` peer with it. The lockfile resolves every `vite` to 8.4.4 with or without the override.
 - **`storybook automigrate`** found one migration, `wrap-getAbsolutePath`. It wraps every addon and the framework name in `main.ts` with a `getAbsolutePath()` helper typed `any`, with a comment block. **Reverted:** the helper is for setups where the config directory cannot resolve the addons (hoisted installs, Yarn PnP). Here they are direct dependencies of `apps/storybook`, the build resolves them by name, and the helper breaks the no-comments rule. The automigrate health check reports "Your Storybook project looks good" without it.
 - **`.storybook/storybook.lock` committed.** Storybook 11 writes this file on the first CLI run and its header says to commit it. It holds the first-seen version and date and a checksum, nothing else, and later runs leave it unchanged.
 - **`dev` script: `--no-open` dropped.** Storybook 11 no longer opens a browser by default; the flag is removed and only prints a warning.
@@ -45,7 +47,6 @@ Each is the newest stable on the registry and at least three days old. `apps/sto
 
 ## Follow-ups
 - **`@storybook/addon-vitest` (story smoke tests and the a11y gate, DEBT-06 item 12)** was not added: it is a new dependency and needs the owner's approval. Storybook 11 also removed the test runner, so the addon is the only upstream route.
-- **`@fontsource/poppins` 5.2.7 → 5.3.1** is available (DEP-04 left it to this card). Left to Dependabot.
 - **`"use client"` warnings in the build log.** Rolldown prints 40 `MODULE_LEVEL_DIRECTIVE` warnings for Radix, lucide-react and other packages. They are harmless in a client-only bundle; a `build.rolldownOptions.onwarn` filter in `viteFinal` would silence them.
 - **DEP-07 follow-up still open:** declare `vite` in the catalog for the packages that run vitest. Not needed for correctness now that the workspace has one vite; without it a Dependabot bump of the Storybook `vite` pin also moves the test bundler.
 - **sass peer range.** vite 8.4.4 still declares `sass ^1.70.0`, so the unmet-peer note from DEP-04 stays.

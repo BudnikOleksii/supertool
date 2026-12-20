@@ -2,7 +2,7 @@
 id: SDD-03
 title: afk-loop runner — claude -p per tick, AFK-NEXT, backoff, kill switch, budget, logs
 workstream: WS4
-status: review
+status: done
 depends_on: [SDD-02]
 touches: [scripts/afk/afk-loop.mjs, scripts/afk/afk-next.mjs, scripts/afk/run-log.mjs, scripts/afk/notify-macos.mjs, scripts/afk/gh.mjs, scripts/afk/testing/fake-gh.mjs, .claude/skills/afk-code-reviewer/ (stub), package.json, docs/sdd/prototype-checks.md]
 size: M
@@ -90,6 +90,14 @@ Run them **after this PR is merged**: the instance worktree is created from `ori
 3. **Prototype check 3, idle tick.** With no `ready` story, `pnpm afk:loop team-lead --once` logs a tick with `costUsd: 0` and `AFK-NEXT: idle` in `.afk/logs/team-lead-1.jsonl`. The CI-wait tick (a held story in phase `gate` with pending CI → `wait 180`, `costUsd: 0`) first happens in the SDD-05 pilot; both are script-only by construction and covered by unit tests. Record the row in `docs/sdd/prototype-checks.md`.
 4. **Prototype check 1** needs `/afk-team-lead` (SDD-05). Run it there: 10 consecutive `pnpm afk:loop team-lead --once` ticks against real stories that together cover every model-driven phase, and count permission stops, hangs and invalid directives from the log lines (`broken` field).
 5. **Clean up.** `git worktree remove .claude/worktrees/afk-code-reviewer-1` (and `afk-team-lead-1`).
+
+### Live check results (2026-12-21)
+
+- **Kill switch: pass.** With `.afk/STOP` present, `afk-loop code-reviewer` and `afk-loop team-lead` both exited 0 at once with `reason: kill-switch, tickCount: 0`; no worktree was created and no log line written. The "runner already sleeping" variant was not run live (unit tests cover the 60 s steps).
+- **Prototype check 3, idle tick: pass.** `afk-loop team-lead --once` with no `ready` story created `.claude/worktrees/afk-team-lead-1` from `origin/main`, started no model and logged `costUsd: 0`, `durationMs: 3955`, `directive: "AFK-NEXT: idle"`, `reason: once`. The row is in `docs/sdd/prototype-checks.md`. The worktree was removed afterwards.
+- **Acceptance tick of the code reviewer: pass.** While every open PR was a Dependabot PR, the queue skipped them as `untrusted-author` and `--once` idled without a model (`costUsd: 0`, 3.5 s). With PR #93 open (author in `humans`), `afk-loop code-reviewer --once` created `.claude/worktrees/afk-code-reviewer-1` from `origin/main`, ran one `claude-opus-5-5` tick on item 93 and exited 0 with `reason: once`. Log line: `costUsd: 0.420901`, `durationMs: 10824`, `subtype: "success"`, `directive: "AFK-NEXT: idle"`, no `broken` field. Nothing was posted to the PR (no comments, reviews or labels). The worktree was removed afterwards.
+- **Separate worktrees per instance: not run live.** `afk.config.json` allows one instance of every role, so `--instance 2` is refused with a usage error ("exceeds the 1 configured instance(s)"). The worktree path contains the instance number (`afk-<role>-<N>`), which the unit tests cover; a live two-instance run waits until a role is configured with two instances.
+- Still open and owned by SDD-05: prototype check 1 and the CI-wait row of check 3.
 
 ### Contracts the role skills must follow (for SDD-05 and SDD-06)
 
