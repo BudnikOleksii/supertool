@@ -2,7 +2,7 @@
 id: DEP-10
 title: CI optimization — run only the jobs a change needs
 workstream: WS2
-status: review
+status: done
 depends_on: [ARCH-03]
 touches: [.github/workflows/ci.yml, .github/actions/, turbo.json, scripts/ops/]
 size: M
@@ -59,9 +59,9 @@ The human approves the job-to-paths map before implementation: a path wrongly le
 Open three throw-away PRs (docs-only, one package, lockfile) and compare the executed jobs against the map; `gh run view` shows skipped versus executed jobs.
 
 ## Outcome (2026-12-20)
-Status `review`: implemented and green on PR #65, which changes `ci.yml` and therefore runs everything. Still open, each needing the owner or a later PR:
+Status `done` (2026-12-21): implemented and green on PR #65; the five items that were open after it are closed:
 
-1. **The job-to-paths map needs the owner's review** (human gate). It is implemented from the starting map above and listed below.
+1. **Done: the owner approved the job-to-paths map** below on 2026-12-21 (human gate), including that a Markdown file inside `apps/**` or `packages/**` counts as docs.
 2. **Done: a Markdown-only PR was observed** (PR #69, run `50663087951`): `init-env`, `fmt-check` and `ci-ok` ran and passed, the other eight jobs were skipped, and the PR was `CLEAN`/mergeable under the old eight-check ruleset.
 3. **Done: the negative proof was observed on live PRs** (2026-12-20). PR #90 (run `50688109261`): `build` and `test` failed, `ci-ok` failed. PR #87 (run `50673915159`): `build` failed, `ci-ok` failed, and the PR was `BLOCKED` by the ruleset while GitHub still reported it as mergeable without conflicts.
 4. **Done: the three PR shapes are measured** (see Measurements).
