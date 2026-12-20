@@ -23,7 +23,8 @@ Every non-PRD PR gets a project-aware review. The review's verdict is bound to t
   - the hard rules;
   - security;
   - tests in the same change;
-  - that the change matches its spec, meaning the PR description and the linked story;
+  - that the change matches its spec: the linked story, the archived change folder, and the living spec in `docs/specs/` after the delta (every scenario has a test; the spec describes what the code does);
+  - the knowledge-delta claim in the PR body (spec §9.4);
   - the architecture rules that lint cannot catch (Notion "механізми контролю" → AI rules §3): hidden cross-slice calls, logic in handlers instead of `model`, copied read logic, toasts inside hooks.
 - **Output.**
   - A single review comment with must-fix vs nit, plus the marker `kind=review sha=<head> verdict=pass|changes`.

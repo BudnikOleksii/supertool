@@ -1,0 +1,44 @@
+# afk — prototype checks
+
+Three questions have to be answered by running code before the team-lead pilot (SDD-05) is allowed to run unattended. Each has a threshold agreed in SDD-01 and a fallback if the threshold is missed. Results are recorded in this file by the card that runs the check.
+
+## Check 1 — tick stability
+
+**Question.** Does `claude -p "/afk-team-lead <agent-id>"` in auto permission mode reliably finish a full team-lead tick?
+
+- **Run in.** SDD-03.
+- **Method.** Run team-lead ticks against real stories until 10 consecutive ticks have passed. Together they must cover every model-driven phase at least once, and must include a Testcontainers test run, a visual-QA pass through playwright-cli, and one long-running subagent.
+- **Threshold.** 10 consecutive ticks with no stop caused by a permission prompt, no hang, and a valid `AFK-NEXT:` line as the last line of every tick.
+- **If missed.** Fix the permission allowlist and repeat. A phase that still fails is run through `/loop` in a session until its cause is removed; the pilot does not go unattended with such a phase.
+
+| Date | Ticks | Phases covered | Permission stops | Hangs | Invalid directives | Result |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+## Check 2 — claim reliability
+
+**Question.** How reliable is comment-based claiming when instances race?
+
+- **Run in.** SDD-02.
+- **Method.** 50 trials. In each, 3 instances claim the same scratch issue at the same moment. Separately, 5 trials in which an instance takes over a claim whose heartbeat is older than the TTL.
+- **Threshold.** Exactly one winner in every trial; 0 double claims; 0 claim comments left behind by losers; 5 of 5 takeovers continue from the existing branch.
+- **If missed.** A local file lock in `.afk/locks/claims/` becomes the primary lock, since all runners share one machine. The claim comment stays as the visible trace in GitHub.
+
+| Date | Trials | Single winner | Double claims | Orphan comments | Takeovers | Result |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+## Check 3 — cost
+
+**Question.** What does one "story to merge" cycle cost, and what does waiting cost?
+
+- **Run in.** SDD-03 for the idle and wait ticks; SDD-05 for full stories.
+- **Method.** Read cost from `.afk/logs/*.jsonl`. Measure an idle tick, a tick that waits on CI, and the first three pilot stories of size M.
+- **Threshold.**
+  - Idle tick and CI-wait tick: 0 USD, because both are script-only.
+  - Full cycle: a median of at most 50 USD per size-M story, finished within 3 fix rounds.
+- **If missed.** Find the phase that takes the budget before adding stories or instances. The 50 USD figure is an estimate made without measurements; record the measured median here and reset the threshold and the config budgets from it.
+
+| Date | Idle tick | CI-wait tick | Story | Size | Cost | Fix rounds | Result |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | |
