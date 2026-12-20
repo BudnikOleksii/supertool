@@ -4,7 +4,7 @@
   "private": true,
   "description": "supertool component playground for the @supertool/ui design system",
   "scripts": {
-    "dev": "storybook dev -p 6006 --no-open",
+    "dev": "storybook dev -p 6006",
     "build": "storybook build",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
@@ -12,10 +12,10 @@
   },
   "devDependencies": {
     "@fontsource/poppins": "5.2.7",
-    "@storybook/addon-a11y": "10.4.4",
-    "@storybook/addon-docs": "10.4.4",
-    "@storybook/addon-themes": "10.4.4",
-    "@storybook/react-vite": "10.4.4",
+    "@storybook/addon-a11y": "11.0.7",
+    "@storybook/addon-docs": "11.0.7",
+    "@storybook/addon-themes": "11.0.7",
+    "@storybook/react-vite": "11.0.7",
     "@supertool/typescript-config": "workspace:*",
     "@supertool/ui": "workspace:*",
     "@supertool/widgets": "workspace:*",
@@ -27,8 +27,8 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "sass": "catalog:",
-    "storybook": "10.4.4",
+    "storybook": "11.0.7",
     "typescript": "catalog:",
-    "vite": "7.3.5"
+    "vite": "8.4.4"
   }
 }
