@@ -65,6 +65,9 @@ const STDERR_TAIL_LENGTH = 2000;
 const NOTIFY_TITLE = 'afk';
 const SCRIPT_EXTENSION_PATTERN = /\.(?:mjs|cjs|js)$/;
 const FATAL_GATE_LIST = ['open', 'author'];
+const AUTO_MERGE_LABEL_KEY = 'story';
+const SHORT_SHA_LENGTH = 7;
+const MERGED_BY = { RUNNER: 'runner', HUMAN: 'human' };
 
 const writeError = (text) => stderr.write(text);
 
@@ -332,10 +335,103 @@ export const findStoryPull = async (ctx, number) => {
   }
 
   return {
+    openCount: pullList.length,
     problem:
       pullList.length === 0
         ? `no open PR from a ${prefix}* branch`
         : `${pullList.length} open PRs from ${prefix}* branches`,
+  };
+};
+
+export const findMergedStoryPull = async (ctx, number) => {
+  const prefix = `${BRANCH_PREFIX}${number}/`;
+  const pullList = (await ctx.gh.listRecentClosedPulls()).filter(
+    (pull) =>
+      pull.head.ref.startsWith(prefix) &&
+      pull.head.repo?.full_name === pull.base.repo?.full_name &&
+      typeof pull.merged_at === 'string',
+  );
+
+  return (
+    pullList.toSorted(
+      (left, right) => Date.parse(right.merged_at) - Date.parse(left.merged_at),
+    )[0] ?? null
+  );
+};
+
+export const checkMayAutoMerge = (config, item) =>
+  config.autoMerge === true &&
+  (item.labelList ?? []).some(
+    (labelName) => labelName.toLowerCase() === config.labels[AUTO_MERGE_LABEL_KEY].toLowerCase(),
+  );
+
+const finishMergedStory = async (deps, { agent, item, pull, headSha, mergedBy }) => {
+  const { ctx } = deps;
+  const issue = await ctx.gh.getIssue(item.number);
+
+  if (issue.state === OPEN_STATE) {
+    await ctx.gh.closeIssue(item.number);
+  }
+
+  const unblock = await unblockStories(ctx);
+  const release = await releaseClaim(ctx, {
+    number: item.number,
+    agent,
+    reason:
+      mergedBy === MERGED_BY.HUMAN
+        ? `#${pull.number} was merged by a human`
+        : `merged in #${pull.number}`,
+  });
+  const worktree = await removeWorktree(deps);
+
+  return {
+    directive: { kind: DIRECTIVE.CONTINUE },
+    merge: {
+      pr: pull.number,
+      headSha,
+      mergedBy,
+      unblockedList: unblock.unblockedList,
+      released: release.ok,
+      worktree,
+    },
+  };
+};
+
+const finishIfMergedByHuman = async (deps, { agent, item }) => {
+  const pull = await findMergedStoryPull(deps.ctx, item.number);
+
+  return pull === null
+    ? null
+    : finishMergedStory(deps, {
+        agent,
+        item,
+        pull,
+        headSha: pull.head.sha,
+        mergedBy: MERGED_BY.HUMAN,
+      });
+};
+
+const runClosedItem = async (deps, { agent, item }) =>
+  (await finishIfMergedByHuman(deps, { agent, item })) ?? {
+    directive: {
+      kind: DIRECTIVE.STOP,
+      reason: `#${item.number} is closed under a claim of ${agent} and has no merged PR from a ${BRANCH_PREFIX}${item.number}/* branch`,
+    },
+  };
+
+const resolveStoryPull = async (deps, { agent, item }) => {
+  const { pull, problem, openCount } = await findStoryPull(deps.ctx, item.number);
+
+  if (problem === undefined) {
+    return { pull };
+  }
+
+  const finished = openCount === 0 ? await finishIfMergedByHuman(deps, { agent, item }) : null;
+
+  return {
+    result: finished ?? {
+      directive: { kind: DIRECTIVE.STOP, reason: `#${item.number}: ${problem}` },
+    },
   };
 };
 
@@ -349,10 +445,10 @@ const runGatePhase = async (deps, { role, agent, item }) => {
     };
   }
 
-  const { pull, problem } = await findStoryPull(ctx, item.number);
+  const { pull, result } = await resolveStoryPull(deps, { agent, item });
 
-  if (problem !== undefined) {
-    return { directive: { kind: DIRECTIVE.STOP, reason: `#${item.number}: ${problem}` } };
+  if (result !== undefined) {
+    return result;
   }
 
   const gates = await evaluateGates(ctx, { number: pull.number });
@@ -360,16 +456,30 @@ const runGatePhase = async (deps, { role, agent, item }) => {
   const round = item.round ?? 0;
 
   if (gates.result === GATE_STATUS.PASS) {
-    await postStatus(ctx, {
-      number: item.number,
-      role,
-      agent,
-      phase: PHASE.MERGE,
-      round,
-      body: `Gates pass on #${pull.number} at ${gates.headSha}. Next phase: merge.`,
-    });
+    const mayAutoMerge = checkMayAutoMerge(ctx.config, item);
 
-    return { directive: { kind: DIRECTIVE.CONTINUE }, gates: summary };
+    if (item.phase !== PHASE.MERGE) {
+      await postStatus(ctx, {
+        number: item.number,
+        role,
+        agent,
+        phase: PHASE.MERGE,
+        round,
+        body: mayAutoMerge
+          ? `Gates pass on #${pull.number} at ${gates.headSha}. Next phase: merge.`
+          : `Gates pass on #${pull.number} at ${gates.headSha}. Auto-merge is off for this item: the PR waits for a human to merge it; the runner then closes the story, unblocks its dependents and releases the claim.`,
+      });
+    }
+
+    return mayAutoMerge
+      ? { directive: { kind: DIRECTIVE.CONTINUE }, gates: summary }
+      : {
+          directive: {
+            kind: DIRECTIVE.HUMAN,
+            reason: `PR #${pull.number} passed every gate at ${gates.headSha.slice(0, SHORT_SHA_LENGTH)} and is ready for a human merge`,
+          },
+          gates: { ...summary, readyForHumanMerge: true },
+        };
   }
 
   if (gates.result === GATE_STATUS.PENDING) {
@@ -424,10 +534,10 @@ const runGatePhase = async (deps, { role, agent, item }) => {
 
 const runMergePhase = async (deps, { role, agent, item }) => {
   const { ctx } = deps;
-  const { pull, problem } = await findStoryPull(ctx, item.number);
+  const { pull, result } = await resolveStoryPull(deps, { agent, item });
 
-  if (problem !== undefined) {
-    return { directive: { kind: DIRECTIVE.STOP, reason: `#${item.number}: ${problem}` } };
+  if (result !== undefined) {
+    return result;
   }
 
   const gates = await evaluateGates(ctx, { number: pull.number });
@@ -450,30 +560,13 @@ const runMergePhase = async (deps, { role, agent, item }) => {
 
   await ctx.gh.mergePull({ number: pull.number, headSha: gates.headSha });
 
-  const issue = await ctx.gh.getIssue(item.number);
-
-  if (issue.state === OPEN_STATE) {
-    await ctx.gh.closeIssue(item.number);
-  }
-
-  const unblock = await unblockStories(ctx);
-  const release = await releaseClaim(ctx, {
-    number: item.number,
+  return finishMergedStory(deps, {
     agent,
-    reason: `merged in #${pull.number}`,
+    item,
+    pull,
+    headSha: gates.headSha,
+    mergedBy: MERGED_BY.RUNNER,
   });
-  const worktree = await removeWorktree(deps);
-
-  return {
-    directive: { kind: DIRECTIVE.CONTINUE },
-    merge: {
-      pr: pull.number,
-      headSha: gates.headSha,
-      unblockedList: unblock.unblockedList,
-      released: release.ok,
-      worktree,
-    },
-  };
 };
 
 const buildBrokenResult = (reason, fieldMap = {}) => ({
@@ -572,12 +665,16 @@ export const runTick = async (deps, { role, agent }) => {
   const phase = item?.phase ?? null;
   const fieldMap = { ...base, item: item?.number ?? null, phase };
 
-  if (item?.held && phase === PHASE.GATE) {
-    return { ...fieldMap, ...(await runGatePhase(deps, { role, agent, item })) };
+  if (item?.held && item.closed) {
+    return { ...fieldMap, ...(await runClosedItem(deps, { agent, item })) };
   }
 
-  if (item?.held && phase === PHASE.MERGE) {
+  if (item?.held && phase === PHASE.MERGE && checkMayAutoMerge(ctx.config, item)) {
     return { ...fieldMap, ...(await runMergePhase(deps, { role, agent, item })) };
+  }
+
+  if (item?.held && (phase === PHASE.GATE || phase === PHASE.MERGE)) {
+    return { ...fieldMap, ...(await runGatePhase(deps, { role, agent, item })) };
   }
 
   if (item !== null) {
