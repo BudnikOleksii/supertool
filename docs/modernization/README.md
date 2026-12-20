@@ -79,7 +79,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEP-04](tasks/DEP-04-frontend-stack.md) | Next, React, next-intl, zod, RHF + resolvers 7, sass 2 (Radix left as is → DEP-09) | DEP-01, ARCH-03 | L | todo |
 | [DEP-05](tasks/DEP-05-storybook-vite.md) | Storybook 11 + Vite 8 | DEP-04 | S | todo |
 | [DEP-06](tasks/DEP-06-backend-stack.md) | NestJS 12, nestjs-pino 5, helmet 9, better-auth 1.7, drizzle, unplugin-swc 2 | DEP-01 | L | done |
-| [DEP-07](tasks/DEP-07-test-stack.md) | Vitest 5, jsdom 31, testing-library, testcontainers; fix dead `test:e2e` | DEP-01 | M | todo |
+| [DEP-07](tasks/DEP-07-test-stack.md) | Vitest 5, jsdom 31, testing-library, testcontainers; fix dead `test:e2e` | DEP-01 | M | done |
 | [DEP-08](tasks/DEP-08-automated-updates.md) | Renovate/Dependabot with exact pins and grouping | DEP-01 | S | todo |
 | [DEP-09](tasks/DEP-09-radix-to-base-ui.md) | Migrate `packages/ui` from Radix UI to Base UI (3 parallel sub-tasks) | DEP-04, ARCH-03 | L | todo |
 | [DEP-10](tasks/DEP-10-ci-optimization.md) | CI optimization: path-aware jobs behind one aggregate required check (docs-only PRs skip build/test) | ARCH-03 | M | todo |
@@ -116,6 +116,8 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEBT-06](tasks/DEBT-06-design-system-a11y.md) | Design-system primitives and accessibility | DEP-09 | M | todo |
 | [DEBT-07](tasks/DEBT-07-tooling-gates-config.md) | Tooling, gates and runtime config | — | S | todo |
 | [DEBT-08](tasks/DEBT-08-deferred-product-scope.md) | Deferred product scope and process agreements | SDD-05 | S | todo |
+| **Bugs (found by the e2e suite; become `bug` issues after SDD-05)** |||||
+| [BUG-01](tasks/BUG-01-e2e-found-defects.md) | Stale list after a partial bulk delete and after rename → delete; duplicate-email sign-up shows a generic error | ARCH-03 | M | todo |
 
 ## Protocol for agents
 

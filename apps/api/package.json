@@ -53,7 +53,7 @@
     "@types/pg": "catalog:",
     "drizzle-kit": "0.31.11",
     "oxlint": "catalog:",
-    "testcontainers": "12.0.1",
+    "testcontainers": "12.2.3",
     "typescript": "catalog:",
     "unplugin-swc": "2.0.0",
     "vitest": "catalog:"
