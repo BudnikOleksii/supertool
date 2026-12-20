@@ -1,6 +1,6 @@
 # supertool
 
-Personal tool platform: independent Next.js tool apps (first: Money Tracker) on a shared shell, backed by one NestJS API. pnpm + Turborepo monorepo. Local-only runtime (Docker), private repo, no external telemetry.
+Personal tool platform: independent Next.js tool apps (first: Money Tracker) on a shared shell, backed by one NestJS API. pnpm + Turborepo monorepo. Local-only runtime (Docker), public GitHub repo (commit nothing company-internal), no external telemetry.
 
 **Pattern authority:** `docs/architecture/target-architecture.md` — consult it before introducing any new dependency or pattern; `docs/history/bmad/planning-artifacts/architecture.md` remains the reference for the as-built system until the migration lands. Work is planned in `docs/modernization/`; every commit on `main` traces to a modernization card or a GitHub issue. `docs/history/bmad/` is a read-only archive of the retired BMAD artifacts.
 
