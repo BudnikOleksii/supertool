@@ -65,3 +65,6 @@ docs/modernization/_sources/
 
 # afk runtime state: STOP, locks, logs (docs/sdd/spec.md §2)
 .afk/
+
+# Claude Code format hook log (AI-06)
+.claude/hooks/format.log
