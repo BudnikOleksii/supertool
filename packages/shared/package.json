@@ -19,7 +19,7 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
-    "@hey-api/openapi-ts": "0.98.2",
+    "@hey-api/openapi-ts": "0.99.0",
     "@supertool/typescript-config": "workspace:*",
     "oxlint": "catalog:",
     "typescript": "catalog:nest-ts6",
