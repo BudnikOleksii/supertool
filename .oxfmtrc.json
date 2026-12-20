@@ -28,8 +28,6 @@
     "**/*.html",
     "**/*.jsonc",
     "**/*.scss",
-    "_bmad/**",
-    "_bmad-output/**",
     "example/**",
     "docs/**",
     ".claude/**",

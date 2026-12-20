@@ -2,7 +2,7 @@
 id: AI-03
 title: Retire BMAD — remove skills and config, archive outputs, drop visual-QA PNGs
 workstream: WS1
-status: todo
+status: done
 depends_on: []
 touches: [_bmad/, _bmad-output/, .claude/skills/bmad-*, docs/history/, CLAUDE.md, .gitignore, skills-lock.json]
 size: M
@@ -36,3 +36,13 @@ Remove BMAD from the repo while keeping its history readable, and drop about 32 
 
 ## Verification
 Run `pnpm lint && pnpm fmt:check`, then the `git grep` checks above.
+
+## Follow-ups
+- Open debt of the BMAD ledger now lives in the cards DEBT-01 … DEBT-08 (see the task board).
+- `git grep -n '_bmad'` still matches outside `docs/history` and this card in places this card must not touch:
+  - `.agents/` (byte-identical skill copies), `.claude/agents/`, `.claude/commands/` — owned by AI-01, which deletes or rewrites them;
+  - `.claude/settings.json` (`Bash(python3 _bmad/scripts/*)` allow rule) — AI-06, human-gated;
+  - descriptive mentions in `docs/modernization/context/current-state.md` (the audit of 2026-12-20) and `docs/modernization/workstreams/ws1-ai-setup.md` (the plan), left as written.
+- `.claude/rules/javascript.md` still says follow-up work belongs in "story files / epics / deferred-work.md" — AI-02 rewrites the rules.
+- `CLAUDE.md` still carries stale "(Story 1.4+)" notes — AI-04.
+- `.github/pull_request_template.md` and `.coderabbit.yaml` still speak in story terms beyond the paths fixed here — SDD-05 / AI-09.

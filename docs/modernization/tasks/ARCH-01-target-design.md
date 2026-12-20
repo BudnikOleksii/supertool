@@ -9,13 +9,13 @@ size: M
 human_gate: true
 ---
 ## Goal
-Produce one approved document, `docs/architecture/target-architecture.md`. It applies the pdfaid architecture to supertool and replaces `_bmad-output/planning-artifacts/architecture.md` as the "pattern authority". Every later ARCH card implements this document.
+Produce one approved document, `docs/architecture/target-architecture.md`. It applies the pdfaid architecture to supertool and replaces `docs/history/bmad/planning-artifacts/architecture.md` as the "pattern authority". Every later ARCH card implements this document.
 
 ## Context
 - `workstreams/ws3-architecture.md`: the draft mapping. This card finalizes it.
 - `_sources/arch-2-approach.md`, especially "Цільова структура", "Ключові проєктні рішення" (ports, shared, entities, ui, contexts, features, widgets, surfaces, app-shell, apps), "Деталі реалізації" and "Правила щоденної роботи".
 - pdfaid `docs/ai/knowledge/target-architecture.md` and `feature-slice-templates.md`, read through `gh api`.
-- The old architecture: `_bmad-output/planning-artifacts/architecture.md`, or `docs/history/bmad/…` after AI-03.
+- The old architecture: `docs/history/bmad/planning-artifacts/architecture.md` (archived by AI-03).
 - Decisions: T-15 (no Effector), T-16 (generated client split), T-19 (pdfaid = example only), T-24 (API: lint-enforced layering only).
 
 ## Steps
