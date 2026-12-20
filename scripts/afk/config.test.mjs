@@ -9,6 +9,7 @@ import {
   validateAgainstSchema,
   validateConfig,
 } from './config.mjs';
+import { listRiskyFileList } from './gates.mjs';
 import { HUMAN_ONLY_LABEL_KEY_LIST } from './labels.mjs';
 import { ROLE_QUEUE_MAP } from './queue.mjs';
 
@@ -61,6 +62,22 @@ describe('afk.config.json', () => {
         '**/openapi.json',
       ]),
     );
+  });
+
+  it('treats the framework and its guard rails as risky paths (T-58)', () => {
+    const config = loadConfig();
+    const frameworkFileList = [
+      'afk.config.json',
+      'scripts/afk/gates.mjs',
+      'scripts/afk/prototype/claim-race.mjs',
+      '.claude/skills/afk-preamble/SKILL.md',
+      '.claude/settings.json',
+      '.github/workflows/ci.yml',
+    ];
+    const ordinaryFileList = ['apps/money-tracker/src/app/layout.tsx', 'docs/sdd/spec.md'];
+
+    expect(listRiskyFileList(frameworkFileList, config.riskyPaths)).toEqual(frameworkFileList);
+    expect(listRiskyFileList(ordinaryFileList, config.riskyPaths)).toEqual([]);
   });
 
   it('defines a role for every queue and keeps human-only labels in the label map', () => {

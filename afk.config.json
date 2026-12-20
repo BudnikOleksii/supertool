@@ -111,7 +111,11 @@
     "packages/**/adapter-auth/**",
     "**/api-contract/**",
     "packages/shared/src/generated/**",
-    "**/openapi.json"
+    "**/openapi.json",
+    "scripts/afk/**",
+    "afk.config.json",
+    ".claude/**",
+    ".github/**"
   ],
   "notify": { "command": "scripts/afk/notify-macos.mjs" },
   "bugHunter": { "intervalHours": 12 }

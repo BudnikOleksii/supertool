@@ -63,6 +63,7 @@ Taken decisions are binding for every task. **Open** decisions block only the ta
 | T-55 | **Storybook may import** `@supertool/ui`, the `ui` segment of `entities` / `features` / `widgets`, `@supertool/lib` and `@supertool/port-fakes`. | User 2026-12-20 (ARCH-01 interview) |
 | T-56 | **Capabilities and baseline specs.** Behaviour specs live in `docs/specs/<capability>/spec.md` for the capabilities `auth`, `onboarding`, `dashboard`, `transactions`, `import-export`, `categories`, `settings`, plus `navigation` (T-57) (`landing` has none while it is static). The slice → capability map is §15 of the architecture doc. Each ARCH-07 / ARCH-08 slice PR writes the baseline spec for the behaviour it migrates. Format and workflow: `docs/sdd/spec.md`. | User 2026-12-20 (ARCH-01 interview) |
 | T-57 | **`navigation` capability** (closes O-15). An eighth capability, `docs/specs/navigation/spec.md`, specifies the `app-frame` widget: sidebar and mobile drawer navigation, theme switch, locale switch, user menu. `period-select` stays under `transactions`; the dashboard's own period filter stays under `dashboard`. | User 2026-12-20 |
+| T-58 | **The framework's own files are risky paths** (extends T-22). A PR touching `scripts/afk/**`, `afk.config.json`, `.claude/**` or `.github/**` gets `needs human` and is never auto-merged: otherwise an agent could merge a change to `humans`, to a gate, to its own instructions or to CI on green gates. | User 2026-12-20 (SDD-02 review) |
 
 ## Open
 
