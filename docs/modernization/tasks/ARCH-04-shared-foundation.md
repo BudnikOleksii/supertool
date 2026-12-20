@@ -1,10 +1,10 @@
 ---
 id: ARCH-04
-title: Wave 1 — shared/{core,lib,config,ui} packages
+title: Wave 1 — shared/{ui,core,config,lib} packages
 workstream: WS3
 status: todo
 depends_on: [ARCH-02, DEP-09]
-touches: [packages/shared/, packages/ui/, packages/next-shared/, "apps/**/package.json", "**/tsconfig*.json", packages/lint-config/ (package map)]
+touches: [packages/shared/, packages/ui/, packages/next-shared/, apps/api/ (imports only), "apps/**/package.json", "**/tsconfig*.json", packages/lint-config/ (package map)]
 size: M
 human_gate: false
 ---
@@ -12,19 +12,21 @@ human_gate: false
 Create the bottom layer of the target architecture and move the existing shared code into it.
 
 ## Context
-- ARCH-01 doc → `shared`
+- `docs/architecture/target-architecture.md` §1, §2 (edges of `ui`, `lib`, `config`, `core`), §9 (`AppError`), §10 (`createStrictContext`); `docs/architecture/inventory.md` for the per-file mapping of `packages/shared`, `packages/ui`, `packages/next-shared`.
+- Decisions: T-44 (dual packages + API import fence), T-45 (`i18n-navigation` in `lib`), T-53, T-54.
 - `_sources/arch-2-approach.md` "Нижній шар: shared" and "Межа презентації: сегмент shared/ui"
 - pdfaid `packages/shared/{core,lib,config}` (read through `gh api`)
 
-## Scope
-- **`packages/shared/core`** (`@supertool/core`). No React and no vendor code.
-  - `ports/`: only the interfaces needed by ARCH-05, plus `registry`.
-  - `app-error/`.
-  - `primitives/`: money-as-string helpers and `YYYY-MM-DD` date helpers that exist today in shared/utils.
-  - `api-contract/`: generated types only (T-16). Adjust the hey-api output split so types and SDK land in different packages; keep the `client-drift` CI job working.
-- **`packages/shared/config`** (`@supertool/config`): constants (pagination bounds, per memory `shared-constants-no-duplication`), routes, the tools registry.
-- **`packages/shared/lib`** (`@supertool/lib`): `createStrictContext`, ports-context, `ActionState` (from next-shared).
-- **`packages/shared/ui`**: `git mv packages/ui packages/shared/ui`. The package name stays `@supertool/ui`, which keeps every import working.
+## Sub-tasks (sequential: each rewrites many imports)
+- **04-spike (first, short).** Prove the T-44 `exports` mapping on one module: the import shape `@supertool/core/src/<path>` resolves to source types and to built JavaScript for Next.js (bundler resolution), Vitest and NestJS (NodeNext). Record the working `package.json` shape in the card before 04b starts. If it cannot work, stop and ask the human.
+- **04a — `packages/shared/ui`.** `git mv packages/ui packages/shared/ui`. The package name stays `@supertool/ui`, which keeps every import working.
+- **04b — `packages/shared/core`** (`@supertool/core`). No React, no vendor code, no dependencies.
+  - `app-error/`: `AppError`, `convertToAppError`, `ErrorCode`, `http-status-code` (T-54).
+  - `primitives/`: money-as-string helpers (`format-amount`, `normalize-amount`, the currency option list), `YYYY-MM-DD` date helpers, `full-name`, `with-cache`, `object-values-union`, search-param normalization.
+  - `ports/`: created empty; ARCH-05 fills it.
+  - `api-contract/` is **not** created here: the generated types move in ARCH-05 `05c`, together with the generator split.
+- **04c — `packages/shared/config`** (`@supertool/config`): routes, locales, the i18n namespace registry, the tools registry, the limits shared with the API (pagination, validation, transaction-*, analytics, currency). Switch every `apps/api` import of `@supertool/shared/{constants,types,utils}/*` to `@supertool/config` / `@supertool/core`.
+- **04d — `packages/shared/lib`** (`@supertool/lib`): `strict-context/` (`createStrictContext`), `ports-context/` (declaration only), `action-state/` (from next-shared, plus `toActionState`), `i18n-navigation/` (routing + navigation wrapper from next-shared, T-45), `debounce/`.
 - **Contour.**
   - Add the new packages to the `package-boundaries` map in the same PR.
   - Shrink the suppressions where possible.
@@ -33,5 +35,10 @@ Create the bottom layer of the target architecture and move the existing shared 
 
 ## Acceptance criteria
 - All gates, the e2e suite and `check-fixtures` are green.
-- `packages/shared` no longer holds anything legacy, or what remains is recorded in a debt table.
+- After this card `packages/shared` (legacy) holds only `src/generated` and the generator config, recorded in a debt table and owned by ARCH-05 `05c`; `packages/next-shared` holds only the API client factory and the i18n utilities, owned by ARCH-05 `05c` and ARCH-09 `09c`.
+- `apps/api` imports no `@supertool/shared/{constants,types,utils}` path.
 - The suppression counts did not grow.
+
+## Follow-ups (found by ARCH-01; handle inside the sub-task named)
+- `packages/shared/src/utils/noop.ts` has no importer: delete it in 04b instead of moving it.
+- `apps/money-tracker/src/constants/currency-option-list.ts` and `apps/money-tracker/src/app/[locale]/transactions/constants/currency-option-list.ts` are identical: keep one copy in `core/primitives/money` (04b) and drop its `@supertool/ui` type import.

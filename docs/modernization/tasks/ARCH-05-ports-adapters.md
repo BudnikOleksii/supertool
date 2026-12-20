@@ -1,32 +1,39 @@
 ---
 id: ARCH-05
-title: Wave 2 — ports & adapters (env first, then backend-api, auth, cookies, kv, error-reporter)
+title: Wave 2 — ports & adapters (env + app-shell skeleton first, then error-reporter, backend-api, auth, port-fakes)
 workstream: WS3
 status: todo
 depends_on: [ARCH-04]
-touches: [packages/adapters/, packages/shared/core/src/ports/, packages/app-shell/ (composition roots), packages/next-shared/, packages/widgets/ (auth client), apps/money-tracker/src/]
+touches: [packages/adapters/, packages/shared/core/src/ports/, packages/shared/core/src/api-contract/, packages/app-shell/ (composition roots), packages/port-fakes/, packages/shared/ (legacy generated), packages/next-shared/, packages/widgets/ (auth client), apps/money-tracker/src/, .github/workflows/ci.yml (client-drift), turbo.json]
 size: L
 human_gate: false
 ---
 ## Goal
-Every vendor SDK and global (`process.env`, cookies, storage) is reached only through a port, and the port is implemented by exactly one adapter package.
+Every vendor SDK and global (`process.env`, the API client, the auth client, cookies of the incoming request) is reached only through a port, and the port is implemented by exactly one adapter package.
 
 ## Context
-- ARCH-01 doc → ports and adapters
+- `docs/architecture/target-architecture.md` §5 (ports with sketched interfaces, adapters, composition roots, who may touch ports), §7 (server reads and actions), §9 (error model); `docs/architecture/inventory.md` §1 (the vendor greps and file lists).
+- Decisions: T-16 (generated client split), T-40 (ports as parameters, bindings in `app-shell`), T-41 (`BackendApi` shape), T-46 (`ErrorReporter`), T-48 (`process.env`), T-52 (`port-fakes`), T-54 (`AppError`). T-22: PRs touching `adapter-auth` or `api-contract/` need a human.
 - `_sources/arch-2-approach.md` "Порти та адаптери"
 - `_sources/arch-3-migration-plan.md` waves 4–14 (ordering: EnvConfig first because adapter factories take `envConfig`; ErrorReporter before the transport, because the transport takes `errorReporter`)
 - pdfaid `docs/ai/knowledge/ports.md`, `packages/adapters/*`, `@docs-ui/port-fakes`
 
-## Sub-tasks (one agent each; 05-env first, the rest in parallel)
-- **05-env**: `EnvConfig` port + `@supertool/adapter-env`, the only `process.env` reader, parsed with zod. Remember turbo `globalEnv`.
-- **05-error-reporter**: `ErrorReporter` port + adapter (console now).
-- **05-backend-api**: the `BackendChannel` port, or per-domain gateways (decided in ARCH-01), + `@supertool/adapter-backend-api` (hey-api SDK and fetch client, server and client variants). `createServerApiClient` moves here. CLAUDE.md hard rule 2 is restated as "API only through the backend port".
-- **05-auth**: `AuthGateway` port + `@supertool/adapter-auth` (better-auth client, from `packages/widgets`).
-- **05-cookies / 05-kv**: only if ARCH-01's inventory found usage.
-- **05-app-shell-bootstrap**:
-  - Create `@supertool/app-shell` with the composition roots (`getServerPorts()`, `usePorts()`, route-handler and proxy variants).
+## Sub-tasks (one agent each; 05a first, then 05b–05d in parallel, 05e last)
+- **05a — env + app-shell skeleton.**
+  - `EnvConfig` port + `@supertool/adapter-env`, the only `process.env` reader besides root `*.config.ts` files (T-48), parsed with zod. Remember turbo `globalEnv`.
+  - `@supertool/app-shell` with `src/composition/`: `createServerPorts()`, `getServerPorts()` (`cache`), the `ServerPorts` / `ClientPorts` / `ProxyPorts` registry types in `core/ports`. `createServerPorts()` is the only importer of `next/headers`.
   - app-shell is the only importer of adapters.
-- **05-port-fakes**: `@supertool/port-fakes` for tests.
+- **05b — error-reporter**: `ErrorReporter` port + console adapter (T-46). `on-translate-error.ts` reports through it.
+- **05c — backend-api**:
+  - Spike first: hey-api writes one output directory per run. Decide between two generation runs and one run plus a relocation step; the check is that a regenerated tree equals the committed tree and the `client-drift` CI job stays green.
+  - `types.gen.ts` → `core/src/api-contract/`; `sdk.gen.ts`, the fetch client and `openapi-ts.config.ts` → `@supertool/adapter-backend-api` (T-16).
+  - `BackendApi` port (one member per OpenAPI tag, T-41) + `createBackendApi({ apiUrl, cookieHeader, errorReporter })`; every non-2xx and network failure becomes `AppError`.
+  - Switch the 27 files of `apps/money-tracker/src/actions/` to `createServerPorts()` / `getServerPorts()` from `app-shell` (a legal `apps → app-shell` edge; they stay in the app until ARCH-08). Delete `create-server-api-client.ts`.
+  - CLAUDE.md hard rule 2 is restated as "API only through the `BackendApi` port".
+- **05d — auth**: `AuthGateway` (client) + `ServerSession.clearSessionCookies` (server) + the proxy session-cookie check, all in `@supertool/adapter-auth` (better-auth client from `packages/widgets`, `better-auth/cookies` from `proxy.ts`, the cookie purge from `delete-account.ts`). `PortsProvider` + `usePorts()` (`lib/ports-context` declaration, value in `app-shell`); the three auth forms and the sign-out handler switch to `usePorts().auth`.
+- **05e — port-fakes**: `@supertool/port-fakes` with a typed fake of every port (T-52).
+
+Not created, because the inventory found no use: `adapter-cookies`, `adapter-key-value-store`, a `Notifier`. Their ban rules are active anyway.
 
 ## Rules
 - Each adapter is a package that depends only on `@supertool/core` and is depended on only by `@supertool/app-shell` (T-06).
@@ -35,4 +42,9 @@ Every vendor SDK and global (`process.env`, cookies, storage) is reached only th
 
 ## Acceptance criteria
 - The ARCH-02 vendor-isolation rules have zero suppressions for this vendor.
+- `packages/shared` (legacy) is deleted at the end of 05c; `packages/next-shared/src/client/` is gone.
 - Gates, e2e and `check-fixtures` are green.
+
+## Follow-ups (found by ARCH-01; handle inside the sub-task named)
+- `packages/next-shared/src/client/create-browser-api-client.ts` is dead code (its only importer is its own test): delete it and its test in 05c, do not migrate it.
+- The hey-api single-output-directory spike above is the first step of 05c; if neither split works without hand edits to generated files, stop and ask the human before changing T-16.
