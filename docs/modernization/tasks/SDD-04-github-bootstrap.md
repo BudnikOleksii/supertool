@@ -37,5 +37,5 @@ Every change to GitHub settings is outward-facing. Show the exact `gh` commands 
 - A second `--dry-run` reports `unchangedCount 15`, `createdCount 0`, `updatedCount 0`: `gh label list` matches `afk.config.json`. The repo's older labels (`documentation`, `CI/CD`, `security`, …) are left as they are.
 
 ## Follow-ups
-- Add `e2e` (ARCH-03), `arch-contour` (ARCH-02) and `ai-setup` (AI-05) to the required checks when those jobs exist; after DEP-10, replace the list with `ci-ok`.
+- Done 2026-12-20 (owner-approved): ruleset "Base" requires only `ci-ok`, which aggregates every CI job including `e2e`. `arch-contour` (ARCH-02) and `ai-setup` (AI-05) become required by joining the `needs` of `ci-ok`; the ruleset does not change again for them.
 - Each change to the ruleset needs the owner's approval of the exact command.
