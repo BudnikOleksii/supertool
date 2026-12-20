@@ -75,7 +75,7 @@ pnpm afk:comment post <pr> --agent code-reviewer-1 --kind review --set sha=<sha>
 - **`comment.mjs`**: `post --kind review` now runs `assertReviewAllowed` first. Usage error (exit 2): `sha` is not a full SHA, `verdict` is not `pass` or `changes`, `mustfix` is not a non-negative integer, `pass` with `mustfix>0` or `changes` with `mustfix=0`, an empty body or one over 60 000 characters. Refusal (exit 3): `head-moved` (the SHA is no longer the head: a push arrived during the review), `head-sha-already-reviewed` (one verdict per head SHA), `not-open`, `draft`, `untrusted-author`, `fork-head`, `wrong-reviewer-role` (code reviewer on a `PRD` PR and the reverse), `not-a-reviewer-role`. `edit --kind review` is refused with `verdict-is-immutable`. The output gains `review: { pr, headSha, verdict, mustfix, marker, previousReview }`; with `--dry-run` the full body is in `plannedCallList`. Other kinds behave as before.
 - **`queue.mjs`**: a pull-request item gains `previousReview: { commentId, agent, sha, verdict, mustfix }` when a trusted verdict for an earlier head SHA exists. Nothing else changed; `gates.mjs`, `afk-loop.mjs` and `afk.config.json` are untouched.
 - **Verified, not assumed:** the queue already skipped authors outside `humans`, fork heads, drafts and head SHAs with a verdict (`queue.test.mjs`); `review.test.mjs` repeats it end to end through the real post path.
-- **`review.test.mjs`** (35 tests, fake `gh`): the marker ↔ `gates.mjs` contract (pass for the head → `verdict` and `mustfix` pass and the PR passes; `changes` → both fail, waiting on the author; a new push → pending on the reviewer with `verdict-for-another-sha`, and the queue offers the PR again with `previousReview`; a pass after a fix push wins), every usage error and refusal above, redaction of a quoted token, the dry-run output, the PRD reviewer on a PRD PR, a forged verdict by an outsider.
+- **`review.test.mjs`** (34 tests, fake `gh`): the marker ↔ `gates.mjs` contract (pass for the head → `verdict` and `mustfix` pass and the PR passes; `changes` → both fail, waiting on the author; a new push → pending on the reviewer with `verdict-for-another-sha`, and the queue offers the PR again with `previousReview`; a pass after a fix push wins), every usage error and refusal above, redaction of a quoted token, the dry-run output, the PRD reviewer on a PRD PR, a forged verdict by an outsider.
 
 ### How to run the live checks (needs the owner)
 
@@ -94,7 +94,7 @@ If a tick is logged as `broken`, its `stderrTail` and `subtype` say why. A denie
 
 ## Verification (2026-12-21)
 
-`pnpm --filter @supertool/afk test` (18 files), `pnpm test --force`, `pnpm lint`, `pnpm type-check --force`, `pnpm fmt:check`, `pnpm afk:loop code-reviewer --dry-run` (read-only). No live tick was run and nothing was posted to GitHub.
+`pnpm --filter @supertool/afk test` (18 files, 382 tests), `pnpm test --force`, `pnpm lint`, `pnpm type-check --force`, `pnpm fmt:check`, `pnpm afk:loop code-reviewer --dry-run` (read-only). No live tick was run and nothing was posted to GitHub.
 
 ## Follow-ups
 
