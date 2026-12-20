@@ -1,0 +1,15 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/afk.config.json",
+        "$TURBO_ROOT$/.env.example",
+        "$TURBO_ROOT$/docs/specs/**",
+        "$TURBO_ROOT$/docs/changes/**"
+      ]
+    }
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "humans",
+    "labels",
+    "labelDetails",
+    "roles",
+    "budgets",
+    "claim",
+    "retries",
+    "backoffMinutes",
+    "backpressure",
+    "riskyPaths",
+    "notify",
+    "bugHunter"
+  ],
+  "properties": {
+    "humans": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$" }
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "idea",
+        "propose",
+        "initialConcept",
+        "approvedConcept",
+        "inDiscovery",
+        "needsInput",
+        "prd",
+        "approved",
+        "story",
+        "ready",
+        "blocked",
+        "inProgress",
+        "bug",
+        "needsHuman",
+        "papercut"
+      ],
+      "properties": {
+        "idea": { "$ref": "#/definitions/labelName" },
+        "propose": { "$ref": "#/definitions/labelName" },
+        "initialConcept": { "$ref": "#/definitions/labelName" },
+        "approvedConcept": { "$ref": "#/definitions/labelName" },
+        "inDiscovery": { "$ref": "#/definitions/labelName" },
+        "needsInput": { "$ref": "#/definitions/labelName" },
+        "prd": { "$ref": "#/definitions/labelName" },
+        "approved": { "$ref": "#/definitions/labelName" },
+        "story": { "$ref": "#/definitions/labelName" },
+        "ready": { "$ref": "#/definitions/labelName" },
+        "blocked": { "$ref": "#/definitions/labelName" },
+        "inProgress": { "$ref": "#/definitions/labelName" },
+        "bug": { "$ref": "#/definitions/labelName" },
+        "needsHuman": { "$ref": "#/definitions/labelName" },
+        "papercut": { "$ref": "#/definitions/labelName" }
+      }
+    },
+    "labelDetails": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["color", "description"],
+        "properties": {
+          "color": { "type": "string", "pattern": "^[0-9a-f]{6}$" },
+          "description": { "type": "string", "minLength": 1, "maxLength": 100 }
+        }
+      }
+    },
+    "roles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["instances", "model"],
+        "properties": {
+          "instances": { "type": "integer", "minimum": 1 },
+          "model": { "type": "string", "minLength": 1 },
+          "phaseModels": {
+            "type": "object",
+            "additionalProperties": { "type": "string", "minLength": 1 }
+          },
+          "tickBudgetUsd": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dailyUsd", "storyUsd"],
+      "properties": {
+        "dailyUsd": { "type": "number", "minimum": 0 },
+        "storyUsd": { "type": "number", "minimum": 0 }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ttlMinutes", "heartbeatMinutes", "rereadSeconds"],
+      "properties": {
+        "ttlMinutes": { "type": "number", "minimum": 1 },
+        "heartbeatMinutes": { "type": "number", "minimum": 1 },
+        "rereadSeconds": { "type": "number", "minimum": 0 }
+      }
+    },
+    "retries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["specReviewRounds", "implementAttempts", "fixRounds"],
+      "properties": {
+        "specReviewRounds": { "type": "integer", "minimum": 0 },
+        "implementAttempts": { "type": "integer", "minimum": 1 },
+        "fixRounds": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "backoffMinutes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "number", "minimum": 0 }
+    },
+    "backpressure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ideas", "bugs"],
+      "properties": {
+        "ideas": { "type": "integer", "minimum": 1 },
+        "bugs": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "riskyPaths": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "notify": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command"],
+      "properties": {
+        "command": { "type": "string", "minLength": 1 }
+      }
+    },
+    "bugHunter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["intervalHours"],
+      "properties": {
+        "intervalHours": { "type": "number", "minimum": 1 }
+      }
+    }
+  },
+  "definitions": {
+    "labelName": { "type": "string", "minLength": 1, "maxLength": 50, "pattern": "^[^,]+$" }
+  }
+}

@@ -12,7 +12,10 @@ const buildCommandList = (fileList, commandList) => {
 
 const lintStagedConfig = {
   '*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}': (fileList) =>
-    buildCommandList(fileList, ['oxfmt --write --no-error-on-unmatched-pattern', 'oxlint --fix']),
+    buildCommandList(fileList, [
+      'oxfmt --write --no-error-on-unmatched-pattern',
+      'oxlint --fix --no-error-on-unmatched-pattern',
+    ]),
   '*.{json,md}': (fileList) =>
     buildCommandList(fileList, ['oxfmt --write --no-error-on-unmatched-pattern']),
   '*.{scss,css}': (fileList) => buildCommandList(fileList, ['stylelint --fix']),

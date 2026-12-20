@@ -62,3 +62,6 @@ next-env.d.ts
 
 # Modernization: local snapshots of internal Notion docs (not for commit)
 docs/modernization/_sources/
+
+# afk runtime state: STOP, locks, logs (docs/sdd/spec.md §2)
+.afk/

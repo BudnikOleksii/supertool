@@ -125,7 +125,12 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
     "apps/api/src/auth/**",
     "packages/**/adapter-auth/**",
     "**/api-contract/**",
-    "packages/shared/src/generated/**"
+    "packages/shared/src/generated/**",
+    "**/openapi.json",
+    "scripts/afk/**",
+    "afk.config.json",
+    ".claude/**",
+    ".github/**"
   ],
   "notify": { "command": "scripts/afk/notify-macos.mjs" },
   "bugHunter": { "intervalHours": 12 }
@@ -271,7 +276,7 @@ There is no architecture phase per PRD. Every PRD has a mandatory "Architecture 
 | `approved` label applied at the head SHA | only if a risky path is touched | always (T-30) |
 | No `needs human`, no `needs input` | yes | yes |
 
-- **Risky paths (T-22).** When the diff matches `riskyPaths`, `gates.mjs` adds `needs human`. The human reviews and adds `approved`; the agent then merges once the other gates pass. A new push removes `approved`.
+- **Risky paths (T-22, T-58).** The list covers data and contracts (migrations, auth, the API contract and its generated output) and the framework's own guard rails (`scripts/afk/**`, `afk.config.json`, `.claude/**`, `.github/**`), so an agent can never merge a change to the rules that constrain it. When the diff matches `riskyPaths`, `gates.mjs` adds `needs human`. The human reviews and adds `approved`; the agent then merges once the other gates pass. A new push removes `approved`.
 - **Merge.** `gh pr merge --squash --match-head-commit <sha>`, executed by the runner in the `merge` phase. The PM merges PRD PRs the same way and then materializes the stories.
 - **Unblock (T-32).** `unblock.mjs` moves a `blocked` story to `ready` when every issue in its `Blocked by #…` line is closed. It runs after each merge and at every team-lead detect, so a story the human closed by hand also unblocks its dependents.
 - **Branch protection** (SDD-04) requires the CI checks, allows squash merges only and forbids direct pushes to `main`. Required reviews stay off: with one account they cannot be satisfied (T-18).
