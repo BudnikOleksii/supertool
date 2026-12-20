@@ -2,7 +2,7 @@
 id: SDD-01
 title: Close open questions and write the framework spec
 workstream: WS4
-status: todo
+status: done
 depends_on: []
 touches: [docs/sdd/, docs/modernization/decisions.md]
 size: M
@@ -40,3 +40,14 @@ The human approves the spec and closes the decisions.
 ## Acceptance criteria
 - Every SDD question from ws4 → "Still open in the draft" is closed in `decisions.md`.
 - `docs/sdd/spec.md` is merged. SDD-02..10 cards are updated if the spec changed their scope.
+
+## Outcome
+- Interview held 2026-12-20 in four rounds; every question is closed as T-30 to T-39 in `decisions.md`.
+- `docs/sdd/spec.md` and `docs/sdd/prototype-checks.md` are written.
+- Cards updated to match the spec: SDD-02, SDD-03, SDD-05, SDD-06, SDD-07, SDD-10.
+- Beyond the draft's open list, the interview also settled: story-long claims with a 90-minute TTL, script-only idle / CI-wait / merge, the OpenSpec-shaped spec workflow, and the knowledge-delta step.
+
+## Follow-ups
+- Update the Notion draft after this PR merges (the human agreed): mark the closed questions on pages 2, 4 and 5, replace "окремий плагін" in "Прийняті рішення", and point to `docs/sdd/spec.md` as the source of truth.
+- ARCH-01 fixes the capability list for `docs/specs/` and adds the baseline-spec step to ARCH-07 and ARCH-08.
+- The budget numbers (30 / 5 USD per tick, 150 USD per day, 150 USD per story, 50 USD median) are estimates; SDD-03 and SDD-05 replace them with measured values.

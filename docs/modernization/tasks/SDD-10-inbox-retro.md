@@ -12,8 +12,8 @@ human_gate: false
 The human can see at a glance what is waiting on them, and the harness improves itself from evidence.
 
 ## Scope
-- **`/afk-inbox`.** Lists everything with `needs input`, `needs human`, `initial concept`, and PRD PRs waiting for `approved`, oldest first, with one-line context and a link.
-- **Notifications.** Use the channel decided in SDD-01 (macOS / ntfy / Telegram). The runner's `human` directive calls it.
+- **`pnpm afk:inbox`** (script; an `/afk-inbox` skill may wrap it). Lists everything with `needs input`, `needs human`, `initial concept`, and PRD PRs waiting for `approved`, oldest first, with one-line context and a link.
+- **Notifications (T-34).** macOS notification through the `notify.command` config hook; the runner calls it on `human` and `stop`. Other channels are added as hook commands, not in the runner.
 - **Papercuts.** Any agent can file a "what got in my way" report under a `papercut` label (Uber idea). These feed the retro.
 - **Retro agent.**
   - Runs after N closed stories.

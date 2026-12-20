@@ -47,8 +47,8 @@ This is the **pilot backlog for SDD-05**. When the team-lead role is ready, each
 - **No cross-slice import.** Where today's code imports another scenario (card → checkbox, card → row actions, onboarding → import flow), the slice exposes a slot and the composing page fills it. Until ARCH-09 the composer is the legacy route file in the app (`legacy-app` may import every layer).
 - **Segments** in the direction `ui → api → model → lib` (T-47); only the segments the slice needs.
 - **Messages (T-49).** The slice's keys move into its own namespace, in both locales. en/uk parity must hold.
-- **Baseline spec (T-56).** The PR writes the behaviour it migrates into `docs/specs/<capability>/spec.md` (the capability column above), unchanged, in the format of `docs/sdd/spec.md`; every scenario names a test that exists after the PR.
-- **Knowledge delta.** Update `packages/features/AGENTS.md` (and the architecture doc if the slice deviates from it), or state "no delta".
+- **Baseline spec (T-56).** The PR writes the behaviour it migrates into `docs/specs/<capability>/spec.md` (the capability column above), unchanged, in the format of `docs/sdd/spec.md` §9.1; every scenario names a test that exists after the PR.
+- **Knowledge delta.** Update `packages/features/AGENTS.md` (and the architecture doc if the slice deviates from it), or state `Knowledge delta: none` (`docs/sdd/spec.md` §9.4).
 - Debt (reading an old source not yet migrated) is recorded in the "Debt by slice" table.
 - The e2e suite is green. Do visual QA in both themes for any UI change.
 - One UI-QA agent at a time on `:3000`; take a dev-server lock when you run in parallel.

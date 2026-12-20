@@ -14,7 +14,7 @@ Make the correct shape the default. A skill scaffolds and guides slice work, and
 ## Context
 - `docs/architecture/target-architecture.md` §3 (segments, public API), §4 (slices and slots), §7 (readers, action factories, bindings), §11 (namespaces, testing per segment), §15 (capabilities and baseline specs), §16 (daily rules).
 - Decisions: T-40 (action factory in `api`, `'use server'` binding in `app-shell`, props downward — and its recorded fallback), T-47 (`ui → api → model → lib`), T-49 (one namespace per slice), T-51 (reference slices), T-56 (baseline specs).
-- `docs/sdd/spec.md` for the spec format (written by SDD-01). If it is not merged yet, write the baseline in SHALL + GIVEN/WHEN/THEN form and note in the PR that the format follows the SDD draft.
+- `docs/sdd/spec.md` §9 for the spec format and the change workflow (T-39).
 - Notion "механізми контролю" → AI rules §4: our own skill. Don't install `feature-sliced/skills`, which assumes barrels and `pages`. Use its table of contents as a plan.
 - pdfaid `.claude/skills/feature-slice/SKILL.md` and `docs/ai/knowledge/slice-migration.md` + `feature-slice-templates.md` (ideas only, T-19)
 - `workstreams/ws3-architecture.md` → Migration rules

@@ -20,14 +20,14 @@ One `ready` story issue goes to a merged PR without a human in the loop, and sev
 ## Scope
 - **State machine per story.** Each heavy phase runs in a fresh subagent:
   1. Claim. Create the worktree and branch `TOOLS-<issue#>/<slug>`.
-  2. Write the spec: a spec-writer subagent, then a spec-reviewer subagent, at most 2 rounds. The spec goes into the PR description, not a new file. For ARCH-08 slices, the spec is the slice-migration Inventory + Mapping.
-  3. Implement with TDD (implementer subagent). Run the gates (lint, types, tests, fixtures) with `--force`.
+  2. Write the change folder `docs/changes/<issue>-<slug>/` (proposal, tasks, spec delta; design only when needed): a spec-writer subagent, then a spec-reviewer subagent, at most 2 rounds (spec §9, T-39). For ARCH-08 slices the proposal links to the card, `tasks.md` holds the slice-migration Inventory + Mapping, and the delta is the baseline spec of the migrated behaviour.
+  3. Implement with TDD (implementer subagent). Run the gates (lint, types, tests, fixtures) with `--force`. As the last step, apply the delta to `docs/specs/<capability>/spec.md`, move the change folder to `docs/changes/archive/`, and write the knowledge delta (or state there is none).
   4. Local code review plus visual QA for UI work: both themes and interactive states, holding the dev-server lock.
   5. Open the PR with `closes #N`. Return `AFK-NEXT: wait` for CI and reviews. Do fix rounds, at most 3, then `needs human`.
-  6. When `gates.mjs` passes: squash merge, close the story, move dependents from `blocked` to `ready` (O-decision from SDD-01), pull `main`, and remove the worktree.
+  6. When `gates.mjs` passes, the runner (not the model) squash-merges at the reviewed head SHA, closes the story, runs `unblock.mjs` (T-32), pulls `main`, and removes the worktree.
 - **Retry limits and safety** come from the spec.
-- **Pilot.** Turn 3–5 ARCH-08 slices into `story` issues with `Blocked by` edges. Run 1 instance, then 2 in parallel.
-- **Measure.** Cost per story, the number of fix rounds, and how often `needs human` happens. Write the numbers to `docs/sdd/pilot-report.md`.
+- **Pilot.** Turn 3–5 ARCH-08 slices into `story` issues with `Blocked by` edges. Run 1 instance. A second instance is allowed only after prototype check 2 passed and the machine load of one full story is measured (T-35).
+- **Measure.** Prototype check 3 (median cost of the first three size-M stories against the 50 USD threshold). Cost per story, the number of fix rounds, and how often `needs human` happens. Write the numbers to `docs/sdd/pilot-report.md`.
 - **Retire `story-cycle`.** Delete the skill once the pilot passes.
 - **Move the remaining cards.** The remaining modernization cards become issues (README → "After SDD-05 lands").
 

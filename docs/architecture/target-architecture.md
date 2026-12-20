@@ -691,7 +691,7 @@ Not machine-checked, held by review and by the `feature-slice` skill: "a busines
 
 ## 15. Capabilities and behaviour specs
 
-The current behaviour of the product is written down per **capability** in `docs/specs/<capability>/spec.md` (T-56): requirements in SHALL wording, scenarios in GIVEN / WHEN / THEN, every scenario backed by a test. A capability is a user-facing area, not a slice: several slices and one or more surface entries serve one capability. The format of a spec and the change and archive workflow belong to `docs/sdd/spec.md`; this section only fixes which code belongs to which capability.
+The current behaviour of the product is written down per **capability** in `docs/specs/<capability>/spec.md` (T-56): requirements in SHALL wording, scenarios in GIVEN / WHEN / THEN, every scenario backed by a test. A capability is a user-facing area, not a slice: several slices and one or more surface entries serve one capability. The format of a spec and the change and archive workflow are defined in `docs/sdd/spec.md` §9 (T-39); this section only fixes which code belongs to which capability.
 
 | Capability | Feature slices | Surface entries |
 | --- | --- | --- |
@@ -736,6 +736,6 @@ Standing rules:
 4. **A hook that holds logic does not decide what the user sees.** It takes `onSuccess` / `onError`; the component reacts.
 5. **Server data is not copied into client state.** It arrives as props and is refreshed by revalidation.
 6. **Rule of two.** Code moves to a shared home (`entities`, `widgets`, `@supertool/lib`, `core/primitives`) when the second real consumer appears, not before.
-7. **Behaviour is specified.** A PR that adds or changes behaviour updates the capability's `docs/specs/<capability>/spec.md` and the tests behind its scenarios, following `docs/sdd/spec.md`. A migration PR writes the baseline spec for what it moves ([§15](#15-capabilities-and-behaviour-specs)).
-8. **Knowledge delta.** A code PR that changes how the system is built updates the living docs in the same PR: this document, the nested `AGENTS.md` of every package it touches, and `docs/modernization/decisions.md` when it takes or changes a decision. A PR with nothing to update says "no delta" in its description.
+7. **Behaviour is specified.** A PR that adds or changes behaviour updates the capability's `docs/specs/<capability>/spec.md` and the tests behind its scenarios, following `docs/sdd/spec.md` §9. A migration PR writes the baseline spec for what it moves ([§15](#15-capabilities-and-behaviour-specs)).
+8. **Knowledge delta.** A code PR that changes how the system is built updates the living docs in the same PR: this document, the nested `AGENTS.md` of every package it touches, and `docs/modernization/decisions.md` when it takes or changes a decision. A PR with nothing to update states `Knowledge delta: none` in its body. (`docs/sdd/spec.md` §9.4.)
 9. **A rule exists when its fixture fails** (T-08). A new invariant gets a row in [§14](#14-lint-rules-arch-02-and-arch-11), a rule and a `bad` fixture, or it is listed as review-only.

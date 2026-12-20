@@ -92,4 +92,4 @@ The full list — one row per invariant with its rule ID and fixture names — i
 - **Commit order:** `git mv` → switch consumers → reshape → delete → update the debt table.
 - **i18n.** The slice's keys move into its own namespace (T-49). en/uk parity must hold.
 - **Baseline spec.** The slice PR documents the migrated behaviour in `docs/specs/<capability>/spec.md` (T-56).
-- **Knowledge delta.** A PR that changes how the system is built updates the architecture doc, the nested `AGENTS.md` and `decisions.md`, or states "no delta".
+- **Knowledge delta.** A PR that changes how the system is built updates the architecture doc, the nested `AGENTS.md` and `decisions.md`, or states `Knowledge delta: none` (`docs/sdd/spec.md` §9.4).
