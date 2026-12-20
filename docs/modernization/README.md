@@ -86,7 +86,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | **WS3 — Architecture** |||||
 | [ARCH-01](tasks/ARCH-01-target-design.md) | Target architecture for supertool: mapping, package map, decisions | — | M | done |
 | [ARCH-02](tasks/ARCH-02-lint-contour.md) | Wave 0: enforcement contour (oxlint JS plugins, fixtures, suppressions, CI) | ARCH-01, DEP-02 | L | todo |
-| [ARCH-03](tasks/ARCH-03-e2e-safety-net.md) | Playwright e2e + visual baselines for key flows (also guards DEP-04) | DEP-01 | M | todo |
+| [ARCH-03](tasks/ARCH-03-e2e-safety-net.md) | Playwright e2e + visual baselines for key flows (also guards DEP-04) | DEP-01 | M | done |
 | [ARCH-04](tasks/ARCH-04-shared-foundation.md) | Wave 1: `shared/{ui,core,config,lib}` packages (`core`/`config` shared with the API) | ARCH-02, DEP-09 | M | todo |
 | [ARCH-05](tasks/ARCH-05-ports-adapters.md) | Ports & adapters: env + app-shell skeleton, error-reporter, backend-api (+ `api-contract` split), auth, port-fakes | ARCH-04 | L | todo |
 | [ARCH-06](tasks/ARCH-06-entities.md) | Entities: period, category, transaction, session | ARCH-04, ARCH-05 | M | todo |
@@ -99,7 +99,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [SDD-01](tasks/SDD-01-finalize-design.md) | Close open questions; write the framework spec | — | M | done |
 | [SDD-02](tasks/SDD-02-plugin-core-scripts.md) | afk skeleton (project skills, no plugin) + deterministic state scripts (queue, claim, labels, gates) | SDD-01 | L | todo |
 | [SDD-03](tasks/SDD-03-runner.md) | `afk-loop` runner: `claude -p` per tick, AFK-NEXT, backoff, kill switch, budget | SDD-02 | M | todo |
-| [SDD-04](tasks/SDD-04-github-bootstrap.md) | GitHub bootstrap: labels, branch protection, merge policy, identity | SDD-01 | S | todo |
+| [SDD-04](tasks/SDD-04-github-bootstrap.md) | GitHub bootstrap: labels, branch protection, merge policy, identity | SDD-01 | S | in-progress |
 | [SDD-05](tasks/SDD-05-team-lead-role.md) | Team-lead role (story-cycle → issue-driven), piloted on ARCH slices | SDD-03, SDD-04 | L | todo |
 | [SDD-06](tasks/SDD-06-code-reviewer-role.md) | Own background code reviewer (verdict per head SHA, possibly Codex); replaces CodeRabbit | SDD-02 | M | todo |
 | [AI-09](tasks/AI-09-remove-coderabbit.md) | Remove CodeRabbit (config, mentions, process) | SDD-06 | S | todo |
@@ -116,6 +116,8 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEBT-06](tasks/DEBT-06-design-system-a11y.md) | Design-system primitives and accessibility | DEP-09 | M | todo |
 | [DEBT-07](tasks/DEBT-07-tooling-gates-config.md) | Tooling, gates and runtime config | — | S | todo |
 | [DEBT-08](tasks/DEBT-08-deferred-product-scope.md) | Deferred product scope and process agreements | SDD-05 | S | todo |
+| **Bugs (found by the e2e suite; become `bug` issues after SDD-05)** |||||
+| [BUG-01](tasks/BUG-01-e2e-found-defects.md) | Stale list after a partial bulk delete and after rename → delete; duplicate-email sign-up shows a generic error | ARCH-03 | M | todo |
 
 ## Protocol for agents
 

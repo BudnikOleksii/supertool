@@ -2,7 +2,7 @@
 id: SDD-04
 title: GitHub bootstrap — labels, branch protection, merge settings, identity
 workstream: WS4
-status: todo
+status: in-progress
 depends_on: [SDD-01]
 touches: [GitHub repo settings (outward-facing), .github/]
 size: S
@@ -24,4 +24,17 @@ Every change to GitHub settings is outward-facing. Show the exact `gh` commands 
 
 ## Acceptance criteria
 - `gh label list` matches the config.
-- Branch protection is visible in `gh api repos/:owner/:repo/branches/main/protection`.
+- Protection of `main` is visible in `gh api repos/:owner/:repo/rules/branches/main` (the repo uses a ruleset, not classic branch protection).
+
+## Outcome so far (2026-12-20)
+- **The repository is public**, not private as older docs said. The owner confirmed it stays public. `CLAUDE.md` is corrected; `docs/sdd/spec.md` §11 states the consequence for the framework.
+- **Ruleset "Base" (id 17687316) on the default branch**, updated with the owner's approval: deletion and force-push blocked, pull request required (0 approvals), **squash only**, and **required status checks** `lint`, `fmt-check`, `type-check`, `stylelint`, `build`, `test`, `i18n-parity`, `client-drift` with `strict: false`. No bypass actors: the owner cannot merge a red or pending PR either.
+- **Repo merge settings:** squash on, merge commits and rebase merges off; head branches are deleted on merge (was already on).
+- **Identity (T-18)** is documented in `docs/sdd/spec.md` §11: a human instruction is an unmarked comment from a login in `humans`; human approval is the `approved` label applied by such a login.
+
+## Remaining
+- **Labels.** Wait for SDD-02, which owns label names, colours and descriptions in `afk.config.json`. Run `pnpm afk:bootstrap-labels --dry-run`, show the list to the human, then run it for real. After that this card is `done`.
+
+## Follow-ups
+- Add `e2e` (ARCH-03), `arch-contour` (ARCH-02) and `ai-setup` (AI-05) to the required checks when those jobs exist; after DEP-10, replace the list with `ci-ok`.
+- Each change to the ruleset needs the owner's approval of the exact command.

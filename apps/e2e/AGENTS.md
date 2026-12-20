@@ -1,0 +1,61 @@
+# apps/e2e — Playwright end-to-end suite
+
+The regression net for Money Tracker: one spec per user flow plus visual baselines. Every upgrade and migration card must leave it green.
+
+## Run it
+
+```bash
+pnpm test:e2e                                  # from the repo root: builds api + web, then runs the suite
+pnpm --filter @supertool/e2e test:e2e          # skip the turbo build (reuse existing builds)
+pnpm --filter @supertool/e2e exec playwright test src/specs/transactions.spec.ts   # one spec
+pnpm --filter @supertool/e2e report            # open the last HTML report
+pnpm --filter @supertool/e2e stack:down        # remove the e2e containers when you are done
+```
+
+Needs Docker running and ports `3000`, `3001`, `3200` and `5433` free. No `.env` file is read or needed: every value the stack needs is a constant in `src/constants/environment.ts`.
+
+What a run does:
+
+1. `stack:up` starts the compose project `supertool-e2e` (`docker-compose.yml`): Postgres 16 with the database `supertool_e2e` on `127.0.0.1:5433` (tmpfs, no volume) and the pinned Playwright browser server on `127.0.0.1:3200`. It stays up between runs.
+2. Playwright starts the API (`node dist/main.js`, port 3001) and the web app (`next start`, port 3000) from the build output, pointed at the e2e database. It never reuses a server that is already listening: if `:3000` or `:3001` is taken (a dev server, the default compose stack), the run fails instead of testing the wrong app.
+3. `src/setup/global-setup.ts` truncates every table and re-runs the seed, so each run starts from the same data.
+4. The `setup` project signs in once as the seeded operator and stores the session in `.auth/operator.json`; the `desktop` and `mobile` projects reuse it.
+
+## Data rules
+
+- **The reset only ever touches the e2e database.** The connection string is a constant (not an env var), and `src/setup/reset-database.ts` refuses to truncate unless both the URL and the server's `current_database()` end in `_e2e`. Keep both checks if you change the setup.
+- **The seeded operator is read-only.** Specs that use the stored operator session (dashboard, export, theme, mobile drawer, visual) must not create, edit or delete anything, because they run in parallel and the visual baselines depend on that data.
+- **Specs that change data use their own account.** Import `accountTest` from `src/support/account-test.ts`: it signs up a fresh user through the UI, finishes onboarding and gives the test a clean, private data set. `importSampleTransactions` loads `src/files/sample-transactions.json` (six March 2024 rows) when a test needs transactions.
+- Arrange data through the UI only. Do not call `/api/*` from specs (hard rule 2) and do not write to the database.
+- Seed facts the specs rely on: operator `operator@supertool.local`, latest month `2025-02`, busiest month `2024-12` (120 transactions).
+
+## Visual baselines
+
+- `src/specs/visual.spec.ts` compares six screens × light/dark × desktop (1440×900) / mobile (Pixel 7) against the PNGs in `baselines/`, viewport-sized, with `maxDiffPixelRatio: 0.01`.
+- **The browser always runs inside the pinned Linux container** (`mcr.microsoft.com/playwright:v<version>-noble`), locally and in CI, and the test runner connects to it (`connectOptions` in `playwright.config.ts`). That is why the baselines have no platform suffix and a macOS run matches CI. Never generate baselines with a locally installed browser.
+- Update baselines after an intended UI change, then look at every changed PNG before committing:
+
+  ```bash
+  pnpm --filter @supertool/e2e test:e2e:update src/specs/visual.spec.ts
+  ```
+
+- An unexpected diff is a regression until proven otherwise. The HTML report shows expected / actual / diff.
+
+## Writing specs
+
+- One spec file per flow in `src/specs/`. Selectors are roles and labels (`getByRole`, `getByLabel`); add a `data-testid` to app code only when no role or label can identify the element.
+- Assert on English copy; the default locale has no URL prefix.
+- No retries (`retries: 0`): a flaky test is a failing test. If a flow cannot be made reliable or the app is wrong, mark it `test.fixme` and record the reason in the task card. Never delete or loosen it silently.
+- No fixed waits (`waitForTimeout`). Wait on a URL, a role or a text.
+- Mobile-only specs are listed in `MOBILE_SPEC_PATTERN` in `playwright.config.ts`.
+
+## Upgrading Playwright
+
+The version appears in three places that must match exactly: the `@playwright/test` catalog entry in `pnpm-workspace.yaml`, and the image tag and `playwright@<version>` in `docker-compose.yml`. After a bump run `stack:down`, then the suite; regenerate baselines only if the new browser build renders differently.
+
+## Known gaps
+
+Both are app defects recorded in ARCH-03 Follow-ups; remove the `fixme` when the defect is fixed.
+
+- `auth.spec.ts` › "rejects a second sign-up with an email that is already registered" is `test.fixme`: the app shows the generic error instead of the "already exists" message.
+- `transactions.spec.ts` › "bulk-deletes the selected transactions" is `test.fixme`: after deleting part of the visible rows the list intermittently stays stale with every checkbox disabled. `categories.spec.ts` deletes a category only after a fresh navigation to `/categories` for what looks like the same defect.

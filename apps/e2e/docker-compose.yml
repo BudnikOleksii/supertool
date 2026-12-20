@@ -1,0 +1,38 @@
+name: supertool-e2e
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: supertool
+      POSTGRES_PASSWORD: supertool
+      POSTGRES_DB: supertool_e2e
+    ports:
+      - '127.0.0.1:5433:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U supertool -d supertool_e2e']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  browser:
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    command:
+      ['npx', '--yes', 'playwright@1.66.1', 'run-server', '--port', '3200', '--host', '0.0.0.0']
+    init: true
+    ipc: host
+    ports:
+      - '127.0.0.1:3200:3200'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('node:net').connect(3200, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 60

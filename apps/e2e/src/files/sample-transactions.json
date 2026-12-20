@@ -1,0 +1,46 @@
+[
+  {
+    "Date": "03/05/2024 10:00:00",
+    "Category": "Groceries",
+    "Subcategory": "Market",
+    "Type": "Expense",
+    "Amount": 120.5,
+    "Currency": "UAH"
+  },
+  {
+    "Date": "03/06/2024 11:00:00",
+    "Category": "Groceries",
+    "Type": "Expense",
+    "Amount": 80,
+    "Currency": "UAH"
+  },
+  {
+    "Date": "03/10/2024 12:00:00",
+    "Category": "Transport",
+    "Subcategory": "Taxi",
+    "Type": "Expense",
+    "Amount": 45.25,
+    "Currency": "UAH"
+  },
+  {
+    "Date": "03/12/2024 13:00:00",
+    "Category": "Salary",
+    "Type": "Income",
+    "Amount": 5000,
+    "Currency": "UAH"
+  },
+  {
+    "Date": "03/15/2024 14:00:00",
+    "Category": "Transport",
+    "Type": "Expense",
+    "Amount": 30,
+    "Currency": "UAH"
+  },
+  {
+    "Date": "03/20/2024 15:00:00",
+    "Category": "Freelance",
+    "Type": "Income",
+    "Amount": 750.75,
+    "Currency": "UAH"
+  }
+]

@@ -1,6 +1,6 @@
 # supertool
 
-Personal tool platform: independent Next.js tool apps (first: Money Tracker) on a shared shell, backed by one NestJS API. pnpm + Turborepo monorepo. Local-only runtime (Docker), private repo, no external telemetry.
+Personal tool platform: independent Next.js tool apps (first: Money Tracker) on a shared shell, backed by one NestJS API. pnpm + Turborepo monorepo. Local-only runtime (Docker), public GitHub repo (commit nothing company-internal), no external telemetry.
 
 **Pattern authority:** `docs/architecture/target-architecture.md` — consult it before introducing any new dependency or pattern; `docs/history/bmad/planning-artifacts/architecture.md` remains the reference for the as-built system until the migration lands. Work is planned in `docs/modernization/`; every commit on `main` traces to a modernization card or a GitHub issue. `docs/history/bmad/` is a read-only archive of the retired BMAD artifacts.
 
@@ -11,6 +11,7 @@ apps/
   money-tracker/   # Next.js 16 tool app (Story 1.4+)
   api/             # NestJS API, better-auth host, owns PostgreSQL (Story 1.2+)
   storybook/       # component playground (Story 1.4+)
+  e2e/             # Playwright e2e suite + visual baselines (see apps/e2e/AGENTS.md)
 packages/
   shell/           # platform shell: tool nav, user menu, locale switcher
   widgets/         # cross-app composed widgets (auth forms first)
@@ -29,6 +30,7 @@ pnpm install            # Node 26 LTS, pnpm self-switches to the pinned version
 pnpm dev                # turbo dev (apps arrive in later stories)
 pnpm build              # turbo build
 pnpm test               # vitest via turbo
+pnpm test:e2e           # Playwright suite (needs Docker; ports 3000/3001 free)
 pnpm lint / lint:fix    # oxlint (whole repo) + per-package lint tasks
 pnpm fmt / fmt:check    # oxfmt
 pnpm stylelint          # stylelint (whole repo SCSS/CSS) + per-package tasks

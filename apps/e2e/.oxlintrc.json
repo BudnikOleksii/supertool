@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+  "extends": ["../../packages/lint-config/configs/base.json"],
+  "env": {
+    "node": true,
+    "browser": true
+  },
+  "rules": {
+    "import/no-nodejs-modules": "off"
+  },
+  "ignorePatterns": ["test-results/**", "playwright-report/**", ".auth/**"],
+  "overrides": [
+    {
+      "files": ["src/specs/**/*.ts", "src/setup/**/*.ts", "src/support/**/*.ts"],
+      "rules": {
+        "max-statements": "off"
+      }
+    }
+  ]
+}
