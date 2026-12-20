@@ -1,0 +1,344 @@
+import { parseArgs } from 'node:util';
+
+import { createUsageError, EXIT_CODE, parseItemNumber, runCli } from './cli.mjs';
+import { createContext, withDryRunReport } from './context.mjs';
+import {
+  checkHasLabelKey,
+  findLastLabelEvent,
+  getApprovalState,
+  moveLabel,
+  NO_LABEL,
+  syncApproved,
+  TRANSITION_VIA,
+} from './labels.mjs';
+import { checkIsTrustedLogin, findLatestMarkerComment } from './markers.mjs';
+
+export const GATE_STATUS = {
+  PASS: 'pass',
+  PENDING: 'pending',
+  FAIL: 'fail',
+};
+
+export const WAITING_ON = {
+  CI: 'ci',
+  REVIEWER: 'reviewer',
+  HUMAN: 'human',
+  AUTHOR: 'author',
+};
+
+export const PULL_TYPE = {
+  CODE: 'code',
+  PRD: 'prd',
+};
+
+export const REVIEWER_ROLE_BY_TYPE = {
+  [PULL_TYPE.CODE]: 'code-reviewer',
+  [PULL_TYPE.PRD]: 'prd-reviewer',
+};
+
+const REVIEW_KIND = 'review';
+const PASS_VERDICT = 'pass';
+const OPEN_STATE = 'open';
+const COMPLETED_STATUS = 'completed';
+const GREEN_CONCLUSION_LIST = ['success', 'skipped', 'neutral'];
+const SUCCESS_STATE = 'success';
+const PENDING_STATE = 'pending';
+const GLOB_SPECIAL_CHARACTER_PATTERN = /[.+?^${}()|[\]\\]/g;
+const ANY_DIRECTORY_TOKEN = '\u0000';
+const ANY_PATH_TOKEN = '\u0001';
+
+const EXIT_CODE_BY_RESULT = {
+  [GATE_STATUS.PASS]: EXIT_CODE.OK,
+  [GATE_STATUS.PENDING]: EXIT_CODE.PENDING,
+  [GATE_STATUS.FAIL]: EXIT_CODE.REFUSED,
+};
+
+export const convertGlobToRegExp = (glob) => {
+  const pattern = glob
+    .replace(GLOB_SPECIAL_CHARACTER_PATTERN, '\\$&')
+    .replaceAll('**/', ANY_DIRECTORY_TOKEN)
+    .replaceAll('**', ANY_PATH_TOKEN)
+    .replaceAll('*', '[^/]*')
+    .replaceAll(ANY_DIRECTORY_TOKEN, '(?:.*/)?')
+    .replaceAll(ANY_PATH_TOKEN, '.*');
+
+  return new RegExp(`^${pattern}$`);
+};
+
+export const listRiskyFileList = (fileNameList, riskyPathList) => {
+  const riskyPatternList = riskyPathList.map(convertGlobToRegExp);
+
+  return fileNameList.filter((fileName) =>
+    riskyPatternList.some((pattern) => pattern.test(fileName)),
+  );
+};
+
+const convertCheckRunToState = (checkRun) => {
+  if (checkRun.status !== COMPLETED_STATUS) {
+    return GATE_STATUS.PENDING;
+  }
+
+  return GREEN_CONCLUSION_LIST.includes(checkRun.conclusion) ? GATE_STATUS.PASS : GATE_STATUS.FAIL;
+};
+
+const convertCommitStatusToState = (commitStatus) => {
+  if (commitStatus.state === SUCCESS_STATE) {
+    return GATE_STATUS.PASS;
+  }
+
+  return commitStatus.state === PENDING_STATE ? GATE_STATUS.PENDING : GATE_STATUS.FAIL;
+};
+
+const mergeStatusList = (statusList) => {
+  if (statusList.includes(GATE_STATUS.FAIL)) {
+    return GATE_STATUS.FAIL;
+  }
+
+  return statusList.includes(GATE_STATUS.PENDING) ? GATE_STATUS.PENDING : GATE_STATUS.PASS;
+};
+
+export const evaluateCiGate = ({ requiredCheckList, checkRunList, commitStatusList }) => {
+  const stateByName = new Map([
+    ...commitStatusList.map((commitStatus) => [
+      commitStatus.context,
+      convertCommitStatusToState(commitStatus),
+    ]),
+    ...checkRunList.map((checkRun) => [checkRun.name, convertCheckRunToState(checkRun)]),
+  ]);
+  const hasRequiredList = requiredCheckList.length > 0;
+  const nameList = hasRequiredList ? requiredCheckList : checkRunList.map(({ name }) => name);
+  const checkList = [...new Set(nameList)].map((name) => ({
+    name,
+    status: stateByName.get(name) ?? GATE_STATUS.PENDING,
+  }));
+  const status =
+    checkList.length === 0
+      ? GATE_STATUS.PENDING
+      : mergeStatusList(checkList.map((check) => check.status));
+
+  return {
+    gate: 'ci',
+    status,
+    ...(status === GATE_STATUS.PASS ? {} : { waitingOn: WAITING_ON.CI }),
+    detail: {
+      source: hasRequiredList ? 'required-checks' : 'all-check-runs',
+      notGreenList: checkList.filter((check) => check.status !== GATE_STATUS.PASS),
+      checkCount: checkList.length,
+    },
+  };
+};
+
+export const evaluateVerdictGates = ({ commentList, config, headSha, reviewerRole }) => {
+  const latest = findLatestMarkerComment(
+    commentList,
+    config.humans,
+    (marker) => marker.kind === REVIEW_KIND && marker.role === reviewerRole,
+  );
+
+  if (latest === null || latest.marker.sha !== headSha) {
+    const detail = {
+      reviewerRole,
+      reviewedSha: latest?.marker.sha ?? null,
+      reason: latest === null ? 'no-verdict' : 'verdict-for-another-sha',
+    };
+
+    return [
+      { gate: 'verdict', status: GATE_STATUS.PENDING, waitingOn: WAITING_ON.REVIEWER, detail },
+      { gate: 'mustfix', status: GATE_STATUS.PENDING, waitingOn: WAITING_ON.REVIEWER, detail },
+    ];
+  }
+
+  const mustFixCount = Number(latest.marker.mustfix);
+  const detail = {
+    reviewerRole,
+    commentId: latest.comment.id,
+    verdict: latest.marker.verdict ?? null,
+    mustfix: latest.marker.mustfix ?? null,
+  };
+  const isPassVerdict = latest.marker.verdict === PASS_VERDICT;
+  const hasNoMustFix = Number.isInteger(mustFixCount) && mustFixCount === 0;
+
+  return [
+    {
+      gate: 'verdict',
+      status: isPassVerdict ? GATE_STATUS.PASS : GATE_STATUS.FAIL,
+      ...(isPassVerdict ? {} : { waitingOn: WAITING_ON.AUTHOR }),
+      detail,
+    },
+    {
+      gate: 'mustfix',
+      status: hasNoMustFix ? GATE_STATUS.PASS : GATE_STATUS.FAIL,
+      ...(hasNoMustFix ? {} : { waitingOn: WAITING_ON.AUTHOR }),
+      detail,
+    },
+  ];
+};
+
+const evaluateOpenGate = (pull) => {
+  if (pull.state !== OPEN_STATE) {
+    return { gate: 'open', status: GATE_STATUS.FAIL, detail: { state: pull.state } };
+  }
+
+  if (pull.draft === true) {
+    return {
+      gate: 'open',
+      status: GATE_STATUS.PENDING,
+      waitingOn: WAITING_ON.AUTHOR,
+      detail: { state: 'draft' },
+    };
+  }
+
+  return { gate: 'open', status: GATE_STATUS.PASS, detail: { state: pull.state } };
+};
+
+export const checkIsForkHead = (pull) => pull.head.repo?.full_name !== pull.base.repo?.full_name;
+
+const evaluateAuthorGate = (pull, config) => {
+  const isHumanAuthor = checkIsTrustedLogin(pull.user?.login, config.humans);
+  const isForkHead = checkIsForkHead(pull);
+  const isTrusted = isHumanAuthor && !isForkHead;
+
+  return {
+    gate: 'author',
+    status: isTrusted ? GATE_STATUS.PASS : GATE_STATUS.FAIL,
+    ...(isTrusted ? {} : { waitingOn: WAITING_ON.HUMAN }),
+    detail: { login: pull.user?.login ?? null, humanAuthor: isHumanAuthor, forkHead: isForkHead },
+  };
+};
+
+const evaluateApprovedGate = ({ isRequired, approval }) => {
+  if (!isRequired) {
+    return { gate: 'approved', status: GATE_STATUS.PASS, required: false, detail: approval };
+  }
+
+  return {
+    gate: 'approved',
+    status: approval.valid ? GATE_STATUS.PASS : GATE_STATUS.PENDING,
+    required: true,
+    ...(approval.valid ? {} : { waitingOn: WAITING_ON.HUMAN }),
+    detail: approval,
+  };
+};
+
+const syncNeedsHuman = async (ctx, { pull, eventList, isRisky, approval }) => {
+  const { config } = ctx;
+  const hasNeedsHuman = checkHasLabelKey(pull, config, 'needsHuman');
+
+  if (isRisky && !approval.valid && !hasNeedsHuman) {
+    await moveLabel(ctx, {
+      number: pull.number,
+      from: NO_LABEL,
+      to: 'needsHuman',
+      via: TRANSITION_VIA.GATES,
+    });
+
+    return { hasNeedsHuman: true, action: 'added-needs-human' };
+  }
+
+  const needsHumanEvent = findLastLabelEvent(eventList, config.labels.needsHuman);
+  const isClearedByApproval =
+    hasNeedsHuman &&
+    approval.valid &&
+    needsHumanEvent !== null &&
+    Date.parse(approval.labeledAt) > Date.parse(needsHumanEvent.created_at);
+
+  if (isClearedByApproval) {
+    await moveLabel(ctx, {
+      number: pull.number,
+      from: 'needsHuman',
+      to: NO_LABEL,
+      via: TRANSITION_VIA.GATES,
+    });
+
+    return { hasNeedsHuman: false, action: 'removed-needs-human' };
+  }
+
+  return { hasNeedsHuman, action: null };
+};
+
+const evaluateBlockingLabelGate = ({ pull, config, hasNeedsHuman }) => {
+  const blockingLabelList = [
+    ...(hasNeedsHuman ? [config.labels.needsHuman] : []),
+    ...(checkHasLabelKey(pull, config, 'needsInput') ? [config.labels.needsInput] : []),
+  ];
+  const isClear = blockingLabelList.length === 0;
+
+  return {
+    gate: 'blocking-labels',
+    status: isClear ? GATE_STATUS.PASS : GATE_STATUS.PENDING,
+    ...(isClear ? {} : { waitingOn: WAITING_ON.HUMAN }),
+    detail: { blockingLabelList },
+  };
+};
+
+export const evaluateGates = async (ctx, { number }) => {
+  const { gh, config } = ctx;
+  const pull = await gh.getPull(number);
+  const headSha = pull.head.sha;
+  const type = checkHasLabelKey(pull, config, 'prd') ? PULL_TYPE.PRD : PULL_TYPE.CODE;
+  const eventList = await gh.listEvents(number);
+  const fileList = await gh.listPullFiles(number);
+  const riskyFileList = listRiskyFileList(
+    fileList.flatMap((file) => [file.filename, file.previous_filename]).filter(Boolean),
+    config.riskyPaths,
+  );
+  const isRisky = riskyFileList.length > 0;
+  const approvalSync = await syncApproved(ctx, { number, pull, eventList });
+  const approval = approvalSync.approval;
+  const needsHumanSync = await syncNeedsHuman(ctx, { pull, eventList, isRisky, approval });
+  const gateList = [
+    evaluateOpenGate(pull),
+    evaluateAuthorGate(pull, config),
+    evaluateCiGate({
+      requiredCheckList: await gh.getRequiredCheckList(pull.base.ref),
+      checkRunList: await gh.listCheckRuns(headSha),
+      commitStatusList: await gh.listStatuses(headSha),
+    }),
+    ...evaluateVerdictGates({
+      commentList: await gh.listComments(number),
+      config,
+      headSha,
+      reviewerRole: REVIEWER_ROLE_BY_TYPE[type],
+    }),
+    evaluateApprovedGate({ isRequired: type === PULL_TYPE.PRD || isRisky, approval }),
+    evaluateBlockingLabelGate({ pull, config, hasNeedsHuman: needsHumanSync.hasNeedsHuman }),
+  ];
+
+  return {
+    ok: true,
+    pr: number,
+    type,
+    headSha,
+    risky: isRisky,
+    riskyFileList,
+    result: mergeStatusList(gateList.map((gate) => gate.status)),
+    waitingOnList: [...new Set(gateList.map((gate) => gate.waitingOn).filter(Boolean))],
+    gateList,
+    actionList: [
+      ...(approvalSync.removed ? ['removed-stale-approved'] : []),
+      ...(needsHumanSync.action === null ? [] : [needsHumanSync.action]),
+    ],
+  };
+};
+
+export const main = async (argList, createCtx = createContext) => {
+  const { values, positionals } = parseArgs({
+    args: argList,
+    allowPositionals: true,
+    options: { 'dry-run': { type: 'boolean', default: false } },
+  });
+  const [target] = positionals;
+
+  if (target === undefined) {
+    throw createUsageError('usage: gates.mjs <pr> [--dry-run]');
+  }
+
+  const ctx = createCtx({ dryRun: values['dry-run'] });
+  const result = await evaluateGates(ctx, { number: parseItemNumber(target, 'pr') });
+
+  return { output: withDryRunReport(ctx, result), exitCode: EXIT_CODE_BY_RESULT[result.result] };
+};
+
+if (import.meta.main) {
+  await runCli(main);
+}
