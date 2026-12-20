@@ -100,7 +100,7 @@ Run them **after this PR is merged**: the instance worktree is created from `ori
 
 ## Verification (2026-12-20)
 
-`pnpm --filter @supertool/afk test` (17 files, 347 tests), `pnpm test --force`, `pnpm lint`, `pnpm type-check --force`, `pnpm fmt:check`.
+`pnpm --filter @supertool/afk test` (17 files, 348 tests after merging main), `pnpm test --force`, `pnpm lint`, `pnpm type-check --force`, `pnpm fmt:check`.
 
 ## Follow-ups
 
