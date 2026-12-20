@@ -19,7 +19,7 @@ Uncommitted files in the worktree are the leftovers of an interrupted tick of th
 
 1. Read the story, the change folder (`proposal.md`, `tasks.md`, the delta, `design.md`), and on a later round or attempt the findings comment by its id. After the first round the change folder is already under `docs/changes/archive/`.
 2. `pnpm install --frozen-lockfile`.
-3. Work through `tasks.md` in order, test first: write the failing test of a scenario, see it fail for the right reason, write the code, see it pass. Every scenario of the delta ends with at least one test. Tick the task (`- [x]`) when it is done. Tests live next to the code (`*.spec.ts` in the API, `*.test.ts(x)` in the frontend).
+3. Work through `tasks.md` in order, test first: write the failing test of a scenario, see it fail for the right reason, write the code, see it pass. Every scenario of the delta ends with at least one test. Tick the task (`- [x]`) when it is done. Where tests live and how to write them: `docs/ai/knowledge/testing.md`.
 4. Run every gate of `phase-rules.md` and fix what fails. Never loosen a rule, delete a test or add a suppression to get green.
 5. Archive (first round only), as the last step before the push: apply the delta to `docs/specs/<capability>/spec.md` (create the file in the living-spec format of spec §9.1 when the capability has none yet), then `git mv docs/changes/<n>-<slug> docs/changes/archive/<YYYY-MM-DD>-<slug>`. Run `pnpm afk:specs check` again.
 6. Knowledge delta: when the change alters how the system is built, update `docs/architecture/target-architecture.md`, the nested `AGENTS.md` of the touched package and `docs/modernization/decisions.md` in the same branch. Otherwise the delta is `none`.

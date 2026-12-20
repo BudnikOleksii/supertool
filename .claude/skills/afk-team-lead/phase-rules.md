@@ -18,10 +18,11 @@ You run one phase of one story for the afk team lead, in a fresh context, unatte
 
 ## Repo discipline
 
-- Read the root `CLAUDE.md` and the nested `AGENTS.md` and `.claude/rules/*.md` of the paths you touch. The hard rules are merge-blocking: money as strings, API only through the generated client, repositories as the only DB layer, both locales in the same commit, tests in the same change, exact dependency versions, no eslint or prettier, nothing copied from a reference repository.
+- Read the root `AGENTS.md` (hard rules, conventions, pattern authority), then the nested `AGENTS.md` and the `.claude/rules/*.md` of the paths you touch. The hard rules are merge-blocking; the ones tagged `[review]` are watched by nobody but you and the reviewer.
+- Test recipes (what runs where, the API integration helpers, frontend test setup) are in `docs/ai/knowledge/testing.md`; read it before you write a test.
 - The instance worktree has no `node_modules`: run `pnpm install --frozen-lockfile` before the first gate. Use pnpm scripts, never `node_modules/.bin`. Retry once when pnpm dies with `H.replace`.
 - The worktree has no `.env` and you never create one. The API build inside `type-check`, `test` and `build` reads its configuration at build time, so export the public placeholder values of the top-level `env:` block of `.github/workflows/ci.yml` as process environment for those commands (they are placeholders, not secrets).
-- Gates, always with turbo `--force` (the cache replays stale results): `pnpm lint`, `pnpm type-check --force`, `pnpm test --force`, `pnpm fmt:check`, `pnpm afk:specs check`; `pnpm stylelint` when styles changed; `pnpm i18n:parity` when messages changed; `pnpm build --force` when app or package code changed. A gate you did not run is not green.
+- Gates: the list under "Before you call it done" in `docs/ai/knowledge/testing.md`, plus `pnpm afk:specs check`. Run every turbo gate with `--force` (the cache replays stale results). A gate you did not run is not green.
 - A new dependency: only when the story needs it, newest stable, exact version, after reading `docs/architecture/target-architecture.md`.
 - Commits are conventional commits that name the story, for example `feat(transactions): add the bulk export button (#123)`. Stage only your own files.
 - `git push` runs the pre-push hook, which runs the e2e suite when the commits can affect the app and may wait for the machine lock of another run. Wait with it. Its output is the e2e evidence. If it rejects the push, fix the cause or report it.
