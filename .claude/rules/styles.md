@@ -6,7 +6,7 @@ paths:
 
 # Styles Conventions
 
-Only what stylelint does not check. File naming is in the root `CLAUDE.md` → Conventions.
+Only what stylelint does not check. File naming is in the root `AGENTS.md` → Conventions.
 
 - Use SCSS modules co-located with the component: `ComponentName.module.scss`.
 - Style exclusively with the design tokens from `packages/ui/src/styles/tokens/` — semantic theme vars (`--primary`, `--on-surface`, `--surface-container`, `--outline-variant`, … from `theme.scss`, themed via `[data-theme]`), type scale (`--font-body-m-size`, … from `fonts.scss`), `--spacing-N`/`--radius-*` (`metrics.scss`), `--shadows-N` (`shadows.scss`). Never invent ad-hoc colors/sizes; extend the token files instead.

@@ -6,7 +6,7 @@ paths:
 
 # JavaScript/TypeScript Conventions
 
-Only what oxlint does not check. File naming is in the root `CLAUDE.md` → Conventions.
+Only what oxlint does not check. File naming is in the root `AGENTS.md` → Conventions.
 
 ## General
 

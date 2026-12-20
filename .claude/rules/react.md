@@ -6,7 +6,7 @@ paths:
 
 # React Conventions
 
-Only what oxlint does not check. Data fetching, server actions and routing for the Next.js app are in `.claude/rules/next-app.md`; file naming is in the root `CLAUDE.md` → Conventions.
+Only what oxlint does not check. Data fetching, server actions and routing for the Next.js app are in `apps/money-tracker/AGENTS.md`; file naming is in the root `AGENTS.md` → Conventions.
 
 ## Components
 
