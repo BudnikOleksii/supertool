@@ -64,7 +64,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | ID | Title | Depends on | Size | Status |
 |---|---|---|---|---|
 | **WS1 — AI setup** |||||
-| [AI-01](tasks/AI-01-prune-agents-commands.md) | Prune generic agents, dead commands, duplicate `.agents/` | — | S | todo |
+| [AI-01](tasks/AI-01-prune-agents-commands.md) | Prune generic agents, dead commands, duplicate `.agents/` | — | S | done |
 | [AI-02](tasks/AI-02-rules-rewrite.md) | Rewrite rules: fix contradictions, scope paths, drop linter-restating text | AI-01 | M | todo |
 | [AI-03](tasks/AI-03-retire-bmad.md) | Retire BMAD: remove skills/config, archive outputs, drop PNGs | — | M | todo |
 | [AI-04](tasks/AI-04-agents-md-ladder.md) | AGENTS.md as root map + nested AGENTS/CLAUDE pairs; context budget ≤ 7.5k tokens | AI-02, AI-03 | M | todo |
