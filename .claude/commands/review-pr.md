@@ -1,5 +1,6 @@
 ---
 description: Review a pull request
+disable-model-invocation: true
 ---
 
 target_pr = $ARGUMENTS
