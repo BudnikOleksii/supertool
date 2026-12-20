@@ -32,3 +32,20 @@ Compose the screens from slices, move the frame (providers, proxy, i18n mechanic
 - `apps/money-tracker/src` holds only `app/**` route files, the two framework entries and config.
 - Redirects, locale switching and auth gating are verified in the running app.
 - e2e and visual QA pass in both themes, including the mobile drawer.
+
+## Carried-over debt (from DEBT triage)
+Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item of the sub-task or slice named: fix it with a test while the code is moved, or close it with a one-line reason in the DEBT card. The full text of an item is in its DEBT card.
+
+**09a — widgets (`app-frame`)**
+- DEBT-01 #7 — the shell locale switch returns early without `userName`, and a rejected persist blocks the visible switch.
+- DEBT-05 #24 — active-route detection is split between `getActiveHref` and the exact-match `NavigationLink`; unify the matchers.
+- DEBT-05 #25 — the sidebar brand may clip in the expanded rail: verify on the live UI first.
+
+**09b — surfaces (landing)**
+- DEBT-01 #11 — the authenticated landing-page test mocks `redirect` as non-throwing.
+- DEBT-05 #26 — the landing full-bleed bands cancel the shell `<main>` padding with hard-coded negative margins.
+- DEBT-05 #27 — the public `<footer>` sits inside `<main>`, so it is not a `contentinfo` landmark.
+- DEBT-05 #28 — review quote marks are hard-coded in `ReviewsSection.tsx`; Ukrainian needs «guillemets» from the messages.
+
+**09d — thin app**
+- DEBT-07 #8 (closed there) — re-check the `outputFileTracingRoot` ↔ `web.Dockerfile` coupling when the app layout changes.

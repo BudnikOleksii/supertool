@@ -48,3 +48,17 @@ Not created, because the inventory found no use: `adapter-cookies`, `adapter-key
 ## Follow-ups (found by ARCH-01; handle inside the sub-task named)
 - `packages/next-shared/src/client/create-browser-api-client.ts` is dead code (its only importer is its own test): delete it and its test in 05c, do not migrate it.
 - The hey-api single-output-directory spike above is the first step of 05c; if neither split works without hand edits to generated files, stop and ask the human before changing T-16.
+
+## Carried-over debt (from DEBT triage)
+Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item of the sub-task or slice named: fix it with a test while the code is moved, or close it with a one-line reason in the DEBT card. The full text of an item is in its DEBT card.
+
+**05c — backend-api**
+- DEBT-01 #1 — no automated test covers the landing with the API unreachable (it renders today; verified by hand on 2026-12-21).
+- DEBT-01 #4 — `fetch-category-list` drops the error and returns `[]`, so an API failure renders the empty state.
+- DEBT-01 #5 — read actions return `null` for every error (`fetch-transaction`, `fetch-profile`, `fetch-profile-locale`, `fetch-latest-transaction-date`), so a 401 or 500 looks like "not found".
+- DEBT-01 #6 — `UNAUTHORIZED` is a dead end on mutation surfaces: one cross-cutting pattern (sign-in link or redirect) in the `toActionState` helper.
+- DEBT-05 #23 — the latest-transaction lookup borrows the list's default sort constants; give it dedicated ones.
+
+**05d — auth**
+- DEBT-04 #7c — the cookie clear after account delete does not match `__Secure-` / `__Host-` prefixed names; latent until HTTPS.
+- DEBT-01 #2 — the `AuthGateway` maps a network rejection to a typed error, so the auth forms (ARCH-08 `auth`) can show the localized `generic` message.

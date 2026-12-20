@@ -6,7 +6,7 @@ status: todo
 depends_on: []
 touches: [apps/api/src/, docker/]
 size: M
-human_gate: true
+human_gate: false
 ---
 ## Goal
 Keep one list of everything that is safe only because supertool is a single-operator, single-instance, local-only runtime. Act on it the day that changes.
@@ -17,23 +17,27 @@ Keep one list of everything that is safe only because supertool is a single-oper
 - Each item was open on `main` at `fc075f3` (2026-12-20). Re-verify an item against the code before you work on it.
 
 ## Human gate
-The human triages this card first: for each item, decide do / drop / move into another card. Do not start work on the whole card at once.
+Triage is done (2026-12-21): the verdicts are in the tables below. `human_gate` is off; work follows the verdicts.
 
-- Trigger for most items: the deployment model gains concurrency (multi-user or multi-instance). That same change reopens the Redis decision (RP-D7, see DEBT-08).
+## Triage (2026-12-21)
+Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md](../decisions.md)): frontend debt is not fixed on its own, it travels with the slice or wave that moves its code and becomes an acceptance item there; an item already fixed on `main` is closed with its evidence; code work happens only in separate stories or cards, never on a whole DEBT card at once. Every item was re-verified against `main` at `5c0a3a7` on 2026-12-21.
+- **This card is a register, not a backlog** (T-66): every item is accepted for the local, single-operator, single-instance runtime and reopens on its trigger.
+- Two items are cheap and useful even locally and become stories of the team-lead pilot: item 6 and item 10. For item 10, the compose healthcheck already reads the response body, so only the HTTP status is wrong.
+- Same root cause: items 1, 3, 4 and DEBT-02 #3 (check-then-write races); item 2 and DEBT-02 #10 (boot races); item 5 and DEBT-08 row 3 (single-instance cache and rate-limit storage). Item 5 detail: expired cache entries are evicted only on read.
 
 ## Items
-| # | Item | Origin | Where |
-|---|---|---|---|
-| 1 | Concurrent delete-with-reassign of two sibling parent categories can form an orphaned cycle (`isDescendantOf` read at READ COMMITTED, no lock). | 2-6 | `modules/transaction-categories/transaction-categories.service.ts` |
-| 2 | Migrate-on-boot takes no advisory lock; a restart after a partial boot or two concurrent boots can race. | 1-7 | `database/run-migrations.ts`, `docker/docker-compose.yml` |
-| 3 | TOCTOU on transaction create: ownership pre-check then insert; a category deleted in between gives a raw 500 instead of a 404. | 2-3 | `modules/transactions/transactions.service.ts` |
-| 4 | `updateScoped` runs UPDATE then a separate SELECT outside a transaction; a concurrent delete yields a misleading 404 after a successful write. | 2-4 | `modules/transactions/transactions.repository.ts` |
-| 5 | Analytics cache: cache-aside TOCTOU (two concurrent misses both compute) and no hard size cap (two-level `Map` bounded only by the 5-minute TTL). `invalidateUser` is also called from the delete-account path. | 6-5, retro 7 action 2 | `modules/analytics/` |
-| 6 | `AUTH_RATE_LIMIT_DISABLED` has no production guard: a stray `true` silently disables brute-force protection. | 1-5 | `auth/auth.ts`, `app/env.schema.ts` |
-| 7 | `getCurrentPeriod()` reads the server-local timezone while transaction dates are timezone-free, so the default landing month depends on where the server runs near a month edge. | 4-3 | `apps/money-tracker/src/utils/period.ts` |
-| 8 | Account delete does not purge `verifications` (no user FK, transient). Extend the purge by `identifier`, or record the exclusion, when email verification or password reset is enabled. | 7-3, retro 7 action 3 | `modules/users/` |
-| 9 | Helmet runs with `contentSecurityPolicy: false` (right for a JSON-only API behind the Next proxy, needed for Swagger in dev). Revisit if the API ever serves HTML. | 7-5, retro 7 action 4 | `apps/api/src/app/` (`configureAppRouting`) |
-| 10 | The health endpoint answers HTTP 200 even when the database is down (the body says so). Probes and container healthchecks key on status codes. | 1-2 | `modules/health/` |
+| # | Item | Origin | Where | Verdict |
+|---|---|---|---|---|
+| 1 | Concurrent delete-with-reassign of two sibling parent categories can form an orphaned cycle (`isDescendantOf` read at READ COMMITTED, no lock). | 2-6 | `modules/transaction-categories/transaction-categories.service.ts` | register (trigger: the runtime becomes public or multi-instance) |
+| 2 | Migrate-on-boot takes no advisory lock; a restart after a partial boot or two concurrent boots can race. | 1-7 | `database/run-migrations.ts`, `docker/docker-compose.yml` | register (trigger: the runtime becomes public or multi-instance) |
+| 3 | TOCTOU on transaction create: ownership pre-check then insert; a category deleted in between gives a raw 500 instead of a 404. | 2-3 | `modules/transactions/transactions.service.ts` | register (trigger: the runtime becomes public or multi-instance) |
+| 4 | `updateScoped` runs UPDATE then a separate SELECT outside a transaction; a concurrent delete yields a misleading 404 after a successful write. | 2-4 | `modules/transactions/transactions.repository.ts` | register (trigger: the runtime becomes public or multi-instance) |
+| 5 | Analytics cache: cache-aside TOCTOU (two concurrent misses both compute) and no hard size cap (two-level `Map` bounded only by the 5-minute TTL). `invalidateUser` is also called from the delete-account path. | 6-5, retro 7 action 2 | `modules/analytics/` | register (trigger: the runtime becomes public or multi-instance) |
+| 6 | `AUTH_RATE_LIMIT_DISABLED` has no production guard: a stray `true` silently disables brute-force protection. | 1-5 | `auth/auth.ts`, `app/env.schema.ts` | do (story: rate-limit production guard). Touches `apps/api/src/auth/**`, a risky path, so the PR needs the `approved` label |
+| 7 | `getCurrentPeriod()` reads the server-local timezone while transaction dates are timezone-free, so the default landing month depends on where the server runs near a month edge. | 4-3 | `apps/money-tracker/src/utils/period.ts` | register (trigger: the runtime becomes public or multi-instance); the code moves with the period entity in ARCH-06 (06b) |
+| 8 | Account delete does not purge `verifications` (no user FK, transient). Extend the purge by `identifier`, or record the exclusion, when email verification or password reset is enabled. | 7-3, retro 7 action 3 | `modules/users/` | register (trigger: email verification or password reset is enabled) |
+| 9 | Helmet runs with `contentSecurityPolicy: false` (right for a JSON-only API behind the Next proxy, needed for Swagger in dev). Revisit if the API ever serves HTML. | 7-5, retro 7 action 4 | `apps/api/src/app/` (`configureAppRouting`) | register (trigger: the API serves HTML) |
+| 10 | The health endpoint answers HTTP 200 even when the database is down (the body says so). Probes and container healthchecks key on status codes. | 1-2 | `modules/health/` | do (story: health endpoint answers 503 when the database is down) |
 
 ## Acceptance criteria
 - Every item is either fixed with a test, or closed with a one-line reason in this card.
