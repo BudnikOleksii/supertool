@@ -77,7 +77,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEP-02](tasks/DEP-02-lint-format-tooling.md) | oxlint, oxfmt (repo reformat), stylelint 18 | DEP-01 | M | done |
 | [DEP-03](tasks/DEP-03-typescript-7.md) | TypeScript 7 (spike for Nest decorator metadata first) | DEP-01 | M | done |
 | [DEP-04](tasks/DEP-04-frontend-stack.md) | Next, React, next-intl, zod, RHF + resolvers 7, sass 2 (Radix left as is → DEP-09) | DEP-01, ARCH-03 | L | done |
-| [DEP-05](tasks/DEP-05-storybook-vite.md) | Storybook 11 + Vite 8 | DEP-04 | S | todo |
+| [DEP-05](tasks/DEP-05-storybook-vite.md) | Storybook 11 + Vite 8 | DEP-04 | S | done |
 | [DEP-06](tasks/DEP-06-backend-stack.md) | NestJS 12, nestjs-pino 5, helmet 9, better-auth 1.7, drizzle, unplugin-swc 2 | DEP-01 | L | done |
 | [DEP-07](tasks/DEP-07-test-stack.md) | Vitest 5, jsdom 31, testing-library, testcontainers; fix dead `test:e2e` | DEP-01 | M | done |
 | [DEP-08](tasks/DEP-08-automated-updates.md) | Dependabot with exact pins, grouping and a 3-day cooldown | DEP-01 | S | done |
