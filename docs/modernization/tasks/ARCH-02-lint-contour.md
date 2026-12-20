@@ -97,6 +97,11 @@ Everything is in `packages/lint-config`; `packages/lint-config/AGENTS.md` is the
 - **CI:** job `arch-contour`, part of `scripts/ops/changed-areas.mjs` (runs for any code path, like `lint`) and therefore of `ci-ok`.
 - `pnpm test` runs the unit tests of `@supertool/lint-config`, which include the committed fixtures and mutations of them (a bad fixture that stops failing, a good one that starts, a fixture that does not parse, removed fixtures, an unregistered fixture directory).
 
+### Negative proof
+- **Green:** PR #98, run `50694192089`: all twelve jobs passed, `arch-contour` and `ci-ok` included.
+- **Red, at the pre-push hook:** a scratch commit added `packages/shell/src/contour-negative-proof.ts` with `// oxlint-disable-next-line contour/no-unsanctioned-disable`. A normal `git push` was rejected: "packages/shell: contour/no-unsanctioned-disable has 2 violations, the limit is 0", then "pre-push: push rejected, the architecture contour did not pass" and `husky - pre-push script failed (code 1)`. The commit was reverted.
+- **Not shown on CI:** the hook stops the violation before it reaches GitHub, and `--no-verify` is forbidden for agents, so the card's "show that CI goes red" was not possible for 02a. CI runs the same two commands (`pnpm lint:arch:fixtures`, `pnpm lint:arch`), and `ci-ok.test.mjs` covers a failed, cancelled, skipped and missing `arch-contour`. The owner can add the CI proof with one `--no-verify` push.
+
 ### How 02b, 02c and 02d add a rule
 `packages/lint-config/AGENTS.md` → "Add a rule": rule file, registry entry, plugin entry for a new namespace, `"error"` in `configs/architecture.json`, fixtures, then the measured limits by hand in the same PR if the rule hits legacy code.
 
