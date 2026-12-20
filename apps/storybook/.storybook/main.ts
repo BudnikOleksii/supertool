@@ -12,7 +12,6 @@ const config: StorybookConfig = {
 
     return mergeConfig(viteConfig, {
       optimizeDeps: { include: ['@supertool/shared'] },
-      build: { commonjsOptions: { include: [/node_modules/u, /packages\/shared\/dist/u] } },
     });
   },
 };
