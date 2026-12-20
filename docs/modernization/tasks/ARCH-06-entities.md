@@ -33,3 +33,17 @@ Give the domain concepts that two or more slices use one home in `@supertool/ent
 ## Acceptance criteria
 - Gates, e2e and fixtures are green.
 - Existing consumers read from entities. Legacy duplicates are deleted, or recorded in a debt table with an owner card.
+
+## Carried-over debt (from DEBT triage)
+Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item of the sub-task or slice named: fix it with a test while the code is moved, or close it with a one-line reason in the DEBT card. The full text of an item is in its DEBT card.
+
+**06b — period**
+- DEBT-05 #15 — the `period` and date-range params have no far-future or far-past bound.
+- DEBT-05 #22 — `getPeriodFromDate` turns a malformed or empty API date into the current month; the branch is untested.
+- DEBT-03 #7 (register, moves with the code) — `getCurrentPeriod()` reads the server-local timezone.
+
+**06c — category**
+- DEBT-05 #5 — `CategoryPicker` cannot select a third-level category (latent: seed data is two-level).
+- DEBT-05 #6 — `CategoryPicker` keyboard polish: Home/End/typeahead, arrow wrap, ArrowDown on the closed trigger.
+- DEBT-05 #7 — the picker-open visual-QA matrix (light/dark × 390/desktop) was never completed.
+- DEBT-01 #4 — the `fetch-category-list` reader lands here; its error handling comes from ARCH-05 (05c).

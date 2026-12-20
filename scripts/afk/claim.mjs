@@ -103,6 +103,7 @@ export const getLastStatus = ({ commentList, config }) => {
     agent: latest.marker.agent,
     phase: latest.marker.phase ?? null,
     round: latest.marker.round === undefined ? null : Number(latest.marker.round),
+    attempt: latest.marker.attempt === undefined ? null : Number(latest.marker.attempt),
   };
 };
 

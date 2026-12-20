@@ -6,6 +6,7 @@ const FIRST_COMMENT_ID = 1000;
 const DEFAULT_REPO = 'owner-human/supertool';
 const DEFAULT_BASE_BRANCH = 'main';
 const OPEN_STATE = 'open';
+const CLOSED_STATE = 'closed';
 
 const createNotFoundError = (description) =>
   new GhError({ argList: ['api', description], exitCode: 1, stderr: 'gh: Not Found (HTTP 404)' });
@@ -97,6 +98,23 @@ export const createFakeGh = ({
     }
 
     return comment;
+  };
+
+  const closeStoredPull = (number, { merged }) => {
+    const pull = store.pullMap.get(number);
+
+    getStoredIssue(number).state = CLOSED_STATE;
+
+    if (!merged) {
+      return;
+    }
+
+    pull.merged = true;
+    pull.mergedAt = now().toISOString();
+
+    for (const closedNumber of pull.closesList ?? []) {
+      getStoredIssue(closedNumber).state = CLOSED_STATE;
+    }
   };
 
   const createClient = (actorLogin, { dryRun = false } = {}) => {
@@ -261,6 +279,7 @@ export const createFakeGh = ({
             fileList: undefined,
             pushedAtBySha: undefined,
             closesList: undefined,
+            mergedAt: undefined,
           };
         }),
 
@@ -277,6 +296,24 @@ export const createFakeGh = ({
             })),
         ),
 
+      listRecentClosedPulls: () =>
+        read(() =>
+          [...store.pullMap.entries()]
+            .filter(([number]) => getStoredIssue(number).state === CLOSED_STATE)
+            .map(([number, pull]) => ({
+              number,
+              user: getStoredIssue(number).user,
+              head: pull.head,
+              base: pull.base,
+              merged_at: pull.mergedAt ?? null,
+            }))
+            .toSorted(
+              (left, right) =>
+                Date.parse(right.merged_at ?? '') - Date.parse(left.merged_at ?? '') ||
+                right.number - left.number,
+            ),
+        ),
+
       mergePull: ({ number, headSha }) =>
         write('mergePull', [number, headSha], () => {
           const pull = store.pullMap.get(number);
@@ -289,12 +326,7 @@ export const createFakeGh = ({
             });
           }
 
-          getStoredIssue(number).state = 'closed';
-          pull.merged = true;
-
-          for (const closedNumber of pull.closesList ?? []) {
-            getStoredIssue(closedNumber).state = 'closed';
-          }
+          closeStoredPull(number, { merged: true });
 
           return 'merged';
         }),
@@ -409,6 +441,7 @@ export const createFakeGh = ({
   return {
     ...createClient(login),
     store,
+    closePull: (number, { merged = true } = {}) => closeStoredPull(number, { merged }),
     as: (actorLogin) => createClient(actorLogin),
     asDryRun: () => createClient(login, { dryRun: true }),
     seedIssue,

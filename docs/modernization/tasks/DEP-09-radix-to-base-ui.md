@@ -62,6 +62,9 @@ Sub-tasks b and c touch different directories, so they can run in parallel. Each
 ## Verification
 Gates, then `pnpm test:e2e`, then playwright-cli screenshots of the transactions page (dialogs, the category picker, bulk delete confirm), settings (danger zone alert dialog) and the user menu, in both themes.
 
+## Related debt (from DEBT triage, 2026-12-21)
+DEBT-06 (gaps of the `packages/ui` primitives) is **not** part of this card: it runs as one pass right after DEP-09d, so that this migration keeps behaviour and public API identical (T-66). The Storybook a11y gate is [DEBT-09](DEBT-09-storybook-a11y-gate.md), also after DEP-09d.
+
 ## Outcome — 09a
 
 Setup and the four simple components are done. 09b and 09c can start; 09d closes the card.

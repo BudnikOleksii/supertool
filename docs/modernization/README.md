@@ -54,7 +54,7 @@ Key cross-workstream edges:
 - **DEP-09 (Radix → Base UI) before ARCH-04.** Rewrite the components first and move `packages/ui` → `shared/ui` afterwards. Never do both in one change.
 - **DEP-02 (oxlint ≥ 1.9x) before ARCH-02.** The architecture rules are oxlint JS plugins.
 - **ARCH-03 (e2e safety net) early.** The repo has no e2e tests today. They are needed to prove there is no regression both in the frontend upgrade (DEP-04) and in every feature migration (ARCH-08).
-- **SDD-05 (team-lead role) is piloted on ARCH feature slices.** ARCH-08 is the real backlog for the pilot. Each slice becomes a GitHub `story` issue.
+- **SDD-05 (team-lead role) is piloted on small real stories first (T-63), then on ARCH feature slices.** ARCH-08 is the real backlog after the pilot. Each slice becomes a GitHub `story` issue.
 - **AI-04 sets up the AGENTS.md ladder.** Every later ARCH wave adds or updates the nested `AGENTS.md` of the package it touches, as part of its acceptance criteria.
 
 ## Task board
@@ -102,22 +102,24 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [SDD-02](tasks/SDD-02-plugin-core-scripts.md) | afk skeleton (project skills, no plugin) + deterministic state scripts (queue, claim, labels, gates) | SDD-01 | L | done |
 | [SDD-03](tasks/SDD-03-runner.md) | `afk-loop` runner: `claude -p` per tick, AFK-NEXT, backoff, kill switch, budget | SDD-02 | M | done |
 | [SDD-04](tasks/SDD-04-github-bootstrap.md) | GitHub bootstrap: labels, branch protection, merge policy, identity | SDD-01 | S | done |
-| [SDD-05](tasks/SDD-05-team-lead-role.md) | Team-lead role (story-cycle → issue-driven), piloted on ARCH slices | SDD-03, SDD-04 | L | todo |
+| [SDD-05](tasks/SDD-05-team-lead-role.md) | Team-lead role (story-cycle → issue-driven), piloted on small real stories, then ARCH slices | SDD-03, SDD-04 | L | in-progress |
 | [SDD-06](tasks/SDD-06-code-reviewer-role.md) | Own background code reviewer (verdict per head SHA, possibly Codex); replaces CodeRabbit | SDD-02 | M | todo |
 | [AI-09](tasks/AI-09-remove-coderabbit.md) | Remove CodeRabbit (config, mentions, process) | SDD-06 | S | todo |
 | [SDD-07](tasks/SDD-07-pm-prd-roles.md) | PM + PRD reviewer roles (async grilling, PRD PR, story materialization) | SDD-05 | L | todo |
 | [SDD-08](tasks/SDD-08-research-concept-roles.md) | Researcher + concept reviewer roles (idea index, backpressure) | SDD-07 | M | todo |
 | [SDD-09](tasks/SDD-09-bug-roles.md) | Bug hunter + bug fixer roles | SDD-05, ARCH-03 | M | todo |
 | [SDD-10](tasks/SDD-10-inbox-retro.md) | Human inbox, notifications, papercuts, retro agent | SDD-05 | M | todo |
-| **Carried-over debt (open items of the BMAD ledger, saved by AI-03; every card needs human triage first)** |||||
-| [DEBT-01](tasks/DEBT-01-auth-fetch-resilience.md) | Auth and fetch-edge resilience (frontend) | — | M | todo |
-| [DEBT-02](tasks/DEBT-02-import-seed-engine.md) | Import and seed engine correctness | — | L | todo |
+| **Carried-over debt (open items of the BMAD ledger, saved by AI-03; triaged on 2026-12-21, T-66; the verdict of every item is in its card)** |||||
+| [DEBT-01](tasks/DEBT-01-auth-fetch-resilience.md) | Auth and fetch-edge resilience (frontend) (every item moved to its ARCH card or closed) | — | M | done |
+| [DEBT-02](tasks/DEBT-02-import-seed-engine.md) | Import and seed engine correctness (engine frozen until ARCH-10; UI items moved to ARCH-08) | ARCH-10 | L | blocked |
 | [DEBT-03](tasks/DEBT-03-concurrency-multi-instance.md) | Concurrency, multi-instance readiness, security posture (API) | — | M | todo |
 | [DEBT-04](tasks/DEBT-04-api-robustness-tests.md) | API robustness and test hardening | — | M | todo |
-| [DEBT-05](tasks/DEBT-05-frontend-ux-edges.md) | Transactions, dashboard, navigation and landing UX edges | ARCH-03 | L | todo |
+| [DEBT-05](tasks/DEBT-05-frontend-ux-edges.md) | Transactions, dashboard, navigation and landing UX edges (every item moved to its ARCH card) | ARCH-03 | L | done |
 | [DEBT-06](tasks/DEBT-06-design-system-a11y.md) | Design-system primitives and accessibility | DEP-09 | M | todo |
 | [DEBT-07](tasks/DEBT-07-tooling-gates-config.md) | Tooling, gates and runtime config | — | S | todo |
 | [DEBT-08](tasks/DEBT-08-deferred-product-scope.md) | Deferred product scope and process agreements | SDD-05 | S | todo |
+| [DEBT-09](tasks/DEBT-09-storybook-a11y-gate.md) | Storybook a11y gate with `@storybook/addon-vitest` | DEP-09 | S | todo |
+| [DEBT-10](tasks/DEBT-10-lint-afk-and-guard-scripts.md) | Lint `scripts/afk` and the bash guard (after the first pilot story) | — | M | todo |
 | **Bugs (found by the e2e suite; become `bug` issues after SDD-05)** |||||
 | [BUG-01](tasks/BUG-01-e2e-found-defects.md) | Stale list after a partial bulk delete and after rename → delete; duplicate-email sign-up shows a generic error | ARCH-03 | M | done |
 

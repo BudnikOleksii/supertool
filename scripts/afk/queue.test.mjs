@@ -87,6 +87,117 @@ describe('team-lead queue', () => {
     });
   });
 
+  it('offers a held story that was closed under the claim, before open work', async () => {
+    const ctx = createQueueContext();
+    const open = seedStory(ctx, { title: 'open and held' });
+    const closed = seedStory(ctx, { title: 'closed under the claim' });
+
+    await claimItem(ctx, { number: open, agent: AGENT_ONE });
+    await claimItem(ctx, { number: closed, agent: AGENT_ONE });
+    ctx.gh.seedComment({
+      number: closed,
+      body: withMarker({ role: 'team-lead', agent: AGENT_ONE, kind: 'status', phase: 'merge' }),
+    });
+    await ctx.gh.closeIssue(closed);
+
+    expect((await getTeamLeadQueue(ctx)).item).toMatchObject({
+      number: closed,
+      held: true,
+      closed: true,
+      phase: 'merge',
+    });
+  });
+
+  it('does not mark an open held story as closed', async () => {
+    const ctx = createQueueContext();
+    const number = seedStory(ctx);
+
+    await claimItem(ctx, { number, agent: AGENT_ONE });
+
+    expect((await getTeamLeadQueue(ctx)).item).not.toHaveProperty('closed');
+  });
+
+  it('ignores a closed story once its claim is released', async () => {
+    const ctx = createQueueContext();
+    const number = seedStory(ctx);
+
+    await claimItem(ctx, { number, agent: AGENT_ONE });
+    await ctx.gh.closeIssue(number);
+    await releaseClaim(ctx, { number, agent: AGENT_ONE });
+
+    expect((await getTeamLeadQueue(ctx)).item).toBeNull();
+  });
+
+  it('reports the attempt and the status comment of a held item', async () => {
+    const ctx = createQueueContext();
+    const number = seedStory(ctx);
+
+    await claimItem(ctx, { number, agent: AGENT_ONE });
+
+    const status = ctx.gh.seedComment({
+      number,
+      body: withMarker({
+        role: 'team-lead',
+        agent: AGENT_ONE,
+        kind: 'status',
+        phase: 'implement',
+        round: 2,
+        attempt: 2,
+      }),
+    });
+
+    expect((await getTeamLeadQueue(ctx)).item).toMatchObject({
+      phase: 'implement',
+      round: 2,
+      attempt: 2,
+      statusCommentId: status.id,
+    });
+  });
+
+  it('offers a released story with the phase to resume from', async () => {
+    const ctx = createQueueContext();
+    const number = seedStory(ctx);
+
+    await claimItem(ctx, { number, agent: AGENT_ONE });
+
+    const status = ctx.gh.seedComment({
+      number,
+      body: withMarker({ role: 'team-lead', agent: AGENT_ONE, kind: 'status', phase: 'review' }),
+    });
+
+    await releaseClaim(ctx, { number, agent: AGENT_ONE });
+
+    const { item } = await getTeamLeadQueue(ctx);
+
+    expect(item).toMatchObject({
+      number,
+      held: false,
+      resume: { phase: 'review', statusCommentId: status.id },
+    });
+    expect(item).not.toHaveProperty('phase');
+  });
+
+  it('offers a fresh story without a resume phase', async () => {
+    const ctx = createQueueContext();
+
+    seedStory(ctx);
+
+    expect((await getTeamLeadQueue(ctx)).item).not.toHaveProperty('resume');
+  });
+
+  it('ignores a status marker forged by an outsider when it reports the resume phase', async () => {
+    const ctx = createQueueContext();
+    const number = seedStory(ctx);
+
+    ctx.gh.seedComment({
+      number,
+      authorLogin: OUTSIDER_LOGIN,
+      body: withMarker({ role: 'team-lead', agent: AGENT_ONE, kind: 'status', phase: 'gate' }),
+    });
+
+    expect((await getTeamLeadQueue(ctx)).item).not.toHaveProperty('resume');
+  });
+
   it('flags a held item that has no status marker as a dangling claim', async () => {
     const ctx = createQueueContext();
     const number = seedStory(ctx);

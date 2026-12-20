@@ -69,7 +69,7 @@ The questions the draft left open (PRD approval, an architecture phase per PRD, 
 
 ## Build plan
 
-Build the delivery half first: the team lead gets real value from day one, because the ARCH-08 slices are the backlog. Build the discovery half (researcher → PM) after that.
+Build the delivery half first: the team lead gets real value from day one, because the ARCH-08 slices are the backlog (the pilot itself starts on 3–5 small real stories and the owner merges until auto-merge is switched on: T-63, T-64). Build the discovery half (researcher → PM) after that.
 
 ```
 SDD-01 design ─┬─> SDD-02 core scripts ─┬─> SDD-03 runner ─┐
@@ -107,3 +107,23 @@ Packaging as a plugin (`plugins/afk/` + local marketplace) is a later, optional 
 - `review-comments` and `create-pr` are absorbed into the team lead / code reviewer, or kept as shared skills.
 - `fix-issue` / `review-pr` are absorbed into the bug fixer / code reviewer.
 - After SDD-05, the remaining cards in `docs/modernization/tasks/` move to GitHub issues.
+
+## Pilot backlog (owner-approved 2026-12-21)
+
+The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories are small, independent, real tasks (T-63). The order below is the order in which the `story` issues are created; the owner approves each `gh issue create`. The stories differ in kind, so the median cost for prototype check 3 is less representative than it would be on uniform slices.
+
+| # | Story | Source | Size | Notes |
+|---|---|---|---|---|
+| 1 | Lint `scripts/ops/**` and `scripts/check-i18n-parity.mjs` | DEP-02 follow-up | M | Excludes `scripts/ops/guard-bash.mjs` and its test (DEBT-10). Policy fixed in the issue: a Node-scripts override turns off `import/no-nodejs-modules`; `no-magic-numbers` is off only in tests. About 200 findings in 13 files. Watched tick by tick (human gate of SDD-05). |
+| 2 | i18n parity script: per-file error on malformed JSON, the empty `{}` namespace, a constants ↔ message-keys check; `"types": ["multer", "node"]` in the API tsconfig | DEBT-07 #1, #2, #5 | S | `Blocked by` story 1 (same script file). |
+| 3 | User names are trimmed server-side; an empty last name is stored as NULL | DEBT-04 #3 | S | — |
+| 4 | CSV formula-injection guard also catches leading whitespace; drop it from `Amount` | DEBT-04 #5 | S | — |
+| 5 | Trend rejects a `dateFrom` that is not the first day of a month | DEBT-04 #2 | S | Behaviour change (400), T-68. |
+| 6 | Test hardening of the API | DEBT-04 #4, #7f, #8–#13 | M | Includes the `bulkDelete` empty-list guard. |
+| 7 | Health endpoint answers 503 when the database is down | DEBT-03 #10 | S | — |
+| 8 | `AUTH_RATE_LIMIT_DISABLED` is refused in production | DEBT-03 #6 | S | **Risky path** (`apps/api/src/auth/**`): needs the `approved` label. |
+| 9 | `pnpm/action-setup` → `pnpm/setup` | DEP-08 follow-up | S | **Risky path** (`.github/**`): needs the `approved` label. |
+| 10 | Refactor the seven suppressed `set-state-in-effect` effects | DEP-02-F2 | M | UI story: visual QA in both themes under the dev-server lock. |
+| 11 | AI-setup guardrails in CI | AI-05 | S | The card becomes the story. |
+
+Stories 8 and 9 exercise the risky-path branch of the gates; story 10 exercises visual QA. ARCH slices follow once ARCH-07 exists.

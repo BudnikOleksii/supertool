@@ -58,3 +58,55 @@ This is the **pilot backlog for SDD-05**. When the team-lead role is ready, each
 - `features/**` has zero suppressions.
 - Every capability of T-56 has a `docs/specs/<capability>/spec.md` covering the migrated behaviour, and every scenario has a test.
 - Every debt row is closed or has an owner card.
+
+## Carried-over debt (from DEBT triage)
+Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item of the sub-task or slice named: fix it with a test while the code is moved, or close it with a one-line reason in the DEBT card. The full text of an item is in its DEBT card.
+
+**`period-select`**
+- DEBT-05 #4 — `MonthNavigator` computes next/prev from the render-time `period`; add a pending-navigation guard.
+
+**`bulk-delete`**
+- DEBT-05 #8 — the over-cap select-all path is unreachable at page size 50, and `onOverCap` fires inside a `setState` updater.
+- DEBT-05 #9 — Escape during an in-flight delete drops the total-failure feedback.
+- DEBT-05 #10 — **remove the "re-select failed ids" path** (T-68): the API returns only permanent `NOT_FOUND`.
+- DEBT-05 #11 — `BulkDeleteContext.ts` naming and the aliased re-export in `types.ts`; settled by the private context of T-53.
+
+**`transaction-form`**
+- DEBT-05 #1 — create/edit redirects keep only `period` and an approximate `page`, not the active filter and sort.
+- DEBT-05 #3 — the edit-mode page jump ignores the same-date `id` tiebreaker.
+
+**`transactions-import`**
+- DEBT-02 #14–#23 — the ten import-page UI findings (drag-over flicker, MiB/MB copy, result-panel copy, hidden file input, window-level drop guard, `preventDefault` while disabled, list keys, the dot-only file name, the in-flight guard, untested branches).
+
+**`categories-manage`**
+- DEBT-01 #13 — `category-form-schema.ts` omits the `NAME_MAX_LENGTH` bound.
+
+**`analytics`**
+- DEBT-05 #16 — the trend chart renders a permanent blank placeholder when a CSS token read returns empty; no render test.
+- DEBT-05 #17 — `grid` and `outline` map to the same token in `CHART_COLOR_TOKENS`.
+- DEBT-05 #18 — the trend tooltip picks the series by translated name and falls back to a float; match on `dataKey` and use the string amount.
+- DEBT-05 #19 — `formatMonthLabel` yields "Invalid Date" ticks for a malformed month.
+- DEBT-05 #20 — clearing one date input resets both bounds.
+- DEBT-05 #21 — over-keyed trend `Suspense`; no `NO_CURRENCY` guard in recent transactions; possible tooltip clipping at 390px; `Number()` coercion of string amounts in `DashboardSummary`.
+
+**`profile`**
+- DEBT-01 #12 — a legacy user row with an empty `first_name` cannot save a locale-only or currency-only change.
+- DEBT-01 #13 — the settings schema omits the `NAME_MAX_LENGTH` bound.
+
+**`delete-account`**
+- DEBT-04 #7b — the Enter-key confirm path has no `isPending` guard.
+
+**`auth`**
+- DEBT-01 #2 — no `try/catch` around the auth calls in the three forms.
+- DEBT-01 #3 — double-submit window: the button disables only after async validation.
+- DEBT-01 #8 — **capture the sign-up locale** (T-68). Touches `apps/api/src/auth/**`, a risky path: the PR needs the `approved` label.
+- DEBT-01 #9 — `ChangePasswordForm`: a stale success alert and form-level error survive a failed re-submit.
+- DEBT-01 #10 — `ChangePasswordForm` test gaps (second submit; passwords never echoed or logged).
+- DEBT-01 #13 — the auth form schema omits the `NAME_MAX_LENGTH` bound.
+
+**`transactions-list`**
+- DEBT-04 #7g — the clear-search link's target query and the variant choice in `TransactionListServer.tsx` are untested.
+
+**`transactions-by-category`**
+- DEBT-05 #14 — empty-state copy, no income/expense indicator, an empty expand affordance for a childless category.
+- DEBT-05 #5 — the accordion shares the one-child-level limit of the picker.

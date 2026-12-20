@@ -100,7 +100,8 @@
     "bug-hunter": { "instances": 1, "model": "claude-sonnet-5-5" },
     "bug-fixer": { "instances": 1, "model": "claude-fable-5-2" }
   },
-  "budgets": { "dailyUsd": 150, "storyUsd": 150 },
+  "autoMerge": false,
+  "budgets": { "dailyUsd": 150, "storyUsd": 60 },
   "claim": { "ttlMinutes": 90, "heartbeatMinutes": 30, "rereadSeconds": 5 },
   "retries": { "specReviewRounds": 2, "implementAttempts": 2, "fixRounds": 3 },
   "backoffMinutes": [5, 10, 20, 30],

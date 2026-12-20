@@ -35,3 +35,13 @@ The human reviews the reference slices before the skill is declared the template
 ## Acceptance criteria
 - Both reference slices are merged with zero suppressions in `features/<slice>`, each with its baseline spec and a test behind every scenario.
 - Running the skill on a dummy slice produces lint-clean output, and that output is deleted afterwards.
+
+## Carried-over debt (from DEBT triage)
+Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item of the sub-task or slice named: fix it with a test while the code is moved, or close it with a one-line reason in the DEBT card. The full text of an item is in its DEBT card.
+
+**`transactions-export`**
+- DEBT-05 #12 — `downloadBlob` revokes the object URL synchronously after `click()`.
+- DEBT-05 #13 — the `X-Result-Truncated` export header is not consumed by the frontend.
+
+**`transaction-delete`**
+- DEBT-05 #2 — the redirect page math uses the unfiltered month total.
