@@ -78,7 +78,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEP-03](tasks/DEP-03-typescript-7.md) | TypeScript 7 (spike for Nest decorator metadata first) | DEP-01 | M | todo |
 | [DEP-04](tasks/DEP-04-frontend-stack.md) | Next, React, next-intl, zod, RHF + resolvers 7, sass 2 (Radix left as is → DEP-09) | DEP-01, ARCH-03 | L | todo |
 | [DEP-05](tasks/DEP-05-storybook-vite.md) | Storybook 11 + Vite 8 | DEP-04 | S | todo |
-| [DEP-06](tasks/DEP-06-backend-stack.md) | NestJS 12, nestjs-pino 5, helmet 9, better-auth 1.7, drizzle, unplugin-swc 2 | DEP-01 | L | todo |
+| [DEP-06](tasks/DEP-06-backend-stack.md) | NestJS 12, nestjs-pino 5, helmet 9, better-auth 1.7, drizzle, unplugin-swc 2 | DEP-01 | L | done |
 | [DEP-07](tasks/DEP-07-test-stack.md) | Vitest 5, jsdom 31, testing-library, testcontainers; fix dead `test:e2e` | DEP-01 | M | todo |
 | [DEP-08](tasks/DEP-08-automated-updates.md) | Renovate/Dependabot with exact pins and grouping | DEP-01 | S | todo |
 | [DEP-09](tasks/DEP-09-radix-to-base-ui.md) | Migrate `packages/ui` from Radix UI to Base UI (3 parallel sub-tasks) | DEP-04, ARCH-03 | L | todo |
