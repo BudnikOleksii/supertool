@@ -115,6 +115,11 @@ Everything is in `packages/lint-config`; `packages/lint-config/AGENTS.md` is the
 - `@supertool/lint-config` got `vitest` (catalog version, no new dependency in the repo) as a dev dependency for its unit tests; the lockfile gained its importer entry and one more peer variant of `vite`/`vitest`.
 - `.claude/rules` forbids comments in code; the fixtures are full of comments because disable comments are their subject.
 
+### Owner decisions on 02a (2026-12-21)
+- **No CI negative proof through `--no-verify`.** The hook rejection above stands as the proof for 02a. The first real violation in 02b–02d shows the red `arch-contour` job; nobody pushes with `--no-verify` to stage it.
+- **The wider scope of `arch-contour` is accepted.** It runs for any code path, which is wider than the path map approved in DEP-10; the run also lints `scripts/**` and the root config files.
+- **Editor feedback is decided after 02b–02d.** Until then the architecture rules stay in the separate contour run and out of `base.json`.
+
 ## Follow-ups
 - **Editor feedback.** The architecture rules are not in the per-package configs, so the editor and `pnpm lint` do not show them. Adding the plugins to `base.json` would load the alpha JS runtime in every lint run, in lint-staged and in the language server; decide after 02b–02d show the cost.
 - **Report position.** `contour/no-unsanctioned-disable` reports at the start of the file (see above), so an editor would underline line 1.
