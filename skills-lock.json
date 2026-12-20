@@ -37,14 +37,6 @@
       "license": "MIT",
       "computedHash": "81d73eb4ca50100609ff091154ff1e5916dc7c5b8a4b63d4c26b19d57a121f28"
     },
-    "next-best-practices": {
-      "source": "vercel-labs/next-skills",
-      "sourceType": "github",
-      "ref": "34d5a7775ef1c49c0a656f810493c18af7948bbd",
-      "path": "skills/next-best-practices",
-      "license": "NOASSERTION",
-      "computedHash": "923cf68cb8f4ce917d81744b78b93ff586d3146b6c96dacfef797237b4897f16"
-    },
     "review-comments": {
       "source": "example/track-my-life (carried config, ED3)",
       "sourceType": "local"

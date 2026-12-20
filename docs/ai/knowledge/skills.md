@@ -12,7 +12,6 @@ diff <(node -p 'Object.keys(require("./skills-lock.json").skills).sort().join("\
 
 | Skill | Source + pinned ref | Why we keep it | Re-evaluate when |
 |---|---|---|---|
-| `next-best-practices` | `vercel-labs/next-skills` @ `34d5a7775ef1c49c0a656f810493c18af7948bbd`, `skills/next-best-practices` (no license declared upstream) | Next 16 file conventions, RSC boundaries and async APIs; used by DEP-04 and the ARCH frontend cards. Not user-invocable, so it loads only when relevant. | DEP-04 or AI-04, whichever lands first. Upstream retired this skill: it moved to `vercel/next.js`, and Next 16.3+ ships the same knowledge as bundled docs plus a generated `AGENTS.md`. Replace it with those once the AGENTS.md ladder exists. |
 | `vercel-composition-patterns` | `vercel-labs/agent-skills` @ `18e8440f8e9eebe072fe1617bf19af957e942a97`, `skills/composition-patterns` (MIT) | Compound components, lifted state and React 19 APIs for `packages/ui` and `packages/widgets`. | After DEP-09 (Radix → Base UI): keep it only if the rewritten components still follow its patterns. |
 | `grilling` | `mattpocock/skills` @ `6634aff3416b6cd9cc6ac825ab68349096ff35eb`, `skills/productivity/grilling` (MIT) | Stress-tests a plan or decision before it is written down; used for human-gated cards. | If unused for three months. |
 | `grill-me` | `mattpocock/skills` @ `6634aff3416b6cd9cc6ac825ab68349096ff35eb`, `skills/productivity/grill-me` (MIT) | The `/grill-me` shortcut. A one-line alias that calls `grilling`, so it depends on `grilling` and must be removed with it. It has `disable-model-invocation: true`, so its description costs no model context. | Together with `grilling`. |
@@ -31,6 +30,7 @@ diff <(node -p 'Object.keys(require("./skills-lock.json").skills).sort().join("\
 - `ui-ux-pro-max` (`nextlevelbuilder/ui-ux-pro-max-skill`): 1.8 MB, and its 930-character description triggered on any UI word; it also told agents to run `sudo apt install`.
 - `skill-creator` (`anthropics/skills`): duplicates the owner's user-level `anthropic-skills:skill-creator`.
 - `vercel-react-best-practices` (`vercel-labs/agent-skills`): overlaps `.claude/rules/react.md` and `next-best-practices`.
+- `next-best-practices` (`vercel-labs/next-skills`): upstream declares no license, so its text should not be vendored in a public repo; upstream also retired it, because Next 16.3+ ships the same guidance as bundled docs plus a generated `AGENTS.md`. AI-04 decides how agents use those instead.
 
 ## Updating a pinned skill
 
