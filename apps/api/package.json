@@ -46,7 +46,7 @@
     "@nestjs/schematics": "12.0.17",
     "@nestjs/testing": "12.7.3",
     "@supertool/typescript-config": "workspace:*",
-    "@swc/core": "1.15.41",
+    "@swc/core": "1.16.31",
     "@types/compression": "1.8.1",
     "@types/multer": "2.2.0",
     "@types/node": "catalog:",
@@ -55,7 +55,7 @@
     "oxlint": "catalog:",
     "testcontainers": "12.0.1",
     "typescript": "catalog:",
-    "unplugin-swc": "1.5.9",
+    "unplugin-swc": "2.0.0",
     "vitest": "catalog:"
   }
 }
