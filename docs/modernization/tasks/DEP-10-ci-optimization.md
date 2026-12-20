@@ -2,9 +2,9 @@
 id: DEP-10
 title: CI optimization — run only the jobs a change needs
 workstream: WS2
-status: todo
+status: review
 depends_on: [ARCH-03]
-touches: [.github/workflows/ci.yml, .github/actions/, turbo.json]
+touches: [.github/workflows/ci.yml, .github/actions/, turbo.json, scripts/ops/]
 size: M
 human_gate: true
 ---
@@ -58,7 +58,55 @@ The human approves the job-to-paths map before implementation: a path wrongly le
 ## Verification
 Open three throw-away PRs (docs-only, one package, lockfile) and compare the executed jobs against the map; `gh run view` shows skipped versus executed jobs.
 
+## Outcome (2026-12-20)
+Status `review`: implemented and green on PR #65, which changes `ci.yml` and therefore runs everything. Still open, each needing the owner or a later PR:
+
+1. **The job-to-paths map needs the owner's review** (human gate). It is implemented from the starting map above and listed below.
+2. **A Markdown-only PR has not been observed yet.** No throw-away PRs were opened; the next docs-only PR shows it. Expected: `init-env`, `fmt-check`, `ci-ok` run, the other eight are skipped and green.
+3. **The negative proof on a live PR is not done** (a failing needed job leaves `ci-ok` red). It is covered by unit tests of `scripts/ops/ci-ok.mjs` only.
+4. **Measurements exist for the full run only**, not for the three PR shapes.
+5. **The ruleset still requires the eight job names.** The switch to `ci-ok` is one command for the owner, in the PR body.
+
+### What was built
+- `scripts/ops/changed-areas.mjs`: the single path map, with unit tests and a dry run (`node scripts/ops/changed-areas.mjs --paths <path…>`, or `--base <ref> --head <ref>`). The pre-push hook of DEP-11 uses the same file.
+- `init-env` runs it on the pull request's merge commit (`HEAD^1..HEAD`, checkout depth 2, renames split into delete + add) and exposes one output per job. If the diff cannot be computed, every job runs. Pushes to `main` run everything.
+- Each job has `if: !cancelled() && needs.init-env.outputs.<job> != 'false'`. A job skipped this way reports "Success" to required checks (GitHub docs, "Using conditions to control job execution"), so the current required list keeps working. Because the condition is "not explicitly switched off", a failed or cancelled `init-env` no longer skips the jobs: they start and fail in the setup action, which now requires the Node version from `init-env`. Before this change a failed `init-env` skipped all eight required jobs, which GitHub counts as passed.
+- `ci-ok` (`scripts/ops/ci-ok.mjs`, unit-tested) always runs and fails when `init-env` or any job failed or was cancelled, or when a job was skipped that change detection did not switch off.
+- The `e2e` job uses the same runner as the hook, which removes the stack itself; the final `stack:down` step stays as a backstop.
+
+### Final job → paths map
+Checked in this order: a path of the first group runs everything; a docs path triggers nothing; any other path is "code".
+
+| Group | Paths |
+|---|---|
+| Runs everything | `.github/**`, `scripts/ops/**`, `turbo.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, root `package.json`, `.nvmrc`, `.npmrc`, `.gitignore`, and **any path that is in none of the groups** (an unknown root file) |
+| Docs (only `fmt-check`) | `**/*.md`, `docs/**`, `.claude/**`, `.agents/**`, `.coderabbit.yaml`, `.mcp.json`, `skills-lock.json` |
+| Code | `apps/**`, `packages/**`, `docker/**`, `scripts/**`, `.husky/**`, `.oxlintrc.json`, `.oxfmtrc.json`, `.lintstagedrc.mjs`, `.editorconfig`, `.dockerignore`, `.env.example`, `.stylelintignore`, `stylelint.config.js`, `tsconfig.json`, `commitlint.config.ts` |
+
+| Job | Runs when |
+|---|---|
+| `fmt-check` | always |
+| `lint`, `type-check`, `build`, `test` | any code path |
+| `stylelint` | `**/*.scss`, `**/*.css`, `stylelint.config.js`, `.stylelintignore`, `packages/stylelint-config/**`, any nested `package.json` |
+| `i18n-parity` | `**/messages/**`, `scripts/check-i18n-parity.mjs` |
+| `client-drift` | `apps/api/**`, `packages/shared/**`, `packages/typescript-config/**` |
+| `e2e` | `apps/**`, `packages/**`, `docker/**`, `.dockerignore` |
+
+Differences from the starting map: `lint`/`type-check`/`build`/`test` are not split further (erring on running); `.github/**` as a whole, `pnpm-workspace.yaml`, `.nvmrc`, `.npmrc`, `.gitignore` and the detection scripts themselves also run everything; `client-drift` covers all of `packages/shared` (the generator config and the client live there, and the API build depends on it); a Markdown file inside `apps/**` or `packages/**` counts as docs.
+
+Assumption to keep true: no gate reads `docs/**`, `.claude/**` or a `*.md` file. A future job that does (AI-05 `ai-setup`, or an `afk` test that reads specs) must add its paths to the map.
+
+### Measurements
+Full pull-request run before this change (run 50658211504, 2026-12-20): 2 min 37 s wall-clock, ten jobs. Per job: `init-env` 5 s, `i18n-parity` 26 s, `fmt-check` 27 s, `stylelint` 29 s, `lint` 30 s, `client-drift` 37 s, `build` 53 s, `type-check` 1 min 24 s, `test` 1 min 54 s, `e2e` 2 min 21 s. The run of PR #65 after the change is in the PR body.
+
+### `turbo --affected` and a turbo cache in CI: not adopted
+Checkout and `pnpm install` take 20 to 25 s of every job, which is most of the five short jobs; `--affected` cannot shorten that, and those jobs are now skipped as a whole when not needed. It could shorten `test`, `type-check` and `build` for a change in one package, but the root-level steps (`oxlint`, `tsc -p tsconfig.json`) run regardless and no measurement was taken. A turbo cache restored by `actions/cache` was not tried either: the gates are meant to run cold (memory `turbo-cache-masks-gate-results`).
+
 ## Follow-ups
+- Measure `turbo run test type-check build --affected` on a one-package PR, and adopt it only with numbers.
+- e2e image pulls: the job pulls `postgres:16` and the Playwright image (about 1 GB compressed) on every run; they are not cached between runs. Options to measure: `docker save`/`load` through `actions/cache`, or running the job in the Playwright image as a job container.
+- One job installs dependencies per gate (nine installs). Merging the five short jobs into one would save about four installs but changes the names of the required checks; possible after the ruleset requires `ci-ok` only.
+- The `e2e` job failed once on `main` after the DEP-06 merge (run 50658775103) while the same commit passes locally; not investigated here.
 - DEP-11 runs e2e on pre-push with its own "can this diff affect the app" path list. Keep one source for that list: whichever card lands second reuses the other's script.
 - CI disk and time: check whether the `e2e` job's image pulls and builds are cached between runs, and that no job leaves containers running on a reused runner.
 - SDD-04: branch protection requires `ci-ok` only, not the individual jobs.
