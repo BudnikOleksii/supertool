@@ -2,7 +2,7 @@
 id: SDD-03
 title: afk-loop runner — claude -p per tick, AFK-NEXT, backoff, kill switch, budget, logs
 workstream: WS4
-status: review
+status: done
 depends_on: [SDD-02]
 touches: [scripts/afk/afk-loop.mjs, scripts/afk/afk-next.mjs, scripts/afk/run-log.mjs, scripts/afk/notify-macos.mjs, scripts/afk/gh.mjs, scripts/afk/testing/fake-gh.mjs, .claude/skills/afk-code-reviewer/ (stub), package.json, docs/sdd/prototype-checks.md]
 size: M
@@ -95,7 +95,9 @@ Run them **after this PR is merged**: the instance worktree is created from `ori
 
 - **Kill switch: pass.** With `.afk/STOP` present, `afk-loop code-reviewer` and `afk-loop team-lead` both exited 0 at once with `reason: kill-switch, tickCount: 0`; no worktree was created and no log line written. The "runner already sleeping" variant was not run live (unit tests cover the 60 s steps).
 - **Prototype check 3, idle tick: pass.** `afk-loop team-lead --once` with no `ready` story created `.claude/worktrees/afk-team-lead-1` from `origin/main`, started no model and logged `costUsd: 0`, `durationMs: 3955`, `directive: "AFK-NEXT: idle"`, `reason: once`. The row is in `docs/sdd/prototype-checks.md`. The worktree was removed afterwards.
-- **Acceptance tick of the code reviewer: open.** On 2026-12-21 every open PR was a Dependabot PR, which the queue skips as `untrusted-author`, so `--once` would idle without a model. It needs an open, non-draft PR by a login in `humans`.
+- **Acceptance tick of the code reviewer: pass.** While every open PR was a Dependabot PR, the queue skipped them as `untrusted-author` and `--once` idled without a model (`costUsd: 0`, 3.5 s). With PR #93 open (author in `humans`), `afk-loop code-reviewer --once` created `.claude/worktrees/afk-code-reviewer-1` from `origin/main`, ran one `claude-opus-5-5` tick on item 93 and exited 0 with `reason: once`. Log line: `costUsd: 0.420901`, `durationMs: 10824`, `subtype: "success"`, `directive: "AFK-NEXT: idle"`, no `broken` field. Nothing was posted to the PR (no comments, reviews or labels). The worktree was removed afterwards.
+- **Separate worktrees per instance:** `--instance 2 --dry-run` plans `.claude/worktrees/afk-code-reviewer-2`; two live instances were not run side by side (unit tests cover it).
+- Still open and owned by SDD-05: prototype check 1 and the CI-wait row of check 3.
 
 ### Contracts the role skills must follow (for SDD-05 and SDD-06)
 
