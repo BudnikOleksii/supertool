@@ -33,6 +33,11 @@ updates:
       # @types/node follows the Node major in .nvmrc; a Node major move is its own card.
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
+      # apps/api and packages/shared stay on TypeScript 6 (catalog nest-ts6, decision T-61):
+      # nest build does not run on TS 7. An ignore cannot target one catalog entry, so every
+      # TypeScript major is ignored; minors and patches of both catalog entries still flow.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
     groups:
       next-stack:
         update-types: [minor, patch]

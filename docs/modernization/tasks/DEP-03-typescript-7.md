@@ -52,6 +52,6 @@ Move to TypeScript 7 (the native compiler) wherever it works, without breaking N
 ## Follow-ups
 
 - **Revisit T-61** when nest-cli PR #3554 has shipped AND a plan for swagger without the CLI plugin is verified by an `openapi.json` diff AND hey-api supports TS 7. Then `apps/api` and `packages/shared` move to the default catalog and `nest-ts6` is deleted.
-- **Dependabot and `nest-ts6`.** If Dependabot proposes a TS 7 bump for the `nest-ts6` catalog entry, close it (CI fails on it anyway); an `ignore` for that entry needs a `.github/**` change and is out of scope here.
+- **Dependabot and `nest-ts6`.** Done in a follow-up PR: `.github/dependabot.yml` ignores TypeScript majors (an ignore cannot target one catalog entry), so the `nest-ts6` entry is never offered TS 7; minors and patches of both entries still flow.
 - **Stale `.next/types` breaks money-tracker type-check** (also on main, TS 6): after a local `next build`, `.next/types/validator.ts` imports `./routes.js` and `tsc` reports TS2307. CI is unaffected (clean checkout). Not caused by this card.
 - Peer warnings: none for TypeScript; the existing `sass` 2 peer warnings (next, vite) are unchanged.
