@@ -80,7 +80,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEP-05](tasks/DEP-05-storybook-vite.md) | Storybook 11 + Vite 8 | DEP-04 | S | todo |
 | [DEP-06](tasks/DEP-06-backend-stack.md) | NestJS 12, nestjs-pino 5, helmet 9, better-auth 1.7, drizzle, unplugin-swc 2 | DEP-01 | L | done |
 | [DEP-07](tasks/DEP-07-test-stack.md) | Vitest 5, jsdom 31, testing-library, testcontainers; fix dead `test:e2e` | DEP-01 | M | done |
-| [DEP-08](tasks/DEP-08-automated-updates.md) | Renovate/Dependabot with exact pins and grouping | DEP-01 | S | todo |
+| [DEP-08](tasks/DEP-08-automated-updates.md) | Dependabot with exact pins, grouping and a 3-day release age | DEP-01 | S | review |
 | [DEP-09](tasks/DEP-09-radix-to-base-ui.md) | Migrate `packages/ui` from Radix UI to Base UI (3 parallel sub-tasks) | DEP-04, ARCH-03 | L | todo |
 | [DEP-10](tasks/DEP-10-ci-optimization.md) | CI optimization: path-aware jobs behind one aggregate required check (docs-only PRs skip build/test) | ARCH-03 | M | review |
 | [DEP-11](tasks/DEP-11-pre-push-e2e-docker-hygiene.md) | e2e on pre-push (path-aware, one run at a time); Docker containers, volumes and images cleaned up after every use | ARCH-03 | M | done |

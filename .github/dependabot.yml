@@ -1,0 +1,169 @@
+# Automated dependency updates (DEP-08, decisions T-59 and T-60).
+#
+# Weekly on Saturday morning, Kyiv time. Minor and patch updates are grouped; a major update
+# always gets its own pull request. The 3-day cooldown matches `minimumReleaseAge: 4320` in
+# pnpm-workspace.yaml. Commit subjects are `chore(deps): …` (commitlint); `include: scope`
+# is left out because it would append `(deps)`/`(deps-dev)` after the `chore(deps)` prefix.
+# Versions that must move together (Node, Playwright, Postgres) are checked in CI by
+# scripts/ops/check-pinned-versions.mjs, so a pull request that bumps only one place goes red.
+# Options reference:
+# https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: saturday
+      time: '08:00'
+      timezone: Europe/Kyiv
+    cooldown:
+      default-days: 3
+      semver-major-days: 14
+    open-pull-requests-limit: 4
+    versioning-strategy: increase
+    rebase-strategy: disabled
+    labels: [dependencies]
+    commit-message:
+      prefix: chore(deps)
+    ignore:
+      # Radix UI is being replaced (DEP-09); no updates until that card decides its future.
+      - dependency-name: '@radix-ui/*'
+      # @types/node follows the Node major in .nvmrc; a Node major move is its own card.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
+    groups:
+      next-stack:
+        update-types: [minor, patch]
+        patterns:
+          - next
+          - react
+          - react-dom
+          - next-intl
+          - next-themes
+          - '@types/react'
+          - '@types/react-dom'
+      nest-stack:
+        update-types: [minor, patch]
+        patterns:
+          - '@nestjs/*'
+          - nestjs-pino
+          - pino
+          - pino-*
+          - helmet
+          - unplugin-swc
+          - '@swc/*'
+      data-auth:
+        update-types: [minor, patch]
+        patterns:
+          - better-auth
+          - '@thallesp/nestjs-better-auth'
+          - drizzle-orm
+          - drizzle-kit
+          - drizzle-*
+          - pg
+          - '@types/pg'
+      forms:
+        update-types: [minor, patch]
+        patterns:
+          - zod
+          - react-hook-form
+          - '@hookform/*'
+      lint:
+        update-types: [minor, patch]
+        patterns:
+          - oxlint
+          - oxlint-*
+          - oxfmt
+          - stylelint
+          - stylelint-*
+          - '@stylistic/stylelint-*'
+          - '@commitlint/*'
+          - husky
+          - lint-staged
+      testing:
+        update-types: [minor, patch]
+        patterns:
+          - vitest
+          - '@vitest/*'
+          - vite
+          - jsdom
+          - '@testing-library/*'
+          - testcontainers
+          - '@testcontainers/*'
+          - '@playwright/test'
+      storybook:
+        update-types: [minor, patch]
+        patterns:
+          - storybook
+          - '@storybook/*'
+      prod-rest:
+        dependency-type: production
+        update-types: [minor, patch]
+        patterns: ['*']
+      dev-rest:
+        dependency-type: development
+        update-types: [minor, patch]
+        patterns: ['*']
+
+  - package-ecosystem: github-actions
+    # The root covers .github/workflows; the composite actions need their own directories.
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+      day: saturday
+      time: '08:00'
+      timezone: Europe/Kyiv
+    cooldown:
+      default-days: 3
+    labels: [dependencies]
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      github-actions:
+        update-types: [minor, patch]
+        patterns: ['*']
+
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: weekly
+      day: saturday
+      time: '08:00'
+      timezone: Europe/Kyiv
+    cooldown:
+      default-days: 3
+    labels: [dependencies]
+    commit-message:
+      prefix: chore(deps)
+    ignore:
+      # A Node major (LTS) move touches .nvmrc, engines and CI too; it is a card, not a bot PR.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: docker-compose
+    directories:
+      - /docker
+      - /apps/e2e
+    schedule:
+      interval: weekly
+      day: saturday
+      time: '08:00'
+      timezone: Europe/Kyiv
+    cooldown:
+      default-days: 3
+    labels: [dependencies]
+    commit-message:
+      prefix: chore(deps)
+    ignore:
+      # A Postgres major changes the on-disk format of the data volume; it is a card.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
+    groups:
+      # One pull request per image across both compose files, so the Postgres tags move together.
+      compose-images:
+        group-by: dependency-name
+        patterns: ['*']

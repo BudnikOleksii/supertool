@@ -105,6 +105,12 @@ jobs:
         run: |
           pnpm fmt:check
 
+      # fmt-check always runs, so a pull request (a Dependabot bump included) that moves the
+      # Node, Playwright or Postgres version in only one place goes red here (DEP-08).
+      - name: Check that pinned Node, Playwright and Postgres versions agree
+        run: |
+          pnpm check:pinned-versions
+
   type-check:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.type-check != 'false' }}
