@@ -1,6 +1,6 @@
 # afk — framework spec
 
-`afk` is supertool's own spec-driven delivery framework. Independent role agents run in loops on the owner's machine and coordinate only through GitHub issues, pull requests and labels. This document is the contract that cards SDD-02 to SDD-10 implement. Decisions behind it are T-01 to T-05, T-17, T-18, T-21, T-22, T-25, T-26, T-30 to T-39, T-63 and T-64 in [decisions.md](../modernization/decisions.md).
+`afk` is supertool's own spec-driven delivery framework. Independent role agents run in loops on the owner's machine and coordinate only through GitHub issues, pull requests and labels. This document is the contract that cards SDD-02 to SDD-10 implement. Decisions behind it are T-01 to T-05, T-17, T-18, T-21, T-22, T-25, T-26, T-30 to T-39 and T-63 to T-65 in [decisions.md](../modernization/decisions.md).
 
 Depth is uneven on purpose (T-35). The delivery half (team lead, code reviewer, bug fixer, runner, claim, merge) is specified in full. The discovery half (researcher, concept reviewer, product manager, PRD reviewer) and the bug hunter are specified as contracts only; their internals are written in SDD-07 to SDD-09 from pilot experience.
 
@@ -167,7 +167,7 @@ The numbers are starting values. Budgets and backpressure limits are recalibrate
 | Light | `claude-sonnet-5-5` | researcher, bug hunter, the per-tick orchestrator of the team lead |
 | None | scripts | queue polling, claim, labels, gates, merge, unblock, notifications |
 
-Running the code reviewer on Codex is an experiment inside SDD-06, not a starting condition.
+The first code reviewer runs on Claude (T-65). Running it on Codex is an experiment that follows SDD-06, not a starting condition.
 
 ## 6. Markers
 
@@ -188,11 +188,19 @@ Every comment an agent posts starts with one hidden marker line:
 
 Agents post and edit comments only through `comment.mjs`, which adds the marker and runs redaction. A raw `gh issue comment` from an agent is a defect, because an unmarked comment reads as the human (section 11).
 
+**A verdict is posted once per head SHA.** `comment.mjs post <pr> --kind review --set sha=… --set verdict=… --set mustfix=…` checks the verdict before it posts (`review.mjs`):
+
+- `sha` is the full head SHA, `verdict` is `pass` or `changes`, `mustfix` is a non-negative integer, and `pass` goes with `mustfix=0` only;
+- the pull request is open, not a draft, opened by a login in `humans` from a branch of this repository, and of the reviewer's type (code reviewer on a non-`PRD` PR, PRD reviewer on a `PRD` PR);
+- `sha` is still the head (otherwise `head-moved`: a push arrived during the review), and that head has no verdict of this role yet (`head-sha-already-reviewed`).
+
+A `kind=review` comment is never edited (`verdict-is-immutable`): a new push gets a new comment. A reviewer posts no inline comments and no GitHub review, because those cannot carry the marker; findings name `path:line` in the one comment.
+
 ## 7. Tick protocol
 
 A tick is: detect, claim or resume, work, write back, report.
 
-1. **Detect (script).** The runner calls `queue.mjs <role> --agent <id>`. It returns, oldest first, the item this agent already holds (with its `phase`, `round`, `attempt` and `statusCommentId`), otherwise the next eligible item. For the team lead and the bug fixer a held item also counts when the issue was closed under the claim (`closed: true`, which is how a human merge shows up), and an eligible item that already has a status marker (it came back from `needs human` or `needs input`) carries `resume.phase`. It skips live claims of other agents, `needs human` and `needs input` (an answered `needs input` is offered with `inputAnswered: true`, section 4). It skips every item opened by a login outside `humans`; reviewers also skip drafts and fork heads; the product manager takes an `approved concept` only when a login in `humans` applied that label. The researcher and the bug hunter get a backpressure answer instead of an item when their limit is reached. For the team lead it runs `unblock.mjs` first. Merged `PRD` PRs with unmaterialized stories are left to SDD-07.
+1. **Detect (script).** The runner calls `queue.mjs <role> --agent <id>`. It returns, oldest first, the item this agent already holds (with its `phase`, `round`, `attempt` and `statusCommentId`), otherwise the next eligible item. For the team lead and the bug fixer a held item also counts when the issue was closed under the claim (`closed: true`, which is how a human merge shows up), and an eligible item that already has a status marker (it came back from `needs human` or `needs input`) carries `resume.phase`. It skips live claims of other agents, `needs human` and `needs input` (an answered `needs input` is offered with `inputAnswered: true`, section 4). It skips every item opened by a login outside `humans`; reviewers also skip drafts and fork heads; the code reviewer is the one role that is offered a `needs human` pull request (until its head SHA has a verdict), so that the human is never asked to approve an unreviewed risky-path PR, and it never changes that label; reviewers get `previousReview` (comment id, SHA, verdict, must-fix count) with an item whose earlier head SHA was reviewed; the product manager takes an `approved concept` only when a login in `humans` applied that label. The researcher and the bug hunter get a backpressure answer instead of an item when their limit is reached. For the team lead it runs `unblock.mjs` first. Merged `PRD` PRs with unmaterialized stories are left to SDD-07.
 2. **No work means no model.** If the queue is empty the runner does not start Claude at all; the idle tick costs nothing. The same holds for the `gate` and `merge` phases, which the runner executes itself.
 3. **Claim or resume.** A new item is claimed (section 8). A held item is resumed from its status marker.
 4. **Work.** The role skill runs one phase. Heavy phases run in a subagent with a fresh context. The heartbeat is refreshed at the phase boundary and at least every `heartbeatMinutes` inside a long phase.
@@ -359,5 +367,5 @@ The pilot runs one team-lead instance (T-35). A second instance is allowed after
 
 - Whether the PM writes spec deltas in the PRD PR, or only the story files (SDD-07).
 - Whether discovery roles need their own change folders (SDD-07, SDD-08).
-- Codex as the code reviewer (SDD-06).
+- Codex as the code reviewer (a follow-up of SDD-06, T-65).
 - A second team-lead instance and Orca as an executor (after the pilot report).

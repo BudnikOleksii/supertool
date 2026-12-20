@@ -5,6 +5,11 @@ import { createRefusal, createUsageError, parseItemNumber, runCli } from './cli.
 import { createContext, withDryRunReport } from './context.mjs';
 import { assertAgentId, classifyComment, COMMENT_ORIGIN, formatMarker } from './markers.mjs';
 import { redactText } from './redact.mjs';
+import {
+  assertReviewAllowed,
+  checkIsReviewMarker,
+  createImmutableVerdictRefusal,
+} from './review.mjs';
 
 const STDIN_FILE_DESCRIPTOR = 0;
 const STDIN_ALIAS = '-';
@@ -83,7 +88,7 @@ export const main = async (argList, createCtx = createContext) => {
 
   if (!COMMAND_LIST.includes(command) || target === undefined || values.agent === undefined) {
     throw createUsageError(
-      'usage: comment.mjs post <issue-or-pr> | edit <comment-id> --agent <role>-<n> --kind <kind> [--set key=value] (--body <text> | --body-file <path>) [--dry-run]',
+      'usage: comment.mjs post <issue-or-pr> | edit <comment-id> --agent <role>-<n> --kind <kind> [--set key=value] (--body <text> | --body-file <path>) [--dry-run]; kind=review is post only and needs --set sha=<head sha> --set verdict=pass|changes --set mustfix=<count>',
     );
   }
 
@@ -96,6 +101,15 @@ export const main = async (argList, createCtx = createContext) => {
     ...Object.fromEntries(parseExtraEntryList(values.set)),
   };
   const body = readBody(values);
+  const isReview = checkIsReviewMarker(marker);
+
+  if (isReview && command === 'edit') {
+    throw createImmutableVerdictRefusal();
+  }
+
+  const review = isReview
+    ? await assertReviewAllowed(ctx, { number: parseItemNumber(target, 'pr'), marker, body })
+    : null;
   const comment =
     command === 'post'
       ? await postComment(ctx, { number: parseItemNumber(target, 'issue-or-pr'), marker, body })
@@ -111,6 +125,7 @@ export const main = async (argList, createCtx = createContext) => {
       command,
       commentId: comment.id,
       redactionCount: comment.redactionCount,
+      ...(review === null ? {} : { review }),
     }),
   };
 };
