@@ -1,8 +1,8 @@
 packages:
-  - 'scripts/ops'
   - 'apps/*'
   - 'packages/*'
   - 'scripts/afk'
+  - 'scripts/ops'
 allowBuilds:
   # install-time telemetry (via swagger-ui-dist) — never allowed (NFR4)
   '@parcel/watcher': false

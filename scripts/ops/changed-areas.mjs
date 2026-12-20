@@ -34,6 +34,7 @@ const RUN_EVERYTHING_PATTERN_LIST = [
   '.nvmrc',
   '.npmrc',
   '.gitignore',
+  'afk.config.json',
 ];
 
 const DOCS_PATTERN_LIST = [
@@ -46,7 +47,10 @@ const DOCS_PATTERN_LIST = [
   'skills-lock.json',
 ];
 
+const SPEC_PATTERN_LIST = ['docs/specs/**', 'docs/changes/**'];
+
 const KNOWN_CODE_PATTERN_LIST = [
+  ...SPEC_PATTERN_LIST,
   'apps/**',
   'packages/**',
   'docker/**',
@@ -98,7 +102,9 @@ const prepareMatcher = (patternList) => {
 };
 
 const checkRunsEverything = prepareMatcher(RUN_EVERYTHING_PATTERN_LIST);
-const checkIsDocs = prepareMatcher(DOCS_PATTERN_LIST);
+const checkIsSpec = prepareMatcher(SPEC_PATTERN_LIST);
+const checkMatchesDocs = prepareMatcher(DOCS_PATTERN_LIST);
+const checkIsDocs = (path) => checkMatchesDocs(path) && !checkIsSpec(path);
 const checkIsKnownCode = prepareMatcher(KNOWN_CODE_PATTERN_LIST);
 const JOB_MATCHER_MAP = Object.fromEntries(
   Object.entries(JOB_PATTERN_LIST_MAP).map(([job, patternList]) => [

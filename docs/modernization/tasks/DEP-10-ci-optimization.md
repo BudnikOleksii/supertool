@@ -79,9 +79,9 @@ Checked in this order: a path of the first group runs everything; a docs path tr
 
 | Group | Paths |
 |---|---|
-| Runs everything | `.github/**`, `scripts/ops/**`, `turbo.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, root `package.json`, `.nvmrc`, `.npmrc`, `.gitignore`, and **any path that is in none of the groups** (an unknown root file) |
+| Runs everything | `.github/**`, `scripts/ops/**`, `turbo.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, root `package.json`, `.nvmrc`, `.npmrc`, `.gitignore`, `afk.config.json`, and **any path that is in none of the groups** (an unknown root file) |
 | Docs (only `fmt-check`) | `**/*.md`, `docs/**`, `.claude/**`, `.agents/**`, `.coderabbit.yaml`, `.mcp.json`, `skills-lock.json` |
-| Code | `apps/**`, `packages/**`, `docker/**`, `scripts/**`, `.husky/**`, `.oxlintrc.json`, `.oxfmtrc.json`, `.lintstagedrc.mjs`, `.editorconfig`, `.dockerignore`, `.env.example`, `.stylelintignore`, `stylelint.config.js`, `tsconfig.json`, `commitlint.config.ts` |
+| Code | `docs/specs/**`, `docs/changes/**` (inputs of the `afk` tests, so not docs), `apps/**`, `packages/**`, `docker/**`, `scripts/**`, `.husky/**`, `.oxlintrc.json`, `.oxfmtrc.json`, `.lintstagedrc.mjs`, `.editorconfig`, `.dockerignore`, `.env.example`, `.stylelintignore`, `stylelint.config.js`, `tsconfig.json`, `commitlint.config.ts` |
 
 | Job | Runs when |
 |---|---|
@@ -94,7 +94,7 @@ Checked in this order: a path of the first group runs everything; a docs path tr
 
 Differences from the starting map: `lint`/`type-check`/`build`/`test` are not split further (erring on running); `.github/**` as a whole, `pnpm-workspace.yaml`, `.nvmrc`, `.npmrc`, `.gitignore` and the detection scripts themselves also run everything; `client-drift` covers all of `packages/shared` (the generator config and the client live there, and the API build depends on it); a Markdown file inside `apps/**` or `packages/**` counts as docs.
 
-Assumption to keep true: no gate reads `docs/**`, `.claude/**` or a `*.md` file. A future job that does (AI-05 `ai-setup`, or an `afk` test that reads specs) must add its paths to the map.
+Assumption to keep true: apart from `docs/specs/**` and `docs/changes/**`, no gate reads `docs/**`, `.claude/**` or a `*.md` file. A future job that does (AI-05 `ai-setup`) must add its paths to the map.
 
 ### Measurements
 Full pull-request run before this change (run 50658211504, 2026-12-20): 2 min 37 s wall-clock, ten jobs. Per job: `init-env` 5 s, `i18n-parity` 26 s, `fmt-check` 27 s, `stylelint` 29 s, `lint` 30 s, `client-drift` 37 s, `build` 53 s, `type-check` 1 min 24 s, `test` 1 min 54 s, `e2e` 2 min 21 s. The run of PR #65 after the change is in the PR body.

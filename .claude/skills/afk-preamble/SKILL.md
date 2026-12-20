@@ -42,6 +42,8 @@ Exit codes: `0` ok, `1` failure, `2` usage or config error, `3` refused or negat
 
 - Retries: spec review 2 rounds, implementation 2 attempts, review and fix 3 rounds. Then add `needs human` and release.
 - Never: force-push, push to `main`, merge with red or pending CI, merge a head SHA the reviewer has not passed, edit `.claude/settings*.json` or `.env*`.
+- **Never push with `--no-verify`.** The pre-push hook runs the e2e suite when the pushed commits can affect the app, one run at a time per machine; if another run holds the lock, the push waits. Do not run `pnpm test:e2e` as a separate step: the push is the e2e run, and its output is the evidence. If the hook rejects the push, fix the cause or report it.
+- **Clean up Docker.** Start compose projects under your own project name and remove what you created before the tick ends (`docker compose -p <name> down --volumes`, then `pnpm docker:clean --project <name>`). Never remove a container, volume or image you did not create.
 - **A denied permission is a stop.** Do not look for another route. Post a `kind=report` comment that names what was denied, then return `AFK-NEXT: human <reason>`.
 - If `.afk/STOP` exists, do nothing.
 - When GitHub contradicts reality (a claim on a closed issue, a branch that does not match its PR), report and return `stop`. Never repair history.

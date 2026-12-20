@@ -95,6 +95,7 @@ describe('getJobDecision', () => {
     'pnpm-workspace.yaml',
     'package.json',
     '.nvmrc',
+    'afk.config.json',
     'scripts/ops/changed-areas.mjs',
   ])('runs everything when %s changes', (path) => {
     const actual = getJobDecision(['docs/modernization/README.md', path]);
@@ -104,8 +105,19 @@ describe('getJobDecision', () => {
     expect(actual.jobs[JOB.E2E].reason).toBe(path);
   });
 
+  it('runs the code jobs, not e2e, for the specs the afk tests take as input', () => {
+    const actual = getJobDecision(['docs/specs/transactions/spec.md']);
+
+    expect(getRunningJobList(actual)).toEqual(ANY_CODE_JOB_LIST);
+    expect(getJobDecision(['docs/changes/12-export/tasks.md']).jobs[JOB.TEST].run).toBe(true);
+  });
+
+  it('runs the code jobs, not e2e, for the afk scripts', () => {
+    expect(getRunningJobList(getJobDecision(['scripts/afk/queue.mjs']))).toEqual(ANY_CODE_JOB_LIST);
+  });
+
   it('runs everything for a root file it does not know', () => {
-    const actual = getJobDecision(['afk.config.json']);
+    const actual = getJobDecision(['brand-new.config.json']);
 
     expect(actual.runEverything).toBe(true);
   });
