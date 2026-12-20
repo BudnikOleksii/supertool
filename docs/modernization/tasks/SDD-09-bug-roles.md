@@ -1,0 +1,34 @@
+---
+id: SDD-09
+title: Bug hunter + bug fixer roles
+workstream: WS4
+status: todo
+depends_on: [SDD-05, ARCH-03]
+touches: [.claude/skills/afk-{bug-hunter,bug-fixer}/, .claude/commands/fix-issue.md (delete at the end)]
+size: M
+human_gate: false
+---
+## Goal
+The app is explored for bugs regularly, and every confirmed bug is fixed together with a regression test.
+
+## Context
+- The ARCH-03 e2e suite, plus the playwright-cli memories (`live-ui-capture-gotchas`, seed reset)
+- `.claude/commands/fix-issue.md` (seed)
+- Matt Pocock: diagnosing-bugs (deterministic repro first)
+
+## Scope
+- **Bug hunter** (runs every 12 h, holds the dev-server lock).
+  - Walk the key flows and edge cases. Watch the console and network.
+  - Deduplicate against open and closed `bug` issues.
+  - Use the issue template: steps, expected vs actual, environment, logs with secrets redacted.
+  - Backpressure: stop at N open bugs.
+- **Bug fixer.**
+  1. Claim the `bug`.
+  2. Get a deterministic repro.
+  3. Write a regression test that **fails before the fix and passes after it**, and prove both in the PR.
+  4. Fix it.
+  5. Open the PR. It goes through the same gates as the team lead's work.
+- **Exit.** Delete `fix-issue.md`.
+
+## Acceptance criteria
+- One seeded or real bug goes through hunt → issue → fix PR → merge with no human in the loop.

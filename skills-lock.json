@@ -15,6 +15,27 @@
       "sourceType": "github",
       "computedHash": "063a0e6448123cd359ad0044cc46b0e490cc7964d45ef4bb9fd842bd2ffbca67"
     },
+    "grill-me": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "ref": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "path": "skills/productivity/grill-me",
+      "license": "MIT"
+    },
+    "grilling": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "ref": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "path": "skills/productivity/grilling",
+      "license": "MIT"
+    },
+    "handoff": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "ref": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "path": "skills/productivity/handoff",
+      "license": "MIT"
+    },
     "next-best-practices": {
       "source": "vercel-labs/next-skills",
       "sourceType": "github",

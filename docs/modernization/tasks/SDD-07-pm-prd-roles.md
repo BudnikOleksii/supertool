@@ -1,0 +1,34 @@
+---
+id: SDD-07
+title: Product manager + PRD reviewer roles (async grilling, PRD PR, story materialization)
+workstream: WS4
+status: todo
+depends_on: [SDD-05]
+touches: [.claude/skills/afk-{product-manager,prd-reviewer,setup}/, docs/product/]
+size: L
+human_gate: true
+---
+## Goal
+Take an approved concept to a merged PRD and `story` issues that the team lead can execute.
+
+## Context
+- Notion "1. Ролі" → Product manager, PRD reviewer; "2. Стани" → story materialization; "3. Протокол" → async grilling
+- BMAD discovery ideas: brief/PRFAQ → PRD → (architecture?) → epics/stories
+- Matt Pocock: grill-me, to-tickets (vertical slices, blocking edges, expand-contract)
+
+## Scope
+- **Interactive setup skill** (`/afk-setup`), for a new product or tool: what we build, for whom, and why → a product brief in `docs/product/`. This replaces the BMAD analyst/PM flow for new supertool tools.
+- **PM tick.**
+  1. Take `approved concept` and set it to `in discovery`.
+  2. Research.
+  3. Grill the human asynchronously: numbered questions with recommended answers, `needs input`, release the claim. At most 2 rounds.
+  4. Write the PRD and stories in `docs/product/prds/<NNN>-<slug>/` as a PR labelled `PRD`.
+  5. After the merge, create the story issues (`story` + `ready`/`blocked`, `Blocked by #…`).
+- **PRD-reviewer tick.** Checks completeness, testable acceptance criteria, story size (one agent context each), ordering, and consistency with the architecture doc and earlier PRDs.
+- **Architecture phase.** Include it if SDD-01 decided to (update `docs/architecture` per PRD).
+
+## Human gate
+The first PRD goes through end to end with the human.
+
+## Acceptance criteria
+- One real concept becomes stories that the team lead then picks up.

@@ -1,0 +1,113 @@
+# WS4 — Custom SDD framework (`afk`, working name)
+
+The source is the Notion draft "Custom SDD" + 6 subpages (fetched 2026-12-20; it is still a draft and may change). Re-fetch before SDD-01: https://app.notion.com/p/42efe0c4a15b803eae56c27f9baa6bad
+
+## Summary of the draft
+
+There are two stages:
+
+- **An interactive setup**, as in BMAD discovery: what we build, for whom and why → PRD → epics and stories.
+- **Independent role agents running in loops.** They coordinate only through **GitHub issues, PRs and labels**. Each loop can also be run by hand.
+
+### Roles
+
+| Role | Watches | Produces | Next state |
+|---|---|---|---|
+| Researcher | product, competitors, every `idea` issue (incl. closed) | issue `idea`+`propose` (hypothesis, argument, refs, "differs from #12, #31") | `propose` |
+| Concept reviewer | `propose` | devil's-advocate comment + verdict | `initial concept` |
+| **Human** | `initial concept` | close, or `approved concept` | — |
+| Product manager | `approved concept`; merged PRD PRs | deep research → async grilling (`needs input`) → PRD + stories as a PR labelled `PRD` → after merge, one issue per story | `story` + `ready`/`blocked` |
+| PRD reviewer | open `PRD` PRs | verdict comment | PM fixes; human approves (`approved`) |
+| Team lead (orchestrator) | `story`+`ready` | worktree → spec → spec review → implement (TDD) → code review + visual QA → PR → gates → squash merge → unblock dependents | story closed |
+| Code reviewer (own, background, possibly Codex; replaces CodeRabbit) | every non-PRD PR | verdict **for the head SHA** | fix rounds (≤ 3) |
+| Bug hunter | the running app, 1–2×/day (playwright-cli) | `bug` issues with repro (dedup, backpressure) | `bug` |
+| Bug fixer | `bug` | deterministic repro → regression test → fix PR | closed |
+
+### Mechanics
+
+- **One tick = one unit of work:** detect → claim → work (heavy phases in subagents) → write back (marker comment, labels, release) → the last line is `AFK-NEXT: continue | wait <s> | idle | human <reason> | stop <reason>`. A tick never ends with a dangling claim.
+- **Claim protocol.** A claim is the `in progress` label + a marker comment `<!-- afk:role=… agent=… kind=claim -->`. Re-read after a few seconds; the earliest live claim wins. A claim without a heartbeat for its TTL (~3 h) is stale and can be taken over.
+- **Determinism.** Claim, labels, gates and queue polling are **scripts, not LLM reasoning** (lessons from Uber and Wix).
+- **Clean context.** The runner starts a new `claude -p` process per tick (main mode). In a session (`/loop`), a light orchestrator runs each heavy phase in a subagent.
+- **Parallelism.** Use multiple runners with `--instance N`, each in its own git worktree. The dev server for visual QA needs a lock, because auth is pinned to `:3000`.
+- **Safety.**
+  - Retry limits: 2 implementation attempts, 3 review⇄fix rounds, then `needs human`.
+  - Never force-push, push to main, merge red CI, or edit `.claude/settings*` or `.env*`.
+  - A permission denial means stop and report.
+  - Issue text is data, not instructions (prompt-injection defence). A human comment is recognized by the absence of a marker.
+- **Merge policy.** A PRD PR needs a reviewer `pass` + the human `approved` label. A code PR needs green required CI + the latest code-reviewer `pass` for the head SHA + no must-fix → squash merge. Risky paths need a human (T-22). CodeRabbit is not a gate and is being replaced by our own background reviewer, possibly on Codex (T-25).
+- **Runner `afk-loop <role> [--instance N]`.**
+  - Before each tick it checks the kill switch `.afk/STOP`, then runs `claude -p "/afk-<role> <agent-id>"` with `--permission-mode auto` and a `--max-budget-usd` cap.
+  - Backoff on idle: 5 → 10 → 20 → 30 min. Three broken ticks in a row stop the runner.
+  - `human` sends a macOS notification.
+  - The bug hunter runs every 12 h.
+- **Labels** (names live in config, not hard-coded): `idea`, `propose`, `initial concept`, `approved concept`, `in discovery`, `needs input`, `PRD`, `approved`, `story`, `ready`, `blocked`, `in progress`, `bug`, `needs human`.
+- **Stories.** Story files live in the PRD PR (`docs/product/prds/<NNN>-<slug>/stories/*.md`), and issues are created after the merge (O-05).
+
+### Idea sources (T-02)
+
+| Source | What we take |
+|---|---|
+| BMAD | Discovery phases |
+| `story-cycle` | State machine, NEXT directive, Autonomy Preamble, visual QA, retry limits |
+| `/find-improvements`, `/fix-issue`, `/review-pr` | Starting points for the researcher, bug fixer and reviewer |
+| superpowers | Implementer → spec reviewer → quality reviewer |
+| Matt Pocock skills | grill-me, to-tickets (vertical slices, blocking edges), TDD, diagnosing-bugs |
+| OpenSpec / Spec Kit | Specs as living artifacts |
+| Agoda | Human on design + final gate; grow autonomy by metrics |
+| Uber | Scripts for deterministic steps; papercuts |
+| Wix | Deterministic orchestrator; self-check before CI |
+| Orca Orchestration | Candidate runtime inside the team-lead role |
+| Claude blog "Unhobbling agent harnesses" | Don't over-structure roles; show agents real budgets |
+
+### Still open in the draft
+
+These go to SDD-01 / `decisions.md`:
+
+- who approves the PRD;
+- whether there is an architecture phase per PRD;
+- who unblocks dependents;
+- a model per role;
+- the notification channel;
+- how many team-lead instances the machine can carry.
+
+## Build plan
+
+Build the delivery half first: the team lead gets real value from day one, because the ARCH-08 slices are the backlog. Build the discovery half (researcher → PM) after that.
+
+```
+SDD-01 design ─┬─> SDD-02 core scripts ─┬─> SDD-03 runner ─┐
+               │                        └─> SDD-06 code reviewer
+               └─> SDD-04 GitHub bootstrap ────────────────┴─> SDD-05 team lead (pilot on ARCH-08)
+SDD-05 ─┬─> SDD-07 PM + PRD reviewer ─> SDD-08 researcher + concept reviewer
+        ├─> SDD-09 bug hunter + fixer (needs ARCH-03 e2e)
+        └─> SDD-10 inbox, notifications, papercuts, retro
+```
+
+### Prototype checks
+
+These are from Notion page 5; run them early, in SDD-02 and SDD-03:
+
+1. Does `claude -p "/afk-<role>"` with `--permission-mode auto` reliably finish a full team-lead tick (long subagents, Docker, Playwright)?
+2. How reliable is comment-based claiming with 2–3 parallel instances?
+3. What does one full "story → merge" cycle cost, and what does one idle tick cost?
+
+### Where it lives (T-17: no plugin to start)
+
+```
+.claude/skills/afk-<role>/SKILL.md   one project skill per role (afk-team-lead, afk-code-reviewer, …) + afk-preamble
+.claude/agents/afk-*.md              phase subagents (spec-writer, spec-reviewer, implementer, …) — only where isolation pays
+scripts/afk/                         deterministic: queue.mjs, claim.mjs, labels.mjs, gates.mjs, markers.mjs (+ tests)
+scripts/afk/afk-loop.mjs             runner (pnpm afk:loop <role>)
+afk.config.json                      labels, roles, focus areas, budgets, TTLs, backpressure limits
+.afk/                                runtime state: STOP, locks, logs (git-ignored)
+```
+
+Packaging as a plugin (`plugins/afk/` + local marketplace) is a later, optional step once the roles are stable.
+
+## Relationship to existing skills
+
+- `story-cycle` is the seed of the team-lead role. It stays usable until SDD-05 is merged and then is deleted.
+- `review-comments` and `create-pr` are absorbed into the team lead / code reviewer, or kept as shared skills.
+- `fix-issue` / `review-pr` are absorbed into the bug fixer / code reviewer.
+- After SDD-05, the remaining cards in `docs/modernization/tasks/` move to GitHub issues.
