@@ -14,7 +14,7 @@ Make "no behaviour change" provable for every later upgrade and migration. The s
 ## Context
 - No Playwright tests exist today, and the root `test:e2e` script is dead.
 - Memories: `visual-qa-via-playwright-cli`, `live-ui-capture-gotchas` (auth pinned to `:3000`, seeded operator credentials, a data-rich month), `seed-idempotent-truncate-before-reseed`.
-- `docs/history/bmad/…/visual-qa` captures (or `_bmad-output/…` before AI-03) show the expected screens.
+- The BMAD visual-QA captures show the expected screens. AI-03 removed them from the tree; `docs/history/bmad/README.md` explains how to read them from git history.
 - pdfaid has `apps/e2e` and skills such as `playwright-atomic-snapshot-spec` and `e2e-testing-patterns`. Use them for ideas only.
 
 ## Scope

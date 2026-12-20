@@ -4,7 +4,7 @@ This is a read-only audit of `main` at `7d81717`. Use it as the baseline for eve
 
 ## Product and process
 
-- Money Tracker (Next.js 16 app) + NestJS API + Postgres in Docker, local only. The BMAD backlog is complete: epics 1–7 and their retros are done (`_bmad-output/implementation-artifacts/sprint-status.yaml`).
+- Money Tracker (Next.js 16 app) + NestJS API + Postgres in Docker, local only. The BMAD backlog is complete: epics 1–7 and their retros are done (`docs/history/bmad/implementation-artifacts/sprint-status.yaml`; moved there from the BMAD output folder by AI-03).
 - The delivery pipeline was BMAD + the `story-cycle` skill (state machine with a NEXT directive for `/loop`). The pipeline is idle.
 
 ## Size

@@ -64,9 +64,9 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | ID | Title | Depends on | Size | Status |
 |---|---|---|---|---|
 | **WS1 — AI setup** |||||
-| [AI-01](tasks/AI-01-prune-agents-commands.md) | Prune generic agents, dead commands, duplicate `.agents/` | — | S | todo |
+| [AI-01](tasks/AI-01-prune-agents-commands.md) | Prune generic agents, dead commands, duplicate `.agents/` | — | S | done |
 | [AI-02](tasks/AI-02-rules-rewrite.md) | Rewrite rules: fix contradictions, scope paths, drop linter-restating text | AI-01 | M | todo |
-| [AI-03](tasks/AI-03-retire-bmad.md) | Retire BMAD: remove skills/config, archive outputs, drop PNGs | — | M | todo |
+| [AI-03](tasks/AI-03-retire-bmad.md) | Retire BMAD: remove skills/config, archive outputs, drop PNGs | — | M | done |
 | [AI-04](tasks/AI-04-agents-md-ladder.md) | AGENTS.md as root map + nested AGENTS/CLAUDE pairs; context budget ≤ 7.5k tokens | AI-02, AI-03 | M | todo |
 | [AI-05](tasks/AI-05-guardrails-ci.md) | AI-setup guardrails in CI: size budget, dead links, AGENTS/CLAUDE pairs | AI-04 | S | todo |
 | [AI-06](tasks/AI-06-settings-permissions.md) | Settings, permissions, hooks, MCP: tighten and clean | AI-01 | S | todo |
@@ -106,6 +106,15 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [SDD-08](tasks/SDD-08-research-concept-roles.md) | Researcher + concept reviewer roles (idea index, backpressure) | SDD-07 | M | todo |
 | [SDD-09](tasks/SDD-09-bug-roles.md) | Bug hunter + bug fixer roles | SDD-05, ARCH-03 | M | todo |
 | [SDD-10](tasks/SDD-10-inbox-retro.md) | Human inbox, notifications, papercuts, retro agent | SDD-05 | M | todo |
+| **Carried-over debt (open items of the BMAD ledger, saved by AI-03; every card needs human triage first)** |||||
+| [DEBT-01](tasks/DEBT-01-auth-fetch-resilience.md) | Auth and fetch-edge resilience (frontend) | — | M | todo |
+| [DEBT-02](tasks/DEBT-02-import-seed-engine.md) | Import and seed engine correctness | — | L | todo |
+| [DEBT-03](tasks/DEBT-03-concurrency-multi-instance.md) | Concurrency, multi-instance readiness, security posture (API) | — | M | todo |
+| [DEBT-04](tasks/DEBT-04-api-robustness-tests.md) | API robustness and test hardening | — | M | todo |
+| [DEBT-05](tasks/DEBT-05-frontend-ux-edges.md) | Transactions, dashboard, navigation and landing UX edges | ARCH-03 | L | todo |
+| [DEBT-06](tasks/DEBT-06-design-system-a11y.md) | Design-system primitives and accessibility | DEP-09 | M | todo |
+| [DEBT-07](tasks/DEBT-07-tooling-gates-config.md) | Tooling, gates and runtime config | — | S | todo |
+| [DEBT-08](tasks/DEBT-08-deferred-product-scope.md) | Deferred product scope and process agreements | SDD-05 | S | todo |
 
 ## Protocol for agents
 

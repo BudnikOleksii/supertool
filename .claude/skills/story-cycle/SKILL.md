@@ -1,9 +1,11 @@
 ---
 name: story-cycle
-description: 'Autonomously advance the BMad story delivery pipeline: create the next story, implement it, code-review it, open a PR, wait out CI + CodeRabbit, fix review comments, merge, and roll to the next story. Use when the user says "run the story cycle", "continue the pipeline", "do the next story", or wants unattended story delivery — especially as the body of a /loop. Each invocation detects the current state from sprint-status.yaml + git + open PRs, advances as far as it safely can, and ends with a NEXT directive telling the loop driver whether to continue, wait, or stop.'
+description: 'DEPRECATED — BMAD is retired (modernization card AI-03) and the bmad-* skills this pipeline calls are gone; do not run it. It is kept only as an idea source for the afk team-lead role that replaces it (card SDD-05). Former purpose: autonomously advance the BMad story delivery pipeline: create the next story, implement it, code-review it, open a PR, wait out CI + CodeRabbit, fix review comments, merge, and roll to the next story. Use when the user says "run the story cycle", "continue the pipeline", "do the next story", or wants unattended story delivery — especially as the body of a /loop. Each invocation detects the current state from sprint-status.yaml + git + open PRs, advances as far as it safely can, and ends with a NEXT directive telling the loop driver whether to continue, wait, or stop.'
 ---
 
 # Story Cycle
+
+> **Deprecated.** BMAD was retired by modernization card AI-03: the `bmad-*` skills this pipeline invokes were deleted and `sprint-status.yaml` is a read-only archive (the backlog is complete). Do not run this skill. It stays in the repo only as an idea source for the `afk` team-lead role that replaces it — see `docs/modernization/tasks/SDD-05-team-lead-role.md`.
 
 Unattended story delivery. Each invocation: detect where the pipeline is → advance through as many states as safely possible → report → emit a `NEXT` directive so a `/loop` driver knows whether to continue, sleep, or end the loop.
 
@@ -29,7 +31,7 @@ ARGUMENTS (all optional):
 
 Gather, in order:
 
-1. `_bmad-output/implementation-artifacts/sprint-status.yaml` — story/epic statuses.
+1. `docs/history/bmad/implementation-artifacts/sprint-status.yaml` — story/epic statuses.
 2. `git branch --show-current` and `git status --short`.
 3. `gh pr list --state open --json number,headRefName,title,createdAt` — an in-flight story has a branch `TOOLS-<story>/*`.
 4. If a PR exists: `gh pr checks <n>` and `gh pr view <n> --json reviews,latestReviews,updatedAt`, plus unresolved CodeRabbit review threads:

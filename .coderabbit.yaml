@@ -12,8 +12,7 @@ reviews:
     - '!**/node_modules/**'
     - '!**/dist/**'
     - '!**/coverage/**'
-    - '!_bmad/**'
-    - '!_bmad-output/**'
+    - '!docs/history/**'
     - '!example/**'
     - '!packages/shared/src/generated/**'
   path_instructions:

@@ -4,8 +4,6 @@ dist/
 .next/
 storybook-static/
 coverage/
-_bmad/
-_bmad-output/
 .claude/
 .agents/
 docs/
