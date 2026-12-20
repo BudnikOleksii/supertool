@@ -1,0 +1,140 @@
+# supertool modernization
+
+This is the working folder for the 2026-12 revamp of supertool. It holds plans, decisions and task cards, and both people and agents work from it. Each task card can be done by one agent in one session, on its own branch, in its own worktree.
+
+## Goals
+
+| # | Workstream | Goal | Plan |
+|---|---|---|---|
+| WS1 | AI setup cleanup | Small, owned and correct agent setup: a short root context, no duplicates, no broken references, no BMAD | [ws1-ai-setup.md](workstreams/ws1-ai-setup.md) |
+| WS2 | Dependencies | Every dependency on its newest stable version, shared versions in a pnpm catalog, Radix UI → Base UI, automated updates from now on | [ws2-deps.md](workstreams/ws2-deps.md) |
+| WS3 | Architecture | Move the frontend to the pdfaid target architecture (FSD layers as packages + Ports & Adapters), enforced by oxlint plugins and negative fixtures | [ws3-architecture.md](workstreams/ws3-architecture.md) |
+| WS4 | Custom SDD | Build and pilot our own SDD framework (working name `afk`), which replaces BMAD. Autonomous role agents coordinate through GitHub issues, PRs and labels | [ws4-sdd.md](workstreams/ws4-sdd.md) |
+
+Also read [decisions.md](decisions.md) (taken and **open** decisions) and [context/current-state.md](context/current-state.md) (audit of the repo as of 2026-12-20).
+
+## Sequencing
+
+```mermaid
+flowchart LR
+  subgraph P1[Phase 1 · clean slate — all parallel]
+    AI01[AI-01 prune agents/commands]
+    AI03[AI-03 retire BMAD]
+    DEP01[DEP-01 toolchain + catalog]
+    ARCH01[ARCH-01 target design]
+    SDD01[SDD-01 finalize design]
+    QA01[ARCH-03 e2e safety net]
+  end
+  subgraph P2[Phase 2 · foundations]
+    AI02[AI-02 rules rewrite]
+    AI04[AI-04 AGENTS.md ladder]
+    DEPx[DEP-02..09 upgrades + Base UI]
+    ARCH02[ARCH-02 lint contour]
+    SDD02[SDD-02..04 core + runner]
+  end
+  subgraph P3[Phase 3 · migrate + pilot]
+    ARCHm[ARCH-04..07 shared, adapters, entities]
+    SDD05[SDD-05 team-lead pilot]
+  end
+  subgraph P4[Phase 4 · scale out]
+    ARCHf[ARCH-08 feature slices ×N]
+    SDDr[SDD-06..09 other roles]
+  end
+  P1 --> P2 --> P3 --> P4
+  DEP01 --> DEPx --> ARCH02
+  ARCH01 --> ARCH02 --> ARCHm --> ARCHf
+  DEP01 --> QA01 --> DEPx
+  QA01 --> ARCHf
+  SDD02 --> SDD05 --> ARCHf
+```
+
+Key cross-workstream edges:
+
+- **DEP before ARCH file moves.** Major upgrades (DEP-03 to DEP-07) should land before ARCH-04 starts moving files. Doing both at once produces painful conflicts.
+- **DEP-09 (Radix → Base UI) before ARCH-04.** Rewrite the components first and move `packages/ui` → `shared/ui` afterwards. Never do both in one change.
+- **DEP-02 (oxlint ≥ 1.9x) before ARCH-02.** The architecture rules are oxlint JS plugins.
+- **ARCH-03 (e2e safety net) early.** The repo has no e2e tests today. They are needed to prove there is no regression both in the frontend upgrade (DEP-04) and in every feature migration (ARCH-08).
+- **SDD-05 (team-lead role) is piloted on ARCH feature slices.** ARCH-08 is the real backlog for the pilot. Each slice becomes a GitHub `story` issue.
+- **AI-04 sets up the AGENTS.md ladder.** Every later ARCH wave adds or updates the nested `AGENTS.md` of the package it touches, as part of its acceptance criteria.
+
+## Task board
+
+The status lives in the `status:` field of each card's frontmatter. The table below is the index. Update it in the same PR that finishes a task.
+
+| ID | Title | Depends on | Size | Status |
+|---|---|---|---|---|
+| **WS1 — AI setup** |||||
+| [AI-01](tasks/AI-01-prune-agents-commands.md) | Prune generic agents, dead commands, duplicate `.agents/` | — | S | todo |
+| [AI-02](tasks/AI-02-rules-rewrite.md) | Rewrite rules: fix contradictions, scope paths, drop linter-restating text | AI-01 | M | todo |
+| [AI-03](tasks/AI-03-retire-bmad.md) | Retire BMAD: remove skills/config, archive outputs, drop PNGs | — | M | todo |
+| [AI-04](tasks/AI-04-agents-md-ladder.md) | AGENTS.md as root map + nested AGENTS/CLAUDE pairs; context budget ≤ 7.5k tokens | AI-02, AI-03 | M | todo |
+| [AI-05](tasks/AI-05-guardrails-ci.md) | AI-setup guardrails in CI: size budget, dead links, AGENTS/CLAUDE pairs | AI-04 | S | todo |
+| [AI-06](tasks/AI-06-settings-permissions.md) | Settings, permissions, hooks, MCP: tighten and clean | AI-01 | S | todo |
+| [AI-07](tasks/AI-07-memory-cleanup.md) | Prune the auto-memory; move repo facts into docs | AI-04 | S | todo |
+| [AI-08](tasks/AI-08-third-party-skills.md) | Review third-party skills; keep a minimal pinned set | AI-03 | S | todo |
+| **WS2 — Dependencies** |||||
+| [DEP-01](tasks/DEP-01-toolchain-catalog.md) | Node 26 LTS, pnpm, turbo; pnpm catalog for shared deps | — | M | todo |
+| [DEP-02](tasks/DEP-02-lint-format-tooling.md) | oxlint, oxfmt (repo reformat), stylelint 18 | DEP-01 | M | todo |
+| [DEP-03](tasks/DEP-03-typescript-7.md) | TypeScript 7 (spike for Nest decorator metadata first) | DEP-01 | M | todo |
+| [DEP-04](tasks/DEP-04-frontend-stack.md) | Next, React, next-intl, zod, RHF + resolvers 7, sass 2 (Radix left as is → DEP-09) | DEP-01, ARCH-03 | L | todo |
+| [DEP-05](tasks/DEP-05-storybook-vite.md) | Storybook 11 + Vite 8 | DEP-04 | S | todo |
+| [DEP-06](tasks/DEP-06-backend-stack.md) | NestJS 12, nestjs-pino 5, helmet 9, better-auth 1.7, drizzle, unplugin-swc 2 | DEP-01 | L | todo |
+| [DEP-07](tasks/DEP-07-test-stack.md) | Vitest 5, jsdom 31, testing-library, testcontainers; fix dead `test:e2e` | DEP-01 | M | todo |
+| [DEP-08](tasks/DEP-08-automated-updates.md) | Renovate/Dependabot with exact pins and grouping | DEP-01 | S | todo |
+| [DEP-09](tasks/DEP-09-radix-to-base-ui.md) | Migrate `packages/ui` from Radix UI to Base UI (3 parallel sub-tasks) | DEP-04, ARCH-03 | L | todo |
+| **WS3 — Architecture** |||||
+| [ARCH-01](tasks/ARCH-01-target-design.md) | Target architecture for supertool: mapping, package map, decisions | — | M | todo |
+| [ARCH-02](tasks/ARCH-02-lint-contour.md) | Wave 0: enforcement contour (oxlint JS plugins, fixtures, suppressions, CI) | ARCH-01, DEP-02 | L | todo |
+| [ARCH-03](tasks/ARCH-03-e2e-safety-net.md) | Playwright e2e + visual baselines for key flows (also guards DEP-04) | DEP-01 | M | todo |
+| [ARCH-04](tasks/ARCH-04-shared-foundation.md) | Wave 1: `shared/{core,lib,config,ui}` packages | ARCH-02, DEP-09 | M | todo |
+| [ARCH-05](tasks/ARCH-05-ports-adapters.md) | Ports & adapters: env, backend-api, auth (+ others found in ARCH-01) | ARCH-04 | L | todo |
+| [ARCH-06](tasks/ARCH-06-entities.md) | Entities: transaction, category, session/user, period | ARCH-04 | M | todo |
+| [ARCH-07](tasks/ARCH-07-feature-slice-skill.md) | Feature-slice skill + reference slice | ARCH-05, ARCH-06 | M | todo |
+| [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate feature slices (one sub-task per slice, parallel) | ARCH-07, ARCH-03 | XL | todo |
+| [ARCH-09](tasks/ARCH-09-widgets-surfaces-shell.md) | Widgets, surfaces, app-shell; thin `apps/money-tracker` | ARCH-08 | L | todo |
+| [ARCH-10](tasks/ARCH-10-close-contour.md) | Close the contour: delete legacy packages, suppressions, legacy rules | ARCH-09 | M | todo |
+| [ARCH-11](tasks/ARCH-11-api-boundaries.md) | API (NestJS) layer boundaries as lint rules | ARCH-02 | S | todo |
+| **WS4 — Custom SDD** |||||
+| [SDD-01](tasks/SDD-01-finalize-design.md) | Close open questions; write the framework spec | — | M | todo |
+| [SDD-02](tasks/SDD-02-plugin-core-scripts.md) | afk skeleton (project skills, no plugin) + deterministic state scripts (queue, claim, labels, gates) | SDD-01 | L | todo |
+| [SDD-03](tasks/SDD-03-runner.md) | `afk-loop` runner: `claude -p` per tick, AFK-NEXT, backoff, kill switch, budget | SDD-02 | M | todo |
+| [SDD-04](tasks/SDD-04-github-bootstrap.md) | GitHub bootstrap: labels, branch protection, merge policy, identity | SDD-01 | S | todo |
+| [SDD-05](tasks/SDD-05-team-lead-role.md) | Team-lead role (story-cycle → issue-driven), piloted on ARCH slices | SDD-03, SDD-04 | L | todo |
+| [SDD-06](tasks/SDD-06-code-reviewer-role.md) | Own background code reviewer (verdict per head SHA, possibly Codex); replaces CodeRabbit | SDD-02 | M | todo |
+| [AI-09](tasks/AI-09-remove-coderabbit.md) | Remove CodeRabbit (config, mentions, process) | SDD-06 | S | todo |
+| [SDD-07](tasks/SDD-07-pm-prd-roles.md) | PM + PRD reviewer roles (async grilling, PRD PR, story materialization) | SDD-05 | L | todo |
+| [SDD-08](tasks/SDD-08-research-concept-roles.md) | Researcher + concept reviewer roles (idea index, backpressure) | SDD-07 | M | todo |
+| [SDD-09](tasks/SDD-09-bug-roles.md) | Bug hunter + bug fixer roles | SDD-05, ARCH-03 | M | todo |
+| [SDD-10](tasks/SDD-10-inbox-retro.md) | Human inbox, notifications, papercuts, retro agent | SDD-05 | M | todo |
+
+## Protocol for agents
+
+1. **Pick a task.** It must have `status: todo` and every `depends_on` must be `done`. Its `touches:` paths must not overlap with an in-progress task. A task counts as in progress if a `TOOLS-<ID>/*` branch or an open PR for it exists: check with `git ls-remote --heads origin 'TOOLS-<ID>/*'` and `gh pr list --search <ID>`.
+2. **Claim it.** Create the branch `TOOLS-<ID>/<kebab-slug>` in a separate worktree and push it right away. The pushed branch is the claim.
+3. **Read only what the card lists.** That is the card itself, its workstream doc, [decisions.md](decisions.md), and the sources named under "Context". Do not read the whole `_sources/` folder.
+4. **Stop on open decisions.** If the task needs one that is still open in `decisions.md`, stop and ask the human. Never decide it yourself.
+5. **Do the work.** Follow CLAUDE.md hard rules: exact versions, no eslint/prettier, tests in the same change, en+uk parity, conventional commits.
+6. **Prove it.** Run every command under "Verification" with `--force` for turbo (the turbo cache can replay stale results). For UI-touching tasks, do visual QA with playwright-cli in both themes. The dev server must be on `:3000` because auth is pinned there, so only one UI-QA task can run at a time.
+7. **Finish it.** In the same PR, set `status: done` in the card, update this board, and record any follow-ups as new cards (or in "Follow-ups" in the card). Open the PR with the `create-pr` skill.
+8. **No side quests.** If you find something outside the card's scope, write it down; don't fix it.
+
+### Card format
+
+```yaml
+---
+id: DEP-01
+title: …
+workstream: WS2
+status: todo            # todo | in-progress | blocked | review | done
+depends_on: []
+touches: [package.json, pnpm-workspace.yaml]   # conflict surface for parallel work
+size: S | M | L | XL
+human_gate: false       # true = needs human approval of a plan/decision before code
+---
+```
+
+Sections: Goal · Context · Scope / Out of scope · Steps · Acceptance criteria · Verification · Follow-ups.
+
+## After SDD-05 lands
+
+When the `afk` team-lead role works, the remaining ARCH and SDD cards move to GitHub issues with the `story` label, and this folder becomes the spec archive (decision O-05: the file is the spec, the issue is the status). Until then, this board is the source of truth.
