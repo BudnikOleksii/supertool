@@ -1,3 +1,5 @@
+'use client';
+
 import type { ComponentPropsWithoutRef, FC, Ref } from 'react';
 
 import { Separator as SeparatorPrimitive } from '@base-ui/react/separator';
