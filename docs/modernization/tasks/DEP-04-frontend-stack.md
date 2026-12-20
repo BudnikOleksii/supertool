@@ -17,7 +17,7 @@ Bring every frontend runtime dependency to its newest stable version, with no vi
 - Memories: `next-standalone-rewrite-buildtime`, `verify-middleware-redirect-changes-live`, `next-app-vitest-jsx-preserve`
 
 ## Scope
-- **next** 16.2 → newest 16.x, and **react/react-dom** → newest 19.x. Read the Next release notes for `proxy.ts`, caching and `use cache` changes.
+- **next** 16.2 → newest 16.x (already 16.5.3 since BUG-01, which needed the React ping fix vendored from 16.3.0; re-check that it is still the newest), and **react/react-dom** → newest 19.x. Read the Next release notes for `proxy.ts`, caching and `use cache` changes.
 - **next-intl** → newest 4.x. Re-verify locale redirects live: changes to middleware and proxy redirects need a check in the running app.
 - **zod** → newest 4.x, **react-hook-form** → newest, **@hookform/resolvers** 5 → 7 (breaking). Update every form.
 - **sass** 1.100 → 2.x (breaking: `@import` and global built-ins are removed). Migrate the token SCSS to `@use`/`@forward`.

@@ -2,9 +2,9 @@
 id: BUG-01
 title: Fix the app defects found by the e2e suite (stale list after mutation, duplicate-email sign-up)
 workstream: backlog
-status: todo
+status: done
 depends_on: [ARCH-03]
-touches: [apps/money-tracker/src/, packages/widgets/src/auth/, apps/e2e/src/specs/, apps/money-tracker/messages/]
+touches: [apps/money-tracker/src/, packages/widgets/src/auth/, apps/e2e/src/specs/, apps/money-tracker/messages/, pnpm-workspace.yaml, pnpm-lock.yaml]
 size: M
 human_gate: false
 ---
@@ -60,3 +60,29 @@ The two ARCH-03 observations that are not confirmed bugs — the UI font has no 
 
 ## Verification
 `pnpm test --force`, `pnpm test:e2e --force` three times in a row, plus the repeat runs above. The suite needs ports `:3000` and `:3001` free, so only one agent runs it at a time.
+
+## Outcome (2026-12-20)
+
+### Defects 1 and 3: one root cause, in React (vendored by Next.js)
+- **Same defect.** Both are a React transition that never commits after a server action that calls `revalidatePath`. The app code (`use-bulk-delete.ts`, `use-delete-category.ts`) was not the cause: the stuck transition is the router's own transition, and it stayed stuck when the hook's transition was removed entirely (15 of 80 failed) or when the post-`await` updates were wrapped in `startTransition` (7 of 60 failed, with the dialog then staying open instead).
+- **Mechanism, from the React fiber root of a stuck page:** the action response arrives, the router state promise is fulfilled, React starts rendering the new tree, and suspends on the transaction list row of the Flight stream, which is still arriving. The row resolves while that render is still running, so React's `pingSuspendedRoot` cannot restart the render and drops the ping; `markRootSuspended` then marks the transition lane suspended with nothing left to ping it. The root ends with `suspendedLanes = pendingLanes = <transition lane>`, `pingedLanes = 0`, no scheduled callback; the old list stays on screen, and `isPending` stays `true`, which is why every checkbox stayed disabled.
+- **Upstream:** facebook/react#35821 ("useDeferredValue gets stuck with a stale value", reproduced with JSX rendered from a server action), fixed by facebook/react#36134 (merged 2026-03-24). Next 16.2.x (up to 16.2.12) vendors React `19.3.0-canary-3f0b9e61-20260317`, which predates the fix; Next 16.3.0 is the first release that vendors a React with it. The project's own `react`/`react-dom` pins do not matter here: the App Router uses Next's vendored React.
+- **Why the variants differed:** "select all" + delete and single-row delete replace the list with an element that does not wait on a streamed list row (empty state, or a redirect), so the race needs a partial delete or a category list that still has rows to stream.
+- **Fix:** `next` 16.2.7 → 16.5.3 (newest stable, T-11) in the catalog. No app code changed for 1 and 3; there is no app-level fix for a dropped React ping short of avoiding streaming.
+
+### Defect 2: unmapped better-auth 1.7 error code
+- better-auth 1.7.31 sign-up throws `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` (`api/routes/sign-up.mjs`), not `USER_ALREADY_EXISTS`. `get-auth-error-message-key.ts` now maps both to the existing `userExists` key (no new string), with a unit test.
+
+### Repeat runs (`--project=desktop --repeat-each N`)
+| Spec | Before (next 16.2.7) | After (next 16.5.3) |
+|---|---|---|
+| transactions › bulk-deletes the selected transactions | 4/20, 2/12, 1/16, 3/20, 15/80 with the hook transition removed; ~5 % to 20 % per run | 0/80, then 0/50 |
+| categories › renames a category, then deletes it (new) | 0/20, 2/50 | 0/50 |
+| categories › deletes a category after confirmation | 3/50 | 0/50 |
+| auth › rejects a second sign-up … already registered | 20/20 failed | 0/50 (with the mapping) |
+
+Version bisect on the bulk-delete spec (80 repeats each): 16.2.7 15/80 failed, 16.2.12 12/80, 16.3.0 0/80, 16.5.3 0/80.
+
+## Follow-ups
+- **DEP-04** still owns the rest of the frontend upgrade (react/react-dom 19.3, next-intl, zod, RHF, sass, …). `next` is already at 16.5.3 after this card; DEP-04's visual QA in both themes and the live locale-redirect check for the Next minor bump were not done here (the e2e suite, including the visual baselines, ran in the pre-push hook).
+- The category delete spec still navigates to `/categories` before deleting (the old workaround). It is harmless now and the new rename-then-delete spec covers the client-side sequence; leave or simplify in a later spec pass.

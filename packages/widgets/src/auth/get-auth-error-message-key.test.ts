@@ -15,6 +15,12 @@ describe('getAuthErrorMessageKey', () => {
     expect(getAuthErrorMessageKey({ code: 'USER_ALREADY_EXISTS' })).toBe('userExists');
   });
 
+  it('maps the sign-up duplicate-email code of better-auth 1.7 to the userExists key', () => {
+    expect(getAuthErrorMessageKey({ code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' })).toBe(
+      'userExists',
+    );
+  });
+
   it('maps a wrong current password to the invalidCurrentPassword key', () => {
     expect(getAuthErrorMessageKey({ code: 'INVALID_PASSWORD' })).toBe('invalidCurrentPassword');
   });
