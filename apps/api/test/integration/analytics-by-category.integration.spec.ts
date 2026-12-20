@@ -21,8 +21,6 @@ import {
   startPostgresContainer,
 } from '../helpers/postgres-container.js';
 
-process.env.TESTCONTAINERS_RYUK_DISABLED = 'true';
-
 const MONEY_SCALE = 2;
 const SEED_CURRENCY = 'UAH';
 const FOREIGN_CURRENCY = 'USD';

@@ -1,0 +1,14 @@
+{
+  "name": "@supertool/ops-scripts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "supertool repo operations — CI change detection, pre-push e2e hook, machine lock, Docker cleanup",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}

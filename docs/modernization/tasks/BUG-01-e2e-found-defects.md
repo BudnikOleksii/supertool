@@ -16,6 +16,7 @@ The two flows that ARCH-03 had to mark `test.fixme` work, and their specs run. A
 - `apps/e2e/AGENTS.md`: how to run the suite, repeat one spec, and reset data.
 - These defects existed before the modernization; no upgrade caused them. DEP-06 is bumping better-auth in parallel and reports which error code the API returns for defect 2.
 - Until the `afk` bug-fixer role exists (SDD-09), this card is the tracker. After SDD-05 it becomes `bug` issues.
+- Seen again on 2026-12-20 in CI on PR #67: `categories.spec.ts` › "deletes a category after confirmation" timed out waiting for "No categories yet" although it starts from a fresh navigation, and passed on re-run. So the "fresh navigation" workaround in the spec does not fully avoid defect 3, and the pre-push hook of DEP-11 can reject a push because of it. Fixing this card is now a prerequisite for a reliable pre-push gate.
 
 ## Defects
 

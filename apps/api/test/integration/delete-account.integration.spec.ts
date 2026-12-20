@@ -22,8 +22,6 @@ import {
   startPostgresContainer,
 } from '../helpers/postgres-container.js';
 
-process.env.TESTCONTAINERS_RYUK_DISABLED = 'true';
-
 interface UserBody {
   id: string;
 }

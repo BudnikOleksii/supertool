@@ -33,8 +33,6 @@ import {
   startPostgresContainer,
 } from '../helpers/postgres-container.js';
 
-process.env.TESTCONTAINERS_RYUK_DISABLED = 'true';
-
 const HIGH_LIMIT = 1000;
 const SMALL_LIMIT = 5;
 const SECOND_PAGE = FIRST_PAGE + 1;

@@ -27,8 +27,6 @@ import {
   startPostgresContainer,
 } from '../helpers/postgres-container.js';
 
-process.env.TESTCONTAINERS_RYUK_DISABLED = 'true';
-
 const LARGE_DATASET_TRANSACTION_COUNT = 60;
 const TRANSACTION_DATE = '2025-02-15';
 const TRANSACTION_NOTE = 'Weekly grocery shopping run at the neighbourhood market';

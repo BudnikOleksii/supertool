@@ -19,8 +19,6 @@ import {
   startPostgresContainer,
 } from '../helpers/postgres-container.js';
 
-process.env.TESTCONTAINERS_RYUK_DISABLED = 'true';
-
 const USER_A = {
   name: 'Ann Smith',
   firstName: 'Ann',

@@ -28,8 +28,6 @@ import {
   startPostgresContainer,
 } from '../helpers/postgres-container.js';
 
-process.env.TESTCONTAINERS_RYUK_DISABLED = 'true';
-
 const DEFAULT_SORT = { sortBy: DEFAULT_SORT_BY, sortOrder: DEFAULT_SORT_ORDER };
 const ROUND_TRIP_ROW_COUNT = 3;
 const FOOD_ROW_COUNT = 2;

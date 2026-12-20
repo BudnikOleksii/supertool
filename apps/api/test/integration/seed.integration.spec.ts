@@ -18,8 +18,6 @@ import {
   startPostgresContainer,
 } from '../helpers/postgres-container.js';
 
-process.env.TESTCONTAINERS_RYUK_DISABLED = 'true';
-
 const EXPECTED_RECORD_COUNT = 1880;
 const DUAL_LEVEL_NAME_LIST = ["Здоров'я", 'Навчання', 'Одяг'];
 
