@@ -22,7 +22,7 @@
     "@hey-api/openapi-ts": "0.98.2",
     "@supertool/typescript-config": "workspace:*",
     "oxlint": "catalog:",
-    "typescript": "catalog:",
+    "typescript": "catalog:nest-ts6",
     "vitest": "catalog:"
   }
 }

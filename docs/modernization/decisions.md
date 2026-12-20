@@ -66,9 +66,11 @@ Taken decisions are binding for every task. **Open** decisions block only the ta
 | T-58 | **The framework's own files are risky paths** (extends T-22). A PR touching `scripts/afk/**`, `afk.config.json`, `.claude/**` or `.github/**` gets `needs human` and is never auto-merged: otherwise an agent could merge a change to `humans`, to a gate, to its own instructions or to CI on green gates. | User 2026-12-20 (SDD-02 review) |
 | T-59 | **Dependency-bot PRs are exempt from the card/issue traceability rule:** Dependabot PRs on `dependabot/*` branches, labelled `dependencies`, with `chore(deps): …` commits. A major update that needs code changes becomes a DEP card. | User 2026-12-20 (DEP-08) |
 | T-60 | **Third-party GitHub Actions** (anything outside `actions/*` and `pnpm/action-setup`) are referenced by full commit SHA with a version comment; first-party ones by major tag, kept current by Dependabot. | User 2026-12-20 (DEP-08) |
+| T-61 | **TypeScript 7 everywhere except `apps/api` and `packages/shared`** (closes O-09). The default catalog pins `typescript` 7.1.2; `apps/api` and `packages/shared` stay on 6.0.3 through the named pnpm catalog `nest-ts6`. Reasons (DEP-03 spike): `nest build` (tsc and swc builders) fails on TS 7, which has no classic programmatic API, and the Nest CLI resolves `typescript` from the project; the `@nestjs/swagger` CLI plugin is a TS transformer that cannot run on TS 7, and without it `openapi.json` loses the class-validator constraints; `@hey-api/openapi-ts` (client generation in `packages/shared`) crashes on TS 7 (`ts.SyntaxKind` undefined). TS 7 goes only where `openapi.json` stays byte-identical, all tests pass, type-check has no new errors and nothing is loosened (the one exception: `apps/storybook` turns off `declaration`/`declarationMap`, which it never emits). **Revisit when** nest-cli PR #3554 has shipped AND a plan for swagger without the CLI plugin is verified by an `openapi.json` diff AND hey-api supports TS 7. | User 2026-12-20 (DEP-03 spike) |
 
 ## Open
 
 | ID | Question | Options | Recommendation | Blocks |
 |---|---|---|---|---|
-| O-09 | TypeScript 7 for the NestJS API? | TS 7 everywhere / TS 7 in frontend only, keep 6.x for `apps/api` if decorator metadata is not supported | **Decide after the DEP-03 spike** | DEP-03 |
+
+None at the moment.

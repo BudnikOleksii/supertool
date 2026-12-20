@@ -40,8 +40,13 @@ catalog:
   react-hook-form: 7.94.0
   sass: 2.2.0
   stylelint: 18.2.0
-  typescript: 6.0.3
+  typescript: 7.1.2
   vitest: 5.1.2
   zod: 4.6.7
+catalogs:
+  # apps/api + packages/shared stay on TS 6 until nest build, the swagger CLI plugin
+  # and hey-api run on TS 7 (decision T-61)
+  nest-ts6:
+    typescript: 6.0.3
 overrides:
   'vitest>vite': 8.4.4
