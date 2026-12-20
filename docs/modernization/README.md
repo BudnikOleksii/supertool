@@ -95,7 +95,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [ARCH-10](tasks/ARCH-10-close-contour.md) | Close the contour: delete legacy packages, suppressions, legacy rules | ARCH-09 | M | todo |
 | [ARCH-11](tasks/ARCH-11-api-boundaries.md) | API (NestJS) layer boundaries as lint rules | ARCH-02 | S | todo |
 | **WS4 — Custom SDD** |||||
-| [SDD-01](tasks/SDD-01-finalize-design.md) | Close open questions; write the framework spec | — | M | todo |
+| [SDD-01](tasks/SDD-01-finalize-design.md) | Close open questions; write the framework spec | — | M | done |
 | [SDD-02](tasks/SDD-02-plugin-core-scripts.md) | afk skeleton (project skills, no plugin) + deterministic state scripts (queue, claim, labels, gates) | SDD-01 | L | todo |
 | [SDD-03](tasks/SDD-03-runner.md) | `afk-loop` runner: `claude -p` per tick, AFK-NEXT, backoff, kill switch, budget | SDD-02 | M | todo |
 | [SDD-04](tasks/SDD-04-github-bootstrap.md) | GitHub bootstrap: labels, branch protection, merge policy, identity | SDD-01 | S | todo |
@@ -146,4 +146,4 @@ Sections: Goal · Context · Scope / Out of scope · Steps · Acceptance criteri
 
 ## After SDD-05 lands
 
-When the `afk` team-lead role works, the remaining ARCH and SDD cards move to GitHub issues with the `story` label, and this folder becomes the spec archive (decision O-05: the file is the spec, the issue is the status). Until then, this board is the source of truth.
+When the `afk` team-lead role works, the remaining ARCH and SDD cards move to GitHub issues with the `story` label, and this folder becomes the spec archive (decisions T-21 and T-39: the file is the spec, the issue is the status). Until then, this board is the source of truth.
