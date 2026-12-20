@@ -83,6 +83,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEP-08](tasks/DEP-08-automated-updates.md) | Renovate/Dependabot with exact pins and grouping | DEP-01 | S | todo |
 | [DEP-09](tasks/DEP-09-radix-to-base-ui.md) | Migrate `packages/ui` from Radix UI to Base UI (3 parallel sub-tasks) | DEP-04, ARCH-03 | L | todo |
 | [DEP-10](tasks/DEP-10-ci-optimization.md) | CI optimization: path-aware jobs behind one aggregate required check (docs-only PRs skip build/test) | ARCH-03 | M | todo |
+| [DEP-11](tasks/DEP-11-pre-push-e2e-docker-hygiene.md) | e2e on pre-push (path-aware, one run at a time); Docker containers, volumes and images cleaned up after every use | ARCH-03 | M | todo |
 | **WS3 — Architecture** |||||
 | [ARCH-01](tasks/ARCH-01-target-design.md) | Target architecture for supertool: mapping, package map, decisions | — | M | done |
 | [ARCH-02](tasks/ARCH-02-lint-contour.md) | Wave 0: enforcement contour (oxlint JS plugins, fixtures, suppressions, CI) | ARCH-01, DEP-02 | L | todo |

@@ -59,5 +59,7 @@ The human approves the job-to-paths map before implementation: a path wrongly le
 Open three throw-away PRs (docs-only, one package, lockfile) and compare the executed jobs against the map; `gh run view` shows skipped versus executed jobs.
 
 ## Follow-ups
+- DEP-11 runs e2e on pre-push with its own "can this diff affect the app" path list. Keep one source for that list: whichever card lands second reuses the other's script.
+- CI disk and time: check whether the `e2e` job's image pulls and builds are cached between runs, and that no job leaves containers running on a reused runner.
 - SDD-04: branch protection requires `ci-ok` only, not the individual jobs.
 - SDD-02: `gates.mjs` reads `ci-ok` as "required CI".
