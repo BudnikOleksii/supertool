@@ -10,6 +10,16 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Require the Node.js version from init-env
+      shell: bash
+      env:
+        NODE_VERSION: ${{ inputs.node_version }}
+      run: |
+        if [ -z "$NODE_VERSION" ]; then
+          echo "::error::init-env did not provide node_version; it failed or was cancelled"
+          exit 1
+        fi
+
     - name: Set up pnpm
       uses: pnpm/action-setup@v4
 

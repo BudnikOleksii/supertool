@@ -1,4 +1,13 @@
 # Merged CI (ED3): frontend + backend quality gates in one workflow.
+#
+# Path-aware (DEP-10): init-env decides which jobs a pull request needs
+# (scripts/ops/changed-areas.mjs is the single path map, shared with the pre-push hook).
+# A job that is not needed is skipped by its job-level `if`, which GitHub reports as
+# "Success" to required checks; a workflow-level `paths` filter would leave them "Pending".
+# Every job runs when the decision is missing (`!= 'false'`), so a broken init-env turns the
+# jobs red instead of skipping them. ci-ok is the aggregate: it always runs and fails when a
+# needed job failed, was cancelled, or was skipped without change detection asking for it.
+# Pushes to main run everything.
 name: CI
 
 on:
@@ -29,17 +38,42 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       node_version: ${{ steps.set-env.outputs.node_version }}
+      lint: ${{ steps.changes.outputs.lint }}
+      fmt-check: ${{ steps.changes.outputs.fmt-check }}
+      type-check: ${{ steps.changes.outputs.type-check }}
+      stylelint: ${{ steps.changes.outputs.stylelint }}
+      build: ${{ steps.changes.outputs.build }}
+      test: ${{ steps.changes.outputs.test }}
+      i18n-parity: ${{ steps.changes.outputs.i18n-parity }}
+      client-drift: ${{ steps.changes.outputs.client-drift }}
+      e2e: ${{ steps.changes.outputs.e2e }}
     steps:
       - run: echo "Passing environment variables to context"
 
+      # Depth 2: on pull_request the checkout is the merge commit, whose first parent is the
+      # base branch, so `HEAD^1..HEAD` is exactly the change the pull request brings.
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
 
       - id: set-env
         uses: ./.github/actions/env-versions
 
+      - id: changes
+        name: Decide which jobs this change needs
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            node scripts/ops/changed-areas.mjs --pull-request-merge --github-output
+          else
+            node scripts/ops/changed-areas.mjs --all --github-output
+          fi
+
   lint:
     needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.lint != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -56,6 +90,7 @@ jobs:
 
   fmt-check:
     needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.fmt-check != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -72,6 +107,7 @@ jobs:
 
   type-check:
     needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.type-check != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -92,6 +128,7 @@ jobs:
 
   stylelint:
     needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.stylelint != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -108,6 +145,7 @@ jobs:
 
   build:
     needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.build != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -124,6 +162,7 @@ jobs:
 
   test:
     needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.test != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -140,6 +179,7 @@ jobs:
 
   i18n-parity:
     needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.i18n-parity != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -156,6 +196,7 @@ jobs:
 
   client-drift:
     needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.client-drift != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -176,6 +217,7 @@ jobs:
 
   e2e:
     needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.e2e != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -187,6 +229,8 @@ jobs:
         with:
           node_version: ${{ needs.init-env.outputs.node_version }}
 
+      # The runner (scripts/ops/e2e-run.mjs) removes the stack itself after the suite,
+      # pass or fail; the last step is the backstop for a killed runner.
       - name: Run Playwright e2e suite (builds api + web, starts Postgres and the pinned browser container)
         run: |
           pnpm test:e2e
@@ -205,3 +249,30 @@ jobs:
         if: ${{ always() }}
         run: |
           pnpm --filter @supertool/e2e stack:down
+
+  ci-ok:
+    needs:
+      [
+        init-env,
+        lint,
+        fmt-check,
+        type-check,
+        stylelint,
+        build,
+        test,
+        i18n-parity,
+        client-drift,
+        e2e,
+      ]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Fail unless every needed job passed
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          node scripts/ops/ci-ok.mjs
