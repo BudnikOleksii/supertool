@@ -382,7 +382,25 @@ describe('evaluateGates against hostile input', () => {
     expect(result.result).toBe(GATE_STATUS.FAIL);
     expect(getGate(result, 'author')).toMatchObject({
       status: GATE_STATUS.FAIL,
-      detail: { login: OUTSIDER_LOGIN, trusted: false },
+      detail: { login: OUTSIDER_LOGIN, humanAuthor: false, forkHead: true },
+    });
+  });
+});
+
+describe('evaluateGates on a fork head', () => {
+  it('fails even when a human login opened the pull request from a fork', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx, { isFork: true });
+
+    seedPassingReview(ctx, number);
+
+    const result = await evaluateGates(ctx, { number });
+
+    expect(result.result).toBe(GATE_STATUS.FAIL);
+    expect(getGate(result, 'author').detail).toEqual({
+      login: 'owner-human',
+      humanAuthor: true,
+      forkHead: true,
     });
   });
 });

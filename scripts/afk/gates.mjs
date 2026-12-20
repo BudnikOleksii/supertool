@@ -191,14 +191,18 @@ const evaluateOpenGate = (pull) => {
   return { gate: 'open', status: GATE_STATUS.PASS, detail: { state: pull.state } };
 };
 
+export const checkIsForkHead = (pull) => pull.head.repo?.full_name !== pull.base.repo?.full_name;
+
 const evaluateAuthorGate = (pull, config) => {
-  const isTrusted = checkIsTrustedLogin(pull.user?.login, config.humans);
+  const isHumanAuthor = checkIsTrustedLogin(pull.user?.login, config.humans);
+  const isForkHead = checkIsForkHead(pull);
+  const isTrusted = isHumanAuthor && !isForkHead;
 
   return {
     gate: 'author',
     status: isTrusted ? GATE_STATUS.PASS : GATE_STATUS.FAIL,
     ...(isTrusted ? {} : { waitingOn: WAITING_ON.HUMAN }),
-    detail: { login: pull.user?.login ?? null, trusted: isTrusted },
+    detail: { login: pull.user?.login ?? null, humanAuthor: isHumanAuthor, forkHead: isForkHead },
   };
 };
 

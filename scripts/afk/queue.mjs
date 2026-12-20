@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { getClaimState, getLastStatus } from './claim.mjs';
 import { createUsageError, runCli } from './cli.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
+import { checkIsForkHead } from './gates.mjs';
 import { checkHasLabelKey, checkIsInputAnswered, checkIsLabelAppliedByHuman } from './labels.mjs';
 import { assertAgentId, checkIsTrustedLogin, findLatestMarkerComment } from './markers.mjs';
 import { unblockStories } from './unblock.mjs';
@@ -20,6 +21,7 @@ export const SKIP_REASON = {
   ORPHAN_LABEL: 'in-progress-label-without-claim',
   NOT_HUMAN_LABELED: 'human-only-label-not-applied-by-human',
   DRAFT: 'draft',
+  FORK_HEAD: 'fork-head',
   REVIEWED: 'head-sha-already-reviewed',
 };
 
@@ -90,7 +92,7 @@ const findHeldItem = async (ctx, { agent }) => {
   return null;
 };
 
-const checkIsHeadShaReviewed = async ({ gh, config }, { item, commentList, role }) => {
+const readPullReviewState = async ({ gh, config }, { item, commentList, role }) => {
   const pull = await gh.getPull(item.number);
   const latest = findLatestMarkerComment(
     commentList,
@@ -98,7 +100,11 @@ const checkIsHeadShaReviewed = async ({ gh, config }, { item, commentList, role 
     (marker) => marker.kind === REVIEW_KIND && marker.role === role,
   );
 
-  return { headSha: pull.head.sha, reviewed: latest?.marker.sha === pull.head.sha };
+  return {
+    headSha: pull.head.sha,
+    isForkHead: checkIsForkHead(pull),
+    isReviewed: latest?.marker.sha === pull.head.sha,
+  };
 };
 
 const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
@@ -150,11 +156,16 @@ const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
     return skip(SKIP_REASON.ORPHAN_LABEL);
   }
 
-  const review = queue.reviewsHeadSha
-    ? await checkIsHeadShaReviewed(ctx, { item, commentList, role })
-    : null;
+  const pullState =
+    queue.type === ITEM_TYPE.PULL
+      ? await readPullReviewState(ctx, { item, commentList, role })
+      : null;
 
-  if (review?.reviewed) {
+  if (pullState?.isForkHead) {
+    return skip(SKIP_REASON.FORK_HEAD);
+  }
+
+  if (queue.reviewsHeadSha && pullState?.isReviewed) {
     return skip(SKIP_REASON.REVIEWED);
   }
 
@@ -162,7 +173,7 @@ const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
     item: {
       ...summarizeItem(item),
       held: false,
-      ...(review === null ? {} : { headSha: review.headSha }),
+      ...(pullState === null ? {} : { headSha: pullState.headSha }),
       ...(hasNeedsInput ? { inputAnswered: true } : {}),
       ...(staleClaim === null
         ? {}

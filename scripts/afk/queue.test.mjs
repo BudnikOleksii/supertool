@@ -319,6 +319,15 @@ describe('reviewer queues', () => {
     ]);
   });
 
+  it('skips a pull request whose head is a fork, even when a human login opened it', async () => {
+    const ctx = createQueueContext();
+    const number = ctx.gh.seedPull({ isFork: true });
+    const queue = await getReviewQueue(ctx);
+
+    expect(queue.item).toBeNull();
+    expect(queue.skippedList).toEqual([{ number, reason: SKIP_REASON.FORK_HEAD }]);
+  });
+
   it('gives PRD pull requests to the PRD reviewer only', async () => {
     const ctx = createQueueContext();
 

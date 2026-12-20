@@ -30,6 +30,8 @@ const RESULT_DIR = join(REPO_ROOT, '.afk', 'prototype');
 const LIVE_RESULT_FILE_NAME = 'claim-race.md';
 const FAKE_RESULT_FILE_NAME = 'claim-race-fake.md';
 const MS_PER_MINUTE = 60_000;
+const DEFAULT_LIVE_PAUSE_SECONDS = 5;
+const MS_PER_SECOND = 1000;
 const FAKE_SLEEP_DIVISOR = 100;
 const FAKE_MAX_LATENCY_MS = 15;
 const FAKE_MAX_CLOCK_STEP_MS = 700;
@@ -164,6 +166,7 @@ export const runClaimRace = async ({
   instanceCount = DEFAULT_INSTANCE_COUNT,
   trialCount = DEFAULT_TRIAL_COUNT,
   takeoverCount = DEFAULT_TAKEOVER_COUNT,
+  pauseBetweenTrials = async () => {},
 }) => {
   const agentList = listAgentList(instanceCount);
   const raceTrialList = [];
@@ -171,10 +174,12 @@ export const runClaimRace = async ({
 
   for (let trial = 0; trial < trialCount; trial += 1) {
     raceTrialList.push(await runRaceTrial({ createCtx, number, agentList }));
+    await pauseBetweenTrials();
   }
 
   for (let trial = 0; trial < takeoverCount; trial += 1) {
     takeoverTrialList.push(await runTakeoverTrial({ createCtx, number, agentList }));
+    await pauseBetweenTrials();
   }
 
   const singleWinnerCount = raceTrialList.filter((trial) => trial.hasSingleWinner).length;
@@ -283,7 +288,7 @@ const createLiveSetup = async ({ config, number }) => {
 };
 
 const USAGE =
-  'usage: claim-race.mjs (--fake [--seed <n>] | --issue <n> --confirm-live) [--instances 3] [--trials 50] [--takeovers 5] [--out <path>]';
+  'usage: claim-race.mjs (--fake [--seed <n>] | --issue <n> --confirm-live) [--instances 3] [--trials 50] [--takeovers 5] [--pause-seconds 5] [--out <path>]';
 
 export const main = async (argList) => {
   const { values } = parseArgs({
@@ -294,6 +299,7 @@ export const main = async (argList) => {
       trials: { type: 'string', default: String(DEFAULT_TRIAL_COUNT) },
       takeovers: { type: 'string', default: String(DEFAULT_TAKEOVER_COUNT) },
       seed: { type: 'string', default: '1' },
+      'pause-seconds': { type: 'string', default: String(DEFAULT_LIVE_PAUSE_SECONDS) },
       out: { type: 'string' },
       fake: { type: 'boolean', default: false },
       'confirm-live': { type: 'boolean', default: false },
@@ -318,6 +324,9 @@ export const main = async (argList) => {
     instanceCount,
     trialCount: Number(values.trials),
     takeoverCount: Number(values.takeovers),
+    pauseBetweenTrials: isLive
+      ? () => wait(Number(values['pause-seconds']) * MS_PER_SECOND)
+      : undefined,
   });
 
   const resultPath =
