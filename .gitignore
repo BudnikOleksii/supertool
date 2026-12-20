@@ -58,6 +58,7 @@ next-env.d.ts
 
 # AI
 **/settings.local.json
+.agents/
 
 # Modernization: local snapshots of internal Notion docs (not for commit)
 docs/modernization/_sources/
