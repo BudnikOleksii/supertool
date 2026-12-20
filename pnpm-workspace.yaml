@@ -26,7 +26,7 @@ catalog:
   '@types/react-dom': 19.2.3
   better-auth: 1.6.15
   clsx: 2.1.1
-  jsdom: 29.1.1
+  jsdom: 31.3.0
   lucide-react: 1.18.0
   next: 16.2.7
   next-intl: 4.13.0
