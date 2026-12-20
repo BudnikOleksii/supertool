@@ -1,8 +1,9 @@
 import type { AnchorHTMLAttributes, FC, HTMLAttributes, Ref } from 'react';
 
-import { Slot } from '@radix-ui/react-slot';
+import { useRender } from '@base-ui/react/use-render';
 import { ChevronRight, MoreHorizontal } from 'lucide-react';
 
+import { prepareAsChildProps } from '../../../lib/prepare-as-child-props';
 import { cn } from '../../../lib/utils';
 import styles from './Breadcrumb.module.scss';
 
@@ -34,15 +35,22 @@ export const BreadcrumbLink: FC<BreadcrumbLinkProps> = ({
   className,
   ref,
   asChild = false,
+  children,
   ...props
 }) => {
-  const linkClassName = cn(styles.link, className);
+  const { render, children: content } = prepareAsChildProps(asChild, children);
 
-  if (asChild) {
-    return <Slot data-slot="breadcrumb-link" className={linkClassName} {...props} />;
-  }
-
-  return <a ref={ref} data-slot="breadcrumb-link" className={linkClassName} {...props} />;
+  return useRender({
+    defaultTagName: 'a',
+    render,
+    ref,
+    props: {
+      'data-slot': 'breadcrumb-link',
+      className: cn(styles.link, className),
+      ...props,
+      children: content,
+    },
+  });
 };
 
 export const BreadcrumbPage: FC<HTMLAttributes<HTMLSpanElement>> = ({ className, ...props }) => (

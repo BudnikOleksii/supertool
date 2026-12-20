@@ -11,6 +11,7 @@ import '@supertool/ui/src/styles/index.scss';
 
 import { fetchProfile } from '../../actions/fetch-profile';
 import { AppShellSection } from './AppShellSection';
+import styles from './layout.module.scss';
 
 const poppins = Poppins({
   subsets: ['latin'],
@@ -37,11 +38,13 @@ const LocaleLayout: FC<Props> = async (props) => {
   return (
     <html lang={params.locale} suppressHydrationWarning>
       <body className={poppins.variable}>
-        <NextIntlClientProvider>
-          <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
-            <AppShellSection userName={userName}>{children}</AppShellSection>
-          </ThemeProvider>
-        </NextIntlClientProvider>
+        <div className={styles.root}>
+          <NextIntlClientProvider>
+            <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
+              <AppShellSection userName={userName}>{children}</AppShellSection>
+            </ThemeProvider>
+          </NextIntlClientProvider>
+        </div>
       </body>
     </html>
   );
