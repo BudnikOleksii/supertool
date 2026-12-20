@@ -1,0 +1,57 @@
+# apps/money-tracker — Next.js tool app
+
+The Money Tracker tool: Next.js 16 App Router, server-first, next-intl with `en` and `uk`. It talks to the API only through the generated client (hard rule 2 of the root `AGENTS.md`); the browser reaches the API same-origin through the `/api/*` rewrite in `next.config.ts`.
+
+This file is the only committed agent file of the app. Next.js itself can write managed blocks into an `AGENTS.md` next to `next.config.ts` when `next dev` runs; do not commit such a block unless the owner has decided to keep it.
+
+## Next.js is newer than your training data
+
+Next 16 changed APIs, conventions and file names (`proxy.ts` instead of `middleware.ts`, async request APIs, cache directives). The documentation of the installed version ships inside the package: read the relevant guide in `node_modules/next/dist/docs/` (resolved from this directory; `llms.txt` there is the index) before you use an API you have not used in this repo. Heed deprecation notices.
+
+## Commands
+
+```bash
+pnpm --filter @supertool/money-tracker dev          # next dev on :3000 (auth trusts only this origin)
+pnpm --filter @supertool/money-tracker build
+pnpm --filter @supertool/money-tracker test         # vitest + jsdom, src/**/*.test.{ts,tsx}
+pnpm --filter @supertool/money-tracker type-check
+```
+
+## Layout
+
+- `src/app/[locale]/` holds route files; each route keeps its own `components/`, `constants/` and `utils/` next to its `page.tsx`.
+- `src/actions/` holds server reads and server actions, `src/components/` the components shared by several routes, `src/i18n/` the next-intl request config and message loading.
+- `src/constants/routes.ts` is the route map, `src/proxy.ts` the auth and locale proxy, `src/env.ts` the validated environment (`API_URL`).
+- `messages/{en,uk}/<namespace>.json` are the message files; the rules are in `.claude/rules/i18n.md`.
+
+## RSC data fetching
+
+- Fetch data in async server components and pass it to client components as props.
+- Use an async server wrapper component (for example `TransactionListServer`) that fetches data and renders the matching client component.
+- Wrap each server wrapper in its own `<Suspense>` boundary with a skeleton fallback, so the parts stream independently.
+- Give `<Suspense>` a `key` derived from the filters or `searchParams`, so the boundary resets when a filter changes (see `src/app/[locale]/transactions/utils/build-transactions-suspense-key.ts`).
+- Read `searchParams` in `page.tsx` (server), parse them with a `parse*SearchParams` helper and pass the result to the server wrappers.
+
+## Reads and mutations (`src/actions/`)
+
+- Read functions (`fetch-*.ts`) are plain async functions without `'use server'`, importable by server components.
+- Mutation functions (`create*`, `update*`, `delete*`, …) are server actions (`'use server'`) that return the discriminated `ActionState` (`packages/next-shared/src/types/action-state.ts`).
+- Both call the generated `*ApiService` classes with a per-request client: `createServerApiClient({ cookieHeader })` from `packages/next-shared/src/client/create-server-api-client.ts`, where `cookieHeader` comes from `await cookies()`.
+- After a mutation, rely on `revalidatePath` to refresh data. Do NOT duplicate server-fetched data in client state.
+- Forms use react-hook-form + zod and submit the server action through `useActionState`, never the deprecated `useFormState`. The example to follow is `src/app/[locale]/categories/components/category-form/hooks/use-category-form.ts`.
+
+## State
+
+- Filter, pagination and period state lives in the URL `searchParams`. Update it with `router.replace` to trigger a server re-render.
+- Client hooks manage UI state only (a dialog being open, the entity being edited), never list data that comes from the server.
+
+## Routing
+
+- NEVER write a route path literal (`'/sign-in'`, `'/'`, …). Paths live in the `ROUTES` `as const` map in `src/constants/routes.ts`; reference `ROUTES.signIn` and the path helpers next to it everywhere: pages, `proxy.ts`, redirects, and `NavigationLink` / `UnderlineLink` hrefs.
+- Locale-aware navigation (`redirect`, `usePathname`, `useRouter`, `NavigationLink` from `packages/next-shared`) is described in `.claude/rules/next-navigation.md`, because it also binds `packages/shell` and `packages/widgets`.
+
+## Further reading
+
+- Tests: [docs/ai/knowledge/testing.md](../../docs/ai/knowledge/testing.md).
+- Visual QA for anything a user can see: [docs/ai/knowledge/visual-qa.md](../../docs/ai/knowledge/visual-qa.md).
+- Where new frontend code will live after the migration: `docs/architecture/target-architecture.md` (the target, not today's tree).

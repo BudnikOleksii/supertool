@@ -2,7 +2,7 @@
 id: AI-04
 title: AGENTS.md as the root map + nested AGENTS/CLAUDE pairs; startup context ≤ 7.5k tokens
 workstream: WS1
-status: todo
+status: in-progress
 depends_on: [AI-02, AI-03]
 touches: [AGENTS.md, CLAUDE.md, apps/*/AGENTS.md, apps/*/CLAUDE.md, packages/*/AGENTS.md, packages/*/CLAUDE.md, docs/ai/knowledge/]
 size: M
@@ -50,3 +50,19 @@ Run `/context` in a fresh worktree. Check links, using the AI-05 script if it ha
 
 ## Follow-ups
 - From ARCH-01: `AGENTS.md` must name `docs/architecture/target-architecture.md` as the frontend pattern authority (with `docs/history/bmad/planning-artifacts/architecture.md` as the as-built reference until the migration lands), the same pointer ARCH-01 put into `CLAUDE.md`. It should also carry the knowledge-delta rule of the architecture doc §16 (a code PR that changes how the system is built updates the architecture doc, the nested `AGENTS.md` and `decisions.md`, or states "no delta").
+- Found in phase 1, out of scope here:
+  - `.github/pull_request_template.md` still names `en.json` / `uk.json`, the `example/track-my-life` reference capture and the "Story 1.9 protocol"; none of them exists any more.
+  - `README.md` "Workspace layout" still says the apps and packages "arrive in Stories 1.2–1.4" and mentions `example/`.
+  - `.claude/commands/fix-issue.md` and `.claude/commands/review-pr.md` restate conventions and point at the as-built architecture file only; they should point at `AGENTS.md` once it is the root.
+  - A new API environment variable must also be declared in `turbo.json` `globalEnv`; today that is written down nowhere in the repo. AI-07 (memory) is the place to decide whether it becomes a line in `apps/api/AGENTS.md` or a check.
+  - The enforcement tags on the hard rules of the root `AGENTS.md` (`[ci: …]`, `[review]`) are kept by hand; AI-05 can add the test that fails on a tag pointing at a job that no longer exists.
+
+## Phase 1 (2026-12-21) — drafts on the branch, waiting for the human gate
+
+Owner decisions taken in the grilling session of 2026-12-21:
+
+1. Nested pairs now only for `apps/api`, `apps/money-tracker` and `apps/storybook` (plus the existing `apps/e2e`). No pairs for `packages/*`: ARCH-04 … ARCH-10 move or delete those packages, and each wave writes the `AGENTS.md` of its target package. `packages/lint-config/AGENTS.md` belongs to ARCH-02a.
+2. Only the single-app rules move into the nested files (`nestjs-apis.md`, `next-app.md`, `storybook.md`). The cross-cutting rules (`javascript`, `typescript`, `react`, `i18n`, `styles`) stay in `.claude/rules/`. A part of a "single-app" rule that in fact applies outside its app stays in `.claude/rules/`.
+3. The committed `apps/money-tracker/AGENTS.md` is the single source for that app; the `AGENTS.md` blocks that `next dev` writes are switched off only through a documented option.
+
+Added in phase 1 (nothing deleted yet): root `AGENTS.md`; the three nested `AGENTS.md` + `CLAUDE.md` pairs; `.claude/rules/next-navigation.md` (the locale-aware navigation part of `next-app.md`, which also binds `packages/shell` and `packages/widgets`); `docs/ai/knowledge/testing.md` and `docs/ai/knowledge/visual-qa.md`.

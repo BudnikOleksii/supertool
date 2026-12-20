@@ -1,0 +1,68 @@
+# apps/api — NestJS API
+
+The only backend: hosts better-auth, owns PostgreSQL through Drizzle, and emits the OpenAPI document that the generated client in `packages/shared/src/generated/` is built from. Hard rules 1–3 of the root `AGENTS.md` (string money, generated client, repositories own the DB) bind every change here.
+
+## Commands
+
+```bash
+pnpm --filter @supertool/api dev            # nest start --watch on :3001 (reads apps/api/.env when present)
+pnpm --filter @supertool/api build          # nest build, then emits apps/api/openapi.json
+pnpm --filter @supertool/api test           # unit specs + Testcontainers integration specs (needs Docker)
+pnpm --filter @supertool/api db:generate    # drizzle-kit: write a migration from the schema files
+pnpm --filter @supertool/api db:migrate     # apply migrations to DATABASE_URL
+pnpm --filter @supertool/api db:seed        # build, then run the seed
+pnpm --filter @supertool/shared generate:client   # regenerate the client from openapi.json
+```
+
+## Structure
+
+- One module per domain in `src/modules/<domain>/`: `<domain>.module.ts`, `.controller.ts`, `.service.ts`, `.repository.ts` and `dtos/`. Controllers call services, services call repositories, and only repositories touch Drizzle.
+- Cross-module pieces live in `src/shared/{constants,decorators,dtos,filters,guards,validators}`.
+- App wiring (env, OpenAPI, routing) is in `src/app/`; the better-auth instance is in `src/auth/`.
+- Schemas, migrations, seeds and seed data are in `src/database/`.
+
+## HTTP contract
+
+- Routes are `/api/v1/...`; JSON is camelCase.
+- Errors have the shape `{ statusCode, code, message, details? }` (`src/shared/dtos/error-response.dto.ts`, produced by `src/shared/filters/global-exception.filter.ts`).
+- Lists use offset pagination and return `{ data, meta }` (`src/shared/dtos/pagination-query.dto.ts`, `pagination-meta.dto.ts`).
+- `DELETE` returns 204.
+
+## Database
+
+- Tables and columns are snake_case; Drizzle maps them to camelCase.
+- Primary keys are UUIDv7 generated in the app (`src/database/generate-id.ts`).
+- One schema file per table in `src/database/schemas/`; DB-backed enums are in `src/database/schemas/enums.ts`.
+- Money columns are `numeric(14,2)` and stay strings in JS. Sums are computed in SQL and cast to text (`src/modules/analytics/analytics.repository.ts`) or with `decimal.js` (`src/database/seeds/convert-amount.ts`), never with float arithmetic.
+- Change a schema file, then run `db:generate` and commit the generated migration from `src/database/migrations/`. The API applies pending migrations on boot (`src/database/prepare-database.ts`).
+
+## DTOs and the generated client
+
+- The generated client mirrors `apps/api/openapi.json` 1:1 and never imports app code. Whatever the Swagger decorators emit IS the client's type: design DTOs for the generated output, not only for runtime validation.
+- Input DTOs are classes validated with class-validator. Response DTOs are classes carrying Swagger decorators.
+- Enum and union fields MUST set `enumName` on `@ApiProperty` / `@ApiPropertyOptional`. Without it the generator (`@hey-api/openapi-ts`) inlines the literal union at every occurrence: there is no reusable named type, and the request and response copies drift silently.
+- Use the SAME `enumName` for the same concept on the request DTO and on the response DTO (for example `UpdateUserDto.locale` and `UserResponseDto.locale`). A field typed as an enum on input but as a bare `string` on output is a defect.
+- `enumName` values come from the `OPENAPI_ENUM_NAME` map (`src/shared/constants/openapi-enum-name.ts`). Never write the string literal at the decorator; add an entry there for a new named schema.
+- Enum VALUES have one source: the shared value list (`LOCALE_CODE_LIST`, `CURRENCY_CODE_LIST` in `packages/shared/src/constants/`) or, for DB-backed enums, the Drizzle `pgEnum` in `src/database/schemas/enums.ts`. Pass that list to `@IsIn(...)` and to `enum:`. Derive the TS union with `(typeof roleEnum.enumValues)[number]`, spread where a list is needed (`[...roleEnum.enumValues]`), and export a named default (`DEFAULT_ROLE`) instead of repeating the literal in schemas, DTOs or auth config.
+- The `classValidatorShim` option (`nest-cli.json`) lifts `@IsIn` into the spec, but `enumName` must still be set explicitly to get a named type.
+- After changing a DTO or a shared value list, regenerate: build the API, then run `generate:client` (both commands are above). CI fails on a stale client (`client-drift` job).
+- The generated `LocaleCode` and `CurrencyCode` are hey-api-owned types. They have the same names as the types of the `@supertool/shared` constants but are distinct, structurally compatible declarations; at call sites prefer importing them from the generated module.
+
+## Dependency injection
+
+- Every constructor injection uses an explicit `@Inject(ClassNameOrToken)` decorator. Never rely on `emitDecoratorMetadata` alone.
+- Never use `import type` for an injectable (service, repository, Logger). tsc resurrects type-only imports referenced in decorator metadata, but SWC under Vitest erases them and emits `Object` paramtypes, so DI fails in specs and integration tests. With an explicit `@Inject` the import is used as a value, which keeps the `typescript/consistent-type-imports` lint rule enabled and satisfied.
+- Non-class providers use `Symbol` tokens: `DRIZZLE` and `PG_POOL` (`src/database/database.constants.ts`), `ENV` (`src/app/env.schema.ts`). Their TypeScript types may be `import type`, because the token, not the type, drives resolution.
+
+## Configuration and environment
+
+- Every environment variable flows through the single validated schema in `src/app/env.schema.ts` (zod `envSchema` + `parseEnv`, which throws a formatted error on failure). NEVER scatter fallback literals (secrets, URLs, connection strings) in feature modules: add the variable to `envSchema` and read it.
+- Use a zod `.default()` ONLY for variables that are safe to default locally (`NODE_ENV`, `PORT`, `AUTH_RATE_LIMIT_DISABLED`, `SEED_OPERATOR_EMAIL`, `SEED_OPERATOR_NAME`). Secrets and connection strings (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AUTH_TRUSTED_ORIGINS`, `SEED_OPERATOR_PASSWORD`) have NO default.
+- Module-level singletons built outside Nest DI (the better-auth instance in `src/auth/auth.ts`) call `parseEnv()` directly instead of declaring their own fallbacks.
+- Every variable is listed in `apps/api/.env.example` with a local-development value. The git-ignored `.env` carries the real ones.
+
+## Testing
+
+- Vitest with SWC decorators (`vitest.config.mts`). Write a co-located `*.spec.ts` for each controller and service.
+- Integration specs are named `<feature>.integration.spec.ts`, live in `test/integration/` and run against a real Postgres through the Testcontainers helpers in `test/helpers/`. The API has no e2e suite of its own; the browser flows are in `apps/e2e`.
+- The recipe for an integration spec is in [docs/ai/knowledge/testing.md](../../docs/ai/knowledge/testing.md).
