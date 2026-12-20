@@ -2,9 +2,9 @@
 id: AI-08
 title: Review third-party skills; keep a minimal, pinned set
 workstream: WS1
-status: todo
+status: done
 depends_on: [AI-03]
-touches: [.claude/skills/, skills-lock.json]
+touches: [.claude/skills/, skills-lock.json, docs/ai/knowledge/skills.md]
 size: S
 human_gate: true
 ---
@@ -31,3 +31,29 @@ The human approves the keep/remove table.
 ## Acceptance criteria
 - `skills-lock.json` matches `.claude/skills` exactly.
 - Every kept skill and its reason is listed in `docs/ai/knowledge/skills.md` (or in the "where to look" section of the root `AGENTS.md`).
+
+## Outcome
+Approved by the owner, 2026-12-20. Sizes are `du -sk` of the vendored directory before the change.
+
+| Skill | Source | Size | Decision | Reason |
+|---|---|---|---|---|
+| `brainstorming` | `obra/superpowers` | 64 KB, 8 files | remove | WS4 already borrowed the ideas (T-02). |
+| `subagent-driven-development` | `obra/superpowers` | 28 KB, 4 files | remove | Same; it also dispatched an agent that is not installed. |
+| `frontend-design` | `anthropics/skills` | 20 KB, 2 files | remove | Conflicts with the M3-token design system. |
+| `ui-ux-pro-max` | `nextlevelbuilder/ui-ux-pro-max-skill` | 1.8 MB, 35 files | remove | 930-character description triggers on any UI word; told agents to `sudo apt install` (DEBT-07 item 7). |
+| `skill-creator` | `anthropics/skills` | 248 KB, 18 files | remove | Duplicates the owner's user-level `anthropic-skills:skill-creator`. |
+| `vercel-react-best-practices` | `vercel-labs/agent-skills` | 388 KB, 71 files | remove | Overlaps `.claude/rules/react.md` and `next-best-practices`. |
+| `next-best-practices` | `vercel-labs/next-skills` | 120 KB, 20 files | remove (owner, 2026-12-20, second pass) | Upstream declares no license (no unlicensed text in a public repo) and retired the skill: Next 16.3+ ships the same guidance as bundled docs plus a generated `AGENTS.md`. |
+| `vercel-composition-patterns` | `vercel-labs/agent-skills` | 80 KB, 14 files | keep, re-vendored | Component API patterns; re-evaluate after DEP-09. |
+| `grilling`, `grill-me`, `handoff` | `mattpocock/skills` | 8 KB each | keep | Used; `grill-me` is a model-invisible alias of `grilling`. |
+| `create-pr`, `review-comments`, `afk-preamble`, `afk-code-reviewer`, `story-cycle` | local | 4–12 KB each | keep | Workflow skills; `story-cycle` is deprecated and goes with SDD-05. |
+
+- **Pinning.** Every GitHub entry in `skills-lock.json` now has `ref` (full SHA), `path`, `license` and `computedHash`; every directory has a lock entry, local ones with `sourceType: local`. The reasons and re-evaluation triggers live in [docs/ai/knowledge/skills.md](../../ai/knowledge/skills.md).
+- **How the refs were matched.** The `mattpocock/skills` copies are byte-identical to `6634aff`. The `vercel-composition-patterns` copy matched no upstream commit byte-for-byte because it had been run through oxfmt before `.claude/**` was fmt-ignored; formatted with the repo's oxfmt settings, it equals `vercel-labs/agent-skills@a5343bd`. It was re-vendored verbatim from the newest upstream commit for its path, `18e8440` (renames the skill's `AGENTS.md` to `REFERENCE.md`, which also keeps it out of AI-05's AGENTS/CLAUDE pair check).
+- **Hashes.** `computedHash` uses the `skills` CLI's lock-version-1 algorithm (`computeLegacySkillFolderHash`). The old hashes did not reproduce against the vendored copies or any upstream commit, so all GitHub entries were recomputed from the committed files.
+- **Licenses.** Every kept GitHub skill is MIT. `vercel-labs/next-skills` declares no license, which is one of the reasons `next-best-practices` was removed.
+
+## Follow-ups
+- **AI-05:** add a CI check that the keys of `skills-lock.json` equal the `.claude/skills/` directory list (noted in the AI-05 scope).
+- **AI-04:** AI-04 decides how agents use Next's bundled docs / generated `apps/money-tracker/AGENTS.md` (see DEP-04 follow-up about the untracked file) instead of the removed skill.
+- **DEP-09:** re-evaluate `vercel-composition-patterns` once `packages/ui` is on Base UI.

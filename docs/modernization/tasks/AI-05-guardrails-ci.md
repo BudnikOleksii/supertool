@@ -17,6 +17,7 @@ Make it impossible for the AI setup to grow back or rot unnoticed (spike §2.6, 
   - **Dead references.** Every `@path`, markdown link and backticked repo path in instruction files must exist.
   - **Pairs.** Every nested `AGENTS.md` has a sibling `CLAUDE.md` containing `@AGENTS.md`.
   - **Frontmatter.** Every skill has a `name` and a `description`.
+  - **Skills lock.** The keys of `skills-lock.json` equal the directory list of `.claude/skills/` (follow-up from AI-08; the one-liner is in `docs/ai/knowledge/skills.md`).
 - **Wiring.** Add an `ai-setup` job to `ci.yml` and a root `pnpm ai:check` script.
 - **PR template.** Add the checkbox "AI setup change? (budget updated / reason)".
 
