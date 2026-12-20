@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { Pool } from 'pg';
 import { GenericContainer, Wait } from 'testcontainers';
 
-const POSTGRES_IMAGE = 'postgres:16-alpine';
+const POSTGRES_IMAGE = 'postgres:16.16-alpine';
 const CONTAINER_READY_OCCURRENCES = 2;
 
 export const POSTGRES_PORT = 5432;

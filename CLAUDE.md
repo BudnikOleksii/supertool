@@ -60,3 +60,4 @@ Each convention has one home. Path-scoped details live in `.claude/rules/`: `jav
 - Commits: conventional commits, enforced by commitlint.
 - Pushing: the pre-push hook runs the e2e suite when the pushed commits can affect the app (one run at a time per machine); never push with `--no-verify`.
 - Branches: card/issue work happens on `TOOLS-<id>/<brief-kebab-description>` (e.g. `TOOLS-AI-03/retire-bmad`) — never commit directly to `main`. `main` receives PR merges only, after local code review + CI + CodeRabbit (NFR2). Open PRs via the `create-pr` skill.
+- Dependency bots: Dependabot PRs (`dependabot/*` branches, label `dependencies`, `chore(deps): …` commits) need no card or issue (T-59); a major that needs code changes becomes a DEP card.
