@@ -25,8 +25,6 @@ import {
   startPostgresContainer,
 } from '../helpers/postgres-container.js';
 
-process.env.TESTCONTAINERS_RYUK_DISABLED = 'true';
-
 const IMPORT_PATH = '/api/v1/transactions/import';
 const PREVIEW_PATH = '/api/v1/transactions/import/preview';
 

@@ -19,8 +19,6 @@ import {
   startPostgresContainer,
 } from '../helpers/postgres-container.js';
 
-process.env.TESTCONTAINERS_RYUK_DISABLED = 'true';
-
 const CHANGE_PASSWORD_PATH = '/api/v1/auth/change-password';
 const SIGN_IN_PATH = '/api/v1/auth/sign-in/email';
 const GET_SESSION_PATH = '/api/v1/auth/get-session';

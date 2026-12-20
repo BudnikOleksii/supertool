@@ -21,8 +21,6 @@ import {
   startPostgresContainer,
 } from '../helpers/postgres-container.js';
 
-process.env.TESTCONTAINERS_RYUK_DISABLED = 'true';
-
 const NO_ROWS = 0;
 const EXPECTED_TARGET_TRANSACTIONS = 2;
 const EXPECTED_GRANDCHILD_TRANSACTIONS = 1;

@@ -12,8 +12,6 @@ import {
   startPostgresContainer,
 } from '../helpers/postgres-container.js';
 
-process.env.TESTCONTAINERS_RYUK_DISABLED = 'true';
-
 const EXPECTED_TABLE_LIST = ['users', 'sessions', 'accounts', 'verifications'];
 
 let container: StartedTestContainer | undefined = undefined;
