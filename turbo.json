@@ -51,7 +51,9 @@
       "dependsOn": ["^build"]
     },
     "test:e2e": {
-      "dependsOn": ["build"]
+      "dependsOn": ["^build"],
+      "passThroughEnv": ["CI", "DOCKER_HOST"],
+      "cache": false
     }
   }
 }

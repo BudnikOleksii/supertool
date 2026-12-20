@@ -1,0 +1,9 @@
+[
+  {
+    "Date": "03/05/2024 10:00:00",
+    "Category": "Groceries",
+    "Type": "Refund",
+    "Amount": 10,
+    "Currency": "UAH"
+  }
+]
