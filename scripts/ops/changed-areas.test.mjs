@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  formatGithubOutput,
+  getJobDecision,
+  JOB,
+  JOB_LIST,
+  mergeJobDecisionList,
+  prepareFullRunDecision,
+  REASON,
+} from './changed-areas.mjs';
+
+const getRunningJobList = (decision) => JOB_LIST.filter((job) => decision.jobs[job].run);
+
+const ANY_CODE_JOB_LIST = [JOB.LINT, JOB.FMT_CHECK, JOB.TYPE_CHECK, JOB.BUILD, JOB.TEST];
+
+describe('getJobDecision', () => {
+  it('runs only fmt-check for a docs-only change', () => {
+    const actual = getJobDecision([
+      'docs/modernization/README.md',
+      'CLAUDE.md',
+      'apps/e2e/AGENTS.md',
+      '.claude/skills/create-pr/SKILL.md',
+      'docs/sdd/diagram.png',
+    ]);
+
+    expect(getRunningJobList(actual)).toEqual([JOB.FMT_CHECK]);
+    expect(actual.runEverything).toBe(false);
+  });
+
+  it('runs only fmt-check for an empty diff', () => {
+    expect(getRunningJobList(getJobDecision([]))).toEqual([JOB.FMT_CHECK]);
+  });
+
+  it('runs the code jobs and e2e, but not client-drift, for a single frontend package', () => {
+    const actual = getJobDecision(['packages/ui/src/components/button/Button.tsx']);
+
+    expect(getRunningJobList(actual)).toEqual([...ANY_CODE_JOB_LIST, JOB.E2E]);
+  });
+
+  it('adds client-drift and e2e for an API-only change', () => {
+    const actual = getJobDecision(['apps/api/src/users/users.service.ts']);
+
+    expect(getRunningJobList(actual)).toEqual([...ANY_CODE_JOB_LIST, JOB.CLIENT_DRIFT, JOB.E2E]);
+    expect(actual.jobs[JOB.CLIENT_DRIFT].reason).toBe('apps/api/src/users/users.service.ts');
+  });
+
+  it('adds client-drift for a change of the shared package that holds the generated client', () => {
+    const actual = getJobDecision(['packages/shared/openapi-ts.config.ts']);
+
+    expect(actual.jobs[JOB.CLIENT_DRIFT].run).toBe(true);
+  });
+
+  it('adds stylelint for a styles-only change and leaves i18n-parity and client-drift off', () => {
+    const actual = getJobDecision(['packages/ui/src/components/button/Button.module.scss']);
+
+    expect(getRunningJobList(actual)).toEqual([
+      JOB.LINT,
+      JOB.FMT_CHECK,
+      JOB.TYPE_CHECK,
+      JOB.STYLELINT,
+      JOB.BUILD,
+      JOB.TEST,
+      JOB.E2E,
+    ]);
+  });
+
+  it('adds i18n-parity for a messages-only change', () => {
+    const actual = getJobDecision(['apps/money-tracker/messages/uk.json']);
+
+    expect(getRunningJobList(actual)).toEqual([...ANY_CODE_JOB_LIST, JOB.I18N_PARITY, JOB.E2E]);
+  });
+
+  it('adds i18n-parity when the parity script itself changes, without e2e', () => {
+    const actual = getJobDecision(['scripts/check-i18n-parity.mjs']);
+
+    expect(getRunningJobList(actual)).toEqual([...ANY_CODE_JOB_LIST, JOB.I18N_PARITY]);
+  });
+
+  it('runs stylelint when a package manifest changes', () => {
+    expect(getJobDecision(['packages/ui/package.json']).jobs[JOB.STYLELINT].run).toBe(true);
+  });
+
+  it('runs e2e but no API jobs for a Dockerfile change', () => {
+    const actual = getJobDecision(['docker/web.Dockerfile']);
+
+    expect(getRunningJobList(actual)).toEqual([...ANY_CODE_JOB_LIST, JOB.E2E]);
+  });
+
+  it.each([
+    'pnpm-lock.yaml',
+    '.github/workflows/ci.yml',
+    '.github/actions/env-versions/action.yml',
+    'turbo.json',
+    'pnpm-workspace.yaml',
+    'package.json',
+    '.nvmrc',
+    'scripts/ops/changed-areas.mjs',
+  ])('runs everything when %s changes', (path) => {
+    const actual = getJobDecision(['docs/modernization/README.md', path]);
+
+    expect(getRunningJobList(actual)).toEqual(JOB_LIST);
+    expect(actual.runEverything).toBe(true);
+    expect(actual.jobs[JOB.E2E].reason).toBe(path);
+  });
+
+  it('runs everything for a root file it does not know', () => {
+    const actual = getJobDecision(['afk.config.json']);
+
+    expect(actual.runEverything).toBe(true);
+  });
+
+  it('takes the union for a mixed change', () => {
+    const actual = getJobDecision([
+      'docs/modernization/decisions.md',
+      'apps/money-tracker/messages/en.json',
+      'apps/api/src/app/app.module.ts',
+      'packages/ui/src/styles/tokens.scss',
+    ]);
+
+    expect(getRunningJobList(actual)).toEqual(JOB_LIST);
+    expect(actual.runEverything).toBe(false);
+  });
+
+  it('does not treat a Markdown file inside an app as an app change', () => {
+    const actual = getJobDecision(['apps/api/README.md']);
+
+    expect(getRunningJobList(actual)).toEqual([JOB.FMT_CHECK]);
+  });
+
+  it('treats MDX and nested package manifests as code', () => {
+    expect(getJobDecision(['packages/ui/src/Intro.mdx']).jobs[JOB.BUILD].run).toBe(true);
+    expect(getJobDecision(['apps/api/package.json']).jobs[JOB.CLIENT_DRIFT].run).toBe(true);
+  });
+
+  it('ignores blank entries', () => {
+    expect(getRunningJobList(getJobDecision(['', '  ']))).toEqual([JOB.FMT_CHECK]);
+  });
+});
+
+describe('prepareFullRunDecision', () => {
+  it('turns every job on', () => {
+    const actual = prepareFullRunDecision();
+
+    expect(getRunningJobList(actual)).toEqual(JOB_LIST);
+    expect(actual.jobs[JOB.E2E].reason).toBe(REASON.FORCED);
+  });
+});
+
+describe('mergeJobDecisionList', () => {
+  it('runs a job when any decision needs it', () => {
+    const actual = mergeJobDecisionList([
+      getJobDecision(['docs/a.md']),
+      getJobDecision(['apps/api/src/main.ts']),
+    ]);
+
+    expect(actual.jobs[JOB.E2E]).toEqual({ run: true, reason: 'apps/api/src/main.ts' });
+    expect(actual.jobs[JOB.I18N_PARITY].run).toBe(false);
+  });
+
+  it('runs nothing for an empty list', () => {
+    expect(getRunningJobList(mergeJobDecisionList([]))).toEqual([]);
+  });
+});
+
+describe('formatGithubOutput', () => {
+  it('writes one name=value line per job', () => {
+    const actual = formatGithubOutput(getJobDecision(['docs/a.md']));
+
+    expect(actual).toContain('fmt-check=true\n');
+    expect(actual).toContain('e2e=false\n');
+    expect(actual.trim().split('\n')).toHaveLength(JOB_LIST.length);
+  });
+});

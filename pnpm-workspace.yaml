@@ -1,4 +1,5 @@
 packages:
+  - 'scripts/ops'
   - 'apps/*'
   - 'packages/*'
 allowBuilds:
