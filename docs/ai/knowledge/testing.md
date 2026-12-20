@@ -1,0 +1,80 @@
+# Testing recipes
+
+Long-form companion of the root `AGENTS.md` (hard rule 5: tests ship in the same change as the feature). Loaded on demand; nothing here is read at session start.
+
+## What runs where
+
+| Kind | Where | Tool | Command |
+|---|---|---|---|
+| API unit specs | `apps/api/src/**/*.spec.ts`, next to the code | Vitest + SWC, `node` environment | `pnpm --filter @supertool/api test` |
+| API integration specs | `apps/api/test/integration/<feature>.integration.spec.ts` | Vitest + Testcontainers (Postgres 16) | same command; needs Docker |
+| Frontend unit and component tests | `src/**/*.test.ts(x)` in `apps/money-tracker` and `packages/{ui,widgets,shell,shared,next-shared}` | Vitest + jsdom + Testing Library | `pnpm --filter @supertool/<name> test` |
+| Ops script tests | `scripts/ops/*.test.mjs` | Vitest | `pnpm --filter @supertool/ops-scripts test` |
+| Browser flows and visual baselines | `apps/e2e/src/specs/` | Playwright in a pinned container | the pre-push hook; see `apps/e2e/AGENTS.md` |
+
+`pnpm test` at the root runs every `test` task through turbo.
+
+## Running
+
+- One package: `pnpm --filter @supertool/api test`.
+- One file or a name filter: pass it after the script, for example `pnpm --filter @supertool/api test src/modules/users/users.service.spec.ts`.
+- Watch mode: `pnpm --filter @supertool/<name> test:watch`.
+- Run tools through the pnpm scripts, not through `node_modules/.bin`.
+- Turbo caches `test`. When the run is your proof, add `--force` (`pnpm test --force`); a replayed log proves nothing about the current tree.
+- Do not run `pnpm test:e2e` as an extra verification step. The pre-push hook runs the suite when the pushed commits can affect the app.
+
+## API unit spec
+
+- `apps/api/vitest.config.mts` compiles with SWC (`legacyDecorator` + `decoratorMetadata`), because Nest DI needs decorator metadata. This is why injectables need an explicit `@Inject(...)` and must not be `import type` (see `apps/api/AGENTS.md`).
+- `apps/api/vitest.setup.ts` fills the required environment variables with test values when they are not set.
+- Write one co-located spec per controller and per service. Mock the layer below (a service spec mocks the repository), not the database driver.
+
+## API integration spec
+
+Each spec file starts its own Postgres container, applies the real migrations and boots the real `AppModule`. The helpers are in `apps/api/test/helpers/`:
+
+| Helper | Gives you |
+|---|---|
+| `postgres-container.ts` | `startPostgresContainer`, `buildDatabaseUrl`, `runMigrations`, `BOOT_TIMEOUT_MS` |
+| `integration-app.ts` | `configureTestEnvironment`, `bootIntegrationApp`, `stopIntegrationApp` |
+| `http-client.ts` | `createHttpClient(() => baseUrl)` with JSON request helpers |
+| `auth-client.ts` | `buildTestUser(suffix)`, `createAuthClient(httpClient)` with `registerAndSignIn` returning the session cookie |
+| `decimal-safe-sums.ts` | sums of money per currency computed with `decimal.js`, for assertions that must not use floats |
+
+Skeleton (the full example is `apps/api/test/integration/users-profile.integration.spec.ts`):
+
+```ts
+let container: StartedTestContainer | undefined = undefined;
+let app: INestApplication | undefined = undefined;
+let baseUrl = '';
+
+const httpClient = createHttpClient(() => baseUrl);
+const { registerAndSignIn } = createAuthClient(httpClient);
+
+beforeAll(async () => {
+  container = await startPostgresContainer();
+  const databaseUrl = buildDatabaseUrl(container);
+  configureTestEnvironment(databaseUrl);
+  await runMigrations(databaseUrl);
+  ({ app, baseUrl } = await bootIntegrationApp());
+}, BOOT_TIMEOUT_MS);
+
+afterAll(async () => {
+  await stopIntegrationApp({ app, container });
+});
+```
+
+- Each test registers its own user with `buildTestUser('<unique-suffix>')`, so tests in one file do not share data.
+- Go through HTTP with the session cookie. Assert on the status code constants and error codes from `packages/shared/src/constants/`.
+- Money assertions compare strings or use the `decimal.js` helpers (hard rule 1).
+- The container is stopped in `afterAll`; pass any extra `pg` pools you opened as `poolList` so they are closed first.
+
+## Frontend tests
+
+- `apps/money-tracker/vitest.config.mts` sets `oxc: { jsx: 'react-jsx' }`: the app's tsconfig keeps JSX as `preserve` for Next.js, and Vitest needs it transformed.
+- Tests are co-located and named after the unit: `Button.test.tsx` next to `Button.tsx`, `format-amount.test.ts` next to `format-amount.ts`.
+- Server reads and server actions in `apps/money-tracker/src/actions/` are tested as plain functions next to the action file.
+
+## Before you call it done
+
+`pnpm lint`, `pnpm fmt:check`, `pnpm type-check`, `pnpm stylelint`, `pnpm test`, `pnpm build`, and `pnpm i18n:parity` when messages changed. CI runs the same gates plus `client-drift` and the e2e suite (`.github/workflows/ci.yml`).

@@ -12,7 +12,9 @@ const MONOREPO_ROOT = join(import.meta.dirname, '../../');
 const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: MONOREPO_ROOT,
+  agentRules: false,
   experimental: {
+    agentUpgrade: false,
     serverActions: {
       bodySizeLimit: '6mb',
     },
