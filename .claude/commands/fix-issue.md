@@ -30,7 +30,7 @@ This command runs the full issue-to-PR pipeline with user confirmation gates bet
 
 ## Phase 2: Propose the fix
 
-1. Investigate the relevant code and consult `_bmad-output/planning-artifacts/architecture.md` for binding patterns and constraints.
+1. Investigate the relevant code and consult `docs/history/bmad/planning-artifacts/architecture.md` for binding patterns and constraints.
 2. Present a concrete fix proposal: affected files, approach, risks, and test plan. Follow the project's hard rules in CLAUDE.md (string money, generated-client-only API access, repository-only DB access, both locales, exact versions, no eslint/prettier).
 
 3. After the proposal is presented, use **AskUserQuestion** to ask:
