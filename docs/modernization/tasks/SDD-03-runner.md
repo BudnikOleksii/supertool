@@ -91,6 +91,12 @@ Run them **after this PR is merged**: the instance worktree is created from `ori
 4. **Prototype check 1** needs `/afk-team-lead` (SDD-05). Run it there: 10 consecutive `pnpm afk:loop team-lead --once` ticks against real stories that together cover every model-driven phase, and count permission stops, hangs and invalid directives from the log lines (`broken` field).
 5. **Clean up.** `git worktree remove .claude/worktrees/afk-code-reviewer-1` (and `afk-team-lead-1`).
 
+### Live check results (2026-12-21)
+
+- **Kill switch: pass.** With `.afk/STOP` present, `afk-loop code-reviewer` and `afk-loop team-lead` both exited 0 at once with `reason: kill-switch, tickCount: 0`; no worktree was created and no log line written. The "runner already sleeping" variant was not run live (unit tests cover the 60 s steps).
+- **Prototype check 3, idle tick: pass.** `afk-loop team-lead --once` with no `ready` story created `.claude/worktrees/afk-team-lead-1` from `origin/main`, started no model and logged `costUsd: 0`, `durationMs: 3955`, `directive: "AFK-NEXT: idle"`, `reason: once`. The row is in `docs/sdd/prototype-checks.md`. The worktree was removed afterwards.
+- **Acceptance tick of the code reviewer: open.** On 2026-12-21 every open PR was a Dependabot PR, which the queue skips as `untrusted-author`, so `--once` would idle without a model. It needs an open, non-draft PR by a login in `humans`.
+
 ### Contracts the role skills must follow (for SDD-05 and SDD-06)
 
 - The story's PR head branch is `TOOLS-<issue>/<slug>`; the runner finds the PR by that prefix and stops if there is none or several.

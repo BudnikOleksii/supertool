@@ -63,8 +63,8 @@ Status `review`: implemented and green on PR #65, which changes `ci.yml` and the
 
 1. **The job-to-paths map needs the owner's review** (human gate). It is implemented from the starting map above and listed below.
 2. **Done: a Markdown-only PR was observed** (PR #69, run `50663087951`): `init-env`, `fmt-check` and `ci-ok` ran and passed, the other eight jobs were skipped, and the PR was `CLEAN`/mergeable under the old eight-check ruleset.
-3. **The negative proof on a live PR is not done** (a failing needed job leaves `ci-ok` red). It is covered by unit tests of `scripts/ops/ci-ok.mjs` only.
-4. **Measurements exist for the full run only**, not for the three PR shapes.
+3. **Done: the negative proof was observed on live PRs** (2026-12-20). PR #90 (run `50688109261`): `build` and `test` failed, `ci-ok` failed. PR #87 (run `50673915159`): `build` failed, `ci-ok` failed, and the PR was `BLOCKED` by the ruleset while GitHub still reported it as mergeable without conflicts.
+4. **Done: the three PR shapes are measured** (see Measurements).
 5. **Done: the ruleset requires `ci-ok` only** (owner-approved, 2026-12-20). The PR #65 command ran as written; `gh api repos/BudnikOleksii/supertool/rules/branches/main` shows `required_status_checks: [ci-ok]`, and every other rule of "Base" is unchanged. `e2e` is now required in effect through `ci-ok`.
 
 ### What was built
@@ -98,6 +98,16 @@ Assumption to keep true: apart from `docs/specs/**` and `docs/changes/**`, no ga
 
 ### Measurements
 Full pull-request run before this change (run 50658211504, 2026-12-20): 2 min 37 s wall-clock, ten jobs. Per job: `init-env` 5 s, `i18n-parity` 26 s, `fmt-check` 27 s, `stylelint` 29 s, `lint` 30 s, `client-drift` 37 s, `build` 53 s, `type-check` 1 min 24 s, `test` 1 min 54 s, `e2e` 2 min 21 s. The run of PR #65 after the change is in the PR body.
+
+After the change (2026-12-20, wall-clock of the run; job time is the sum of the job durations):
+
+| Shape | Run | Jobs executed | Wall-clock | Job time |
+|---|---|---|---|---|
+| Docs-only (`docs/modernization/**`), PR #84 | `50673846128` | `init-env`, `fmt-check`, `ci-ok`; eight skipped | 2 min 38 s (queued behind ten Dependabot runs; the same shape took 1 min 2 s in run `50663087951` and 1 min 19 s in `50672473607`) | 43 s |
+| Code in apps and packages, no lockfile, PR #72 | `50666798997` | all eleven | 2 min 47 s | 9 min 1 s |
+| Lockfile and one `package.json`, PR #92 | `50690021768` | all eleven | 2 min 49 s | 8 min 7 s |
+
+A docs-only PR now costs about a twelfth of the job time of a full run. A change to one package still runs every job: the map does not split `lint`, `type-check`, `build` and `test` by package, and any path under `apps/**` or `packages/**` also starts `e2e`.
 
 ### `turbo --affected` and a turbo cache in CI: not adopted
 Checkout and `pnpm install` take 20 to 25 s of every job, which is most of the five short jobs; `--affected` cannot shorten that, and those jobs are now skipped as a whole when not needed. It could shorten `test`, `type-check` and `build` for a change in one package, but the root-level steps (`oxlint`, `tsc -p tsconfig.json`) run regardless and no measurement was taken. A turbo cache restored by `actions/cache` was not tried either: the gates are meant to run cold (memory `turbo-cache-masks-gate-results`).
