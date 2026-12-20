@@ -1,0 +1,9 @@
+{
+  "lintRuleIdList": ["contour/no-unsanctioned-disable", "state-boundaries/no-effector"],
+  "config": {
+    "rules": {
+      "contour/no-unsanctioned-disable": ["error", { "allowList": [] }],
+      "state-boundaries/no-effector": "error"
+    }
+  }
+}

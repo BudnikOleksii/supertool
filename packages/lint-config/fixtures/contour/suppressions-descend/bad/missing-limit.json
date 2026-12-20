@@ -1,0 +1,9 @@
+{
+  "packageList": ["apps/money-tracker", "packages/shell"],
+  "ruleIdList": ["state-boundaries/no-effector", "adapter-boundaries/console"],
+  "limits": { "apps/money-tracker": { "adapter-boundaries/console": 3 } },
+  "counts": {
+    "apps/money-tracker": { "adapter-boundaries/console": 3 },
+    "packages/shell": { "adapter-boundaries/console": 1 }
+  }
+}

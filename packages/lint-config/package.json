@@ -2,14 +2,19 @@
   "name": "@supertool/lint-config",
   "version": "0.0.0",
   "private": true,
-  "description": "Shared Oxlint configurations for the supertool monorepo",
+  "description": "Shared Oxlint configurations and the architecture contour (rules, fixtures, limits) for the supertool monorepo",
   "exports": {
     "./base": "./configs/base.json",
     "./next-js": "./configs/next.json",
     "./library": "./configs/library.json",
     "./nest": "./configs/nest.json"
   },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
   "devDependencies": {
-    "oxlint": "catalog:"
+    "oxlint": "catalog:",
+    "vitest": "catalog:"
   }
 }

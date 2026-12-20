@@ -1,0 +1,21 @@
+[
+  {
+    "allowList": [
+      {
+        "rule": "contour-fixture/marker",
+        "file": "good/allow-listed-disable.ts",
+        "reason": "the sanctioned case"
+      },
+      {
+        "rule": "contour-fixture/marker",
+        "file": "bad/disable-suppresses-nothing.ts",
+        "reason": "allow-listed, yet the comment suppresses nothing"
+      },
+      {
+        "rule": "adapter-boundaries/console",
+        "file": "bad/allow-listed-for-another-rule.ts",
+        "reason": "an entry for one rule does not sanction another"
+      }
+    ]
+  }
+]

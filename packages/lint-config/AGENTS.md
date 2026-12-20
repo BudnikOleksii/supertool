@@ -1,0 +1,80 @@
+# packages/lint-config — lint configs and the architecture contour
+
+Two things live here:
+
+- `configs/{base,library,next,nest}.json`: the ordinary oxlint configs every package extends. `pnpm lint` uses them.
+- **The architecture contour**: the rules of `docs/architecture/target-architecture.md` §14 as oxlint JS plugins, their negative fixtures, and the descending limits. It runs in its own oxlint invocation (`pnpm lint:arch`), never through `pnpm lint`.
+
+A rule counts only when its bad fixtures fail (decision T-08). A rule without fixtures fails the harness.
+
+## Commands
+
+```bash
+pnpm lint:arch:fixtures      # node scripts/check-fixtures.mjs: every bad fixture fails, every good one passes
+pnpm lint:arch               # run the rules over the repo and compare the counts with the limits
+pnpm lint:arch:summary       # print count / limit per package and rule (add --list for every violation)
+pnpm lint:arch:lower-limits  # rewrite the limits downwards to the current counts; never raises, never adds
+pnpm --filter @supertool/lint-config test   # unit tests of the rules, the harness and the limits
+```
+
+The pre-push hook and the CI job `arch-contour` run the first two and block.
+
+## Layout
+
+```
+plugins/<namespace>.mjs             # one jsPlugins entry per rule namespace
+rules/registry.mjs                  # CHECK_LIST: every rule and script check, by id
+rules/namespaces.mjs                # the namespaces that count as "architecture rules"
+rules/<namespace>/<rule-name>.mjs   # one file per rule, tests next to it
+configs/architecture.json           # the oxlint config of the contour run: every rule at "error"
+architecture-limits.json            # { "<package dir>": { "<rule id>": <count> } }
+fixtures/<namespace>/<rule-name>/{bad,good}/<case>   # negative and positive fixtures
+fixtures/support/                   # the contour-fixture/marker rule, for fixtures only
+contour/                            # the runner, the fixture harness, the limits and config checks
+```
+
+## Add a rule
+
+1. Take the row of §14: the id is `<namespace>/<rule-name>`, and the row names the fixtures. If a name or the scope has to change, change §14 in the same PR.
+2. Write `rules/<namespace>/<rule-name>.mjs`. It exports one rule object with the ESLint-compatible shape oxlint 1.98.0 accepts: `{ meta, create(context) { return { <NodeType>(node) { context.report({ message, node }) } } } }`. A rule that takes options must declare `meta.schema`, or oxlint refuses the config. Keep the decision in a pure function and unit-test it in `<rule-name>.test.mjs`.
+3. Register it in `rules/registry.mjs` (`kind: CHECK_KIND.LINT`). A check that cannot be a lint rule is `CHECK_KIND.SCRIPT` with a `checkFixtureCase({ path })` function that returns the list of problems for one fixture file.
+4. For a new namespace add `plugins/<namespace>.mjs` (two lines, see `plugins/contour.mjs`) and list it under `jsPlugins` in `configs/architecture.json`. The namespace must be in `rules/namespaces.mjs`.
+5. Switch the rule on in `configs/architecture.json` with severity `"error"`. Nothing else is accepted there: `contour/config-severity` fails for a lower severity, a missing rule, an override or an own ignore list.
+6. Add the fixtures (below) and run `pnpm lint:arch:fixtures`.
+7. Run `pnpm lint:arch`. If the rule hits existing code, see "Limits".
+
+## Fixtures
+
+- `bad/<case>` must yield at least one error **of this rule**; `good/<case>` must yield no error of any rule. A case is one file or one directory; its name is the fixture name of §14.
+- **A file case** is linted with `fixtures/<namespace>/<rule-name>/` as the working directory, so `context.cwd`-relative paths look like `bad/<case>.ts`.
+- **A directory case** is linted with the case directory as the working directory. Build it as a miniature repo (`bad/feature-imports-surface/packages/features/src/…`), so a rule that reads paths relative to `context.cwd` sees the same shape as in the real run, where the working directory is the repo root.
+- `options.json` next to `bad/` and `good/` holds the rule's option array for the fixture run.
+- The harness lints with the rule under test plus `contour-fixture/marker`, which reports every call of `contourFixtureViolation()`. Use it when a fixture needs "some other architecture violation", for example one that a disable comment suppresses.
+- A script check gets `.json` cases; see `fixtures/contour/suppressions-descend/`.
+- Fixtures are ignored by `pnpm lint` and by the contour run, but oxfmt formats them. Check that a formatted fixture still fails.
+
+## Limits
+
+`architecture-limits.json` holds the number of violations per package and rule that legacy code is allowed to keep. `pnpm lint:arch` fails when a count is **above** its limit (or has no limit), and also when it is **below**: lower the limit with `pnpm lint:arch:lower-limits` in the same PR. A limit for an unknown package or rule, or one that is not an integer of 1 or more, fails too.
+
+A limit is added by hand, and only in the PR that introduces the rule: run `pnpm lint:arch:summary`, copy the counts into the file, and list them in the PR. Nothing raises a limit afterwards. A rule for paths that do not exist yet starts with no limit, which means zero.
+
+Known weakness: the counts are not tied to lines, so fixing one violation and adding another in the same package and rule goes unnoticed.
+
+## Disable comments
+
+`contour/no-unsanctioned-disable` forbids, in every linted file:
+
+- a disable comment without a rule list (`oxlint-disable`, `eslint-disable`, the `-next-line` and `-line` forms, line or block comment), because it also switches off the architecture rules;
+- a disable comment that names an architecture rule, unless `{ rule, file, reason }` is in the rule's `allowList` in `configs/architecture.json`;
+- an allow-listed disable comment that suppresses nothing.
+
+Name ordinary rules as before: `// oxlint-disable-next-line no-console -- reason`.
+
+## Facts that are not obvious
+
+- oxlint JS plugins are alpha. The API was checked against oxlint 1.98.0; an oxlint upgrade must keep `pnpm lint:arch:fixtures` green.
+- A disable comment suppresses a JS-plugin report like any other. Only a report without a span (`loc` at line 1, column 0, zero length) survives, also under `/* oxlint-disable */`. `contour/no-unsanctioned-disable` reports that way and puts the real line into the message. Ordinary rules report on the node, so that an allow-listed disable comment works.
+- `ignorePatterns` of a config apply relative to the config's directory, so the ignore list of the contour run is `IGNORE_PATTERN_LIST` in `contour/architecture-check.mjs`, passed as `--ignore-pattern`.
+- The run fails closed: a diagnostic that is not of an architecture rule (a parse error, for example), zero linted files, or output that is not JSON is a failure.
+- The architecture rules are not in the per-package configs, so the editor does not show them. Run `pnpm lint:arch`.
