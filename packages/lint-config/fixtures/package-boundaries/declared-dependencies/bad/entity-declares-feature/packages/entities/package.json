@@ -1,0 +1,7 @@
+{
+  "name": "@supertool/entities",
+  "private": true,
+  "dependencies": {
+    "@supertool/features": "workspace:*"
+  }
+}

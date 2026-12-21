@@ -1,0 +1,7 @@
+{
+  "name": "@supertool/features",
+  "private": true,
+  "dependencies": {
+    "@supertool/port-fakes": "workspace:*"
+  }
+}

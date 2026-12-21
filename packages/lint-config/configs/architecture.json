@@ -2,6 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
   "jsPlugins": [
     "../plugins/contour.mjs",
+    "../plugins/package-boundaries.mjs",
     "../plugins/api-boundaries.mjs",
     "../plugins/adapter-boundaries.mjs",
     "../plugins/next-boundaries.mjs"
@@ -12,16 +13,9 @@
   },
   "rules": {
     "contour/no-unsanctioned-disable": ["error", { "allowList": [] }],
-    "adapter-boundaries/process-env": "error",
-    "adapter-boundaries/web-storage": "error",
-    "adapter-boundaries/cookies": "error",
-    "adapter-boundaries/backend-sdk": "error",
-    "adapter-boundaries/auth-sdk": "error",
-    "adapter-boundaries/ui-vendors": "error",
-    "adapter-boundaries/console": "error",
-    "next-boundaries/allowed-modules": "error",
-    "next-boundaries/use-server-placement": "error",
-    "next-boundaries/server-only-marker": "error",
+    "package-boundaries/layer-direction": "error",
+    "package-boundaries/adapter-isolation": "error",
+    "package-boundaries/shared-subpaths": "error",
     "api-boundaries/layer-direction": "error",
     "api-boundaries/module-isolation": "error",
     "api-boundaries/explicit-inject": "error",
@@ -37,6 +31,16 @@
         ]
       }
     ],
-    "api-boundaries/shared-imports": "error"
+    "api-boundaries/shared-imports": "error",
+    "adapter-boundaries/process-env": "error",
+    "adapter-boundaries/web-storage": "error",
+    "adapter-boundaries/cookies": "error",
+    "adapter-boundaries/backend-sdk": "error",
+    "adapter-boundaries/auth-sdk": "error",
+    "adapter-boundaries/ui-vendors": "error",
+    "adapter-boundaries/console": "error",
+    "next-boundaries/allowed-modules": "error",
+    "next-boundaries/use-server-placement": "error",
+    "next-boundaries/server-only-marker": "error"
   }
 }

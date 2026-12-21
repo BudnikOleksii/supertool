@@ -1,0 +1,13 @@
+{
+  "name": "@supertool/app-shell",
+  "private": true,
+  "dependencies": {
+    "@supertool/adapter-auth": "workspace:*",
+    "@supertool/core": "workspace:*",
+    "@supertool/features": "workspace:*"
+  },
+  "devDependencies": {
+    "@supertool/port-fakes": "workspace:*",
+    "@supertool/typescript-config": "workspace:*"
+  }
+}

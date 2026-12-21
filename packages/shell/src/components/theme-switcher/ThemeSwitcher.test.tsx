@@ -48,8 +48,10 @@ describe('ThemeSwitcher', () => {
   it('switches the theme through next-themes', () => {
     renderThemeSwitcher();
 
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Theme' }), { key: 'Enter' });
-    fireEvent.click(screen.getByRole('option', { name: 'Dark' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Theme' }));
+    const option = screen.getByRole('option', { name: 'Dark' });
+    fireEvent.pointerDown(option);
+    fireEvent.click(option);
 
     expect(setThemeMock).toHaveBeenCalledWith('dark');
   });
@@ -65,8 +67,10 @@ describe('ThemeSwitcher', () => {
   it('offers the system preference option', () => {
     renderThemeSwitcher();
 
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Theme' }), { key: 'Enter' });
-    fireEvent.click(screen.getByRole('option', { name: 'System' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Theme' }));
+    const option = screen.getByRole('option', { name: 'System' });
+    fireEvent.pointerDown(option);
+    fireEvent.click(option);
 
     expect(setThemeMock).toHaveBeenCalledWith('system');
   });

@@ -29,8 +29,8 @@
     outline-offset: 2px;
   }
 
-  &[data-state="checked"],
-  &[data-state="indeterminate"] {
+  &[data-checked],
+  &[data-indeterminate] {
     color: var(--on-primary);
 
     background-color: var(--primary);
@@ -47,8 +47,8 @@
 .error {
   border-color: var(--error);
 
-  &[data-state="checked"],
-  &[data-state="indeterminate"] {
+  &[data-checked],
+  &[data-indeterminate] {
     background-color: var(--error);
     border-color: var(--error);
   }
@@ -69,10 +69,10 @@
   display: none;
 }
 
-.root[data-state="checked"] .checkIcon {
+.root[data-checked] .checkIcon {
   display: block;
 }
 
-.root[data-state="indeterminate"] .indeterminateIcon {
+.root[data-indeterminate] .indeterminateIcon {
   display: block;
 }
