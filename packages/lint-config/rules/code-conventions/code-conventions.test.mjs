@@ -17,7 +17,7 @@ const prepareDeclarator = ({
   parameter = { type: 'Identifier', name: 'props', typeAnnotation: TYPE_ANNOTATION },
 } = {}) => ({
   id: { type: 'Identifier', name, typeAnnotation: idAnnotation },
-  init: { type: initType, typeParameters, params: parameter === undefined ? [] : [parameter] },
+  init: { type: initType, typeParameters, params: parameter === null ? [] : [parameter] },
 });
 
 const prepareCall = (calleeName, argumentList) => ({
@@ -65,7 +65,7 @@ describe('checkIsBareTypedComponent', () => {
         prepareDeclarator({ parameter: { type: 'Identifier', name: 'props' } }),
       ),
     ).toBe(false);
-    expect(checkIsBareTypedComponent(prepareDeclarator({ parameter: undefined }))).toBe(false);
+    expect(checkIsBareTypedComponent(prepareDeclarator({ parameter: null }))).toBe(false);
   });
 
   it('ignores camelCase names and values that are not functions', () => {
