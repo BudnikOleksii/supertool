@@ -38,7 +38,7 @@ const renderMenu = () =>
   render(<ExportMenu namespace={I18N_NAMESPACE.transactionsPage} filters={FILTERS} />);
 
 const openMenu = () => {
-  fireEvent.keyDown(screen.getByRole('button', { name: /trigger/u }), { key: 'Enter' });
+  fireEvent.keyDown(screen.getByRole('button', { name: /trigger/u }), { key: 'ArrowDown' });
 };
 
 describe('ExportMenu', () => {
