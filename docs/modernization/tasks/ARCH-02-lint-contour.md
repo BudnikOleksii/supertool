@@ -156,10 +156,10 @@ Rows 1–5 of §14 are in `packages/lint-config/rules/package-boundaries/`; the 
 - Row 4: the composition-root clause; extra bad fixtures `app-shell-provider-imports-adapter`, `legacy-app-imports-adapter`.
 - Row 5: every sub-path qualifier of §2, Storybook's included; extra bad fixtures `ui-imports-ports-context`, `lib-segment-imports-ports-context`, `entity-ui-imports-ports-context`, `storybook-imports-feature-model`; extra good `storybook-imports-feature-ui`.
 
-### Open questions for the owner (not decided here)
-- The three extra types (`api-app`, `e2e-app`, `tooling`) and their edges, and "any unnamed package in `apps/<tool>` is `app`".
-- `@supertool/port-fakes` as a test-file import of the layer packages and the legacy app; §2 lists it only for Storybook, T-52 says "a devDependency of layer packages".
-- `surfaces` importing a `core/src/ports` **value** is not reported by row 5 (a port is an interface); row 13 (02c) covers calling a port.
+### Owner decisions on 02b (2026-12-21, T-71)
+- The extra types `api-app`, `e2e-app` and `tooling`, and "an unnamed package in `apps/<tool>` is `app`", are accepted.
+- `@supertool/port-fakes` follows T-52: test files and `devDependencies` of the layer packages and the legacy app, plus Storybook. The §2 table now says so.
+- A surface importing a port as a value stays unreported by 02b; calling a port is row 13 (02c).
 
 ## Follow-ups
 - **Editor feedback.** The architecture rules are not in the per-package configs, so the editor and `pnpm lint` do not show them. Adding the plugins to `base.json` would load the alpha JS runtime in every lint run, in lint-staged and in the language server; decide after 02b–02d show the cost.

@@ -12,6 +12,7 @@ const WORKSPACE_PACKAGES_KEY_PATTERN = /^packages:\s*$/u;
 const WORKSPACE_ENTRY_PATTERN = /^\s+-\s+['"]?(?<glob>[^'"\s#]+)['"]?/u;
 const TOP_LEVEL_LINE_PATTERN = /^\S/u;
 const SEGMENT_WILDCARD = '*';
+const PARENT_DIRECTORY = '..';
 const SKIPPED_DIRECTORY_LIST = ['node_modules'];
 
 const manifestCache = new Map();
@@ -31,7 +32,11 @@ export const readManifest = (directory) => {
 export const checkIsInside = ({ root, path }) => {
   const relativePath = relative(root, path);
 
-  return !relativePath.startsWith('..') && !isAbsolute(relativePath);
+  return (
+    relativePath !== PARENT_DIRECTORY &&
+    !relativePath.startsWith(`${PARENT_DIRECTORY}${sep}`) &&
+    !isAbsolute(relativePath)
+  );
 };
 
 export const findPackage = ({ path, root }) => {
@@ -41,10 +46,12 @@ export const findPackage = ({ path, root }) => {
     const manifest = readManifest(directory);
 
     if (manifest !== undefined) {
+      const packageDirectory = convertToPosixPath(relative(root, directory));
+
       return {
         directory,
-        name: manifest.name,
-        type: getPackageType(manifest.name, convertToPosixPath(relative(root, directory))),
+        name: manifest.name ?? packageDirectory,
+        type: getPackageType(manifest.name, packageDirectory),
         subpath: convertToPosixPath(relative(directory, path)),
       };
     }
@@ -93,11 +100,15 @@ export const resolveImportTarget = ({ specifier, filename, root }) => {
 
   const target = findPackage({ path, root });
 
-  if (target === undefined || target.name === undefined) {
+  if (target === undefined) {
     return undefined;
   }
 
-  return { name: target.name, type: target.type, subpath: target.subpath };
+  return {
+    name: target.name,
+    type: target.type,
+    subpath: target.subpath,
+  };
 };
 
 export const parseWorkspaceGlobList = (text) => {

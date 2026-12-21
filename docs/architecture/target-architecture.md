@@ -59,16 +59,16 @@ Package granularity follows purpose, not symmetry: one package per layer where p
 
 ## 2. Allowed edges
 
-`→` reads "may import". Anything not listed is forbidden. Each row is expressed twice: as the `dependencies` of the package's `package.json` (pnpm's strict `node_modules` makes an undeclared import unresolvable) and as an entry of the `package-boundaries` lint map.
+`→` reads "may import". Anything not listed is forbidden. `port-fakes` "in test files only" means `*.test.*` / `*.spec.*` imports and a `devDependency` entry. Each row is expressed twice: as the `dependencies` of the package's `package.json` (pnpm's strict `node_modules` makes an undeclared import unresolvable) and as an entry of the `package-boundaries` lint map.
 
 | From | → To |
 | --- | --- |
 | `apps/<tool>` | `surfaces`, `app-shell`, `config` |
-| `app-shell` | `widgets`, `features`, `entities`, `ui`, `lib`, `config`, `core`, **`adapter-*`** (the only importer) |
-| `surfaces` | `widgets`, `features`, `entities`, `ui`, `lib`, `config`, `core` |
-| `widgets` | `features`, `entities`, `ui`, `lib`, `config`, `core` |
-| `features` | `entities`, `ui`, `lib`, `config`, `core` |
-| `entities` | `ui`, `lib`, `config`, `core` |
+| `app-shell` | `widgets`, `features`, `entities`, `ui`, `lib`, `config`, `core`, **`adapter-*`** (the only importer), `port-fakes` in test files only (T-52) |
+| `surfaces` | `widgets`, `features`, `entities`, `ui`, `lib`, `config`, `core`, `port-fakes` in test files only (T-52) |
+| `widgets` | `features`, `entities`, `ui`, `lib`, `config`, `core`, `port-fakes` in test files only (T-52) |
+| `features` | `entities`, `ui`, `lib`, `config`, `core`, `port-fakes` in test files only (T-52) |
+| `entities` | `ui`, `lib`, `config`, `core`, `port-fakes` in test files only (T-52) |
 | `ui` | `core/src/primitives`, `lib/src/strict-context` — nothing else |
 | `lib` | `core`, `config` |
 | `config` | `core` |
@@ -76,6 +76,9 @@ Package granularity follows purpose, not symmetry: one package per layer where p
 | `adapter-*` | `core`, plus its own vendor dependencies and `zod` |
 | `port-fakes` | `core` |
 | `apps/storybook` | `ui`; the `ui` segment of `entities`, `features`, `widgets`; `lib`; `port-fakes` (T-55) |
+| `apps/api` | `config`, `core` (T-44, T-71) |
+| `apps/e2e` | nothing; may list the apps it starts as `devDependencies` (T-71) |
+| tooling (config packages, `scripts/afk`, `scripts/ops`, the repo root) | nothing of the stack; importable by every package (T-71) |
 
 Narrowings that a package edge cannot express and that are therefore sub-path rules:
 
@@ -86,7 +89,7 @@ Narrowings that a package edge cannot express and that are therefore sub-path ru
 
 **Migration-time edge.** Until ARCH-09 thins the app, `apps/money-tracker` is classified `legacy-app` in the boundaries map and may import every layer below it, so that code not yet migrated can consume slices already migrated. The reverse never holds: a migrated slice never imports the app. ARCH-10 flips the type to `app`.
 
-**Packages outside the table.** The boundaries map (`packages/lint-config/rules/package-boundaries/package-map.mjs`) also gives a type to the packages that sit outside the stack: `apps/api` is `api-app` (it may depend on `config` and `core`; its imports are row 34 of [§14](#14-lint-rules-arch-02-and-arch-11)); `apps/e2e` is `e2e-app` (imports no workspace package, and may declare the apps it starts as `devDependencies` so that they build first); the config packages, `scripts/afk`, `scripts/ops` and the repo root are `tooling`, which every package may import and declare and which imports no stack package. `@supertool/port-fakes` is a test-file import and a `devDependency` of the layer packages (`app-shell`, `surfaces`, `widgets`, `features`, `entities`, and the legacy app) (T-52). A package in `apps/<tool>` that the map does not name is a tool app (`app`). The legacy packages `@supertool/shared`, `@supertool/shell` and `@supertool/next-shared` have no type on purpose: each counts one `unclassified-package` violation, and every edge to them counts against `layer-direction` and `declared-dependencies`, until the migration deletes them.
+**Packages outside the stack (T-71).** The boundaries map (`packages/lint-config/rules/package-boundaries/package-map.mjs`) also gives a type to the packages that sit outside the stack: `apps/api` is `api-app` (it may depend on `config` and `core`; its imports are row 34 of [§14](#14-lint-rules-arch-02-and-arch-11)); `apps/e2e` is `e2e-app` (imports no workspace package, and may declare the apps it starts as `devDependencies` so that they build first); the config packages, `scripts/afk`, `scripts/ops` and the repo root are `tooling`, which every package may import and declare and which imports no stack package. `@supertool/port-fakes` is a test-file import and a `devDependency` of the layer packages (`app-shell`, `surfaces`, `widgets`, `features`, `entities`, and the legacy app) (T-52). A package in `apps/<tool>` that the map does not name is a tool app (`app`). The legacy packages `@supertool/shared`, `@supertool/shell` and `@supertool/next-shared` have no type on purpose: each counts one `unclassified-package` violation, and every edge to them counts against `layer-direction` and `declared-dependencies`, until the migration deletes them.
 
 ## 3. Segments and the public API
 

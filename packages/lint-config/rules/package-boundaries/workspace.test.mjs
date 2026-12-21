@@ -102,6 +102,30 @@ describe('a miniature repo', () => {
     ).toEqual({ name: '@supertool/core', type: PACKAGE_TYPE.CORE, subpath: 'src/primitives/x' });
   });
 
+  it('resolves a relative import into an unnamed tool app by its directory', () => {
+    const root = prepareRepo({
+      'apps/budget': {},
+      'packages/features': { name: '@supertool/features' },
+    });
+    const filename = join(root, 'packages/features/src/a/ui/A.tsx');
+
+    expect(
+      resolveImportTarget({ specifier: '../../../../../apps/budget/src/page', filename, root }),
+    ).toEqual({ name: 'apps/budget', type: PACKAGE_TYPE.APP, subpath: 'src/page' });
+    expect(findImporter({ filename: join(root, 'apps/budget/src/page.ts'), root })).toMatchObject({
+      name: 'apps/budget',
+      type: PACKAGE_TYPE.APP,
+    });
+  });
+
+  it('treats a child directory whose name starts with two dots as inside the root', () => {
+    const root = prepareRepo({ '..cache/pkg': { name: '@supertool/features' } });
+
+    expect(findImporter({ filename: join(root, '..cache/pkg/src/a.ts'), root })).toMatchObject({
+      name: '@supertool/features',
+    });
+  });
+
   it('reports each unclassified package once, at its manifest', () => {
     const root = prepareRepo({
       '.': { name: 'supertool' },
