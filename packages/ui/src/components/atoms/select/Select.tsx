@@ -2,20 +2,7 @@
 
 import type { FC } from 'react';
 
-import {
-  Content,
-  Icon,
-  Item,
-  ItemIndicator,
-  ItemText,
-  Portal,
-  Root,
-  ScrollDownButton,
-  ScrollUpButton,
-  Trigger,
-  Value,
-  Viewport,
-} from '@radix-ui/react-select';
+import { Select as SelectPrimitive } from '@base-ui/react/select';
 
 import { cn } from '../../../lib/utils';
 import styles from './Select.module.scss';
@@ -43,58 +30,70 @@ export const Select: FC<SelectProps> = ({
   className,
   disabled = false,
   error = false,
-}) => (
-  <Root value={value} onValueChange={onValueChange} disabled={disabled}>
-    <Trigger
-      data-slot="select-trigger"
-      aria-invalid={error || undefined}
-      className={cn(styles.trigger, error && styles.error, className)}
-      aria-label={ariaLabel}
+}) => {
+  const handleValueChange = (nextValue: string | null): void => {
+    if (nextValue !== null) {
+      onValueChange(nextValue);
+    }
+  };
+
+  return (
+    <SelectPrimitive.Root<string>
+      items={optionList}
+      value={value}
+      onValueChange={handleValueChange}
+      disabled={disabled}
     >
-      <Value />
-      <Icon asChild>
-        <span className={styles.icon} aria-hidden>
-          ▼
-        </span>
-      </Icon>
-    </Trigger>
-    <Portal>
-      <Content
-        data-slot="select-content"
-        className={cn(styles.content, styles.popper)}
-        position="popper"
-        sideOffset={4}
+      <SelectPrimitive.Trigger
+        data-slot="select-trigger"
+        aria-invalid={error || undefined}
+        className={cn(styles.trigger, error && styles.error, className)}
+        aria-label={ariaLabel}
       >
-        <ScrollUpButton className={styles.scrollButton}>
-          <span aria-hidden>▲</span>
-        </ScrollUpButton>
-        <Viewport className={cn(styles.viewport, styles.popperViewport)}>
-          {optionList.map((option) => (
-            <Item
-              key={option.value}
-              value={option.value}
-              data-slot="select-item"
-              className={styles.item}
-            >
-              <ItemText>{option.label}</ItemText>
-              <ItemIndicator className={styles.itemIndicator}>
-                <svg width="10" height="8" viewBox="0 0 10 8" fill="none" aria-hidden>
-                  <path
-                    d="M1 4l3 3 5-6"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </ItemIndicator>
-            </Item>
-          ))}
-        </Viewport>
-        <ScrollDownButton className={styles.scrollButton}>
-          <span aria-hidden>▼</span>
-        </ScrollDownButton>
-      </Content>
-    </Portal>
-  </Root>
-);
+        <SelectPrimitive.Value />
+        <SelectPrimitive.Icon className={styles.icon}>▼</SelectPrimitive.Icon>
+      </SelectPrimitive.Trigger>
+      <SelectPrimitive.Portal>
+        <SelectPrimitive.Positioner
+          className={styles.positioner}
+          side="bottom"
+          align="start"
+          sideOffset={4}
+          alignItemWithTrigger={false}
+        >
+          <SelectPrimitive.Popup data-slot="select-content" className={styles.content}>
+            <SelectPrimitive.ScrollUpArrow className={styles.scrollButton}>
+              <span aria-hidden>▲</span>
+            </SelectPrimitive.ScrollUpArrow>
+            <SelectPrimitive.List className={styles.viewport}>
+              {optionList.map((option) => (
+                <SelectPrimitive.Item
+                  key={option.value}
+                  value={option.value}
+                  data-slot="select-item"
+                  className={styles.item}
+                >
+                  <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
+                  <SelectPrimitive.ItemIndicator className={styles.itemIndicator}>
+                    <svg width="10" height="8" viewBox="0 0 10 8" fill="none" aria-hidden>
+                      <path
+                        d="M1 4l3 3 5-6"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </SelectPrimitive.ItemIndicator>
+                </SelectPrimitive.Item>
+              ))}
+            </SelectPrimitive.List>
+            <SelectPrimitive.ScrollDownArrow className={styles.scrollButton}>
+              <span aria-hidden>▼</span>
+            </SelectPrimitive.ScrollDownArrow>
+          </SelectPrimitive.Popup>
+        </SelectPrimitive.Positioner>
+      </SelectPrimitive.Portal>
+    </SelectPrimitive.Root>
+  );
+};

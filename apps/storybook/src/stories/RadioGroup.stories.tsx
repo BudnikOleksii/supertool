@@ -43,3 +43,14 @@ export const Disabled: Story = {
     </RadioGroup>
   ),
 };
+
+export const DisabledItem: Story = {
+  render: () => (
+    <RadioGroup defaultValue="income" aria-label="Transaction type" style={{ width: 280 }}>
+      <RadioGroupItem value="income">Income</RadioGroupItem>
+      <RadioGroupItem value="expense" disabled>
+        Expense
+      </RadioGroupItem>
+    </RadioGroup>
+  ),
+};
