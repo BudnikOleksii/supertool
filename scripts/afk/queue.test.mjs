@@ -175,7 +175,40 @@ describe('team-lead queue', () => {
       resume: { phase: 'review', statusCommentId: status.id },
     });
     expect(item).not.toHaveProperty('phase');
+    expect(item.resume).not.toHaveProperty('lastPhase');
   });
+
+  it.each([
+    ['fix', { phase: 'gate', lastPhase: 'fix' }],
+    ['gate', { phase: 'gate' }],
+    ['merge', { phase: 'gate', lastPhase: 'merge' }],
+  ])(
+    'resumes a story whose last phase was %s with the gates instead of a rerun',
+    async (lastPhase, expected) => {
+      const ctx = createQueueContext();
+      const number = seedStory(ctx);
+
+      await claimItem(ctx, { number, agent: AGENT_ONE });
+
+      const status = ctx.gh.seedComment({
+        number,
+        body: withMarker({
+          role: 'team-lead',
+          agent: AGENT_ONE,
+          kind: 'status',
+          phase: lastPhase,
+          round: 2,
+        }),
+      });
+
+      await releaseClaim(ctx, { number, agent: AGENT_ONE });
+
+      expect((await getTeamLeadQueue(ctx)).item.resume).toEqual({
+        ...expected,
+        statusCommentId: status.id,
+      });
+    },
+  );
 
   it('offers a fresh story without a resume phase', async () => {
     const ctx = createQueueContext();

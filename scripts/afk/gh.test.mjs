@@ -53,6 +53,93 @@ describe('createGh reads', () => {
     ]);
   });
 
+  it('reads the review threads of a pull request through GraphQL across pages', async () => {
+    const createPage = (nodeList) => ({
+      data: { repository: { pullRequest: { reviewThreads: { nodes: nodeList } } } },
+    });
+    const { run, callList } = createRunner([
+      {
+        stdout: [
+          createPage([
+            {
+              id: 'PRRT_1',
+              isResolved: false,
+              isOutdated: false,
+              path: 'a.ts',
+              line: 3,
+              originalLine: 3,
+              comments: {
+                nodes: [
+                  {
+                    author: { login: 'owner' },
+                    body: 'fix',
+                    url: 'https://example.test/1',
+                    createdAt: '2026-12-20T12:00:00Z',
+                  },
+                ],
+              },
+            },
+          ]),
+          createPage([
+            {
+              id: 'PRRT_2',
+              isResolved: true,
+              isOutdated: true,
+              path: 'b.ts',
+              line: null,
+              originalLine: 7,
+              comments: {
+                nodes: [
+                  { author: null, body: 'gone', url: 'https://example.test/2', createdAt: 'x' },
+                ],
+              },
+            },
+          ]),
+        ],
+      },
+    ]);
+
+    expect(await createGh({ run }).listReviewThreads(120)).toEqual([
+      {
+        id: 'PRRT_1',
+        isResolved: false,
+        isOutdated: false,
+        path: 'a.ts',
+        line: 3,
+        commentList: [
+          {
+            login: 'owner',
+            body: 'fix',
+            url: 'https://example.test/1',
+            createdAt: '2026-12-20T12:00:00Z',
+          },
+        ],
+      },
+      {
+        id: 'PRRT_2',
+        isResolved: true,
+        isOutdated: true,
+        path: 'b.ts',
+        line: 7,
+        commentList: [{ login: null, body: 'gone', url: 'https://example.test/2', createdAt: 'x' }],
+      },
+    ]);
+
+    const { argList } = callList[0];
+
+    expect(argList.slice(0, 4)).toEqual(['api', 'graphql', '--paginate', '--slurp']);
+    expect(argList.slice(6)).toEqual([
+      '-F',
+      'owner={owner}',
+      '-F',
+      'repo={repo}',
+      '-F',
+      'number=120',
+    ]);
+    expect(argList[5]).toMatch(/reviewThreads\(first: 100, after: \$endCursor\)/);
+    expect(argList[5]).toMatch(/pageInfo \{ hasNextPage endCursor \}/);
+  });
+
   it('reads the required check contexts from the branch rules', async () => {
     const { run, callList } = createRunner([
       {
@@ -289,5 +376,28 @@ describe('createGh pulls and merge', () => {
         input: { state: 'closed', state_reason: 'completed' },
       },
     ]);
+  });
+});
+
+describe('createGh pull body (T-77)', () => {
+  it('patches the body of a pull request, or plans it in dry-run mode', async () => {
+    const { run, callList } = createRunner([{ stdout: { number: 9 } }]);
+
+    await createGh({ run }).updatePullBody(9, 'new body');
+
+    const dryRunGh = createGh({ run, dryRun: true });
+
+    expect(await dryRunGh.updatePullBody(9, 'planned')).toEqual({
+      number: 9,
+      body: 'planned',
+      dryRun: true,
+    });
+    expect(callList).toEqual([
+      {
+        argList: ['api', '--method', 'PATCH', 'repos/{owner}/{repo}/pulls/9', '--input', '-'],
+        input: JSON.stringify({ body: 'new body' }),
+      },
+    ]);
+    expect(dryRunGh.plannedCallList).toHaveLength(1);
   });
 });

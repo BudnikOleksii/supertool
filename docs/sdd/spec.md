@@ -62,7 +62,7 @@ One story moves through these phases. Each tick performs exactly one phase trans
 | `review` | reviewer subagent | local code review; visual QA for UI changes in both themes and interactive states, while the runner holds the dev-server lock; never pushes | `pr`, or `implement` |
 | `pr` | model | open the PR with `closes #N` | `gate` |
 | `gate` | **script only** | `gates.mjs` on the PR: pending means sleep; failing means `fix`; passing means `merge` (auto-merge on) or a wait for the human merge (auto-merge off, section 10) | `merge`, `fix`, or stay |
-| `fix` | implementer subagent | address must-fix findings and CI failures; at most 3 rounds | `gate` |
+| `fix` | implementer subagent | address must-fix findings, CI failures and open review threads of a human (T-78); at most 3 rounds | `gate` |
 | `merge` | **script only** | squash merge at the reviewed head SHA (only with auto-merge on), close the story, run `unblock.mjs`, release the claim, remove the worktree | done |
 
 The role skill is `.claude/skills/afk-team-lead/SKILL.md`; the phase subagents are `.claude/agents/afk-spec-writer.md`, `afk-spec-reviewer.md`, `afk-implementer.md` (modes `implement` and `fix`) and `afk-reviewer.md`. A subagent takes the model of the tick, which the runner picks from `phaseModels`. The model never runs `gate` or `merge` and never merges.
@@ -199,14 +199,17 @@ Every comment an agent posts starts with one hidden marker line:
 
 - `role`: a role key from config.
 - `agent`: `<role>-<instance>`, for example `team-lead-1`.
-- `kind`: one of `claim`, `takeover`, `status`, `proposal`, `review`, `grill`, `report`.
+- `kind`: one of `claim`, `takeover`, `status`, `proposal`, `review`, `grill`, `report`, `body` (the first line of a PR body written by `pr-body.mjs`, below).
 - Keys by kind:
   - `claim`, `takeover`: `at=<ISO 8601 UTC>` (the last heartbeat), `prev=<comment id>` on a takeover;
   - `status`: `phase=<next phase>`, `round=<n>` where a retry limit applies, `attempt=<n>` on `implement` (section 3.1);
-  - `review`: `sha=<head SHA>`, `verdict=pass|changes`, `mustfix=<count>`.
+  - `review`: `sha=<head SHA>`, `verdict=pass|changes`, `mustfix=<count>`;
+  - `body`: `issue=<story number>`, `at=<ISO 8601 UTC>` (the last edit).
 - Values contain no spaces; unknown keys are ignored by the parser.
 
 Agents post and edit comments only through `comment.mjs`, which adds the marker and runs redaction. A raw `gh issue comment` from an agent is a defect, because an unmarked comment reads as the human (section 11).
+
+**The PR body of a story (T-77).** The team lead keeps the body of its own PR true (knowledge delta, drift class, the checklist of deviations) only through `pnpm afk:pr-body <pr> --agent <id> --body-file <path>` (`-` reads stdin). The script replaces the body only when the PR is open, opened by a login in `humans` from a branch of this repository, and its head branch is `TOOLS-<issue>/*` for a story whose claim is held by the calling agent (its live claim, or its own overdue claim that nobody else holds). It writes a `kind=body` marker as the first line, drops a marker copied from the old body, and runs the same redaction as `comment.mjs`. A raw `gh pr edit` stays denied by the bash guard. Its refusals exit with code 3: `pr-not-open`, `fork-head`, `untrusted-author`, `not-a-story-branch`, `branch-not-claimed-by-agent`, `empty-body`.
 
 **A verdict is posted once per head SHA.** `comment.mjs post <pr> --kind review --set sha=… --set verdict=… --set mustfix=…` checks the verdict before it posts (`review.mjs`):
 
@@ -220,7 +223,7 @@ A `kind=review` comment is never edited (`verdict-is-immutable`): a new push get
 
 A tick is: detect, claim or resume, work, write back, report.
 
-1. **Detect (script).** The runner calls `queue.mjs <role> --agent <id>`. It returns, oldest first, the item this agent already holds (with its `phase`, `round`, `attempt` and `statusCommentId`), otherwise the next eligible item. For the team lead and the bug fixer a held item also counts when the issue was closed under the claim (`closed: true`, which is how a human merge shows up), and an eligible item that already has a status marker (it came back from `needs human` or `needs input`) carries `resume.phase`. It skips live claims of other agents, `needs human` and `needs input` (an answered `needs input` is offered with `inputAnswered: true`, section 4). It skips every item opened by a login outside `humans`; reviewers also skip drafts and fork heads; the code reviewer is the one role that is offered a `needs human` pull request (until its head SHA has a verdict), so that the human is never asked to approve an unreviewed risky-path PR, and it never changes that label; reviewers get `previousReview` (comment id, SHA, verdict, must-fix count) with an item whose earlier head SHA was reviewed; the product manager takes an `approved concept` only when a login in `humans` applied that label. The researcher and the bug hunter get a backpressure answer instead of an item when their limit is reached. For the team lead it runs `unblock.mjs` first. Merged `PRD` PRs with unmaterialized stories are left to SDD-07.
+1. **Detect (script).** The runner calls `queue.mjs <role> --agent <id>`. It returns, oldest first, the item this agent already holds (with its `phase`, `round`, `attempt` and `statusCommentId`), otherwise the next eligible item. For the team lead and the bug fixer a held item also counts when the issue was closed under the claim (`closed: true`, which is how a human merge shows up), and an eligible item that already has a status marker (it came back from `needs human` or `needs input`) carries `resume.phase`. When that last phase was `fix`, `gate` or `merge`, `resume.phase` is `gate` (with the original in `resume.lastPhase`), so the gates are evaluated first and `fix` runs only when they still fail (T-79). It skips live claims of other agents, `needs human` and `needs input` (an answered `needs input` is offered with `inputAnswered: true`, section 4). It skips every item opened by a login outside `humans`; reviewers also skip drafts and fork heads; the code reviewer is the one role that is offered a `needs human` pull request (until its head SHA has a verdict), so that the human is never asked to approve an unreviewed risky-path PR, and it never changes that label; reviewers get `previousReview` (comment id, SHA, verdict, must-fix count) with an item whose earlier head SHA was reviewed; the product manager takes an `approved concept` only when a login in `humans` applied that label. The researcher and the bug hunter get a backpressure answer instead of an item when their limit is reached. For the team lead it runs `unblock.mjs` first. Merged `PRD` PRs with unmaterialized stories are left to SDD-07.
 2. **No work means no model.** If the queue is empty the runner does not start Claude at all; the idle tick costs nothing. The same holds for the `gate` and `merge` phases, which the runner executes itself.
 3. **Claim or resume.** A new item is claimed (section 8). A held item is resumed from its status marker.
 4. **Work.** The role skill runs one phase. Heavy phases run in a subagent with a fresh context. The heartbeat is refreshed at the phase boundary and at least every `heartbeatMinutes` inside a long phase.
@@ -321,6 +324,7 @@ There is no architecture phase per PRD. Every PRD has a mandatory "Architecture 
 | Required CI checks green on the head SHA | yes | yes |
 | Latest reviewer verdict is `pass` for the head SHA | code reviewer | PRD reviewer |
 | `mustfix=0` | yes | yes |
+| `human-threads`: no unresolved review thread opened by a login in `humans` (T-78) | yes | yes |
 | `approved` label applied at the head SHA | only if a risky path is touched | always (T-30) |
 | No `needs human`, no `needs input` | yes | yes |
 | `open`: the PR is open (closed fails, draft is pending) | yes | yes |
@@ -328,6 +332,7 @@ There is no architecture phase per PRD. Every PRD has a mandatory "Architecture 
 
 - **Risky paths (T-22, T-58).** The list covers data and contracts (migrations, auth, the API contract and its generated output) and the framework's own guard rails (`scripts/afk/**`, `afk.config.json`, `.claude/**`, `.github/**`), so an agent can never merge a change to the rules that constrain it. When the diff matches `riskyPaths`, `gates.mjs` adds `needs human`. The human reviews and adds `approved`; the agent then merges once the other gates pass. A new push removes `approved`.
 - **Required CI checks** come from the branch ruleset (today only the aggregate `ci-ok`, SDD-04). If the ruleset requires none, every check run on the head SHA must be green. Commit statuses count only when the ruleset names them, so CodeRabbit is never a gate.
+- **Human review threads (T-78).** `gates.mjs` reads the review threads of the PR (`gh.listReviewThreads`, GraphQL `reviewThreads`) and keeps the unresolved ones whose first comment is by a login in `humans`; a thread an outsider opened (CodeRabbit included) is data and never a gate. A kept thread is `open` when the latest comment by a login in `humans` is newer than the push of the head SHA, or the push time is unknown: the gate fails, waiting on the author, so the runner sends the story to `fix`. Once a push follows that comment, the thread is `pushed-after`: the gate is pending on the human, who resolves the thread (the gate passes) or replies in it (the thread is `open` again). An agent never resolves a thread. The gate entry lists every kept thread (`id`, `url`, `path`, `line`, `outdated`, `body` of the first comment, `lastHumanCommentAt`, `state`), so the implementer in `fix` reads the threads from `pnpm afk:gates <pr>`.
 - **"Approved at the head SHA"** means: the last `labeled` event for `approved` has an actor in `humans` and a timestamp later than the push of the head SHA, read from `GET /repos/{owner}/{repo}/activity`. An unknown push time (a fork head, or no matching activity entry) fails closed.
 - **`needs human` on a risky-path PR** is removed by `gates.mjs` once a valid `approved` is newer than the label (section 4); a `needs human` set after the approval stays.
 - **Merge, in two stages (T-64).**
@@ -360,19 +365,19 @@ Per tick:
 
 1. If `.afk/STOP` exists, exit.
 2. If today's logged cost is at or above `budgets.dailyUsd`, notify and exit.
-3. Ensure the instance worktree `.claude/worktrees/afk-<role>-<N>` exists.
+3. Ensure the instance worktree `.claude/worktrees/afk-<role>-<N>` exists and has its dependencies: a new worktree is added detached at `origin/main` and gets `pnpm install --frozen-lockfile` (T-81); an existing one without `node_modules` gets only the install, so a failed install (a broken tick) is retried on the next tick. `--dry-run` lists these commands and runs none.
 4. Run `queue.mjs`. Empty queue: back off, no model. Phase `gate` or `merge`, or a held item that was closed: run the script, no model. With `autoMerge: false` the `merge` phase is evaluated like `gate` and never merges (section 10).
 5. Otherwise run `claude -p "/afk-<role> <agent-id>"` in the worktree with the phase's model, JSON output, auto permission mode and the role's `tickBudgetUsd`. SDD-03 verifies the current CLI flag names against the Claude Code documentation before relying on them.
 6. Parse the last `AFK-NEXT:` line and act: `continue` runs now; `wait N` sleeps N seconds; `idle` walks `backoffMinutes`; `human` calls `notify.command`, then idles; `stop` notifies and exits.
 7. Append role, instance, item, phase, cost, duration and directive to `.afk/logs/<role>-<N>.jsonl`.
 
-Three ticks in a row with no directive or a crash stop the runner. Visual QA takes the machine lock `devserver` of `scripts/ops/machine-lock.mjs` (in `<git common dir>/supertool-locks/`, shared by every worktree; the same lock the e2e run of `pnpm push` and of the pre-push hook takes), because auth is pinned to `:3000`. `/loop /afk-<role>` in a session stays available for debugging a role by hand.
+Three ticks in a row with no directive or a crash stop the runner. Visual QA takes the machine lock `devserver` of `scripts/ops/machine-lock.mjs` (in `<git common dir>/supertool-locks/`, shared by every worktree; the same lock the e2e run of `pnpm push` and of the pre-push hook takes), because auth is pinned to `:3000`. The runner takes it around a `review` tick only for a UI story (T-80): it reads the `UI: yes|no` line the team lead copies from the implementer into the `phase=review` status comment, runs a `UI: no` review without the lock, and takes the lock when the line says `yes` or is missing. `/loop /afk-<role>` in a session stays available for debugging a role by hand.
 
 The pilot runs one team-lead instance (T-35). A second instance is allowed after prototype check 2 passes and the machine load of one full story is measured. Orca Orchestration is not the runtime in v1; the phase contract (inputs, outputs, verdict) is written so that an executor can be swapped later.
 
 ## 13. Safety limits
 
-- Spec review: 2 rounds. Implementation: 2 attempts. Local review: 3 rounds; fix after the PR: 3 rounds (both read `retries.fixRounds`). Then `needs human` and release. A story that comes back after the human removed `needs human` resumes from its last status marker with fresh counters.
+- Spec review: 2 rounds. Implementation: 2 attempts. Local review: 3 rounds; fix after the PR: 3 rounds (both read `retries.fixRounds`). Then `needs human` and release. A story that comes back after the human removed `needs human` resumes from its last status marker with fresh counters; a last phase of `fix`, `gate` or `merge` resumes as `gate` (T-79).
 - Never: force-push, push to `main`, merge with red or pending CI, merge a head SHA the reviewer has not passed, edit `.claude/settings*.json` or `.env*`.
 - A denied permission: stop the tick, report in a `kind=report` comment, return `AFK-NEXT: human`.
 - Cost: per-tick cap, per-story cap (the sum of logged ticks for the item; exceeding it sets `needs human`), daily cap across all runners.
