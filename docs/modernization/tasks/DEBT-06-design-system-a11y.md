@@ -39,7 +39,7 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 9 | `BreadcrumbEllipsis` has no visually-hidden "More" label. Needs a visually-hidden convention in the package first. | 1-11 | `molecules/breadcrumb/` | do: one pass after DEP-09d (this card) |
 | 10 | `Card` `withAction` layout does not engage when `<CardAction>` is wrapped in a Fragment. | 1-11 | `molecules/card/` | do: one pass after DEP-09d (this card) |
 | 11 | `FieldError` dedups by `error.message`, so several message-less errors collapse into a one-item list. | 1-11 | `molecules/field/` | do: one pass after DEP-09d (this card) |
-| 12 | The Storybook a11y addon (`a11y: { test: 'error' }`) is not enforced by any gate: `turbo run test` is Vitest only. Wire a real Storybook a11y gate (`@storybook/addon-vitest` or the test runner) and confirm the Dialog `Open` story is clean. Consider doing it inside DEP-05. | 1-9 | `apps/storybook/` | moved → DEBT-09 (Storybook a11y gate) |
+| 12 | The Storybook a11y addon (`a11y: { test: 'error' }`) is not enforced by any gate: `turbo run test` is Vitest only. Wire a real Storybook a11y gate (`@storybook/addon-vitest` or the test runner) and confirm the Dialog `Open` story is clean. Consider doing it inside DEP-05. | 1-9 | `apps/storybook/` | closed by DEBT-09: `pnpm test` runs every story with the a11y check as an error |
 
 ## Acceptance criteria
 - Every item is either fixed with a test (and both-theme screenshots for visible changes), or closed with a one-line reason in this card.

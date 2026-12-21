@@ -567,7 +567,7 @@ Tests are co-located (`*.test.ts(x)`) and ship in the same change as the code (h
 | `core/primitives`, `model`, `lib` | Pure unit tests | None. Dependencies are parameters |
 | `api` readers and action factories | Unit tests: call with fakes from `@supertool/port-fakes`, assert the result type, the `ActionState` mapping for each `AppError` code, and the revalidated paths | Port fakes; `next/cache` is the one module mock allowed |
 | `ui` | Component tests with Testing Library (jsdom), real messages for the slice's namespace | Actions and data arrive as props, so no module mocks of the slice's own code; `PortsProvider` with fakes where a leaf calls `usePorts()` |
-| `entities/*/ui`, `@supertool/ui` | Component tests; stories in Storybook | None |
+| `entities/*/ui`, `@supertool/ui` | Component tests; stories in Storybook, each run as a test with an axe check (T-87) | None |
 | `widgets`, `surfaces` | A render/compose test per public entry: the right slices in the right slots | Slices rendered for real with fakes at the edges |
 | Adapters | Contract tests against the port: success mapping and every error path, with the vendor faked at its own boundary (a stub `fetch`, a stub better-auth client) | Vendor stub |
 | `app-shell` | Unit tests for the proxy decision table, guards and composition roots | Port fakes |

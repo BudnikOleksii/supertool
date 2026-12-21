@@ -204,6 +204,12 @@ jobs:
         with:
           node_version: ${{ needs.init-env.outputs.node_version }}
 
+      # apps/storybook runs every story in headless Chromium through @storybook/addon-vitest,
+      # and the a11y addon fails a story on any axe violation (DEBT-09).
+      - name: Install the Chromium headless shell for the Storybook tests
+        run: |
+          pnpm --filter @supertool/storybook exec playwright install --with-deps --only-shell chromium
+
       - name: Run tests
         run: |
           pnpm test
