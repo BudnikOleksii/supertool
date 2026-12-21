@@ -378,3 +378,26 @@ describe('createGh pulls and merge', () => {
     ]);
   });
 });
+
+describe('createGh pull body (T-77)', () => {
+  it('patches the body of a pull request, or plans it in dry-run mode', async () => {
+    const { run, callList } = createRunner([{ stdout: { number: 9 } }]);
+
+    await createGh({ run }).updatePullBody(9, 'new body');
+
+    const dryRunGh = createGh({ run, dryRun: true });
+
+    expect(await dryRunGh.updatePullBody(9, 'planned')).toEqual({
+      number: 9,
+      body: 'planned',
+      dryRun: true,
+    });
+    expect(callList).toEqual([
+      {
+        argList: ['api', '--method', 'PATCH', 'repos/{owner}/{repo}/pulls/9', '--input', '-'],
+        input: JSON.stringify({ body: 'new body' }),
+      },
+    ]);
+    expect(dryRunGh.plannedCallList).toHaveLength(1);
+  });
+});

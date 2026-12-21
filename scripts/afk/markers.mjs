@@ -8,6 +8,7 @@ export const MARKER_KIND_LIST = [
   'review',
   'grill',
   'report',
+  'body',
 ];
 
 export const COMMENT_ORIGIN = {
