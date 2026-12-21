@@ -46,6 +46,8 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 - Primary keys are UUIDv7 generated in the app (`src/database/generate-id.ts`).
 - One schema file per table in `src/database/schemas/`; DB-backed enums are in `src/database/schemas/enums.ts`.
 - Money columns are `numeric(14,2)` and stay strings in JS. Sums are computed in SQL and cast to text (`src/modules/analytics/analytics.repository.ts`) or with `decimal.js` (`src/database/seeds/convert-amount.ts`), never with float arithmetic.
+- `nullsNotDistinct()` exists on the `unique()` table-constraint builder, not on `uniqueIndex()`: write `unique('name').on(…).nullsNotDistinct()` (as in `schemas/transaction-categories.ts`); the `uniqueIndex` form throws at `db:generate`. The constraint still backs a unique index, so `onConflictDoNothing({ target: [...] })` works the same.
+- `db:seed` is idempotent (`onConflictDoNothing` on `[userId, importKey]`): it never removes rows created through the API. To get the seed state back on a local database (latest transaction 2025-02-03, busiest month 2024-12), run `TRUNCATE TABLE transactions;` and seed again.
 - Change a schema file, then run `db:generate` and commit the generated migration from `src/database/migrations/`. The API applies pending migrations on boot (`src/database/prepare-database.ts`).
 
 ## DTOs and the generated client
@@ -74,6 +76,7 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 - Use a zod `.default()` ONLY for variables that are safe to default locally (`NODE_ENV`, `PORT`, `AUTH_RATE_LIMIT_DISABLED`, `SEED_OPERATOR_EMAIL`, `SEED_OPERATOR_NAME`). Secrets and connection strings (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AUTH_TRUSTED_ORIGINS`, `SEED_OPERATOR_PASSWORD`) have NO default.
 - Module-level singletons built outside Nest DI (the better-auth instance in `src/auth/auth.ts`) call `parseEnv()` directly instead of declaring their own fallbacks.
 - Every variable is listed in `apps/api/.env.example` with a local-development value. The git-ignored `.env` carries the real ones.
+- A new variable that `parseEnv()` reads while the app is constructed must also go into `globalEnv` of `turbo.json`, and get a non-secret placeholder in the workflow-level `env:` of `.github/workflows/ci.yml`. Turbo runs in strict env mode and strips undeclared variables, so the build and `emit-openapi` fail in CI with "expected string, received undefined". A local `.env` hides the failure (`--env-file-if-exists` bypasses turbo's filter): to reproduce CI, run the build through turbo with the variable only in the shell.
 
 ## Testing
 

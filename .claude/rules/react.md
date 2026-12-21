@@ -10,7 +10,7 @@ Only what oxlint does not check. Data fetching, server actions and routing for t
 
 ## Components
 
-- Type every component as `FC<Props>`: `export const Button: FC<ButtonProps> = ({ ... }) => ...` — never bare `(props: ButtonProps)` parameter typing. Use `PropsWithChildren` for components accepting children.
+- Type every component as `FC<Props>`: `export const Button: FC<ButtonProps> = ({ ... }) => ...` — never bare `(props: ButtonProps)` parameter typing. Use `PropsWithChildren` for components accepting children. No lint rule checks this, so check it by hand when you write or review a component.
 - Before building a component, find the closest existing one in `packages/ui`, `packages/shell` or the app and follow its structure, typing and styling.
 - Use all simple UI components (Typography, Button, Input, etc.) from `packages/ui`.
 - Use the `cn` utility from `packages/ui/src/lib/utils.ts` for conditional class composition instead of ternary operators or string concatenation.
