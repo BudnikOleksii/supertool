@@ -136,6 +136,9 @@ Rows 16–25 of §14 are rules of the contour: namespaces `adapter-boundaries` (
 ### `ui-vendors` and the Base UI migration
 `@base-ui/*` and `@radix-ui/*` are one entry, allowed only in `@supertool/ui`. Today every Radix and Base UI import is inside `packages/ui`, so the rule has no limit for them, and it stays correct while DEP-09b and 09c swap Radix for Base UI and after DEP-09d removes Radix. No owner decision was needed.
 
+### Decision T-73
+The owner accepted the scope, the wider and narrower readings below and the follow-up on the path helpers as T-73 (2026-12-21, ARCH-02d review).
+
 ### Scope additions over the old §14 text
 Each is in §14 now: `import { env } from 'node:process'` (`process-env`); `@better-auth/*` (`auth-sdk`); `@hookform/*` next to `react-hook-form` and the `lucide-react` allow-list of T-50 (`ui-vendors`); destructuring and `node:console` (`console`); the generated types (`types.gen`) are not the SDK (`backend-sdk`); tests and `.d.ts` files need no `server-only` marker. New fixtures: `node-process-env-import`, `feature-imports-radix-ui`, `model-imports-lucide`, `shared-ui-imports-base-ui`, `destructured-console`, `route-file-imports-next`, `server-composition-without-marker`, `api-test-without-marker`.
 

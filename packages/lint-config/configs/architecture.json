@@ -2,6 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
   "jsPlugins": [
     "../plugins/contour.mjs",
+    "../plugins/api-boundaries.mjs",
     "../plugins/adapter-boundaries.mjs",
     "../plugins/next-boundaries.mjs"
   ],
@@ -20,6 +21,22 @@
     "adapter-boundaries/console": "error",
     "next-boundaries/allowed-modules": "error",
     "next-boundaries/use-server-placement": "error",
-    "next-boundaries/server-only-marker": "error"
+    "next-boundaries/server-only-marker": "error",
+    "api-boundaries/layer-direction": "error",
+    "api-boundaries/module-isolation": "error",
+    "api-boundaries/explicit-inject": "error",
+    "api-boundaries/money-string": [
+      "error",
+      {
+        "countPropertyList": [
+          {
+            "file": "apps/api/src/shared/dtos/pagination-meta.dto.ts",
+            "property": "total",
+            "reason": "the number of items in a paginated list, not an amount of money"
+          }
+        ]
+      }
+    ],
+    "api-boundaries/shared-imports": "error"
   }
 }

@@ -7,6 +7,20 @@ import { cookies, RULE_ID as COOKIES_ID } from './adapter-boundaries/cookies.mjs
 import { processEnv, RULE_ID as PROCESS_ENV_ID } from './adapter-boundaries/process-env.mjs';
 import { RULE_ID as UI_VENDORS_ID, uiVendors } from './adapter-boundaries/ui-vendors.mjs';
 import { RULE_ID as WEB_STORAGE_ID, webStorage } from './adapter-boundaries/web-storage.mjs';
+import {
+  explicitInject,
+  RULE_ID as EXPLICIT_INJECT_ID,
+} from './api-boundaries/explicit-inject.mjs';
+import {
+  layerDirection,
+  RULE_ID as API_LAYER_DIRECTION_ID,
+} from './api-boundaries/layer-direction.mjs';
+import {
+  moduleIsolation,
+  RULE_ID as MODULE_ISOLATION_ID,
+} from './api-boundaries/module-isolation.mjs';
+import { moneyString, RULE_ID as MONEY_STRING_ID } from './api-boundaries/money-string.mjs';
+import { RULE_ID as SHARED_IMPORTS_ID, sharedImports } from './api-boundaries/shared-imports.mjs';
 import { noUnsanctionedDisable, RULE_ID } from './contour/no-unsanctioned-disable.mjs';
 import {
   allowedModules,
@@ -40,6 +54,11 @@ export const CHECK_LIST = [
   { id: SERVER_ONLY_MARKER_ID, kind: CHECK_KIND.LINT, rule: serverOnlyMarker },
   { id: CONFIG_SEVERITY_ID, kind: CHECK_KIND.SCRIPT, checkFixtureCase: checkConfigFixtureCase },
   { id: LIMITS_ID, kind: CHECK_KIND.SCRIPT, checkFixtureCase: checkLimitsFixtureCase },
+  { id: API_LAYER_DIRECTION_ID, kind: CHECK_KIND.LINT, rule: layerDirection },
+  { id: MODULE_ISOLATION_ID, kind: CHECK_KIND.LINT, rule: moduleIsolation },
+  { id: EXPLICIT_INJECT_ID, kind: CHECK_KIND.LINT, rule: explicitInject },
+  { id: MONEY_STRING_ID, kind: CHECK_KIND.LINT, rule: moneyString },
+  { id: SHARED_IMPORTS_ID, kind: CHECK_KIND.LINT, rule: sharedImports },
 ];
 
 export const getLintRuleIdList = (checkList = CHECK_LIST) =>
