@@ -2,6 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
   "jsPlugins": [
     "../plugins/contour.mjs",
+    "../plugins/package-boundaries.mjs",
     "../plugins/api-boundaries.mjs",
     "../plugins/slice-boundaries.mjs",
     "../plugins/surfaces-boundaries.mjs",
@@ -19,6 +20,9 @@
         "allowList": []
       }
     ],
+    "package-boundaries/layer-direction": "error",
+    "package-boundaries/adapter-isolation": "error",
+    "package-boundaries/shared-subpaths": "error",
     "api-boundaries/layer-direction": "error",
     "api-boundaries/module-isolation": "error",
     "api-boundaries/explicit-inject": "error",

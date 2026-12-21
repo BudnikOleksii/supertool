@@ -37,7 +37,7 @@ contour/                            # the runner, the fixture harness, the limit
 
 1. Take the row of §14: the id is `<namespace>/<rule-name>`, and the row names the fixtures. If a name or the scope has to change, change §14 in the same PR.
 2. Write `rules/<namespace>/<rule-name>.mjs`. It exports one rule object with the ESLint-compatible shape oxlint 1.98.0 accepts: `{ meta, create(context) { return { <NodeType>(node) { context.report({ message, node }) } } } }`. A rule that takes options must declare `meta.schema`, or oxlint refuses the config. Keep the decision in a pure function and unit-test it in `<rule-name>.test.mjs`.
-3. Register it in `rules/registry.mjs` (`kind: CHECK_KIND.LINT`). A check that cannot be a lint rule is `CHECK_KIND.SCRIPT` with a `checkFixtureCase({ path })` function that returns the list of problems for one fixture file.
+3. Register it in `rules/registry.mjs` (`kind: CHECK_KIND.LINT`). A check that cannot be a lint rule is `CHECK_KIND.SCRIPT` with a `checkFixtureCase({ path })` function that returns the list of problems for one fixture file. A script check that must also run over the repo (because it reads files oxlint does not lint, such as `package.json`) adds `checkRepo({ repoRoot })`, which returns `[{ file, message }]` with `file` relative to the root; `pnpm lint:arch` counts those findings per package against the limits like lint violations. Its fixtures are directory cases (miniature repos), passed to `checkFixtureCase` as the case path.
 4. For a new namespace add `plugins/<namespace>.mjs` (two lines, see `plugins/contour.mjs`) and list it under `jsPlugins` in `configs/architecture.json`. The namespace must be in `rules/namespaces.mjs`.
 5. Switch the rule on in `configs/architecture.json` with severity `"error"`. Nothing else is accepted there: `contour/config-severity` fails for a lower severity, a missing rule, an override or an own ignore list.
 6. Add the fixtures (below) and run `pnpm lint:arch:fixtures`.
@@ -50,7 +50,7 @@ contour/                            # the runner, the fixture harness, the limit
 - **A directory case** is linted with the case directory as the working directory. Build it as a miniature repo (`bad/feature-imports-surface/packages/features/src/…`), so a rule that reads paths relative to `context.cwd` sees the same shape as in the real run, where the working directory is the repo root.
 - `options.json` next to `bad/` and `good/` holds the rule's option array for the fixture run.
 - The harness lints with the rule under test plus `contour-fixture/marker`, which reports every call of `contourFixtureViolation()`. Use it when a fixture needs "some other architecture violation", for example one that a disable comment suppresses.
-- A script check gets `.json` cases; see `fixtures/contour/suppressions-descend/`.
+- A script check gets `.json` cases; see `fixtures/contour/suppressions-descend/`. A script check with `checkRepo` gets miniature repos; see `fixtures/package-boundaries/declared-dependencies/`.
 - Fixtures are ignored by `pnpm lint` and by the contour run, but oxfmt formats them. Check that a formatted fixture still fails.
 
 ## Limits
@@ -60,6 +60,13 @@ contour/                            # the runner, the fixture harness, the limit
 A limit is added by hand, and only in the PR that introduces the rule: run `pnpm lint:arch:summary`, copy the counts into the file, and list them in the PR. Nothing raises a limit afterwards. A rule for paths that do not exist yet starts with no limit, which means zero.
 
 Known weakness: the counts are not tied to lines, so fixing one violation and adding another in the same package and rule goes unnoticed.
+
+## Package boundaries (rows 1–5)
+
+- **The map** is `rules/package-boundaries/package-map.mjs`: `PACKAGE_TYPE_BY_NAME` (package name → type), `@supertool/adapter-*` → `adapter`, an unnamed package directly in `apps/<tool>` → `app`, and `EDGE_MAP` (type → the types it may import, import only from test files, or only declare). A new workspace package needs a type there, or `unclassified-package` fails. Changing an edge is an architecture change: change §2 first.
+- **Who reports what.** `layer-direction` checks package-level edges; `adapter-isolation` owns every edge to or from an adapter; `shared-subpaths` owns every sub-path qualifier (`ui` → `core/src/primitives`, Storybook → `src/<slice>/ui/`, `ports-context`). One import therefore counts against one rule. `layer-direction` skips `apps/api` (row 34 of §14, ARCH-11) and an unclassified importer (`unclassified-package` reports it once).
+- **How a file finds its package:** the nearest `package.json` between the file and the working directory. A `@supertool/<name>/…` specifier is typed by name; a relative specifier that resolves into another package counts as an import of that package. Other specifiers are external and ignored here.
+- `unclassified-package` and `declared-dependencies` are script checks with `checkRepo`: they read `pnpm-workspace.yaml` (plain directories and `*` segments only; any other glob fails closed) and every manifest, and report at `<package>/package.json`.
 
 ## Disable comments
 

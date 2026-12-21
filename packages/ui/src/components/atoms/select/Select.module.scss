@@ -62,12 +62,21 @@
   color: var(--on-surface-variant);
 }
 
-.content {
+.positioner {
   z-index: 1100;
 
-  min-width: max(8rem, var(--radix-select-trigger-width));
+  outline: none;
+}
+
+.content {
+  position: relative;
+
+  min-width: max(8rem, var(--anchor-width));
+  max-height: var(--available-height);
 
   overflow: hidden;
+
+  outline: none;
 
   background-color: var(--surface-container);
   border: 1px solid var(--outline-variant);
@@ -75,30 +84,42 @@
   box-shadow: var(--shadows-3);
 }
 
-.popper {
-  max-height: var(--radix-select-content-available-height);
-}
-
 .viewport {
-  padding: var(--spacing);
-}
+  box-sizing: border-box;
 
-.popperViewport {
   width: 100%;
+  max-height: var(--available-height);
+
+  padding: var(--spacing);
+
+  overflow-y: auto;
 }
 
 .scrollButton {
+  z-index: 1;
+
   display: flex;
 
   align-items: center;
   justify-content: center;
 
+  width: 100%;
   height: 24px;
 
   font-size: 10px;
   color: var(--on-surface-variant);
 
   cursor: default;
+
+  background-color: var(--surface-container);
+
+  &[data-direction="up"] {
+    top: 0;
+  }
+
+  &[data-direction="down"] {
+    bottom: 0;
+  }
 }
 
 .item {
@@ -123,7 +144,7 @@
 
   border-radius: var(--radius-md);
 
-  &:focus {
+  &[data-highlighted] {
     background-color: var(--surface-container-highest);
   }
 

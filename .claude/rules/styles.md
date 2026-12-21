@@ -10,6 +10,7 @@ Only what stylelint does not check. File naming is in the root `AGENTS.md` → C
 
 - Use SCSS modules co-located with the component: `ComponentName.module.scss`.
 - Style exclusively with the design tokens from `packages/ui/src/styles/tokens/` — semantic theme vars (`--primary`, `--on-surface`, `--surface-container`, `--outline-variant`, … from `theme.scss`, themed via `[data-theme]`), type scale (`--font-body-m-size`, … from `fonts.scss`), `--spacing-N`/`--radius-*` (`metrics.scss`), `--shadows-N` (`shadows.scss`). Never invent ad-hoc colors/sizes; extend the token files instead.
+- On a `--*-container` background use the matching `--on-*-container` text colour, never the strong `--on-primary` / `--on-secondary` / `--on-error` (about 1.3:1 contrast).
 - Import mixins/breakpoints explicitly per file and use them namespaced: `@use "@supertool/ui/src/styles/mixins";` → `@include mixins.hover`, `@use "@supertool/ui/src/styles/breakpoints";` → `@include breakpoints.media-m` (inside `packages/ui` use relative paths, e.g. `@use "../../../styles/mixins";`)
 - Use mobile-first approach for responsive design. Write base styles for mobile, then add desktop overrides with media queries.
 - When overriding `packages/ui` component styles, use double class selector

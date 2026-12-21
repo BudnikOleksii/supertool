@@ -1,0 +1,8 @@
+{
+  "name": "@supertool/e2e",
+  "private": true,
+  "devDependencies": {
+    "@supertool/api": "workspace:*",
+    "@supertool/money-tracker": "workspace:*"
+  }
+}

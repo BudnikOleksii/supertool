@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stdout } from 'node:process';
 
-import { CHECK_LIST, getLintRuleIdList } from '../rules/registry.mjs';
+import { CHECK_LIST, getLintRuleIdList, getRepoCheckList } from '../rules/registry.mjs';
 import { getConfigProblemList } from './config-severity.mjs';
 import {
   countViolations,
@@ -59,8 +59,10 @@ export const getArchitectureVerdict = ({
   lintResult,
   checkIsPackage,
   ruleIdList,
+  repoCheckIdList = [],
 }) => {
   const { violationList, unexpectedList, fileCount } = lintResult;
+  const countedRuleIdList = [...ruleIdList, ...repoCheckIdList];
   const counts = countViolations({ violationList, checkIsPackage });
   const configProblemList = getConfigProblemList({ config, lintRuleIdList: ruleIdList }).map(
     (problem) => `config: ${problem}`,
@@ -71,7 +73,12 @@ export const getArchitectureVerdict = ({
       ({ file, message }) => `run: unexpected diagnostic in ${file}: ${message}`,
     ),
   ];
-  const limitProblemList = getLimitProblemList({ limits, counts, checkIsPackage, ruleIdList });
+  const limitProblemList = getLimitProblemList({
+    limits,
+    counts,
+    checkIsPackage,
+    ruleIdList: countedRuleIdList,
+  });
   const grownKeyList = limitProblemList
     .filter(({ type }) => type === LIMIT_PROBLEM.GROWN)
     .map((problem) => prepareCountKey(problem.package, problem.rule));
@@ -122,16 +129,35 @@ const runLowerLimits = ({ limits, verdict }) => {
   return 0;
 };
 
-export const main = (argumentList) => {
-  const config = readJson(ARCHITECTURE_CONFIG_PATH);
-  const limits = readJson(LIMITS_PATH);
-  const ruleIdList = getLintRuleIdList(CHECK_LIST);
+export const runRepoCheckList = ({ repoCheckList, repoRoot }) =>
+  repoCheckList.flatMap(({ id, checkRepo }) =>
+    checkRepo({ repoRoot }).map(({ file, message }) => ({ ruleId: id, file, message })),
+  );
+
+const runArchitectureChecks = (repoCheckList) => {
   const lintResult = runArchitectureLint({
     cwd: REPO_ROOT,
     configPath: ARCHITECTURE_CONFIG_PATH,
     pathList: ['.'],
     ignorePatternList: IGNORE_PATTERN_LIST,
   });
+
+  return {
+    ...lintResult,
+    violationList: [
+      ...lintResult.violationList,
+      ...runRepoCheckList({ repoCheckList, repoRoot: REPO_ROOT }),
+    ],
+  };
+};
+
+export const main = (argumentList) => {
+  const config = readJson(ARCHITECTURE_CONFIG_PATH);
+  const limits = readJson(LIMITS_PATH);
+  const ruleIdList = getLintRuleIdList(CHECK_LIST);
+  const repoCheckList = getRepoCheckList(CHECK_LIST);
+  const repoCheckIdList = repoCheckList.map(({ id }) => id);
+  const lintResult = runArchitectureChecks(repoCheckList);
   const checkIsPackage = (directory) => existsSync(join(REPO_ROOT, directory, PACKAGE_MANIFEST));
   const verdict = getArchitectureVerdict({
     config,
@@ -139,6 +165,7 @@ export const main = (argumentList) => {
     lintResult,
     checkIsPackage,
     ruleIdList,
+    repoCheckIdList,
   });
 
   if (argumentList.includes(FLAG.SUMMARY)) {
@@ -165,7 +192,7 @@ export const main = (argumentList) => {
 
   write(formatSummary({ limits, counts: verdict.counts }));
   write(
-    `lint:arch: ${ruleIdList.length} rules over ${verdict.fileCount} files, every count equals its limit`,
+    `lint:arch: ${ruleIdList.length} rules over ${verdict.fileCount} files and ${repoCheckIdList.length} package checks, every count equals its limit`,
   );
 
   return 0;

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { getArchitectureVerdict } from './architecture-check.mjs';
+import { getArchitectureVerdict, runRepoCheckList } from './architecture-check.mjs';
 
 const APP = 'apps/money-tracker';
 const RULE = 'contour/no-unsanctioned-disable';
 const CONFIG = { rules: { [RULE]: 'error' } };
+const REPO_CHECK = 'package-boundaries/unclassified-package';
+const REPO_VIOLATION = { file: `${APP}/package.json`, ruleId: REPO_CHECK, message: 'no type' };
 const VIOLATION = { file: `${APP}/src/proxy.ts`, ruleId: RULE, message: 'Line 1: no' };
 
 const decide = ({
@@ -20,6 +22,7 @@ const decide = ({
     lintResult: { violationList, unexpectedList, fileCount },
     checkIsPackage: (directory) => directory === APP,
     ruleIdList: [RULE],
+    repoCheckIdList: [REPO_CHECK],
   });
 
 describe('getArchitectureVerdict', () => {
@@ -75,5 +78,31 @@ describe('getArchitectureVerdict', () => {
 
   it('fails when the config lowers a rule', () => {
     expect(decide({ config: { rules: { [RULE]: 'warn' } } }).problemList).toHaveLength(1);
+  });
+});
+
+describe('the package checks that run over the repo', () => {
+  it('count against a limit like a lint rule, without a config entry', () => {
+    const actual = decide({
+      limits: { [APP]: { [REPO_CHECK]: 1 } },
+      violationList: [REPO_VIOLATION],
+    });
+
+    expect(actual.problemList).toEqual([]);
+    expect(actual.counts).toEqual({ [APP]: { [REPO_CHECK]: 1 } });
+  });
+
+  it('fail without a limit', () => {
+    expect(decide({ violationList: [REPO_VIOLATION] }).problemList).toHaveLength(1);
+  });
+
+  it('turn every finding into a violation of the check', () => {
+    const repoCheckList = [
+      { id: REPO_CHECK, checkRepo: ({ repoRoot }) => [{ file: `${repoRoot}/a`, message: 'm' }] },
+    ];
+
+    expect(runRepoCheckList({ repoCheckList, repoRoot: 'r' })).toEqual([
+      { ruleId: REPO_CHECK, file: 'r/a', message: 'm' },
+    ]);
   });
 });
