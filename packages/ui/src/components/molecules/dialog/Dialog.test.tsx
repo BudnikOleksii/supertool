@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { Button } from '../../atoms/button/Button';
@@ -19,19 +19,70 @@ const renderDialog = () => {
   );
 };
 
+const openDialog = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Open settings' }));
+};
+
 describe('Dialog', () => {
   it('stays closed until the trigger is activated', () => {
     renderDialog();
 
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Open settings' }).getAttribute('aria-haspopup'),
+    ).toBe('dialog');
   });
 
   it('opens on trigger interaction and renders its content', () => {
     renderDialog();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open settings' }));
+    openDialog();
 
-    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeDefined();
-    expect(screen.getByText('Dialog body')).toBeDefined();
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    expect(dialog.getAttribute('data-slot')).toBe('dialog-content');
+    expect(dialog.getAttribute('aria-describedby')).toBe(
+      screen.getByText('Adjust your preferences').id,
+    );
+    expect(screen.getByText('Settings').getAttribute('data-slot')).toBe('dialog-title');
+    screen.getByText('Dialog body');
+  });
+
+  it('moves focus into the dialog when it opens', async () => {
+    renderDialog();
+
+    openDialog();
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
+    });
+  });
+
+  it('closes from the close button and returns focus to the trigger', async () => {
+    renderDialog();
+
+    const trigger = screen.getByRole('button', { name: 'Open settings' });
+    act(() => {
+      trigger.focus();
+    });
+    openDialog();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(trigger);
+    });
+  });
+
+  it('closes on Escape', async () => {
+    renderDialog();
+
+    openDialog();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 });

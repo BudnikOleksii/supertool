@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeAll, describe, it } from 'vitest';
+import type { MouseEvent } from 'react';
+
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { Button } from '../../atoms/button/Button';
 import {
@@ -20,22 +22,29 @@ beforeAll(() => {
   globalThis.HTMLElement.prototype.releasePointerCapture = () => {};
 });
 
-const renderAlertDialog = () =>
+const renderAlertDialog = ({
+  onAction,
+  onOpenChange,
+}: {
+  onAction?: (event: MouseEvent<HTMLButtonElement>) => void;
+  onOpenChange?: (open: boolean) => void;
+} = {}) =>
   render(
-    <AlertDialog>
+    <AlertDialog onOpenChange={onOpenChange}>
       <AlertDialogTrigger asChild>
         <Button>Delete account</Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent size="sm">
         <AlertDialogHeader>
           <AlertDialogTitle>Delete this account?</AlertDialogTitle>
           <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
         </AlertDialogHeader>
+        <input aria-label="Confirmation" />
         <AlertDialogFooter>
-          <AlertDialogCancel asChild>
+          <AlertDialogCancel>
             <Button variant="outline">Cancel</Button>
           </AlertDialogCancel>
-          <AlertDialogAction asChild>
+          <AlertDialogAction onClick={onAction}>
             <Button variant="destructive">Delete</Button>
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -43,16 +52,89 @@ const renderAlertDialog = () =>
     </AlertDialog>,
   );
 
+const openAlertDialog = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+};
+
 describe('AlertDialog', () => {
-  it('opens with title, description, and both actions', () => {
+  it('opens a labelled alertdialog with title, description, and both actions', () => {
     renderAlertDialog();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+    openAlertDialog();
 
-    screen.getByRole('alertdialog');
-    screen.getByText('Delete this account?');
-    screen.getByText('This action cannot be undone.');
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete this account?' });
+    expect(dialog.getAttribute('data-slot')).toBe('alert-dialog-content');
+    const description = screen.getByText('This action cannot be undone.');
+    expect(dialog.getAttribute('aria-describedby')).toBe(description.id);
+    expect(screen.getByText('Delete this account?').tagName).toBe('H2');
     screen.getByRole('button', { name: 'Cancel' });
     screen.getByRole('button', { name: 'Delete' });
+  });
+
+  it('moves focus to the cancel button when it opens', async () => {
+    renderAlertDialog();
+
+    openAlertDialog();
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+    });
+  });
+
+  it('closes from cancel and returns focus to the trigger', async () => {
+    const onOpenChange = vi.fn();
+    renderAlertDialog({ onOpenChange });
+
+    const trigger = screen.getByRole('button', { name: 'Delete account' });
+    act(() => {
+      trigger.focus();
+    });
+    openAlertDialog();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(trigger);
+    });
+  });
+
+  it('closes on Escape', async () => {
+    renderAlertDialog();
+
+    openAlertDialog();
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+  });
+
+  it('closes from the action by default', async () => {
+    const onAction = vi.fn();
+    renderAlertDialog({ onAction });
+
+    openAlertDialog();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(onAction).toHaveBeenCalledOnce();
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+  });
+
+  it('stays open when the action handler prevents the default', () => {
+    renderAlertDialog({
+      onAction: (event) => {
+        event.preventDefault();
+      },
+    });
+
+    openAlertDialog();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+    screen.getByRole('alertdialog');
   });
 });

@@ -39,7 +39,7 @@ const renderUserMenu = (onLocaleChange = noop, onOpenSettings = noop, onSignOut 
   );
 
 const openMenu = () => {
-  fireEvent.keyDown(screen.getByRole('button', { name: 'Oleksii' }), { key: 'Enter' });
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Oleksii' }), { key: 'ArrowDown' });
 };
 
 beforeAll(() => {

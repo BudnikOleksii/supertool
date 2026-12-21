@@ -1,116 +1,225 @@
 'use client';
 
-import type { ComponentPropsWithoutRef, ComponentRef, FC, Ref } from 'react';
+import type { ComponentPropsWithoutRef, FC, PropsWithChildren, Ref } from 'react';
 
-import {
-  Content,
-  Item,
-  ItemIndicator,
-  Label,
-  Portal,
-  RadioGroup,
-  RadioItem,
-  Root,
-  Separator,
-  Trigger,
-} from '@radix-ui/react-dropdown-menu';
+import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import { Check } from 'lucide-react';
 
+import { checkIsNativeButtonRender } from '../../../lib/check-is-native-button-render';
+import { prepareAsChildProps } from '../../../lib/prepare-as-child-props';
 import { cn } from '../../../lib/utils';
 import styles from './DropdownMenu.module.scss';
 
 const DEFAULT_SIDE_OFFSET = 4;
+const DEFAULT_COLLISION_PADDING = 0;
 const RADIO_INDICATOR_SIZE = 14;
+const SELECT_EVENT_NAME = 'dropdown-menu.select';
 
-export const DropdownMenu = Root;
-export const DropdownMenuTrigger = Trigger;
-export const DropdownMenuRadioGroup = RadioGroup;
+type PositionerProps = MenuPrimitive.Positioner.Props;
 
-interface DropdownMenuContentProps extends ComponentPropsWithoutRef<typeof Content> {
-  ref?: Ref<ComponentRef<typeof Content>>;
+export interface DropdownMenuProps {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  modal?: boolean;
+}
+
+export const DropdownMenu: FC<PropsWithChildren<DropdownMenuProps>> = ({
+  open,
+  defaultOpen,
+  onOpenChange,
+  modal = true,
+  children,
+}) => (
+  <MenuPrimitive.Root
+    open={open}
+    defaultOpen={defaultOpen}
+    modal={modal}
+    loopFocus={false}
+    onOpenChange={(nextOpen) => {
+      onOpenChange?.(nextOpen);
+    }}
+  >
+    {children}
+  </MenuPrimitive.Root>
+);
+
+export interface DropdownMenuTriggerProps extends ComponentPropsWithoutRef<'button'> {
+  asChild?: boolean;
+  ref?: Ref<HTMLButtonElement>;
+}
+
+export const DropdownMenuTrigger: FC<DropdownMenuTriggerProps> = ({
+  asChild = false,
+  children,
+  ...props
+}) => {
+  const asChildProps = prepareAsChildProps(asChild, children);
+
+  return (
+    <MenuPrimitive.Trigger
+      {...props}
+      {...asChildProps}
+      nativeButton={checkIsNativeButtonRender(asChildProps.render)}
+    />
+  );
+};
+
+export interface DropdownMenuContentProps extends ComponentPropsWithoutRef<'div'> {
+  side?: PositionerProps['side'];
+  sideOffset?: number;
+  align?: PositionerProps['align'];
+  alignOffset?: number;
+  collisionPadding?: PositionerProps['collisionPadding'];
+  sticky?: boolean;
+  arrowPadding?: number;
+  ref?: Ref<HTMLDivElement>;
 }
 
 export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
   className,
+  side,
   sideOffset = DEFAULT_SIDE_OFFSET,
+  align,
+  alignOffset,
+  collisionPadding = DEFAULT_COLLISION_PADDING,
+  sticky,
+  arrowPadding,
   ref,
   ...props
 }) => (
-  <Portal>
-    <Content
-      ref={ref}
-      data-slot="dropdown-menu-content"
+  <MenuPrimitive.Portal>
+    <MenuPrimitive.Positioner
+      className={styles.positioner}
+      side={side}
       sideOffset={sideOffset}
-      className={cn(styles.content, className)}
-      {...props}
-    />
-  </Portal>
+      align={align}
+      alignOffset={alignOffset}
+      collisionPadding={collisionPadding}
+      sticky={sticky}
+      arrowPadding={arrowPadding}
+    >
+      <MenuPrimitive.Popup
+        ref={ref}
+        data-slot="dropdown-menu-content"
+        className={cn(styles.content, className)}
+        {...props}
+      />
+    </MenuPrimitive.Positioner>
+  </MenuPrimitive.Portal>
 );
 
-interface DropdownMenuItemProps extends ComponentPropsWithoutRef<typeof Item> {
-  ref?: Ref<ComponentRef<typeof Item>>;
+export interface DropdownMenuItemProps extends Omit<ComponentPropsWithoutRef<'div'>, 'onSelect'> {
+  disabled?: boolean;
+  textValue?: string;
+  onSelect?: (event: Event) => void;
+  asChild?: boolean;
+  ref?: Ref<HTMLDivElement>;
 }
 
-export const DropdownMenuItem: FC<DropdownMenuItemProps> = ({ className, ref, ...props }) => (
-  <Item
-    ref={ref}
+export const DropdownMenuItem: FC<DropdownMenuItemProps> = ({
+  className,
+  textValue,
+  onSelect,
+  onClick,
+  asChild = false,
+  children,
+  ...props
+}) => (
+  <MenuPrimitive.Item
     data-slot="dropdown-menu-item"
     className={cn(styles.item, className)}
+    label={textValue}
+    onClick={(event) => {
+      onClick?.(event);
+      const selectEvent = new Event(SELECT_EVENT_NAME, { cancelable: true });
+      onSelect?.(selectEvent);
+      if (selectEvent.defaultPrevented) {
+        event.preventBaseUIHandler();
+      }
+    }}
     {...props}
+    {...prepareAsChildProps(asChild, children)}
   />
 );
 
-interface DropdownMenuLabelProps extends ComponentPropsWithoutRef<typeof Label> {
-  ref?: Ref<ComponentRef<typeof Label>>;
+export interface DropdownMenuLabelProps extends ComponentPropsWithoutRef<'div'> {
+  ref?: Ref<HTMLDivElement>;
 }
 
-export const DropdownMenuLabel: FC<DropdownMenuLabelProps> = ({ className, ref, ...props }) => (
-  <Label
-    ref={ref}
-    data-slot="dropdown-menu-label"
-    className={cn(styles.label, className)}
-    {...props}
-  />
+export const DropdownMenuLabel: FC<DropdownMenuLabelProps> = ({ className, ...props }) => (
+  <div data-slot="dropdown-menu-label" className={cn(styles.label, className)} {...props} />
 );
 
-interface DropdownMenuSeparatorProps extends ComponentPropsWithoutRef<typeof Separator> {
-  ref?: Ref<ComponentRef<typeof Separator>>;
+export interface DropdownMenuSeparatorProps extends ComponentPropsWithoutRef<'div'> {
+  ref?: Ref<HTMLDivElement>;
 }
 
-export const DropdownMenuSeparator: FC<DropdownMenuSeparatorProps> = ({
-  className,
-  ref,
-  ...props
-}) => (
-  <Separator
-    ref={ref}
+export const DropdownMenuSeparator: FC<DropdownMenuSeparatorProps> = ({ className, ...props }) => (
+  <MenuPrimitive.Separator
     data-slot="dropdown-menu-separator"
     className={cn(styles.separator, className)}
     {...props}
   />
 );
 
-interface DropdownMenuRadioItemProps extends ComponentPropsWithoutRef<typeof RadioItem> {
-  ref?: Ref<ComponentRef<typeof RadioItem>>;
+export interface DropdownMenuRadioGroupProps extends Omit<
+  ComponentPropsWithoutRef<'div'>,
+  'defaultValue'
+> {
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  ref?: Ref<HTMLDivElement>;
+}
+
+export const DropdownMenuRadioGroup: FC<DropdownMenuRadioGroupProps> = ({
+  onValueChange,
+  ...props
+}) => (
+  <MenuPrimitive.RadioGroup
+    {...props}
+    onValueChange={(value: string) => {
+      onValueChange?.(value);
+    }}
+  />
+);
+
+export interface DropdownMenuRadioItemProps extends Omit<
+  ComponentPropsWithoutRef<'div'>,
+  'onSelect'
+> {
+  value: string;
+  disabled?: boolean;
+  textValue?: string;
+  onSelect?: (event: Event) => void;
+  ref?: Ref<HTMLDivElement>;
 }
 
 export const DropdownMenuRadioItem: FC<DropdownMenuRadioItemProps> = ({
   className,
+  textValue,
+  onSelect,
+  onClick,
   children,
-  ref,
   ...props
 }) => (
-  <RadioItem
-    ref={ref}
+  <MenuPrimitive.RadioItem
     data-slot="dropdown-menu-radio-item"
     className={cn(styles.item, styles.radioItem, className)}
+    label={textValue}
+    closeOnClick
+    onClick={(event) => {
+      onClick?.(event);
+      onSelect?.(new Event(SELECT_EVENT_NAME, { cancelable: true }));
+    }}
     {...props}
   >
     <span className={styles.radioIndicator}>
-      <ItemIndicator>
+      <MenuPrimitive.RadioItemIndicator>
         <Check size={RADIO_INDICATOR_SIZE} aria-hidden="true" />
-      </ItemIndicator>
+      </MenuPrimitive.RadioItemIndicator>
     </span>
     {children}
-  </RadioItem>
+  </MenuPrimitive.RadioItem>
 );
