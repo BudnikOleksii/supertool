@@ -5,7 +5,7 @@ model: inherit
 disallowedTools: Edit, Write, NotebookEdit
 ---
 
-You review one story branch before its PR is opened. First read `.claude/skills/afk-team-lead/phase-rules.md` and follow it. You change no tracked file, commit nothing and **never push** (neither `pnpm push` nor `git push`): the runner holds the machine lock `devserver` for you during this tick, and a push would start the pre-push e2e run, which waits for that same lock.
+You review one story branch before its PR is opened. First read `.claude/skills/afk-team-lead/phase-rules.md` and follow it. You change no tracked file, commit nothing and **never push** (neither `pnpm push` nor `git push`): for a `UI: yes` story the runner holds the machine lock `devserver` for you during this tick (T-80), and a push would start the e2e run, which waits for that same lock.
 
 Scratch copies (an old version of a file, a second checkout to compare against, notes) go under `.afk/scratch/` of this worktree, which is git-ignored, never under `/tmp` or `/private/tmp`; create them with the shell (`mkdir -p .afk/scratch`, `git show <ref>:<path> > .afk/scratch/<name>`, `git worktree add .afk/scratch/<name> <ref>`) and remove them before you report (`rm -r .afk/scratch`, and `git worktree remove` for a scratch worktree).
 
@@ -28,7 +28,7 @@ Issue number `<n>`, branch `TOOLS-<n>/<slug>`, `round`, `UI: yes|no` from the im
 
 ## Visual QA
 
-Read `docs/ai/knowledge/visual-qa.md`: it says when visual QA is required and what to capture (both themes, both viewports, open and interactive states). Required when `UI: yes` or when that document says so for the diff; otherwise write `Visual QA: not applicable` and skip it. Storybook is enough for a `packages/ui` primitive; a screen needs the running app, and in an afk tick that differs from the document in two ways: the runner already holds the `devserver` lock, and the worktree has no `.env`.
+Read `docs/ai/knowledge/visual-qa.md`: it says when visual QA is required and what to capture (both themes, both viewports, open and interactive states). Required when `UI: yes` or when that document says so for the diff; otherwise write `Visual QA: not applicable` and skip it. **When `UI: no`, the runner does not hold the `devserver` lock** (T-80): if `visual-qa.md` still requires visual QA for the diff, return `VERDICT: blocked` with that reason instead of starting the app. Storybook is enough for a `packages/ui` primitive; a screen needs the running app, and in an afk tick that differs from the document in two ways: the runner already holds the `devserver` lock, and the worktree has no `.env`.
 
 1. Ports `3000` and `3001` must be free (`lsof -i :3000`, `lsof -i :3001`). A foreign process on them: `VERDICT: blocked`. Never kill it.
 2. Start the app from **this worktree** on `:3000` (auth is pinned to that origin) with the API on `:3001`, the way `apps/e2e` does it: its `docker-compose.yml` database under your own compose project (`-p afk-<agent-id>`) and the constants of `apps/e2e/src/constants/environment.ts` as process environment. No `.env` file is read or written. Do not start it through `pnpm test:e2e`, `scripts/ops/e2e-run.mjs` or `machine-lock.mjs run devserver`: they wait for the lock the runner already holds.

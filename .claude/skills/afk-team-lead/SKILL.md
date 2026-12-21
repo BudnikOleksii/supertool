@@ -89,10 +89,10 @@ Subagent `afk-implementer`, mode `implement`. Input: issue number, branch, chang
 
 ## 6. review
 
-Subagent `afk-reviewer`. Input: issue number, branch, `round`, and the `UI:` line of the last status comment. The runner holds the machine lock `devserver` for this whole tick, so:
+Subagent `afk-reviewer`. Input: issue number, branch, `round`, and the `UI:` line of the last status comment. For a `UI: yes` story the runner holds the machine lock `devserver` for this whole tick; for `UI: no` it does not (T-80). Either way:
 
 - **nothing in this tick pushes** (`pnpm push` or `git push` would start the e2e run, which waits for the same lock), and nothing in it commits;
-- the subagent does the visual QA for a UI change itself, in both themes and in the interactive states.
+- the subagent does the visual QA for a UI change itself, in both themes and in the interactive states; with `UI: no` it starts no app and answers `VERDICT: blocked` if `visual-qa.md` still requires visual QA for the diff.
 
 Then:
 
@@ -108,7 +108,7 @@ Then:
 Runs in your own context.
 
 1. `git status --short` must be clean; `pnpm push` if the branch is ahead of `origin/<branch>` (it may run the e2e suite and wait for the machine lock before it pushes: wait with it).
-2. Write the body below to `.afk/tick/pr-body.md`. `gh pr list --head <branch> --state open --json number`. None → `gh pr create --base main --head <branch> --title <conventional-commit subject> --body-file .afk/tick/pr-body.md`. One exists → reuse it and make its body true with `pnpm afk:pr-body <pr> --body-file .afk/tick/pr-body.md` (T-77). The body:
+2. Write the body below to `.afk/tick/pr-body.md`. `gh pr list --head <branch> --state open --json number`. None → `gh pr create --base main --head <branch> --title <conventional-commit subject> --body-file .afk/tick/pr-body.md`. One exists → reuse it and make its body true: the full new body is in the file, run `pnpm afk:pr-body <pr> --agent <agent-id> --body-file .afk/tick/pr-body.md` (T-77; never `gh pr edit`). A refusal (exit 3: `branch-not-claimed-by-agent`, `not-a-story-branch`, …) means stop and escalate (section 10). The body:
 
    ```markdown
    ## Summary
@@ -132,7 +132,7 @@ Runs in your own context.
 
 The runner sets this phase with `round=<k>` when a gate fails, including the `human-threads` gate (T-78: an unresolved review thread by a login in `humans`). Subagent `afk-implementer`, mode `fix`. Input: issue number, branch, the PR number (`gh pr list --head <branch> --state open --json number`), `round`, the owner comments. Agents never resolve or reply to review threads; the human resolves them.
 
-- `RESULT: pass` (fixed, gates green locally, pushed) → keep the PR body true before the status: when the fix changed what the body states (the knowledge delta, the drift class, the checklist of deviations, the test plan, the story candidates), write the whole corrected body to `.afk/tick/pr-body.md` and run `pnpm afk:pr-body <pr> --body-file .afk/tick/pr-body.md` (T-77; never `gh pr edit`). A stale `Knowledge delta: none` is a gate failure of its own. Then status `phase=gate round=<the same round>` → `AFK-NEXT: continue`. Keeping the round is how the runner counts fix rounds; never reset or drop it.
+- `RESULT: pass` (fixed, gates green locally, pushed) → keep the PR body true before the status: when the fix changed what the body states (the knowledge delta, the drift class, the checklist of deviations, the test plan, the story candidates), write the full corrected body to `.afk/tick/pr-body.md` and run `pnpm afk:pr-body <pr> --agent <agent-id> --body-file .afk/tick/pr-body.md` (T-77; never `gh pr edit`). A refusal (exit 3: `branch-not-claimed-by-agent`, `not-a-story-branch`, …) means stop and escalate (section 10). A stale `Knowledge delta: none` is a gate failure of its own. Then status `phase=gate round=<the same round>` → `AFK-NEXT: continue`. Keeping the round is how the runner counts fix rounds; never reset or drop it.
 - `RESULT: fail` → escalate. The runner itself escalates when the gates still fail after `retries.fixRounds` rounds.
 
 ## 8. Running a phase subagent
