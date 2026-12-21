@@ -28,6 +28,7 @@ export const createFakeGh = ({
     repoLabelList: [],
     checkRunMap: new Map(),
     statusMap: new Map(),
+    reviewThreadMap: new Map(),
     requiredCheckList: [],
     branchList: [],
     writeList: [],
@@ -355,6 +356,8 @@ export const createFakeGh = ({
           return store.pullMap.get(pull.number)?.pushedAtBySha[pull.head.sha] ?? null;
         }),
 
+      listReviewThreads: (number) => read(() => store.reviewThreadMap.get(number) ?? []),
+
       listMatchingBranches: (prefix) =>
         read(() => store.branchList.filter((branch) => branch.startsWith(prefix))),
 
@@ -450,6 +453,38 @@ export const createFakeGh = ({
   const seedLabel = ({ number, labelName, actorLogin = login, at }) =>
     applyLabel({ number, labelName, actorLogin, at });
 
+  const seedReviewThread = ({
+    number,
+    path = 'apps/money-tracker/src/app/page.tsx',
+    line = 1,
+    isResolved = false,
+    isOutdated = false,
+    commentList = [{}],
+  }) => {
+    const threadList = store.reviewThreadMap.get(number) ?? [];
+    const id = `PRRT_${number}_${threadList.length + 1}`;
+    const thread = {
+      id,
+      isResolved,
+      isOutdated,
+      path,
+      line,
+      commentList: commentList.map(
+        ({ login: authorLogin = login, body = 'please change this', createdAt }, index) => ({
+          login: authorLogin,
+          body,
+          url: `https://github.com/${repo}/pull/${number}#discussion_r${threadList.length + 1}${index}`,
+          createdAt: createdAt ?? now().toISOString(),
+        }),
+      ),
+    };
+
+    threadList.push(thread);
+    store.reviewThreadMap.set(number, threadList);
+
+    return structuredClone(thread);
+  };
+
   const listStoredComments = (number) =>
     store.commentList.filter((comment) => comment.issueNumber === number).map(exportComment);
 
@@ -466,6 +501,7 @@ export const createFakeGh = ({
     setHead,
     seedComment,
     seedLabel,
+    seedReviewThread,
     listStoredComments,
     getLabelNameList,
   };

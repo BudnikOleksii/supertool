@@ -9,6 +9,41 @@ const PAGE_SIZE = 100;
 const ACTIVITY_PAGE_SIZE = 30;
 const NOT_FOUND_PATTERN = /HTTP 404/;
 const REQUIRED_STATUS_CHECKS_RULE = 'required_status_checks';
+const REVIEW_THREAD_COMMENT_LIMIT = 100;
+const REVIEW_THREAD_QUERY = `query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $repo) {
+    pullRequest(number: $number) {
+      reviewThreads(first: ${PAGE_SIZE}, after: $endCursor) {
+        nodes {
+          id
+          isResolved
+          isOutdated
+          path
+          line
+          originalLine
+          comments(first: ${REVIEW_THREAD_COMMENT_LIMIT}) {
+            nodes { author { login } body url createdAt }
+          }
+        }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+}`;
+
+const convertReviewThread = (thread) => ({
+  id: thread.id,
+  isResolved: thread.isResolved,
+  isOutdated: thread.isOutdated,
+  path: thread.path,
+  line: thread.line ?? thread.originalLine ?? null,
+  commentList: thread.comments.nodes.map((comment) => ({
+    login: comment.author?.login ?? null,
+    body: comment.body,
+    url: comment.url,
+    createdAt: comment.createdAt,
+  })),
+});
 
 export class GhError extends AfkError {
   constructor({ argList, exitCode, stderr }) {
@@ -209,6 +244,29 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
       );
 
       return activityList.find((activity) => activity.after === pull.head.sha)?.timestamp ?? null;
+    },
+
+    listReviewThreads: async (number) => {
+      const pageList = await execute({
+        argList: [
+          'api',
+          'graphql',
+          '--paginate',
+          '--slurp',
+          '-f',
+          `query=${REVIEW_THREAD_QUERY}`,
+          '-F',
+          'owner={owner}',
+          '-F',
+          'repo={repo}',
+          '-F',
+          `number=${number}`,
+        ],
+      });
+
+      return pageList.flatMap((page) =>
+        page.data.repository.pullRequest.reviewThreads.nodes.map(convertReviewThread),
+      );
     },
 
     listMatchingBranches: async (prefix) => {
