@@ -1,11 +1,34 @@
 {
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
-  "jsPlugins": ["../plugins/contour.mjs"],
+  "jsPlugins": [
+    "../plugins/contour.mjs",
+    "../plugins/slice-boundaries.mjs",
+    "../plugins/surfaces-boundaries.mjs",
+    "../plugins/state-boundaries.mjs",
+    "../plugins/strict-context.mjs"
+  ],
   "plugins": [],
   "categories": {
     "correctness": "off"
   },
   "rules": {
-    "contour/no-unsanctioned-disable": ["error", { "allowList": [] }]
+    "contour/no-unsanctioned-disable": [
+      "error",
+      {
+        "allowList": []
+      }
+    ],
+    "slice-boundaries/no-cross-slice-import": "error",
+    "slice-boundaries/slice-public-api": "error",
+    "slice-boundaries/private-access": "error",
+    "slice-boundaries/slice-segments": "error",
+    "slice-boundaries/segment-direction": "error",
+    "slice-boundaries/segment-imports": "error",
+    "slice-boundaries/no-barrel-files": "error",
+    "slice-boundaries/hook-reactions": "error",
+    "surfaces-boundaries/no-state-no-transport": "error",
+    "state-boundaries/no-effector": "error",
+    "state-boundaries/segment-store": "error",
+    "strict-context/no-direct-create-context": "error"
   }
 }

@@ -1,1 +1,16 @@
-{}
+{
+  "apps/money-tracker": {
+    "slice-boundaries/slice-public-api": 1,
+    "strict-context/no-direct-create-context": 1
+  },
+  "packages/shell": {
+    "strict-context/no-direct-create-context": 1
+  },
+  "packages/ui": {
+    "slice-boundaries/no-barrel-files": 1
+  },
+  "packages/widgets": {
+    "slice-boundaries/no-cross-slice-import": 12,
+    "slice-boundaries/slice-segments": 17
+  }
+}

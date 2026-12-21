@@ -36,6 +36,7 @@ Make every architectural invariant of `docs/architecture/target-architecture.md`
   - `surfaces-boundaries/no-state-no-transport`;
   - `state-boundaries/no-effector` (repo-wide, T-15) and `state-boundaries/segment-store` (zustand only in `features/*/model`);
   - `strict-context/no-direct-create-context` (T-53).
+  - **Done, see "Outcome — 02c".**
 - **02d — vendor and framework isolation** (rows 16–25):
   - `adapter-boundaries/process-env`: only `adapter-env` and root-level `*.config.ts` files (T-48);
   - `adapter-boundaries/web-storage` and `adapter-boundaries/cookies`: `localStorage` / `sessionStorage` / `document.cookie` are banned everywhere, with no adapter exception (no such adapter exists); `next/headers` only in `app-shell/src/composition`;
@@ -119,6 +120,39 @@ Everything is in `packages/lint-config`; `packages/lint-config/AGENTS.md` is the
 - **No CI negative proof through `--no-verify`.** The hook rejection above stands as the proof for 02a. The first real violation in 02b–02d shows the red `arch-contour` job; nobody pushes with `--no-verify` to stage it.
 - **The wider scope of `arch-contour` is accepted.** It runs for any code path, which is wider than the path map approved in DEP-10; the run also lints `scripts/**` and the root config files.
 - **Editor feedback is decided after 02b–02d.** Until then the architecture rules stay in the separate contour run and out of `base.json`.
+
+## Outcome — 02c (2026-12-21)
+
+Twelve lint rules in four namespaces (`slice-boundaries`, `surfaces-boundaries`, `state-boundaries`, `strict-context`), each with a plugin entry, `"error"` in `configs/architecture.json`, unit tests and fixtures. `pnpm lint:arch:fixtures`: 15 checks, every bad fixture fails for its own rule and every good one passes. Merges after ARCH-11, 02b and 02d.
+
+### How the rules see the code
+- `rules/slice-boundaries/layer-path.mjs` is the one map of the layer packages (target paths of §1, plus the legacy `packages/ui` as `@supertool/ui`) and of the segments per sliced layer. A file is classified by its path relative to the working directory; an import by its relative path or by the layer package name. Path aliases are not resolved (layer packages do not use one).
+- Helpers shared by the four namespaces stay in `rules/slice-boundaries/` (`layer-path`, `import-source`, `ast-walk`), so no other sub-task's files are touched.
+- Most rules hit only target paths that do not exist yet, so they are active with a zero limit. `no-effector`, `segment-store` and `no-direct-create-context` are repo-wide.
+
+### Limits added (T-62), measured with `pnpm lint:arch:summary`
+| Package | Rule | Limit | Why |
+| --- | --- | --- | --- |
+| `apps/money-tracker` | `slice-boundaries/slice-public-api` | 1 | `AppShellSection.tsx` imports `@supertool/widgets/src/auth/auth-client` (two parts after `src/`) |
+| `apps/money-tracker` | `strict-context/no-direct-create-context` | 1 | `BulkDeleteContext.ts` (moves to `features/bulk-delete/ui`, §10) |
+| `packages/shell` | `strict-context/no-direct-create-context` | 1 | `SidebarProvider.tsx` (moves to `widgets/app-frame/ui`, §10) |
+| `packages/ui` | `slice-boundaries/no-barrel-files` | 1 | `molecules/toaster/toast.ts` only re-exports |
+| `packages/widgets` | `slice-boundaries/no-cross-slice-import` | 12 | the legacy auth forms: `src/components`, `src/auth` and `src/constants` read as three slices that import each other |
+| `packages/widgets` | `slice-boundaries/slice-segments` | 17 | the same legacy layout: no segments, banned `components/` and `constants/` |
+
+### Changes to §14
+Scopes rewritten to what the rules check, and extra fixtures named: rows 7 (`import-package-root`), 8 (`other-segment-reaches-segment-dir`, `segment-shared-private-dir`), 9 (a file directly under `src/`, banned names also in `app-shell`, `*.d.ts` excepted; `file-in-src-root`, `app-shell-with-components-dir`), 10 (`model-imports-ui-through-package`), 11 (the Forbidden column of §3 spelled out; four more bad and one more good fixture), 12 (legacy `packages/ui`; `import-then-export-file`), 13 ("a value import from an `api` segment" instead of "a call of an `api` reader"; four more bad fixtures), 14 (`@effector/*`; `reexport-effector`), 15 (`store-in-legacy-app`), 26 (the factory path `packages/shared/lib/src/strict-context/`; `namespace-create-context`), 27 (the list of reactions).
+
+### Known gaps (not false greens of the fixtures, but limits of the rules)
+- `slice-segments` sees only files oxlint lints; a directory with only SCSS or JSON is not checked.
+- `no-state-no-transport` finds a port call through the type annotation of the binding; a method pulled out of the port first (`const { list } = backendApi`) is not found.
+- `hook-reactions` recognises reactions by name (`useRouter()` results, `redirect`, `toast`, `alert`, `location`); a reaction behind a wrapper of another name is not found.
+- `segment-imports` implements the Forbidden column of §3 (and "everything else" for `lib`), not the Allowed column as an exhaustive allow-list.
+
+### Open questions for the owner
+1. Should the banned directory names apply to `packages/shared/*` too (§3 says "any level of a layer package")? Applying them would make ARCH-04a rename `packages/ui/src/components/**`. Not applied.
+2. Is the Allowed column of the §3 external-imports table exhaustive for `ui`, `api` and `model`? If yes, `segment-imports` becomes an allow-list.
+3. A limit is keyed by package directory and is added only in the rule's PR. When ARCH-04a moves `packages/ui` to `packages/shared/ui`, its `no-barrel-files` hit moves to a directory with no limit: fix `toast.ts` in that PR, or decide how a limit follows a moved package.
 
 ## Follow-ups
 - **Editor feedback.** The architecture rules are not in the per-package configs, so the editor and `pnpm lint` do not show them. Adding the plugins to `base.json` would load the alpha JS runtime in every lint run, in lint-staged and in the language server; decide after 02b–02d show the cost.
