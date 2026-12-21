@@ -31,6 +31,7 @@ Make every architectural invariant of `docs/architecture/target-architecture.md`
   - The package map with the allowed edges of §2, including the package types `legacy-app` (for `apps/money-tracker` until ARCH-10), `tooling-app` (`apps/storybook`, T-55) and `test-tooling` (`@supertool/port-fakes`, T-52), plus `unclassified-package`.
   - `declared-dependencies`: every package declares in `package.json` only the dependencies the graph allows.
   - `adapter-isolation` and the sub-path narrowings of `shared-subpaths`.
+  - **Done, see "Outcome — 02b".**
 - **02c — slice and segment rules** (rows 6–15, 26, 27):
   - `slice-boundaries/no-cross-slice-import`, `slice-public-api`, `private-access`, `slice-segments` (allowed segments per layer + banned directory names), `segment-direction` (**`ui → api → model → lib`**, T-47), `segment-imports` (external imports per segment), `no-barrel-files`, `hook-reactions`;
   - `surfaces-boundaries/no-state-no-transport`;
@@ -120,6 +121,46 @@ Everything is in `packages/lint-config`; `packages/lint-config/AGENTS.md` is the
 - **The wider scope of `arch-contour` is accepted.** It runs for any code path, which is wider than the path map approved in DEP-10; the run also lints `scripts/**` and the root config files.
 - **Editor feedback is decided after 02b–02d.** Until then the architecture rules stay in the separate contour run and out of `base.json`.
 
+## Outcome — 02b (2026-12-21)
+
+Rows 1–5 of §14 are in `packages/lint-config/rules/package-boundaries/`; the map is `package-map.mjs`. `packages/lint-config/AGENTS.md` → "Package boundaries" is the working guide.
+
+### Rules
+- **Lint rules** (`layer-direction`, `adapter-isolation`, `shared-subpaths`) visit `import`, `export … from`, `import()` and `require()` with a string literal. The importer's package is the nearest `package.json` below the working directory; a `@supertool/<name>` specifier is typed by name, a relative specifier that lands in another package counts as an import of that package.
+- **One import, one rule.** `layer-direction` checks package-level edges only; every edge to or from an adapter is `adapter-isolation`'s, every sub-path qualifier (`ui` → `core/src/primitives` and `lib/src/strict-context`, Storybook → the `ui` segment, `ports-context`) is `shared-subpaths`'s. `layer-direction` skips `apps/api`, whose imports are row 34 (ARCH-11).
+- **`unclassified-package` and `declared-dependencies` are script checks**, not lint rules: oxlint does not lint `package.json`, and a per-file lint report would count a package once per file. The registry got an optional `checkRepo({ repoRoot })` on script checks; `pnpm lint:arch` runs it and counts its findings per package and rule against the limits. Their fixtures are miniature repos with a `pnpm-workspace.yaml`.
+- **`adapter-isolation` also enforces "only inside a composition root"** (§5): `app-shell` importing an adapter outside `src/composition/` fails. §14 row 4 says so now.
+
+### Package map
+- Types of §1/§2 plus the four the card names: `legacy-app` (`@supertool/money-tracker`), `tooling-app` (`@supertool/storybook`, T-55), `test-tooling` (`@supertool/port-fakes`, T-52), and no type at all for the legacy packages.
+- Three more were needed to classify every workspace package; they are written into §2 ("Packages outside the table"): `api-app` (`apps/api`: `config`, `core`, T-44), `e2e-app` (`apps/e2e`: imports nothing, may declare the apps it starts), `tooling` (the config packages, `scripts/afk`, `scripts/ops`, the root: importable and declarable by everyone, imports no stack package).
+- `app` has no package yet, so a package directly in `apps/<tool>` that the map does not name is `app`, following §1's `apps/<tool>` row. The name map wins, so `money-tracker` stays `legacy-app`.
+- `@supertool/shared`, `@supertool/shell` and `@supertool/next-shared` are deliberately unclassified: one `unclassified-package` violation each, and every edge to them counts against `layer-direction` / `declared-dependencies`. The limits fall as ARCH-04…ARCH-09 move their code.
+
+### Limits added (all legacy, measured with `pnpm lint:arch:summary`)
+| Package | Rule | Limit | What it is |
+| --- | --- | --- | --- |
+| `apps/money-tracker` | `layer-direction` | 358 | 237 imports of `@supertool/shared`, 119 of `@supertool/next-shared`, 2 of `@supertool/shell` |
+| `apps/money-tracker` | `declared-dependencies` | 3 | declares `shared`, `shell`, `next-shared` |
+| `apps/api` | `declared-dependencies` | 1 | declares `@supertool/shared` (T-44: `config` and `core` only) |
+| `packages/widgets` | `layer-direction` | 5 | imports of `@supertool/shared` |
+| `packages/widgets` | `declared-dependencies` | 1 | declares `@supertool/shared` |
+| `apps/storybook` | `shared-subpaths` | 2 | stories import `@supertool/widgets/src/components/…`, not a slice `ui` segment |
+| `packages/shared`, `packages/shell`, `packages/next-shared` | `unclassified-package` | 1 each | legacy packages without a target type |
+
+`adapter-isolation` and the `ports-context` / `ui` parts of `shared-subpaths` hit nothing: those paths do not exist yet.
+
+### Changes to §14
+- Row 1: scope says which import forms count, that relative imports across packages count, and what it leaves to rows 4, 5 and 34; extra bad fixtures `relative-import-across-packages`, `feature-reexports-surface`, `feature-dynamic-imports-surface`, `feature-requires-surface`, `feature-imports-unclassified-package`, `port-fakes-outside-test`, `storybook-imports-app-shell`; extra good fixtures `app-imports-surface-and-config`, `port-fakes-in-test`, `relative-import-inside-package`, `package-imports-tooling`.
+- Rows 2 and 3: marked as script checks; extra fixtures `package-without-name`; `entity-declares-feature`, `port-fakes-as-dependency`, `legacy-app-declares-unclassified-package`, `adapter-declared-as-dev-dependency`; good `core-with-dev-dependencies-only`, `e2e-declares-the-apps-it-drives`.
+- Row 4: the composition-root clause; extra bad fixtures `app-shell-provider-imports-adapter`, `legacy-app-imports-adapter`.
+- Row 5: every sub-path qualifier of §2, Storybook's included; extra bad fixtures `ui-imports-ports-context`, `lib-segment-imports-ports-context`, `entity-ui-imports-ports-context`, `storybook-imports-feature-model`; extra good `storybook-imports-feature-ui`.
+
+### Owner decisions on 02b (2026-12-21, T-71)
+- The extra types `api-app`, `e2e-app` and `tooling`, and "an unnamed package in `apps/<tool>` is `app`", are accepted.
+- `@supertool/port-fakes` follows T-52: test files and `devDependencies` of the layer packages and the legacy app, plus Storybook. The §2 table now says so.
+- A surface importing a port as a value stays unreported by 02b; calling a port is row 13 (02c).
+
 ## Follow-ups
 - **Editor feedback.** The architecture rules are not in the per-package configs, so the editor and `pnpm lint` do not show them. Adding the plugins to `base.json` would load the alpha JS runtime in every lint run, in lint-staged and in the language server; decide after 02b–02d show the cost.
 - **Report position.** `contour/no-unsanctioned-disable` reports at the start of the file (see above), so an editor would underline line 1.
@@ -128,3 +169,5 @@ Everything is in `packages/lint-config`; `packages/lint-config/AGENTS.md` is the
 - **Stale allow-list entries** (an entry whose file no longer has the comment) are not detected.
 - **Root `.mjs` files** are still outside `pnpm lint` (DEP-02 follow-up); the contour run does lint them, and the new `.mjs` code of this card follows the conventions by hand.
 - `pnpm lint` does not call `pnpm lint:arch`; CI and the hook run both. Merge them if one command is wanted locally.
+- **Import forms `package-boundaries` does not see:** `typeof import('…')` type queries, `import x = require('…')`, `vi.mock('…')` strings and SCSS `@use`. None of them crosses a package today.
+- **Self-classification by directory.** An unnamed package in `apps/<tool>` becomes `app` (the strictest app type); a new tooling app placed there must be added to the map by name.

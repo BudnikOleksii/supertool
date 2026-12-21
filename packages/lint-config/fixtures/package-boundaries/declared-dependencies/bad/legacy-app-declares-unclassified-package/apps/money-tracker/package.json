@@ -1,0 +1,7 @@
+{
+  "name": "@supertool/money-tracker",
+  "private": true,
+  "dependencies": {
+    "@supertool/shell": "workspace:*"
+  }
+}
