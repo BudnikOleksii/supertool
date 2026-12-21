@@ -87,7 +87,7 @@ Subagent `afk-implementer`, mode `implement`. Input: issue number, branch, chang
 
 ## 6. review
 
-Subagent `afk-reviewer`. Input: issue number, branch, `round`, and the `UI:` line of the last status comment. The runner holds the machine lock `devserver` for this whole tick, so:
+Subagent `afk-reviewer`. Input: issue number, branch, `round`, and the `UI:` line of the last status comment. The runner holds the machine lock `devserver` for this whole tick only when that status says `UI: yes` (or has no `UI:` line), so:
 
 - **nothing in this tick pushes** (`git push` would start the pre-push e2e run, which waits for the same lock), and nothing in it commits;
 - the subagent does the visual QA for a UI change itself, in both themes and in the interactive states.

@@ -274,5 +274,14 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
 
       return refList.map((ref) => ref.ref.replace('refs/heads/', ''));
     },
+
+    // afk:pr-body (T-77)
+    updatePullBody: (number, body) =>
+      write({
+        method: 'PATCH',
+        path: `${REPO_PATH}/pulls/${number}`,
+        body: { body },
+        dryRunResult: { number, body, dryRun: true },
+      }),
   };
 };
