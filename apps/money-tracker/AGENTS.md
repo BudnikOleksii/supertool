@@ -1,6 +1,6 @@
 # apps/money-tracker — Next.js tool app
 
-The Money Tracker tool: Next.js 16 App Router, server-first, next-intl with `en` and `uk`. It talks to the API only through the generated client (hard rule 2 of the root `AGENTS.md`); the browser reaches the API same-origin through the `/api/*` rewrite in `next.config.ts`.
+The Money Tracker tool: Next.js 16 App Router, server-first, next-intl with `en` and `uk`. It talks to the API only through the generated client (hard rule 2 of the root `AGENTS.md`); the browser reaches the API same-origin through the `/api/*` rewrite in `next.config.ts`. With `output: 'standalone'` that rewrite is compiled at build time, so `API_URL` must be set when the image is built (`ARG API_URL` in `docker/web.Dockerfile`); a value set only at runtime leaves the rewrite on the default.
 
 This file is the single source of agent instructions for the app. The managed blocks that `next dev` would write into it are switched off in `next.config.ts` (`agentRules: false`, `experimental.agentUpgrade: false`); the pointer to the bundled Next.js docs below is kept by hand instead.
 
@@ -48,6 +48,7 @@ pnpm --filter @supertool/money-tracker type-check
 ## Routing
 
 - NEVER write a route path literal (`'/sign-in'`, `'/'`, …). Paths live in the `ROUTES` `as const` map in `src/constants/routes.ts`; reference `ROUTES.signIn` and the path helpers next to it everywhere: pages, `proxy.ts`, redirects, and `NavigationLink` / `UnderlineLink` hrefs.
+- A change to `proxy.ts`, a layout `redirect()` or locale routing is checked in the running app (sign-up, sign-in in both locales) before it is called done: redirect loops pass every static gate. Never write Next's internal `x-middleware-*` headers by hand (it broke next-intl's locale resolution); forward a request header with `NextResponse.next({ request: { headers } })`. Do not redirect on locale in a shared layout: the saved locale is applied once at sign-in success with a hard navigation (`globalThis.location.assign`).
 - Locale-aware navigation (`redirect`, `usePathname`, `useRouter`, `NavigationLink` from `packages/next-shared`) is described in `.claude/rules/next-navigation.md`, because it also binds `packages/shell` and `packages/widgets`.
 
 ## Further reading

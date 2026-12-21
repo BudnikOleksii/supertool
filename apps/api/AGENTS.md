@@ -21,6 +21,18 @@ pnpm --filter @supertool/shared generate:client   # regenerate the client from o
 - App wiring (env, OpenAPI, routing) is in `src/app/`; the better-auth instance is in `src/auth/`.
 - Schemas, migrations, seeds and seed data are in `src/database/`.
 
+## Architecture rules
+
+The layering and DI conventions below are machine-checked by the `api-boundaries/*` rules of the architecture contour (`pnpm lint:arch`, run by the pre-push hook and the CI job `arch-contour`; rows 30–34 of [target-architecture.md §14](../../docs/architecture/target-architecture.md#14-lint-rules-arch-02-and-arch-11), code in `packages/lint-config/rules/api-boundaries/`):
+
+- `layer-direction`: controllers never import repositories, services never import controllers, `drizzle-orm` only in `*.repository.ts` and `src/database/`, and in `src/modules/` and `src/shared/` only repositories import `src/database/` (except `src/database/schemas/enums`). Tests are exempt.
+- `module-isolation`: `modules/<a>` imports from `modules/<b>` only its `*.module.ts` or a `*.service.ts` at the module root.
+- `explicit-inject`: every constructor parameter of an `@Injectable` / `@Controller` has `@Inject(X)`, and an injected class is never an `import type` (see "Dependency injection").
+- `money-string`: a money-named DTO property is never a number (a count named like money goes into the rule's `countPropertyList`).
+- `shared-imports`: no `@supertool/*` import except `@supertool/core` and `@supertool/config` (T-44).
+
+Existing violations are held by descending limits in `packages/lint-config/architecture-limits.json` (`apps/api`): `@supertool/shared` until ARCH-04, `analytics.service.ts` reaching into `users.repository`, the seed helpers that `transactions-import.service.ts` imports from `src/database/seeds/`, the `DatabaseExecutor` type in `transaction-categories.service.ts`, and the Drizzle client in `src/auth/auth.ts`. A fix lowers the limit with `pnpm lint:arch:lower-limits`; nothing raises it.
+
 ## HTTP contract
 
 - Routes are `/api/v1/...`; JSON is camelCase.
@@ -34,6 +46,8 @@ pnpm --filter @supertool/shared generate:client   # regenerate the client from o
 - Primary keys are UUIDv7 generated in the app (`src/database/generate-id.ts`).
 - One schema file per table in `src/database/schemas/`; DB-backed enums are in `src/database/schemas/enums.ts`.
 - Money columns are `numeric(14,2)` and stay strings in JS. Sums are computed in SQL and cast to text (`src/modules/analytics/analytics.repository.ts`) or with `decimal.js` (`src/database/seeds/convert-amount.ts`), never with float arithmetic.
+- `nullsNotDistinct()` exists on the `unique()` table-constraint builder, not on `uniqueIndex()`: write `unique('name').on(…).nullsNotDistinct()` (as in `schemas/transaction-categories.ts`); the `uniqueIndex` form throws at `db:generate`. The constraint still backs a unique index, so `onConflictDoNothing({ target: [...] })` works the same.
+- `db:seed` is idempotent (`onConflictDoNothing` on `[userId, importKey]`): it never removes rows created through the API. To get the seed state back on a local database (latest transaction 2025-02-03, busiest month 2024-12), run `TRUNCATE TABLE transactions;` and seed again.
 - Change a schema file, then run `db:generate` and commit the generated migration from `src/database/migrations/`. The API applies pending migrations on boot (`src/database/prepare-database.ts`).
 
 ## DTOs and the generated client
@@ -62,6 +76,7 @@ pnpm --filter @supertool/shared generate:client   # regenerate the client from o
 - Use a zod `.default()` ONLY for variables that are safe to default locally (`NODE_ENV`, `PORT`, `AUTH_RATE_LIMIT_DISABLED`, `SEED_OPERATOR_EMAIL`, `SEED_OPERATOR_NAME`). Secrets and connection strings (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AUTH_TRUSTED_ORIGINS`, `SEED_OPERATOR_PASSWORD`) have NO default.
 - Module-level singletons built outside Nest DI (the better-auth instance in `src/auth/auth.ts`) call `parseEnv()` directly instead of declaring their own fallbacks.
 - Every variable is listed in `apps/api/.env.example` with a local-development value. The git-ignored `.env` carries the real ones.
+- A new variable that `parseEnv()` reads while the app is constructed must also go into `globalEnv` of `turbo.json`, and get a non-secret placeholder in the workflow-level `env:` of `.github/workflows/ci.yml`. Turbo runs in strict env mode and strips undeclared variables, so the build and `emit-openapi` fail in CI with "expected string, received undefined". A local `.env` hides the failure (`--env-file-if-exists` bypasses turbo's filter): to reproduce CI, run the build through turbo with the variable only in the shell.
 
 ## Testing
 
