@@ -87,6 +87,15 @@ Name ordinary rules as before: `// oxlint-disable-next-line no-console -- reason
 - One import belongs to one rule: `next/headers` to `adapter-boundaries/cookies`, `next-themes` to `adapter-boundaries/ui-vendors`; `next-boundaries/allowed-modules` skips both, so a violation is counted once.
 - Every fixture of these rules is a directory case (a miniature repo), because a file case sits at `bad/<case>.ts`, which has no location.
 
+## Slice and segment rules (rows 6–15, 26, 27)
+
+- `rules/slice-boundaries/layer-path.mjs` is the one map of where the layer packages live (`packages/{features,entities,widgets,surfaces,app-shell}`, `packages/shared/{ui,lib,config,core}`, plus the legacy `packages/ui`) and which segments each sliced layer has. The rules of `surfaces-boundaries`, `state-boundaries` and `strict-context` read it too. A layer package that moves changes this file.
+- A path is classified relative to `context.cwd`, so a rule that depends on where a file lives needs directory fixtures (miniature repos).
+- An import is classified only when it is relative or starts with a layer package name (`@supertool/features/…`). A path alias (`@/…`, `#…`) is not resolved; layer packages do not use one.
+- Imports are read from `import`, `export … from`, `import()` and `require()` with a string literal.
+- `slice-segments` sees only the files oxlint lints: a directory that holds only SCSS or JSON is not checked.
+- `surfaces-boundaries/no-state-no-transport` finds a port call by the type annotation of the binding (a parameter, a destructured prop, a prop of `FC<Props>` or of a local interface). A port method pulled out first (`const { list } = backendApi; list()`) is not found; review holds that case.
+
 ## Facts that are not obvious
 
 - oxlint JS plugins are alpha. The API was checked against oxlint 1.98.0; an oxlint upgrade must keep `pnpm lint:arch:fixtures` green.

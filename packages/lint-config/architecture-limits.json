@@ -14,7 +14,9 @@
     "next-boundaries/allowed-modules": 64,
     "next-boundaries/use-server-placement": 17,
     "package-boundaries/declared-dependencies": 3,
-    "package-boundaries/layer-direction": 358
+    "package-boundaries/layer-direction": 358,
+    "slice-boundaries/slice-public-api": 1,
+    "strict-context/no-direct-create-context": 1
   },
   "apps/storybook": {
     "package-boundaries/shared-subpaths": 2
@@ -33,13 +35,20 @@
   "packages/shell": {
     "adapter-boundaries/ui-vendors": 7,
     "next-boundaries/allowed-modules": 13,
-    "package-boundaries/unclassified-package": 1
+    "package-boundaries/unclassified-package": 1,
+    "strict-context/no-direct-create-context": 1
+  },
+  "packages/ui": {
+    "slice-boundaries/no-barrel-files": 1,
+    "strict-context/no-direct-create-context": 2
   },
   "packages/widgets": {
     "adapter-boundaries/auth-sdk": 2,
     "adapter-boundaries/ui-vendors": 6,
     "next-boundaries/allowed-modules": 3,
     "package-boundaries/declared-dependencies": 1,
-    "package-boundaries/layer-direction": 5
+    "package-boundaries/layer-direction": 5,
+    "slice-boundaries/no-cross-slice-import": 12,
+    "slice-boundaries/slice-segments": 17
   }
 }
