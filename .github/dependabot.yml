@@ -28,8 +28,6 @@ updates:
     commit-message:
       prefix: chore(deps)
     ignore:
-      # Radix UI is being replaced (DEP-09); no updates until that card decides its future.
-      - dependency-name: '@radix-ui/*'
       # @types/node follows the Node major in .nvmrc; a Node major move is its own card.
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
