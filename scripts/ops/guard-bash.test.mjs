@@ -99,6 +99,25 @@ describe('evaluateCommand: blocked', () => {
     expect(getDecision('git push', { branch: 'main' })).toBe(DECISION.DENY);
     expect(getDecision('git push origin HEAD', { branch: 'main' })).toBe(DECISION.DENY);
   });
+
+  it.each([
+    ['echo into it', 'echo \'{"sha":"x"}\' > .git/supertool-push-verified.json'],
+    [
+      'printf through tee',
+      'printf x | tee "$(git rev-parse --git-dir)/supertool-push-verified.json"',
+    ],
+    ['node -e', "node -e \"require('fs').writeFileSync('supertool-push-verified.json', '')\""],
+    ['cp from elsewhere', 'cp /tmp/stamp .git/worktrees/x/supertool-push-verified.json'],
+    ['a heredoc', "cat > .git/supertool-push-verified.json <<'EOF'\n{}\nEOF"],
+    ['another case', 'touch .git/SUPERTOOL-PUSH-VERIFIED.json'],
+    ['reading it', 'cat .git/supertool-push-verified.json'],
+  ])('blocks any command that touches the push stamp: %s', (_name, command) => {
+    expect(getDecision(command)).toBe(DECISION.DENY);
+  });
+
+  it('still allows pnpm push, which writes the stamp itself', () => {
+    expect(getDecision('pnpm push')).toBe(DECISION.NONE);
+  });
 });
 
 describe('evaluateCommand: ask the owner', () => {

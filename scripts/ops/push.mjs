@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
 import { EMPTY_LENGTH, EXIT_CODE } from './changed-areas.mjs';
 import { getPushDecision, runPushChecks } from './pre-push.mjs';
-import { getStampPath, readVerifiedSha, writeVerifiedStamp } from './push-stamp.mjs';
+import { checkIsFreshStamp, getStampPath, readStamp, writeVerifiedStamp } from './push-stamp.mjs';
 
 export const PUSH_REMOTE = 'origin';
 export const PUSH_ATTEMPT_COUNT = 2;
@@ -57,10 +57,10 @@ export const findRefusal = ({ argumentList, branch, status }) => {
   return undefined;
 };
 
-const verifyHead = async ({ headSha, stampPath, checks, write }) => {
-  const { decide, runChecks, readStamp, writeStamp } = checks;
+const verifyHead = async ({ headSha, branch, stampPath, checks, write }) => {
+  const { decide, runChecks } = checks;
 
-  if (readStamp(stampPath) === headSha) {
+  if (checkIsFreshStamp({ stamp: checks.readStamp(stampPath), sha: headSha, branch })) {
     write(`push: ${headSha} is already verified; contour and e2e not run again`);
 
     return EXIT_CODE.OK;
@@ -74,15 +74,15 @@ const verifyHead = async ({ headSha, stampPath, checks, write }) => {
   });
 
   if (exitCode === EXIT_CODE.OK) {
-    writeStamp({ stampPath, sha: headSha });
     write(`push: ${headSha} verified; the pre-push hook will not run the checks again for it`);
   }
 
   return exitCode;
 };
 
-const pushUntilRemoteMatches = ({ git, branch, headSha, write }) => {
+const pushUntilRemoteMatches = ({ git, branch, headSha, stampPath, writeStamp, write }) => {
   for (let attempt = FIRST_ATTEMPT; attempt <= PUSH_ATTEMPT_COUNT; attempt += ATTEMPT_STEP) {
+    writeStamp({ stampPath, sha: headSha, branch });
     const exitCode = git.push(branch);
 
     if (exitCode === EXIT_CODE.OK && git.getRemoteSha(branch) === headSha) {
@@ -94,16 +94,14 @@ const pushUntilRemoteMatches = ({ git, branch, headSha, write }) => {
     write(`push: attempt ${attempt} did not leave origin/${branch} at ${headSha}`);
   }
 
-  write(
-    'push: the push failed; the commit stays verified, so a retry does not run the checks again',
-  );
+  write('push: the push failed; run pnpm push again');
 
   return EXIT_CODE.FAILURE;
 };
 
 const verifyAndPush = async ({ git, branch, stampPath, checks, write }) => {
   const headSha = git.getHeadSha();
-  const exitCode = await verifyHead({ headSha, stampPath, checks, write });
+  const exitCode = await verifyHead({ headSha, branch, stampPath, checks, write });
 
   if (exitCode !== EXIT_CODE.OK) {
     write('push: not pushed, the checks did not pass');
@@ -111,7 +109,14 @@ const verifyAndPush = async ({ git, branch, stampPath, checks, write }) => {
     return exitCode;
   }
 
-  return pushUntilRemoteMatches({ git, branch, headSha, write });
+  return pushUntilRemoteMatches({
+    git,
+    branch,
+    headSha,
+    stampPath,
+    writeStamp: checks.writeStamp,
+    write,
+  });
 };
 
 export const runPush = async ({
@@ -121,7 +126,7 @@ export const runPush = async ({
   checks = {
     decide: getPushDecision,
     runChecks: runPushChecks,
-    readStamp: readVerifiedSha,
+    readStamp,
     writeStamp: writeVerifiedStamp,
   },
   write = log,

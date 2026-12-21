@@ -7,11 +7,19 @@ const OLD_SHA = 'd'.repeat(40);
 const BRANCH = 'TOOLS-X/branch';
 const STAMP_PATH = '/repo/.git/supertool-push-verified.json';
 const DECISION = { jobs: {} };
+const MINUTE_MS = 60_000;
+const STALE_MINUTES = 31;
+
+const prepareStamp = ({ sha = HEAD_SHA, branch = BRANCH, ageMinutes = 0 } = {}) => ({
+  sha,
+  branch,
+  verifiedAt: new Date(Date.now() - ageMinutes * MINUTE_MS).toISOString(),
+});
 
 const prepareRun = ({
   branch = BRANCH,
   status = '',
-  stampedSha,
+  stamp,
   checkExitCode = 0,
   pushExitCodeList = [0],
   remoteShaList = [HEAD_SHA],
@@ -39,8 +47,9 @@ const prepareRun = ({
 
       return checkExitCode;
     },
-    readStamp: () => stampedSha,
-    writeStamp: ({ stampPath, sha }) => callList.push(`stamp ${stampPath} ${sha}`),
+    readStamp: () => stamp,
+    writeStamp: ({ stampPath, sha, branch: stampedBranch }) =>
+      callList.push(`stamp ${stampPath} ${sha} ${stampedBranch}`),
   };
 
   return {
@@ -75,7 +84,7 @@ describe('runPush', () => {
     expect(callList).toEqual([
       `decide ${HEAD_SHA} origin`,
       'checks',
-      `stamp ${STAMP_PATH} ${HEAD_SHA}`,
+      `stamp ${STAMP_PATH} ${HEAD_SHA} ${BRANCH}`,
       `push ${BRANCH}`,
     ]);
   });
@@ -94,18 +103,30 @@ describe('runPush', () => {
     expect(callList).toEqual([]);
   });
 
-  it('skips the checks for a HEAD that is already stamped', async () => {
-    const { callList, run } = prepareRun({ stampedSha: HEAD_SHA });
+  it('skips the checks for a HEAD with a fresh stamp of this branch', async () => {
+    const { callList, run } = prepareRun({ stamp: prepareStamp() });
 
     expect(await run()).toBe(0);
-    expect(callList).toEqual([`push ${BRANCH}`]);
+    expect(callList).toEqual([`stamp ${STAMP_PATH} ${HEAD_SHA} ${BRANCH}`, `push ${BRANCH}`]);
   });
 
-  it('runs the checks again when the stamp belongs to an older commit', async () => {
-    const { callList, run } = prepareRun({ stampedSha: OLD_SHA });
+  it.each([
+    ['an older commit', { sha: OLD_SHA }],
+    ['another branch', { branch: 'TOOLS-Y/other' }],
+    ['a stamp older than 30 minutes', { ageMinutes: STALE_MINUTES }],
+  ])('runs the checks again for a stamp of %s', async (_name, stampOverride) => {
+    const { callList, run } = prepareRun({ stamp: prepareStamp(stampOverride) });
 
     expect(await run()).toBe(0);
     expect(callList).toContain('checks');
+  });
+
+  it('stamps again before every push attempt, since the hook consumes the stamp', async () => {
+    const { callList, run } = prepareRun({ pushExitCodeList: [1, 0] });
+
+    await run();
+
+    expect(callList.filter((call) => call.startsWith('stamp'))).toHaveLength(PUSH_ATTEMPT_COUNT);
   });
 
   it('retries a push that failed or left the remote branch behind', async () => {

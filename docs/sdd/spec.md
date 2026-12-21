@@ -75,7 +75,7 @@ The role skill is `.claude/skills/afk-team-lead/SKILL.md`; the phase subagents a
 
 **Story candidates (T-84).** Work a phase finds outside the story is never built in it and never filed by an agent. The spec writer lists it under `## Story candidates` in `proposal.md`, other phase subagents in their report; the team lead copies the items into the status comment of the phase under the heading `Story candidates` and gathers them into the PR body under `## Story candidates`. The human files the issues.
 
-**Pushing (T-83).** Phases push with `pnpm push`, which runs the pre-push checks (architecture contour, then e2e under the `devserver` lock when the commits can affect the app) before it connects to GitHub, stamps the verified SHA in the git directory, then pushes the branch and confirms the remote ref. The pre-push hook skips its checks only for that stamped SHA.
+**Pushing (T-83).** Phases push with `pnpm push`, which runs the pre-push checks (architecture contour, then e2e under the `devserver` lock when the commits can affect the app) before it connects to GitHub, stamps the verified SHA, branch and time in the git directory, then pushes the branch and confirms the remote ref. The pre-push hook skips its checks only for that branch at that SHA within 30 minutes and deletes the stamp after the skip. Writing the stamp by hand equals skipping the hooks; the bash guard denies it.
 
 ### 3.2 Bug fixer
 
