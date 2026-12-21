@@ -44,6 +44,7 @@ Make every architectural invariant of `docs/architecture/target-architecture.md`
   - `adapter-boundaries/ui-vendors`: the allow-lists of T-50 (`@base-ui/*` only in `shared/ui`, from DEP-09d);
   - `adapter-boundaries/console`: only `adapter-error-reporter` and scripts (T-46);
   - `next-boundaries/allowed-modules` (the table of §6, T-45), `use-server-placement` (T-40), `server-only-marker`.
+  - **Done, see "Outcome — 02d".**
 - **02e — follow-ups from AI-02**: any prose conventions that can become rules, such as `FC<Props>`.
 
 02b, 02c and 02d can run in parallel once 02a is merged.
@@ -120,6 +121,42 @@ Everything is in `packages/lint-config`; `packages/lint-config/AGENTS.md` is the
 - **The wider scope of `arch-contour` is accepted.** It runs for any code path, which is wider than the path map approved in DEP-10; the run also lints `scripts/**` and the root config files.
 - **Editor feedback is decided after 02b–02d.** Until then the architecture rules stay in the separate contour run and out of `base.json`.
 
+## Outcome — 02d (2026-12-21)
+
+Rows 16–25 of §14 are rules of the contour: namespaces `adapter-boundaries` (`process-env`, `web-storage`, `cookies`, `backend-sdk`, `auth-sdk`, `ui-vendors`, `console`) and `next-boundaries` (`allowed-modules`, `use-server-placement`, `server-only-marker`). 40 bad and 19 good fixtures, every one a directory case; the harness shows each bad case failing for its own rule.
+
+### How the rules decide
+- **By path.** `rules/support/frontend-location.mjs` classifies a file by its path as laid out in §1: tool app (route file, proxy entry, `next.config.ts`), `app-shell` area, layer slice and segment, ui kit, shared segment package, adapter, legacy package. The rules do not read `package.json`, so they do not depend on the package map of 02b.
+- **Scope.** Every tool app under `apps/` and every package under `packages/`. Outside: `apps/api` (ARCH-11), the tooling apps `apps/e2e` and `apps/storybook`, the config packages, `scripts/` and the repo root. That keeps the 3 `localStorage` calls of the e2e theme specs and the `NextIntlClientProvider` of two stories out of the limits.
+- **`@supertool/ui` has two homes.** Both `packages/ui` (today) and `packages/shared/ui` (target) count as the ui kit, so moving the package changes no count.
+- **One import, one rule.** `next/headers` belongs to `cookies` and `next-themes` to `ui-vendors`; `allowed-modules` skips both.
+- **Route files** are the Next.js special files (`page`, `layout`, `error`, `route`, …) under `src/app`, not every file there, so the components that legacy code keeps under `src/app` count as legacy.
+- **`allowed-modules` is an allow-list.** A `next/*` or `next-intl/*` module without a row in §6 (`next/script`, `next/og`, …) is allowed only in `lib/src/i18n-navigation`.
+
+### `ui-vendors` and the Base UI migration
+`@base-ui/*` and `@radix-ui/*` are one entry, allowed only in `@supertool/ui`. Today every Radix and Base UI import is inside `packages/ui`, so the rule has no limit for them, and it stays correct while DEP-09b and 09c swap Radix for Base UI and after DEP-09d removes Radix. No owner decision was needed.
+
+### Scope additions over the old §14 text
+Each is in §14 now: `import { env } from 'node:process'` (`process-env`); `@better-auth/*` (`auth-sdk`); `@hookform/*` next to `react-hook-form` and the `lucide-react` allow-list of T-50 (`ui-vendors`); destructuring and `node:console` (`console`); the generated types (`types.gen`) are not the SDK (`backend-sdk`); tests and `.d.ts` files need no `server-only` marker. New fixtures: `node-process-env-import`, `feature-imports-radix-ui`, `model-imports-lucide`, `shared-ui-imports-base-ui`, `destructured-console`, `route-file-imports-next`, `server-composition-without-marker`, `api-test-without-marker`.
+
+### Limits (205 legacy violations)
+| Package | Rule | Limit |
+| --- | --- | --- |
+| `apps/money-tracker` | `auth-sdk` / `backend-sdk` / `cookies` / `process-env` / `ui-vendors` | 1 / 27 / 27 / 1 / 26 |
+| `apps/money-tracker` | `allowed-modules` / `use-server-placement` | 64 / 17 |
+| `packages/next-shared` | `backend-sdk` / `console` / `process-env` / `allowed-modules` | 4 / 1 / 1 / 4 |
+| `packages/shared` | `backend-sdk` (`openapi-ts.config.ts` imports `@hey-api/openapi-ts`) | 1 |
+| `packages/shell` | `ui-vendors` / `allowed-modules` | 7 / 13 |
+| `packages/widgets` | `auth-sdk` / `ui-vendors` / `allowed-modules` | 2 / 6 / 3 |
+
+`web-storage` and `server-only-marker` hit nothing today.
+
+### Known gaps
+- A local variable named `localStorage` or `console` counts as the global (no scope analysis).
+- `vi.mock('next/headers')` and other mocks are not imports and are not checked.
+- A raw `fetch` is found only when its URL has a static `/api/` part; a URL built entirely from variables passes.
+- The app's `i18n/request.ts` entry imports `next-intl/server`, which §6 does not allow outside route files and `app-shell`; today that is one of the legacy hits. When the request-config factory moves to `app-shell`, the entry no longer imports `next-intl`.
+
 ## Follow-ups
 - **Editor feedback.** The architecture rules are not in the per-package configs, so the editor and `pnpm lint` do not show them. Adding the plugins to `base.json` would load the alpha JS runtime in every lint run, in lint-staged and in the language server; decide after 02b–02d show the cost.
 - **Report position.** `contour/no-unsanctioned-disable` reports at the start of the file (see above), so an editor would underline line 1.
@@ -127,4 +164,5 @@ Everything is in `packages/lint-config`; `packages/lint-config/AGENTS.md` is the
 - **Double count.** A disable comment for an architecture rule that is not allow-listed and suppresses nothing yields two violations.
 - **Stale allow-list entries** (an entry whose file no longer has the comment) are not detected.
 - **Root `.mjs` files** are still outside `pnpm lint` (DEP-02 follow-up); the contour run does lint them, and the new `.mjs` code of this card follows the conventions by hand.
+- **Path classification is written three times** if 02b, 02c and 02d each keep their own (02d: `rules/support/frontend-location.mjs`). Merge them into one module once all three have landed.
 - `pnpm lint` does not call `pnpm lint:arch`; CI and the hook run both. Merge them if one command is wanted locally.

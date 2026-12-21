@@ -1,1 +1,29 @@
-{}
+{
+  "apps/money-tracker": {
+    "adapter-boundaries/auth-sdk": 1,
+    "adapter-boundaries/backend-sdk": 27,
+    "adapter-boundaries/cookies": 27,
+    "adapter-boundaries/process-env": 1,
+    "adapter-boundaries/ui-vendors": 26,
+    "next-boundaries/allowed-modules": 64,
+    "next-boundaries/use-server-placement": 17
+  },
+  "packages/next-shared": {
+    "adapter-boundaries/backend-sdk": 4,
+    "adapter-boundaries/console": 1,
+    "adapter-boundaries/process-env": 1,
+    "next-boundaries/allowed-modules": 4
+  },
+  "packages/shared": {
+    "adapter-boundaries/backend-sdk": 1
+  },
+  "packages/shell": {
+    "adapter-boundaries/ui-vendors": 7,
+    "next-boundaries/allowed-modules": 13
+  },
+  "packages/widgets": {
+    "adapter-boundaries/auth-sdk": 2,
+    "adapter-boundaries/ui-vendors": 6,
+    "next-boundaries/allowed-modules": 3
+  }
+}
