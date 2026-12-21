@@ -91,12 +91,12 @@ describe('selectResources — Testcontainers containers', () => {
   });
 });
 
-describe('selectResources — compose projects', () => {
-  const E2E_LABELS = composeLabels('supertool-e2e', `${REPO_ROOT}/apps/e2e`);
-  const AD_HOC_LABELS = composeLabels('arch03', `${WORKTREE_ROOT}/docker`);
-  const FOREIGN_LABELS = composeLabels('docker', '/Users/dev/other-project/docker');
-  const DEV_LABELS = composeLabels('supertool', `${REPO_ROOT}/docker`);
+const E2E_LABELS = composeLabels('supertool-e2e', `${REPO_ROOT}/apps/e2e`);
+const AD_HOC_LABELS = composeLabels('arch03', `${WORKTREE_ROOT}/docker`);
+const FOREIGN_LABELS = composeLabels('docker', '/Users/dev/other-project/docker');
+const DEV_LABELS = composeLabels('supertool', `${REPO_ROOT}/docker`);
 
+describe('selectResources — compose projects', () => {
   it('selects the stopped e2e stack with its network, volume and built image', () => {
     const actual = select({
       containerList: [prepareContainer({ name: 'supertool-e2e-postgres-1', labels: E2E_LABELS })],

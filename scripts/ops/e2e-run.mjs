@@ -1,30 +1,38 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { connect } from 'node:net';
 import { join } from 'node:path';
-import { argv, env, exit, stderr } from 'node:process';
+import process, { argv, env, exit, stderr } from 'node:process';
+import { setTimeout } from 'node:timers';
 import { setTimeout as sleepFor } from 'node:timers/promises';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
+import { EMPTY_LENGTH, EXIT_CODE } from './changed-areas.mjs';
 import {
   acquireLock,
   DEFAULT_LOCK_TIMEOUT_MS,
   DEVSERVER_LOCK_NAME,
   getSharedLockDir,
   LockTimeoutError,
+  MS_PER_SECOND,
 } from './machine-lock.mjs';
 
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const E2E_DIR = join(REPO_ROOT, 'apps', 'e2e');
 const COMPOSE_ARGUMENT_LIST = ['compose', '-f', 'docker-compose.yml'];
-const APP_PORT_LIST = [3000, 3001];
-const STACK_PORT_LIST = [5433, 3200];
+const WEB_PORT = 3000;
+const API_PORT = 3001;
+const STACK_POSTGRES_PORT = 5433;
+const STACK_PLAYWRIGHT_SERVER_PORT = 3200;
+const APP_PORT_LIST = [WEB_PORT, API_PORT];
+const STACK_PORT_LIST = [STACK_POSTGRES_PORT, STACK_PLAYWRIGHT_SERVER_PORT];
 const LOOPBACK_HOST_LIST = ['127.0.0.1', '::1'];
 const PORT_PROBE_TIMEOUT_MS = 400;
 const PORT_POLL_MS = 5000;
 const SIGINT_FORWARD_DELAY_MS = 5000;
-const MS_PER_SECOND = 1000;
+const MIN_SECONDS = 0;
+const NO_PORT_WAIT_MS = 0;
+const SINGLE_PORT_COUNT = 1;
 const INTERRUPTED_EXIT_CODE = 130;
-const FAILURE_EXIT_CODE = 1;
 const MANUAL_COMMAND = 'pnpm test:e2e';
 
 export const FLAG = { KEEP_STACK: '--keep-stack', BUILD: '--build' };
@@ -54,7 +62,7 @@ export const parseRunArgumentList = (argumentList) => ({
 export const parseSeconds = (value, fallbackMs) => {
   const seconds = Number(value);
 
-  if (value === undefined || value === '' || !Number.isFinite(seconds) || seconds < 0) {
+  if (value === undefined || value === '' || !Number.isFinite(seconds) || seconds < MIN_SECONDS) {
     return fallbackMs;
   }
 
@@ -73,7 +81,9 @@ export const formatFailure = (reason) => `e2e: ${reason}. By hand: ${MANUAL_COMM
 export const formatBusyPortReason = (portList) => {
   const [firstPort] = portList;
   const subject =
-    portList.length === 1 ? `port ${firstPort} is` : `ports ${portList.join(', ')} are`;
+    portList.length === SINGLE_PORT_COUNT
+      ? `port ${firstPort} is`
+      : `ports ${portList.join(', ')} are`;
 
   return `${subject} in use by another process (see: lsof -nP -iTCP:${firstPort} -sTCP:LISTEN); stop it first`;
 };
@@ -121,7 +131,7 @@ const runChild = ({ command, argumentList, cwd, environment = env, detached = fa
       run.child = child;
     }
 
-    child.once('error', () => resolve(FAILURE_EXIT_CODE));
+    child.once('error', () => resolve(EXIT_CODE.FAILURE));
     child.once('exit', (code) => {
       if (run.child === child) {
         run.child = undefined;
@@ -149,7 +159,8 @@ const handleSignal = (signal) => {
   }
 };
 
-const checkIsDockerRunning = () => spawnSync('docker', ['info'], { stdio: 'ignore' }).status === 0;
+const checkIsDockerRunning = () =>
+  spawnSync('docker', ['info'], { stdio: 'ignore' }).status === EXIT_CODE.OK;
 
 const checkIsStackUp = () => {
   const result = spawnSync('docker', [...COMPOSE_ARGUMENT_LIST, 'ps', '--all', '--quiet'], {
@@ -157,14 +168,14 @@ const checkIsStackUp = () => {
     encoding: 'utf8',
   });
 
-  return result.status === 0 && result.stdout.trim() !== '';
+  return result.status === EXIT_CODE.OK && result.stdout.trim() !== '';
 };
 
 const waitForFreePorts = async ({ portList, waitMs }) => {
   const deadline = Date.now() + waitMs;
   let busyPortList = await getBusyPortList(portList);
 
-  while (busyPortList.length > 0 && Date.now() < deadline && run.signal === undefined) {
+  while (busyPortList.length > EMPTY_LENGTH && Date.now() < deadline && run.signal === undefined) {
     log(`e2e: ${formatBusyPortReason(busyPortList)}; waiting`);
     await sleepFor(PORT_POLL_MS);
     busyPortList = await getBusyPortList(portList);
@@ -203,91 +214,107 @@ const runPlaywright = (playwrightArgumentList) =>
     cwd: E2E_DIR,
   });
 
+const startStackAndRunPlaywright = async (playwrightArgumentList) => {
+  if ((await startStack()) !== EXIT_CODE.OK) {
+    log(formatFailure('the e2e Docker stack did not start'));
+
+    return EXIT_CODE.FAILURE;
+  }
+
+  if (run.signal !== undefined) {
+    return INTERRUPTED_EXIT_CODE;
+  }
+
+  return runPlaywright(playwrightArgumentList);
+};
+
+const keepOrRemoveStack = async (keepStack) => {
+  if (keepStack) {
+    log('e2e: stack kept (--keep-stack); remove it with: pnpm --filter @supertool/e2e stack:down');
+  } else {
+    await removeStack();
+    log('e2e: stack removed (containers, network, volumes)');
+  }
+};
+
 const runOnStack = async ({ keepStack, playwrightArgumentList }) => {
-  const stackWasUp = checkIsStackUp();
-  const portList = stackWasUp ? APP_PORT_LIST : [...APP_PORT_LIST, ...STACK_PORT_LIST];
+  const portList = checkIsStackUp() ? APP_PORT_LIST : [...APP_PORT_LIST, ...STACK_PORT_LIST];
   const busyPortList = await waitForFreePorts({
     portList,
-    waitMs: parseSeconds(env[ENV_NAME.PORT_WAIT_SECONDS], 0),
+    waitMs: parseSeconds(env[ENV_NAME.PORT_WAIT_SECONDS], NO_PORT_WAIT_MS),
   });
 
   if (run.signal !== undefined) {
     return INTERRUPTED_EXIT_CODE;
   }
 
-  if (busyPortList.length > 0) {
+  if (busyPortList.length > EMPTY_LENGTH) {
     log(formatFailure(formatBusyPortReason(busyPortList)));
 
-    return FAILURE_EXIT_CODE;
+    return EXIT_CODE.FAILURE;
   }
 
   try {
-    if ((await startStack()) !== 0) {
-      log(formatFailure('the e2e Docker stack did not start'));
-
-      return FAILURE_EXIT_CODE;
-    }
-
-    if (run.signal !== undefined) {
-      return INTERRUPTED_EXIT_CODE;
-    }
-
-    return await runPlaywright(playwrightArgumentList);
+    return await startStackAndRunPlaywright(playwrightArgumentList);
   } finally {
-    if (keepStack) {
-      log(
-        'e2e: stack kept (--keep-stack); remove it with: pnpm --filter @supertool/e2e stack:down',
-      );
-    } else {
-      await removeStack();
-      log('e2e: stack removed (containers, network, volumes)');
-    }
+    await keepOrRemoveStack(keepStack);
   }
 };
 
+const acquireMachineLock = () =>
+  acquireLock({
+    lockDir: getSharedLockDir(REPO_ROOT),
+    name: DEVSERVER_LOCK_NAME,
+    purpose: 'e2e suite',
+    timeoutMs: parseSeconds(env[ENV_NAME.LOCK_TIMEOUT_SECONDS], DEFAULT_LOCK_TIMEOUT_MS),
+    onWait: (owner) =>
+      log(
+        `e2e: another run holds the machine (pid ${owner.pid}, ${owner.purpose}, ${owner.cwd}); waiting`,
+      ),
+  });
+
+const runUnderMachineLock = async ({ keepStack, playwrightArgumentList }) => {
+  const lock = await acquireMachineLock();
+  run.holdsMachine = true;
+
+  try {
+    const exitCode = await runOnStack({ keepStack, playwrightArgumentList });
+
+    return run.signal === undefined ? exitCode : INTERRUPTED_EXIT_CODE;
+  } finally {
+    lock.release();
+    run.holdsMachine = false;
+  }
+};
+
+const runSuiteSteps = async ({ keepStack, build, playwrightArgumentList }) => {
+  if (!checkIsDockerRunning()) {
+    log(formatFailure('Docker is not running; start Docker Desktop first'));
+
+    return EXIT_CODE.FAILURE;
+  }
+
+  if (build && (await buildAppsUnderTest()) !== EXIT_CODE.OK) {
+    log(formatFailure('building the API and the web app failed'));
+
+    return EXIT_CODE.FAILURE;
+  }
+
+  return runUnderMachineLock({ keepStack, playwrightArgumentList });
+};
+
 export const runE2eSuite = async (argumentList) => {
-  const { keepStack, build, playwrightArgumentList } = parseRunArgumentList(argumentList);
+  const runOptions = parseRunArgumentList(argumentList);
   const signalList = ['SIGINT', 'SIGTERM', 'SIGHUP'];
   signalList.forEach((signal) => process.on(signal, handleSignal));
 
   try {
-    if (!checkIsDockerRunning()) {
-      log(formatFailure('Docker is not running; start Docker Desktop first'));
-
-      return FAILURE_EXIT_CODE;
-    }
-
-    if (build && (await buildAppsUnderTest()) !== 0) {
-      log(formatFailure('building the API and the web app failed'));
-
-      return FAILURE_EXIT_CODE;
-    }
-
-    const lock = await acquireLock({
-      lockDir: getSharedLockDir(REPO_ROOT),
-      name: DEVSERVER_LOCK_NAME,
-      purpose: 'e2e suite',
-      timeoutMs: parseSeconds(env[ENV_NAME.LOCK_TIMEOUT_SECONDS], DEFAULT_LOCK_TIMEOUT_MS),
-      onWait: (owner) =>
-        log(
-          `e2e: another run holds the machine (pid ${owner.pid}, ${owner.purpose}, ${owner.cwd}); waiting`,
-        ),
-    });
-    run.holdsMachine = true;
-
-    try {
-      const exitCode = await runOnStack({ keepStack, playwrightArgumentList });
-
-      return run.signal === undefined ? exitCode : INTERRUPTED_EXIT_CODE;
-    } finally {
-      lock.release();
-      run.holdsMachine = false;
-    }
+    return await runSuiteSteps(runOptions);
   } catch (error) {
     if (error instanceof LockTimeoutError) {
       log(formatFailure(`${error.message}; wait for that run to finish`));
 
-      return FAILURE_EXIT_CODE;
+      return EXIT_CODE.FAILURE;
     }
 
     throw error;
@@ -296,6 +323,8 @@ export const runE2eSuite = async (argumentList) => {
   }
 };
 
-if (argv[1] !== undefined && import.meta.url === pathToFileURL(argv[1]).href) {
-  exit(await runE2eSuite(argv.slice(2)));
+const [, scriptPath, ...scriptArgumentList] = argv;
+
+if (scriptPath !== undefined && import.meta.url === pathToFileURL(scriptPath).href) {
+  exit(await runE2eSuite(scriptArgumentList));
 }

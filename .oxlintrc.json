@@ -17,6 +17,20 @@
     "example/**",
     "packages/shared/src/generated/**",
     "packages/lint-config/fixtures/**",
-    "**/*.mjs"
+    "**/*.mjs",
+    "!scripts/ops/**/*.mjs",
+    "!scripts/check-i18n-parity.mjs",
+    "scripts/ops/guard-bash.mjs",
+    "scripts/ops/guard-bash.test.mjs"
+  ],
+  "overrides": [
+    {
+      "files": ["scripts/ops/**/*.mjs", "scripts/check-i18n-parity.mjs"],
+      "rules": { "import/no-nodejs-modules": "off", "no-await-in-loop": "off" }
+    },
+    {
+      "files": ["scripts/ops/**/*.test.mjs"],
+      "rules": { "no-magic-numbers": "off" }
+    }
   ]
 }

@@ -1,9 +1,10 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { argv, execPath, exit, stderr } from 'node:process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
 import {
+  EXIT_CODE,
   getChangedPathList,
   getJobDecision,
   JOB,
@@ -17,7 +18,6 @@ const DELETED_REF_PATTERN = /^0+$/u;
 const STDIN_FILE_DESCRIPTOR = 0;
 const REF_LINE_FIELD_COUNT = 4;
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const FAILURE_EXIT_CODE = 1;
 
 export const CONTOUR_SCRIPT_LIST = ['scripts/check-fixtures.mjs', 'scripts/check-architecture.mjs'];
 
@@ -62,15 +62,54 @@ const log = (message) => stderr.write(`${message}\n`);
 
 const runNodeScript = (script) =>
   spawnSync(execPath, [script], { cwd: REPO_ROOT, stdio: ['ignore', stderr.fd, stderr.fd] })
-    .status ?? FAILURE_EXIT_CODE;
+    .status ?? EXIT_CODE.FAILURE;
 
 export const runArchitectureContour = (runScript = runNodeScript) =>
-  CONTOUR_SCRIPT_LIST.every((script) => runScript(script) === 0) ? 0 : FAILURE_EXIT_CODE;
+  CONTOUR_SCRIPT_LIST.every((script) => runScript(script) === EXIT_CODE.OK)
+    ? EXIT_CODE.OK
+    : EXIT_CODE.FAILURE;
 
 const runE2e = async () => {
   const { FLAG, runE2eSuite } = await import('./e2e-run.mjs');
 
   return runE2eSuite([FLAG.BUILD]);
+};
+
+const checkContourPasses = ({ contour, runContourStep, write }) => {
+  if (!contour.run) {
+    write('pre-push: architecture contour skipped, no pushed change can affect it');
+
+    return true;
+  }
+
+  write(`pre-push: running the architecture contour (${contour.reason})`);
+
+  if (runContourStep() !== EXIT_CODE.OK) {
+    write(
+      'pre-push: push rejected, the architecture contour did not pass. By hand: pnpm lint:arch:fixtures && pnpm lint:arch',
+    );
+
+    return false;
+  }
+
+  return true;
+};
+
+const runE2eCheck = async ({ e2e, runE2eStep, write }) => {
+  if (!e2e.run) {
+    write('pre-push: e2e skipped, no pushed change can affect the app');
+
+    return EXIT_CODE.OK;
+  }
+
+  write(`pre-push: running the e2e suite (${e2e.reason})`);
+  const exitCode = await runE2eStep();
+
+  if (exitCode !== EXIT_CODE.OK) {
+    write('pre-push: push rejected, the e2e suite did not pass');
+  }
+
+  return exitCode;
 };
 
 export const runPushChecks = async ({
@@ -82,34 +121,11 @@ export const runPushChecks = async ({
   const contour = decision.jobs[JOB.ARCH_CONTOUR];
   const e2e = decision.jobs[JOB.E2E];
 
-  if (contour.run) {
-    write(`pre-push: running the architecture contour (${contour.reason})`);
-
-    if (runContourStep() !== 0) {
-      write(
-        'pre-push: push rejected, the architecture contour did not pass. By hand: pnpm lint:arch:fixtures && pnpm lint:arch',
-      );
-
-      return FAILURE_EXIT_CODE;
-    }
-  } else {
-    write('pre-push: architecture contour skipped, no pushed change can affect it');
+  if (!checkContourPasses({ contour, runContourStep, write })) {
+    return EXIT_CODE.FAILURE;
   }
 
-  if (!e2e.run) {
-    write('pre-push: e2e skipped, no pushed change can affect the app');
-
-    return 0;
-  }
-
-  write(`pre-push: running the e2e suite (${e2e.reason})`);
-  const exitCode = await runE2eStep();
-
-  if (exitCode !== 0) {
-    write('pre-push: push rejected, the e2e suite did not pass');
-  }
-
-  return exitCode;
+  return runE2eCheck({ e2e, runE2eStep, write });
 };
 
 export const main = ({ argumentList, input }) => {
@@ -120,8 +136,13 @@ export const main = ({ argumentList, input }) => {
   });
 };
 
-if (argv[1] !== undefined && import.meta.url === pathToFileURL(argv[1]).href) {
+const [, scriptPath, ...scriptArgumentList] = argv;
+
+if (scriptPath !== undefined && import.meta.url === pathToFileURL(scriptPath).href) {
   exit(
-    await main({ argumentList: argv.slice(2), input: readFileSync(STDIN_FILE_DESCRIPTOR, 'utf8') }),
+    await main({
+      argumentList: scriptArgumentList,
+      input: readFileSync(STDIN_FILE_DESCRIPTOR, 'utf8'),
+    }),
   );
 }

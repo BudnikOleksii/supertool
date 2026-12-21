@@ -1,7 +1,7 @@
 import { argv, env, exit, stdout } from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-import { JOB_LIST } from './changed-areas.mjs';
+import { EXIT_CODE, JOB_COLUMN_WIDTH, JOB_LIST } from './changed-areas.mjs';
 
 export const DECISION_JOB = 'init-env';
 
@@ -11,6 +11,7 @@ const RESULT = {
   MISSING: 'missing',
 };
 const SWITCHED_OFF = 'false';
+const RESULT_COLUMN_WIDTH = 10;
 
 const getJobVerdict = ({ job, needs }) => {
   const result = needs[job]?.result ?? RESULT.MISSING;
@@ -49,7 +50,7 @@ export const formatAggregateVerdict = ({ ok, verdictList }) => {
   const lineList = verdictList.map(({ job, result, ok: jobOk, note }) => {
     const mark = jobOk ? 'ok  ' : 'FAIL';
 
-    return `${mark}  ${job.padEnd(14)}${result.padEnd(10)}${note}`;
+    return `${mark}  ${job.padEnd(JOB_COLUMN_WIDTH)}${result.padEnd(RESULT_COLUMN_WIDTH)}${note}`;
   });
   const summary = ok
     ? 'ci-ok: every needed job passed'
@@ -58,23 +59,31 @@ export const formatAggregateVerdict = ({ ok, verdictList }) => {
   return [...lineList, summary].join('\n');
 };
 
-export const main = (needsJson) => {
-  let needs = {};
-
+const parseNeeds = (needsJson) => {
   try {
-    needs = JSON.parse(needsJson ?? '');
+    return { parsed: true, needs: JSON.parse(needsJson ?? '') };
   } catch {
+    return { parsed: false };
+  }
+};
+
+export const main = (needsJson) => {
+  const { parsed, needs } = parseNeeds(needsJson);
+
+  if (!parsed) {
     stdout.write('ci-ok: NEEDS_JSON is missing or is not valid JSON\n');
 
-    return 1;
+    return EXIT_CODE.FAILURE;
   }
 
   const verdict = getAggregateVerdict(needs);
   stdout.write(`${formatAggregateVerdict(verdict)}\n`);
 
-  return verdict.ok ? 0 : 1;
+  return verdict.ok ? EXIT_CODE.OK : EXIT_CODE.FAILURE;
 };
 
-if (argv[1] !== undefined && import.meta.url === pathToFileURL(argv[1]).href) {
+const [, scriptPath] = argv;
+
+if (scriptPath !== undefined && import.meta.url === pathToFileURL(scriptPath).href) {
   exit(main(env.NEEDS_JSON));
 }
