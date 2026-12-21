@@ -141,7 +141,7 @@ Twelve lint rules in four namespaces (`slice-boundaries`, `surfaces-boundaries`,
 | `packages/widgets` | `slice-boundaries/slice-segments` | 17 | the same legacy layout: no segments, banned `components/` and `constants/` |
 
 ### Changes to §14
-Scopes rewritten to what the rules check, and extra fixtures named: rows 7 (`import-package-root`), 8 (`other-segment-reaches-segment-dir`, `segment-shared-private-dir`), 9 (a file directly under `src/`, banned names also in `app-shell`, `*.d.ts` excepted; `file-in-src-root`, `app-shell-with-components-dir`), 10 (`model-imports-ui-through-package`), 11 (the Forbidden column of §3 spelled out; four more bad and one more good fixture), 12 (legacy `packages/ui`; `import-then-export-file`), 13 ("a value import from an `api` segment" instead of "a call of an `api` reader"; four more bad fixtures), 14 (`@effector/*`; `reexport-effector`), 15 (`store-in-legacy-app`), 26 (the factory path `packages/shared/lib/src/strict-context/`; `namespace-create-context`), 27 (the list of reactions).
+Scopes rewritten to what the rules check, and extra fixtures named: rows 7 (`import-package-root`), 8 (`other-segment-reaches-segment-dir`, `segment-shared-private-dir`), 9 (a file directly under `src/`, banned names also in `app-shell` and `shared/*` (T-72), `*.d.ts` excepted; `file-in-src-root`, `app-shell-with-components-dir`), 10 (`model-imports-ui-through-package`), 11 (the Forbidden column of §3 spelled out; four more bad and one more good fixture), 12 (legacy `packages/ui`; `import-then-export-file`), 13 ("a value import from an `api` segment" instead of "a call of an `api` reader"; four more bad fixtures), 14 (`@effector/*`; `reexport-effector`), 15 (`store-in-legacy-app`), 26 (the factory path `packages/shared/lib/src/strict-context/`; `namespace-create-context`), 27 (the list of reactions).
 
 ### Known gaps (not false greens of the fixtures, but limits of the rules)
 - `slice-segments` sees only files oxlint lints; a directory with only SCSS or JSON is not checked.
@@ -149,10 +149,10 @@ Scopes rewritten to what the rules check, and extra fixtures named: rows 7 (`imp
 - `hook-reactions` recognises reactions by name (`useRouter()` results, `redirect`, `toast`, `alert`, `location`); a reaction behind a wrapper of another name is not found.
 - `segment-imports` implements the Forbidden column of §3 (and "everything else" for `lib`), not the Allowed column as an exhaustive allow-list.
 
-### Open questions for the owner
-1. Should the banned directory names apply to `packages/shared/*` too (§3 says "any level of a layer package")? Applying them would make ARCH-04a rename `packages/ui/src/components/**`. Not applied.
-2. Is the Allowed column of the §3 external-imports table exhaustive for `ui`, `api` and `model`? If yes, `segment-imports` becomes an allow-list.
-3. A limit is keyed by package directory and is added only in the rule's PR. When ARCH-04a moves `packages/ui` to `packages/shared/ui`, its `no-barrel-files` hit moves to a directory with no limit: fix `toast.ts` in that PR, or decide how a limit follows a moved package.
+### Owner decision T-72 (2026-12-21)
+1. The banned directory names apply to the `shared/*` layer packages too: `slice-segments` now checks `packages/shared/{ui,lib,config,core}` (fixtures `shared-ui-with-components-dir`, `shared-ui-purpose-dirs`), not the legacy `packages/ui`. ARCH-04a renames `packages/ui/src/components/**` during the move (acceptance item in ARCH-04).
+2. `segment-imports` stays a deny-list for `ui`, `api` and `model`; the allow-list question is a follow-up of ARCH-07.
+3. ARCH-04a fixes the `toast.ts` barrel during the move (acceptance item in ARCH-04); a limit does not move with a package.
 
 ## Follow-ups
 - **Editor feedback.** The architecture rules are not in the per-package configs, so the editor and `pnpm lint` do not show them. Adding the plugins to `base.json` would load the alpha JS runtime in every lint run, in lint-staged and in the language server; decide after 02b–02d show the cost.

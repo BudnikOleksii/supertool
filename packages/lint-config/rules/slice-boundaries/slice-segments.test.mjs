@@ -28,14 +28,20 @@ describe('getSliceSegmentProblemList', () => {
     );
   });
 
-  it('reports every banned directory name at any depth, also in app-shell', () => {
+  it('reports every banned directory name at any depth, also in app-shell and shared (T-72)', () => {
     expect(getSliceSegmentProblemList('packages/features/src/a/ui/hooks/utils/x.ts')).toHaveLength(
       2,
     );
     expect(getSliceSegmentProblemList('packages/app-shell/src/components/x.ts')).toHaveLength(1);
+    expect(
+      getSliceSegmentProblemList('packages/shared/ui/src/components/button/Button.tsx'),
+    ).toHaveLength(1);
+    expect(getSliceSegmentProblemList('packages/shared/core/src/primitives/money/a.ts')).toEqual(
+      [],
+    );
   });
 
-  it('ignores files outside the checked packages', () => {
+  it('ignores files outside the checked packages, the legacy packages/ui included', () => {
     expect(getSliceSegmentProblemList('packages/ui/src/components/x.ts')).toEqual([]);
     expect(getSliceSegmentProblemList('apps/money-tracker/src/components/x.ts')).toEqual([]);
   });

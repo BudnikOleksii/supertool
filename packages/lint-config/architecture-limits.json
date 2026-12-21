@@ -1,4 +1,9 @@
 {
+  "apps/api": {
+    "api-boundaries/layer-direction": 8,
+    "api-boundaries/module-isolation": 2,
+    "api-boundaries/shared-imports": 92
+  },
   "apps/money-tracker": {
     "slice-boundaries/slice-public-api": 1,
     "strict-context/no-direct-create-context": 1

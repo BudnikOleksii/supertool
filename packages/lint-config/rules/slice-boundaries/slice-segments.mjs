@@ -12,7 +12,13 @@ export const BANNED_DIRECTORY_NAME_LIST = [
 ];
 
 const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$/u;
-const CHECKED_UNSLICED_LAYER_LIST = [LAYER.APP_SHELL];
+const CHECKED_UNSLICED_LAYER_LIST = [
+  LAYER.APP_SHELL,
+  LAYER.UI,
+  LAYER.LIB,
+  LAYER.CONFIG,
+  LAYER.CORE,
+];
 
 const getBannedDirectoryProblemList = (directoryList) =>
   directoryList
@@ -53,7 +59,7 @@ export const getSliceSegmentProblemList = (repoPath) => {
     return [];
   }
 
-  if (!parsed.sliced && !CHECKED_UNSLICED_LAYER_LIST.includes(parsed.layer)) {
+  if (parsed.legacy || (!parsed.sliced && !CHECKED_UNSLICED_LAYER_LIST.includes(parsed.layer))) {
     return [];
   }
 

@@ -45,3 +45,6 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 
 **`transaction-delete`**
 - DEBT-05 #2 — the redirect page math uses the unfiltered month total.
+
+## Follow-ups
+- **`segment-imports` allow-list (T-72).** With both reference slices merged, decide whether the Allowed column of the §3 external-imports table becomes a complete allow-list for `ui`, `api` and `model`; today `slice-boundaries/segment-imports` enforces only the Forbidden column.

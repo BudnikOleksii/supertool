@@ -38,6 +38,8 @@ Create the bottom layer of the target architecture and move the existing shared 
 - After this card `packages/shared` (legacy) holds only `src/generated` and the generator config, recorded in a debt table and owned by ARCH-05 `05c`; `packages/next-shared` holds only the API client factory and the i18n utilities, owned by ARCH-05 `05c` and ARCH-09 `09c`.
 - `apps/api` imports no `@supertool/shared/{constants,types,utils}` path.
 - The suppression counts did not grow.
+- 04a renames every banned directory of `packages/ui/src` (`components/**` and any `hooks/`, `types/`, `utils/`, `helpers/`, `constants/`) during the move, so `slice-boundaries/slice-segments` passes for `packages/shared/ui` with no limit (T-72).
+- 04a removes the re-export-only `molecules/toaster/toast.ts` during the move, so `slice-boundaries/no-barrel-files` passes for `packages/shared/ui` and the `packages/ui` limit disappears (T-72). A limit does not move with a package.
 
 ## Follow-ups (found by ARCH-01; handle inside the sub-task named)
 - `packages/shared/src/utils/noop.ts` has no importer: delete it in 04b instead of moving it.

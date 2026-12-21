@@ -21,6 +21,18 @@ pnpm --filter @supertool/shared generate:client   # regenerate the client from o
 - App wiring (env, OpenAPI, routing) is in `src/app/`; the better-auth instance is in `src/auth/`.
 - Schemas, migrations, seeds and seed data are in `src/database/`.
 
+## Architecture rules
+
+The layering and DI conventions below are machine-checked by the `api-boundaries/*` rules of the architecture contour (`pnpm lint:arch`, run by the pre-push hook and the CI job `arch-contour`; rows 30–34 of [target-architecture.md §14](../../docs/architecture/target-architecture.md#14-lint-rules-arch-02-and-arch-11), code in `packages/lint-config/rules/api-boundaries/`):
+
+- `layer-direction`: controllers never import repositories, services never import controllers, `drizzle-orm` only in `*.repository.ts` and `src/database/`, and in `src/modules/` and `src/shared/` only repositories import `src/database/` (except `src/database/schemas/enums`). Tests are exempt.
+- `module-isolation`: `modules/<a>` imports from `modules/<b>` only its `*.module.ts` or a `*.service.ts` at the module root.
+- `explicit-inject`: every constructor parameter of an `@Injectable` / `@Controller` has `@Inject(X)`, and an injected class is never an `import type` (see "Dependency injection").
+- `money-string`: a money-named DTO property is never a number (a count named like money goes into the rule's `countPropertyList`).
+- `shared-imports`: no `@supertool/*` import except `@supertool/core` and `@supertool/config` (T-44).
+
+Existing violations are held by descending limits in `packages/lint-config/architecture-limits.json` (`apps/api`): `@supertool/shared` until ARCH-04, `analytics.service.ts` reaching into `users.repository`, the seed helpers that `transactions-import.service.ts` imports from `src/database/seeds/`, the `DatabaseExecutor` type in `transaction-categories.service.ts`, and the Drizzle client in `src/auth/auth.ts`. A fix lowers the limit with `pnpm lint:arch:lower-limits`; nothing raises it.
+
 ## HTTP contract
 
 - Routes are `/api/v1/...`; JSON is camelCase.
