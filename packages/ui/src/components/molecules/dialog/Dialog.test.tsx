@@ -23,6 +23,14 @@ const openDialog = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Open settings' }));
 };
 
+const pressOutside = () => {
+  fireEvent.pointerDown(document.body);
+  fireEvent.mouseDown(document.body);
+  fireEvent.pointerUp(document.body);
+  fireEvent.mouseUp(document.body);
+  fireEvent.click(document.body);
+};
+
 describe('Dialog', () => {
   it('stays closed until the trigger is activated', () => {
     renderDialog();
@@ -80,6 +88,18 @@ describe('Dialog', () => {
 
     openDialog();
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
+  it('closes on an outside press', async () => {
+    renderDialog();
+
+    openDialog();
+    screen.getByRole('dialog');
+    pressOutside();
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();

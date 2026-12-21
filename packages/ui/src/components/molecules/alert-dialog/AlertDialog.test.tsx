@@ -16,6 +16,8 @@ import {
   AlertDialogTrigger,
 } from './AlertDialog';
 
+const OUTSIDE_PRESS_SETTLE_MS = 50;
+
 beforeAll(() => {
   globalThis.HTMLElement.prototype.scrollIntoView = () => {};
   globalThis.HTMLElement.prototype.hasPointerCapture = () => false;
@@ -54,6 +56,14 @@ const renderAlertDialog = ({
 
 const openAlertDialog = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+};
+
+const pressOutside = () => {
+  fireEvent.pointerDown(document.body);
+  fireEvent.mouseDown(document.body);
+  fireEvent.pointerUp(document.body);
+  fireEvent.mouseUp(document.body);
+  fireEvent.click(document.body);
 };
 
 describe('AlertDialog', () => {
@@ -135,6 +145,18 @@ describe('AlertDialog', () => {
     openAlertDialog();
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
+    screen.getByRole('alertdialog');
+  });
+
+  it('stays open on an outside press', async () => {
+    renderAlertDialog();
+
+    openAlertDialog();
+    pressOutside();
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, OUTSIDE_PRESS_SETTLE_MS);
+    });
     screen.getByRole('alertdialog');
   });
 });
