@@ -2,8 +2,9 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { argv, exit, stdout } from 'node:process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
+import { EMPTY_LENGTH, EXIT_CODE, NEXT_INDEX_OFFSET, NOT_FOUND_INDEX } from './changed-areas.mjs';
 import {
   DEFAULT_DEV_PROJECT,
   PROTECTED_VOLUME_NAME_LIST,
@@ -19,9 +20,11 @@ const BUILD_CACHE_PRUNE_ARGUMENT_LIST = [
   '--filter',
   `until=${BUILD_CACHE_MAX_AGE}`,
 ];
+const SHORT_ID_START_INDEX = 0;
 const SHORT_ID_LENGTH = 12;
+const LAST_LINE_INDEX = -1;
 const DIGEST_PREFIX = 'sha256:';
-const PLAYWRIGHT_CATALOG_PATTERN = /'@playwright\/test':\s*([\w.-]+)/u;
+const PLAYWRIGHT_CATALOG_PATTERN = /'@playwright\/test':\s*(?<version>[\w.-]+)/u;
 const WORKTREE_LINE_PREFIX = 'worktree ';
 
 const FLAG = { DRY_RUN: '--dry-run', PROJECT: '--project', SKIP_BUILD_CACHE: '--skip-build-cache' };
@@ -42,7 +45,7 @@ const inspectAll = ({ listArgumentList, inspectArgumentList }) => {
     ),
   ];
 
-  if (idList.length === 0) {
+  if (idList.length === EMPTY_LENGTH) {
     return [];
   }
 
@@ -95,11 +98,12 @@ const readInventory = () => ({
   }).map(normalizeNetwork),
 });
 
+const runGit = (argumentList) =>
+  execFileSync('git', argumentList, { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
+
 const getRepoRootList = () => {
-  const run = (argumentList) =>
-    execFileSync('git', argumentList, { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
-  const mainRoot = dirname(run(['rev-parse', '--path-format=absolute', '--git-common-dir']));
-  const worktreeRootList = run(['worktree', 'list', '--porcelain'])
+  const mainRoot = dirname(runGit(['rev-parse', '--path-format=absolute', '--git-common-dir']));
+  const worktreeRootList = runGit(['worktree', 'list', '--porcelain'])
     .split('\n')
     .filter((line) => line.startsWith(WORKTREE_LINE_PREFIX))
     .map((line) => line.slice(WORKTREE_LINE_PREFIX.length));
@@ -108,9 +112,10 @@ const getRepoRootList = () => {
 };
 
 export const parsePinnedPlaywrightVersion = (workspaceYaml) =>
-  PLAYWRIGHT_CATALOG_PATTERN.exec(workspaceYaml)?.at(1);
+  PLAYWRIGHT_CATALOG_PATTERN.exec(workspaceYaml)?.groups.version;
 
-const getShortId = (id) => id.replace(DIGEST_PREFIX, '').slice(0, SHORT_ID_LENGTH);
+const getShortId = (id) =>
+  id.replace(DIGEST_PREFIX, '').slice(SHORT_ID_START_INDEX, SHORT_ID_LENGTH);
 
 export const prepareRemovalPlan = (selection) => [
   ...selection.containerList.map(({ id, name, reason }) => ({
@@ -148,7 +153,13 @@ const getBuildCacheSummary = () => {
       .map((line) => line.split('\t'))
       .find(([type]) => type === 'Build Cache');
 
-    return row === undefined ? 'size unknown' : `${row[1]} in total, ${row[2]} reclaimable`;
+    if (row === undefined) {
+      return 'size unknown';
+    }
+
+    const [, size, reclaimable] = row;
+
+    return `${size} in total, ${reclaimable} reclaimable`;
   } catch {
     return 'size unknown';
   }
@@ -158,7 +169,7 @@ const removeAll = (planList) =>
   planList.filter(({ kind, label, argumentList }) => {
     const result = spawnSync('docker', argumentList, { encoding: 'utf8' });
 
-    if (result.status === 0) {
+    if (result.status === EXIT_CODE.OK) {
       write(`removed ${kind}  ${label}`);
 
       return false;
@@ -172,7 +183,80 @@ const removeAll = (planList) =>
 const getFlagValue = (argumentList, flag) => {
   const index = argumentList.indexOf(flag);
 
-  return index === -1 ? undefined : argumentList.at(index + 1);
+  return index === NOT_FOUND_INDEX ? undefined : argumentList.at(index + NEXT_INDEX_OFFSET);
+};
+
+const checkIsDockerRunning = () =>
+  spawnSync('docker', ['info'], { stdio: 'ignore' }).status === EXIT_CODE.OK;
+
+const selectFromInventory = ({ inventory, onlyProject }) => {
+  const repoRootList = getRepoRootList();
+  const workspaceYaml = readFileSync(join(REPO_ROOT, 'pnpm-workspace.yaml'), 'utf8');
+
+  return selectResources({
+    ...inventory,
+    repoRootList,
+    pinnedPlaywrightVersion: parsePinnedPlaywrightVersion(workspaceYaml),
+    now: Date.now(),
+    onlyProject,
+  });
+};
+
+const writeHeader = ({ dryRun, inventory, busyProjectList }) => {
+  const runningCount = inventory.containerList.filter((container) => container.running).length;
+
+  write(dryRun ? 'docker:clean --dry-run: nothing is removed' : 'docker:clean');
+  write(
+    `never touched: compose project "${DEFAULT_DEV_PROJECT}", volume ${PROTECTED_VOLUME_NAME_LIST.join(', ')}, ${runningCount} running container(s), anything not created by this repo`,
+  );
+  busyProjectList.forEach((project) =>
+    write(`skipped compose project ${project}: it has running containers (stop it first)`),
+  );
+};
+
+const writeDryRun = ({ planList, pruneBuildCache }) => {
+  planList.forEach(({ kind, label, reason }) => write(`would remove ${kind}  ${label}: ${reason}`));
+
+  if (pruneBuildCache) {
+    write(
+      `would run docker ${BUILD_CACHE_PRUNE_ARGUMENT_LIST.join(' ')} (machine-wide build cache: ${getBuildCacheSummary()})`,
+    );
+  }
+
+  write(`${planList.length} resource(s) would be removed`);
+
+  return EXIT_CODE.OK;
+};
+
+const pruneOldBuildCache = () => {
+  const result = spawnSync('docker', BUILD_CACHE_PRUNE_ARGUMENT_LIST, { encoding: 'utf8' });
+  const lastLine = result.stdout.trim().split('\n').at(LAST_LINE_INDEX);
+
+  write(`build cache older than ${BUILD_CACHE_MAX_AGE}: ${lastLine}`);
+};
+
+const removePlanned = ({ planList, pruneBuildCache }) => {
+  const failedList = removeAll(planList);
+
+  if (pruneBuildCache) {
+    pruneOldBuildCache();
+  }
+
+  write(`${planList.length - failedList.length} resource(s) removed, ${failedList.length} failed`);
+
+  return failedList.length === EMPTY_LENGTH ? EXIT_CODE.OK : EXIT_CODE.FAILURE;
+};
+
+const cleanDocker = ({ dryRun, onlyProject, pruneBuildCache }) => {
+  const inventory = readInventory();
+  const selection = selectFromInventory({ inventory, onlyProject });
+  const planList = prepareRemovalPlan(selection);
+
+  writeHeader({ dryRun, inventory, busyProjectList: selection.busyProjectList });
+
+  return dryRun
+    ? writeDryRun({ planList, pruneBuildCache })
+    : removePlanned({ planList, pruneBuildCache });
 };
 
 export const main = (argumentList) => {
@@ -184,66 +268,20 @@ export const main = (argumentList) => {
   if (onlyProject === DEFAULT_DEV_PROJECT) {
     write(`docker:clean never removes the default dev stack "${DEFAULT_DEV_PROJECT}"`);
 
-    return 1;
+    return EXIT_CODE.FAILURE;
   }
 
-  if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) {
+  if (!checkIsDockerRunning()) {
     write('docker:clean: Docker is not running');
 
-    return 1;
+    return EXIT_CODE.FAILURE;
   }
 
-  const inventory = readInventory();
-  const selection = selectResources({
-    ...inventory,
-    repoRootList: getRepoRootList(),
-    pinnedPlaywrightVersion: parsePinnedPlaywrightVersion(
-      readFileSync(join(REPO_ROOT, 'pnpm-workspace.yaml'), 'utf8'),
-    ),
-    now: Date.now(),
-    onlyProject,
-  });
-  const planList = prepareRemovalPlan(selection);
-  const runningCount = inventory.containerList.filter((container) => container.running).length;
-
-  write(dryRun ? 'docker:clean --dry-run: nothing is removed' : 'docker:clean');
-  write(
-    `never touched: compose project "${DEFAULT_DEV_PROJECT}", volume ${PROTECTED_VOLUME_NAME_LIST.join(', ')}, ${runningCount} running container(s), anything not created by this repo`,
-  );
-  selection.busyProjectList.forEach((project) =>
-    write(`skipped compose project ${project}: it has running containers (stop it first)`),
-  );
-
-  if (dryRun) {
-    planList.forEach(({ kind, label, reason }) =>
-      write(`would remove ${kind}  ${label}: ${reason}`),
-    );
-
-    if (pruneBuildCache) {
-      write(
-        `would run docker ${BUILD_CACHE_PRUNE_ARGUMENT_LIST.join(' ')} (machine-wide build cache: ${getBuildCacheSummary()})`,
-      );
-    }
-
-    write(`${planList.length} resource(s) would be removed`);
-
-    return 0;
-  }
-
-  const failedList = removeAll(planList);
-
-  if (pruneBuildCache) {
-    const result = spawnSync('docker', BUILD_CACHE_PRUNE_ARGUMENT_LIST, { encoding: 'utf8' });
-    write(
-      `build cache older than ${BUILD_CACHE_MAX_AGE}: ${result.stdout.trim().split('\n').at(-1)}`,
-    );
-  }
-
-  write(`${planList.length - failedList.length} resource(s) removed, ${failedList.length} failed`);
-
-  return failedList.length === 0 ? 0 : 1;
+  return cleanDocker({ dryRun, onlyProject, pruneBuildCache });
 };
 
-if (argv[1] !== undefined && import.meta.url === pathToFileURL(argv[1]).href) {
-  exit(main(argv.slice(2)));
+const [, scriptPath, ...scriptArgumentList] = argv;
+
+if (scriptPath !== undefined && import.meta.url === pathToFileURL(scriptPath).href) {
+  exit(main(scriptArgumentList));
 }

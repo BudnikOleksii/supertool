@@ -10,24 +10,29 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { argv, cwd, exit, kill, pid, stderr } from 'node:process';
+import process, { argv, cwd, exit, kill, pid, stderr, stdout } from 'node:process';
 import { setTimeout as sleepFor } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
+
+import { EMPTY_LENGTH, EXIT_CODE, JSON_INDENT } from './changed-areas.mjs';
 
 export const DEVSERVER_LOCK_NAME = 'devserver';
 export const LOCK_DIR_NAME = 'supertool-locks';
 export const DEFAULT_LOCK_TIMEOUT_MS = 1_800_000;
+export const MS_PER_SECOND = 1000;
 
 const DEFAULT_POLL_MS = 2000;
 const TAKEOVER_GUARD_MAX_AGE_MS = 10_000;
 const TAKEOVER_RETRY_MS = 25;
 const SIGNAL_EXIT_CODE_BASE = 128;
+const SIGNAL_NUMBER = { SIGINT: 2, SIGTERM: 15 };
+const EXISTENCE_PROBE_SIGNAL = 0;
 const ERROR_CODE = { EXISTS: 'EEXIST', MISSING: 'ENOENT', NO_PERMISSION: 'EPERM' };
 
 export class LockTimeoutError extends Error {
   constructor({ name, owner, timeoutMs }) {
     super(
-      `lock "${name}" is still held by pid ${owner?.pid ?? 'unknown'} (${owner?.purpose ?? 'unknown purpose'}, ${owner?.cwd ?? 'unknown directory'}) after ${Math.round(timeoutMs / 1000)} s`,
+      `lock "${name}" is still held by pid ${owner?.pid ?? 'unknown'} (${owner?.purpose ?? 'unknown purpose'}, ${owner?.cwd ?? 'unknown directory'}) after ${Math.round(timeoutMs / MS_PER_SECOND)} s`,
     );
     this.name = 'LockTimeoutError';
     this.owner = owner;
@@ -46,7 +51,7 @@ export const getSharedLockDir = (workingDir = cwd()) => {
 
 export const checkIsProcessAlive = (processId) => {
   try {
-    kill(processId, 0);
+    kill(processId, EXISTENCE_PROBE_SIGNAL);
 
     return true;
   } catch (error) {
@@ -105,12 +110,11 @@ const removeAbandonedTakeoverGuard = (guardPath, now) => {
   }
 };
 
-const takeOverStaleLock = ({ lockDir, name, staleOwner, isProcessAlive, now }) => {
-  const lockPath = getLockPath(lockDir, name);
-  const guardPath = `${lockPath}.takeover`;
-
+const tryCreateTakeoverGuard = (guardPath, now) => {
   try {
     mkdirSync(guardPath);
+
+    return true;
   } catch (error) {
     if (error.code !== ERROR_CODE.EXISTS) {
       throw error;
@@ -118,6 +122,15 @@ const takeOverStaleLock = ({ lockDir, name, staleOwner, isProcessAlive, now }) =
 
     removeAbandonedTakeoverGuard(guardPath, now);
 
+    return false;
+  }
+};
+
+const takeOverStaleLock = ({ lockDir, name, staleOwner, isProcessAlive, now }) => {
+  const lockPath = getLockPath(lockDir, name);
+  const guardPath = `${lockPath}.takeover`;
+
+  if (!tryCreateTakeoverGuard(guardPath, now)) {
     return;
   }
 
@@ -141,6 +154,41 @@ const releaseLock = ({ lockDir, name, token }) => {
   }
 };
 
+const prepareLockOwner = ({ ownerPid, purpose, now }) => ({
+  pid: ownerPid,
+  token: randomUUID(),
+  purpose,
+  cwd: cwd(),
+  acquiredAt: new Date(now()).toISOString(),
+});
+
+const announceWait = (wait, currentOwner) => {
+  if (wait.announcedToken !== currentOwner.token) {
+    wait.announcedToken = currentOwner.token;
+    wait.onWait(currentOwner);
+  }
+};
+
+const getRetryDelayMs = ({ currentOwner, wait, lockDir, name, isProcessAlive, now }) => {
+  if (currentOwner === undefined) {
+    return undefined;
+  }
+
+  if (checkIsStale(currentOwner, isProcessAlive)) {
+    takeOverStaleLock({ lockDir, name, staleOwner: currentOwner, isProcessAlive, now });
+
+    return TAKEOVER_RETRY_MS;
+  }
+
+  if (now() >= wait.deadline) {
+    throw new LockTimeoutError({ name, owner: currentOwner, timeoutMs: wait.timeoutMs });
+  }
+
+  announceWait(wait, currentOwner);
+
+  return wait.pollMs;
+};
+
 export const acquireLock = async ({
   lockDir,
   name,
@@ -155,15 +203,8 @@ export const acquireLock = async ({
 }) => {
   mkdirSync(lockDir, { recursive: true });
 
-  const owner = {
-    pid: ownerPid,
-    token: randomUUID(),
-    purpose,
-    cwd: cwd(),
-    acquiredAt: new Date(now()).toISOString(),
-  };
-  const deadline = now() + timeoutMs;
-  let announcedToken = '';
+  const owner = prepareLockOwner({ ownerPid, purpose, now });
+  const wait = { deadline: now() + timeoutMs, timeoutMs, pollMs, onWait, announcedToken: '' };
 
   for (;;) {
     if (tryCreateLock({ lockDir, name, owner })) {
@@ -171,21 +212,17 @@ export const acquireLock = async ({
     }
 
     const currentOwner = readLockOwner(lockDir, name);
+    const retryDelayMs = getRetryDelayMs({
+      currentOwner,
+      wait,
+      lockDir,
+      name,
+      isProcessAlive,
+      now,
+    });
 
-    if (currentOwner !== undefined && checkIsStale(currentOwner, isProcessAlive)) {
-      takeOverStaleLock({ lockDir, name, staleOwner: currentOwner, isProcessAlive, now });
-      await sleep(TAKEOVER_RETRY_MS);
-    } else if (currentOwner !== undefined) {
-      if (now() >= deadline) {
-        throw new LockTimeoutError({ name, owner: currentOwner, timeoutMs });
-      }
-
-      if (announcedToken !== currentOwner.token) {
-        announcedToken = currentOwner.token;
-        onWait(currentOwner);
-      }
-
-      await sleep(pollMs);
+    if (retryDelayMs !== undefined) {
+      await sleep(retryDelayMs);
     }
   }
 };
@@ -224,10 +261,14 @@ const runCommandUnderLock = async ({ name, commandList }) => {
       process.on('SIGHUP', forwardSignal);
       child.on('error', (error) => {
         stderr.write(`lock "${name}": could not start ${command}: ${error.message}\n`);
-        resolve(1);
+        resolve(EXIT_CODE.FAILURE);
       });
       child.on('exit', (code, signal) =>
-        resolve(code ?? SIGNAL_EXIT_CODE_BASE + (signal === 'SIGINT' ? 2 : 15)),
+        resolve(
+          code ??
+            SIGNAL_EXIT_CODE_BASE +
+              (signal === 'SIGINT' ? SIGNAL_NUMBER.SIGINT : SIGNAL_NUMBER.SIGTERM),
+        ),
       );
     });
   } finally {
@@ -235,33 +276,47 @@ const runCommandUnderLock = async ({ name, commandList }) => {
   }
 };
 
+const writeStatus = (name) => {
+  const owner = readLockOwner(getSharedLockDir(), name);
+  stdout.write(
+    owner === undefined
+      ? `lock "${name}" is free\n`
+      : `${JSON.stringify(owner, null, JSON_INDENT)}\n`,
+  );
+
+  return EXIT_CODE.OK;
+};
+
+const runCommand = async ({ name, commandList }) => {
+  try {
+    return await runCommandUnderLock({ name, commandList });
+  } catch (error) {
+    stderr.write(`${error.message}\n`);
+
+    return EXIT_CODE.FAILURE;
+  }
+};
+
 export const main = async (argumentList) => {
   const [action, name, separator, ...commandList] = argumentList;
 
   if (action === 'status' && name !== undefined) {
-    const owner = readLockOwner(getSharedLockDir(), name);
-    process.stdout.write(
-      owner === undefined ? `lock "${name}" is free\n` : `${JSON.stringify(owner, null, 2)}\n`,
-    );
-
-    return 0;
+    return writeStatus(name);
   }
 
-  if (action === 'run' && name !== undefined && separator === '--' && commandList.length > 0) {
-    try {
-      return await runCommandUnderLock({ name, commandList });
-    } catch (error) {
-      stderr.write(`${error.message}\n`);
+  const hasCommand = separator === '--' && commandList.length > EMPTY_LENGTH;
 
-      return 1;
-    }
+  if (action === 'run' && name !== undefined && hasCommand) {
+    return await runCommand({ name, commandList });
   }
 
   stderr.write(`${USAGE}\n`);
 
-  return 1;
+  return EXIT_CODE.FAILURE;
 };
 
-if (argv[1] !== undefined && import.meta.url === pathToFileURL(argv[1]).href) {
-  exit(await main(argv.slice(2)));
+const [, scriptPath, ...scriptArgumentList] = argv;
+
+if (scriptPath !== undefined && import.meta.url === pathToFileURL(scriptPath).href) {
+  exit(await main(scriptArgumentList));
 }

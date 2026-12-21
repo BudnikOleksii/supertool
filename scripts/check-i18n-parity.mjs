@@ -1,34 +1,23 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { exit } from 'node:process';
+import { exit, stderr, stdout } from 'node:process';
 
 const WORKSPACE_ROOT_LIST = ['apps', 'packages'];
 const REFERENCE_LOCALE = 'en';
 const REQUIRED_LOCALE_LIST = ['en', 'uk'];
+const EMPTY_LENGTH = 0;
+const FAILURE_EXIT_CODE = 1;
 
-const findMessagesDirList = () => {
-  const messagesDirList = [];
+const findWorkspaceMessagesDirList = (workspaceRoot) =>
+  readdirSync(workspaceRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => join(workspaceRoot, entry.name, 'messages'))
+    .filter((candidate) => existsSync(candidate));
 
-  for (const workspaceRoot of WORKSPACE_ROOT_LIST) {
-    if (!existsSync(workspaceRoot)) {
-      continue;
-    }
-
-    for (const entry of readdirSync(workspaceRoot, { withFileTypes: true })) {
-      if (!entry.isDirectory()) {
-        continue;
-      }
-
-      const candidate = join(workspaceRoot, entry.name, 'messages');
-
-      if (existsSync(candidate)) {
-        messagesDirList.push(candidate);
-      }
-    }
-  }
-
-  return messagesDirList;
-};
+const findMessagesDirList = () =>
+  WORKSPACE_ROOT_LIST.filter((workspaceRoot) => existsSync(workspaceRoot)).flatMap(
+    (workspaceRoot) => findWorkspaceMessagesDirList(workspaceRoot),
+  );
 
 const flattenKeyList = (value, prefix) => {
   if (typeof value !== 'object' || value === null) {
@@ -83,45 +72,44 @@ const collectLocaleDirList = (messagesDir) => {
   return [...new Set([...presentLocaleList, ...REQUIRED_LOCALE_LIST])];
 };
 
+const checkLocaleFile = ({ referenceDir, localeDir, fileName }) => {
+  const localePath = join(localeDir, fileName);
+
+  if (!existsSync(localePath)) {
+    return [`${localeDir}: file ${fileName} is missing (present in ${REFERENCE_LOCALE}/)`];
+  }
+
+  return compareKeySetList(join(referenceDir, fileName), localePath);
+};
+
+const checkLocaleDir = ({ messagesDir, referenceDir, referenceFileNameList, locale }) => {
+  const localeDir = join(messagesDir, locale);
+
+  if (!existsSync(localeDir)) {
+    return [`${messagesDir}: locale directory ${locale}/ is missing entirely`];
+  }
+
+  const localeFileNameList = listJsonFileNameList(localeDir);
+  const fileProblemList = referenceFileNameList.flatMap((fileName) =>
+    checkLocaleFile({ referenceDir, localeDir, fileName }),
+  );
+  const extraFileProblemList = localeFileNameList
+    .filter((fileName) => !referenceFileNameList.includes(fileName))
+    .map((fileName) => `${localeDir}: extra file ${fileName} (absent from ${REFERENCE_LOCALE}/)`);
+
+  return [...fileProblemList, ...extraFileProblemList];
+};
+
 const checkLocaleDirLayout = (messagesDir) => {
-  const problemList = [];
   const referenceDir = join(messagesDir, REFERENCE_LOCALE);
   const referenceFileNameList = listJsonFileNameList(referenceDir);
   const localeList = collectLocaleDirList(messagesDir).filter(
     (locale) => locale !== REFERENCE_LOCALE,
   );
 
-  for (const locale of localeList) {
-    const localeDir = join(messagesDir, locale);
-
-    if (!existsSync(localeDir)) {
-      problemList.push(`${messagesDir}: locale directory ${locale}/ is missing entirely`);
-      continue;
-    }
-
-    const localeFileNameList = listJsonFileNameList(localeDir);
-
-    for (const fileName of referenceFileNameList) {
-      const localePath = join(localeDir, fileName);
-
-      if (!existsSync(localePath)) {
-        problemList.push(
-          `${localeDir}: file ${fileName} is missing (present in ${REFERENCE_LOCALE}/)`,
-        );
-        continue;
-      }
-
-      problemList.push(...compareKeySetList(join(referenceDir, fileName), localePath));
-    }
-
-    for (const fileName of localeFileNameList) {
-      if (!referenceFileNameList.includes(fileName)) {
-        problemList.push(`${localeDir}: extra file ${fileName} (absent from ${REFERENCE_LOCALE}/)`);
-      }
-    }
-  }
-
-  return problemList;
+  return localeList.flatMap((locale) =>
+    checkLocaleDir({ messagesDir, referenceDir, referenceFileNameList, locale }),
+  );
 };
 
 const collectFlatLocaleList = (messagesDir) => {
@@ -132,8 +120,17 @@ const collectFlatLocaleList = (messagesDir) => {
   return [...new Set([...presentLocaleList, ...REQUIRED_LOCALE_LIST])];
 };
 
+const checkFlatLocale = ({ messagesDir, referencePath, locale }) => {
+  const localePath = join(messagesDir, `${locale}.json`);
+
+  if (!existsSync(localePath)) {
+    return [`${messagesDir}: locale file ${locale}.json is missing entirely`];
+  }
+
+  return compareKeySetList(referencePath, localePath);
+};
+
 const checkFlatLayout = (messagesDir) => {
-  const problemList = [];
   const referencePath = join(messagesDir, `${REFERENCE_LOCALE}.json`);
 
   if (!existsSync(referencePath)) {
@@ -144,18 +141,7 @@ const checkFlatLayout = (messagesDir) => {
     (locale) => locale !== REFERENCE_LOCALE,
   );
 
-  for (const locale of localeList) {
-    const localePath = join(messagesDir, `${locale}.json`);
-
-    if (!existsSync(localePath)) {
-      problemList.push(`${messagesDir}: locale file ${locale}.json is missing entirely`);
-      continue;
-    }
-
-    problemList.push(...compareKeySetList(referencePath, localePath));
-  }
-
-  return problemList;
+  return localeList.flatMap((locale) => checkFlatLocale({ messagesDir, referencePath, locale }));
 };
 
 const checkMessagesDir = (messagesDir) => {
@@ -171,14 +157,14 @@ const checkMessagesDir = (messagesDir) => {
 const messagesDirList = findMessagesDirList();
 const problemList = messagesDirList.flatMap((messagesDir) => checkMessagesDir(messagesDir));
 
-if (problemList.length > 0) {
-  console.error('i18n key parity check failed:');
+if (problemList.length > EMPTY_LENGTH) {
+  stderr.write('i18n key parity check failed:\n');
 
   for (const problem of problemList) {
-    console.error(`  ${problem}`);
+    stderr.write(`  ${problem}\n`);
   }
 
-  exit(1);
+  exit(FAILURE_EXIT_CODE);
 }
 
-console.log(`i18n key parity OK — ${messagesDirList.length} messages dir(s) checked`);
+stdout.write(`i18n key parity OK — ${messagesDirList.length} messages dir(s) checked\n`);

@@ -69,10 +69,12 @@
   color: var(--on-surface-variant);
 }
 
-.content {
+.positioner {
   z-index: 1100;
+}
 
-  width: var(--radix-popover-trigger-width);
+.content {
+  width: var(--anchor-width);
   min-width: 8rem;
 
   overflow: hidden;

@@ -40,29 +40,33 @@ describe('parsePushedRefList', () => {
   });
 });
 
-describe('getPushDecision', () => {
-  const decide = (pathListBySha) =>
-    getPushDecision({
-      pushedRefList: Object.keys(pathListBySha).map((localSha) => ({ localSha })),
-      remote: 'origin',
-      findMergeBase: () => 'base',
-      listChangedPaths: ({ head }) => pathListBySha[head],
-    });
+const decideByShaMap = (pathListBySha) =>
+  getPushDecision({
+    pushedRefList: Object.keys(pathListBySha).map((localSha) => ({ localSha })),
+    remote: 'origin',
+    findMergeBase: () => 'base',
+    listChangedPaths: ({ head }) => pathListBySha[head],
+  });
 
+describe('getPushDecision', () => {
   it('skips e2e for a docs-only push', () => {
-    expect(decide({ [LOCAL_SHA]: ['docs/modernization/README.md'] }).jobs[JOB.E2E].run).toBe(false);
+    expect(
+      decideByShaMap({ [LOCAL_SHA]: ['docs/modernization/README.md'] }).jobs[JOB.E2E].run,
+    ).toBe(false);
   });
 
   it('skips e2e for a claim push with no commits ahead of main', () => {
-    expect(decide({ [LOCAL_SHA]: [] }).jobs[JOB.E2E].run).toBe(false);
+    expect(decideByShaMap({ [LOCAL_SHA]: [] }).jobs[JOB.E2E].run).toBe(false);
   });
 
   it('skips e2e when nothing is pushed', () => {
-    expect(decide({}).jobs[JOB.E2E].run).toBe(false);
+    expect(decideByShaMap({}).jobs[JOB.E2E].run).toBe(false);
   });
 
   it('runs e2e for an app change and names the path', () => {
-    const actual = decide({ [LOCAL_SHA]: ['docs/a.md', 'apps/money-tracker/src/app/page.tsx'] });
+    const actual = decideByShaMap({
+      [LOCAL_SHA]: ['docs/a.md', 'apps/money-tracker/src/app/page.tsx'],
+    });
 
     expect(actual.jobs[JOB.E2E]).toEqual({
       run: true,
@@ -71,7 +75,7 @@ describe('getPushDecision', () => {
   });
 
   it('runs e2e when any of several pushed refs needs it', () => {
-    const actual = decide({ [LOCAL_SHA]: ['docs/a.md'], [OTHER_SHA]: ['pnpm-lock.yaml'] });
+    const actual = decideByShaMap({ [LOCAL_SHA]: ['docs/a.md'], [OTHER_SHA]: ['pnpm-lock.yaml'] });
 
     expect(actual.jobs[JOB.E2E].run).toBe(true);
   });
@@ -109,84 +113,89 @@ describe('runArchitectureContour', () => {
   });
 });
 
-describe('runPushChecks', () => {
-  const prepareDecision = ({ contour, e2e }) => ({
-    jobs: {
-      [JOB.ARCH_CONTOUR]: { run: contour, reason: 'apps/a.ts' },
-      [JOB.E2E]: { run: e2e, reason: 'apps/a.ts' },
+const prepareDecision = ({ contour, e2e }) => ({
+  jobs: {
+    [JOB.ARCH_CONTOUR]: { run: contour, reason: 'apps/a.ts' },
+    [JOB.E2E]: { run: e2e, reason: 'apps/a.ts' },
+  },
+});
+
+const runChecks = async ({ contour, e2e, contourExitCode = 0, e2eExitCode = 0 }) => {
+  const stepList = [];
+  const exitCode = await runPushChecks({
+    decision: prepareDecision({ contour, e2e }),
+    runContourStep: () => {
+      stepList.push('contour');
+
+      return contourExitCode;
     },
+    runE2eStep: () => {
+      stepList.push('e2e');
+
+      return Promise.resolve(e2eExitCode);
+    },
+    write: () => {},
   });
 
-  const run = async ({ contour, e2e, contourExitCode = 0, e2eExitCode = 0 }) => {
-    const stepList = [];
-    const exitCode = await runPushChecks({
-      decision: prepareDecision({ contour, e2e }),
-      runContourStep: () => {
-        stepList.push('contour');
+  return { exitCode, stepList };
+};
 
-        return contourExitCode;
-      },
-      runE2eStep: () => {
-        stepList.push('e2e');
-
-        return Promise.resolve(e2eExitCode);
-      },
-      write: () => {},
-    });
-
-    return { exitCode, stepList };
-  };
-
+describe('runPushChecks', () => {
   it('runs nothing for a push that needs neither', async () => {
-    expect(await run({ contour: false, e2e: false })).toEqual({ exitCode: 0, stepList: [] });
+    expect(await runChecks({ contour: false, e2e: false })).toEqual({ exitCode: 0, stepList: [] });
   });
 
   it('runs the contour first and then e2e', async () => {
-    expect(await run({ contour: true, e2e: true })).toEqual({
+    expect(await runChecks({ contour: true, e2e: true })).toEqual({
       exitCode: 0,
       stepList: ['contour', 'e2e'],
     });
   });
 
   it('runs the contour alone for a change that cannot affect the app', async () => {
-    expect(await run({ contour: true, e2e: false })).toEqual({
+    expect(await runChecks({ contour: true, e2e: false })).toEqual({
       exitCode: 0,
       stepList: ['contour'],
     });
   });
 
   it('rejects the push without starting e2e when the contour fails', async () => {
-    expect(await run({ contour: true, e2e: true, contourExitCode: 1 })).toEqual({
+    expect(await runChecks({ contour: true, e2e: true, contourExitCode: 1 })).toEqual({
       exitCode: 1,
       stepList: ['contour'],
     });
   });
 
   it('rejects the push when e2e fails after a green contour', async () => {
-    expect(await run({ contour: true, e2e: true, e2eExitCode: 3 })).toEqual({
+    expect(await runChecks({ contour: true, e2e: true, e2eExitCode: 3 })).toEqual({
       exitCode: 3,
       stepList: ['contour', 'e2e'],
     });
   });
 
   it('still runs e2e when the contour is not needed', async () => {
-    expect(await run({ contour: false, e2e: true })).toEqual({ exitCode: 0, stepList: ['e2e'] });
+    expect(await runChecks({ contour: false, e2e: true })).toEqual({
+      exitCode: 0,
+      stepList: ['e2e'],
+    });
   });
 });
 
-describe('getPushDecision for the architecture contour', () => {
-  const decide = (pathList) =>
-    getPushDecision({
-      pushedRefList: [{ localSha: LOCAL_SHA }],
-      remote: 'origin',
-      findMergeBase: () => 'base',
-      listChangedPaths: () => pathList,
-    });
+const decideByPathList = (pathList) =>
+  getPushDecision({
+    pushedRefList: [{ localSha: LOCAL_SHA }],
+    remote: 'origin',
+    findMergeBase: () => 'base',
+    listChangedPaths: () => pathList,
+  });
 
+describe('getPushDecision for the architecture contour', () => {
   it('runs the contour for a code change and skips it for docs and claim pushes', () => {
-    expect(decide(['packages/shell/src/a.ts']).jobs[JOB.ARCH_CONTOUR].run).toBe(true);
-    expect(decide(['docs/modernization/README.md']).jobs[JOB.ARCH_CONTOUR].run).toBe(false);
-    expect(decide([]).jobs[JOB.ARCH_CONTOUR].run).toBe(false);
+    expect(decideByPathList(['packages/shell/src/a.ts']).jobs[JOB.ARCH_CONTOUR].run).toBe(true);
+    expect(decideByPathList(['docs/modernization/README.md']).jobs[JOB.ARCH_CONTOUR].run).toBe(
+      false,
+    );
+    expect(decideByPathList([]).jobs[JOB.ARCH_CONTOUR].run).toBe(false);
   });
 });
 

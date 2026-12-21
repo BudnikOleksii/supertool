@@ -2,17 +2,10 @@
 
 import type { FC, ReactNode } from 'react';
 
-import {
-  Close,
-  Content,
-  Description,
-  Overlay,
-  Portal,
-  Root,
-  Title,
-  Trigger,
-} from '@radix-ui/react-dialog';
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
+import { isValidElement } from 'react';
 
+import { checkIsNativeButtonRender } from '../../../lib/check-is-native-button-render';
 import { cn } from '../../../lib/utils';
 import { Typography } from '../../atoms/typography/Typography';
 import styles from './Dialog.module.scss';
@@ -33,39 +26,44 @@ export const Dialog: FC<DialogProps> = ({
   closeLabel,
   children,
   className,
-}) => (
-  <Root>
-    <Trigger asChild>{trigger}</Trigger>
-    <Portal>
-      <Overlay className={styles.overlay} />
-      <Content data-slot="dialog-content" className={cn(styles.content, className)}>
-        <header className={styles.header}>
-          <Title asChild>
-            <Typography
-              tag="h2"
-              variant="title-m"
-              fontWeight="semibold"
+}) => {
+  const triggerRender = isValidElement(trigger) ? trigger : undefined;
+
+  return (
+    <DialogPrimitive.Root>
+      <DialogPrimitive.Trigger
+        render={triggerRender}
+        nativeButton={checkIsNativeButtonRender(triggerRender)}
+      >
+        {triggerRender ? undefined : trigger}
+      </DialogPrimitive.Trigger>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Backdrop className={styles.overlay} />
+        <DialogPrimitive.Popup data-slot="dialog-content" className={cn(styles.content, className)}>
+          <header className={styles.header}>
+            <DialogPrimitive.Title
               data-slot="dialog-title"
               className={styles.title}
+              render={(renderProps) => (
+                <Typography tag="h2" variant="title-m" fontWeight="semibold" {...renderProps} />
+              )}
             >
               {title}
-            </Typography>
-          </Title>
-          <Close className={styles.close} aria-label={closeLabel}>
-            ✕
-          </Close>
-        </header>
-        <Description asChild>
-          <Typography
-            variant="body-m"
+            </DialogPrimitive.Title>
+            <DialogPrimitive.Close className={styles.close} aria-label={closeLabel}>
+              ✕
+            </DialogPrimitive.Close>
+          </header>
+          <DialogPrimitive.Description
             data-slot="dialog-description"
             className={styles.description}
+            render={(renderProps) => <Typography variant="body-m" {...renderProps} />}
           >
             {description}
-          </Typography>
-        </Description>
-        {children}
-      </Content>
-    </Portal>
-  </Root>
-);
+          </DialogPrimitive.Description>
+          {children}
+        </DialogPrimitive.Popup>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+};

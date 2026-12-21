@@ -40,6 +40,7 @@ Create the bottom layer of the target architecture and move the existing shared 
 - The suppression counts did not grow.
 - 04a renames every banned directory of `packages/ui/src` (`components/**` and any `hooks/`, `types/`, `utils/`, `helpers/`, `constants/`) during the move, so `slice-boundaries/slice-segments` passes for `packages/shared/ui` with no limit (T-72).
 - 04a removes the re-export-only `molecules/toaster/toast.ts` during the move, so `slice-boundaries/no-barrel-files` passes for `packages/shared/ui` and the `packages/ui` limit disappears (T-72). A limit does not move with a package.
+- 04a switches the two direct `createContext` calls of `packages/ui` (`AlertDialog.tsx` `CancelRefContext`, `DropdownMenu.tsx` `ClosedByOutsidePressContext`) to `createStrictContext` during the move, so `strict-context/no-direct-create-context` passes for `packages/shared/ui` with no limit. `createStrictContext` comes from 04d; if 04a lands first, it moves the factory forward or the order of 04a and 04d changes.
 
 ## Follow-ups (found by ARCH-01; handle inside the sub-task named)
 - `packages/shared/src/utils/noop.ts` has no importer: delete it in 04b instead of moving it.

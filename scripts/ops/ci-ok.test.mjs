@@ -107,8 +107,11 @@ describe('getAggregateVerdict', () => {
 
 describe('main', () => {
   it('returns 0 for a green run and 1 for a red one', () => {
-    expect(main(JSON.stringify(prepareNeeds({})))).toBe(0);
-    expect(main(JSON.stringify(prepareNeeds({ resultMap: { [JOB.LINT]: 'failure' } })))).toBe(1);
+    const greenNeedsJson = JSON.stringify(prepareNeeds({}));
+    const redNeedsJson = JSON.stringify(prepareNeeds({ resultMap: { [JOB.LINT]: 'failure' } }));
+
+    expect(main(greenNeedsJson)).toBe(0);
+    expect(main(redNeedsJson)).toBe(1);
   });
 
   it('returns 1 when the needs context is missing or broken', () => {

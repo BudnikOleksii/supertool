@@ -70,15 +70,14 @@ describe('getLayerDirectionProblem', () => {
 describe('getAdapterIsolationProblem', () => {
   const adapter = preparePackage(PACKAGE_TYPE.ADAPTER, '@supertool/adapter-env', 'src/a.ts');
 
-  it('lets an adapter import core and nothing else internal', () => {
+  it('lets an adapter import core and tooling and nothing else internal', () => {
+    [PACKAGE_TYPE.CORE, PACKAGE_TYPE.TOOLING].forEach((type) => {
+      expect(
+        getAdapterIsolationProblem({ importer: adapter, target: prepareTarget(type) }),
+      ).toBeUndefined();
+    });
     expect(
-      getAdapterIsolationProblem({ importer: adapter, target: prepareTarget(PACKAGE_TYPE.CORE) }),
-    ).toBeUndefined();
-    expect(
-      getAdapterIsolationProblem({
-        importer: adapter,
-        target: prepareTarget(PACKAGE_TYPE.TOOLING),
-      }),
+      getAdapterIsolationProblem({ importer: adapter, target: prepareTarget(PACKAGE_TYPE.LIB) }),
     ).toContain('nothing internal except @supertool/core');
   });
 

@@ -3,13 +3,14 @@ import { PACKAGE_TYPE } from './package-map.mjs';
 
 export const RULE_ID = 'package-boundaries/adapter-isolation';
 
+const ADAPTER_TARGET_TYPE_LIST = [PACKAGE_TYPE.CORE, PACKAGE_TYPE.TOOLING];
 const COMPOSITION_DIRECTORY = 'src/composition/';
 
 const getImporterLabel = (importer) => importer?.name ?? 'a file outside every package';
 
 export const getAdapterIsolationProblem = ({ importer, target }) => {
-  if (importer?.type === PACKAGE_TYPE.ADAPTER && target.type !== PACKAGE_TYPE.CORE) {
-    return `The adapter ${importer.name} imports ${target.name}; an adapter imports nothing internal except @supertool/core.`;
+  if (importer?.type === PACKAGE_TYPE.ADAPTER && !ADAPTER_TARGET_TYPE_LIST.includes(target.type)) {
+    return `The adapter ${importer.name} imports ${target.name}; an adapter imports nothing internal except @supertool/core and the tooling packages (T-71).`;
   }
 
   if (target.type !== PACKAGE_TYPE.ADAPTER) {

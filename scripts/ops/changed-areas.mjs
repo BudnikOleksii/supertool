@@ -18,6 +18,13 @@ export const JOB = {
 
 export const JOB_LIST = Object.values(JOB);
 
+export const EXIT_CODE = { OK: 0, FAILURE: 1 };
+export const EMPTY_LENGTH = 0;
+export const JSON_INDENT = 2;
+export const JOB_COLUMN_WIDTH = 14;
+export const NOT_FOUND_INDEX = -1;
+export const NEXT_INDEX_OFFSET = 1;
+
 export const REASON = {
   ALWAYS: 'always runs',
   FORCED: 'full run requested',
@@ -69,7 +76,7 @@ const KNOWN_CODE_PATTERN_LIST = [
   'commitlint.config.ts',
 ];
 
-const ANY_CODE_JOB_LIST = [JOB.LINT, JOB.ARCH_CONTOUR, JOB.TYPE_CHECK, JOB.BUILD, JOB.TEST];
+const ANY_CODE_JOB_SET = new Set([JOB.LINT, JOB.ARCH_CONTOUR, JOB.TYPE_CHECK, JOB.BUILD, JOB.TEST]);
 
 const JOB_PATTERN_LIST_MAP = {
   [JOB.STYLELINT]: [
@@ -135,8 +142,10 @@ const getJobReason = (job, codePathList) => {
     return REASON.ALWAYS;
   }
 
-  if (ANY_CODE_JOB_LIST.includes(job)) {
-    return codePathList.at(0);
+  if (ANY_CODE_JOB_SET.has(job)) {
+    const [firstCodePath] = codePathList;
+
+    return firstCodePath;
   }
 
   return codePathList.find((path) => JOB_MATCHER_MAP[job](path));
@@ -196,7 +205,7 @@ export const formatDecision = (decision) =>
     const { run, reason } = decision.jobs[job];
     const verdict = run ? 'run ' : 'skip';
 
-    return `${job.padEnd(14)}${verdict}  ${reason}`;
+    return `${job.padEnd(JOB_COLUMN_WIDTH)}${verdict}  ${reason}`;
   }).join('\n');
 
 export const formatGithubOutput = (decision) =>
@@ -215,17 +224,32 @@ const FLAG = {
 const getFlagValue = (argumentList, flag) => {
   const index = argumentList.indexOf(flag);
 
-  if (index === -1) {
+  if (index === NOT_FOUND_INDEX) {
     return undefined;
   }
 
-  return argumentList.at(index + 1);
+  return argumentList.at(index + NEXT_INDEX_OFFSET);
 };
 
 const getPathListAfterFlag = (argumentList, flag) => {
-  const rest = argumentList.slice(argumentList.indexOf(flag) + 1);
+  const rest = argumentList.slice(argumentList.indexOf(flag) + NEXT_INDEX_OFFSET);
 
   return rest.filter((argument) => !argument.startsWith('--'));
+};
+
+const decideFromGit = (argumentList) => {
+  if (argumentList.includes(FLAG.PULL_REQUEST_MERGE)) {
+    return getJobDecision(getPullRequestMergePathList());
+  }
+
+  const base = getFlagValue(argumentList, FLAG.BASE);
+  const head = getFlagValue(argumentList, FLAG.HEAD) ?? 'HEAD';
+
+  if (base === undefined) {
+    return prepareFullRunDecision(REASON.DIFF_UNAVAILABLE);
+  }
+
+  return getJobDecision(getChangedPathList({ base, head }));
 };
 
 const decideFromArgumentList = (argumentList) => {
@@ -238,18 +262,7 @@ const decideFromArgumentList = (argumentList) => {
   }
 
   try {
-    if (argumentList.includes(FLAG.PULL_REQUEST_MERGE)) {
-      return getJobDecision(getPullRequestMergePathList());
-    }
-
-    const base = getFlagValue(argumentList, FLAG.BASE);
-    const head = getFlagValue(argumentList, FLAG.HEAD) ?? 'HEAD';
-
-    if (base === undefined) {
-      return prepareFullRunDecision(REASON.DIFF_UNAVAILABLE);
-    }
-
-    return getJobDecision(getChangedPathList({ base, head }));
+    return decideFromGit(argumentList);
   } catch {
     return prepareFullRunDecision(REASON.DIFF_UNAVAILABLE);
   }
@@ -259,7 +272,7 @@ export const main = (argumentList) => {
   const decision = decideFromArgumentList(argumentList);
 
   if (argumentList.includes(FLAG.JSON)) {
-    stdout.write(`${JSON.stringify(decision, null, 2)}\n`);
+    stdout.write(`${JSON.stringify(decision, null, JSON_INDENT)}\n`);
   } else {
     stdout.write(`${formatDecision(decision)}\n`);
   }
@@ -268,9 +281,11 @@ export const main = (argumentList) => {
     appendFileSync(env.GITHUB_OUTPUT, formatGithubOutput(decision));
   }
 
-  return 0;
+  return EXIT_CODE.OK;
 };
 
-if (argv[1] !== undefined && import.meta.url === pathToFileURL(argv[1]).href) {
-  exit(main(argv.slice(2)));
+const [, scriptPath, ...scriptArgumentList] = argv;
+
+if (scriptPath !== undefined && import.meta.url === pathToFileURL(scriptPath).href) {
+  exit(main(scriptArgumentList));
 }

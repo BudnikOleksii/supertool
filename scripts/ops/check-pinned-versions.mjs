@@ -3,6 +3,8 @@ import { dirname, resolve } from 'node:path';
 import { argv, exit, stdout } from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { EXIT_CODE } from './changed-areas.mjs';
+
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 export const SOURCE_PATH = {
@@ -18,8 +20,10 @@ export const SOURCE_PATH = {
 };
 
 const NOT_FOUND = undefined;
+const SINGLE_VERSION_COUNT = 1;
+const VERSION_COLUMN_WIDTH = 12;
 
-const matchFirst = (pattern) => (content) => content.match(pattern)?.[1] ?? NOT_FOUND;
+const matchFirst = (pattern) => (content) => content.match(pattern)?.groups.version ?? NOT_FOUND;
 
 const readEnginesNode = (content) => {
   try {
@@ -30,16 +34,19 @@ const readEnginesNode = (content) => {
 };
 
 const readMatchList = (pattern) => (content) =>
-  [...content.matchAll(pattern)].map((match) => match[1]);
+  [...content.matchAll(pattern)].map((match) => match.groups.version);
 
 const readSingleDistinct = (pattern) => (content) => {
   const versionList = [...new Set(readMatchList(pattern)(content))];
+  const [firstVersion] = versionList;
 
-  return versionList.length === 1 ? versionList.at(0) : versionList.join(' + ') || NOT_FOUND;
+  return versionList.length === SINGLE_VERSION_COUNT
+    ? firstVersion
+    : versionList.join(' + ') || NOT_FOUND;
 };
 
-const NODE_DOCKER_IMAGE_PATTERN = /^FROM\s+node:(\S+?)-alpine\b/gmu;
-const POSTGRES_COMPOSE_IMAGE_PATTERN = /^\s*image:\s*['"]?postgres:([^\s'"]+)/gmu;
+const NODE_DOCKER_IMAGE_PATTERN = /^FROM\s+node:(?<version>\S+?)-alpine\b/gmu;
+const POSTGRES_COMPOSE_IMAGE_PATTERN = /^\s*image:\s*['"]?postgres:(?<version>[^\s'"]+)/gmu;
 
 export const CHECK_LIST = [
   {
@@ -50,7 +57,7 @@ export const CHECK_LIST = [
       {
         path: SOURCE_PATH.ENV_VERSIONS_ACTION,
         label: 'node_version output',
-        read: matchFirst(/node_version:[\s\S]*?value:\s*['"]?([^\s'"]+)/u),
+        read: matchFirst(/node_version:[\s\S]*?value:\s*['"]?(?<version>[^\s'"]+)/u),
       },
       {
         path: SOURCE_PATH.API_DOCKERFILE,
@@ -70,17 +77,17 @@ export const CHECK_LIST = [
       {
         path: SOURCE_PATH.WORKSPACE,
         label: 'catalog @playwright/test',
-        read: matchFirst(/^\s*['"]?@playwright\/test['"]?:\s*['"]?([^\s'"]+)/mu),
+        read: matchFirst(/^\s*['"]?@playwright\/test['"]?:\s*['"]?(?<version>[^\s'"]+)/mu),
       },
       {
         path: SOURCE_PATH.E2E_COMPOSE,
         label: 'playwright image tag',
-        read: matchFirst(/mcr\.microsoft\.com\/playwright:v([^\s'"-]+)-/u),
+        read: matchFirst(/mcr\.microsoft\.com\/playwright:v(?<version>[^\s'"-]+)-/u),
       },
       {
         path: SOURCE_PATH.E2E_COMPOSE,
         label: 'playwright@<v> run-server',
-        read: matchFirst(/['"]playwright@([^\s'"]+)['"]/u),
+        read: matchFirst(/['"]playwright@(?<version>[^\s'"]+)['"]/u),
       },
     ],
   },
@@ -100,26 +107,28 @@ export const CHECK_LIST = [
       {
         path: SOURCE_PATH.POSTGRES_CONTAINER,
         label: 'Testcontainers image (alpine suffix dropped)',
-        read: matchFirst(/['"]postgres:([^\s'"]+?)(?:-alpine)?['"]/u),
+        read: matchFirst(/['"]postgres:(?<version>[^\s'"]+?)(?:-alpine)?['"]/u),
       },
     ],
   },
 ];
 
+const readVersion = ({ path, read, readFile }) => {
+  try {
+    return read(readFile(path));
+  } catch {
+    return NOT_FOUND;
+  }
+};
+
 export const getCheckResult = ({ name, sourceList }, readFile) => {
-  const foundList = sourceList.map(({ path, label, read }) => {
-    let version = NOT_FOUND;
-
-    try {
-      version = read(readFile(path));
-    } catch {
-      version = NOT_FOUND;
-    }
-
-    return { path, label, version };
-  });
+  const foundList = sourceList.map(({ path, label, read }) => ({
+    path,
+    label,
+    version: readVersion({ path, read, readFile }),
+  }));
   const versionSet = new Set(foundList.map(({ version }) => version));
-  const ok = !versionSet.has(NOT_FOUND) && versionSet.size === 1;
+  const ok = !versionSet.has(NOT_FOUND) && versionSet.size === SINGLE_VERSION_COUNT;
 
   return { name, ok, foundList };
 };
@@ -136,7 +145,7 @@ export const formatReport = ({ ok, resultList }) => {
     ...foundList.map(({ path, label, version }) => {
       const source = label === undefined ? path : `${path} (${label})`;
 
-      return `        ${(version ?? 'NOT FOUND').padEnd(12)}${source}`;
+      return `        ${(version ?? 'NOT FOUND').padEnd(VERSION_COLUMN_WIDTH)}${source}`;
     }),
   ]);
   const summary = ok
@@ -150,9 +159,11 @@ export const main = (root = REPO_ROOT) => {
   const result = checkPinnedVersions((path) => readFileSync(resolve(root, path), 'utf8'));
   stdout.write(`${formatReport(result)}\n`);
 
-  return result.ok ? 0 : 1;
+  return result.ok ? EXIT_CODE.OK : EXIT_CODE.FAILURE;
 };
 
-if (argv[1] !== undefined && import.meta.url === pathToFileURL(argv[1]).href) {
+const [, scriptPath] = argv;
+
+if (scriptPath !== undefined && import.meta.url === pathToFileURL(scriptPath).href) {
   exit(main());
 }
