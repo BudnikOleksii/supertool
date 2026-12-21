@@ -9,8 +9,8 @@ This is a behaviour change of the API. The delta is in [`specs/settings/spec.md`
 ## Source
 
 - Story: [issue #111](https://github.com/BudnikOleksii/supertool/issues/111). Scope, the four behaviours and the acceptance criteria are there and are not restated here.
-- Origin: item 3 of [`DEBT-04`](../../modernization/tasks/DEBT-04-api-robustness-tests.md) (verdict "do").
-- Pilot story 3 in [`docs/modernization/workstreams/ws4-sdd.md`](../../modernization/workstreams/ws4-sdd.md), "Pilot backlog".
+- Origin: item 3 of [`DEBT-04`](../../../modernization/tasks/DEBT-04-api-robustness-tests.md) (verdict "do").
+- Pilot story 3 in [`docs/modernization/workstreams/ws4-sdd.md`](../../../modernization/workstreams/ws4-sdd.md), "Pilot backlog".
 
 ## Out of scope
 

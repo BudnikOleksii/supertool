@@ -10,7 +10,8 @@ import { transactionCategories } from '../../database/schemas/transaction-catego
 import { transactions } from '../../database/schemas/transactions';
 import { users } from '../../database/schemas/users';
 
-export interface UserUpdatePatch extends UpdateUserDto {
+export interface UserUpdatePatch extends Omit<UpdateUserDto, 'lastName'> {
+  lastName?: string | null;
   name?: string;
 }
 
