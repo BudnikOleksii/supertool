@@ -72,7 +72,7 @@ const AUTO_MERGE_LABEL_KEY = 'story';
 const SHORT_SHA_LENGTH = 7;
 const MERGED_BY = { RUNNER: 'runner', HUMAN: 'human' };
 const UI_FLAG = { YES: 'yes', NO: 'no' };
-const UI_LINE_PATTERN = /^\s*UI:\s*(yes|no)\b/im;
+const UI_LINE_PATTERN = /^\s*UI:\s*(yes|no)\b/gim;
 
 const writeError = (text) => stderr.write(text);
 
@@ -148,9 +148,9 @@ export const checkNeedsDevServer = (role, phase) =>
   (DEVSERVER_PHASE_MAP[role] ?? []).includes(phase);
 
 export const parseUiFlag = (body) => {
-  const match = UI_LINE_PATTERN.exec(body ?? '');
+  const match = [...(body ?? '').matchAll(UI_LINE_PATTERN)].at(-1);
 
-  return match === null ? null : match[1].toLowerCase();
+  return match === undefined ? null : match[1].toLowerCase();
 };
 
 const checkIsUiReview = async ({ gh }, item) => {
@@ -159,6 +159,8 @@ const checkIsUiReview = async ({ gh }, item) => {
   }
 
   const status = await gh.getComment(item.statusCommentId);
+
+  // A status without a UI line (the bug fixer writes none today) falls back to taking the lock.
 
   return parseUiFlag(status.body) !== UI_FLAG.NO;
 };

@@ -10,6 +10,7 @@ import {
   buildNotifyCommand,
   GATE_WAIT_SECONDS,
   getRuntimePaths,
+  parseUiFlag,
   LOCK_WAIT_SECONDS,
   main,
   parseClaudeResult,
@@ -849,6 +850,19 @@ describe('runLoop: kill switch and budgets', () => {
       /^AFK-NEXT: human #\d+: logged cost 150\.00 USD/,
     );
     expect(harness.deps.notify).toHaveBeenCalledOnce();
+  });
+});
+
+describe('parseUiFlag', () => {
+  it.each([
+    ['Implemented.\nUI: no', 'no'],
+    ['UI: YES\nKNOWLEDGE-DELTA: none', 'yes'],
+    ['UI: yes\nRe-checked after the fix.\nUI: no', 'no'],
+    ['UI: no\nUI: yes', 'yes'],
+    ['No UI line here (UI: no inline).', null],
+    ['', null],
+  ])('reads the last UI line of %j as %s', (body, expected) => {
+    expect(parseUiFlag(body)).toBe(expected);
   });
 });
 

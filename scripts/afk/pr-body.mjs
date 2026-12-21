@@ -83,6 +83,7 @@ export const editPullBody = async (ctx, { number, agent, body }) => {
     now: now(),
   });
 
+  // The agent's claim on the TOOLS-<issue>/* issue is what makes this PR its story; no label check.
   if (findOwnClaim(claimState, agent) === null) {
     throw createRefusal(
       PR_BODY_REASON.NOT_CLAIMED,
