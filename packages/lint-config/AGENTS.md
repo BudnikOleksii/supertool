@@ -26,6 +26,7 @@ plugins/<namespace>.mjs             # one jsPlugins entry per rule namespace
 rules/registry.mjs                  # CHECK_LIST: every rule and script check, by id
 rules/namespaces.mjs                # the namespaces that count as "architecture rules"
 rules/<namespace>/<rule-name>.mjs   # one file per rule, tests next to it
+rules/support/                      # helpers of 02d: path classification, import visitors, module allow-lists
 configs/architecture.json           # the oxlint config of the contour run: every rule at "error"
 architecture-limits.json            # { "<package dir>": { "<rule id>": <count> } }
 fixtures/<namespace>/<rule-name>/{bad,good}/<case>   # negative and positive fixtures
@@ -77,6 +78,14 @@ Known weakness: the counts are not tied to lines, so fixing one violation and ad
 - an allow-listed disable comment that suppresses nothing.
 
 Name ordinary rules as before: `// oxlint-disable-next-line no-console -- reason`.
+
+## Rules that classify a file by its path (02d)
+
+`adapter-boundaries/*` and `next-boundaries/*` decide by where a file sits. `rules/support/frontend-location.mjs` turns the path relative to `context.cwd` into a location: tool app (with `routeFile`, `proxyEntry`, `nextConfig`), `app-shell` (with its `src/<area>`), a layer slice and segment, the ui kit (`packages/ui` and `packages/shared/ui`), a shared segment package, an adapter, or a legacy package. A file of `apps/api`, `apps/e2e`, `apps/storybook`, a config package, `scripts/` or the repo root has no location, and these rules skip it.
+
+- A module allow-list ("this import only there") is a table for `prepareModuleAllowListRule` in `rules/support/module-allow-list.mjs`: `{ match(source), allowed(location), where }`; the first matching entry decides. Unit-test the table with `getModuleProblem`.
+- One import belongs to one rule: `next/headers` to `adapter-boundaries/cookies`, `next-themes` to `adapter-boundaries/ui-vendors`; `next-boundaries/allowed-modules` skips both, so a violation is counted once.
+- Every fixture of these rules is a directory case (a miniature repo), because a file case sits at `bad/<case>.ts`, which has no location.
 
 ## Facts that are not obvious
 
