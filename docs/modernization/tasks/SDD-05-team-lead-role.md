@@ -139,9 +139,37 @@ For the `.github/**` story the gate adds `needs human` to the PR and answers `AF
 - **After the pilot passes:** delete `.claude/skills/story-cycle/`; move the remaining cards to issues (README → "After SDD-05 lands"); set this card to `done`.
 - **Stage 2:** a separate owner-approved PR that sets `autoMerge: true`.
 
+## Pilot, first two stories (2026-12-21)
+
+Owner-approved ticks, one at a time (`--once`), `autoMerge: false`.
+
+| Story | PR | Team-lead ticks | Team lead USD | Reviewer USD | Fix rounds | `needs human` |
+|---|---|---|---|---|---|---|
+| #104 lint `scripts/ops` | #113 | claim, spec, spec-review, implement, review, pr, gate ×2, finish | 17.50 | ~1.0 | 0 | 0 |
+| #111 trim user names | #120 | claim, spec, spec-review, implement, review, pr, gate ×2, fix | 10.45 | 1.74 | 1 | 1 (PR body edit denied) |
+
+- No tick was `broken`; every phase ran its subagent under `claude -p --permission-prompts none` (the first follow-up below is answered: subagents work headless).
+- `implement` on #104 cost 11.48 USD and took 37 min, most of it waiting for the `devserver` lock held by parallel workers; on #111 it took 8 min and 2.76 USD.
+- The `fix` loop worked live on #111: the reviewer's `changes` verdict → `gate` fail → `fix` round 1 read the verdict by comment id and fixed it → re-review `pass` with the earlier must-fix marked resolved.
+- The code reviewer applied spec §3.3 (rows 5, 7, 11) on #120 for the first time; all three findings were nits, as the rows say.
+- The owner amended a story mid-flight (#104, `no-await-in-loop`) by editing the issue body; the implementer followed the body. A plain issue comment would not have reached it (see below).
+
+### Findings of the pilot (to fix before more stories)
+
+1. **Human review comments never reach the team lead.** `gates.mjs` reads CI, the verdict and labels; the owner's two inline comments on #120 left the PR at `passed every gate`, and only a manual commit addressed them. The gate should count unresolved review threads by a login in `humans` as must-fix, so `fix` handles them (the implementer then reads the threads).
+2. **The team lead cannot edit its PR body** (`gh pr edit` is denied by the bash guard), so a stale `Knowledge delta: none` sent #111 to `needs human`. Owner decision T-77: add `pnpm afk:pr-body`.
+3. **Resuming after `needs human` reruns the last phase.** On #111 the last status was `fix`, so clearing the label would have started a paid `claim` and a `fix` with nothing left to fix. When the last phase is `fix` or `gate`, the resume should evaluate the gates first.
+4. **Issue comments of the owner are not read by the phase subagents** (they read the issue body and status comments by id). Either the claim/phase step collects unmarked comments by `humans` into the subagent input, or the rule is "amend the story by editing its body" (written in the skill).
+5. **The runner holds `devserver` for the whole `review` tick even when `UI: no`** (17 min on #111, blocking every push on the machine). Take the lock only for a UI story.
+6. **The instance worktree has no `node_modules`**, so the spec writer could not run `pnpm fmt:check`. `ensureWorktree` should run `pnpm install --frozen-lockfile`.
+7. **Pushes fail after a long wait in the pre-push hook** (exit 141 / broken pipe / a "successful" push that left no remote ref), seen on #104 and on four worker branches: the SSH connection to GitHub idles while the hook waits for `devserver` and runs e2e. A retry always worked. Candidate fixes: take the lock and run e2e before `git push` (a `pnpm push` wrapper), or keep the connection alive.
+8. **A local reviewer left scratch copies in `/private/tmp/afk-rev-104-*`** because the guard blocks `rm -r` outside the checkout. Scratch should go under the worktree (git-ignored).
+9. **Acceptance criteria with `pnpm --filter <pkg> test --force` do not run** (vitest rejects `--force`); stories should name `pnpm turbo run test --filter=<pkg> --force`.
+10. **A story-candidate found by the spec writer** (#111: an explicit `firstName: null` is stored as `NULL` while `name` keeps the old value) has no path to an issue; the orchestrator files it by hand.
+
 ## Follow-ups and open questions
 
-- **Subagents under `claude -p --permission-mode auto --permission-prompts none` are assumed from the documentation, not verified.** The first `spec` tick shows it; the inline fallback keeps the tick alive if they do not work.
+- **Subagents under `claude -p --permission-mode auto --permission-prompts none`:** verified on the pilot (every phase subagent ran headless on #104 and #111).
 - **The visual-QA stack is unverified.** The reviewer is told to start the app the way `apps/e2e` does (its compose database and the constants of `apps/e2e/src/constants/environment.ts` as process environment, no `.env`), because the instance worktree has no `.env` and `e2e-run.mjs` would wait for the lock the runner already holds. If the UI story shows this is too loose for a model, add a script that starts and stops that stack under an already-held lock.
 - **Gates in a worktree without `.env`.** `pnpm type-check --force` fails there on `@supertool/api#build` (`emit-openapi` parses the environment at build time); it passed in this card's worktree only with the public placeholders of the `env:` block of `.github/workflows/ci.yml` exported. `phase-rules.md` tells the subagents to do the same. A script that runs the gates with those placeholders would make this deterministic instead of a model step.
 - **A story that hit the story cap** hits it again right after the human removes `needs human`, because the logged cost stays. The human raises `budgets.storyUsd` or splits the story. Decide whether the cap should count only ticks after the last human intervention.
