@@ -58,6 +58,7 @@ const createHarness = ({
   claudeList = [],
   stopAfterPauseMs = Infinity,
   dryRun = false,
+  installFailureList = [],
 } = {}) => {
   const root = mkdtempSync(join(tmpdir(), 'afk-loop-'));
   const agent = `${role}-${instance}`;
@@ -79,6 +80,16 @@ const createHarness = ({
 
     if (call.command === 'git' && call.argList[0] === 'worktree' && call.argList[1] === 'remove') {
       rmSync(call.argList[2], { recursive: true, force: true });
+    }
+
+    if (call.command === 'pnpm') {
+      const failure = installFailureList.shift();
+
+      if (failure !== undefined) {
+        return failure;
+      }
+
+      mkdirSync(join(call.cwd, 'node_modules'), { recursive: true });
     }
 
     if (call.command !== 'claude') {
@@ -128,6 +139,7 @@ const createHarness = ({
     lockEventList,
     claudeCallList: () => processCallList.filter((call) => call.command === 'claude'),
     gitCallList: () => processCallList.filter((call) => call.command === 'git'),
+    installCallList: () => processCallList.filter((call) => call.command === 'pnpm'),
     run: (options = {}) => runLoop(deps, { role, instance, ...options }),
     logList: () => readLogEntryList(paths.logDir),
   };
@@ -141,7 +153,7 @@ const seedStory = (ctx, fieldMap = {}) => {
   return number;
 };
 
-const seedHeldStory = (ctx, { agent = 'team-lead-1', phase, round } = {}) => {
+const seedHeldStory = (ctx, { agent = 'team-lead-1', phase, round, statusText } = {}) => {
   const number = seedStory(ctx);
 
   ctx.gh.seedComment({
@@ -156,13 +168,16 @@ const seedHeldStory = (ctx, { agent = 'team-lead-1', phase, round } = {}) => {
   ctx.gh.seedLabel({ number, labelName: 'in progress' });
   ctx.gh.seedComment({
     number,
-    body: withMarker({
-      role: 'team-lead',
-      agent,
-      kind: 'status',
-      phase,
-      ...(round === undefined ? {} : { round }),
-    }),
+    body: withMarker(
+      {
+        role: 'team-lead',
+        agent,
+        kind: 'status',
+        phase,
+        ...(round === undefined ? {} : { round }),
+      },
+      statusText,
+    ),
   });
   ctx.clock.advanceMinutes(1);
 
@@ -398,6 +413,7 @@ describe('main', () => {
         plannedCommandList: [
           ['git', 'fetch', 'origin', 'main'],
           ['git', 'worktree', 'add', '--detach', harness.paths.worktreePath, 'origin/main'],
+          ['pnpm', 'install', '--frozen-lockfile'],
         ],
       },
       modelCommand: {
@@ -506,6 +522,54 @@ describe('runLoop: queue and model', () => {
 
     expect((await harness.run({ once: true })).output.tickCount).toBe(1);
     expect(harness.gitCallList()).toHaveLength(2);
+    expect(harness.installCallList()).toHaveLength(1);
+  });
+
+  it('installs the dependencies in a new instance worktree with the frozen lockfile', async () => {
+    const harness = createHarness();
+
+    await harness.run({ once: true });
+
+    expect(harness.processCallList.slice(0, 3).map((call) => call.command)).toEqual([
+      'git',
+      'git',
+      'pnpm',
+    ]);
+    expect(harness.installCallList()).toEqual([
+      {
+        command: 'pnpm',
+        argList: ['install', '--frozen-lockfile'],
+        cwd: harness.paths.worktreePath,
+        timeoutMs: 600_000,
+      },
+    ]);
+  });
+
+  it('installs into an existing worktree that has no node_modules, without recreating it', async () => {
+    const harness = createHarness();
+
+    mkdirSync(harness.paths.worktreePath, { recursive: true });
+    await harness.run({ once: true });
+
+    expect(harness.gitCallList()).toEqual([]);
+    expect(harness.installCallList()).toHaveLength(1);
+    expect(existsSync(join(harness.paths.worktreePath, 'node_modules'))).toBe(true);
+  });
+
+  it('counts a failed install as a broken tick and retries it on the next tick', async () => {
+    const harness = createHarness({
+      installFailureList: [{ exitCode: 1, stdout: '', stderr: 'lockfile is outdated' }],
+    });
+
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toEqual([]);
+    expect(harness.logList()[0].broken).toMatch(/pnpm install --frozen-lockfile exited with 1/);
+
+    await harness.run({ once: true });
+
+    expect(harness.gitCallList()).toHaveLength(2);
+    expect(harness.installCallList()).toHaveLength(2);
   });
 
   it('gives two instances of one role separate worktrees', () => {
@@ -796,6 +860,28 @@ describe('runLoop: dev-server lock', () => {
     await harness.run({ once: true });
 
     expect(harness.lockEventList).toEqual(['acquire afk team-lead-1 review visual QA', 'release']);
+    expect(harness.claudeCallList()[0].argList).toContain(REVIEW_MODEL);
+  });
+
+  it('takes the lock for a review of a story the implementer marked UI: yes', async () => {
+    const harness = createHarness();
+
+    seedHeldStory(harness.ctx, { phase: 'review', statusText: 'Implemented.\nUI: yes' });
+    await harness.run({ once: true });
+
+    expect(harness.lockEventList).toEqual(['acquire afk team-lead-1 review visual QA', 'release']);
+  });
+
+  it('runs the review of a UI: no story without the lock', async () => {
+    const harness = createHarness();
+
+    seedHeldStory(harness.ctx, {
+      phase: 'review',
+      statusText: 'Implemented.\nUI: no\nKNOWLEDGE-DELTA: none',
+    });
+    await harness.run({ once: true });
+
+    expect(harness.lockEventList).toEqual([]);
     expect(harness.claudeCallList()[0].argList).toContain(REVIEW_MODEL);
   });
 

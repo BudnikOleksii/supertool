@@ -56,6 +56,9 @@ const WORKTREE_DIR_PARTS = ['.claude', 'worktrees'];
 const AFK_DIR_NAME = '.afk';
 const STOP_FILE_NAME = 'STOP';
 const LOG_DIR_NAME = 'logs';
+const NODE_MODULES_DIR_NAME = 'node_modules';
+const INSTALL_COMMAND = ['pnpm', 'install', '--frozen-lockfile'];
+const INSTALL_TIMEOUT_MS = 600_000;
 const BRANCH_PREFIX = 'TOOLS-';
 const STATUS_KIND = 'status';
 const OPEN_STATE = 'open';
@@ -68,6 +71,8 @@ const FATAL_GATE_LIST = ['open', 'author'];
 const AUTO_MERGE_LABEL_KEY = 'story';
 const SHORT_SHA_LENGTH = 7;
 const MERGED_BY = { RUNNER: 'runner', HUMAN: 'human' };
+const UI_FLAG = { YES: 'yes', NO: 'no' };
+const UI_LINE_PATTERN = /^\s*UI:\s*(yes|no)\b/im;
 
 const writeError = (text) => stderr.write(text);
 
@@ -141,6 +146,22 @@ export const parseClaudeResult = (output) => {
 
 export const checkNeedsDevServer = (role, phase) =>
   (DEVSERVER_PHASE_MAP[role] ?? []).includes(phase);
+
+export const parseUiFlag = (body) => {
+  const match = UI_LINE_PATTERN.exec(body ?? '');
+
+  return match === null ? null : match[1].toLowerCase();
+};
+
+const checkIsUiReview = async ({ gh }, item) => {
+  if (item?.statusCommentId === null || item?.statusCommentId === undefined) {
+    return true;
+  }
+
+  const status = await gh.getComment(item.statusCommentId);
+
+  return parseUiFlag(status.body) !== UI_FLAG.NO;
+};
 
 export const getPhaseModel = (roleConfig, phase) =>
   roleConfig.phaseModels?.[phase] ?? roleConfig.model;
@@ -228,13 +249,20 @@ export const createRunnerDeps = ({ agent, dryRun }) => {
   };
 };
 
-const runGit = async (deps, argList, cwd) => {
-  const result = await deps.runProcess({ command: 'git', argList, cwd });
+const runStep = async (deps, [command, ...argList], { cwd, timeoutMs }) => {
+  const result = await deps.runProcess({
+    command,
+    argList,
+    cwd,
+    ...(timeoutMs === undefined ? {} : { timeoutMs }),
+  });
 
   if (result.exitCode !== 0) {
+    const reason = result.timedOut ? 'timed out' : `exited with ${result.exitCode}`;
+
     throw new AfkError({
-      code: 'git-failed',
-      message: `git ${argList.join(' ')} exited with ${result.exitCode}: ${result.stderr.trim()}`,
+      code: `${command}-failed`,
+      message: `${command} ${argList.join(' ')} ${reason}: ${result.stderr.trim()}`,
     });
   }
 
@@ -243,24 +271,34 @@ const runGit = async (deps, argList, cwd) => {
 
 export const ensureWorktree = async (deps) => {
   const { worktreePath, mainRoot } = deps.paths;
-  const commandList = [
-    ['git', 'fetch', 'origin', BASE_BRANCH],
-    ['git', 'worktree', 'add', '--detach', worktreePath, BASE_REF],
-  ];
+  const hasWorktree = existsSync(worktreePath);
 
-  if (existsSync(worktreePath)) {
+  if (hasWorktree && existsSync(join(worktreePath, NODE_MODULES_DIR_NAME))) {
     return { path: worktreePath, created: false };
   }
 
+  const gitCommandList = hasWorktree
+    ? []
+    : [
+        ['git', 'fetch', 'origin', BASE_BRANCH],
+        ['git', 'worktree', 'add', '--detach', worktreePath, BASE_REF],
+      ];
+
   if (deps.dryRun) {
-    return { path: worktreePath, created: false, plannedCommandList: commandList };
+    return {
+      path: worktreePath,
+      created: false,
+      plannedCommandList: [...gitCommandList, INSTALL_COMMAND],
+    };
   }
 
-  for (const [, ...argList] of commandList) {
-    await runGit(deps, argList, mainRoot);
+  for (const gitCommand of gitCommandList) {
+    await runStep(deps, gitCommand, { cwd: mainRoot });
   }
 
-  return { path: worktreePath, created: true };
+  await runStep(deps, INSTALL_COMMAND, { cwd: worktreePath, timeoutMs: INSTALL_TIMEOUT_MS });
+
+  return { path: worktreePath, created: !hasWorktree, installed: true };
 };
 
 const removeWorktree = async (deps) => {
@@ -580,7 +618,7 @@ const runModelTick = async (deps, { role, agent, item, phase }) => {
   const roleConfig = ctx.config.roles[role];
   const model = getPhaseModel(roleConfig, phase);
   const argList = buildClaudeArgList({ role, agent, model, budgetUsd: roleConfig.tickBudgetUsd });
-  const needsDevServer = checkNeedsDevServer(role, phase);
+  const needsDevServer = checkNeedsDevServer(role, phase) && (await checkIsUiReview(ctx, item));
   const plan = {
     model,
     command: ['claude', ...argList],

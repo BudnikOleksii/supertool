@@ -33,6 +33,7 @@
     "afk:unblock": "node scripts/afk/unblock.mjs",
     "afk:specs": "node scripts/afk/specs.mjs",
     "afk:comment": "node scripts/afk/comment.mjs",
+    "afk:pr-body": "node scripts/afk/pr-body.mjs",
     "afk:bootstrap-labels": "node scripts/afk/bootstrap-labels.mjs",
     "afk:loop": "node scripts/afk/afk-loop.mjs",
     "commitlint": "commitlint --edit",

@@ -357,6 +357,23 @@ export const createFakeGh = ({
 
       listMatchingBranches: (prefix) =>
         read(() => store.branchList.filter((branch) => branch.startsWith(prefix))),
+
+      // afk:pr-body (T-77)
+      updatePullBody: (number, body) =>
+        write(
+          'updatePullBody',
+          [number, body],
+          () => {
+            if (!store.pullMap.has(number)) {
+              throw createNotFoundError(`pulls/${number}`);
+            }
+
+            getStoredIssue(number).body = body;
+
+            return { number, body };
+          },
+          { number, body, dryRun: true },
+        ),
     };
   };
 
