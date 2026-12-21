@@ -31,19 +31,8 @@ const checkMatchesAny = (specifier, packageList) =>
 
 const checkIsAdapter = (specifier) => specifier.startsWith(ADAPTER_PREFIX);
 
-const getLowerSliceSegment = ({ specifier, repoPath, from }) => {
-  const target = resolveSpecifier({ specifier, repoPath });
-
-  if (target?.viaPackage !== true || !target.sliced || target.segment === undefined) {
-    return undefined;
-  }
-
-  if (target.layer === from.layer && target.slice === from.slice) {
-    return undefined;
-  }
-
-  return target.segment;
-};
+const getLowerSliceSegment = (target) =>
+  target?.viaPackage === true && target.sliced ? target.segment : undefined;
 
 const getModelReason = ({ specifier, typeOnly, lowerSegment }) => {
   if (checkMatchesAny(specifier, [...REACT_PACKAGE_LIST, ...NEXT_PACKAGE_LIST, UI_KIT])) {
@@ -133,12 +122,13 @@ export const getSegmentImportProblem = ({ repoPath, specifier, typeOnly, valueNa
     return undefined;
   }
 
-  const lowerSegment = getLowerSliceSegment({ specifier, repoPath, from });
   const target = resolveSpecifier({ specifier, repoPath });
 
   if (target?.layer === from.layer && target.slice === from.slice) {
     return undefined;
   }
+
+  const lowerSegment = getLowerSliceSegment(target);
 
   const reason = getReason({ specifier, typeOnly, valueNameList, lowerSegment });
 

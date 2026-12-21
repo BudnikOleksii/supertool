@@ -4,7 +4,7 @@ import { getRepoPath, parseLayerPath } from './layer-path.mjs';
 
 export const RULE_ID = 'slice-boundaries/hook-reactions';
 
-const HOOK_NAME_PATTERN = /^use[A-Z0-9]/u;
+const HOOK_NAME_PATTERN = /^use[A-Z]/u;
 const USE_ROUTER = 'useRouter';
 const NAVIGATION_METHOD_LIST = ['push', 'replace', 'back', 'forward', 'refresh'];
 const NAVIGATION_FUNCTION_LIST = ['redirect', 'permanentRedirect', 'notFound'];
