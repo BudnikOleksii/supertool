@@ -87,7 +87,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEP-12](tasks/DEP-12-explicit-api-property.md) | Explicit `@ApiProperty` on API DTOs instead of the swagger CLI plugin (removes a TS 7 blocker) | DEP-03 | M | done |
 | **WS3 — Architecture** |||||
 | [ARCH-01](tasks/ARCH-01-target-design.md) | Target architecture for supertool: mapping, package map, decisions | — | M | done |
-| [ARCH-02](tasks/ARCH-02-lint-contour.md) | Wave 0: enforcement contour (oxlint JS plugins, fixtures, suppressions, CI) | ARCH-01, DEP-02 | L | in-progress |
+| [ARCH-02](tasks/ARCH-02-lint-contour.md) | Wave 0: enforcement contour (oxlint JS plugins, fixtures, suppressions, CI) | ARCH-01, DEP-02 | L | done |
 | [ARCH-03](tasks/ARCH-03-e2e-safety-net.md) | Playwright e2e + visual baselines for key flows (also guards DEP-04) | DEP-01 | M | done |
 | [ARCH-04](tasks/ARCH-04-shared-foundation.md) | Wave 1: `shared/{ui,core,config,lib}` packages (`core`/`config` shared with the API) | ARCH-02, DEP-09 | M | todo |
 | [ARCH-05](tasks/ARCH-05-ports-adapters.md) | Ports & adapters: env + app-shell skeleton, error-reporter, backend-api (+ `api-contract` split), auth, port-fakes | ARCH-04 | L | todo |

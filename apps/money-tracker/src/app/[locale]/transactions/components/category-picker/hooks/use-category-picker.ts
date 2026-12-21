@@ -111,7 +111,10 @@ export const useCategoryPicker = ({
     setActiveCategoryId(selectedMainCategoryId);
 
     const handleClickOutside = (event: MouseEvent) => {
-      if (rootRef.current !== null && !rootRef.current.contains(event.target as Node)) {
+      if (
+        rootRef.current !== null &&
+        !(event.target instanceof Node && rootRef.current.contains(event.target))
+      ) {
         setIsOpen(false);
       }
     };

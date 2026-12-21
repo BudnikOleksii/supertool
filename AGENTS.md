@@ -65,9 +65,9 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 
 ## Conventions that apply everywhere
 
-- **Files and directories** are kebab-case. The exception is a component file and its co-located `.module.scss`, `.test.tsx` and `.stories.tsx`, which are PascalCase after the component (`components/app-shell/AppShell.tsx` exports `AppShell`); directories stay kebab-case.
+- **Files and directories** are kebab-case. The exception is a component file and its co-located `.module.scss`, `.test.tsx` and `.stories.tsx`, which are PascalCase after the component (`components/app-shell/AppShell.tsx` exports `AppShell`); directories stay kebab-case. Linted by `unicorn/filename-case` and `code-conventions/{directory-case,pascal-case-file}`.
 - **Dates.** Transaction dates are `date` columns and `"YYYY-MM-DD"` strings, with no timezone math. Timestamps are `timestamptz` and ISO 8601 UTC.
-- **Tests are co-located**: `*.spec.ts` in the API, `*.test.ts(x)` in the frontend packages and apps.
+- **Tests are co-located**: `*.spec.ts` in the API, `*.test.ts(x)` in the frontend packages and apps (`code-conventions/test-file-suffix`).
 - **Shared values have one home.** A constant used by more than one app or package lives once in `packages/shared/src/constants/`.
 - **Commits** are conventional commits (commitlint runs in the `commit-msg` hook). Every commit on `main` traces to a modernization card or a GitHub issue.
 - **Branches.** Card and issue work happens on `TOOLS-<id>/<brief-kebab-description>` (for example `TOOLS-AI-03/retire-bmad`). Never commit to `main`: it receives PR merges only, after local code review, CI and CodeRabbit.

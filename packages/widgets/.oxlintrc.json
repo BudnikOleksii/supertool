@@ -3,5 +3,19 @@
   "extends": ["../../packages/lint-config/configs/library.json"],
   "env": {
     "browser": true
+  },
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "next/navigation",
+            "importNames": ["redirect", "usePathname", "useRouter"],
+            "message": "Use the locale-aware redirect, usePathname and useRouter from packages/next-shared/src/i18n/navigation/navigation.ts."
+          }
+        ]
+      }
+    ]
   }
 }

@@ -11,6 +11,7 @@
     "adapter-boundaries/cookies": 27,
     "adapter-boundaries/process-env": 1,
     "adapter-boundaries/ui-vendors": 26,
+    "code-conventions/pascal-case-file": 1,
     "next-boundaries/allowed-modules": 64,
     "next-boundaries/use-server-placement": 17,
     "package-boundaries/declared-dependencies": 3,
@@ -19,6 +20,7 @@
     "strict-context/no-direct-create-context": 1
   },
   "apps/storybook": {
+    "code-conventions/component-fc-type": 4,
     "package-boundaries/shared-subpaths": 2
   },
   "packages/next-shared": {
@@ -29,6 +31,7 @@
     "package-boundaries/unclassified-package": 1
   },
   "packages/shared": {
+    "code-conventions/test-file-suffix": 2,
     "package-boundaries/unclassified-package": 1
   },
   "packages/shell": {
@@ -38,6 +41,7 @@
     "strict-context/no-direct-create-context": 1
   },
   "packages/ui": {
+    "code-conventions/component-fc-type": 1,
     "slice-boundaries/no-barrel-files": 1,
     "strict-context/no-direct-create-context": 2
   },
