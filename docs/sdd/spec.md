@@ -75,6 +75,20 @@ The role skill is `.claude/skills/afk-team-lead/SKILL.md`; the phase subagents a
 
 Same phases as the team lead with one difference: `spec` is replaced by `repro`, which must end with a failing regression test that reproduces the bug deterministically. Hypotheses come after the repro, never before.
 
+### 3.3 Code reviewer: process agreements (DEBT-08)
+
+Seven process agreements held for seven epics before the afk framework (the BMAD retro, DEBT-08 rows 5–11). The code reviewer checks them as its eighth check, next to the seven of its skill. Each agreement applies only when its trigger is in the PR; otherwise the row is `not applicable`. The class follows the review rules of T-65: a finding is a must-fix only where the table says so, because it then falls under a must-fix kind of its own (missing test, spec mismatch); every other finding is a nit.
+
+| # | Trigger | Check | Finding |
+|---|---|---|---|
+| 5 | The diff touches the API contract: a DTO, a controller, `openapi.json` or `packages/shared/src/generated/**`. | The PR body states the drift class of the generated client: `no-op` (`git status --porcelain packages/shared/src/generated` is empty after regeneration), `additive-only` or `regenerated`, and the diff agrees with it. | Missing or contradicted by the diff: nit. A stale client is the `client-drift` CI job, not this check. |
+| 6 | The PR claims visual QA of the running app. | The evidence names the checkout that served `:3000`, says the captures ran on the clean seed, and says the baseline was restored after captures that mutated data. | Missing: nit. |
+| 7 | The change deviates from its card, story or living spec. | Every deviation that needs the human's confirmation is listed in the PR body as a checklist item (`- [ ] …`). | A deviation that is not listed: must-fix (spec mismatch). A listed one: nit that names the item the human has to tick. |
+| 8 | The diff changes the behaviour of a sensitive surface: authentication or sessions, any delete, the import. | A dedicated integration test exercises that behaviour through its real boundary (in the API: an HTTP-level spec against the Testcontainers database; in a frontend: an e2e or integration test), added or updated in this PR. | Missing: must-fix (missing test). |
+| 9 | The change relies on a library default: behaviour that depends on an option it does not pass, of a dependency it adds, bumps or newly uses. | A test asserts the observed default of the pinned version, so a bump that changes it fails. | Missing: nit; a must-fix when the default decides security or money handling (missing test). |
+| 10 | The acceptance criteria (card, story or change folder) name specific visual-QA captures; or the PR resumes the work of a crashed or taken-over agent. | Each named capture is in the evidence, or the PR amends the criteria in the record (the card or the change folder) in the same PR. A resumed PR has the full evidence set, not only the part made after the resume. | A named capture that is neither present nor amended: must-fix (spec mismatch). |
+| 11 | The PR defers an item: a follow-up, "later", "out of scope", a `TODO`. | The item names an owner (a card, an issue, a role, a person) or a trigger that reopens it. | Missing: nit. |
+
 ## 4. Labels
 
 Label names live in `afk.config.json`; scripts and skills refer to them by key, never by literal string.

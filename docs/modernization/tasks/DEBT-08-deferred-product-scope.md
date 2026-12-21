@@ -22,7 +22,7 @@ Triage is done (2026-12-21): the verdicts are in the tables below. `human_gate` 
 Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md](../decisions.md)): frontend debt is not fixed on its own, it travels with the slice or wave that moves its code and becomes an acceptance item there; an item already fixed on `main` is closed with its evidence; code work happens only in separate stories or cards, never on a whole DEBT card at once. Every item was re-verified against `main` at `5c0a3a7` on 2026-12-21.
 - No new product feature starts before ARCH-10: each one would add code to a structure the migration is moving (T-67).
 - Code facts: the recurring-transactions nav entry is a disabled stub in `AppShellSection.tsx`; rate limiting uses in-memory storage and the analytics cache is an in-process `Map`.
-- **The card stays `todo`**: row 1 is accepted but has no card or `story` issue yet (it gets one when the product-manager role of SDD-07 works), and rows 5–11 are not in the SDD spec yet. On 2026-12-21 none of the seven agreements was in `docs/sdd/spec.md`.
+- **The card stays `todo`**: row 1 is accepted but has no card or `story` issue yet (it gets one when the product-manager role of SDD-07 works). Rows 5–11 are in `docs/sdd/spec.md` §3.3 since 2026-12-21: the code reviewer checks them as its eighth check (`.claude/skills/afk-code-reviewer/SKILL.md`), and each row says when its finding is a must-fix (missing test, spec mismatch, the kinds of T-65) or a nit.
 
 ## Deferred product scope
 | # | Item | Ids | Notes | Verdict |
@@ -37,13 +37,13 @@ These held for seven epics. Keep them in the `afk` role design, or drop them on 
 
 | # | Agreement | Verdict |
 |---|---|---|
-| 5 | A change that touches the API contract states and verifies its drift class (`git status --porcelain packages/shared/src/generated`: no-op, additive-only, or real regeneration). | keep: pending — the orchestrator adds it to `docs/sdd/spec.md` as a code-reviewer check after PRs #97 and #99 merge |
-| 6 | UI QA runs on a known database baseline: check which checkout serves `:3000`, capture on the clean seed, restore the baseline after captures that mutate data. | keep: pending — the orchestrator adds it to `docs/sdd/spec.md` as a code-reviewer check after PRs #97 and #99 merge |
-| 7 | Divergences from the spec that need the operator's confirmation are listed in the PR description as a checklist. | keep: pending — the orchestrator adds it to `docs/sdd/spec.md` as a code-reviewer check after PRs #97 and #99 merge |
-| 8 | Sensitive surfaces (auth, delete, import) get a dedicated integration test. | keep: pending — the orchestrator adds it to `docs/sdd/spec.md` as a code-reviewer check after PRs #97 and #99 merge |
-| 9 | A change that relies on a library default asserts the observed default of the pinned version. | keep: pending — the orchestrator adds it to `docs/sdd/spec.md` as a code-reviewer check after PRs #97 and #99 merge |
-| 10 | When acceptance criteria name specific visual-QA captures, produce that set or amend the criteria in the record. Also check evidence completeness when recovering a crashed agent's work. | keep: pending — the orchestrator adds it to `docs/sdd/spec.md` as a code-reviewer check after PRs #97 and #99 merge |
-| 11 | Every deferred item gets a named owner or trigger when it is recorded. | keep: pending — the orchestrator adds it to `docs/sdd/spec.md` as a code-reviewer check after PRs #97 and #99 merge |
+| 5 | A change that touches the API contract states and verifies its drift class (`git status --porcelain packages/shared/src/generated`: no-op, additive-only, or real regeneration). | keep: in `docs/sdd/spec.md` §3.3, check 8 of the code reviewer (2026-12-21) |
+| 6 | UI QA runs on a known database baseline: check which checkout serves `:3000`, capture on the clean seed, restore the baseline after captures that mutate data. | keep: in `docs/sdd/spec.md` §3.3, check 8 of the code reviewer (2026-12-21) |
+| 7 | Divergences from the spec that need the operator's confirmation are listed in the PR description as a checklist. | keep: in `docs/sdd/spec.md` §3.3, check 8 of the code reviewer (2026-12-21) |
+| 8 | Sensitive surfaces (auth, delete, import) get a dedicated integration test. | keep: in `docs/sdd/spec.md` §3.3, check 8 of the code reviewer (2026-12-21) |
+| 9 | A change that relies on a library default asserts the observed default of the pinned version. | keep: in `docs/sdd/spec.md` §3.3, check 8 of the code reviewer (2026-12-21) |
+| 10 | When acceptance criteria name specific visual-QA captures, produce that set or amend the criteria in the record. Also check evidence completeness when recovering a crashed agent's work. | keep: in `docs/sdd/spec.md` §3.3, check 8 of the code reviewer (2026-12-21) |
+| 11 | Every deferred item gets a named owner or trigger when it is recorded. | keep: in `docs/sdd/spec.md` §3.3, check 8 of the code reviewer (2026-12-21) |
 
 ## Acceptance criteria
 - Rows 1–4 each have a recorded decision; accepted ones exist as cards or `story` issues.
