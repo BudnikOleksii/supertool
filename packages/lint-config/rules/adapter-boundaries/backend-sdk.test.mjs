@@ -6,6 +6,7 @@ import {
   BACKEND_SDK_MODULE_RULE_LIST,
   checkIsApiUrlText,
   checkIsBackendSdkSource,
+  checkIsGeneratorConfig,
 } from './backend-sdk.mjs';
 
 describe('checkIsBackendSdkSource', () => {
@@ -43,6 +44,57 @@ describe('BACKEND_SDK_MODULE_RULE_LIST', () => {
 
     expect(check('packages/adapters/backend-api/src/create-client.ts')).toBeUndefined();
     expect(check('packages/adapters/auth/src/create-client.ts')).toContain('adapter-backend-api');
+  });
+});
+
+describe('checkIsGeneratorConfig', () => {
+  it('matches openapi-ts.config.* at a package root', () => {
+    [
+      'packages/shared/openapi-ts.config.ts',
+      'packages/shared/core/openapi-ts.config.mts',
+      'apps/money-tracker/openapi-ts.config.mjs',
+      'packages/adapters/backend-api/openapi-ts.config.cts',
+      'packages/features/openapi-ts.config.js',
+    ].forEach((file) => {
+      expect(checkIsGeneratorConfig(getFrontendLocation(file))).toBe(true);
+    });
+  });
+
+  it('does not match a config below the root, another name or another extension', () => {
+    [
+      'packages/shared/src/openapi-ts.config.ts',
+      'packages/features/src/profile/api/openapi-ts.config.ts',
+      'packages/shared/openapi.config.ts',
+      'packages/shared/my-openapi-ts.config.ts',
+      'packages/shared/openapi-ts.config.tsx',
+    ].forEach((file) => {
+      expect(checkIsGeneratorConfig(getFrontendLocation(file))).toBe(false);
+    });
+  });
+});
+
+describe('BACKEND_SDK_MODULE_RULE_LIST in the generator config', () => {
+  const CONFIG_FILE = 'packages/shared/openapi-ts.config.ts';
+  const check = (source, file = CONFIG_FILE) =>
+    getModuleProblem({
+      source,
+      location: getFrontendLocation(file),
+      moduleRuleList: BACKEND_SDK_MODULE_RULE_LIST,
+    });
+
+  it('allows @hey-api/* in openapi-ts.config.* at a package root', () => {
+    expect(check('@hey-api/openapi-ts')).toBeUndefined();
+    expect(check('@hey-api/client-fetch')).toBeUndefined();
+  });
+
+  it('still forbids the generated SDK and runtime there', () => {
+    expect(check('./src/generated/sdk.gen')).toContain('adapter-backend-api');
+    expect(check('./src/generated/client/index')).toContain('adapter-backend-api');
+  });
+
+  it('still forbids @hey-api/* in a config file of another name or place', () => {
+    expect(check('@hey-api/openapi-ts', 'packages/shared/vite.config.ts')).toContain('T-76');
+    expect(check('@hey-api/openapi-ts', 'packages/shared/src/openapi-ts.config.ts')).toBeDefined();
   });
 });
 

@@ -2,7 +2,7 @@
   "apps/api": {
     "api-boundaries/layer-direction": 8,
     "api-boundaries/module-isolation": 2,
-    "api-boundaries/shared-imports": 92,
+    "api-boundaries/shared-imports": 62,
     "package-boundaries/declared-dependencies": 1
   },
   "apps/money-tracker": {
@@ -29,7 +29,6 @@
     "package-boundaries/unclassified-package": 1
   },
   "packages/shared": {
-    "adapter-boundaries/backend-sdk": 1,
     "package-boundaries/unclassified-package": 1
   },
   "packages/shell": {

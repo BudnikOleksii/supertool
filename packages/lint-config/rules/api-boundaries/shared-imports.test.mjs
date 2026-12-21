@@ -22,6 +22,25 @@ describe('getSharedImportsProblem', () => {
     expect(check('@supertool/shared/constants/locales')).toContain('legacy');
   });
 
+  it('allows the legacy @supertool/shared in an API test file (T-76)', () => {
+    expect(
+      check('@supertool/shared/constants/limits', 'apps/api/test/e2e/users.e2e.ts'),
+    ).toBeUndefined();
+    expect(
+      check('@supertool/shared', 'apps/api/src/modules/users/users.service.spec.ts'),
+    ).toBeUndefined();
+  });
+
+  it('forbids every other workspace package in an API test file', () => {
+    expect(check('@supertool/ui/src/button/Button', 'apps/api/test/e2e/users.e2e.ts')).toContain(
+      'T-44',
+    );
+    expect(
+      check('@supertool/shell', 'apps/api/src/modules/users/users.service.spec.ts'),
+    ).toBeDefined();
+    expect(check('@supertool/shared-extra', 'apps/api/test/setup.ts')).toBeDefined();
+  });
+
   it('applies to apps/api only and ignores other packages', () => {
     expect(check('@supertool/ui/src/button/Button', 'apps/money-tracker/src/a.ts')).toBe(undefined);
     expect(check('@nestjs/common')).toBeUndefined();

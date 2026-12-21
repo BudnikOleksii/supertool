@@ -9,22 +9,37 @@ const HEY_API_SCOPE = '@hey-api';
 const GENERATED_FILE_PATTERN = /(?:^|\/)(?:sdk|client)\.gen(?:\.[cm]?[jt]s)?$/u;
 const GENERATED_RUNTIME_PATTERN =
   /(?:^|\/)generated\/(?:client|core|sdk\.gen|client\.gen)(?:\/|\.|$)/u;
+const GENERATOR_CONFIG_PATTERN = /^openapi-ts\.config\.(?:ts|mts|cts|js|mjs)$/u;
+const BACKEND_SDK_WHERE =
+  '@supertool/adapter-backend-api (T-16); elsewhere call the BackendApi port and import the types from @supertool/core/src/api-contract';
 const API_PATH_PATTERN = /\/api(?:[/?]|$)/u;
 const FETCH_NAME = 'fetch';
 const RAW_FETCH_MESSAGE =
   'A raw fetch to /api/ bypasses the generated client. Call the BackendApi port; only @supertool/adapter-backend-api talks to the API.';
 
+const checkIsHeyApiSource = (source) => checkIsModuleOf(source, HEY_API_SCOPE);
+
 export const checkIsBackendSdkSource = (source) =>
-  checkIsModuleOf(source, HEY_API_SCOPE) ||
+  checkIsHeyApiSource(source) ||
   GENERATED_FILE_PATTERN.test(source) ||
   GENERATED_RUNTIME_PATTERN.test(source);
 
+const checkIsBackendAdapter = (location) =>
+  location.unit === UNIT.ADAPTER && location.name === BACKEND_ADAPTER;
+
+export const checkIsGeneratorConfig = (location) =>
+  GENERATOR_CONFIG_PATTERN.test(location.innerPath);
+
 export const BACKEND_SDK_MODULE_RULE_LIST = [
   {
+    match: checkIsHeyApiSource,
+    allowed: (location) => checkIsBackendAdapter(location) || checkIsGeneratorConfig(location),
+    where: `${BACKEND_SDK_WHERE}, or the generator config openapi-ts.config.* at a package root (T-76)`,
+  },
+  {
     match: checkIsBackendSdkSource,
-    allowed: (location) => location.unit === UNIT.ADAPTER && location.name === BACKEND_ADAPTER,
-    where:
-      '@supertool/adapter-backend-api (T-16); elsewhere call the BackendApi port and import the types from @supertool/core/src/api-contract',
+    allowed: checkIsBackendAdapter,
+    where: BACKEND_SDK_WHERE,
   },
 ];
 
