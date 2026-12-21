@@ -21,7 +21,11 @@ Any change that touches `packages/ui`, the UI of `packages/shell` or `packages/w
    - Start the stack with `pnpm dev` (API on 3001, app on 3000; Postgres from `docker compose -f docker/docker-compose.yml up postgres`, as the root `README.md` describes).
    - The app must be on port **3000**: the API trusts only the origins in `AUTH_TRUSTED_ORIGINS`, and sign-in from another port is refused.
    - Ports 3000 and 3001 are shared by every worktree on the machine, so only one UI-QA task can run at a time. `node scripts/ops/machine-lock.mjs status devserver` shows whether an e2e run holds them; `node scripts/ops/machine-lock.mjs run devserver -- <command>` runs your command under the same lock.
-   - Capture with `playwright-cli` (allowed in `.claude/settings.json`). Its scratch directory `.playwright-cli/` is git-ignored: captures are evidence for the PR, never committed.
+   - Before you trust a capture, check which checkout serves port 3000: `lsof -a -p $(lsof -nP -iTCP:3000 -sTCP:LISTEN -t) -d cwd -Fn`. A dev server left running in another `.claude/worktrees/*` checkout serves that checkout's code. Never kill a process you did not start; wait for it or ask.
+   - Sign in as the seeded operator (credentials in `apps/api/.env.example`). Pages open on the current month, which is empty; use `?period=2024-12`, the busiest seeded month.
+   - Force a theme for a capture with `localStorage.setItem('theme', 'dark' | 'light')` and a reload, then check `document.documentElement.getAttribute('data-theme')`.
+   - Before a screenshot or an axe run, disable transitions and animations (`*,*::before,*::after{transition:none!important;animation:none!important}`) and wait until CSS modules have applied (poll a known computed style): a capture taken right after load shows mid-transition colours, and axe on an unstyled page reports false passes.
+   - Capture with `playwright-cli` (allowed in `.claude/settings.json`). Named sessions (`playwright-cli -s=<name> …`) give independent browsers, so parallel captures do not collide. Its scratch directory `.playwright-cli/` is git-ignored: captures are evidence for the PR, never committed.
 3. **The e2e visual baselines** for the six covered screens: `apps/e2e/src/specs/visual.spec.ts` compares them in both themes and both viewports against `apps/e2e/baselines/`. The pre-push hook runs it. After an intended UI change, update the baselines as `apps/e2e/AGENTS.md` describes and look at every changed PNG before committing. An unexpected diff is a regression until proven otherwise.
 
 ## Reporting
