@@ -2,7 +2,7 @@
 id: DEP-09
 title: Migrate packages/ui from Radix UI to Base UI
 workstream: WS2
-status: in-progress
+status: done
 depends_on: [DEP-04, ARCH-03]
 touches: [packages/ui/src/components/atoms/{aspect-ratio,avatar,checkbox,radio-group,select,separator}/, packages/ui/src/components/molecules/{accordion,alert-dialog,breadcrumb,combobox,dialog,dropdown-menu}/, packages/ui/package.json, pnpm-workspace.yaml, apps/money-tracker/src/app/**/layout.tsx]
 size: L
@@ -181,3 +181,13 @@ Applied with the pattern of the Base UI Dialog docs: the Dialog and AlertDialog 
 ### Animations
 
 The entry animations moved from `@keyframes` to transitions on `[data-starting-style]`. No exit animation was added: Radix had none, so the popups still unmount at once.
+
+## Outcome — 09d (2026-12-21)
+
+- **No `@radix-ui/*` left.** 09a, 09b (#114) and 09c (#112) each removed their packages; after #112 `git grep -i radix` finds no import, no manifest entry and no lockfile entry. The remaining mentions are history (cards, the inventory snapshot, decisions T-14, T-69, T-70) and the contour (below).
+- **Dependabot:** the `@radix-ui/*` ignore entry in `.github/dependabot.yml` is removed (it existed only until this card).
+- **"Only `shared/ui` may import `@base-ui/*`"** is already enforced: `adapter-boundaries/ui-vendors` (ARCH-02d, #107, §14 row 21) allows `@base-ui/*` only in `@supertool/ui` (today `packages/ui`, after ARCH-04 `packages/shared/ui`), with no limit. The rule keeps `@radix-ui/*` in the same entry on purpose: removing it would make Radix an unknown module that the rule allows everywhere; as it stands, Radix is allowed only in `@supertool/ui`, which has none.
+- **Base UI version:** the migration stayed on 1.9.0 (owner decision in "Outcome — 09a"); 1.10.0 comes through Dependabot.
+- Decisions of the sub-tasks: T-69 (09b), T-70 (09c).
+
+Follow-ups: DEBT-06 (primitive APIs, including the props T-69 and T-70 left or dropped) and DEBT-09 (Storybook a11y gate) can start now.
