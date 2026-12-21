@@ -209,6 +209,7 @@ Each is in §14 now: `import { env } from 'node:process'` (`process-env`); `@bet
 - **Stale allow-list entries** (an entry whose file no longer has the comment) are not detected.
 - **Root `.mjs` files** are still outside `pnpm lint` (DEP-02 follow-up); the contour run does lint them, and the new `.mjs` code of this card follows the conventions by hand.
 - **Path classification is written three times** if 02b, 02c and 02d each keep their own (02d: `rules/support/frontend-location.mjs`). Merge them into one module once all three have landed.
+- **Harness runtime grows with the directory cases.** Each directory case starts its own oxlint process. With 139 cases (ARCH-11, 02b, 02d), `pnpm lint:arch:fixtures` takes about 15 s locally, but the vitest case that lints all committed fixtures took 125 s in CI and hit the 120 s test timeout. 02d raised `testTimeout` of `@supertool/lint-config` to 600 s. If it keeps growing, lint the directory cases of one check in a single oxlint run, or share one run across the vitest cases.
 - `pnpm lint` does not call `pnpm lint:arch`; CI and the hook run both. Merge them if one command is wanted locally.
 - **Import forms `package-boundaries` does not see:** `typeof import('…')` type queries, `import x = require('…')`, `vi.mock('…')` strings and SCSS `@use`. None of them crosses a package today.
 - **Self-classification by directory.** An unnamed package in `apps/<tool>` becomes `app` (the strictest app type); a new tooling app placed there must be added to the map by name.
