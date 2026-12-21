@@ -210,6 +210,12 @@ jobs:
         run: |
           pnpm --filter @supertool/storybook exec playwright install --with-deps --only-shell chromium
 
+      - name: TEMP diagnose the Storybook tests alone
+        env:
+          DEBUG: 'vite:deps'
+        run: |
+          pnpm turbo run test --filter=@supertool/storybook || true
+
       - name: Run tests
         run: |
           pnpm test
