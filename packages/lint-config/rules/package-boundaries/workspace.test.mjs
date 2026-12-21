@@ -118,6 +118,18 @@ describe('a miniature repo', () => {
     });
   });
 
+  it('keeps an unnamed package outside apps/<tool> untyped, named by its directory', () => {
+    const root = prepareRepo({
+      'packages/scratch': {},
+      'packages/features': { name: '@supertool/features' },
+    });
+    const filename = join(root, 'packages/features/src/a/ui/A.tsx');
+
+    expect(resolveImportTarget({ specifier: '../../../../scratch/src/b', filename, root })).toEqual(
+      { name: 'packages/scratch', type: undefined, subpath: 'src/b' },
+    );
+  });
+
   it('treats a child directory whose name starts with two dots as inside the root', () => {
     const root = prepareRepo({ '..cache/pkg': { name: '@supertool/features' } });
 
