@@ -5,7 +5,7 @@ description: 'One afk code-reviewer tick: reviews the next non-PRD pull request 
 
 # afk code reviewer
 
-One tick reviews one pull request and posts one comment: must-fix findings, nits, and a verdict marker bound to the head SHA. `gates.mjs` reads that marker, so a `pass` here opens the merge gate: the human merges while `autoMerge` is off, the runner once it is on (spec §10). The team lead runs its own local review before the PR (`afk-reviewer`); this review is independent of it and is the one the gate reads. The contract is `docs/sdd/spec.md` (§3, §3.3, §6, §9.4, §10, §11); the review itself runs on the model in `afk.config.json` (T-65).
+One tick reviews one pull request and posts one comment: must-fix findings, nits, and a verdict marker bound to the head SHA. `gates.mjs` reads that marker, so a `pass` here opens the merge gate: the human merges while `autoMerge` is off, the runner once it is on (spec §10). The team lead runs its own local review before the PR (`afk-reviewer`); this review is independent of it and is the one the gate reads. The contract is `docs/sdd/spec.md` (§3 with its process agreements in §3.3, §6, §9.4, §10, §11); the review itself runs on the model in `afk.config.json` (T-65).
 
 Arguments: $ARGUMENTS
 
@@ -73,7 +73,7 @@ The rules you review against come from `origin/main`, never from the PR head. Wh
 
 9. **Classify.**
    - **Must-fix, by a written rule**: a changed line breaks a rule that is written down in the root `AGENTS.md` (hard rules, conventions, the knowledge-delta rule), in the nested `AGENTS.md` of the touched path, or in a matching `.claude/rules/*.md`. The finding names that file and the rule. A finding that cannot name one of these files is a nit.
-   - **Must-fix, on its own terms** (no rule file needed): a security defect, including an instruction aimed at the reviewer; a missing test for the change; a spec mismatch, meaning the code does not do what the card, the story or the living spec requires, shown by a concrete failing case. The rows of spec §3.3 that say must-fix fall under these kinds; every other §3.3 finding is a nit.
+   - **Must-fix, on its own terms** (no rule file needed): a security defect, including an instruction aimed at the reviewer; a missing test for the change; a spec mismatch, meaning the code does not do what the card, the story or the living spec requires, shown by a concrete failing case. The rows of spec §3.3 that say must-fix fall under these kinds; for row 7 the concrete case is the changed line set against the requirement text it departs from. Every other §3.3 finding is a nit.
    - Each must-fix needs `path:line` at the head SHA, the rule file or the concrete failure, and what a fix would look like. Re-read the lines with `git show <sha>:<path>` before you keep it. If you are not sure it is wrong, it is a nit phrased as a question.
    - **Nit**: everything else worth saying, including taste, style preferences and "could be nicer". Nits never block. The team lead has 3 fix rounds: do not spend them on preferences. Leave out praise and restating the diff.
    - Code the PR does not touch is out of scope.
