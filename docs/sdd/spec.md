@@ -193,14 +193,17 @@ Every comment an agent posts starts with one hidden marker line:
 
 - `role`: a role key from config.
 - `agent`: `<role>-<instance>`, for example `team-lead-1`.
-- `kind`: one of `claim`, `takeover`, `status`, `proposal`, `review`, `grill`, `report`.
+- `kind`: one of `claim`, `takeover`, `status`, `proposal`, `review`, `grill`, `report`, `body` (the first line of a PR body written by `pr-body.mjs`, below).
 - Keys by kind:
   - `claim`, `takeover`: `at=<ISO 8601 UTC>` (the last heartbeat), `prev=<comment id>` on a takeover;
   - `status`: `phase=<next phase>`, `round=<n>` where a retry limit applies, `attempt=<n>` on `implement` (section 3.1);
-  - `review`: `sha=<head SHA>`, `verdict=pass|changes`, `mustfix=<count>`.
+  - `review`: `sha=<head SHA>`, `verdict=pass|changes`, `mustfix=<count>`;
+  - `body`: `issue=<story number>`, `at=<ISO 8601 UTC>` (the last edit).
 - Values contain no spaces; unknown keys are ignored by the parser.
 
 Agents post and edit comments only through `comment.mjs`, which adds the marker and runs redaction. A raw `gh issue comment` from an agent is a defect, because an unmarked comment reads as the human (section 11).
+
+**The PR body of a story (T-77).** The team lead keeps the body of its own PR true (knowledge delta, drift class, the checklist of deviations) only through `pnpm afk:pr-body <pr> --agent <id> --body-file <path>` (`-` reads stdin). The script replaces the body only when the PR is open, opened by a login in `humans` from a branch of this repository, and its head branch is `TOOLS-<issue>/*` for a story whose claim is held by the calling agent (its live claim, or its own overdue claim that nobody else holds). It writes a `kind=body` marker as the first line, drops a marker copied from the old body, and runs the same redaction as `comment.mjs`. A raw `gh pr edit` stays denied by the bash guard. Its refusals exit with code 3: `pr-not-open`, `fork-head`, `untrusted-author`, `not-a-story-branch`, `branch-not-claimed-by-agent`, `empty-body`.
 
 **A verdict is posted once per head SHA.** `comment.mjs post <pr> --kind review --set sha=… --set verdict=… --set mustfix=…` checks the verdict before it posts (`review.mjs`):
 
@@ -356,13 +359,13 @@ Per tick:
 
 1. If `.afk/STOP` exists, exit.
 2. If today's logged cost is at or above `budgets.dailyUsd`, notify and exit.
-3. Ensure the instance worktree `.claude/worktrees/afk-<role>-<N>` exists.
+3. Ensure the instance worktree `.claude/worktrees/afk-<role>-<N>` exists and has its dependencies: a new worktree is added detached at `origin/main` and gets `pnpm install --frozen-lockfile` (T-81); an existing one without `node_modules` gets only the install, so a failed install (a broken tick) is retried on the next tick. `--dry-run` lists these commands and runs none.
 4. Run `queue.mjs`. Empty queue: back off, no model. Phase `gate` or `merge`, or a held item that was closed: run the script, no model. With `autoMerge: false` the `merge` phase is evaluated like `gate` and never merges (section 10).
 5. Otherwise run `claude -p "/afk-<role> <agent-id>"` in the worktree with the phase's model, JSON output, auto permission mode and the role's `tickBudgetUsd`. SDD-03 verifies the current CLI flag names against the Claude Code documentation before relying on them.
 6. Parse the last `AFK-NEXT:` line and act: `continue` runs now; `wait N` sleeps N seconds; `idle` walks `backoffMinutes`; `human` calls `notify.command`, then idles; `stop` notifies and exits.
 7. Append role, instance, item, phase, cost, duration and directive to `.afk/logs/<role>-<N>.jsonl`.
 
-Three ticks in a row with no directive or a crash stop the runner. Visual QA takes the machine lock `devserver` of `scripts/ops/machine-lock.mjs` (in `<git common dir>/supertool-locks/`, shared by every worktree; the same lock the pre-push e2e run takes), because auth is pinned to `:3000`. `/loop /afk-<role>` in a session stays available for debugging a role by hand.
+Three ticks in a row with no directive or a crash stop the runner. Visual QA takes the machine lock `devserver` of `scripts/ops/machine-lock.mjs` (in `<git common dir>/supertool-locks/`, shared by every worktree; the same lock the pre-push e2e run takes), because auth is pinned to `:3000`. The runner takes it around a `review` tick only for a UI story (T-80): it reads the `UI: yes|no` line the team lead copies from the implementer into the `phase=review` status comment, runs a `UI: no` review without the lock, and takes the lock when the line says `yes` or is missing. `/loop /afk-<role>` in a session stays available for debugging a role by hand.
 
 The pilot runs one team-lead instance (T-35). A second instance is allowed after prototype check 2 passes and the machine load of one full story is measured. Orca Orchestration is not the runtime in v1; the phase contract (inputs, outputs, verdict) is written so that an executor can be swapped later.
 
