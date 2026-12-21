@@ -8,9 +8,7 @@ import type { TransactionType } from '../../../database/schemas/enums';
 
 import { TRANSACTION_TYPE_LIST, transactionTypeEnum } from '../../../database/schemas/enums';
 import { OPENAPI_ENUM_NAME } from '../../../shared/constants/openapi-enum-name';
-
-const trimValue = ({ value }: { value: unknown }): unknown =>
-  typeof value === 'string' ? value.trim() : value;
+import { trimValue } from '../../../shared/transforms/trim-value';
 
 export class CreateCategoryDto {
   @ApiProperty({ type: String, minLength: NAME_MIN_LENGTH, maxLength: NAME_MAX_LENGTH })

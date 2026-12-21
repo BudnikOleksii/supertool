@@ -7,9 +7,7 @@ import { LOCALE_CODE_LIST } from '@supertool/shared/constants/locales';
 import { NAME_MAX_LENGTH, NAME_MIN_LENGTH } from '@supertool/shared/constants/validation';
 
 import { OPENAPI_ENUM_NAME } from '../../../shared/constants/openapi-enum-name';
-
-const trimValue = ({ value }: { value: unknown }): unknown =>
-  typeof value === 'string' ? value.trim() : value;
+import { trimValue } from '../../../shared/transforms/trim-value';
 
 export class UpdateUserDto {
   @ApiPropertyOptional({ type: String, minLength: NAME_MIN_LENGTH, maxLength: NAME_MAX_LENGTH })

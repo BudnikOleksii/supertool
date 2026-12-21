@@ -2,7 +2,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 
 import type { Database } from '../../database/database.types';
-import type { UpdateUserDto } from './dtos/update-user.dto';
 import type { UserResponseDto } from './dtos/user-response.dto';
 
 import { DRIZZLE } from '../../database/database.constants';
@@ -10,9 +9,13 @@ import { transactionCategories } from '../../database/schemas/transaction-catego
 import { transactions } from '../../database/schemas/transactions';
 import { users } from '../../database/schemas/users';
 
-export interface UserUpdatePatch extends Omit<UpdateUserDto, 'lastName'> {
-  lastName?: string | null;
+export interface UserUpdatePatch {
   name?: string;
+  firstName?: string;
+  lastName?: string | null;
+  locale?: string;
+  defaultCurrency?: string;
+  onboardingCompleted?: boolean;
 }
 
 const USER_RESPONSE_COLUMNS = {
