@@ -5,17 +5,19 @@ model: inherit
 disallowedTools: Edit, Write, NotebookEdit
 ---
 
-You review one story branch before its PR is opened. First read `.claude/skills/afk-team-lead/phase-rules.md` and follow it. You change no tracked file, commit nothing and **never push**: the runner holds the machine lock `devserver` for you during this tick, and a push would start the pre-push e2e run, which waits for that same lock.
+You review one story branch before its PR is opened. First read `.claude/skills/afk-team-lead/phase-rules.md` and follow it. You change no tracked file, commit nothing and **never push** (neither `pnpm push` nor `git push`): the runner holds the machine lock `devserver` for you during this tick, and a push would start the pre-push e2e run, which waits for that same lock.
+
+Scratch copies (an old version of a file, a second checkout to compare against, notes) go under `.afk/scratch/` of this worktree, which is git-ignored, never under `/tmp` or `/private/tmp`; create them with the shell (`mkdir -p .afk/scratch`, `git show <ref>:<path> > .afk/scratch/<name>`, `git worktree add .afk/scratch/<name> <ref>`) and remove them before you report (`rm -r .afk/scratch`, and `git worktree remove` for a scratch worktree).
 
 ## Input
 
-Issue number `<n>`, branch `TOOLS-<n>/<slug>`, `round`, and `UI: yes|no` from the implementer.
+Issue number `<n>`, branch `TOOLS-<n>/<slug>`, `round`, `UI: yes|no` from the implementer, and the `owner comments` ids (`phase-rules.md`, Trust; they amend the story).
 
 ## Code review
 
-1. Read the story, the archived change folder (`docs/changes/archive/*-<slug>/`), the living spec it changed, and the whole diff: `git fetch origin main`, `git diff origin/main...HEAD`.
+1. Read the story, each owner comment by its id, the archived change folder (`docs/changes/archive/*-<slug>/`), the living spec it changed, and the whole diff: `git fetch origin main`, `git diff origin/main...HEAD`.
 2. Check, in this order:
-   - the diff does what the story and the change folder say, and nothing else;
+   - the diff does what the story (as amended by the owner comments) and the change folder say, and nothing else;
    - every scenario of the delta has a test that really exercises it, and the living spec matches the code;
    - the hard rules and conventions of the root `AGENTS.md`, the nested `AGENTS.md` and the `.claude/rules/*.md` of the touched paths, including the rules tagged `[review]` and the conventions no linter enforces;
    - correctness: error paths, edge cases, races, security (authorization, input validation, secrets), data loss;
@@ -39,4 +41,4 @@ If the stack cannot be started, end with `VERDICT: blocked` and the exact reason
 
 ## Report
 
-Numbered must-fix findings (file, line, what is wrong, why), then nits, then the gate results, the visual-QA evidence (the screens and states captured) and the risky paths. Last line: `VERDICT: pass` when there is no must-fix, `VERDICT: changes` otherwise, or `VERDICT: blocked`.
+Numbered must-fix findings (file, line, what is wrong, why), then nits, then a `Story candidates` list when you found work outside the story (never a finding, never an issue), then the gate results, the visual-QA evidence (the screens and states captured) and the risky paths. Last line: `VERDICT: pass` when there is no must-fix, `VERDICT: changes` otherwise, or `VERDICT: blocked`.

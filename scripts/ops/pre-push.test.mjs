@@ -13,6 +13,7 @@ import {
 import {
   CONTOUR_SCRIPT_LIST,
   getPushDecision,
+  main,
   parsePushedRefList,
   runArchitectureContour,
   runPushChecks,
@@ -251,5 +252,54 @@ describe('e2e run options', () => {
       'e2e: port 3000 is in use by another process (see: lsof -nP -iTCP:3000 -sTCP:LISTEN); stop it first. By hand: pnpm test:e2e',
     );
     expect(formatBusyPortReason([3000, 3001])).toContain('ports 3000, 3001 are in use');
+  });
+});
+
+const prepareMain = (verifiedSha) => {
+  const callList = [];
+
+  return {
+    callList,
+    run: (input) =>
+      main({
+        argumentList: ['origin'],
+        input,
+        readStamp: () => verifiedSha,
+        decide: () => {
+          callList.push('decide');
+
+          return { jobs: {} };
+        },
+        runChecks: async () => {
+          callList.push('checks');
+
+          return 0;
+        },
+        write: () => {},
+      }),
+  };
+};
+
+describe('main and the verified-SHA stamp of pnpm push', () => {
+  it('skips the checks when every pushed SHA is the stamped one', async () => {
+    const { callList, run } = prepareMain(LOCAL_SHA);
+
+    expect(await run(`${BRANCH_REF} ${LOCAL_SHA} ${BRANCH_REF} ${ZERO_SHA}\n`)).toBe(0);
+    expect(callList).toEqual([]);
+  });
+
+  it('runs the checks in full for a plain git push of an unverified SHA', async () => {
+    const { callList, run } = prepareMain(OTHER_SHA);
+
+    expect(await run(`${BRANCH_REF} ${LOCAL_SHA} ${BRANCH_REF} ${ZERO_SHA}\n`)).toBe(0);
+    expect(callList).toEqual(['decide', 'checks']);
+  });
+
+  it('runs the checks in full when there is no stamp', async () => {
+    const { callList, run } = prepareMain(undefined);
+
+    await run(`${BRANCH_REF} ${LOCAL_SHA} ${BRANCH_REF} ${ZERO_SHA}\n`);
+
+    expect(callList).toEqual(['decide', 'checks']);
   });
 });

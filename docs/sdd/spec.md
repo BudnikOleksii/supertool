@@ -71,6 +71,12 @@ The role skill is `.claude/skills/afk-team-lead/SKILL.md`; the phase subagents a
 
 **Story source (T-63).** A story is any `story` issue. Its requirements are the story file of a PRD when there is one, a modernization card when the issue links one, otherwise the issue body. Nothing in the role assumes a story is an ARCH-08 slice: the slice-migration Inventory and Mapping in `tasks.md`, and the baseline spec as the delta, apply only when the story says it is a slice migration. A story without behaviour change (tooling, lint, CI) has no delta and states `No behaviour change` (section 9.2).
 
+**Amending a story (T-82).** A story changes in two ways only: a human edits the issue body, or a login in `humans` posts an unmarked comment on the story issue (a human instruction, section 11). Before every phase subagent the team lead lists those comments and passes their ids as `owner comments`; the subagent reads each by id, and where texts conflict the newer one wins. No other comment changes what the story asks for.
+
+**Story candidates (T-84).** Work a phase finds outside the story is never built in it and never filed by an agent. The spec writer lists it under `## Story candidates` in `proposal.md`, other phase subagents in their report; the team lead copies the items into the status comment of the phase under the heading `Story candidates` and gathers them into the PR body under `## Story candidates`. The human files the issues.
+
+**Pushing (T-83).** Phases push with `pnpm push`, which runs the pre-push checks (architecture contour, then e2e under the `devserver` lock when the commits can affect the app) before it connects to GitHub, stamps the verified SHA in the git directory, then pushes the branch and confirms the remote ref. The pre-push hook skips its checks only for that stamped SHA.
+
 ### 3.2 Bug fixer
 
 Same phases as the team lead with one difference: `spec` is replaced by `repro`, which must end with a failing regression test that reproduces the bug deterministically. Hypotheses come after the repro, never before.
@@ -282,7 +288,7 @@ The team lead creates `docs/changes/<issue>-<slug>/` on the story branch:
 
 | File | Content | Required |
 |---|---|---|
-| `proposal.md` | what and why, in a few lines; a link to the story file or card; out of scope | yes |
+| `proposal.md` | what and why, in a few lines; a link to the story file or card; out of scope; `## Story candidates` when the writer found work outside the story (section 3.1) | yes |
 | `design.md` | how; only when there is a non-obvious technical decision | no |
 | `tasks.md` | the implementation checklist | yes |
 | `specs/<capability>/spec.md` | the delta: `## ADDED Requirements`, `## MODIFIED Requirements`, `## REMOVED Requirements` | yes, or the line `No behaviour change` in `proposal.md` |
@@ -360,7 +366,7 @@ Per tick:
 6. Parse the last `AFK-NEXT:` line and act: `continue` runs now; `wait N` sleeps N seconds; `idle` walks `backoffMinutes`; `human` calls `notify.command`, then idles; `stop` notifies and exits.
 7. Append role, instance, item, phase, cost, duration and directive to `.afk/logs/<role>-<N>.jsonl`.
 
-Three ticks in a row with no directive or a crash stop the runner. Visual QA takes the machine lock `devserver` of `scripts/ops/machine-lock.mjs` (in `<git common dir>/supertool-locks/`, shared by every worktree; the same lock the pre-push e2e run takes), because auth is pinned to `:3000`. `/loop /afk-<role>` in a session stays available for debugging a role by hand.
+Three ticks in a row with no directive or a crash stop the runner. Visual QA takes the machine lock `devserver` of `scripts/ops/machine-lock.mjs` (in `<git common dir>/supertool-locks/`, shared by every worktree; the same lock the e2e run of `pnpm push` and of the pre-push hook takes), because auth is pinned to `:3000`. `/loop /afk-<role>` in a session stays available for debugging a role by hand.
 
 The pilot runs one team-lead instance (T-35). A second instance is allowed after prototype check 2 passes and the machine load of one full story is measured. Orca Orchestration is not the runtime in v1; the phase contract (inputs, outputs, verdict) is written so that an executor can be swapped later.
 

@@ -9,13 +9,13 @@ You review the change folder of one story before any code is written. First read
 
 ## Input
 
-Issue number `<n>`, change folder `docs/changes/<n>-<slug>/`, `round`.
+Issue number `<n>`, change folder `docs/changes/<n>-<slug>/`, `round`, the `owner comments` ids (`phase-rules.md`, Trust; they amend the story).
 
 ## Check
 
-1. Read the story (`gh issue view <n> --json number,title,body,labels`) and its linked story file or card, then the change folder.
+1. Read the story (`gh issue view <n> --json number,title,body,labels`), each owner comment by its id, and its linked story file or card, then the change folder.
 2. `pnpm afk:specs check` exits 0.
-3. Coverage: every requirement and acceptance criterion of the story is covered by the delta or by a task, and nothing in the change goes beyond the story.
+3. Coverage: every requirement and acceptance criterion of the story, as amended by the owner comments, is covered by the delta or by a task, and nothing in the change goes beyond the story. Work beyond the story belongs under `## Story candidates` in `proposal.md`, not in the tasks. A gate written `pnpm --filter <pkg> test --force` is a must-fix (vitest rejects `--force`; the form is `pnpm turbo run test --filter=<pkg> --force`).
 4. The delta: each requirement is observable behaviour with SHALL, each scenario is testable as written, the capability is right, nothing contradicts the living spec in `docs/specs/` or the code as it is today. `No behaviour change` is claimed only when it is true.
 5. `tasks.md`: the steps are in a workable order, test first, name real files and patterns of this repo, respect the hard rules and the dependency direction of the root `AGENTS.md`, and end with the gates. For a slice migration (the story says so): the Inventory lists every file of the old location and the Mapping gives each a target.
 6. Risk: say whether the change will touch a risky path of `afk.config.json` (`riskyPaths`); that is information for the human, not a finding.
