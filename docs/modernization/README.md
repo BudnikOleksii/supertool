@@ -96,7 +96,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate the 12 remaining feature slices (one sub-task per slice, parallel), each with its baseline spec | ARCH-07, ARCH-03 | XL | todo |
 | [ARCH-09](tasks/ARCH-09-widgets-surfaces-shell.md) | Widgets (`app-frame`), 7 surfaces, app-shell; thin `apps/money-tracker` | ARCH-08 | L | todo |
 | [ARCH-10](tasks/ARCH-10-close-contour.md) | Close the contour: delete legacy packages, suppressions, legacy rules | ARCH-09 | M | todo |
-| [ARCH-11](tasks/ARCH-11-api-boundaries.md) | API (NestJS) layer boundaries as lint rules | ARCH-02 | S | todo |
+| [ARCH-11](tasks/ARCH-11-api-boundaries.md) | API (NestJS) layer boundaries as lint rules | ARCH-02 | S | done |
 | **WS4 — Custom SDD** |||||
 | [SDD-01](tasks/SDD-01-finalize-design.md) | Close open questions; write the framework spec | — | M | done |
 | [SDD-02](tasks/SDD-02-plugin-core-scripts.md) | afk skeleton (project skills, no plugin) + deterministic state scripts (queue, claim, labels, gates) | SDD-01 | L | done |

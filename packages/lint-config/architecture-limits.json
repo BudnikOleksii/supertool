@@ -1,1 +1,7 @@
-{}
+{
+  "apps/api": {
+    "api-boundaries/layer-direction": 8,
+    "api-boundaries/module-isolation": 2,
+    "api-boundaries/shared-imports": 92
+  }
+}

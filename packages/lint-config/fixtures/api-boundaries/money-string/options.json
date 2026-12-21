@@ -1,0 +1,11 @@
+[
+  {
+    "countPropertyList": [
+      {
+        "file": "good/listed-count-property.dto.ts",
+        "property": "total",
+        "reason": "the number of items in a paginated list"
+      }
+    ]
+  }
+]
