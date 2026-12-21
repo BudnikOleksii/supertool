@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execPath, pid } from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, URL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { acquireLock, LockTimeoutError, readLockOwner, withLock } from './machine-lock.mjs';
@@ -11,7 +11,7 @@ import { acquireLock, LockTimeoutError, readLockOwner, withLock } from './machin
 const LOCK_NAME = 'devserver';
 const DEAD_PID = 999_999_999;
 const LIVE_FOREIGN_PID = 1;
-const MODULE_PATH = fileURLToPath(new URL('./machine-lock.mjs', import.meta.url));
+const MODULE_PATH = fileURLToPath(new URL('machine-lock.mjs', import.meta.url));
 const CONTENDER_COUNT = 6;
 
 let lockDir = '';
@@ -177,29 +177,29 @@ describe('withLock', () => {
   });
 });
 
-describe('several processes', () => {
-  const runContender = (logPath) =>
-    new Promise((resolve, reject) => {
-      const script = `
-        import { appendFileSync } from 'node:fs';
-        import { setTimeout as sleep } from 'node:timers/promises';
-        import { withLock } from ${JSON.stringify(MODULE_PATH)};
-        await withLock(
-          { lockDir: ${JSON.stringify(lockDir)}, name: 'devserver', purpose: 'contender', pollMs: 5 },
-          async () => {
-            appendFileSync(${JSON.stringify(logPath)}, 'enter\\n');
-            await sleep(40);
-            appendFileSync(${JSON.stringify(logPath)}, 'leave\\n');
-          },
-        );
-      `;
-      const child = spawn(execPath, ['--input-type=module', '--eval', script], {
-        stdio: 'inherit',
-      });
-      child.once('error', reject);
-      child.once('exit', (code) => (code === 0 ? resolve() : reject(new Error(`exit ${code}`))));
+const runContender = (logPath) =>
+  new Promise((resolve, reject) => {
+    const script = `
+      import { appendFileSync } from 'node:fs';
+      import { setTimeout as sleep } from 'node:timers/promises';
+      import { withLock } from ${JSON.stringify(MODULE_PATH)};
+      await withLock(
+        { lockDir: ${JSON.stringify(lockDir)}, name: 'devserver', purpose: 'contender', pollMs: 5 },
+        async () => {
+          appendFileSync(${JSON.stringify(logPath)}, 'enter\\n');
+          await sleep(40);
+          appendFileSync(${JSON.stringify(logPath)}, 'leave\\n');
+        },
+      );
+    `;
+    const child = spawn(execPath, ['--input-type=module', '--eval', script], {
+      stdio: 'inherit',
     });
+    child.once('error', reject);
+    child.once('exit', (code) => (code === 0 ? resolve() : reject(new Error(`exit ${code}`))));
+  });
 
+describe('several processes', () => {
   it('never lets two processes hold the lock at the same time', async () => {
     const logPath = join(lockDir, 'order.log');
     writeFileSync(logPath, '');

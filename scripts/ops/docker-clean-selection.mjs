@@ -11,6 +11,8 @@ const LABEL = {
 const REPO_PROJECT_PREFIX = 'supertool-';
 const REPO_IMAGE_PREFIX = 'supertool-';
 const DEFAULT_TAG = 'latest';
+const REPOSITORY_START_INDEX = 0;
+const TAG_SEPARATOR_LENGTH = 1;
 
 const getProject = (resource) => resource.labels?.[LABEL.COMPOSE_PROJECT];
 
@@ -22,8 +24,8 @@ const splitImageRef = (ref) => {
   const hasTag = lastColon > ref.lastIndexOf('/');
 
   return {
-    repository: hasTag ? ref.slice(0, lastColon) : ref,
-    tag: hasTag ? ref.slice(lastColon + 1) : DEFAULT_TAG,
+    repository: hasTag ? ref.slice(REPOSITORY_START_INDEX, lastColon) : ref,
+    tag: hasTag ? ref.slice(lastColon + TAG_SEPARATOR_LENGTH) : DEFAULT_TAG,
   };
 };
 
@@ -33,27 +35,24 @@ const normalizeImageRef = (ref) => {
   return `${repository}:${tag}`;
 };
 
+const checkRunsInsideRepo = (container, repoRootList) => {
+  const workingDir = container.labels?.[LABEL.COMPOSE_WORKING_DIR];
+
+  return (
+    getProject(container) !== undefined &&
+    workingDir !== undefined &&
+    checkIsInsideRoot(workingDir, repoRootList)
+  );
+};
+
 const getRepoProjectSet = ({ containerList, volumeList, networkList, imageList, repoRootList }) => {
-  const projectSet = new Set();
-
-  for (const container of containerList) {
-    const project = getProject(container);
-    const workingDir = container.labels?.[LABEL.COMPOSE_WORKING_DIR];
-
-    if (project !== undefined && workingDir !== undefined) {
-      if (checkIsInsideRoot(workingDir, repoRootList)) {
-        projectSet.add(project);
-      }
-    }
-  }
-
-  for (const resource of [...containerList, ...volumeList, ...networkList, ...imageList]) {
-    const project = getProject(resource);
-
-    if (project?.startsWith(REPO_PROJECT_PREFIX)) {
-      projectSet.add(project);
-    }
-  }
+  const insideRepoProjectList = containerList
+    .filter((container) => checkRunsInsideRepo(container, repoRootList))
+    .map((container) => getProject(container));
+  const prefixedProjectList = [...containerList, ...volumeList, ...networkList, ...imageList]
+    .map((resource) => getProject(resource))
+    .filter((project) => project?.startsWith(REPO_PROJECT_PREFIX));
+  const projectSet = new Set([...insideRepoProjectList, ...prefixedProjectList]);
 
   projectSet.delete(DEFAULT_DEV_PROJECT);
 
@@ -72,7 +71,9 @@ const getRemovableProjectSet = ({ inventory, onlyProject }) => {
     removableProjectSet: new Set(
       [...candidateSet].filter((project) => !runningProjectSet.has(project)),
     ),
-    busyProjectList: [...candidateSet].filter((project) => runningProjectSet.has(project)).sort(),
+    busyProjectList: [...candidateSet]
+      .filter((project) => runningProjectSet.has(project))
+      .toSorted(),
   };
 };
 
@@ -116,6 +117,24 @@ const selectByProject = ({ resourceList, removableProjectSet, kind, keptNameSet 
     return [{ ...resource, reason: `${kind} of compose project ${project}` }];
   });
 
+const getUnownedImageRefReason = ({ ref, pinnedPlaywrightVersion }) => {
+  const { repository, tag } = splitImageRef(ref);
+
+  if (
+    repository === PLAYWRIGHT_IMAGE_REPOSITORY &&
+    pinnedPlaywrightVersion !== undefined &&
+    !tag.startsWith(`v${pinnedPlaywrightVersion}-`)
+  ) {
+    return `Playwright image of another version than the pinned ${pinnedPlaywrightVersion}`;
+  }
+
+  if (repository.startsWith(REPO_IMAGE_PREFIX)) {
+    return 'image built by this repo, not used by any remaining container';
+  }
+
+  return undefined;
+};
+
 const getImageRefReason = ({
   ref,
   image,
@@ -133,21 +152,7 @@ const getImageRefReason = ({
     return undefined;
   }
 
-  const { repository, tag } = splitImageRef(ref);
-
-  if (
-    repository === PLAYWRIGHT_IMAGE_REPOSITORY &&
-    pinnedPlaywrightVersion !== undefined &&
-    !tag.startsWith(`v${pinnedPlaywrightVersion}-`)
-  ) {
-    return `Playwright image of another version than the pinned ${pinnedPlaywrightVersion}`;
-  }
-
-  if (repository.startsWith(REPO_IMAGE_PREFIX)) {
-    return 'image built by this repo, not used by any remaining container';
-  }
-
-  return undefined;
+  return getUnownedImageRefReason({ ref, pinnedPlaywrightVersion });
 };
 
 const selectImageRefList = ({
