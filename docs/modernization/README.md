@@ -70,7 +70,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [AI-04](tasks/AI-04-agents-md-ladder.md) | AGENTS.md as root map + nested AGENTS/CLAUDE pairs; context budget ≤ 7.5k tokens | AI-02, AI-03 | M | done |
 | [AI-05](tasks/AI-05-guardrails-ci.md) | AI-setup guardrails in CI: size budget, dead links, AGENTS/CLAUDE pairs | AI-04 | S | todo |
 | [AI-06](tasks/AI-06-settings-permissions.md) | Settings, permissions, hooks, MCP: tighten and clean | AI-01 | S | done |
-| [AI-07](tasks/AI-07-memory-cleanup.md) | Prune the auto-memory; move repo facts into docs | AI-04 | S | todo |
+| [AI-07](tasks/AI-07-memory-cleanup.md) | Prune the auto-memory; move repo facts into docs | AI-04 | S | done |
 | [AI-08](tasks/AI-08-third-party-skills.md) | Review third-party skills; keep a minimal pinned set | AI-03 | S | done |
 | **WS2 — Dependencies** |||||
 | [DEP-01](tasks/DEP-01-toolchain-catalog.md) | Node 26 LTS, pnpm, turbo; pnpm catalog for shared deps | — | M | done |
@@ -103,7 +103,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [SDD-03](tasks/SDD-03-runner.md) | `afk-loop` runner: `claude -p` per tick, AFK-NEXT, backoff, kill switch, budget | SDD-02 | M | done |
 | [SDD-04](tasks/SDD-04-github-bootstrap.md) | GitHub bootstrap: labels, branch protection, merge policy, identity | SDD-01 | S | done |
 | [SDD-05](tasks/SDD-05-team-lead-role.md) | Team-lead role (story-cycle → issue-driven), piloted on small real stories, then ARCH slices | SDD-03, SDD-04 | L | in-progress |
-| [SDD-06](tasks/SDD-06-code-reviewer-role.md) | Own background code reviewer (verdict per head SHA, possibly Codex); replaces CodeRabbit | SDD-02 | M | review |
+| [SDD-06](tasks/SDD-06-code-reviewer-role.md) | Own background code reviewer (verdict per head SHA, possibly Codex); replaces CodeRabbit | SDD-02 | M | done |
 | [AI-09](tasks/AI-09-remove-coderabbit.md) | Remove CodeRabbit (config, mentions, process) | SDD-06 | S | todo |
 | [SDD-07](tasks/SDD-07-pm-prd-roles.md) | PM + PRD reviewer roles (async grilling, PRD PR, story materialization) | SDD-05 | L | todo |
 | [SDD-08](tasks/SDD-08-research-concept-roles.md) | Researcher + concept reviewer roles (idea index, backpressure) | SDD-07 | M | todo |
