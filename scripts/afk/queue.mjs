@@ -53,6 +53,18 @@ export const ROLE_QUEUE_MAP = {
 };
 
 const CLOSED_STATE = 'closed';
+const GATE_PHASE = 'gate';
+const GATE_FIRST_PHASE_LIST = ['fix', GATE_PHASE, 'merge'];
+
+export const buildResume = (lastStatus) => {
+  const isGateFirst = GATE_FIRST_PHASE_LIST.includes(lastStatus.phase);
+
+  return {
+    phase: isGateFirst ? GATE_PHASE : lastStatus.phase,
+    ...(isGateFirst && lastStatus.phase !== GATE_PHASE ? { lastPhase: lastStatus.phase } : {}),
+    statusCommentId: lastStatus.commentId,
+  };
+};
 
 const getItemType = (item) => (item.pull_request === undefined ? ITEM_TYPE.ISSUE : ITEM_TYPE.PULL);
 
@@ -190,9 +202,7 @@ const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
       ...(pullState === null ? {} : { headSha: pullState.headSha }),
       ...(pullState?.previousReview ? { previousReview: pullState.previousReview } : {}),
       ...(hasNeedsInput ? { inputAnswered: true } : {}),
-      ...(lastStatus === null
-        ? {}
-        : { resume: { phase: lastStatus.phase, statusCommentId: lastStatus.commentId } }),
+      ...(lastStatus === null ? {} : { resume: buildResume(lastStatus) }),
       ...(staleClaim === null
         ? {}
         : { takeover: { staleClaimCommentId: staleClaim.id, staleAgent: staleClaim.agent } }),

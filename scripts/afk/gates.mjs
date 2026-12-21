@@ -26,6 +26,11 @@ export const WAITING_ON = {
   AUTHOR: 'author',
 };
 
+export const HUMAN_THREAD_STATE = {
+  OPEN: 'open',
+  PUSHED_AFTER: 'pushed-after',
+};
+
 export const PULL_TYPE = {
   CODE: 'code',
   PRD: 'prd',
@@ -174,6 +179,58 @@ export const evaluateVerdictGates = ({ commentList, config, headSha, reviewerRol
   ];
 };
 
+export const listHumanThreadList = ({ threadList, config }) =>
+  threadList.filter(
+    (thread) =>
+      !thread.isResolved && checkIsTrustedLogin(thread.commentList[0]?.login, config.humans),
+  );
+
+const summarizeHumanThread = ({ thread, config, headPushedAt }) => {
+  const [firstComment] = thread.commentList;
+  const lastHumanComment = thread.commentList
+    .filter((comment) => checkIsTrustedLogin(comment.login, config.humans))
+    .at(-1);
+  const isPushedAfter =
+    headPushedAt !== null && Date.parse(headPushedAt) > Date.parse(lastHumanComment.createdAt);
+
+  return {
+    id: thread.id,
+    url: firstComment.url,
+    path: thread.path,
+    line: thread.line,
+    outdated: thread.isOutdated,
+    body: firstComment.body,
+    lastHumanCommentAt: lastHumanComment.createdAt,
+    state: isPushedAfter ? HUMAN_THREAD_STATE.PUSHED_AFTER : HUMAN_THREAD_STATE.OPEN,
+  };
+};
+
+export const evaluateHumanThreadGate = ({ humanThreadList, config, headPushedAt }) => {
+  const threadList = humanThreadList.map((thread) =>
+    summarizeHumanThread({ thread, config, headPushedAt }),
+  );
+  const openCount = threadList.filter((thread) => thread.state === HUMAN_THREAD_STATE.OPEN).length;
+  const detail = { headPushedAt, openCount, threadList };
+
+  if (threadList.length === 0) {
+    return { gate: 'human-threads', status: GATE_STATUS.PASS, detail };
+  }
+
+  return openCount > 0
+    ? { gate: 'human-threads', status: GATE_STATUS.FAIL, waitingOn: WAITING_ON.AUTHOR, detail }
+    : { gate: 'human-threads', status: GATE_STATUS.PENDING, waitingOn: WAITING_ON.HUMAN, detail };
+};
+
+const readHumanThreadGate = async ({ gh, config }, { pull }) => {
+  const humanThreadList = listHumanThreadList({
+    threadList: await gh.listReviewThreads(pull.number),
+    config,
+  });
+  const headPushedAt = humanThreadList.length === 0 ? null : await gh.getHeadPushedAt(pull);
+
+  return evaluateHumanThreadGate({ humanThreadList, config, headPushedAt });
+};
+
 const evaluateOpenGate = (pull) => {
   if (pull.state !== OPEN_STATE) {
     return { gate: 'open', status: GATE_STATUS.FAIL, detail: { state: pull.state } };
@@ -300,6 +357,7 @@ export const evaluateGates = async (ctx, { number }) => {
       headSha,
       reviewerRole: REVIEWER_ROLE_BY_TYPE[type],
     }),
+    await readHumanThreadGate(ctx, { pull }),
     evaluateApprovedGate({ isRequired: type === PULL_TYPE.PRD || isRisky, approval }),
     evaluateBlockingLabelGate({ pull, config, hasNeedsHuman: needsHumanSync.hasNeedsHuman }),
   ];
