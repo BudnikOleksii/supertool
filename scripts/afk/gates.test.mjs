@@ -6,6 +6,7 @@ import {
   evaluateCiGate,
   evaluateGates,
   GATE_STATUS,
+  HUMAN_THREAD_STATE,
   listRiskyFileList,
   main,
   WAITING_ON,
@@ -202,6 +203,7 @@ describe('evaluateGates on a code pull request', () => {
       ['ci', 'pass'],
       ['verdict', 'pass'],
       ['mustfix', 'pass'],
+      ['human-threads', 'pass'],
       ['approved', 'pass'],
       ['blocking-labels', 'pass'],
     ]);
@@ -298,6 +300,129 @@ describe('evaluateGates on a code pull request', () => {
     expect(getGate(await evaluateGates(ctx, { number: draft }), 'open').status).toBe(
       GATE_STATUS.PENDING,
     );
+  });
+});
+
+describe('evaluateGates on human review threads', () => {
+  it('fails on an unresolved thread a human opened after the last push, and lists it', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx);
+
+    seedPassingReview(ctx, number);
+
+    const thread = ctx.gh.seedReviewThread({
+      number,
+      path: 'apps/api/src/users/users.service.ts',
+      line: 12,
+      commentList: [{ body: 'trim the name here' }],
+    });
+    const result = await evaluateGates(ctx, { number });
+
+    expect(result.result).toBe(GATE_STATUS.FAIL);
+    expect(result.waitingOnList).toEqual([WAITING_ON.AUTHOR]);
+    expect(getGate(result, 'human-threads')).toEqual({
+      gate: 'human-threads',
+      status: GATE_STATUS.FAIL,
+      waitingOn: WAITING_ON.AUTHOR,
+      detail: {
+        headPushedAt: ctx.clock.isoAfterMinutes(-11),
+        openCount: 1,
+        threadList: [
+          {
+            id: thread.id,
+            url: thread.commentList[0].url,
+            path: 'apps/api/src/users/users.service.ts',
+            line: 12,
+            outdated: false,
+            body: 'trim the name here',
+            lastHumanCommentAt: thread.commentList[0].createdAt,
+            state: HUMAN_THREAD_STATE.OPEN,
+          },
+        ],
+      },
+    });
+  });
+
+  it('ignores resolved threads and threads an outsider opened, even with a human reply', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx);
+
+    seedPassingReview(ctx, number);
+    ctx.gh.seedReviewThread({ number, isResolved: true });
+    ctx.gh.seedReviewThread({
+      number,
+      commentList: [{ login: OUTSIDER_LOGIN, body: 'this must change' }, {}],
+    });
+
+    const result = await evaluateGates(ctx, { number });
+
+    expect(result.result).toBe(GATE_STATUS.PASS);
+    expect(getGate(result, 'human-threads').detail.threadList).toEqual([]);
+  });
+
+  it('waits on the human after a push that follows the thread, until the human replies', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx);
+    const thread = ctx.gh.seedReviewThread({ number, isOutdated: true });
+
+    ctx.clock.advanceMinutes(5);
+    ctx.gh.setHead(number, { sha: NEXT_SHA, pushedAt: ctx.clock.isoAfterMinutes(0) });
+    ctx.gh.store.checkRunMap.set(NEXT_SHA, createGreenRunList());
+    ctx.clock.advanceMinutes(5);
+    seedPassingReview(ctx, number, { sha: NEXT_SHA });
+
+    const waiting = await evaluateGates(ctx, { number });
+
+    expect(waiting.result).toBe(GATE_STATUS.PENDING);
+    expect(getGate(waiting, 'human-threads')).toMatchObject({
+      status: GATE_STATUS.PENDING,
+      waitingOn: WAITING_ON.HUMAN,
+      detail: { openCount: 0, threadList: [{ id: thread.id, state: 'pushed-after' }] },
+    });
+
+    ctx.gh.store.reviewThreadMap.get(number)[0].commentList.push({
+      login: 'Owner-Human',
+      body: 'still wrong',
+      url: `${thread.commentList[0].url}-reply`,
+      createdAt: ctx.clock.isoAfterMinutes(0),
+    });
+
+    expect(getGate(await evaluateGates(ctx, { number }), 'human-threads').status).toBe(
+      GATE_STATUS.FAIL,
+    );
+  });
+
+  it('treats the thread as open when the push time of the head is unknown', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx);
+
+    ctx.gh.store.pullMap.get(number).pushedAtBySha = {};
+    ctx.gh.seedReviewThread({
+      number,
+      commentList: [{ createdAt: ctx.clock.isoAfterMinutes(-60) }],
+    });
+
+    expect(getGate(await evaluateGates(ctx, { number }), 'human-threads')).toMatchObject({
+      status: GATE_STATUS.FAIL,
+      detail: { headPushedAt: null, openCount: 1 },
+    });
+  });
+
+  it('does not read the push time when no human thread is open', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx);
+    let pushTimeReadCount = 0;
+    const { getHeadPushedAt } = ctx.gh;
+
+    ctx.gh.getHeadPushedAt = async (pull) => {
+      pushTimeReadCount += 1;
+
+      return getHeadPushedAt(pull);
+    };
+
+    await evaluateGates(ctx, { number });
+
+    expect(pushTimeReadCount).toBe(0);
   });
 });
 
