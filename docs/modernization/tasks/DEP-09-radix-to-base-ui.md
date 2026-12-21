@@ -107,3 +107,34 @@ Removed from `packages/ui`: `react-aspect-ratio`, `react-avatar`, `react-separat
 - **Selectors:** nothing changed for these four. Base UI Avatar parts expose no state attribute; Separator keeps `data-orientation`. The mapping in "Rules" above applies to the rest.
 - **Tests:** assert `tagName`, `getAttribute` / `hasAttribute` and `classList` (no jest-dom matchers), and add one `asChild` test per part that supports it. jsdom does not show server-boundary problems, so look at the rendered attributes in the running app as well.
 - **Regression check used here:** build Storybook from `origin/main` and from the branch, screenshot every story from both and compare the files. All 92 stories were byte-identical except the two animated Skeleton stories, which also differ between two runs of the same build.
+
+## Outcome — 09b
+
+Checkbox, RadioGroup and Select run on Base UI `1.9.0` (not bumped). Props and exports are unchanged and no consumer in `apps/` changed. Removed from `packages/ui`: `react-checkbox`, `react-radio-group`, `react-select`. Left for 09c: `react-accordion`, `react-alert-dialog`, `react-dialog`, `react-dropdown-menu`, `react-popover`.
+
+### Components
+
+| Component | Result |
+|---|---|
+| Checkbox | Base UI `Checkbox`. The root is still a `<button type="button" role="checkbox">` (`render` + `nativeButton`), so the `ref` stays `HTMLButtonElement`. `checked` / `defaultChecked` still accept `'indeterminate'`: it maps to Base UI's `indeterminate` prop, and an uncontrolled `defaultChecked="indeterminate"` is kept in local state until the first change, as Radix did. `onCheckedChange` receives a boolean, as before. Selectors: `[data-checked]`, `[data-indeterminate]` (Base UI sets no `data-checked` while indeterminate). **DOM differs:** Base UI always renders its hidden `<input type="checkbox" aria-hidden>` next to the button (Radix only inside a form); the button gets a generated `id`; Radix's `value="on"` attribute on the button is gone (the value lives on the hidden input). |
+| RadioGroup | Base UI `RadioGroup` + `Radio.Root`; items stay `<button type="button" role="radio">`. Selectors: `[data-checked]`. `value={null}` still means "controlled, nothing selected"; `onValueChange` receives a string. `orientation` is kept and sets `aria-orientation` / `data-orientation`; see the open questions for what it and `loop` no longer do. |
+| Select | Base UI `Select` with `items={optionList}`, so the trigger shows the label. Positioner `side="bottom" align="start" sideOffset={4} alignItemWithTrigger={false}` keeps Radix's `position="popper"` placement. `--radix-select-trigger-width` / `--radix-select-content-available-height` → `--anchor-width` / `--available-height`; the highlighted item is styled with `[data-highlighted]` instead of `:focus`; `z-index` moved to the positioner. Base UI keeps the popup mounted but hidden after the first open; role queries ignore it. |
+
+The written-out prop types put the button attributes on the element through `useRender({ defaultTagName: 'button', render, props })` and pass only the state props (`checked`, `disabled`, `name`, `value`, …) to the Base UI root: Base UI types its event handlers as `span` handlers without bivariance, so spreading `ComponentPropsWithoutRef<'button'>` onto the root does not type-check.
+
+### Tests
+
+- `packages/ui`: 100 tests (14 new): state attributes, controlled and uncontrolled indeterminate, disabled, `value={null}`, ref, `asChild`, Select open / pick / Escape.
+- `packages/shell` switcher tests: they opened the Radix select with a synthetic Enter `keyDown`. Base UI opens through the browser's native button click, which jsdom does not synthesise, and accepts an option click only after a pointer press (or on the highlighted option). The tests now open with `fireEvent.click(trigger)` and pick with `pointerDown` + `click`. Component code in `packages/shell` is unchanged.
+
+### Verification
+
+- Storybook main-vs-branch screenshots of all 12 Checkbox / RadioGroup / Select stories (13 on the branch with the new `RadioGroup/DisabledItem`), light and dark, including `Select/Open`: byte-identical.
+- Keyboard in Chromium (Storybook build and `next dev`): Checkbox Space toggles, Enter does not; RadioGroup Tab enters on the checked item, arrows move and check in both axes and loop, disabled items are skipped, Shift+Tab returns; Select Enter / Space / ArrowDown open on the selected item, arrows move without looping, Enter selects and closes, Escape and an outside click close and return focus to the trigger.
+- In the app (`next dev`, seeded operator, both themes): bulk-select checkboxes and the action bar; the transactions and dashboard filter selects by mouse and keyboard; `CategoryForm` (type select in a `Controller`) created an income category and a subcategory; `ProfileForm` saved the language through its `Controller` select. Rendered attributes checked on the live DOM.
+
+### Open questions for the owner
+
+1. **RadioGroup `orientation` and `loop`.** Base UI's radio group always navigates with both arrow axes and always loops. The props stay in the type; `orientation` only sets `aria-orientation` / `data-orientation`, and `loop={false}` has no effect. No consumer passes either. Keep them as is, or drop them in DEBT-06?
+2. **RadioGroup `dir`.** It stays a plain HTML attribute; Base UI reads the arrow direction from its `DirectionProvider`, not from the prop. No consumer passes it.
+3. **Checkbox Enter inside a form.** Radix ignored Enter on a checkbox. Base UI also does not toggle, but it submits the enclosing form (implicit submission, like a native checkbox). The bulk-delete checkboxes are not inside a form. Accept?
