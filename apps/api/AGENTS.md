@@ -29,7 +29,7 @@ The layering and DI conventions below are machine-checked by the `api-boundaries
 - `module-isolation`: `modules/<a>` imports from `modules/<b>` only its `*.module.ts` or a `*.service.ts` at the module root.
 - `explicit-inject`: every constructor parameter of an `@Injectable` / `@Controller` has `@Inject(X)`, and an injected class is never an `import type` (see "Dependency injection").
 - `money-string`: a money-named DTO property is never a number (a count named like money goes into the rule's `countPropertyList`).
-- `shared-imports`: no `@supertool/*` import except `@supertool/core` and `@supertool/config` (T-44).
+- `shared-imports`: no `@supertool/*` import except `@supertool/core` and `@supertool/config` (T-44). A test file (`test/**`, `*.spec.ts`) may also import `@supertool/shared`: import a shared constant such as `NAME_MAX_LENGTH` instead of reading it back from Swagger metadata (T-76).
 
 Existing violations are held by descending limits in `packages/lint-config/architecture-limits.json` (`apps/api`): `@supertool/shared` until ARCH-04, `analytics.service.ts` reaching into `users.repository`, the seed helpers that `transactions-import.service.ts` imports from `src/database/seeds/`, the `DatabaseExecutor` type in `transaction-categories.service.ts`, and the Drizzle client in `src/auth/auth.ts`. A fix lowers the limit with `pnpm lint:arch:lower-limits`; nothing raises it.
 
