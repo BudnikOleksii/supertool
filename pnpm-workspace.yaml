@@ -18,7 +18,7 @@ allowBuilds:
   sharp: false
   ssh2: false
 catalog:
-  '@base-ui/react': 1.9.0
+  '@base-ui/react': 1.10.0
   '@hookform/resolvers': 7.0.22
   '@playwright/test': 1.66.1
   '@testing-library/dom': 10.4.2
