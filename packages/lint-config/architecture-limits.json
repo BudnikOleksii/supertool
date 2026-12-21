@@ -2,6 +2,27 @@
   "apps/api": {
     "api-boundaries/layer-direction": 8,
     "api-boundaries/module-isolation": 2,
-    "api-boundaries/shared-imports": 92
+    "api-boundaries/shared-imports": 92,
+    "package-boundaries/declared-dependencies": 1
+  },
+  "apps/money-tracker": {
+    "package-boundaries/declared-dependencies": 3,
+    "package-boundaries/layer-direction": 358
+  },
+  "apps/storybook": {
+    "package-boundaries/shared-subpaths": 2
+  },
+  "packages/next-shared": {
+    "package-boundaries/unclassified-package": 1
+  },
+  "packages/shared": {
+    "package-boundaries/unclassified-package": 1
+  },
+  "packages/shell": {
+    "package-boundaries/unclassified-package": 1
+  },
+  "packages/widgets": {
+    "package-boundaries/declared-dependencies": 1,
+    "package-boundaries/layer-direction": 5
   }
 }

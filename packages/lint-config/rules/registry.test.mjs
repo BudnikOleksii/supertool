@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { PLUGIN_ROOT } from '../contour/paths.mjs';
 import { ARCHITECTURE_NAMESPACE_LIST, FIXTURE_NAMESPACE } from './namespaces.mjs';
 import { preparePlugin } from './prepare-plugin.mjs';
-import { CHECK_KIND, CHECK_LIST, getLintRuleIdList } from './registry.mjs';
+import { CHECK_KIND, CHECK_LIST, getLintRuleIdList, getRepoCheckList } from './registry.mjs';
 
 const ID_PATTERN = /^[a-z][a-z-]*\/[a-z][a-z-]*$/u;
 
@@ -42,6 +42,15 @@ describe('CHECK_LIST', () => {
     getLintRuleIdList().forEach((id) => {
       expect(existsSync(join(PLUGIN_ROOT, `${getNamespace(id)}.mjs`))).toBe(true);
     });
+  });
+});
+
+describe('getRepoCheckList', () => {
+  it('returns the script checks that also run over the repo', () => {
+    expect(getRepoCheckList().map(({ id }) => id)).toEqual([
+      'package-boundaries/unclassified-package',
+      'package-boundaries/declared-dependencies',
+    ]);
   });
 });
 
