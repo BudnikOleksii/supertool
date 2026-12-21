@@ -2,7 +2,7 @@
 id: SDD-06
 title: Own background code reviewer (verdict per head SHA, possibly on Codex); replaces CodeRabbit
 workstream: WS4
-status: review
+status: done
 depends_on: [SDD-02]
 touches: [.claude/skills/afk-code-reviewer/, .claude/skills/afk-preamble/SKILL.md (one table row), scripts/afk/review.mjs, scripts/afk/comment.mjs, scripts/afk/queue.mjs, docs/sdd/spec.md, .claude/commands/review-pr.md (delete at the end), .claude/skills/review-comments/]
 size: M
@@ -105,15 +105,35 @@ If a tick is logged as `broken`, its `stderrTail` and `subtype` say why. A denie
 
 `pnpm --filter @supertool/afk test` (18 files, 410 tests after merging SDD-05), `pnpm test --force`, `pnpm lint`, `pnpm type-check --force`, `pnpm fmt:check`, `pnpm afk:specs check`, `pnpm afk:loop code-reviewer --dry-run` and `pnpm afk:loop team-lead --dry-run` (read-only). No live tick was run and nothing was posted to GitHub.
 
+## Live checks (2026-12-21, owner-approved ticks)
+
+Both acceptance criteria are met. Every tick ran `claude-opus-5-5` from the main checkout; none was `broken`, every real tick ended with `AFK-NEXT: continue`.
+
+| Tick | PR | Head | Verdict | Must-fix / nits | Cost (USD) |
+|---|---|---|---|---|---|
+| dry run (posted nothing) | #103 | `19c9881` | pass | 0 / 3 | 0.74 |
+| real | #103 | `19c9881` | pass | 0 / 3 | 0.71 |
+| real, after a push | #103 | `d1a14e0` | pass | 0 / 4 | 0.75 |
+| real, after a push | #103 | `dcd9252` | pass | 0 / 1 | 0.34 |
+| real | #105 (ARCH-11) | `38d7a10` | pass | 0 / 4 | 0.62 |
+| real | #106 (ARCH-02b) | `768ef7d` | pass | 0 / 4 | 0.71 |
+
+Total 3.87 USD for seven ticks, 0.34–0.75 USD per tick (budget of the card: 25 USD).
+
+- **Acceptance 1 (verdicts on 3 real PRs that `gates.mjs` consumes):** #103, #105, #106. After each tick `pnpm afk:gates <pr> --dry-run` showed `verdict` and `mustfix` as `pass` for the head SHA. On #103, a risky-path PR, the only open gates were `approved` and `needs human`, and the comment said in its first paragraph that a `pass` does not replace the human approval.
+- **Acceptance 2 (a new push invalidates the verdict):** after the push of `d1a14e0` to #103, `afk:gates` showed `verdict` and `mustfix` as `pending`, `waitingOn: reviewer`, `reason: verdict-for-another-sha`, and `pnpm afk:queue code-reviewer --dry-run` offered #103 again with `previousReview` (comment `7910701916`, `19c9881`, `pass`, 0). The next tick posted a second comment for the new SHA.
+- **Quality:** no invented must-fix; missing sources were written as `not present`; on #105 the reviewer re-counted the limits with `grep` before accepting them; its nits on #103 were applied in the same PR. One defect: the re-review on `d1a14e0` invented carried-over nits (see Follow-ups). Every verdict was `pass`, so the `changes` path and the "Earlier must-fix findings" section are proven only by `review.test.mjs`, not live; the team-lead pilot (SDD-05) will exercise them.
+- **Queue order:** the queue takes the oldest PR without a verdict for its head, so a pushed PR waits behind nothing and is re-reviewed before newer PRs.
+
+**Exit step, done in the closing PR:** `.claude/commands/review-pr.md` is deleted. `review-comments` stays as the human's tool for CodeRabbit threads until AI-09; the team lead's fix loop already reads the verdict comment by its id (`afk-implementer`, mode `fix`), so nothing needs folding. AI-09 is unblocked.
+
 ## Follow-ups
 
-- **Owner:** the live checks above.
-- **Exit step, not done here** (the role is not live until the live checks pass): delete `.claude/commands/review-pr.md`; fold `review-comments` into the team-lead fix loop (SDD-05) or keep it as the human's tool for CodeRabbit threads until AI-09. AI-09 stays blocked until this card is `done`.
 - **Codex / cross-model evaluation** (T-25, T-65): compare `codex exec` with `claude -p` on 3–5 real PRs by review quality and cost. Only the post command and the marker are fixed by the gates; a Codex reviewer needs its own runner branch in `afk-loop.mjs`.
 - **Does the reviewer's cost count toward the story cap?** (SDD-03 follow-up, still open.) Reviewer ticks are logged under the PR number, the story cap sums the ticks of the story issue, so today they count only toward the daily cap. A story with 3 fix rounds adds up to 4 reviewer ticks (at most 20 USD) outside `budgets.storyUsd`. Decide with the pilot numbers of SDD-05.
 - **Inline comments.** If the single comment proves too coarse, add a script that posts one GitHub review whose body starts with the marker and whose inline comments are children of it, and teach `markers.mjs` readers to ignore review comments. Not before the pilot shows the need.
 - **The runner does not refresh an existing instance worktree.** `ensureWorktree` in `afk-loop.mjs` creates `.claude/worktrees/afk-<role>-<N>` from `origin/main` once; the team lead's is removed at every merge, the code reviewer's never, so it would run stale scripts and a stale skill for ever. The skill brings a detached clean worktree to `origin/main` itself as a stopgap (the new skill text then applies from the next tick); the right place is the runner (SDD-05 owns `afk-loop.mjs`).
 - **The PR template and the `create-pr` skill do not ask for the `Knowledge delta:` line** (spec §9.4), so the reviewer will report its absence on every PR written by hand: a nit when nothing about how the system is built changed, a must-fix otherwise. Add the line to `.github/pull_request_template.md` and `create-pr` (AI-09 already edits both).
 - **A review that runs out of budget** leaves no verdict, so the next tick starts the same PR again; three broken ticks in a row stop the runner (15 USD). The skill tells the reviewer to answer `changes: split it` for a diff it cannot read in one pass, but a per-PR attempt counter in the runner would be the deterministic guard.
-- **Live checks (2026-12-21, PR #103): the re-review invents carried-over findings.** The dry run and the first real tick on `19c9881` were accurate (3 real nits, 0.74 and 0.71 USD). The re-review on `d1a14e0` (0.75 USD) labelled two new nits "carried over from the last review and still open" although the first review never raised them, and said an earlier nit was about row 10 when it was about row 7. Step 8 of the skill compares only must-fix findings; the model extended it to nits and got them wrong. Harmless with 0 must-fix, misleading after a `changes` verdict. Fix options: quote the earlier finding verbatim before marking it `resolved` / `still open`, or drop nits from the comparison explicitly.
+- **The re-review invents carried-over findings** (live checks, PR #103; owner: SDD-05 pilot, fix before the first `changes` verdict of a story). The dry run and the first real tick on `19c9881` were accurate (3 real nits, 0.74 and 0.71 USD). The re-review on `d1a14e0` (0.75 USD) labelled two new nits "carried over from the last review and still open" although the first review never raised them, and said an earlier nit was about row 10 when it was about row 7. Step 8 of the skill compares only must-fix findings; the model extended it to nits and got them wrong. Harmless with 0 must-fix, misleading after a `changes` verdict. Fix options: quote the earlier finding verbatim before marking it `resolved` / `still open`, or drop nits from the comparison explicitly.
 - **Two reviewer instances** can review the same head at the same time (the reviewer takes no claim). The second post is refused with `head-sha-already-reviewed` unless both post inside the same second; `afk.config.json` allows one instance today. Add a claim or a lock before raising `instances`.
