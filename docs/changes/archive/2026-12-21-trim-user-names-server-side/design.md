@@ -26,4 +26,4 @@ The service trusts the DTO: it is reached only through the controller and the va
 
 ## Found, not fixed
 
-Today an explicit `{"lastName": null}` (or `firstName: null`) passes `@IsOptional()`, is written to the column as `NULL`, and `name` is composed from the old stored value, so the three columns disagree. The contract does not allow `null`, the frontend never sends it, and the story does not cover it. After this change the `lastName` case happens to become consistent (`null` is not `undefined`, so it follows the "cleared" branch); the `firstName` case stays as it is. The reviewer should not expect tests for either.
+Today an explicit `{"lastName": null}` (or `firstName: null`) passes `@IsOptional()`, is written to the column as `NULL`, and `name` is composed from the old stored value, so the three columns disagree. The contract does not allow `null`, the frontend never sends it, and the story does not cover it. After this change the `lastName` case happens to become consistent (`null` is not `undefined`, so it follows the "cleared" branch); the `firstName` case stays as it is. Neither case has a test in this change.

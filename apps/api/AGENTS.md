@@ -17,7 +17,7 @@ pnpm --filter @supertool/shared generate:client   # regenerate the client from o
 ## Structure
 
 - One module per domain in `src/modules/<domain>/`: `<domain>.module.ts`, `.controller.ts`, `.service.ts`, `.repository.ts` and `dtos/`. Controllers call services, services call repositories, and only repositories touch Drizzle.
-- Cross-module pieces live in `src/shared/{constants,decorators,dtos,filters,guards,validators}`.
+- Cross-module pieces live in `src/shared/{constants,decorators,dtos,filters,guards,transforms,validators}`. `transforms` holds the functions passed to class-transformer `@Transform` (`trimValue`); a DTO imports one from there instead of declaring its own.
 - App wiring (env, OpenAPI, routing) is in `src/app/`; the better-auth instance is in `src/auth/`.
 - Schemas, migrations, seeds and seed data are in `src/database/`.
 
