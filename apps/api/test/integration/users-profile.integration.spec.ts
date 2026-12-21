@@ -154,3 +154,79 @@ describe('users profile update (Testcontainers Postgres)', () => {
     expect(body.code).toBe(ErrorCode.ValidationError);
   });
 });
+
+describe('users profile name normalisation (Testcontainers Postgres)', () => {
+  it('trims padded names before storing them and composes a clean display name', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('trim-padded'));
+
+    const patchResponse = await patchJson(
+      '/api/v1/users/me',
+      { firstName: '  Ann ', lastName: ' Smith  ' },
+      cookie,
+    );
+    const patchBody = await readJson<UserBody>(patchResponse);
+    const expectedProfile = { firstName: 'Ann', lastName: 'Smith', name: 'Ann Smith' };
+
+    expect(patchResponse.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(patchBody).toMatchObject(expectedProfile);
+    expect(await readProfile(cookie)).toMatchObject(expectedProfile);
+  });
+
+  it('stores a whitespace-only last name as null and leaves no trailing space in the display name', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('clear-last-name'));
+
+    await patchJson('/api/v1/users/me', { firstName: 'Ann', lastName: 'Smith' }, cookie);
+    const patchResponse = await patchJson('/api/v1/users/me', { lastName: '  ' }, cookie);
+    const patchBody = await readJson<UserBody>(patchResponse);
+    const actualProfile = await readProfile(cookie);
+
+    expect(patchResponse.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(patchBody.lastName).toBeNull();
+    expect(patchBody.name).toBe('Ann');
+    expect(actualProfile.lastName).toBeNull();
+    expect(actualProfile).toMatchObject({ firstName: 'Ann', name: 'Ann' });
+  });
+
+  it('rejects a whitespace-only first name with a 400 VALIDATION_ERROR and keeps the stored name', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('blank-first-name'));
+
+    await patchJson('/api/v1/users/me', { firstName: 'Ann', lastName: 'Smith' }, cookie);
+    const response = await patchJson('/api/v1/users/me', { firstName: '   ' }, cookie);
+    const body = await readJson<ErrorBody>(response);
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
+    expect(body.code).toBe(ErrorCode.ValidationError);
+    expect(await readProfile(cookie)).toMatchObject({ firstName: 'Ann', name: 'Ann Smith' });
+  });
+
+  it('trims a padded first name sent alone and keeps the stored last name', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('trim-partial'));
+
+    await patchJson('/api/v1/users/me', { firstName: 'Ann', lastName: 'Smith' }, cookie);
+    const patchResponse = await patchJson('/api/v1/users/me', { firstName: '  Anna ' }, cookie);
+    const patchBody = await readJson<UserBody>(patchResponse);
+    const expectedProfile = { firstName: 'Anna', lastName: 'Smith', name: 'Anna Smith' };
+
+    expect(patchResponse.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(patchBody).toMatchObject(expectedProfile);
+    expect(await readProfile(cookie)).toMatchObject(expectedProfile);
+  });
+
+  it('leaves the stored names unchanged when a PATCH carries no name field', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('no-name-field'));
+
+    await patchJson('/api/v1/users/me', { firstName: 'Ann', lastName: 'Smith' }, cookie);
+    const patchResponse = await patchJson('/api/v1/users/me', { locale: 'uk' }, cookie);
+    const patchBody = await readJson<UserBody>(patchResponse);
+    const expectedProfile = {
+      firstName: 'Ann',
+      lastName: 'Smith',
+      name: 'Ann Smith',
+      locale: 'uk',
+    };
+
+    expect(patchResponse.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(patchBody).toMatchObject(expectedProfile);
+    expect(await readProfile(cookie)).toMatchObject(expectedProfile);
+  });
+});

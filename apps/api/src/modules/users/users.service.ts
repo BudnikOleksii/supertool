@@ -54,8 +54,13 @@ export class UsersService {
     }
 
     const effectiveFirstName = dto.firstName ?? current.firstName;
-    const effectiveLastName = dto.lastName ?? current.lastName;
 
-    return { ...dto, name: composeFullName(effectiveFirstName, effectiveLastName) };
+    if (dto.lastName === undefined) {
+      return { ...dto, name: composeFullName(effectiveFirstName, current.lastName) };
+    }
+
+    const lastName = dto.lastName === '' ? null : dto.lastName;
+
+    return { ...dto, lastName, name: composeFullName(effectiveFirstName, lastName) };
   }
 }

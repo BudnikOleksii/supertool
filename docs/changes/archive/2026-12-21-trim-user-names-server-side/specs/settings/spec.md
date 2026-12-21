@@ -1,0 +1,76 @@
+# Settings: delta for #111
+
+## ADDED Requirements
+
+### Requirement: Profile names are trimmed before they are validated and stored
+
+When a user updates the profile through `PATCH /api/v1/users/me`, the system SHALL remove the leading and trailing whitespace of `firstName` and `lastName` before validating them, and SHALL store and return the trimmed values.
+
+#### Scenario: Padded names are stored trimmed
+
+- GIVEN a signed-in user
+- WHEN the user sends `PATCH /api/v1/users/me` with `firstName: "  Ann "` and `lastName: " Smith  "`
+- THEN the response is 200 with `firstName: "Ann"` and `lastName: "Smith"`
+- AND a following `GET /api/v1/users/me` returns `firstName: "Ann"` and `lastName: "Smith"`
+
+#### Scenario: A whitespace-only first name is rejected
+
+- GIVEN a signed-in user whose stored first name is `"Ann"`
+- WHEN the user sends `PATCH /api/v1/users/me` with `firstName: "   "`
+- THEN the response is 400 with the error code `VALIDATION_ERROR`
+- AND a following `GET /api/v1/users/me` still returns `firstName: "Ann"`
+
+#### Scenario: The length limit applies to the trimmed value
+
+- GIVEN a first name of exactly the maximum length, surrounded by spaces
+- WHEN the update payload is validated
+- THEN it is accepted and the value is the name without the surrounding spaces
+
+### Requirement: A cleared last name is stored as no last name
+
+The system SHALL store a `lastName` that is empty after trimming as `NULL`, the same value sign-up stores for a user without a last name, and SHALL return it as `null`.
+
+#### Scenario: A whitespace-only last name clears the last name
+
+- GIVEN a signed-in user whose stored name is first name `"Ann"`, last name `"Smith"`
+- WHEN the user sends `PATCH /api/v1/users/me` with `lastName: "  "`
+- THEN the response is 200 with `lastName: null`
+- AND a following `GET /api/v1/users/me` returns `lastName: null`, `firstName: "Ann"` and `name: "Ann"`
+
+#### Scenario: An empty last name clears the last name
+
+- GIVEN a signed-in user whose stored last name is `"Smith"`
+- WHEN the profile is updated with `lastName: ""`
+- THEN the last name is written as `NULL`, not as an empty string
+
+### Requirement: A name field left out of a profile update keeps its stored value
+
+The system SHALL leave a stored `firstName` or `lastName` unchanged when the update request does not contain that field, and SHALL compose the display name from the stored value of the field that was left out.
+
+#### Scenario: Only the first name is sent
+
+- GIVEN a signed-in user whose stored name is first name `"Ann"`, last name `"Smith"`
+- WHEN the user sends `PATCH /api/v1/users/me` with only `firstName: "  Anna "`
+- THEN the response is 200 with `firstName: "Anna"`, `lastName: "Smith"` and `name: "Anna Smith"`
+
+#### Scenario: No name field is sent
+
+- GIVEN a signed-in user whose stored name is first name `"Ann"`, last name `"Smith"`
+- WHEN the user sends `PATCH /api/v1/users/me` with only `locale: "uk"`
+- THEN `firstName`, `lastName` and `name` are returned unchanged
+
+### Requirement: The display name is composed from the trimmed name parts
+
+The system SHALL compose `name` from the trimmed first name and, when there is one, the trimmed last name, joined by one space, so that surrounding whitespace in the submitted fields never produces a leading, trailing or double space in `name`.
+
+#### Scenario: Padded names compose a clean display name
+
+- GIVEN a signed-in user
+- WHEN the user sends `PATCH /api/v1/users/me` with `firstName: "  Ann "` and `lastName: " Smith  "`
+- THEN `name` is `"Ann Smith"` in the response and in a following `GET /api/v1/users/me`
+
+#### Scenario: A cleared last name leaves no trailing space
+
+- GIVEN a signed-in user whose stored name is first name `"Ann"`, last name `"Smith"`
+- WHEN the user sends `PATCH /api/v1/users/me` with `lastName: "  "`
+- THEN `name` is `"Ann"`
