@@ -43,8 +43,10 @@ describe('LocaleSwitcher', () => {
   it('switches the locale through router.replace', async () => {
     renderLocaleSwitcher();
 
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Language' }), { key: 'Enter' });
-    fireEvent.click(screen.getByRole('option', { name: 'Українська' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Language' }));
+    const option = screen.getByRole('option', { name: 'Українська' });
+    fireEvent.pointerDown(option);
+    fireEvent.click(option);
 
     await waitFor(() => {
       expect(replaceMock).toHaveBeenCalledWith('/', { locale: 'uk' });

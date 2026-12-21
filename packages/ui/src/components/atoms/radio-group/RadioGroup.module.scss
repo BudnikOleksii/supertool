@@ -42,7 +42,7 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
   }
 
-  &[data-state="checked"] {
+  &[data-checked] {
     color: var(--on-primary);
 
     background-color: var(--primary);
