@@ -1,11 +1,14 @@
 {
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
-  "jsPlugins": ["../plugins/contour.mjs"],
+  "jsPlugins": ["../plugins/contour.mjs", "../plugins/package-boundaries.mjs"],
   "plugins": [],
   "categories": {
     "correctness": "off"
   },
   "rules": {
-    "contour/no-unsanctioned-disable": ["error", { "allowList": [] }]
+    "contour/no-unsanctioned-disable": ["error", { "allowList": [] }],
+    "package-boundaries/layer-direction": "error",
+    "package-boundaries/adapter-isolation": "error",
+    "package-boundaries/shared-subpaths": "error"
   }
 }
