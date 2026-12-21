@@ -21,6 +21,7 @@ Long-form companion of the root `AGENTS.md` (hard rule 5: tests ship in the same
 - Watch mode: `pnpm --filter @supertool/<name> test:watch`.
 - Run tools through the pnpm scripts, not through `node_modules/.bin`.
 - Turbo caches `test`. When the run is your proof, add `--force` (`pnpm test --force`); a replayed log proves nothing about the current tree.
+- A pnpm crash with `H.replace is not a function` is transient: run the same command again.
 - Do not run `pnpm test:e2e` as an extra verification step. The pre-push hook runs the suite when the pushed commits can affect the app.
 
 ## API unit spec
@@ -68,12 +69,16 @@ afterAll(async () => {
 - Go through HTTP with the session cookie. Assert on the status code constants and error codes from `packages/shared/src/constants/`.
 - Money assertions compare strings or use the `decimal.js` helpers (hard rule 1).
 - The container is stopped in `afterAll`; pass any extra `pg` pools you opened as `poolList` so they are closed first.
+- Known CI flake: the api `test` job exits 1 while every spec file passes, with an unhandled Postgres error `57P01` (`admin_shutdown`, `ProcessInterrupts`) from a pool still connected at container stop. Re-run the failed job (`gh run rerun <run-id> --failed`); it is not caused by the diff.
 
 ## Frontend tests
 
 - `apps/money-tracker/vitest.config.mts` sets `oxc: { jsx: 'react-jsx' }`: the app's tsconfig keeps JSX as `preserve` for Next.js, and Vitest needs it transformed.
 - Tests are co-located and named after the unit: `Button.test.tsx` next to `Button.tsx`, `format-amount.test.ts` next to `format-amount.ts`.
 - Server reads and server actions in `apps/money-tracker/src/actions/` are tested as plain functions next to the action file.
+- React Testing Library cannot render an async server component nested inside another one. Keep the inner component synchronous and pass it what it needs as props (`TransactionCard` inside the async `TransactionList`).
+- There is no `@testing-library/jest-dom`: use core Vitest matchers on DOM values (`getAttribute`, `hasAttribute`, `classList`, `toBeNull`).
+- Open-state tests of popups in jsdom: stub `HTMLElement.prototype.scrollIntoView`, `hasPointerCapture` and `releasePointerCapture` in `beforeAll`, then open with `fireEvent.click` or an `Enter` keydown; the content renders into the portal.
 
 ## Before you call it done
 
