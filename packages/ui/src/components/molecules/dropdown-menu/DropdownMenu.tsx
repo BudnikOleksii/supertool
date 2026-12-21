@@ -1,9 +1,10 @@
 'use client';
 
-import type { ComponentPropsWithoutRef, FC, PropsWithChildren, Ref } from 'react';
+import type { ComponentPropsWithoutRef, FC, PropsWithChildren, Ref, RefObject } from 'react';
 
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import { Check } from 'lucide-react';
+import { createContext, useContext, useRef } from 'react';
 
 import { checkIsNativeButtonRender } from '../../../lib/check-is-native-button-render';
 import { prepareAsChildProps } from '../../../lib/prepare-as-child-props';
@@ -14,6 +15,10 @@ const DEFAULT_SIDE_OFFSET = 4;
 const DEFAULT_COLLISION_PADDING = 0;
 const RADIO_INDICATOR_SIZE = 14;
 const SELECT_EVENT_NAME = 'dropdown-menu.select';
+const TAB_KEY = 'Tab';
+const OUTSIDE_PRESS_REASON = 'outside-press';
+
+const ClosedByOutsidePressContext = createContext<RefObject<boolean> | null>(null);
 
 type PositionerProps = MenuPrimitive.Positioner.Props;
 
@@ -30,19 +35,27 @@ export const DropdownMenu: FC<PropsWithChildren<DropdownMenuProps>> = ({
   onOpenChange,
   modal = true,
   children,
-}) => (
-  <MenuPrimitive.Root
-    open={open}
-    defaultOpen={defaultOpen}
-    modal={modal}
-    loopFocus={false}
-    onOpenChange={(nextOpen) => {
-      onOpenChange?.(nextOpen);
-    }}
-  >
-    {children}
-  </MenuPrimitive.Root>
-);
+}) => {
+  const isClosedByOutsidePressRef = useRef(false);
+
+  return (
+    <MenuPrimitive.Root
+      open={open}
+      defaultOpen={defaultOpen}
+      modal={modal}
+      loopFocus={false}
+      onOpenChange={(nextOpen, eventDetails) => {
+        isClosedByOutsidePressRef.current =
+          !nextOpen && eventDetails.reason === OUTSIDE_PRESS_REASON;
+        onOpenChange?.(nextOpen);
+      }}
+    >
+      <ClosedByOutsidePressContext value={isClosedByOutsidePressRef}>
+        {children}
+      </ClosedByOutsidePressContext>
+    </MenuPrimitive.Root>
+  );
+};
 
 export interface DropdownMenuTriggerProps extends ComponentPropsWithoutRef<'button'> {
   asChild?: boolean;
@@ -85,29 +98,42 @@ export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
   collisionPadding = DEFAULT_COLLISION_PADDING,
   sticky,
   arrowPadding,
+  onKeyDown,
   ref,
   ...props
-}) => (
-  <MenuPrimitive.Portal>
-    <MenuPrimitive.Positioner
-      className={styles.positioner}
-      side={side}
-      sideOffset={sideOffset}
-      align={align}
-      alignOffset={alignOffset}
-      collisionPadding={collisionPadding}
-      sticky={sticky}
-      arrowPadding={arrowPadding}
-    >
-      <MenuPrimitive.Popup
-        ref={ref}
-        data-slot="dropdown-menu-content"
-        className={cn(styles.content, className)}
-        {...props}
-      />
-    </MenuPrimitive.Positioner>
-  </MenuPrimitive.Portal>
-);
+}) => {
+  const isClosedByOutsidePressRef = useContext(ClosedByOutsidePressContext);
+
+  return (
+    <MenuPrimitive.Portal>
+      <MenuPrimitive.Positioner
+        className={styles.positioner}
+        side={side}
+        sideOffset={sideOffset}
+        align={align}
+        alignOffset={alignOffset}
+        collisionPadding={collisionPadding}
+        sticky={sticky}
+        arrowPadding={arrowPadding}
+      >
+        <MenuPrimitive.Popup
+          ref={ref}
+          data-slot="dropdown-menu-content"
+          className={cn(styles.content, className)}
+          finalFocus={() => !isClosedByOutsidePressRef?.current}
+          onKeyDown={(event) => {
+            onKeyDown?.(event);
+            if (event.key === TAB_KEY) {
+              event.preventDefault();
+              event.preventBaseUIHandler();
+            }
+          }}
+          {...props}
+        />
+      </MenuPrimitive.Positioner>
+    </MenuPrimitive.Portal>
+  );
+};
 
 export interface DropdownMenuItemProps extends Omit<ComponentPropsWithoutRef<'div'>, 'onSelect'> {
   disabled?: boolean;

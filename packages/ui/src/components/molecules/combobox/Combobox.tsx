@@ -3,7 +3,7 @@
 import type { FC } from 'react';
 
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 
 import { cn } from '../../../lib/utils';
 import styles from './Combobox.module.scss';
@@ -15,6 +15,7 @@ import { useComboboxSearch } from './hooks/use-combobox-search';
 const EMPTY_LIST_LENGTH = 0;
 const SIDE_OFFSET = 4;
 const COLLISION_PADDING = 0;
+const OUTSIDE_PRESS_REASON = 'outside-press';
 
 export interface ComboboxOption {
   value: string;
@@ -47,6 +48,7 @@ export const Combobox: FC<ComboboxProps> = ({
   container,
 }) => {
   const { listboxId, getOptionId } = useComboboxIds();
+  const isClosedByOutsidePressRef = useRef(false);
   const highlight = useComboboxHighlight();
   const comboboxSearch = useComboboxSearch({
     onClose: highlight.resetHighlight,
@@ -88,7 +90,8 @@ export const Combobox: FC<ComboboxProps> = ({
   return (
     <PopoverPrimitive.Root
       open={comboboxSearch.isOpen}
-      onOpenChange={(open) => {
+      onOpenChange={(open, eventDetails) => {
+        isClosedByOutsidePressRef.current = !open && eventDetails.reason === OUTSIDE_PRESS_REASON;
         comboboxSearch.handleOpenChange(open);
       }}
     >
@@ -126,6 +129,7 @@ export const Combobox: FC<ComboboxProps> = ({
             data-slot="combobox-content"
             className={styles.content}
             initialFocus={comboboxSearch.inputRef}
+            finalFocus={() => !isClosedByOutsidePressRef.current}
           >
             <div className={styles.searchWrapper}>
               <input

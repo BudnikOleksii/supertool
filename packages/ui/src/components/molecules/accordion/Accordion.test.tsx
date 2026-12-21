@@ -88,4 +88,30 @@ describe('Accordion', () => {
     expect(getTrigger(SECOND_QUESTION).getAttribute('aria-expanded')).toBe('true');
     expect(onValueChange).toHaveBeenLastCalledWith(['item-1', 'item-2']);
   });
+
+  it.each([
+    { key: 'ArrowDown', from: FIRST_QUESTION, to: SECOND_QUESTION },
+    { key: 'ArrowDown', from: SECOND_QUESTION, to: FIRST_QUESTION },
+    { key: 'ArrowUp', from: FIRST_QUESTION, to: SECOND_QUESTION },
+    { key: 'End', from: FIRST_QUESTION, to: SECOND_QUESTION },
+    { key: 'Home', from: SECOND_QUESTION, to: FIRST_QUESTION },
+  ])('moves focus with $key from "$from" to "$to"', ({ key, from, to }) => {
+    renderAccordion({ type: 'multiple' });
+
+    const start = getTrigger(from);
+    start.focus();
+    fireEvent.keyDown(start, { key });
+
+    expect(document.activeElement).toBe(getTrigger(to));
+  });
+
+  it('ignores arrow keys that do not match the orientation', () => {
+    renderAccordion({ type: 'multiple' });
+
+    const first = getTrigger(FIRST_QUESTION);
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+
+    expect(document.activeElement).toBe(first);
+  });
 });

@@ -15,6 +15,14 @@ beforeAll(() => {
   globalThis.HTMLElement.prototype.releasePointerCapture = () => {};
 });
 
+const pressOutside = () => {
+  fireEvent.pointerDown(document.body);
+  fireEvent.mouseDown(document.body);
+  fireEvent.pointerUp(document.body);
+  fireEvent.mouseUp(document.body);
+  fireEvent.click(document.body);
+};
+
 describe('Combobox', () => {
   it('renders a closed trigger showing the placeholder', () => {
     render(
@@ -143,5 +151,38 @@ describe('Combobox', () => {
     fireEvent.click(screen.getByRole('combobox'));
 
     expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('keeps Tab inside the open popup', () => {
+    render(
+      <Combobox optionList={OPTION_LIST} searchLabel="Search options" onValueChange={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole('combobox'));
+    const isNotPrevented = fireEvent.keyDown(
+      screen.getByRole('combobox', { name: 'Search options' }),
+      { key: 'Tab' },
+    );
+
+    expect(isNotPrevented).toBe(false);
+    screen.getByRole('listbox');
+  });
+
+  it('closes on an outside press without moving focus back to the trigger', async () => {
+    render(
+      <Combobox optionList={OPTION_LIST} searchLabel="Search options" onValueChange={vi.fn()} />,
+    );
+
+    const trigger = screen.getByRole('combobox');
+    fireEvent.click(trigger);
+    await waitFor(() => {
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Search options');
+    });
+    pressOutside();
+
+    await waitFor(() => {
+      expect(screen.queryByRole('listbox')).toBeNull();
+    });
+    expect(document.activeElement === trigger).toBe(false);
   });
 });

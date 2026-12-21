@@ -8,6 +8,7 @@ import { ChevronDown } from 'lucide-react';
 import { prepareAsChildProps } from '../../../lib/prepare-as-child-props';
 import { cn } from '../../../lib/utils';
 import styles from './Accordion.module.scss';
+import { getAccordionNavigationTarget } from './utils/get-accordion-navigation-target';
 
 const CHEVRON_SIZE = 16;
 const EMPTY_VALUE_LIST: string[] = [];
@@ -45,7 +46,10 @@ const convertSingleValueToList = (value: string | undefined): string[] | undefin
   return value === '' ? EMPTY_VALUE_LIST : [value];
 };
 
-type AccordionRootProps = AccordionPrimitive.Root.Props<string> & { asChild?: boolean };
+type AccordionRootProps = AccordionPrimitive.Root.Props<string> & {
+  asChild?: boolean;
+  dir?: 'ltr' | 'rtl';
+};
 
 const prepareRootProps = (props: AccordionProps): AccordionRootProps => {
   if (props.type === 'multiple') {
@@ -89,9 +93,38 @@ const prepareRootProps = (props: AccordionProps): AccordionRootProps => {
 };
 
 export const Accordion: FC<AccordionProps> = (props) => {
-  const { asChild = false, children, ...rootProps } = prepareRootProps(props);
+  const {
+    asChild = false,
+    children,
+    onKeyDown,
+    orientation = 'vertical',
+    dir = 'ltr',
+    ...rootProps
+  } = prepareRootProps(props);
 
-  return <AccordionPrimitive.Root {...rootProps} {...prepareAsChildProps(asChild, children)} />;
+  return (
+    <AccordionPrimitive.Root
+      data-slot="accordion"
+      orientation={orientation}
+      dir={dir}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        const target = getAccordionNavigationTarget({
+          root: event.currentTarget,
+          current: event.target,
+          key: event.key,
+          orientation,
+          dir,
+        });
+        if (target) {
+          event.preventDefault();
+          target.focus();
+        }
+      }}
+      {...rootProps}
+      {...prepareAsChildProps(asChild, children)}
+    />
+  );
 };
 
 export interface AccordionItemProps extends ComponentPropsWithoutRef<'div'> {

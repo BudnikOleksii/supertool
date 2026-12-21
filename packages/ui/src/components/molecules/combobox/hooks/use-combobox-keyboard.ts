@@ -7,6 +7,7 @@ import type { ComboboxOption } from '../Combobox';
 const FIRST_INDEX = 0;
 const INDEX_OFFSET = 1;
 const EMPTY_OPTION_COUNT = 0;
+const KEPT_ON_EMPTY_LIST_KEY_SET = new Set(['Escape', 'Tab']);
 
 interface UseComboboxKeyboardConfig {
   filteredOptionList: ComboboxOption[];
@@ -42,10 +43,12 @@ export const useComboboxKeyboard = ({
           }
         },
         Escape: () => setIsOpen(false),
+        Tab: () => {},
       };
 
       const action = keyActionMap[event.key];
-      const isNavigationOnEmptyList = optionCount === EMPTY_OPTION_COUNT && event.key !== 'Escape';
+      const isNavigationOnEmptyList =
+        optionCount === EMPTY_OPTION_COUNT && !KEPT_ON_EMPTY_LIST_KEY_SET.has(event.key);
       if (action && !isNavigationOnEmptyList) {
         event.preventDefault();
         action();

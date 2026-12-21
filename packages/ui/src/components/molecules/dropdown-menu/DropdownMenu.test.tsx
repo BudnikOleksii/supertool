@@ -48,6 +48,14 @@ const openMenu = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
 };
 
+const pressOutside = () => {
+  fireEvent.pointerDown(document.body);
+  fireEvent.mouseDown(document.body);
+  fireEvent.pointerUp(document.body);
+  fireEvent.mouseUp(document.body);
+  fireEvent.click(document.body);
+};
+
 describe('DropdownMenu', () => {
   it('renders a closed trigger on the child button', () => {
     renderDropdownMenu();
@@ -154,5 +162,32 @@ describe('DropdownMenu', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(trigger);
     });
+  });
+
+  it('keeps Tab and Shift+Tab inside the open menu', () => {
+    renderDropdownMenu();
+
+    openMenu();
+    const item = screen.getByRole('menuitem', { name: 'Edit' });
+    const isTabNotPrevented = fireEvent.keyDown(item, { key: 'Tab' });
+    const isShiftTabNotPrevented = fireEvent.keyDown(item, { key: 'Tab', shiftKey: true });
+
+    expect(isTabNotPrevented).toBe(false);
+    expect(isShiftTabNotPrevented).toBe(false);
+    screen.getByRole('menu');
+  });
+
+  it('closes on an outside press without moving focus back to the trigger', async () => {
+    renderDropdownMenu();
+
+    const trigger = screen.getByRole('button', { name: 'Open menu' });
+    openMenu();
+    screen.getByRole('menu');
+    pressOutside();
+
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+    expect(document.activeElement === trigger).toBe(false);
   });
 });

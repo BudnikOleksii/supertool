@@ -107,3 +107,44 @@ Removed from `packages/ui`: `react-aspect-ratio`, `react-avatar`, `react-separat
 - **Selectors:** nothing changed for these four. Base UI Avatar parts expose no state attribute; Separator keeps `data-orientation`. The mapping in "Rules" above applies to the rest.
 - **Tests:** assert `tagName`, `getAttribute` / `hasAttribute` and `classList` (no jest-dom matchers), and add one `asChild` test per part that supports it. jsdom does not show server-boundary problems, so look at the rendered attributes in the running app as well.
 - **Regression check used here:** build Storybook from `origin/main` and from the branch, screenshot every story from both and compare the files. All 92 stories were byte-identical except the two animated Skeleton stories, which also differ between two runs of the same build.
+
+## Outcome — 09c
+
+Dialog, AlertDialog, DropdownMenu, Accordion and the Combobox popover run on `@base-ui/react` 1.9.0 (unchanged; 1.10.0 is still for Dependabot). Removed from `packages/ui`: `react-accordion`, `react-alert-dialog`, `react-dialog`, `react-dropdown-menu`, `react-popover`. Left for 09d: whatever 09b has not removed. No consumer in `apps/` or `packages/shell` changed; two consumer tests opened a menu with a synthetic `keyDown Enter`, which only Radix handled, and now open it with `ArrowDown` (a real browser turns Enter on a `<button>` into a click, which jsdom does not).
+
+### Components
+
+| Component | Result |
+|---|---|
+| Dialog | Base UI `Dialog`. Trigger, title and description render the same elements (`render` on the trigger child, `render` function into `Typography` for title and description). |
+| AlertDialog | Base UI `AlertDialog`. Action and Cancel are both `AlertDialog.Close`; a handler that calls `event.preventDefault()` keeps the dialog open, as with Radix (mapped to `preventBaseUIHandler()`). Initial focus goes to Cancel, as Radix did (`initialFocus` reads a ref that `AlertDialogCancel` registers through a context). |
+| DropdownMenu | Base UI `Menu`. `onSelect(event: Event)` is kept on items: it receives a cancelable event, and `preventDefault()` keeps the menu open. `loopFocus={false}` (Radix default `loop={false}`), `collisionPadding` defaults to 0 (Radix default), Tab and Shift+Tab are swallowed inside the open menu as Radix did. `DropdownMenuLabel` is a plain `div` as in Radix: Base UI's `GroupLabel` needs a `Group` and adds `aria-hidden`. Radio items close the menu on select (`closeOnClick`, Radix default). |
+| Combobox | Base UI `Popover` with the existing hand-written listbox, so the composition, ARIA (`role="combobox"` + `aria-label`, `aria-controls` → listbox, `aria-activedescendant`) and keyboard hook stay. `--radix-popover-trigger-width` → `--anchor-width`; z-index moved to the positioner. Tab in the search input stays in the popup (Radix looped focus inside the content). |
+| Accordion | Base UI `Accordion`. `type` / `collapsible` / string-or-array `value` map onto Base UI's array value and `multiple`; a non-collapsible single accordion cancels the collapse through `eventDetails.cancel()`. Base UI 1.9 dropped roving focus between triggers (APG update); the component restores Radix's ArrowUp/ArrowDown (or Left/Right when horizontal, RTL-aware), Home and End, looping, skipping disabled triggers (`utils/get-accordion-navigation-target.ts`). The root now carries `data-slot="accordion"`. |
+
+Shared: `checkIsNativeButtonRender` in `packages/ui/src/lib/` sets `nativeButton` on trigger parts from the `asChild` child (an intrinsic element other than `<button>` → `false`, a component such as `Button` → `true`).
+
+### Behaviour kept equal to Radix (checked)
+
+Checked side by side in a Storybook build of `origin/main` and of the branch (scripted key presses, active element and open state after each step), and in the running app on `:3000`:
+
+- Focus trap and Tab / Shift+Tab cycling in Dialog and AlertDialog; initial focus (Dialog: close button, AlertDialog: Cancel); Esc closes and returns focus to the trigger; an outside click closes Dialog and does not close AlertDialog.
+- Menu: Enter, Space and ArrowDown open with the first item focused; ArrowDown/ArrowUp/Home/End and typeahead move; no wrap at the ends; Enter/click on an item runs it, closes and returns focus; Tab keeps the menu open; Esc closes with focus back on the trigger.
+- Outside click on the menu and the combobox closes without moving focus back to the trigger (Radix skipped the return after an outside interaction; Base UI does not by default, so the components set `finalFocus` from the `outside-press` reason).
+- Combobox: focus lands in the search input; arrows, Enter, Esc, outside click and the trigger toggle behave the same.
+
+### Known differences
+
+- **Menu:** ArrowUp on the trigger opens the menu with the last item focused (Radix ignored ArrowUp). `onSelect` + `preventDefault()` on a **radio** item no longer keeps the menu open: Base UI cannot skip the close without skipping the selection. No consumer uses either.
+- **Accordion:** a closed trigger has no `aria-controls` (Base UI sets it only while the panel is mounted); Radix always set it.
+- **Dialog (no app consumer):** opened by touch, Base UI focuses the popup instead of the first tabbable element.
+- **Types:** the public prop types are written out (09a rule). Props that only existed as Radix internals and have no consumer are no longer in the types: `forceMount`, `onOpenAutoFocus`, `onCloseAutoFocus`, `onEscapeKeyDown`, `onPointerDownOutside`, `onFocusOutside`, `onInteractOutside` on the contents; `loop`, `avoidCollisions`, `collisionBoundary`, `hideWhenDetached`, `updatePositionStrategy` on `DropdownMenuContent`; `dir` on `DropdownMenu`; `asChild` on parts whose structure is fixed (accordion trigger and content, menu label, separator, radio group, radio item, alert-dialog content/title/description). Open question for the owner in the PR.
+- **Storybook pixels:** the Combobox, DropdownMenu and Badge `outline` stories differ from `origin/main` by 18–44 anti-aliased pixels on 1px borders (5 500 on the open combobox, whose list sits on the same rows). The only computed-style difference on those pages is `body { position: relative; }`; the crops at 4× are indistinguishable. All other stories are byte-identical (the two animated Skeleton stories differ between runs of the same build, as in 09a).
+
+### iOS 26+ backdrop
+
+Applied with the pattern of the Base UI Dialog docs: the Dialog and AlertDialog backdrops stay `position: fixed` with `min-height: 100dvh` and switch to `position: absolute` under `@supports (-webkit-touch-callout: none)` (iOS only), and `_normalize.scss` sets `body { position: relative; }`. Desktop and Android keep the fixed backdrop. Not checked on an iOS device.
+
+### Animations
+
+The entry animations moved from `@keyframes` to transitions on `[data-starting-style]`. No exit animation was added: Radix had none, so the popups still unmount at once.
