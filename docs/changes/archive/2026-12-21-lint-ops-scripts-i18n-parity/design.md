@@ -35,6 +35,8 @@ Two entries in `overrides` of the root `.oxlintrc.json`, which together are the 
 ]
 ```
 
+Implementation note (#104): the first entry also turns off `no-await-in-loop`. The owner amended policy rule 1 of the issue on 2026-12-21 after this design was written, and the issue is the statement of what to build.
+
 Two entries are needed because the two rules have different file sets; nothing else goes into either. No `env`, no `globals`, no third entry. DEBT-10 reuses them by adding its paths to `files`.
 
 Verified: with this override the scope has 147 findings in 14 files (0 of `import/no-nodejs-modules`, 0 of `no-magic-numbers` in tests). The issue's "about 200" was measured before the override.
@@ -54,6 +56,8 @@ Verified: with this override the scope has 147 findings in 14 files (0 of `impor
 The last row also clears the one `no-console` finding.
 
 ## 4. Sequential polling loops (`no-await-in-loop`, 4 findings)
+
+Superseded by the amended policy rule 1 of the issue: `no-await-in-loop` is off in the override and both loops stay loops; they are not rewritten as self-calling async functions. The text below is the earlier plan.
 
 `acquireLock` in `machine-lock.mjs` and `waitForFreePorts` in `e2e-run.mjs` poll: each `await` depends on the previous one, so `Promise.all` is not an option. The fix that keeps the behaviour is an inner async function that awaits one step and then calls itself, with the same conditions, the same order of side effects and the same delays. The `machine-lock` tests (fake clock, contenders) cover `acquireLock`; `waitForFreePorts` is not exported, so its rewrite is checked by reading the diff line by line.
 
