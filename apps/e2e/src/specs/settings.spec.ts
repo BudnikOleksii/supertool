@@ -58,7 +58,9 @@ test.describe('settings', () => {
     await dialog.getByLabel(`Type ${account.email} to confirm`).fill(account.email);
     await confirmButton.click();
 
-    await expect(page).not.toHaveURL(/\/settings/);
+    await expect(page).toHaveURL(/\/sign-in/);
+    const cookieList = await page.context().cookies();
+    expect(cookieList.filter(({ name }) => name.includes('better-auth'))).toEqual([]);
 
     await signIn(page, account);
     await expect(page.getByText('Invalid email or password')).toBeVisible();
