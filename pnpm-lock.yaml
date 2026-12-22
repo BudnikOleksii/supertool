@@ -744,6 +744,9 @@ importers:
       '@supertool/adapter-auth':
         specifier: workspace:*
         version: link:../adapters/auth
+      '@supertool/adapter-backend-api':
+        specifier: workspace:*
+        version: link:../adapters/backend-api
       '@supertool/adapter-env':
         specifier: workspace:*
         version: link:../adapters/env

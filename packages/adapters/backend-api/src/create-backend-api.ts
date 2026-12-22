@@ -3,6 +3,7 @@ import type { ErrorReporter } from '@supertool/core/src/ports/error-reporter';
 
 import { createAnalyticsApi } from './create-analytics-api';
 import { createCategoriesApi } from './create-categories-api';
+import { createRequestHeaders } from './create-request-headers';
 import { createResponseReader } from './create-response-reader';
 import { createTransactionsApi } from './create-transactions-api';
 import { createUsersApi } from './create-users-api';
@@ -20,7 +21,7 @@ export const createBackendApi = ({
   errorReporter,
 }: CreateBackendApiParams): BackendApi => {
   const client = createClient(
-    createConfig({ baseUrl: apiUrl, headers: { Cookie: cookieHeader }, parseAs: 'json' }),
+    createConfig({ baseUrl: apiUrl, headers: createRequestHeaders(cookieHeader), parseAs: 'json' }),
   );
   const reader = createResponseReader(errorReporter);
 

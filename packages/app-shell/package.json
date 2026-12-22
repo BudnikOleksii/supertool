@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@supertool/adapter-auth": "workspace:*",
+    "@supertool/adapter-backend-api": "workspace:*",
     "@supertool/adapter-env": "workspace:*",
     "@supertool/adapter-error-reporter": "workspace:*",
     "@supertool/core": "workspace:*",

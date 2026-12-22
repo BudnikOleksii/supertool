@@ -12,7 +12,7 @@ pnpm --filter @supertool/app-shell lint
 
 ## Layout
 
-- `src/composition/create-server-ports.ts`: `createServerPorts(): Promise<ServerPorts>` builds a new container on every call. Server actions and route handlers call it. The only file of this package that imports `next/headers`: it gives `session` the cookie store of the request.
+- `src/composition/create-server-ports.ts`: `createServerPorts(): Promise<ServerPorts>` builds a new container on every call. Server actions and route handlers call it. The only file of this package that imports `next/headers`: it reads the cookies once and gives them to `session` (the store) and to `backendApi` (the header).
 - `src/composition/create-error-reporter.ts`: `createErrorReporter()` builds the reporter alone. It reads no environment and has no `server-only` marker, because it may run in every runtime.
 - `src/composition/get-server-ports.ts`: `getServerPorts` is `createServerPorts` in React `cache()`: one container per request during a server render. Outside a render React does not memoize, so it builds a new container there too.
 - `src/composition/create-client-ports.ts`: `createClientPorts(): ClientPorts`, called by `PortsProvider` only.

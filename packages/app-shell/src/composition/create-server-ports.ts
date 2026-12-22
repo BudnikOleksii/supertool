@@ -2,13 +2,25 @@ import 'server-only';
 import { cookies } from 'next/headers';
 
 import { createServerSession } from '@supertool/adapter-auth/src/create-server-session';
+import { createBackendApi } from '@supertool/adapter-backend-api/src/create-backend-api';
 import { createEnvConfig } from '@supertool/adapter-env/src/create-env-config';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
 
 import { createErrorReporter } from './create-error-reporter';
 
-export const createServerPorts = async (): Promise<ServerPorts> => ({
-  env: createEnvConfig(),
-  errorReporter: createErrorReporter(),
-  session: createServerSession({ cookieStore: await cookies() }),
-});
+export const createServerPorts = async (): Promise<ServerPorts> => {
+  const env = createEnvConfig();
+  const errorReporter = createErrorReporter();
+  const cookieStore = await cookies();
+
+  return {
+    backendApi: createBackendApi({
+      apiUrl: env.apiUrl,
+      cookieHeader: cookieStore.toString(),
+      errorReporter,
+    }),
+    env,
+    errorReporter,
+    session: createServerSession({ cookieStore }),
+  };
+};
