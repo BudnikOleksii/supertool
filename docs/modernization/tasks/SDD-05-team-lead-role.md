@@ -242,10 +242,12 @@ Every phase of #145 and #149 passed the first time. #152 stopped in `spec`, beca
 
 At least 57 % of the memory stayed free and swap did not grow. Memory allows a second instance; the CPU is overloaded at the peaks (parallel test runs and builds). Advice, not a decision: no second team-lead instance while a second orchestrator session runs. The owner decides before ARCH-08.
 
-### Findings of stories #145 to #152
+### Findings of stories #145 to #162
 
 4. **Nothing in the runner sees a merge conflict.** PR #156 (story #152) conflicted with `main` in `docs/modernization/decisions.md`: a docs PR had changed the T-99 row, and the story added T-100 right below it. GitHub starts no `pull_request` CI run on such a PR and `gates.mjs` does not read `mergeable`, so the `ci` gate would stay `pending` for ever. The reviewer tick was also spent on a head that had to change. The orchestrator merged `main` by hand. Open: a conflict makes the gate fail, so that `fix` merges `main`; it changes `scripts/afk/**`, so an owner-reviewed PR takes it. Until then: check `gh pr view <pr> --json mergeable` before a reviewer tick.
 5. **Neighbouring rows of `decisions.md` conflict.** Git sees a conflict when one PR edits a row and another adds one next to it. A number range per session keeps two sessions apart only while neither of them edits the last row of the other's range, and it does not help inside one range. Rule for the orchestrator session: no docs PR changes the last decision row of the range while a story is open that may take a new number.
+6. **A worker cannot remove a container that it started with plain `docker run`.** The spec writer of #162 did so to reproduce a crash; the guard refused `docker rm`, and the story stopped with `needs human` although the phase had passed. The orchestrator removed the container. Rule for a story that needs a scratch database: Testcontainers or a named compose project.
+7. **A worktree inside the repository hides a missing dependency.** Module lookup goes up from `.claude/worktrees/<name>` to the `node_modules` of the main checkout. On PR #163 a package without `@types/node` passed `type-check` in its worktree and failed in CI. Until a worktree lives outside the repository: a change that adds a package or a dependency trusts the CI result, not the local one.
 
 ## Follow-ups and open questions
 
