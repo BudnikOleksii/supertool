@@ -1,10 +1,11 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stdout } from 'node:process';
 
 import { FIXTURE_NAMESPACE } from '../rules/namespaces.mjs';
 import { CHECK_KIND, CHECK_LIST } from '../rules/registry.mjs';
+import { prepareConcurrencyLimit } from './concurrency-limit.mjs';
 import { runArchitectureLint } from './oxlint-runner.mjs';
 import {
   FIXTURE_PLUGIN_PATH,
@@ -23,6 +24,10 @@ const OPTIONS_FILE = 'options.json';
 const FIXTURE_MARKER_RULE_ID = `${FIXTURE_NAMESPACE}/marker`;
 const TEMPORARY_DIRECTORY_PREFIX = 'supertool-contour-';
 const CONFIG_FILE = 'fixture.oxlintrc.json';
+
+const runLimited = prepareConcurrencyLimit(availableParallelism());
+
+const lintFixtures = (options) => runLimited(() => runArchitectureLint(options));
 
 export const getCaseProblem = ({ checkId, kind, name, violationList }) => {
   if (kind === FIXTURE_KIND.BAD && !violationList.some(({ ruleId }) => ruleId === checkId)) {
@@ -54,16 +59,18 @@ export const getUnregisteredProblemList = ({ fixtureIdList, checkIdList }) =>
     .filter((fixtureId) => !checkIdList.includes(fixtureId))
     .map((fixtureId) => `${fixtureId}: fixtures exist but no check with this id is registered`);
 
-export const checkFixtures = ({ checkList, fixtureIdList, getCaseList }) => {
-  const reportList = checkList.map((check) => {
-    const { caseList, problemList = [] } = getCaseList(check);
+export const checkFixtures = async ({ checkList, fixtureIdList, getCaseList }) => {
+  const reportList = await Promise.all(
+    checkList.map(async (check) => {
+      const { caseList, problemList = [] } = await getCaseList(check);
 
-    return {
-      checkId: check.id,
-      caseList,
-      problemList: [...problemList, ...getCheckProblemList({ checkId: check.id, caseList })],
-    };
-  });
+      return {
+        checkId: check.id,
+        caseList,
+        problemList: [...problemList, ...getCheckProblemList({ checkId: check.id, caseList })],
+      };
+    }),
+  );
   const unregisteredProblemList = getUnregisteredProblemList({
     fixtureIdList,
     checkIdList: checkList.map(({ id }) => id),
@@ -143,14 +150,14 @@ const lintCaseEntry = ({ entry, checkDirectory, configPath, fileRun }) => {
     };
   }
 
-  return runArchitectureLint({
+  return lintFixtures({
     cwd: join(checkDirectory, entry.relativePath),
     configPath,
     pathList: REPO_LIKE_PATH_LIST,
   });
 };
 
-const getLintCaseList = ({ check, checkDirectory, caseEntryList }) => {
+const getLintCaseList = async ({ check, checkDirectory, caseEntryList }) => {
   const temporaryDirectory = mkdtempSync(join(tmpdir(), TEMPORARY_DIRECTORY_PREFIX));
 
   try {
@@ -161,17 +168,19 @@ const getLintCaseList = ({ check, checkDirectory, caseEntryList }) => {
       JSON.stringify(prepareFixtureConfig({ checkId: check.id, checkDirectory })),
     );
 
-    const fileRun = runArchitectureLint({
+    const fileRun = await lintFixtures({
       cwd: checkDirectory,
       configPath,
       pathList: caseEntryList
         .filter(({ directory }) => !directory)
         .map(({ relativePath }) => relativePath),
     });
-    const resultList = caseEntryList.map((entry) => ({
-      entry,
-      ...lintCaseEntry({ entry, checkDirectory, configPath, fileRun }),
-    }));
+    const resultList = await Promise.all(
+      caseEntryList.map(async (entry) => ({
+        entry,
+        ...(await lintCaseEntry({ entry, checkDirectory, configPath, fileRun })),
+      })),
+    );
     const unexpectedList = [
       ...fileRun.unexpectedList,
       ...resultList.flatMap(({ entry, unexpectedList: caseUnexpectedList }) =>
@@ -243,11 +252,11 @@ export const formatFixtureResult = ({ reportList, problemList }) => {
   return [...lineList, ...problemList.map((problem) => `  - ${problem}`), summary].join('\n');
 };
 
-export const main = () => {
-  const result = checkFixtures({
-    checkList: CHECK_LIST,
-    fixtureIdList: listFixtureIds(),
-    getCaseList: prepareCaseListReader(),
+export const main = async ({ checkList = CHECK_LIST, fixtureRoot = FIXTURE_ROOT } = {}) => {
+  const result = await checkFixtures({
+    checkList,
+    fixtureIdList: listFixtureIds(fixtureRoot),
+    getCaseList: prepareCaseListReader(fixtureRoot),
   });
 
   stdout.write(`${formatFixtureResult(result)}\n`);

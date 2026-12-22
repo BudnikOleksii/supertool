@@ -102,6 +102,10 @@ const JOB_PATTERN_LIST_MAP = {
   [JOB.E2E]: ['apps/**', 'packages/**', 'docker/**', '.dockerignore'],
 };
 
+const JOB_EXCLUDED_PATTERN_LIST_MAP = {
+  [JOB.E2E]: ['packages/lint-config/**'],
+};
+
 const REGEX_SPECIAL_CHARACTER_PATTERN = /[.+^${}()|[\]\\]/gu;
 const GLOB_TOKEN_PATTERN = /\*\*\/|\*\*|\*/gu;
 const GLOB_TOKEN_REGEX_MAP = { '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*' };
@@ -124,10 +128,16 @@ const checkIsSpec = prepareMatcher(SPEC_PATTERN_LIST);
 const checkMatchesDocs = prepareMatcher(DOCS_PATTERN_LIST);
 const checkIsDocs = (path) => checkMatchesDocs(path) && !checkIsSpec(path);
 const checkIsKnownCode = prepareMatcher(KNOWN_CODE_PATTERN_LIST);
+const prepareJobMatcher = ({ patternList, excludedPatternList = [] }) => {
+  const checkIsIncluded = prepareMatcher(patternList);
+  const checkIsExcluded = prepareMatcher(excludedPatternList);
+
+  return (path) => checkIsIncluded(path) && !checkIsExcluded(path);
+};
 const JOB_MATCHER_MAP = Object.fromEntries(
   Object.entries(JOB_PATTERN_LIST_MAP).map(([job, patternList]) => [
     job,
-    prepareMatcher(patternList),
+    prepareJobMatcher({ patternList, excludedPatternList: JOB_EXCLUDED_PATTERN_LIST_MAP[job] }),
   ]),
 );
 

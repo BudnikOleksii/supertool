@@ -1,7 +1,9 @@
 import { Buffer } from 'node:buffer';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { normalizeDiagnosticList } from './oxlint-runner.mjs';
+import { normalizeDiagnosticList, runArchitectureLint } from './oxlint-runner.mjs';
+import { ARCHITECTURE_CONFIG_PATH, FIXTURE_ROOT } from './paths.mjs';
 
 const FILE = 'apps/money-tracker/src/proxy.ts';
 const DISABLE_RULE_ID = 'contour/no-unsanctioned-disable';
@@ -102,5 +104,38 @@ describe('normalizeDiagnosticList', () => {
     const actual = normalizeUnused({ source: `${spanText}\nconst b = 1;\n`, spanText });
 
     expect(actual).toEqual({ violationList: [], unexpectedList: [] });
+  });
+});
+
+describe('runArchitectureLint', () => {
+  it('returns the violations although oxlint exits with an error', async () => {
+    const actual = await runArchitectureLint({
+      cwd: join(FIXTURE_ROOT, 'code-conventions', 'no-enum'),
+      configPath: ARCHITECTURE_CONFIG_PATH,
+      pathList: ['bad/enum-declaration.ts'],
+    });
+
+    expect(actual.fileCount).toBe(1);
+    expect(actual.violationList.map(({ ruleId }) => ruleId)).toContain('code-conventions/no-enum');
+  });
+
+  it('fails when oxlint cannot start', async () => {
+    const actual = runArchitectureLint({
+      cwd: join(FIXTURE_ROOT, 'no-such-directory'),
+      configPath: ARCHITECTURE_CONFIG_PATH,
+      pathList: ['.'],
+    });
+
+    await expect(actual).rejects.toThrow('ENOENT');
+  });
+
+  it('fails when oxlint does not return JSON', async () => {
+    const actual = runArchitectureLint({
+      cwd: FIXTURE_ROOT,
+      configPath: join(FIXTURE_ROOT, 'no-such-config.json'),
+      pathList: ['.'],
+    });
+
+    await expect(actual).rejects.toThrow('nothing was checked');
   });
 });

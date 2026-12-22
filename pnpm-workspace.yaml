@@ -21,7 +21,7 @@ allowBuilds:
   ssh2: false
 catalog:
   '@base-ui/react': 1.10.0
-  '@hookform/resolvers': 7.0.22
+  '@hookform/resolvers': 7.0.23
   '@playwright/test': 1.66.1
   '@testing-library/dom': 10.4.2
   '@testing-library/react': 16.3.3

@@ -6,6 +6,11 @@ import { createContext, withDryRunReport } from './context.mjs';
 import { checkIsForkHead } from './gates.mjs';
 import { checkHasLabelKey, checkIsInputAnswered, checkIsLabelAppliedByHuman } from './labels.mjs';
 import { assertAgentId, checkIsTrustedLogin } from './markers.mjs';
+import {
+  checkIsCurrentVerdict,
+  readPullRequirements,
+  REQUIREMENT_REASON,
+} from './requirements.mjs';
 import { findLatestReview, summarizeReview } from './review.mjs';
 import { unblockStories } from './unblock.mjs';
 
@@ -24,6 +29,7 @@ export const SKIP_REASON = {
   DRAFT: 'draft',
   FORK_HEAD: 'fork-head',
   REVIEWED: 'head-sha-already-reviewed',
+  NO_CRITERIA: REQUIREMENT_REASON.NO_CRITERIA,
 };
 
 export const ROLE_QUEUE_MAP = {
@@ -46,6 +52,7 @@ export const ROLE_QUEUE_MAP = {
     excludedLabelKeyList: ['prd'],
     reviewsHeadSha: true,
     reviewsNeedsHuman: true,
+    reviewsStoryItems: true,
   },
   'prd-reviewer': { type: ITEM_TYPE.PULL, labelKeyList: ['prd'], reviewsHeadSha: true },
   researcher: { backpressure: { limitKey: 'ideas', labelKeyList: ['propose', 'initialConcept'] } },
@@ -119,14 +126,19 @@ const findHeldItem = async (ctx, { agent, includeClosed }) => {
   return null;
 };
 
-const readPullReviewState = async ({ gh, config }, { item, commentList, role }) => {
+const readPullReviewState = async (ctx, { item, commentList, role, queue }) => {
+  const { gh, config } = ctx;
   const pull = await gh.getPull(item.number);
   const latest = findLatestReview({ commentList, config, role });
+  const requirements = queue.reviewsStoryItems ? await readPullRequirements(ctx, { pull }) : null;
 
   return {
     headSha: pull.head.sha,
     isForkHead: checkIsForkHead(pull),
-    isReviewed: latest?.marker.sha === pull.head.sha,
+    isReviewed:
+      latest !== null &&
+      checkIsCurrentVerdict({ marker: latest.marker, headSha: pull.head.sha, requirements }),
+    requirements,
     previousReview: summarizeReview(latest),
   };
 };
@@ -182,7 +194,7 @@ const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
 
   const pullState =
     queue.type === ITEM_TYPE.PULL
-      ? await readPullReviewState(ctx, { item, commentList, role })
+      ? await readPullReviewState(ctx, { item, commentList, role, queue })
       : null;
 
   if (pullState?.isForkHead) {
@@ -193,6 +205,13 @@ const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
     return skip(SKIP_REASON.REVIEWED);
   }
 
+  const requirements = pullState?.requirements ?? null;
+
+  // No verdict is possible without requirements, so no model starts; the gate waits on the human.
+  if (requirements?.hasCriteria === false) {
+    return skip(SKIP_REASON.NO_CRITERIA);
+  }
+
   const lastStatus = queue.type === ITEM_TYPE.ISSUE ? getLastStatus({ commentList, config }) : null;
 
   return {
@@ -200,6 +219,9 @@ const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
       ...summarizeItem(item),
       held: false,
       ...(pullState === null ? {} : { headSha: pullState.headSha }),
+      ...(requirements === null
+        ? {}
+        : { story: requirements.story, requirementVersion: requirements.version }),
       ...(pullState?.previousReview ? { previousReview: pullState.previousReview } : {}),
       ...(hasNeedsInput ? { inputAnswered: true } : {}),
       ...(lastStatus === null ? {} : { resume: buildResume(lastStatus) }),
