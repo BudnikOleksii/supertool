@@ -90,10 +90,10 @@ What a dual package needs besides `package.json`:
 |---|---|---|
 | `packages/shared` | `src/generated/**`, `openapi-ts.config.ts` | ARCH-05 `05c` |
 | `packages/next-shared` | `src/client/**` (the server client factory; the browser one is dead code) | ARCH-05 `05c` |
-| `packages/next-shared` | `src/i18n/utils/{get-translation-message-fallback,on-translate-error}.ts` | ARCH-09 `09c` |
+| `packages/next-shared` | `src/i18n/utils/{get-translation-message-fallback,on-translate-error}.ts` | ARCH-05 `05b` (done: they are in `packages/app-shell/src/i18n/`) |
 
 ### Follow-ups
-- `.claude/rules/{typescript,javascript,i18n,next-navigation}.md` name the old paths. `.claude/**` is a risky path, so a separate PR updates them (`TOOLS-ARCH-04/rules-paths-after-shared-split`).
+- `.claude/rules/{typescript,javascript,i18n,next-navigation}.md` name the old paths. `.claude/**` is a risky path, so a separate PR updates them. **Done** in PR #154 (`TOOLS-ARCH-04/rules-paths-after-shared-split`): the rules name `@supertool/core`, `@supertool/config` and `@supertool/lib` paths.
 
 ## Outcome — 04c (2026-12-22)
 

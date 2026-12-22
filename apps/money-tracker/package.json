@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "catalog:",
+    "@supertool/app-shell": "workspace:*",
     "@supertool/config": "workspace:*",
     "@supertool/core": "workspace:*",
     "@supertool/lib": "workspace:*",

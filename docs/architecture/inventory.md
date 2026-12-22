@@ -896,7 +896,7 @@ Other findings:
 | `src/constants/routes.ts` | ts | @supertool/config | — | routes |  |
 | `src/constants/search-params.ts` | ts | @supertool/entities | period | model | split: period/date params here, page/type params → entities/transaction/model |
 | `src/constants/transaction.ts` | ts | @supertool/entities | transaction | model |  |
-| `src/env.ts` | ts | @supertool/adapter-env | — | adapter | zod-parsed EnvConfig |
+| `src/env.ts` | ts | — | — | deleted | its only importer was `next.config.ts`, which keeps the parse (T-48); `adapter-env` has its own, without a default |
 | `src/global.d.ts` | ts | apps/money-tracker | — | config | stays |
 | `src/hooks/use-import-flow.ts` | ts | @supertool/features | transactions-import | ui | also used by onboarding → slot composition |
 | `src/i18n/constants/localization-messages-file-name-by-namespace.ts` | ts | apps/money-tracker | — | config | stays: namespace → message file map is tool config |
@@ -1202,7 +1202,7 @@ Other findings:
 | `src/i18n/routing.test.ts` | test | @supertool/lib | — | i18n-navigation | the only Next-importing part of lib (T-45) |
 | `src/i18n/routing.ts` | ts | @supertool/lib | — | i18n-navigation | the only Next-importing part of lib (T-45) |
 | `src/i18n/utils/get-translation-message-fallback.ts` | ts | @supertool/app-shell | — | i18n | console.error → ErrorReporter |
-| `src/i18n/utils/on-translate-error.ts` | ts | @supertool/app-shell | — | i18n | console.error → ErrorReporter |
+| `src/i18n/utils/on-translate-error.ts` | ts | @supertool/app-shell | — | i18n | console.error → ErrorReporter; now `create-translate-error-handler.ts` |
 | `src/types/action-state.ts` | ts | @supertool/lib | — | action-state |  |
 | `tsconfig.json` | json | — | — | package config | package dissolved |
 | `vitest.config.ts` | ts | — | — | package config | package dissolved |

@@ -156,7 +156,7 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
   "riskyPaths": [
     "apps/api/src/database/migrations/**",
     "apps/api/src/auth/**",
-    "packages/**/adapter-auth/**",
+    "packages/adapters/auth/**",
     "**/api-contract/**",
     "packages/shared/src/generated/**",
     "**/openapi.json",
@@ -261,7 +261,7 @@ The model follows OpenSpec's shape with our own implementation.
 
 ### 9.1 Living specs
 
-`docs/specs/<capability>/spec.md` describes how the system behaves today. A capability is a user-facing area, not a code slice, so refactors do not rename specs. The capability list is fixed by the target architecture document (ARCH-01).
+`docs/specs/<capability>/spec.md` describes how the system behaves today. A capability is a user-facing area, not a code slice, so refactors do not rename specs. The one exception is `operations` (T-100): the behaviour of the API that starting and monitoring it depends on, not a screen. The capability list is fixed by the target architecture document (ARCH-01).
 
 ```markdown
 # <Capability>
