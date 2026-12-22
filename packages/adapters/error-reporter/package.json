@@ -1,0 +1,22 @@
+{
+  "name": "@supertool/adapter-error-reporter",
+  "version": "0.0.0",
+  "private": true,
+  "description": "supertool adapter of the ErrorReporter port — a console sink",
+  "scripts": {
+    "type-check": "tsc --noEmit -p tsconfig.json",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@supertool/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@supertool/typescript-config": "workspace:*",
+    "oxlint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

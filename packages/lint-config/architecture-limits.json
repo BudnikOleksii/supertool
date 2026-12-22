@@ -13,7 +13,7 @@
     "next-boundaries/allowed-modules": 64,
     "next-boundaries/use-server-placement": 17,
     "package-boundaries/declared-dependencies": 3,
-    "package-boundaries/layer-direction": 129,
+    "package-boundaries/layer-direction": 127,
     "slice-boundaries/slice-public-api": 1,
     "strict-context/no-direct-create-context": 1
   },
@@ -23,9 +23,7 @@
   },
   "packages/next-shared": {
     "adapter-boundaries/backend-sdk": 4,
-    "adapter-boundaries/console": 1,
     "adapter-boundaries/process-env": 1,
-    "next-boundaries/allowed-modules": 2,
     "package-boundaries/unclassified-package": 1
   },
   "packages/shared": {

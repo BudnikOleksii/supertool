@@ -2,7 +2,7 @@
   "name": "@supertool/next-shared",
   "version": "0.0.0",
   "private": true,
-  "description": "supertool legacy package: the API client factories and the i18n error helpers",
+  "description": "supertool legacy package: the API client factories",
   "scripts": {
     "type-check": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint",
@@ -16,19 +16,8 @@
   "devDependencies": {
     "@supertool/typescript-config": "workspace:*",
     "@types/node": "catalog:",
-    "@types/react": "catalog:",
-    "next": "catalog:",
-    "next-intl": "catalog:",
     "oxlint": "catalog:",
-    "react": "catalog:",
-    "react-dom": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
-  },
-  "peerDependencies": {
-    "next": "catalog:",
-    "next-intl": "catalog:",
-    "react": "catalog:",
-    "react-dom": "catalog:"
   }
 }

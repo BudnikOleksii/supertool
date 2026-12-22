@@ -4,6 +4,8 @@ import type { ServerPorts } from '@supertool/core/src/ports/registry';
 
 import { getServerPorts } from './get-server-ports';
 
+vi.mock('server-only', () => ({}));
+
 vi.mock('react', () => ({
   cache: (create: () => ServerPorts) => {
     const containerMap = new Map<typeof create, ServerPorts>();
@@ -27,7 +29,7 @@ describe('getServerPorts', () => {
 
     const ports = getServerPorts();
 
-    expect(ports).toEqual({ env: { apiUrl: 'http://api.internal:4000' } });
+    expect(ports.env).toEqual({ apiUrl: 'http://api.internal:4000' });
     expect(getServerPorts()).toBe(ports);
   });
 });

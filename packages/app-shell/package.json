@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@supertool/adapter-env": "workspace:*",
+    "@supertool/adapter-error-reporter": "workspace:*",
     "@supertool/core": "workspace:*",
     "server-only": "catalog:"
   },
@@ -19,12 +20,14 @@
     "@supertool/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
+    "next-intl": "catalog:",
     "oxlint": "catalog:",
     "react": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {
+    "next-intl": "catalog:",
     "react": "catalog:"
   }
 }
