@@ -1,9 +1,8 @@
 import { cache } from 'react';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { resolveReadFailure } from '@supertool/app-shell/src/guards/resolve-read-failure';
 import type { MonthlySummaryResponseDto } from '@supertool/core/src/api-contract/types.gen';
-
-import { resolveReadFailure } from '../utils/resolve-read-failure';
 
 export interface FetchMonthlySummaryParams {
   dateFrom: string;

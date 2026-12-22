@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import localeLayout from './layout';
 import homePage from './page';
 
-const { redirect } = vi.hoisted(() => ({ redirect: vi.fn() }));
+const { redirect, report } = vi.hoisted(() => ({ redirect: vi.fn(), report: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
 
@@ -24,6 +24,10 @@ vi.mock('next-intl/server', () => ({ setRequestLocale: vi.fn(), getTranslations:
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 
+vi.mock('@supertool/app-shell/src/composition/create-error-reporter', () => ({
+  createErrorReporter: () => ({ report }),
+}));
+
 vi.mock('./AppShellSection', () => ({
   AppShellSection: ({ children, userName }: PropsWithChildren<{ userName?: string }>) => (
     <main data-user={userName ?? 'nobody'}>{children}</main>
@@ -40,12 +44,11 @@ const params = Promise.resolve({ locale: 'en' });
 describe('public pages with the API unreachable', () => {
   beforeEach(() => {
     vi.stubEnv('API_URL', CLOSED_PORT_URL);
-    vi.spyOn(globalThis.console, 'error').mockReturnValue(undefined);
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
-    vi.restoreAllMocks();
+    vi.clearAllMocks();
   });
 
   it('renders the landing inside the layout for a visitor whose profile cannot be read', async () => {
@@ -61,7 +64,7 @@ describe('public pages with the API unreachable', () => {
   it('reports the failure without the cookies of the visitor', async () => {
     await homePage({ params });
 
-    const { calls } = vi.mocked(globalThis.console.error).mock;
+    const { calls } = report.mock;
 
     expect(calls).toEqual([
       [

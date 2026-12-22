@@ -17,10 +17,9 @@ import {
 } from '@supertool/ui/src/alert-dialog/AlertDialog';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import type { DialogMessage } from './hooks/use-bulk-delete';
-
-import { ActionErrorMessage } from '../action-error-message/ActionErrorMessage';
 
 interface Props {
   open: boolean;

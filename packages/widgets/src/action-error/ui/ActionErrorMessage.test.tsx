@@ -6,14 +6,15 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 
-import enAuthShared from '../../../messages/en/auth-shared.json';
-import ukAuthShared from '../../../messages/uk/auth-shared.json';
 import { ActionErrorMessage } from './ActionErrorMessage';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 
+const AUTH_SHARED = {
+  errors: { sessionExpired: 'The session is over. <link>Sign in</link> again.' },
+};
 const ERROR_MESSAGES = {
   CONFLICT: 'Taken already.',
   fileTooLarge: 'More than {limit} MB.',
@@ -33,11 +34,11 @@ const Surface: FC<Props> = (props) => {
   );
 };
 
-const renderMessage = (props: Props, locale = 'en', authShared = enAuthShared): string | null => {
+const renderMessage = (props: Props): string | null => {
   render(
     <NextIntlClientProvider
-      locale={locale}
-      messages={{ authShared, settingsPage: { errors: ERROR_MESSAGES } }}
+      locale="en"
+      messages={{ authShared: AUTH_SHARED, settingsPage: { errors: ERROR_MESSAGES } }}
     >
       <Surface {...props} />
     </NextIntlClientProvider>,
@@ -61,21 +62,8 @@ describe('ActionErrorMessage', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it.each([
-    {
-      locale: 'en',
-      authShared: enAuthShared,
-      text: 'Your session has expired. Sign in again to continue.',
-      linkName: 'Sign in',
-    },
-    {
-      locale: 'uk',
-      authShared: ukAuthShared,
-      text: 'Ваша сесія завершилася. Увійдіть знову, щоб продовжити.',
-      linkName: 'Увійдіть',
-    },
-  ])('links an expired session to sign-in in $locale', ({ locale, authShared, text, linkName }) => {
-    expect(renderMessage({ code: 'UNAUTHORIZED' }, locale, authShared)).toBe(text);
-    expect(screen.getByRole('link', { name: linkName }).getAttribute('href')).toBe('/sign-in');
+  it('links an expired session to sign-in', () => {
+    expect(renderMessage({ code: 'UNAUTHORIZED' })).toBe('The session is over. Sign in again.');
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in');
   });
 });

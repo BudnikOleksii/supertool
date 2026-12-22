@@ -7,7 +7,7 @@ import { DeleteCategoryDialog } from './DeleteCategoryDialog';
 
 const { deleteCategory } = vi.hoisted(() => ({ deleteCategory: vi.fn() }));
 
-vi.mock('../../../../../components/action-error-message/SessionExpiredMessage', () => ({
+vi.mock('@supertool/widgets/src/action-error/ui/SessionExpiredMessage', () => ({
   SessionExpiredMessage: () => 'session expired',
 }));
 

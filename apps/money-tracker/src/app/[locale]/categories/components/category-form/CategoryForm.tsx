@@ -23,8 +23,8 @@ import {
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
-import { ActionErrorMessage } from '../../../../../components/action-error-message/ActionErrorMessage';
 import { TRANSACTION_TYPE_LIST } from '../../../../../constants/transaction';
 import styles from './CategoryForm.module.scss';
 import { useCategoryForm } from './hooks/use-category-form';

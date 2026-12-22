@@ -18,6 +18,7 @@ pnpm --filter @supertool/app-shell lint
 - `src/composition/create-client-ports.ts`: `createClientPorts(): ClientPorts`, called by `PortsProvider` only.
 - `src/composition/create-proxy-ports.ts`: `createProxyPorts(): ProxyPorts`. `apps/money-tracker/src/proxy.ts` calls it once, at module level.
 - `src/providers/PortsProvider.tsx` (`'use client'`): the value of the context that `usePorts()` reads. The root layout of the app mounts it outside `AppShellSection`.
+- `src/guards/resolve-read-failure.ts`: `resolveReadFailure(error)`, for the `catch` of every read during a render. It rethrows what is not an `AppError`, redirects an `UNAUTHORIZED` read to sign-in, and answers `{ status: 'error' }` for the rest. `NOT_FOUND` is the caller's case to handle before it.
 - `src/i18n/`: the error handling of next-intl, passed to `getRequestConfig` by `apps/money-tracker/src/i18n/request.ts`: `createTranslateErrorHandler(errorReporter)` for `onError`, `getTranslationMessageFallback` for `getMessageFallback`.
 
 Which ports exist and how to get them: [docs/ai/knowledge/ports.md](../../docs/ai/knowledge/ports.md).
@@ -25,7 +26,6 @@ Which ports exist and how to get them: [docs/ai/knowledge/ports.md](../../docs/a
 ## Facts that are not obvious
 
 - The request config runs while `next build` renders pages, where `API_URL` may be missing. Use `createErrorReporter()` there, not `createServerPorts()`.
-- `apps/money-tracker/src/actions/delete-account.ts` is the only caller of `createServerPorts()`, and `getServerPorts()` has none yet; ARCH-05 `05c` brings the others.
 - `createServerPorts()` asks for the cookies before it reads the environment. While `next build` prerenders, `cookies()` makes Next.js skip the page, so the build needs no `API_URL`; in the other order it would fail.
 - `session.clearSessionCookies()` works in a server action or a route handler only: Next.js throws when a render changes a cookie.
 - `PortsProvider` builds the client ports when its module loads, so every mount shares them. On the server that is one instance for all requests: a client adapter must not keep data of a user there.

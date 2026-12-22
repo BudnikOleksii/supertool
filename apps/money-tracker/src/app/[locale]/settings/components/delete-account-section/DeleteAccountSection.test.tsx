@@ -7,7 +7,7 @@ const { deleteAccount } = vi.hoisted(() => ({ deleteAccount: vi.fn() }));
 
 const KNOWN_ERROR_KEY_SET = new Set(['emailMismatch', 'deleteAccountFailed', 'UNKNOWN']);
 
-vi.mock('../../../../../components/action-error-message/SessionExpiredMessage', () => ({
+vi.mock('@supertool/widgets/src/action-error/ui/SessionExpiredMessage', () => ({
   SessionExpiredMessage: () => 'session expired',
 }));
 

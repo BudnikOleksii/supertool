@@ -1,11 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import proxy from './proxy';
 
 const { checkHasSessionCookie } = vi.hoisted(() => ({ checkHasSessionCookie: vi.fn() }));
 
-vi.mock('next-intl/middleware', () => ({ default: () => () => NextResponse.next() }));
+vi.mock('next-intl/middleware', () => ({ default: () => () => new Response() }));
 vi.mock('@supertool/lib/src/i18n-navigation/routing', () => ({ routing: {} }));
 vi.mock('@supertool/app-shell/src/composition/create-proxy-ports', () => ({
   createProxyPorts: () => ({ checkHasSessionCookie }),
@@ -14,8 +13,15 @@ vi.mock('@supertool/app-shell/src/composition/create-proxy-ports', () => ({
 const ORIGIN = 'http://localhost:3000';
 const ACTION_HEADERS = { 'next-action': 'action-id' };
 
-const getRedirectPath = (path: string, init?: { method: string; headers?: HeadersInit }) => {
-  const location = proxy(new NextRequest(`${ORIGIN}${path}`, init)).headers.get('location');
+const prepareProxyParams = (path: string, init?: RequestInit) => {
+  const url = `${ORIGIN}${path}`;
+  const request = Object.assign(new Request(url, init), { nextUrl: new URL(url) });
+
+  return [request] as unknown as Parameters<typeof proxy>;
+};
+
+const getRedirectPath = (path: string, init?: RequestInit) => {
+  const location = proxy(...prepareProxyParams(path, init)).headers.get('location');
 
   return location === null ? undefined : new URL(location).pathname;
 };

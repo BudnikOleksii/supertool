@@ -1,10 +1,9 @@
 import { cache } from 'react';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { resolveReadFailure } from '@supertool/app-shell/src/guards/resolve-read-failure';
 import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import type { TransactionListQuery } from '@supertool/core/src/ports/backend-api';
-
-import { resolveReadFailure } from '../utils/resolve-read-failure';
 
 const LATEST_TRANSACTION_QUERY: TransactionListQuery = {
   page: FIRST_PAGE,

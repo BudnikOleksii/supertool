@@ -20,8 +20,8 @@ import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Field, FieldError, FieldLabel, FieldTitle } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
-import { ActionErrorMessage } from '../../../../../components/action-error-message/ActionErrorMessage';
 import styles from './DeleteAccountSection.module.scss';
 import { DELETE_ACCOUNT_FAILED_CODE, useDeleteAccount } from './hooks/use-delete-account';
 

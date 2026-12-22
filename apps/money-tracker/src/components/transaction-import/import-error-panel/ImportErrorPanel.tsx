@@ -8,10 +8,10 @@ import { TRANSACTION_IMPORT_MAX_FILE_SIZE_MEBIBYTES } from '@supertool/config/sr
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Typography } from '@supertool/ui/src/typography/Typography';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import type { ImportActionError } from '../../../types/transaction-import';
 
-import { ActionErrorMessage } from '../../action-error-message/ActionErrorMessage';
 import styles from './ImportErrorPanel.module.scss';
 
 const EMPTY_LIST_LENGTH = 0;

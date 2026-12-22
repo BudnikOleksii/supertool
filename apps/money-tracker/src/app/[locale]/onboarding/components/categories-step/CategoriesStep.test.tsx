@@ -17,7 +17,7 @@ const {
   replace: vi.fn(),
 }));
 
-vi.mock('../../../../../components/action-error-message/SessionExpiredMessage', () => ({
+vi.mock('@supertool/widgets/src/action-error/ui/SessionExpiredMessage', () => ({
   SessionExpiredMessage: () => 'session expired',
 }));
 

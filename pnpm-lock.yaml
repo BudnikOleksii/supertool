@@ -762,6 +762,9 @@ importers:
       '@supertool/adapter-error-reporter':
         specifier: workspace:*
         version: link:../adapters/error-reporter
+      '@supertool/config':
+        specifier: workspace:*
+        version: link:../shared/config
       '@supertool/core':
         specifier: workspace:*
         version: link:../shared/core

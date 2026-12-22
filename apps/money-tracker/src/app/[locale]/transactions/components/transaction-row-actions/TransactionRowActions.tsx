@@ -29,8 +29,8 @@ import {
 } from '@supertool/ui/src/alert-dialog/AlertDialog';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
-import { ActionErrorMessage } from '../../../../../components/action-error-message/ActionErrorMessage';
 import { useDeleteTransaction } from './hooks/use-delete-transaction';
 import styles from './TransactionRowActions.module.scss';
 

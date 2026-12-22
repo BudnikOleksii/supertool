@@ -16,10 +16,10 @@ import {
   DropdownMenuTrigger,
 } from '@supertool/ui/src/dropdown-menu/DropdownMenu';
 import { Typography } from '@supertool/ui/src/typography/Typography';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import type { ExportMenuProps } from './types';
 
-import { ActionErrorMessage } from '../../../../../components/action-error-message/ActionErrorMessage';
 import styles from './ExportMenu.module.scss';
 import { useExportMenu } from './hooks/use-export-menu';
 

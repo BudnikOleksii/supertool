@@ -11,9 +11,9 @@ import {
   CardTitle,
 } from '@supertool/ui/src/card/Card';
 import { cn } from '@supertool/ui/src/lib/utils';
+import { SessionExpiredMessage } from '@supertool/widgets/src/action-error/ui/SessionExpiredMessage';
 import { ChangePasswordForm } from '@supertool/widgets/src/components/change-password-form/ChangePasswordForm';
 
-import { SessionExpiredMessage } from '../../../components/action-error-message/SessionExpiredMessage';
 import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
 import { DeleteAccountSection } from './components/delete-account-section/DeleteAccountSection';
 import { ProfileForm } from './components/profile-form/ProfileForm';

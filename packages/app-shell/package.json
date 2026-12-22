@@ -15,6 +15,7 @@
     "@supertool/adapter-backend-api": "workspace:*",
     "@supertool/adapter-env": "workspace:*",
     "@supertool/adapter-error-reporter": "workspace:*",
+    "@supertool/config": "workspace:*",
     "@supertool/core": "workspace:*",
     "@supertool/lib": "workspace:*",
     "server-only": "catalog:"

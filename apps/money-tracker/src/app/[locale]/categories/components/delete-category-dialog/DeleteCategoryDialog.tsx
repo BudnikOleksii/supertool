@@ -20,8 +20,8 @@ import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
 import { Field, FieldContent, FieldLabel, FieldTitle } from '@supertool/ui/src/field/Field';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
-import { ActionErrorMessage } from '../../../../../components/action-error-message/ActionErrorMessage';
 import styles from './DeleteCategoryDialog.module.scss';
 import { useDeleteCategory } from './hooks/use-delete-category';
 

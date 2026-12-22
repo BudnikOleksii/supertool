@@ -8,8 +8,8 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
-import { ActionErrorMessage } from '../../../../../components/action-error-message/ActionErrorMessage';
 import { ImportDropzone } from '../../../../../components/transaction-import/import-dropzone/ImportDropzone';
 import { ImportErrorPanel } from '../../../../../components/transaction-import/import-error-panel/ImportErrorPanel';
 import { ImportPreviewPanel } from '../../../../../components/transaction-import/import-preview-panel/ImportPreviewPanel';

@@ -1,6 +1,7 @@
 import { cache } from 'react';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { resolveReadFailure } from '@supertool/app-shell/src/guards/resolve-read-failure';
 import type {
   SortOrder,
   TransactionListResponseDto,
@@ -8,8 +9,6 @@ import type {
   TransactionType,
 } from '@supertool/core/src/api-contract/types.gen';
 import type { TransactionListQuery } from '@supertool/core/src/ports/backend-api';
-
-import { resolveReadFailure } from '../utils/resolve-read-failure';
 
 export interface FetchTransactionsParams {
   dateFrom: string;

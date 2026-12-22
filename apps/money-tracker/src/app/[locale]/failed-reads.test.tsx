@@ -12,7 +12,7 @@ import type { FetchCategoryListResult } from '../../actions/fetch-category-list'
 import type { FetchTransactionResult } from '../../actions/fetch-transaction';
 
 import editCategoryPage from './categories/[id]/edit/page';
-import { CategoryListServer } from './categories/components/category-list-server/CategoryListServer';
+import { CategoryListServer as categoryListServer } from './categories/components/category-list-server/CategoryListServer';
 import newCategoryPage from './categories/new/page';
 import editTransactionPage from './transactions/[id]/edit/page';
 import newTransactionPage from './transactions/new/page';
@@ -60,7 +60,8 @@ const FAILED_READ = { status: 'error' } as const;
 const NO_SEARCH_PARAMS = Promise.resolve({});
 const COPY_SEARCH_PARAMS = Promise.resolve({ copyFrom: 'transaction-1' });
 
-const renderCategoryList = CategoryListServer as () => Promise<ReactElement>;
+const renderCategoryList = async () =>
+  categoryListServer({ failureMessage: 'categoriesPage.errors.UNKNOWN' }) as Promise<ReactElement>;
 const renderNewCategory = async () =>
   newCategoryPage({ params: Promise.resolve({ locale: 'en' }) }) as Promise<ReactElement>;
 const renderEditCategory = async (id = 'category-1') =>

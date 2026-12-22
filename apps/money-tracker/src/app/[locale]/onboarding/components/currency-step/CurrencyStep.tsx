@@ -18,11 +18,11 @@ import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
 import { Field, FieldError, FieldLabel } from '@supertool/ui/src/field/Field';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import type { CurrencyStepValues } from './currency-step-schema';
 
 import { updateDefaultCurrency } from '../../../../../actions/update-default-currency';
-import { ActionErrorMessage } from '../../../../../components/action-error-message/ActionErrorMessage';
 import { ONBOARDING_STEP, ONBOARDING_STEP_SEARCH_PARAM } from '../../constants';
 import { currencyStepSchema } from './currency-step-schema';
 import styles from './CurrencyStep.module.scss';
