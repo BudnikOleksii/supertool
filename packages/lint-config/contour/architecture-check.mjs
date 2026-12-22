@@ -31,6 +31,8 @@ export const IGNORE_PATTERN_LIST = [
   '**/playwright-report/**',
   '**/test-results/**',
   'packages/shared/src/generated/**',
+  'packages/shared/core/src/api-contract/**',
+  'packages/adapters/backend-api/src/generated/**',
   'packages/lint-config/fixtures/**',
   '.claude/**',
   '.agents/**',

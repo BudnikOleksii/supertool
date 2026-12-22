@@ -53,10 +53,12 @@ describe('getJobDecision', () => {
       expect(actual.jobs[JOB.CLIENT_DRIFT].reason).toBe('apps/api/src/users/users.service.ts');
     });
 
-    it('adds client-drift for a change of the shared package that holds the generated client', () => {
-      const actual = getJobDecision(['packages/shared/openapi-ts.config.ts']);
-
-      expect(actual.jobs[JOB.CLIENT_DRIFT].run).toBe(true);
+    it.each([
+      'packages/shared/openapi-ts.config.ts',
+      'packages/shared/core/src/api-contract/types.gen.ts',
+      'packages/adapters/backend-api/openapi-ts.config.ts',
+    ])('adds client-drift for %s, a part of the generated client', (path) => {
+      expect(getJobDecision([path]).jobs[JOB.CLIENT_DRIFT].run).toBe(true);
     });
 
     it('adds stylelint for a styles-only change and leaves i18n-parity and client-drift off', () => {

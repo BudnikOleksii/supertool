@@ -11,6 +11,7 @@
     "docker:clean": "node scripts/ops/docker-clean.mjs",
     "push": "node scripts/ops/push.mjs",
     "build": "turbo run build",
+    "generate:client": "turbo run generate:client",
     "build:packages": "turbo run build --filter='./packages/*'",
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e",
