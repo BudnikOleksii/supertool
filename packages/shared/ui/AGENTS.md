@@ -1,0 +1,31 @@
+# packages/shared/ui — `@supertool/ui`, the design system
+
+Presentational components and the SCSS tokens. The only importer of `@base-ui/*` and `sonner` (T-14). It holds no domain types, no ports, no i18n and no Next.js: a component gets data through props and reports through callbacks. Source package: no build, consumers transpile it.
+
+## Commands
+
+```bash
+pnpm turbo run test --filter=@supertool/ui --force    # vitest + jsdom
+pnpm --filter @supertool/ui type-check
+pnpm --filter @supertool/ui lint
+```
+
+## Layout (T-90)
+
+```
+src/<component>/<Component>.tsx          public: import @supertool/ui/src/<component>/<Component>
+src/<component>/<Component>.module.scss  + <Component>.test.tsx next to it
+src/<component>/<helper>.ts              used only by that component (use-combobox-keyboard.ts)
+src/lib/                                 helpers shared by several components (cn, prepareAsChildProps)
+src/styles/                              tokens, mixins, breakpoints: @use "@supertool/ui/src/styles/mixins"
+```
+
+- One flat directory per component, kebab-case after the component. No `components/`, `hooks/`, `types/`, `utils/`, `helpers/` or `constants/` directory at any depth (`slice-boundaries/slice-segments`), and no re-export-only file (`slice-boundaries/no-barrel-files`).
+- A component's context is created with `createStrictContext` from `@supertool/lib/src/strict-context/create-strict-context`, declared next to the component and never exported (§10). That is the only import from `@supertool/lib`; from `@supertool/core` only `src/primitives` (`package-boundaries/shared-subpaths`).
+- `toast` is exported by `toaster/Toaster.tsx`.
+- A new or changed component gets its story in `apps/storybook` (see `apps/storybook/AGENTS.md`) and visual QA in both themes ([docs/ai/knowledge/visual-qa.md](../../../docs/ai/knowledge/visual-qa.md)).
+
+## Facts that are not obvious
+
+- This package sits inside the directory of the legacy `@supertool/shared`. That package excludes `ui/**` from its turbo inputs and its oxlint run (`packages/shared/turbo.json`, `packages/shared/.oxlintrc.json`, T-91); keep both lists when you add a sibling package.
+- `apps/money-tracker/next.config.ts` lists `@supertool/ui` and `@supertool/lib` in `transpilePackages`.

@@ -20,7 +20,7 @@ packages/
 ├── features/       @supertool/features        one slice per user scenario
 ├── entities/       @supertool/entities        one slice per domain concept
 ├── shared/                                    the shared layer: one package per segment
-│   ├── ui/         @supertool/ui              design-system components, tokens (today's packages/ui)
+│   ├── ui/         @supertool/ui              design-system components, tokens (moved from packages/ui in ARCH-04a)
 │   ├── lib/        @supertool/lib             strict-context, ports-context, action-state, i18n-navigation
 │   ├── config/     @supertool/config          constants, routes, tools registry, API limits
 │   └── core/       @supertool/core            ports, app-error, primitives, api-contract
@@ -56,6 +56,8 @@ Package granularity follows purpose, not symmetry: one package per layer where p
 **More tools later (T-42).** There is one set of layer packages for all tools and a flat slice namespace. Tool-specific values travel as `tool.config.ts` data, not as code forks. `entities/session` and `features/auth` are written with no Money Tracker knowledge, because they are the obvious platform slices. The decision is reopened when the first slice of a second tool is planned. Considered and rejected for now: per-tool layer packages (a boundary nobody can cross yet) and tool-prefixed slice names (no enforcement behind the prefix).
 
 **Shared with `apps/api` (T-44).** `apps/api` imports constants and two helpers from today's `@supertool/shared`. After the split it imports `@supertool/config` and `@supertool/core` — the only two frontend-stack packages it may touch (rule `api-boundaries/shared-imports`). Those two are dual packages: built with `tsc` to `dist`, free of React, with an `exports` map that resolves the one import shape `@supertool/core/src/<path>` to source types and built JavaScript. ARCH-04 starts with a short spike on that `exports` mapping. Considered and rejected: a separate `@supertool/contract` package (a second home for the same values) and keeping a slimmed `@supertool/shared` (the legacy package would never die).
+
+**Nesting during the migration (T-91).** `pnpm-workspace.yaml` lists `packages/shared/*`, so each shared segment is its own workspace package inside the directory of the legacy `@supertool/shared` until ARCH-05 `05c` deletes that package. Turborepo does not support nested packages, so the legacy package excludes the nested directories from its turbo inputs (`packages/shared/turbo.json`) and its oxlint run (`packages/shared/.oxlintrc.json`).
 
 ## 2. Allowed edges
 
@@ -156,7 +158,7 @@ import { ExportMenu } from '@supertool/features/src/transactions-export/ui/Expor
 
 File naming keeps the repo convention: a component file and its co-located `.module.scss` / `.test.tsx` / `.stories.tsx` are PascalCase after the component; every other file and every directory is kebab-case.
 
-For the `shared` packages the same rule applies one level up, because they have segments but no slices: `@supertool/core/src/<segment>/<file-or-topic>/<file>`, for example `@supertool/core/src/primitives/money/format-amount`.
+For the `shared` packages the same rule applies one level up, because they have segments but no slices: `@supertool/core/src/<segment>/<file-or-topic>/<file>`, for example `@supertool/core/src/primitives/money/format-amount`. `@supertool/ui` is one segment by itself: one flat directory per component, `@supertool/ui/src/<component>/<Component>`, with a helper used by one component next to it and shared helpers in `src/lib/` (T-90).
 
 ## 4. Slices of supertool
 

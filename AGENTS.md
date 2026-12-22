@@ -10,11 +10,12 @@ This file is the map every session starts with. It says what is where and which 
 apps/
   money-tracker/   Next.js 16 tool app                                  → apps/money-tracker/AGENTS.md
   api/             NestJS API, better-auth host, owns PostgreSQL        → apps/api/AGENTS.md
-  storybook/       component playground for packages/ui and widgets     → apps/storybook/AGENTS.md
+  storybook/       component playground for shared/ui and widgets       → apps/storybook/AGENTS.md
   e2e/             Playwright e2e suite + visual baselines              → apps/e2e/AGENTS.md
 packages/
-  shared/          constants, types, tools registry, generated API client (src/generated/)
-  ui/              framework-pure design-system primitives and SCSS tokens
+  shared/          legacy @supertool/shared: constants, types, tools registry, generated API client (src/generated/)
+    ui/            @supertool/ui: framework-pure design-system primitives and SCSS tokens → packages/shared/ui/AGENTS.md
+    lib/           @supertool/lib: small React/Next libraries (createStrictContext)  → packages/shared/lib/AGENTS.md
   widgets/         cross-app composed widgets (auth forms)
   shell/           platform shell: tool nav, sidebar, user menu, locale switcher
   next-shared/     Next-specific shared code (i18n routing, server API client factory)
@@ -25,7 +26,7 @@ scripts/           ops (pre-push, e2e runner, machine lock, docker clean), afk, 
 docker/            compose file and Dockerfiles of the local runtime
 ```
 
-Dependency direction: `shared` → `ui` → `widgets` / `shell` → apps. `next-shared` depends on `shared` only and is used by `shell` and the app. `shared` and `ui` never import Next.js. The shell never imports from a tool app. `apps/api` imports `shared` only.
+Dependency direction: `shared` → `ui` → `widgets` / `shell` → apps; `ui` imports only `lib/src/strict-context` from `lib`. `next-shared` depends on `shared` only and is used by `shell` and the app. `shared`, `lib` and `ui` never import Next.js. The directories under `packages/shared/` are workspace packages of their own, nested in the legacy package until it empties (T-91). The shell never imports from a tool app. `apps/api` imports `shared` only.
 
 ## Commands
 

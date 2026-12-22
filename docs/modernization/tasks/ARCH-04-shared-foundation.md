@@ -2,7 +2,7 @@
 id: ARCH-04
 title: Wave 1 — shared/{ui,core,config,lib} packages
 workstream: WS3
-status: todo
+status: in-progress
 depends_on: [ARCH-02, DEP-09]
 touches: [packages/shared/, packages/ui/, packages/next-shared/, apps/api/ (imports only), "apps/**/package.json", "**/tsconfig*.json", packages/lint-config/ (package map)]
 size: M
@@ -20,6 +20,7 @@ Create the bottom layer of the target architecture and move the existing shared 
 ## Sub-tasks (sequential: each rewrites many imports)
 - **04-spike (first, short).** Prove the T-44 `exports` mapping on one module: the import shape `@supertool/core/src/<path>` resolves to source types and to built JavaScript for Next.js (bundler resolution), Vitest and NestJS (NodeNext). Record the working `package.json` shape in the card before 04b starts. If it cannot work, stop and ask the human.
 - **04a — `packages/shared/ui`.** `git mv packages/ui packages/shared/ui`. The package name stays `@supertool/ui`, which keeps every import working.
+  - **Done, see "Outcome — 04a".** The `exports` spike has not run yet; it only gates 04b (`@supertool/lib` and `@supertool/ui` are source packages, not dual ones).
 - **04b — `packages/shared/core`** (`@supertool/core`). No React, no vendor code, no dependencies.
   - `app-error/`: `AppError`, `convertToAppError`, `ErrorCode`, `http-status-code` (T-54).
   - `primitives/`: money-as-string helpers (`format-amount`, `normalize-amount`, the currency option list), `YYYY-MM-DD` date helpers, `full-name`, `with-cache`, `object-values-union`, search-param normalization.
@@ -45,3 +46,28 @@ Create the bottom layer of the target architecture and move the existing shared 
 ## Follow-ups (found by ARCH-01; handle inside the sub-task named)
 - `packages/shared/src/utils/noop.ts` has no importer: delete it in 04b instead of moving it.
 - `apps/money-tracker/src/constants/currency-option-list.ts` and `apps/money-tracker/src/app/[locale]/transactions/constants/currency-option-list.ts` are identical: keep one copy in `core/primitives/money` (04b) and drop its `@supertool/ui` type import.
+
+## Outcome — 04a (2026-12-22)
+
+### What moved
+- `packages/ui` → `packages/shared/ui` with `git mv`; the package name stays `@supertool/ui`. `pnpm-workspace.yaml` lists `packages/shared/*`.
+- Layout (T-90): `src/components/{atoms,molecules}/<component>/` became `src/<component>/`; the combobox hooks (`hooks/`) and the accordion helper (`utils/`) sit next to their component. `src/lib/` and `src/styles/` are unchanged. Every consumer import moved from `@supertool/ui/src/components/{atoms,molecules}/<component>/<File>` to `@supertool/ui/src/<component>/<File>` (money-tracker, shell, widgets, storybook).
+- `toaster/toast.ts` (re-export only) is deleted; `Toaster.tsx` exports `toast`.
+- `TimePicker` is typed `FC<TimePickerProps>` (its `code-conventions/component-fc-type` limit could not move with the package).
+
+### `@supertool/lib`
+- `packages/shared/lib` exists with `src/strict-context/create-strict-context.ts` (`createStrictContext<TValue>(name)` → `[Context, useHook]`; the hook throws `"<name> is read outside its provider…"`) and its tests. It is a source package like `@supertool/ui` (no build); `apps/money-tracker` lists it in `transpilePackages`. 04d adds the rest.
+- `AlertDialog` (`AlertDialogCancelRefContext`) and `DropdownMenu` (`DropdownMenuClosedByOutsidePressContext`) create their contexts with it. Reading one outside its provider now throws instead of reading `null`; both readers sit inside the base-ui root that provides the value, so no screen changes (tests cover the throw).
+
+### Nesting inside the legacy `packages/shared` (T-91)
+- Turborepo does not support nested packages; `packages/shared/turbo.json` and `packages/shared/.oxlintrc.json` exclude `ui/**` and `lib/**` from the legacy package until 05c empties it. 04b and 04c add `core/**` and `config/**` to both lists.
+
+### Contour
+- Limits removed with `packages/ui`: `code-conventions/component-fc-type` 1, `slice-boundaries/no-barrel-files` 1, `strict-context/no-direct-create-context` 2. `packages/shared/ui` and `packages/shared/lib` have no limit. Total 692 → 688.
+- The legacy `packages/ui` location is gone from `layer-path.mjs` and `frontend-location.mjs`; the fixture `slice-segments/good/legacy-ui-components-dir` is deleted, the fixtures `ui-vendors/good/ui-imports-base-ui` and `allowed-modules/bad/ui-kit-imports-next-link` moved under `packages/shared/ui`.
+- The package map already typed `@supertool/ui` and `@supertool/lib`; no edge changed.
+
+### Follow-ups
+- `.claude/rules/{react,styles,storybook}.md` still name `packages/ui` paths (`packages/ui/src/lib/utils.ts`, the `packages/ui/src/components/**` scope of `storybook.md`), and `react.md` still recommends `hooks/` and `components/` directories inside a component. They were out of scope for this PR (`.claude/**` was frozen); the next PR that may touch `.claude/` updates them.
+- `scripts/ops/changed-areas.mjs` maps `packages/shared/**` to the CI job `client-drift`, so a `packages/shared/ui` change now also runs that job. Narrow it to `packages/shared/{src,openapi-ts.config.ts,package.json,tsconfig*.json}` or drop it with 05c.
+- `.github/pull_request_template.md` names `packages/ui` in the visual-QA heading (`.github/**` was frozen).
