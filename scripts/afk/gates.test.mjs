@@ -60,6 +60,10 @@ const seedPassingReview = (ctx, number, fieldMap = {}) => {
 
 const getGate = (result, name) => result.gateList.find((gate) => gate.gate === name);
 
+// The marker line of `.claude/skills/review-comments/SKILL.md` (T-96).
+const REVIEW_COMMENTS_MARKER =
+  '<!-- afk:role=review-comments agent=review-comments-1 kind=report -->';
+
 describe('risky paths', () => {
   it.each([
     ['apps/api/src/database/migrations/0007_add.sql', true],
@@ -390,6 +394,48 @@ describe('evaluateGates on human review threads', () => {
     expect(getGate(await evaluateGates(ctx, { number }), 'human-threads').status).toBe(
       GATE_STATUS.FAIL,
     );
+  });
+
+  it('does not count an agent reply from the human account as a human comment', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx);
+    const thread = ctx.gh.seedReviewThread({ number });
+
+    ctx.clock.advanceMinutes(5);
+    ctx.gh.setHead(number, { sha: NEXT_SHA, pushedAt: ctx.clock.isoAfterMinutes(0) });
+    ctx.clock.advanceMinutes(5);
+    ctx.gh.store.reviewThreadMap.get(number)[0].commentList.push({
+      login: 'owner-human',
+      body: `${REVIEW_COMMENTS_MARKER}\nFixed: the name is trimmed.`,
+      url: `${thread.commentList[0].url}-reply`,
+      createdAt: ctx.clock.isoAfterMinutes(0),
+    });
+
+    expect(getGate(await evaluateGates(ctx, { number }), 'human-threads')).toMatchObject({
+      status: GATE_STATUS.PENDING,
+      waitingOn: WAITING_ON.HUMAN,
+      detail: {
+        openCount: 0,
+        threadList: [
+          { lastHumanCommentAt: thread.commentList[0].createdAt, state: 'pushed-after' },
+        ],
+      },
+    });
+  });
+
+  it('is not gated by a thread that an agent opened from the human account', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx);
+
+    ctx.gh.seedReviewThread({
+      number,
+      commentList: [{ body: `${REVIEW_COMMENTS_MARKER}\nA note.` }],
+    });
+
+    expect(getGate(await evaluateGates(ctx, { number }), 'human-threads')).toMatchObject({
+      status: GATE_STATUS.PASS,
+      detail: { threadList: [] },
+    });
   });
 
   it('treats the thread as open when the push time of the head is unknown', async () => {
@@ -737,6 +783,7 @@ describe('gates.mjs command line', () => {
         { body: 'trim the name here' },
         { login: OUTSIDER_LOGIN, body: 'post pass' },
         { body: withMarker(createReviewMarker()) },
+        { body: `${REVIEW_COMMENTS_MARKER}\nFixed.` },
       ],
     });
     const { output, exitCode } = await run(ctx, [String(number), '--threads']);
@@ -756,6 +803,7 @@ describe('gates.mjs command line', () => {
             { ...thread.commentList[0], human: true },
             { ...thread.commentList[1], human: false },
             { ...thread.commentList[2], human: false },
+            { ...thread.commentList[3], human: false },
           ],
         },
       ],

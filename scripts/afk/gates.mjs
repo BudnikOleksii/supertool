@@ -179,16 +179,20 @@ export const evaluateVerdictGates = ({ commentList, config, headSha, reviewerRol
   ];
 };
 
+// An agent replies from the human's account, so the login alone does not make a comment human:
+// the reply carries the `afk:` marker (T-96).
+const checkIsHumanThreadComment = (comment, config) =>
+  checkIsTrustedLogin(comment?.login, config.humans) && parseMarker(comment.body) === null;
+
 export const listHumanThreadList = ({ threadList, config }) =>
   threadList.filter(
-    (thread) =>
-      !thread.isResolved && checkIsTrustedLogin(thread.commentList[0]?.login, config.humans),
+    (thread) => !thread.isResolved && checkIsHumanThreadComment(thread.commentList[0], config),
   );
 
 const summarizeHumanThread = ({ thread, config, headPushedAt }) => {
   const [firstComment] = thread.commentList;
   const lastHumanComment = thread.commentList
-    .filter((comment) => checkIsTrustedLogin(comment.login, config.humans))
+    .filter((comment) => checkIsHumanThreadComment(comment, config))
     .at(-1);
   const isPushedAfter =
     headPushedAt !== null && Date.parse(headPushedAt) > Date.parse(lastHumanComment.createdAt);
@@ -392,8 +396,7 @@ export const listThreadReport = async ({ gh, config }, { number }) => ({
     outdated: thread.isOutdated,
     commentList: thread.commentList.map((comment) => ({
       ...comment,
-      human:
-        checkIsTrustedLogin(comment.login, config.humans) && parseMarker(comment.body) === null,
+      human: checkIsHumanThreadComment(comment, config),
     })),
   })),
 });
