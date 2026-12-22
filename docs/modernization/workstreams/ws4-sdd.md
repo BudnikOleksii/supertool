@@ -123,7 +123,7 @@ The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories
 | 7 | Health endpoint answers 503 when the database is down | DEBT-03 #10 | S | — |
 | 8 | `AUTH_RATE_LIMIT_DISABLED` is refused in production | DEBT-03 #6 | S | **Risky path** (`apps/api/src/auth/**`): needs the `approved` label. |
 | 9 | `pnpm/action-setup` → `pnpm/setup` | DEP-08 follow-up | S | **Risky path** (`.github/**`): needs the `approved` label. |
-| 10 | Refactor the seven suppressed `set-state-in-effect` effects | DEP-02-F2 | M | UI story: visual QA in both themes under the dev-server lock. |
+| 10 | Refactor the six suppressed `set-state-in-effect` effects | DEP-02-F2 | M | UI story: visual QA in both themes under the dev-server lock. |
 | 11 | AI-setup guardrails in CI | AI-05 | S | The card becomes the story. |
 
 Two stories outside the list came from the reviews of pilot PRs: #123 (reject a `null` first name, PR #133, done) and #145 (reject `null` for `locale`, `onboardingCompleted`, `defaultCurrency` and a category name; DEBT-04 #14–#16, T-97, PR #148, done).
