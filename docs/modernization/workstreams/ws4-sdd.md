@@ -69,12 +69,12 @@ The questions the draft left open (PRD approval, an architecture phase per PRD, 
 
 ## Build plan
 
-Build the delivery half first: the team lead gets real value from day one, because the ARCH-08 slices are the backlog (the pilot itself starts on 3–5 small real stories and the owner merges until auto-merge is switched on: T-63, T-64). Build the discovery half (researcher → PM) after that.
+Build the delivery half first: the team lead gets real value from day one, on small real stories (T-63); the owner merges until auto-merge is switched on (T-64). The ARCH-08 slices are not its backlog (T-118). Build the discovery half (researcher → PM) after that.
 
 ```
 SDD-01 design ─┬─> SDD-02 core scripts ─┬─> SDD-03 runner ─┐
                │                        └─> SDD-06 code reviewer
-               └─> SDD-04 GitHub bootstrap ────────────────┴─> SDD-05 team lead (pilot on ARCH-08)
+               └─> SDD-04 GitHub bootstrap ────────────────┴─> SDD-05 team lead (pilot on small stories)
 SDD-05 ─┬─> SDD-07 PM + PRD reviewer ─> SDD-08 researcher + concept reviewer
         ├─> SDD-09 bug hunter + fixer (needs ARCH-03 e2e)
         └─> SDD-10 inbox, notifications, papercuts, retro
@@ -135,4 +135,4 @@ The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories
 
 Two stories outside the list came from the reviews of pilot PRs: #123 (reject a `null` first name, PR #133, done) and #145 (reject `null` for `locale`, `onboardingCompleted`, `defaultCurrency` and a category name; DEBT-04 #14–#16, T-97, PR #148, done).
 
-Stories 7, 8a and 9 exercise the risky-path branch of the gates; story 10b is the first that exercises visual QA. The ARCH-08 slices are not stories: workers of the orchestrator session run them (owner, 2026-12-22).
+Stories 7, 8a and 9 exercise the risky-path branch of the gates; story 10b is the first that exercises visual QA. The ARCH-08 slices are not stories: workers of the orchestrator session run them (T-118).

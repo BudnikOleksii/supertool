@@ -1,6 +1,6 @@
 ---
 id: ARCH-08
-title: Wave 4 — migrate the 12 remaining feature slices (parallel, one slice per agent)
+title: Wave 4 — migrate the 12 remaining feature slices (seven PRs)
 workstream: WS3
 status: todo
 depends_on: [ARCH-07, ARCH-03]
@@ -12,9 +12,20 @@ human_gate: false
 Move every user scenario out of `apps/money-tracker` route folders, `src/actions/`, `src/components/` and the legacy `packages/widgets` into `@supertool/features/src/<slice>`.
 
 ## How to run this
-This card is a **container**. Before it starts, split it into one card or GitHub issue per slice, using the list below. Each slice is one agent and one PR, done with the `slice-migration` skill.
+This card is a **container**. Workers of the orchestrator session run it in seven PRs, not the afk team lead (T-118, owner 2026-12-22). Each PR is one worker and one branch, done with the `slice-migration` skill:
 
-This is the **pilot backlog for SDD-05**. When the team-lead role is ready, each slice becomes a `story` issue with `Blocked by` edges.
+| PR | Slices | Starts after |
+|---|---|---|
+| A | `period-select`, `bulk-delete`, `transaction-form` | ARCH-07 PR 1 |
+| B | `transactions-import` | ARCH-07 PR 1 |
+| C | `analytics` | ARCH-07 PR 1 |
+| D | `categories-manage`, `profile`, `delete-account` | story 10b |
+| E | `auth`; deletes the legacy `packages/widgets` (risky path: the PR needs `approved`) | ARCH-07 PR 1 |
+| F | `transactions-list`, `transactions-by-category` | A, story 10b |
+| G | `onboarding` | B |
+
+- At most three workers at a time. A, B and C go first, right after ARCH-07 PR 1 is merged; they do not wait for the skill (07c).
+- PR D also builds T-116, which changes `apps/api`: agree its merge with the session that runs the stories.
 
 ## Slice list (T-43; per-file mapping in `docs/architecture/inventory.md`)
 `transactions-export` and `transaction-delete` are done by ARCH-07.
@@ -79,7 +90,11 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-02 #14–#23 — the ten import-page UI findings (drag-over flicker, MiB/MB copy, result-panel copy, hidden file input, window-level drop guard, `preventDefault` while disabled, list keys, the dot-only file name, the in-flight guard, untested branches).
 
 **`categories-manage`**
-- DEBT-05 #5 — a user can create a third category level that the picker cannot select. Owner decision first: cap the depth at two in the API and in the parent list of the form (recommended in ARCH-06), or support the third level in the picker and the accordion.
+- DEBT-05 #5 — a user can create a third category level that the picker cannot select. Owner decision (T-116): there is no third level.
+  - The API rejects a parent that is itself a subcategory, on create and on update.
+  - The API rejects the move of a category that has children under a parent.
+  - The form does not offer subcategories as parents.
+  - Third-level rows that exist stay as they are.
 - DEBT-01 #13 — `category-form-schema.ts` omits the `NAME_MAX_LENGTH` bound.
 
 **`analytics`**
@@ -110,4 +125,4 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 
 **`transactions-by-category`**
 - DEBT-05 #14 — empty-state copy, no income/expense indicator, an empty expand affordance for a childless category.
-- DEBT-05 #5 — the accordion shares the one-child-level limit of the picker.
+- DEBT-05 #5 — the accordion shares the one-child-level limit of the picker. No third level can appear after T-116 (PR D), so the limit stays; close the item with that reason.

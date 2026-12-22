@@ -54,7 +54,7 @@ Key cross-workstream edges:
 - **DEP-09 (Radix → Base UI) before ARCH-04.** Rewrite the components first and move `packages/ui` → `shared/ui` afterwards. Never do both in one change.
 - **DEP-02 (oxlint ≥ 1.9x) before ARCH-02.** The architecture rules are oxlint JS plugins.
 - **ARCH-03 (e2e safety net) early.** The repo has no e2e tests today. They are needed to prove there is no regression both in the frontend upgrade (DEP-04) and in every feature migration (ARCH-08).
-- **SDD-05 (team-lead role) is piloted on small real stories first (T-63), then on ARCH feature slices.** ARCH-08 is the real backlog after the pilot. Each slice becomes a GitHub `story` issue.
+- **SDD-05 (team-lead role) is piloted on small real stories (T-63).** The ARCH-08 slices are not stories: workers of the orchestrator session run them in seven PRs (T-118).
 - **AI-04 sets up the AGENTS.md ladder.** Every later ARCH wave adds or updates the nested `AGENTS.md` of the package it touches, as part of its acceptance criteria.
 
 ## Task board
@@ -95,7 +95,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [ARCH-05](tasks/ARCH-05-ports-adapters.md) | Ports & adapters: env + app-shell skeleton, error-reporter, backend-api (+ `api-contract` split), auth, port-fakes | ARCH-04 | L | done |
 | [ARCH-06](tasks/ARCH-06-entities.md) | Entities: period, category, transaction, session | ARCH-04, ARCH-05 | M | done |
 | [ARCH-07](tasks/ARCH-07-feature-slice-skill.md) | Feature-slice skill + two reference slices (`transactions-export`, `transaction-delete`) with baseline specs | ARCH-05, ARCH-06 | M | todo |
-| [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate the 12 remaining feature slices (one sub-task per slice, parallel), each with its baseline spec | ARCH-07, ARCH-03 | XL | todo |
+| [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate the 12 remaining feature slices (seven PRs, up to three in parallel), each with its baseline spec | ARCH-07, ARCH-03 | XL | todo |
 | [ARCH-09](tasks/ARCH-09-widgets-surfaces-shell.md) | Widgets (`app-frame`), 7 surfaces, app-shell; thin `apps/money-tracker` | ARCH-08 | L | todo |
 | [ARCH-10](tasks/ARCH-10-close-contour.md) | Close the contour: delete legacy packages, suppressions, legacy rules | ARCH-09 | M | todo |
 | [ARCH-11](tasks/ARCH-11-api-boundaries.md) | API (NestJS) layer boundaries as lint rules | ARCH-02 | S | done |
@@ -104,7 +104,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [SDD-02](tasks/SDD-02-plugin-core-scripts.md) | afk skeleton (project skills, no plugin) + deterministic state scripts (queue, claim, labels, gates) | SDD-01 | L | done |
 | [SDD-03](tasks/SDD-03-runner.md) | `afk-loop` runner: `claude -p` per tick, AFK-NEXT, backoff, kill switch, budget | SDD-02 | M | done |
 | [SDD-04](tasks/SDD-04-github-bootstrap.md) | GitHub bootstrap: labels, branch protection, merge policy, identity | SDD-01 | S | done |
-| [SDD-05](tasks/SDD-05-team-lead-role.md) | Team-lead role (story-cycle → issue-driven), piloted on small real stories, then ARCH slices | SDD-03, SDD-04 | L | in-progress |
+| [SDD-05](tasks/SDD-05-team-lead-role.md) | Team-lead role (story-cycle → issue-driven), piloted on small real stories | SDD-03, SDD-04 | L | in-progress |
 | [SDD-06](tasks/SDD-06-code-reviewer-role.md) | Own background code reviewer (verdict per head SHA, possibly Codex); replaces CodeRabbit | SDD-02 | M | done |
 | [AI-09](tasks/AI-09-remove-coderabbit.md) | Remove CodeRabbit (config, mentions, process) | SDD-06 | S | todo |
 | [AI-10](tasks/AI-10-ai-usage-analytics.md) | Local analytics of AI usage: cost, time, model, skill, phase (hooks + report); cost per phase of the Opus 5.6 map (T-89) | SDD-05 | M | todo |

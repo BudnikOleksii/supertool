@@ -26,7 +26,7 @@ Make the correct shape the default. A skill scaffolds and guides slice work, and
 - **`feature-slice` skill.** For a new slice it creates only the segments the plan needs and a test stub for `model` / `api`, then records the decisions in the plan: slice name and capability, segments, which actions the slice exports and where they are bound, which slots it exposes or fills, state criterion (T-15), message namespace, tests per segment, debt, consumers. It links to the reference slices.
 - **`slice-migration` skill + `docs/ai/knowledge/slice-migration.md`.**
   - Covers the procedure, the plan template (Inventory + Mapping), the commit order, moving message keys into the slice's namespace in both locales, **and the baseline-spec step** (document the migrated behaviour in the matching capability file; every scenario names its test).
-  - The SDD team lead (SDD-05) will call this skill for every ARCH-08 story.
+  - The workers of ARCH-08 use this skill for every slice (T-118).
 - **Verdict on T-40.** The PR of reference slice 2 states whether the prop threading is acceptable. If it is too heavy, stop and ask the human for the fallback decision before ARCH-08 starts.
 
 ## Human gate
