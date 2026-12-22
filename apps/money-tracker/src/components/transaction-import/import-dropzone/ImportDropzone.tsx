@@ -7,15 +7,11 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import { TRANSACTION_IMPORT_MAX_FILE_SIZE_MEBIBYTES } from '@supertool/shared/constants/transaction-import';
-import { Alert, AlertDescription } from '@supertool/ui/src/components/atoms/alert/Alert';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from '@supertool/ui/src/components/molecules/field/Field';
+import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
+import { Button } from '@supertool/ui/src/button/Button';
+import { Field, FieldDescription, FieldLabel } from '@supertool/ui/src/field/Field';
 import { cn } from '@supertool/ui/src/lib/utils';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import type { ImportFileCheckErrorKey } from '../../../utils/transaction-import/check-import-file';
 

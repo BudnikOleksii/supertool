@@ -7,8 +7,6 @@ import { useTranslations } from 'next-intl';
 import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
-import { Alert, AlertDescription } from '@supertool/ui/src/components/atoms/alert/Alert';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,14 +16,11 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@supertool/ui/src/components/molecules/alert-dialog/AlertDialog';
-import { Combobox } from '@supertool/ui/src/components/molecules/combobox/Combobox';
-import {
-  Field,
-  FieldContent,
-  FieldLabel,
-  FieldTitle,
-} from '@supertool/ui/src/components/molecules/field/Field';
+} from '@supertool/ui/src/alert-dialog/AlertDialog';
+import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
+import { Button } from '@supertool/ui/src/button/Button';
+import { Combobox } from '@supertool/ui/src/combobox/Combobox';
+import { Field, FieldContent, FieldLabel, FieldTitle } from '@supertool/ui/src/field/Field';
 
 import styles from './DeleteCategoryDialog.module.scss';
 import { useDeleteCategory } from './hooks/use-delete-category';

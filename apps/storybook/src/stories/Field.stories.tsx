@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { Input } from '@supertool/ui/src/components/atoms/input/Input';
 import {
   Field,
   FieldDescription,
@@ -11,7 +10,8 @@ import {
   FieldSeparator,
   FieldSet,
   FormField,
-} from '@supertool/ui/src/components/molecules/field/Field';
+} from '@supertool/ui/src/field/Field';
+import { Input } from '@supertool/ui/src/input/Input';
 
 const meta = {
   title: 'Primitives/Field',

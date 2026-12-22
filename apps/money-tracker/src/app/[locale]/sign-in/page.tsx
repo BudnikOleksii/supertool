@@ -4,15 +4,15 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { NavigationLink } from '@supertool/next-shared/src/i18n/navigation/NavigationLink';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
-import { UnderlineLink } from '@supertool/ui/src/components/atoms/underline-link/UnderlineLink';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@supertool/ui/src/components/molecules/card/Card';
+} from '@supertool/ui/src/card/Card';
+import { Typography } from '@supertool/ui/src/typography/Typography';
+import { UnderlineLink } from '@supertool/ui/src/underline-link/UnderlineLink';
 
 import { ROUTES } from '../../../constants/routes';
 import styles from './page.module.scss';

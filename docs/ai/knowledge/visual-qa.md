@@ -6,17 +6,17 @@ Green lint, type-check, tests and build say nothing about how a screen looks. A 
 
 ## When it is required
 
-Any change that touches `packages/ui`, the UI of `packages/shell` or `packages/widgets`, an app screen in `apps/money-tracker`, or styles. The PR template (`.github/pull_request_template.md`) has a "Visual QA" section for it; fill it in or tick "Not a UI/style change".
+Any change that touches `packages/shared/ui`, the UI of `packages/shell` or `packages/widgets`, an app screen in `apps/money-tracker`, or styles. The PR template (`.github/pull_request_template.md`) has a "Visual QA" section for it; fill it in or tick "Not a UI/style change".
 
 ## What to capture
 
-- Every changed or added component or screen in **both themes**, light and dark. The theme is the `data-theme` attribute (`packages/ui/src/styles/tokens/theme.scss`).
+- Every changed or added component or screen in **both themes**, light and dark. The theme is the `data-theme` attribute (`packages/shared/ui/src/styles/tokens/theme.scss`).
 - **Both viewports**, mobile and desktop. The e2e baselines use 1440×900 and Pixel 7; use the same sizes so captures are comparable.
 - **Open and interactive states**, not only the resting state: an expanded select, an open dialog, dropdown or drawer, a visible toast.
 
 ## Three ways to look, from cheapest to fullest
 
-1. **Storybook** for a `packages/ui` primitive or a widget: `pnpm --filter @supertool/storybook dev` (port 6006) and switch the theme in the toolbar. See `apps/storybook/AGENTS.md`.
+1. **Storybook** for a `packages/shared/ui` primitive or a widget: `pnpm --filter @supertool/storybook dev` (port 6006) and switch the theme in the toolbar. See `apps/storybook/AGENTS.md`.
 2. **The running app** for a screen:
    - Start the stack with `pnpm dev` (API on 3001, app on 3000; Postgres from `docker compose -f docker/docker-compose.yml up postgres`, as the root `README.md` describes).
    - The app must be on port **3000**: the API trusts only the origins in `AUTH_TRUSTED_ORIGINS`, and sign-in from another port is refused.

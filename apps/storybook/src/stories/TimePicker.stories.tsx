@@ -3,8 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { fn } from 'storybook/test';
 
-import type { TimePickerProps } from '@supertool/ui/src/components/atoms/time-picker/TimePicker';
-import { TimePicker } from '@supertool/ui/src/components/atoms/time-picker/TimePicker';
+import type { TimePickerProps } from '@supertool/ui/src/time-picker/TimePicker';
+import { TimePicker } from '@supertool/ui/src/time-picker/TimePicker';
 
 const ControlledTimePicker = (args: TimePickerProps) => {
   const [value, setValue] = useState(args.value ?? '00:00');

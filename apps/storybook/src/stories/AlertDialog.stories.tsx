@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { screen, userEvent, within } from 'storybook/test';
 
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,7 +12,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@supertool/ui/src/components/molecules/alert-dialog/AlertDialog';
+} from '@supertool/ui/src/alert-dialog/AlertDialog';
+import { Button } from '@supertool/ui/src/button/Button';
 
 const meta = {
   title: 'Primitives/AlertDialog',

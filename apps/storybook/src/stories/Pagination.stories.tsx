@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { fn } from 'storybook/test';
 
-import { Pagination } from '@supertool/ui/src/components/molecules/pagination/Pagination';
+import { Pagination } from '@supertool/ui/src/pagination/Pagination';
 
 const meta = {
   title: 'Primitives/Pagination',

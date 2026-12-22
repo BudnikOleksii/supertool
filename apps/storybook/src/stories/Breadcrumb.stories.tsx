@@ -8,7 +8,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@supertool/ui/src/components/molecules/breadcrumb/Breadcrumb';
+} from '@supertool/ui/src/breadcrumb/Breadcrumb';
 
 const meta = {
   title: 'Primitives/Breadcrumb',

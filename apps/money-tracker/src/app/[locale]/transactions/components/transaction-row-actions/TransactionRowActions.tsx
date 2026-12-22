@@ -13,8 +13,6 @@ import type {
   TransactionSortBy,
   TransactionType,
 } from '@supertool/shared/generated/types.gen';
-import { Alert, AlertDescription } from '@supertool/ui/src/components/atoms/alert/Alert';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,7 +23,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@supertool/ui/src/components/molecules/alert-dialog/AlertDialog';
+} from '@supertool/ui/src/alert-dialog/AlertDialog';
+import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
+import { Button } from '@supertool/ui/src/button/Button';
 
 import { getTransactionCopyPath, getTransactionEditPath } from '../../../../../constants/routes';
 import { useDeleteTransaction } from './hooks/use-delete-transaction';

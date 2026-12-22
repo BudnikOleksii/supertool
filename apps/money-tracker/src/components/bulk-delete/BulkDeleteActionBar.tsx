@@ -2,8 +2,8 @@
 
 import type { FC } from 'react';
 
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
+import { Button } from '@supertool/ui/src/button/Button';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import styles from './BulkDeleteActionBar.module.scss';
 

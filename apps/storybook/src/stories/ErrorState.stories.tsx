@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { fn } from 'storybook/test';
 
-import { ErrorState } from '@supertool/ui/src/components/molecules/error-state/ErrorState';
+import { ErrorState } from '@supertool/ui/src/error-state/ErrorState';
 
 const meta = {
   title: 'Primitives/ErrorState',

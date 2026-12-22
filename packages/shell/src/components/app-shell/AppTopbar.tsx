@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import type { LocaleCode } from '@supertool/shared/constants/locales';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
+import { Button } from '@supertool/ui/src/button/Button';
 
 import { useSidebar } from '../sidebar-provider/SidebarProvider';
 import { UserMenu } from '../user-menu/UserMenu';

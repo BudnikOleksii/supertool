@@ -1,9 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from '@supertool/ui/src/components/atoms/radio-group/RadioGroup';
+import { RadioGroup, RadioGroupItem } from '@supertool/ui/src/radio-group/RadioGroup';
 
 const meta = {
   title: 'Primitives/RadioGroup',

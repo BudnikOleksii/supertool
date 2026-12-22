@@ -3,8 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { fn, screen, userEvent, within } from 'storybook/test';
 
-import type { SelectOption, SelectProps } from '@supertool/ui/src/components/atoms/select/Select';
-import { Select } from '@supertool/ui/src/components/atoms/select/Select';
+import type { SelectOption, SelectProps } from '@supertool/ui/src/select/Select';
+import { Select } from '@supertool/ui/src/select/Select';
 
 const OPTION_LIST: SelectOption[] = [
   { value: 'food', label: 'Food' },

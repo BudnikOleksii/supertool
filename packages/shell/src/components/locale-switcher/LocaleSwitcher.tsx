@@ -8,7 +8,7 @@ import { usePathname, useRouter } from '@supertool/next-shared/src/i18n/navigati
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import type { LocaleCode } from '@supertool/shared/constants/locales';
 import { checkIsLocaleCode, LOCALE_CODE_LIST } from '@supertool/shared/constants/locales';
-import { Select } from '@supertool/ui/src/components/atoms/select/Select';
+import { Select } from '@supertool/ui/src/select/Select';
 
 interface Props {
   onLocaleChange: (locale: LocaleCode) => void | Promise<void>;

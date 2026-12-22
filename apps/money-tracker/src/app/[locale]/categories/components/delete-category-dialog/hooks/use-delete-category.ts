@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 
 import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
 import type { CategoryResponseDto, DeleteCategoryDto } from '@supertool/shared/generated/types.gen';
-import type { ComboboxOption } from '@supertool/ui/src/components/molecules/combobox/Combobox';
+import type { ComboboxOption } from '@supertool/ui/src/combobox/Combobox';
 
 import { deleteCategory } from '../../../../../../actions/delete-category';
 import { getDescendantIdSet } from '../../../utils/category-hierarchy';

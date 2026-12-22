@@ -10,7 +10,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@supertool/ui/src/components/molecules/card/Card';
+} from '@supertool/ui/src/card/Card';
 
 import type { OnboardingStep } from './constants';
 

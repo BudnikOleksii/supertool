@@ -7,7 +7,7 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
-} from '@supertool/ui/src/components/molecules/table/Table';
+} from '@supertool/ui/src/table/Table';
 
 const meta = {
   title: 'Primitives/Table',

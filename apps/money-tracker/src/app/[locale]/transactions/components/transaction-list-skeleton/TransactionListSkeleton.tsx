@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 
-import { Skeleton } from '@supertool/ui/src/components/atoms/skeleton/Skeleton';
+import { Skeleton } from '@supertool/ui/src/skeleton/Skeleton';
 
 import styles from './TransactionListSkeleton.module.scss';
 

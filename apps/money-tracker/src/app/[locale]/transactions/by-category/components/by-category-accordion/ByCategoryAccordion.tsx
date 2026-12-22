@@ -7,14 +7,14 @@ import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import { NO_CURRENCY } from '@supertool/shared/constants/currency';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import type { ByCategoryNodeDto } from '@supertool/shared/generated/types.gen';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from '@supertool/ui/src/components/molecules/accordion/Accordion';
-import { Card, CardContent } from '@supertool/ui/src/components/molecules/card/Card';
+} from '@supertool/ui/src/accordion/Accordion';
+import { Card, CardContent } from '@supertool/ui/src/card/Card';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchTransactionsByCategory } from '../../../../../../actions/fetch-transactions-by-category';
 import { getTransactionsByCategoryDetailPath } from '../../../../../../constants/routes';

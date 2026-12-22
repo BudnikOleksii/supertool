@@ -46,7 +46,7 @@ const { renderStubSelect } = vi.hoisted(() => ({
     ),
 }));
 
-vi.mock('@supertool/ui/src/components/atoms/select/Select', () => ({
+vi.mock('@supertool/ui/src/select/Select', () => ({
   Select: renderStubSelect(),
 }));
 

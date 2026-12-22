@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { Separator } from '@supertool/ui/src/components/atoms/separator/Separator';
+import { Separator } from '@supertool/ui/src/separator/Separator';
 
 const meta = {
   title: 'Primitives/Separator',

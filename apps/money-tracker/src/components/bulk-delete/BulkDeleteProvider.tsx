@@ -7,7 +7,7 @@ import { useCallback, useMemo } from 'react';
 
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import { MAX_BULK_DELETE_IDS } from '@supertool/shared/constants/transaction-bulk';
-import { Alert, AlertDescription } from '@supertool/ui/src/components/atoms/alert/Alert';
+import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 
 import type { BulkDeleteView } from './types';
 

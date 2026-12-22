@@ -12,7 +12,7 @@ diff <(node -p 'Object.keys(require("./skills-lock.json").skills).sort().join("\
 
 | Skill | Source + pinned ref | Why we keep it | Re-evaluate when |
 |---|---|---|---|
-| `vercel-composition-patterns` | `vercel-labs/agent-skills` @ `18e8440f8e9eebe072fe1617bf19af957e942a97`, `skills/composition-patterns` (MIT) | Compound components, lifted state and React 19 APIs for `packages/ui` and `packages/widgets`. | After DEP-09 (Radix → Base UI): keep it only if the rewritten components still follow its patterns. |
+| `vercel-composition-patterns` | `vercel-labs/agent-skills` @ `18e8440f8e9eebe072fe1617bf19af957e942a97`, `skills/composition-patterns` (MIT) | Compound components, lifted state and React 19 APIs for `packages/shared/ui` and `packages/widgets`. | After DEP-09 (Radix → Base UI): keep it only if the rewritten components still follow its patterns. |
 | `grilling` | `mattpocock/skills` @ `6634aff3416b6cd9cc6ac825ab68349096ff35eb`, `skills/productivity/grilling` (MIT) | Stress-tests a plan or decision before it is written down; used for human-gated cards. | If unused for three months. |
 | `grill-me` | `mattpocock/skills` @ `6634aff3416b6cd9cc6ac825ab68349096ff35eb`, `skills/productivity/grill-me` (MIT) | The `/grill-me` shortcut. A one-line alias that calls `grilling`, so it depends on `grilling` and must be removed with it. It has `disable-model-invocation: true`, so its description costs no model context. | Together with `grilling`. |
 | `handoff` | `mattpocock/skills` @ `6634aff3416b6cd9cc6ac825ab68349096ff35eb`, `skills/productivity/handoff` (MIT) | Compacts a session into a handoff document for the next agent. | If unused for three months. |
@@ -26,7 +26,7 @@ diff <(node -p 'Object.keys(require("./skills-lock.json").skills).sort().join("\
 
 - `brainstorming` (`obra/superpowers`): WS4 already borrowed its ideas; T-02 makes superpowers an idea source only.
 - `subagent-driven-development` (`obra/superpowers`): same as above; it also dispatched a `superpowers:code-reviewer` agent that is not installed here.
-- `frontend-design` (`anthropics/skills`): pushes its own visual style, which conflicts with the M3-token design system in `packages/ui`.
+- `frontend-design` (`anthropics/skills`): pushes its own visual style, which conflicts with the M3-token design system in `packages/shared/ui`.
 - `ui-ux-pro-max` (`nextlevelbuilder/ui-ux-pro-max-skill`): 1.8 MB, and its 930-character description triggered on any UI word; it also told agents to run `sudo apt install`.
 - `skill-creator` (`anthropics/skills`): duplicates the owner's user-level `anthropic-skills:skill-creator`.
 - `vercel-react-best-practices` (`vercel-labs/agent-skills`): overlaps `.claude/rules/react.md` and `next-best-practices`.

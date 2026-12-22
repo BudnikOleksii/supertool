@@ -82,7 +82,7 @@ Name ordinary rules as before: `// oxlint-disable-next-line no-console -- reason
 
 ## Rules that classify a file by its path (02d)
 
-`adapter-boundaries/*` and `next-boundaries/*` decide by where a file sits. `rules/support/frontend-location.mjs` turns the path relative to `context.cwd` into a location: tool app (with `routeFile`, `proxyEntry`, `nextConfig`), `app-shell` (with its `src/<area>`), a layer slice and segment, the ui kit (`packages/ui` and `packages/shared/ui`), a shared segment package, an adapter, or a legacy package. A file of `apps/api`, `apps/e2e`, `apps/storybook`, a config package, `scripts/` or the repo root has no location, and these rules skip it.
+`adapter-boundaries/*` and `next-boundaries/*` decide by where a file sits. `rules/support/frontend-location.mjs` turns the path relative to `context.cwd` into a location: tool app (with `routeFile`, `proxyEntry`, `nextConfig`), `app-shell` (with its `src/<area>`), a layer slice and segment, the ui kit (`packages/shared/ui`), a shared segment package, an adapter, or a legacy package. A file of `apps/api`, `apps/e2e`, `apps/storybook`, a config package, `scripts/` or the repo root has no location, and these rules skip it.
 
 - A module allow-list ("this import only there") is a table for `prepareModuleAllowListRule` in `rules/support/module-allow-list.mjs`: `{ match(source), allowed(location), where }`; the first matching entry decides. Unit-test the table with `getModuleProblem`.
 - One import belongs to one rule: `next/headers` to `adapter-boundaries/cookies`, `next-themes` to `adapter-boundaries/ui-vendors`; `next-boundaries/allowed-modules` skips both, so a violation is counted once.
@@ -90,7 +90,7 @@ Name ordinary rules as before: `// oxlint-disable-next-line no-console -- reason
 
 ## Slice and segment rules (rows 6–15, 26, 27)
 
-- `rules/slice-boundaries/layer-path.mjs` is the one map of where the layer packages live (`packages/{features,entities,widgets,surfaces,app-shell}`, `packages/shared/{ui,lib,config,core}`, plus the legacy `packages/ui`) and which segments each sliced layer has. The rules of `surfaces-boundaries`, `state-boundaries` and `strict-context` read it too. A layer package that moves changes this file.
+- `rules/slice-boundaries/layer-path.mjs` is the one map of where the layer packages live (`packages/{features,entities,widgets,surfaces,app-shell}`, `packages/shared/{ui,lib,config,core}`) and which segments each sliced layer has. The rules of `surfaces-boundaries`, `state-boundaries` and `strict-context` read it too. A layer package that moves changes this file.
 - A path is classified relative to `context.cwd`, so a rule that depends on where a file lives needs directory fixtures (miniature repos).
 - An import is classified only when it is relative or starts with a layer package name (`@supertool/features/…`). A path alias (`@/…`, `#…`) is not resolved; layer packages do not use one.
 - Imports are read from `import`, `export … from`, `import()` and `require()` with a string literal.

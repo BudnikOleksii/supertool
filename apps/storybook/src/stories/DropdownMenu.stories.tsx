@@ -2,13 +2,13 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { screen, userEvent, within } from 'storybook/test';
 
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
+import { Button } from '@supertool/ui/src/button/Button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@supertool/ui/src/components/molecules/dropdown-menu/DropdownMenu';
+} from '@supertool/ui/src/dropdown-menu/DropdownMenu';
 
 const meta = {
   title: 'Primitives/DropdownMenu',

@@ -35,7 +35,6 @@ export const LAYER_PACKAGE_LIST = [
   { layer: LAYER.SURFACES, directory: 'packages/surfaces', name: '@supertool/surfaces' },
   { layer: LAYER.APP_SHELL, directory: 'packages/app-shell', name: '@supertool/app-shell' },
   { layer: LAYER.UI, directory: 'packages/shared/ui', name: '@supertool/ui' },
-  { layer: LAYER.UI, directory: 'packages/ui', name: '@supertool/ui', legacy: true },
   { layer: LAYER.LIB, directory: 'packages/shared/lib', name: '@supertool/lib' },
   { layer: LAYER.CONFIG, directory: 'packages/shared/config', name: '@supertool/config' },
   { layer: LAYER.CORE, directory: 'packages/shared/core', name: '@supertool/core' },
@@ -68,7 +67,6 @@ export const parseLayerPath = (repoPath) => {
   return {
     layer: layerPackage.layer,
     packageDirectory: layerPackage.directory,
-    legacy: layerPackage.legacy === true,
     sliced,
     partList,
     slice: sliced && partList.length > 1 ? partList.at(0) : undefined,

@@ -28,12 +28,16 @@ describe('parseLayerPath', () => {
     });
   });
 
-  it('knows the unsliced layer packages, the legacy ui location included, and nothing else', () => {
+  it('knows the unsliced layer packages and nothing else', () => {
     expect(parseLayerPath('packages/shared/core/src/ports/backend-api.ts')).toMatchObject({
       layer: 'core',
       sliced: false,
     });
-    expect(parseLayerPath('packages/ui/src/components/a.ts')).toMatchObject({ layer: 'ui' });
+    expect(parseLayerPath('packages/shared/ui/src/button/Button.tsx')).toMatchObject({
+      layer: 'ui',
+      sliced: false,
+    });
+    expect(parseLayerPath('packages/ui/src/button/Button.tsx')).toBeUndefined();
     expect(parseLayerPath('packages/shared/src/constants/a.ts')).toBeUndefined();
     expect(parseLayerPath('apps/money-tracker/src/app/page.tsx')).toBeUndefined();
   });

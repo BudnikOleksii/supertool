@@ -4,12 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@supertool/ui/src/components/molecules/card/Card';
+import { Card, CardContent, CardHeader, CardTitle } from '@supertool/ui/src/card/Card';
 
 import { fetchCategoryList } from '../../../../../actions/fetch-category-list';
 import { fetchTransaction } from '../../../../../actions/fetch-transaction';

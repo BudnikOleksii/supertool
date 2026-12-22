@@ -6,9 +6,9 @@ import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import type { TransactionImportPreviewResponseDto } from '@supertool/shared/generated/types.gen';
-import { Badge } from '@supertool/ui/src/components/atoms/badge/Badge';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
+import { Badge } from '@supertool/ui/src/badge/Badge';
+import { Button } from '@supertool/ui/src/button/Button';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { NearDuplicateAlert } from '../near-duplicate-alert/NearDuplicateAlert';
 import styles from './ImportPreviewPanel.module.scss';

@@ -6,8 +6,8 @@ import type {
   TransactionSortBy,
   TransactionType,
 } from '@supertool/shared/generated/types.gen';
-import { Badge } from '@supertool/ui/src/components/atoms/badge/Badge';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
+import { Badge } from '@supertool/ui/src/badge/Badge';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { TransactionSelectCheckbox } from '../../../../../components/bulk-delete/TransactionSelectCheckbox';
 import { formatAmount } from '../../../../../utils/format-amount';

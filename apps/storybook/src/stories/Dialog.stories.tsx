@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { screen, userEvent, within } from 'storybook/test';
 
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Dialog } from '@supertool/ui/src/components/molecules/dialog/Dialog';
+import { Button } from '@supertool/ui/src/button/Button';
+import { Dialog } from '@supertool/ui/src/dialog/Dialog';
 
 const meta = {
   title: 'Primitives/Dialog',

@@ -6,8 +6,8 @@ import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import type { TransactionType } from '@supertool/shared/generated/types.gen';
-import { Input } from '@supertool/ui/src/components/atoms/input/Input';
-import { Select } from '@supertool/ui/src/components/atoms/select/Select';
+import { Input } from '@supertool/ui/src/input/Input';
+import { Select } from '@supertool/ui/src/select/Select';
 
 import { TRANSACTION_TYPE } from '../../../../../constants/transaction';
 import { ALL_OPTION_VALUE } from './constants';

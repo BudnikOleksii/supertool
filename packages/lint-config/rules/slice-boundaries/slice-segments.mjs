@@ -59,7 +59,7 @@ export const getSliceSegmentProblemList = (repoPath) => {
     return [];
   }
 
-  if (parsed.legacy || (!parsed.sliced && !CHECKED_UNSLICED_LAYER_LIST.includes(parsed.layer))) {
+  if (!parsed.sliced && !CHECKED_UNSLICED_LAYER_LIST.includes(parsed.layer)) {
     return [];
   }
 

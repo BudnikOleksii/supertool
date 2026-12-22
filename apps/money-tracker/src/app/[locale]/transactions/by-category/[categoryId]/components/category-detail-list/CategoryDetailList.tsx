@@ -5,9 +5,9 @@ import { getTranslations } from 'next-intl/server';
 import { redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/shared/constants/pagination';
-import { Badge } from '@supertool/ui/src/components/atoms/badge/Badge';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
-import { Card, CardContent } from '@supertool/ui/src/components/molecules/card/Card';
+import { Badge } from '@supertool/ui/src/badge/Badge';
+import { Card, CardContent } from '@supertool/ui/src/card/Card';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchTransactions } from '../../../../../../../actions/fetch-transactions';
 import { BulkDeleteProvider } from '../../../../../../../components/bulk-delete/BulkDeleteProvider';

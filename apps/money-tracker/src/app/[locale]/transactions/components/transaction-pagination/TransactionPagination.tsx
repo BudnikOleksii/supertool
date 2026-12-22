@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation';
 
 import { usePathname, useRouter } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Pagination } from '@supertool/ui/src/components/molecules/pagination/Pagination';
+import { Pagination } from '@supertool/ui/src/pagination/Pagination';
 
 import { PAGE_SEARCH_PARAM } from '../../../../../constants/search-params';
 

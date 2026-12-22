@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { Skeleton } from '@supertool/ui/src/components/atoms/skeleton/Skeleton';
+import { Skeleton } from '@supertool/ui/src/skeleton/Skeleton';
 
 const meta = {
   title: 'Primitives/Skeleton',

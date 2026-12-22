@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { AspectRatio } from '@supertool/ui/src/components/atoms/aspect-ratio/AspectRatio';
+import { AspectRatio } from '@supertool/ui/src/aspect-ratio/AspectRatio';
 
 const meta = {
   title: 'Primitives/AspectRatio',

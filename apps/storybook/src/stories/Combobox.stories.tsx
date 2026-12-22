@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { screen, userEvent, within } from 'storybook/test';
 
-import { Combobox } from '@supertool/ui/src/components/molecules/combobox/Combobox';
+import { Combobox } from '@supertool/ui/src/combobox/Combobox';
 
 const OPTION_LIST = [
   { value: 'food', label: 'Food & dining' },

@@ -7,8 +7,8 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import type { TransactionImportResponseDto } from '@supertool/shared/generated/types.gen';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
+import { Button } from '@supertool/ui/src/button/Button';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { NearDuplicateAlert } from '../../../../../../components/transaction-import/near-duplicate-alert/NearDuplicateAlert';
 import { ROUTES } from '../../../../../../constants/routes';

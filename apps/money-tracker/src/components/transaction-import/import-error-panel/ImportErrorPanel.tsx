@@ -7,8 +7,8 @@ import { useTranslations } from 'next-intl';
 import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import { TRANSACTION_IMPORT_MAX_FILE_SIZE_MEBIBYTES } from '@supertool/shared/constants/transaction-import';
-import { Alert, AlertDescription } from '@supertool/ui/src/components/atoms/alert/Alert';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
+import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import type { ImportActionError } from '../../../types/transaction-import';
 

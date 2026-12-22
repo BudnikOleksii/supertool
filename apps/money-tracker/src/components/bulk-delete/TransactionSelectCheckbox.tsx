@@ -2,7 +2,7 @@
 
 import type { FC } from 'react';
 
-import { Checkbox } from '@supertool/ui/src/components/atoms/checkbox/Checkbox';
+import { Checkbox } from '@supertool/ui/src/checkbox/Checkbox';
 
 import { useBulkDeleteContext } from './BulkDeleteContext';
 

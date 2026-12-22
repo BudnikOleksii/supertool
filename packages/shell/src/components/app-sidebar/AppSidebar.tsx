@@ -9,7 +9,7 @@ import { useMemo, useRef } from 'react';
 import { usePathname } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import type { ToolRegistryEntry } from '@supertool/shared/constants/tools';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
+import { Button } from '@supertool/ui/src/button/Button';
 import { cn } from '@supertool/ui/src/lib/utils';
 
 import type { NavItem } from '../app-shell/types';
