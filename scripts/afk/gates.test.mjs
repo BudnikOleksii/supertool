@@ -675,14 +675,53 @@ describe('gates.mjs command line', () => {
     expect((await run(ctx, [String(failing)])).exitCode).toBe(EXIT_CODE.REFUSED);
   });
 
-  it('plans the needs human label instead of adding it in dry-run mode', async () => {
+  const runWithRealContext = (ctx, argList) =>
+    runMain(
+      (list) => main(list, ({ dryRun }) => (dryRun ? { ...ctx, gh: ctx.gh.asDryRun() } : ctx)),
+      argList,
+    );
+
+  it.each([[[]], [['--dry-run']]])(
+    'only plans the needs human label without --sync (flags: %j)',
+    async (flagList) => {
+      const ctx = createTestContext();
+      const number = seedGreenPull(ctx, { fileNameList: [RISKY_FILE] });
+      const { output } = await runWithRealContext(ctx, [String(number), ...flagList]);
+
+      expect(output.dryRun).toBe(true);
+      expect(output.plannedCallList).toEqual([
+        { call: 'addLabels', argList: [number, ['needs human']] },
+      ]);
+      expect(ctx.gh.getLabelNameList(number)).toEqual([]);
+    },
+  );
+
+  it('keeps a stale approval without --sync and removes it with --sync', async () => {
     const ctx = createTestContext();
     const number = seedGreenPull(ctx, { fileNameList: [RISKY_FILE] });
-    const { output } = await run({ ...ctx, gh: ctx.gh.asDryRun() }, [String(number), '--dry-run']);
 
-    expect(output.plannedCallList).toEqual([
-      { call: 'addLabels', argList: [number, ['needs human']] },
-    ]);
+    ctx.clock.advanceMinutes(5);
+    ctx.gh.seedLabel({ number, labelName: 'approved' });
+    ctx.clock.advanceMinutes(5);
+    ctx.gh.setHead(number, { sha: NEXT_SHA, pushedAt: ctx.clock.isoAfterMinutes(0) });
+
+    await runWithRealContext(ctx, [String(number)]);
+
+    expect(ctx.gh.getLabelNameList(number)).toEqual(['approved']);
+
+    const { output } = await runWithRealContext(ctx, [String(number), '--sync']);
+
+    expect(output.dryRun).toBeUndefined();
+    expect(output.actionList).toEqual(['removed-stale-approved', 'added-needs-human']);
+    expect(ctx.gh.getLabelNameList(number)).toEqual(['needs human']);
+  });
+
+  it.each(['--dry-run', '--threads'])('refuses --sync together with %s', async (flag) => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx, { fileNameList: [RISKY_FILE] });
+    const { exitCode } = await runWithRealContext(ctx, [String(number), '--sync', flag]);
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
     expect(ctx.gh.getLabelNameList(number)).toEqual([]);
   });
 

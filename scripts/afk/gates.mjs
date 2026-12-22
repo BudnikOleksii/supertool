@@ -398,22 +398,25 @@ export const listThreadReport = async ({ gh, config }, { number }) => ({
   })),
 });
 
+// Read-only by default (T-95): only `--sync` writes the labels. The runner calls `evaluateGates`
+// with its own context, so its sync does not pass through here.
 export const main = async (argList, createCtx = createContext) => {
   const { values, positionals } = parseArgs({
     args: argList,
     allowPositionals: true,
     options: {
       'dry-run': { type: 'boolean', default: false },
+      sync: { type: 'boolean', default: false },
       threads: { type: 'boolean', default: false },
     },
   });
   const [target] = positionals;
 
-  if (target === undefined) {
-    throw createUsageError('usage: gates.mjs <pr> [--dry-run | --threads]');
+  if (target === undefined || (values.sync && (values['dry-run'] || values.threads))) {
+    throw createUsageError('usage: gates.mjs <pr> [--sync | --dry-run | --threads]');
   }
 
-  const ctx = createCtx({ dryRun: values['dry-run'] });
+  const ctx = createCtx({ dryRun: !values.sync });
 
   if (values.threads) {
     return { output: await listThreadReport(ctx, { number: parseItemNumber(target, 'pr') }) };

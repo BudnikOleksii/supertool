@@ -316,7 +316,7 @@ There is no architecture phase per PRD. Every PRD has a mandatory "Architecture 
 
 ## 10. Merge policy and gates
 
-`gates.mjs <pr>` prints JSON with one entry per gate and an overall `pass`, `pending` or `fail`. **It also writes labels:** it removes an `approved` that is older than the head SHA, it adds `needs human` to a risky-path PR without a valid approval, and it removes `needs human` after one (below). The runner does this sync in the `gate` and `merge` phases. A model role only reads: `--dry-run` prints the same report with the label changes under `plannedCallList` and makes none of them, and `--threads` lists the review threads only.
+`gates.mjs <pr>` prints JSON with one entry per gate and an overall `pass`, `pending` or `fail`. **The command only reads unless it gets `--sync` (T-95).** The gates come with a label sync: it removes an `approved` that is older than the head SHA, it adds `needs human` to a risky-path PR without a valid approval, and it removes `needs human` after one (below). Without `--sync` these changes are listed under `plannedCallList` and not made; `--dry-run` is accepted and means the same. `--threads` lists the review threads only. The runner calls the gate function directly and does the sync in the `gate` and `merge` phases, so only for the PR of a claimed story. On any other PR (a card PR, a dependency bot) nothing syncs the labels until a human runs the command with `--sync`. A model role never uses `--sync`.
 
 | Gate | Code PR | PRD PR |
 |---|---|---|
