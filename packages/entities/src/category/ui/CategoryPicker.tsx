@@ -54,9 +54,10 @@ export const CategoryPicker: FC<Props> = ({
     handleSelect,
     handleActivateCategory,
   } = useCategoryPicker({ categoryList, transactionType, value, onValueChange });
-  const { triggerRef, panelRef, handlePanelKeyDown } = usePickerFocus({
+  const { triggerRef, panelRef, handleTriggerKeyDown, handlePanelKeyDown } = usePickerFocus({
     isOpen,
     activeCategoryId,
+    onOpen: handleOpen,
     onClose: handleClose,
     onActivateCategory: handleActivateCategory,
   });
@@ -73,6 +74,7 @@ export const CategoryPicker: FC<Props> = ({
         type="button"
         className={cn(styles.trigger, error && styles.triggerError)}
         onClick={isOpen ? handleClose : handleOpen}
+        onKeyDown={handleTriggerKeyDown}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={ariaLabel}

@@ -3,7 +3,7 @@ import type { Mock } from 'vitest';
 
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
@@ -11,6 +11,7 @@ import { CategoryPicker } from './CategoryPicker';
 
 const TIMESTAMP = '2025-02-03T00:00:00.000Z';
 const ARIA_LABEL = 'Category';
+const TYPEAHEAD_PAUSE_MS = 500;
 const MESSAGES = {
   category: {
     picker: {
@@ -84,6 +85,25 @@ const getTrigger = (): HTMLElement => screen.getByRole('button', { name: ARIA_LA
 const openPicker = (): void => {
   fireEvent.click(getTrigger());
 };
+
+const getMainOption = (categoryId: string): HTMLElement => {
+  const option = screen
+    .getByRole('listbox', { name: ARIA_LABEL })
+    .querySelector<HTMLElement>(`[data-category-id="${categoryId}"]`);
+
+  if (option === null) {
+    throw new Error(`No main option for ${categoryId}`);
+  }
+
+  return option;
+};
+
+const pressKey = (key: string, modifiers: KeyboardEventInit = {}): boolean =>
+  fireEvent.keyDown(document.activeElement ?? document.body, { key, ...modifiers });
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('CategoryPicker', () => {
   it('shows the placeholder when nothing is selected and no all-option', () => {
@@ -210,5 +230,140 @@ describe('CategoryPicker panel', () => {
     fireEvent.mouseDown(document.body);
     expect(getTrigger().getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByRole('listbox')).toBeNull();
+  });
+});
+
+describe('CategoryPicker keyboard', () => {
+  it.each([
+    { name: 'ArrowDown moves to the next option', key: 'ArrowDown', from: 'food', to: 'transport' },
+    { name: 'ArrowDown wraps to the first option', key: 'ArrowDown', from: 'salary', to: 'food' },
+    {
+      name: 'ArrowUp moves to the previous option',
+      key: 'ArrowUp',
+      from: 'salary',
+      to: 'transport',
+    },
+    { name: 'ArrowUp wraps to the last option', key: 'ArrowUp', from: 'food', to: 'salary' },
+    { name: 'Home moves to the first option', key: 'Home', from: 'salary', to: 'food' },
+    { name: 'End moves to the last option', key: 'End', from: 'food', to: 'salary' },
+    { name: 'a letter moves to its option', key: 't', from: 'food', to: 'transport' },
+  ])('$name in the main list', ({ key, from, to }) => {
+    renderPicker();
+    openPicker();
+    getMainOption(from).focus();
+
+    pressKey(key);
+
+    expect(document.activeElement).toBe(getMainOption(to));
+  });
+
+  it.each(['ArrowDown', 't'])('shows the group of the option that %s moves to', (key) => {
+    renderPicker({ value: 'food' });
+    openPicker();
+    getMainOption('food').focus();
+
+    pressKey(key);
+
+    expect(document.activeElement).toBe(getMainOption('transport'));
+    screen.getByRole('listbox', { name: 'Transport' });
+  });
+
+  it.each(['End', 's'])('hides the second list when %s moves to a leaf category', (key) => {
+    renderPicker({ value: 'food' });
+    openPicker();
+    getMainOption('food').focus();
+
+    pressKey(key);
+
+    expect(document.activeElement).toBe(getMainOption('salary'));
+    expect(screen.queryByRole('listbox', { name: 'Food' })).toBeNull();
+  });
+
+  it('keeps Home, End, the arrows and typing inside the list of subcategories', () => {
+    renderPicker({ value: 'groceries' });
+    openPicker();
+    expect(document.activeElement?.textContent).toBe('Groceries');
+
+    const visitedNameList = ['End', 'ArrowDown', 'ArrowUp', 'Home', 'g'].map((key) => {
+      pressKey(key);
+
+      return document.activeElement?.textContent;
+    });
+
+    expect(visitedNameList).toEqual(['Cafe', 'Food', 'Cafe', 'Food', 'Groceries']);
+    screen.getByRole('listbox', { name: 'Food' });
+  });
+
+  it('joins letters typed quickly and starts again after a pause', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    renderPicker({ value: 'groceries' });
+    openPicker();
+
+    pressKey('c');
+    pressKey('a');
+    expect(document.activeElement?.textContent).toBe('Cafe');
+
+    vi.advanceTimersByTime(TYPEAHEAD_PAUSE_MS);
+    pressKey('g');
+    expect(document.activeElement?.textContent).toBe('Groceries');
+  });
+
+  it('moves between the lists with ArrowRight and ArrowLeft', () => {
+    renderPicker({ value: 'groceries' });
+    openPicker();
+
+    pressKey('ArrowLeft');
+    expect(document.activeElement).toBe(getMainOption('food'));
+
+    pressKey('ArrowRight');
+    expect(screen.getByRole('listbox', { name: 'Food' }).contains(document.activeElement)).toBe(
+      true,
+    );
+  });
+
+  it('leaves key combinations and Space to the browser', () => {
+    renderPicker({ value: 'groceries' });
+    openPicker();
+    const option = document.activeElement;
+
+    expect(pressKey('c', { ctrlKey: true })).toBe(true);
+    expect(pressKey('ArrowLeft', { altKey: true })).toBe(true);
+    expect(pressKey(' ')).toBe(true);
+    expect(document.activeElement).toBe(option);
+  });
+
+  it('closes on Escape, keeps the value and returns the focus to the trigger', () => {
+    const { onValueChange } = renderPicker({ value: 'groceries' });
+    openPicker();
+
+    pressKey('Escape');
+
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(document.activeElement).toBe(getTrigger());
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the selected option', 'groceries', 'Groceries'],
+    ['the first option when nothing is selected', '', 'Food'],
+  ])('opens on ArrowDown on the closed trigger and focuses %s', (_name, value, focusedName) => {
+    const { onValueChange } = renderPicker({ value });
+    getTrigger().focus();
+
+    expect(pressKey('ArrowDown')).toBe(false);
+
+    expect(getTrigger().getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement?.textContent).toBe(focusedName);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('goes back into the open panel on ArrowDown on the trigger', () => {
+    renderPicker({ value: 'groceries' });
+    openPicker();
+    getTrigger().focus();
+
+    pressKey('ArrowDown');
+
+    expect(document.activeElement?.textContent).toBe('Groceries');
   });
 });

@@ -67,3 +67,58 @@ When the session of the user ended before a category is created, changed or dele
 - THEN the form shows "Your session has expired. Sign in again to continue."
 - AND the typed name is still in the field
 - AND the link "Sign in" leads to the sign-in page
+
+### Requirement: The category picker works with the keyboard
+
+The category picker of the transaction form and of the transaction filters SHALL open on ArrowDown on its closed trigger, with the focus on the selected category or, without a selection, on the first option. In an open list the system SHALL move the focus with ArrowDown and ArrowUp from one end to the other, with Home and End to the first and the last option, and with typed characters to the next option whose name starts with them. ArrowRight and ArrowLeft SHALL move the focus between the main categories and the subcategories, and Escape SHALL close the picker. None of these keys SHALL change the selected category.
+
+#### Scenario: ArrowDown opens the closed picker
+
+- GIVEN the picker is closed and the category "Groceries" of "Food" is selected
+- WHEN the user presses ArrowDown on the trigger
+- THEN the picker is open with the subcategories of "Food"
+- AND the focus is on "Groceries"
+- AND the selected category is still "Groceries"
+
+#### Scenario: ArrowDown opens the picker without a selection
+
+- GIVEN the picker is closed and no category is selected
+- WHEN the user presses ArrowDown on the trigger
+- THEN the picker is open and the focus is on the first option
+
+#### Scenario: The arrows wrap at the ends of a list
+
+- GIVEN the picker is open and the focus is on the last option of a list
+- WHEN the user presses ArrowDown
+- THEN the focus is on the first option of the same list
+- AND ArrowUp moves it back to the last option
+
+#### Scenario: Home and End go to the ends of a list
+
+- GIVEN the picker is open and the focus is on an option
+- WHEN the user presses End and then Home
+- THEN the focus is on the last option and then on the first option of the same list
+
+#### Scenario: Typing finds an option
+
+- GIVEN the picker is open with the main categories "Food" and "Transport" and the focus is on "Food"
+- WHEN the user types "t"
+- THEN the focus is on "Transport" and its subcategories are shown
+
+#### Scenario: Letters typed quickly are one search
+
+- GIVEN the picker is open and the focus is in a list with "Groceries" and "Cafe"
+- WHEN the user types "c" and "a" without a pause, and "g" after a pause
+- THEN the focus is on "Cafe" and then on "Groceries"
+
+#### Scenario: The arrows move between the two lists
+
+- GIVEN the picker is open and the focus is on a subcategory of "Food"
+- WHEN the user presses ArrowLeft and then ArrowRight
+- THEN the focus is on "Food" in the list of main categories and then on the first option of its subcategories
+
+#### Scenario: Escape closes the picker
+
+- GIVEN the picker is open
+- WHEN the user presses Escape
+- THEN the picker is closed, the focus is on the trigger and the selected category is unchanged
