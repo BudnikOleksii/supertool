@@ -108,6 +108,7 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - The three forms and the sign-out handler use `usePorts().auth`, `proxy.ts` uses `createProxyPorts()`, `delete-account.ts` is the first caller of `createServerPorts()`.
 - Limits: `adapter-boundaries/auth-sdk` is 0 everywhere (`apps/money-tracker` 1, `packages/widgets` 2 before); with the auth client gone, `slice-public-api` of the app 1 → 0, `no-cross-slice-import` 12 → 9 and `slice-segments` 17 → 16 of `packages/widgets`. Total: 381 → 373.
 - Checked: the e2e suite, and by hand in Chromium against the built app: change password, delete account over HTTP and over HTTPS (better-auth then issues `__Secure-` cookies), sign-in with the API down, a network rejection in the three forms and in sign-out, the rate limit, a protected page without a session with and without `/uk`. The browser bundle holds no server-session or proxy code.
+- e2e covers the behaviour above the mocks: sign-in, sign-up and change-password whose request is aborted, and the `Set-Cookie` headers of an account delete with prefixed cookies in the browser. `docs/specs/settings/spec.md` has the two requirements for change-password and account delete.
 
 ### Behaviour changes
 

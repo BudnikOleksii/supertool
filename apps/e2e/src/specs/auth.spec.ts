@@ -66,6 +66,28 @@ test.describe('sign-up and sign-in', () => {
     await expect(page.getByText('Invalid email or password')).toBeVisible();
     await expect(page).toHaveURL(/\/sign-in/);
   });
+
+  test('shows the generic error when the sign-in request gets no answer', async ({ page }) => {
+    await page.route('**/api/v1/auth/sign-in/email', (route) => route.abort());
+    await signIn(page, prepareAccount());
+
+    await expect(page.getByText('Something went wrong. Please try again.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  });
+
+  test('shows the generic error when the sign-up request gets no answer', async ({ page }) => {
+    const account = prepareAccount();
+
+    await page.route('**/api/v1/auth/sign-up/email', (route) => route.abort());
+    await page.goto('/sign-up');
+    await page.getByLabel('First name').fill(account.firstName);
+    await page.getByLabel('Email').fill(account.email);
+    await page.getByLabel('Password').fill(account.password);
+    await page.getByRole('button', { name: 'Sign up' }).click();
+
+    await expect(page.getByText('Something went wrong. Please try again.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign up' })).toBeEnabled();
+  });
 });
 
 test.describe('sign-out', () => {

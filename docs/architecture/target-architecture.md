@@ -379,7 +379,7 @@ All of them live in `@supertool/app-shell/src/composition/`.
 | `PortsProvider` + `usePorts()` | Browser | Client adapters are constructed once, when the module of the provider loads; the server passes only serializable data into it. The context **declaration** lives in `@supertool/lib/src/ports-context`, its **value** is built here |
 | `createProxyPorts()` | Proxy (`proxy.ts`) | Built once per app instance; holds only stateless members. A member that depends on the request is built per request |
 
-`createServerPorts()` is the only code that imports `next/headers`: it reads the cookie store, builds the cookie header for the backend adapter and the cookie writer for `ServerSession`.
+`createServerPorts()` is the only code that imports `next/headers`: it reads the cookie store, builds the cookie header for the backend adapter and passes the store to `ServerSession`.
 
 ### Who may touch ports
 
