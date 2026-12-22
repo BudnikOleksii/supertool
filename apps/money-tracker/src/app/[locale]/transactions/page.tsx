@@ -3,14 +3,15 @@ import type { FC } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
+import { fetchCategoryList } from '@supertool/entities/src/category/api/fetch-category-list';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { fetchCategoryList } from '../../../actions/fetch-category-list';
 import { MonthNavigator } from '../../../components/month-navigator/MonthNavigator';
 import { PERIOD_SEARCH_PARAM } from '../../../constants/search-params';
 import { getMonthDateRange, parsePeriod } from '../../../utils/period';
@@ -33,7 +34,11 @@ interface Props {
 const transactionListFallback = <TransactionListSkeleton />;
 
 const TransactionsPage: FC<Props> = async (props) => {
-  const [{ locale }, searchParams] = await Promise.all([props.params, props.searchParams]);
+  const [{ locale }, searchParams, { backendApi }] = await Promise.all([
+    props.params,
+    props.searchParams,
+    getServerPorts(),
+  ]);
 
   setRequestLocale(locale);
 
@@ -45,7 +50,7 @@ const TransactionsPage: FC<Props> = async (props) => {
   );
   const params = parseTransactionsSearchParams(searchParams, period);
   const { dateFrom, dateTo } = getMonthDateRange(parsePeriod(params.period));
-  const categoryListResult = await fetchCategoryList();
+  const categoryListResult = await fetchCategoryList(backendApi.categories, locale);
   const categoryList =
     categoryListResult.status === 'success' ? categoryListResult.categoryList : [];
 

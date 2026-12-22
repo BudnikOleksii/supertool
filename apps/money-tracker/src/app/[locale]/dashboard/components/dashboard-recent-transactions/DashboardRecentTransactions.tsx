@@ -6,6 +6,7 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { TransactionType } from '@supertool/core/src/api-contract/types.gen';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
+import { getCategoryLabel } from '@supertool/entities/src/category/model/get-category-label';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
@@ -14,7 +15,6 @@ import { Typography } from '@supertool/ui/src/typography/Typography';
 import { fetchTransactions } from '../../../../../actions/fetch-transactions';
 import { RECENT_TRANSACTIONS_LIMIT } from '../../../../../constants/search-params';
 import { formatTransactionDate } from '../../../transactions/utils/format-transaction-date';
-import { getCategoryLabel } from '../../../transactions/utils/get-category-label';
 import styles from './DashboardRecentTransactions.module.scss';
 
 interface Props {

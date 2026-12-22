@@ -5,7 +5,7 @@ import type {
   TransactionType,
 } from '@supertool/core/src/api-contract/types.gen';
 
-import { EMPTY_LIST_LENGTH } from '../constants';
+import { EMPTY_LIST_LENGTH } from './constants';
 
 interface UseCategoryPickerParams {
   categoryList: CategoryResponseDto[];

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type {
   CategoryBreakdownResponseDto,
-  CategoryResponseDto,
   MonthlySummaryResponseDto,
   TransactionListResponseDto,
   TransactionResponseDto,
@@ -15,7 +14,6 @@ import type { FakeBackendApiOverrides } from '@supertool/port-fakes/src/create-f
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
 import { fetchCategoryBreakdown } from './fetch-category-breakdown';
-import { fetchCategoryList } from './fetch-category-list';
 import { fetchLatestTransactionDate } from './fetch-latest-transaction-date';
 import { fetchMonthlySummary } from './fetch-monthly-summary';
 import { fetchMonthlyTrend } from './fetch-monthly-trend';
@@ -37,7 +35,6 @@ const RANGE = { dateFrom: '2025-02-01', dateTo: '2025-02-28' };
 const SUMMARY = { net: '10.00' } as unknown as MonthlySummaryResponseDto;
 const BREAKDOWN = { currency: 'UAH' } as unknown as CategoryBreakdownResponseDto;
 const TREND = { currency: 'UAH' } as unknown as TrendResponseDto;
-const CATEGORY_LIST = [{ id: 'category-1' }] as unknown as CategoryResponseDto[];
 const TRANSACTION = {
   id: 'transaction-1',
   date: '2025-02-03',
@@ -85,15 +82,6 @@ const READER_CASE_LIST: ReaderCase[] = [
     success: {
       backendApi: { analytics: { getMonthlyTrend: async () => TREND } },
       result: { status: 'success', trend: TREND },
-    },
-  },
-  {
-    name: 'fetchCategoryList',
-    read: () => fetchCategoryList(),
-    prepareBackendApi: (findAll) => ({ categories: { findAll } }),
-    success: {
-      backendApi: { categories: { findAll: async () => CATEGORY_LIST } },
-      result: { status: 'success', categoryList: CATEGORY_LIST },
     },
   },
   {

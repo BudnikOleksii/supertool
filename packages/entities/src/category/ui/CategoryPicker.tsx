@@ -11,9 +11,9 @@ import type {
 } from '@supertool/core/src/api-contract/types.gen';
 import { cn } from '@supertool/ui/src/lib/utils';
 
+import { CHEVRON_SIZE, CHEVRON_SMALL_SIZE } from './category-picker/constants';
+import { useCategoryPicker } from './category-picker/use-category-picker';
 import styles from './CategoryPicker.module.scss';
-import { CHEVRON_SIZE, CHEVRON_SMALL_SIZE } from './constants';
-import { useCategoryPicker } from './hooks/use-category-picker';
 
 const MAIN_LIST_INDEX = 0;
 const SUBCATEGORY_LIST_INDEX = 1;

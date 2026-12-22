@@ -7,12 +7,12 @@ import type {
   TransactionType,
 } from '@supertool/core/src/api-contract/types.gen';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
+import { getCategoryLabel } from '@supertool/entities/src/category/model/get-category-label';
 import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { TransactionSelectCheckbox } from '../../../../../components/bulk-delete/TransactionSelectCheckbox';
 import { formatTransactionDate } from '../../utils/format-transaction-date';
-import { getCategoryLabel } from '../../utils/get-category-label';
 import { TransactionRowActions } from '../transaction-row-actions/TransactionRowActions';
 import styles from './TransactionCard.module.scss';
 
