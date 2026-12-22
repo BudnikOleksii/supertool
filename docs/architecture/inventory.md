@@ -1202,7 +1202,7 @@ Other findings:
 | `src/i18n/routing.test.ts` | test | @supertool/lib | — | i18n-navigation | the only Next-importing part of lib (T-45) |
 | `src/i18n/routing.ts` | ts | @supertool/lib | — | i18n-navigation | the only Next-importing part of lib (T-45) |
 | `src/i18n/utils/get-translation-message-fallback.ts` | ts | @supertool/app-shell | — | i18n | console.error → ErrorReporter |
-| `src/i18n/utils/on-translate-error.ts` | ts | @supertool/app-shell | — | i18n | console.error → ErrorReporter |
+| `src/i18n/utils/on-translate-error.ts` | ts | @supertool/app-shell | — | i18n | console.error → ErrorReporter; now `create-translate-error-handler.ts` |
 | `src/types/action-state.ts` | ts | @supertool/lib | — | action-state |  |
 | `tsconfig.json` | json | — | — | package config | package dissolved |
 | `vitest.config.ts` | ts | — | — | package config | package dissolved |

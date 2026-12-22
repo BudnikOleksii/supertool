@@ -23,7 +23,7 @@ Every vendor SDK and global (`process.env`, the API client, the auth client, coo
   - `EnvConfig` port + `@supertool/adapter-env`, the only `process.env` reader besides root `*.config.ts` files (T-48), parsed with zod. Remember turbo `globalEnv`.
   - `@supertool/app-shell` with `src/composition/`: `createServerPorts()`, `getServerPorts()` (`cache`), the `ServerPorts` / `ClientPorts` / `ProxyPorts` registry types in `core/ports`. `createServerPorts()` is the only importer of `next/headers`.
   - app-shell is the only importer of adapters.
-- **05b — error-reporter**: `ErrorReporter` port + console adapter (T-46). `on-translate-error.ts` reports through it.
+- **05b — error-reporter**: **Done, see "Outcome — 05b".** `ErrorReporter` port + console adapter (T-46). `on-translate-error.ts` reports through it.
 - **05c — backend-api**:
   - Spike first: hey-api writes one output directory per run. Decide between two generation runs and one run plus a relocation step; the check is that a regenerated tree equals the committed tree and the `client-drift` CI job stays green.
   - `types.gen.ts` → `core/src/api-contract/`; `sdk.gen.ts`, the fetch client and `openapi-ts.config.ts` → `@supertool/adapter-backend-api` (T-16).
@@ -42,7 +42,7 @@ Not created, because the inventory found no use: `adapter-cookies`, `adapter-key
 
 ## Acceptance criteria
 - The ARCH-02 vendor-isolation rules have zero suppressions for this vendor.
-- `packages/shared` (legacy) is deleted at the end of 05c; `packages/next-shared/src/client/` is gone.
+- `packages/shared` (legacy) is deleted at the end of 05c; `packages/next-shared` is deleted too: since 05b it holds only `src/client/`.
 - Gates, e2e and `check-fixtures` are green.
 
 ## Follow-ups (found by ARCH-01; handle inside the sub-task named)
@@ -79,8 +79,23 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - **One consumer of `process.env` stays: `packages/next-shared/src/client/create-server-api-client.ts`**, with its limit of 1. 05c deletes it together with its 27 callers; moving it to the port now would change those callers twice.
 - **`ClientPorts` and `ProxyPorts` are not there**, and `ServerPorts` has only `env`. The sub-task that brings the first member of a type creates the type: 05b, 05c or 05d.
 - **`createServerPorts()` is synchronous and does not import `next/headers`**: no member needs the cookies before 05c.
-- **`apps/money-tracker` does not depend on `app-shell` yet**, because nothing calls it. 05c adds the dependency. `transpilePackages` needs no entry: Turbopack transpiles workspace packages by itself, the adapter reached through `app-shell` included (Next.js docs, confirmed by the build above).
+- **`apps/money-tracker` does not call the server containers yet**; 05c brings the first callers. `transpilePackages` needs no entry: Turbopack transpiles workspace packages by itself, the adapter reached through `app-shell` included (Next.js docs, confirmed by the build above).
 
 ### Follow-ups
 
-- `next-boundaries/server-only-marker` looks at `app-shell/src/composition/server*`, so it does not see `create-server-ports.ts` and `get-server-ports.ts`. Extend the rule, its fixtures and row 25 of §14 to these names.
+- `next-boundaries/server-only-marker` looks at `app-shell/src/composition/server*`, so it does not see `create-server-ports.ts` and `get-server-ports.ts`. Extend the rule, its fixtures and row 25 of §14 to these names. **Done** in 05b.
+
+## Outcome — 05b (2026-12-22, same PR as 05a)
+
+- `ErrorReporter { report(error, context?) }` in `packages/shared/core/src/ports/error-reporter.ts`; `ServerPorts` has `errorReporter`.
+- `packages/adapters/error-reporter` (`@supertool/adapter-error-reporter`): `createConsoleErrorReporter()`, one `console.error` per report with the error object itself.
+- `packages/app-shell/src/composition/create-error-reporter.ts`: a root of its own, because the next-intl request config runs during `next build`, where `createServerPorts()` fails without `API_URL`.
+- `on-translate-error.ts` and `get-translation-message-fallback.ts` moved from `packages/next-shared` to `packages/app-shell/src/i18n/`, their target in the inventory; the first is now `createTranslateErrorHandler(errorReporter)`. `apps/money-tracker/src/i18n/request.ts` uses both: the first caller of `app-shell`.
+- `packages/next-shared` holds only `src/client/` and no longer declares `next`, `next-intl`, `react` and `react-dom`. 05c deletes the whole package.
+- `next-boundaries/server-only-marker` covers every entry of `src/composition/` with the word `server` in its name.
+- Limits: `packages/next-shared` `console` 1 → 0 and `allowed-modules` 2 → 0, `apps/money-tracker` `layer-direction` 129 → 127. Total over 05a and 05b: 387 → 381.
+- Checked in the running app with a message key removed for the test: `next build` passes without `API_URL`; `/sign-in` and `/uk/sign-in` answer 200 and show the key as the fallback; the log has the error with its code, key, locale and stack.
+
+### Deviation from the sub-task text
+
+- **The log of a translation error changed its form**: the error object with its stack and `{ scope: 'translation' }` instead of one formatted line. Code and description are part of the error.
