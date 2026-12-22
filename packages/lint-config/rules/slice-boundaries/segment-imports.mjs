@@ -1,3 +1,4 @@
+import { checkIsTestFile } from '../package-boundaries/package-map.mjs';
 import { getImportedName, prepareImportVisitor } from './import-source.mjs';
 import {
   checkIsPackageOrSubpath,
@@ -20,6 +21,7 @@ const PORTS_CONTEXT_PATH = '@supertool/lib/src/ports-context';
 const UI_KIT = '@supertool/ui';
 const ADAPTER_PREFIX = '@supertool/adapter-';
 const LIB_ALLOWED_LIST = ['@supertool/core/src/primitives', '@supertool/config'];
+const TEST_RUNNER = 'vitest';
 const UI_FORBIDDEN_LIST = ['next/headers', 'next/cache', 'better-auth'];
 const HEY_API_PREFIX = '@hey-api/';
 const NEXT_HEADERS = 'next/headers';
@@ -54,8 +56,8 @@ const getModelReason = ({ specifier, typeOnly, lowerSegment }) => {
   return undefined;
 };
 
-const getLibReason = ({ specifier }) =>
-  checkMatchesAny(specifier, LIB_ALLOWED_LIST)
+const getLibReason = ({ specifier, testFile }) =>
+  checkMatchesAny(specifier, LIB_ALLOWED_LIST) || (testFile && specifier === TEST_RUNNER)
     ? undefined
     : `lib imports only ${LIB_ALLOWED_LIST.join(' and ')}`;
 
@@ -130,7 +132,8 @@ export const getSegmentImportProblem = ({ repoPath, specifier, typeOnly, valueNa
 
   const lowerSegment = getLowerSliceSegment(target);
 
-  const reason = getReason({ specifier, typeOnly, valueNameList, lowerSegment });
+  const testFile = checkIsTestFile(repoPath);
+  const reason = getReason({ specifier, typeOnly, valueNameList, lowerSegment, testFile });
 
   if (reason === undefined) {
     return undefined;
