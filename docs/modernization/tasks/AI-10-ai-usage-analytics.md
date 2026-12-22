@@ -13,6 +13,7 @@ Know what the AI setup costs and where the time goes, per operation, so the setu
 
 ## Context
 - Owner request, 2026-12-21: collect usage and cost statistics through hooks; use them to improve the setup. The expected first outcome (move the writing phases off `claude-fable-5-2`) was taken without the experiment when Opus 5.6 came out: T-89 runs `claude-opus-5-6` in every writing and review role.
+- T-92 moves the light roles (researcher, bug hunter, team-lead orchestrator) to `claude-sonnet-5-6`. The Claude CLI's price table does not know that model yet (`unrecognized_model`), so `total_cost_usd` of those ticks may be inaccurate; the report must flag it or price it from the token usage.
 - Baseline: `docs/sdd/tick-analytics-2026-12-21.md` (36 ticks of the first pilot day, copied by hand from `.afk/logs/*.jsonl`).
 - What exists: the runner logs one JSON line per tick (`at`, role, item, phase, model, `costUsd`, `durationMs`, directive, `broken`) to the git-ignored `.afk/logs/`; `claude -p --output-format json` returns `total_cost_usd`, `num_turns`, `duration_ms`, usage per model. Interactive sessions and background subagents of the orchestrator log nothing.
 - Hooks in place: `PreToolUse` guard (`scripts/ops/guard-bash.mjs`), `PostToolUse` formatter (`.claude/hooks/format.sh`).

@@ -135,7 +135,7 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
   "roles": {
     "team-lead": {
       "instances": 1,
-      "model": "claude-sonnet-5-5",
+      "model": "claude-sonnet-5-6",
       "phaseModels": {
         "spec": "claude-opus-5-6",
         "spec-review": "claude-opus-5-6",
@@ -175,15 +175,15 @@ The numbers are starting values. Budgets and backpressure limits are recalibrate
 - **`autoMerge`** (required, boolean) is the switch of the two-stage merge policy (section 10). `false`: the runner never calls `gh pr merge`; it stops at a passed gate and the human merges. `true`: the runner merges PRs of `story` issues; every other PR is still merged by the human. The file is a risky path, so the switch itself can only change through a PR the human approved.
 
 - **`labelDetails`** holds the colour and description of each label, keyed like `labels`, so `labels` keeps its `key: name` shape. `pnpm afk:bootstrap-labels` creates or updates the labels from both maps.
-- **`tickBudgetUsd` is optional in the schema, required to run.** Only `team-lead` (30) and `code-reviewer` (5) have a decided value (T-37); the other roles are in the config with their T-33 / T-89 model and no budget. The runner refuses to start a role without `tickBudgetUsd`. Each role's card (SDD-07 to SDD-09) decides its number.
+- **`tickBudgetUsd` is optional in the schema, required to run.** Only `team-lead` (30) and `code-reviewer` (5) have a decided value (T-37); the other roles are in the config with their T-33 / T-89 / T-92 model and no budget. The runner refuses to start a role without `tickBudgetUsd`. Each role's card (SDD-07 to SDD-09) decides its number.
 - **`riskyPaths`** includes `**/openapi.json` for "the OpenAPI output" of T-22. `apps/api/openapi.json` is git-ignored today, so the entry matters only if that changes.
 
-### 5.1 Model per role (T-33, T-89)
+### 5.1 Model per role (T-33, T-89, T-92)
 
 | Tier | Model | Roles and phases |
 |---|---|---|
 | Strongest | `claude-opus-5-6` | product manager, spec writer, implementer, bug fixer; spec reviewer, PRD reviewer, concept reviewer, code reviewer |
-| Light | `claude-sonnet-5-5` | researcher, bug hunter, the per-tick orchestrator of the team lead |
+| Light | `claude-sonnet-5-6` | researcher, bug hunter, the per-tick orchestrator of the team lead |
 | None | scripts | queue polling, claim, labels, gates, merge, unblock, notifications |
 
 The first code reviewer runs on Claude (T-65). Running it on Codex is an experiment that follows SDD-06, not a starting condition.
