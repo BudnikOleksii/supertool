@@ -5,7 +5,8 @@ export const RULE_ID = 'next-boundaries/server-only-marker';
 
 const SERVER_ONLY = 'server-only';
 const COMPOSITION_AREA = 'composition';
-const SERVER_PREFIX = 'server';
+const SERVER_WORD = 'server';
+const NAME_SEPARATOR_PATTERN = /[-.]/u;
 const MESSAGE =
   "This file runs on the server only: put import 'server-only' at its top (§6), so that next build fails when a client bundle pulls it in.";
 
@@ -16,7 +17,7 @@ const checkIsServerComposition = (location) => {
     location.unit === UNIT.APP_SHELL &&
     location.sourceDirectory === COMPOSITION_AREA &&
     area === COMPOSITION_AREA &&
-    entry.startsWith(SERVER_PREFIX)
+    entry.split(NAME_SEPARATOR_PATTERN).includes(SERVER_WORD)
   );
 };
 

@@ -1,0 +1,33 @@
+{
+  "name": "@supertool/app-shell",
+  "version": "0.0.0",
+  "private": true,
+  "description": "supertool app shell — the composition roots that build the port containers",
+  "scripts": {
+    "type-check": "tsc --noEmit -p tsconfig.json",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@supertool/adapter-env": "workspace:*",
+    "@supertool/adapter-error-reporter": "workspace:*",
+    "@supertool/core": "workspace:*",
+    "server-only": "catalog:"
+  },
+  "devDependencies": {
+    "@supertool/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "next-intl": "catalog:",
+    "oxlint": "catalog:",
+    "react": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "next-intl": "catalog:",
+    "react": "catalog:"
+  }
+}
