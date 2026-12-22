@@ -87,7 +87,7 @@ Review PR comments — fix valid issues, reply to non-actionable ones, commit an
    <!-- afk:role=review-comments agent=review-comments-1 kind=report -->
    ```
 
-   GitHub does not show it. The reply is posted from the owner's account, and without the marker the afk gates and the code reviewer read it as an instruction of the owner.
+   GitHub does not show it. The reply is posted from the owner's account, and without the marker the afk gates and the code reviewer read it as an instruction of the owner. The reply is not redacted, and the repository is public: never quote a secret or an environment value in it.
 
    - **Fixed comments**: Briefly describe what was changed
    - **Not applicable comments**: Explain which existing code uses the same pattern and why changing only this instance would create inconsistency

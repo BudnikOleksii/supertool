@@ -206,7 +206,7 @@ Every comment an agent posts starts with one hidden marker line:
   - `body`: `issue=<story number>`, `at=<ISO 8601 UTC>` (the last edit).
 - Values contain no spaces; unknown keys are ignored by the parser.
 
-Agents post and edit comments only through `comment.mjs`, which adds the marker and runs redaction. A raw `gh issue comment` from an agent is a defect, because an unmarked comment reads as the human (section 11). The one exception is a reply in a review thread by the `review-comments` skill: `comment.mjs` cannot post there, so the skill writes the marker line itself (T-96).
+Agents post and edit comments only through `comment.mjs`, which adds the marker and runs redaction. A raw `gh issue comment` from an agent is a defect, because an unmarked comment reads as the human (section 11). The one exception is a reply in a review thread by the `review-comments` skill: `comment.mjs` cannot post there, so the skill writes the marker line itself (T-96). Its `role` is not a role key from config, and its text does not pass through redaction, so a reply never quotes a secret or an environment value.
 
 **The PR body of a story (T-77).** The team lead keeps the body of its own PR true (knowledge delta, drift class, the checklist of deviations) only through `pnpm afk:pr-body <pr> --agent <id> --body-file <path>` (`-` reads stdin). The script replaces the body only when the PR is open, opened by a login in `humans` from a branch of this repository, and its head branch is `TOOLS-<issue>/*` for a story whose claim is held by the calling agent (its live claim, or its own overdue claim that nobody else holds). It writes a `kind=body` marker as the first line, drops a marker copied from the old body, and runs the same redaction as `comment.mjs`. A raw `gh pr edit` stays denied by the bash guard. Its refusals exit with code 3: `pr-not-open`, `fork-head`, `untrusted-author`, `not-a-story-branch`, `branch-not-claimed-by-agent`, `empty-body`.
 
@@ -316,14 +316,14 @@ There is no architecture phase per PRD. Every PRD has a mandatory "Architecture 
 
 ## 10. Merge policy and gates
 
-`gates.mjs <pr>` prints JSON with one entry per gate and an overall `pass`, `pending` or `fail`. **The command only reads unless it gets `--sync` (T-95).** The gates come with a label sync: it removes an `approved` that is older than the head SHA, it adds `needs human` to a risky-path PR without a valid approval, and it removes `needs human` after one (below). Without `--sync` these changes are listed under `plannedCallList` and not made; `--dry-run` is accepted and means the same. `--threads` lists the review threads only. The runner calls the gate function directly and does the sync in the `gate` and `merge` phases, so only for the PR of a claimed story. On any other PR (a card PR, a dependency bot) nothing syncs the labels until a human runs the command with `--sync`. A model role never uses `--sync`.
+`gates.mjs <pr>` prints JSON with one entry per gate and an overall `pass`, `pending` or `fail`. **The command only reads unless it gets `--sync` (T-95).** The gates come with a label sync: it removes an `approved` that is older than the head SHA, it adds `needs human` to a risky-path PR without a valid approval, and it removes `needs human` after one (below). Without `--sync` these changes are listed under `plannedCallList` and not made, and `actionList` is empty; `--dry-run` is accepted and means the same. `--threads` lists the review threads only. The runner calls the gate function directly and does the sync in the `gate` and `merge` phases, so only for the PR of a claimed story. On any other PR (a card PR, a dependency bot) nothing syncs the labels until a human runs the command with `--sync`. A model role never uses `--sync`.
 
 | Gate | Code PR | PRD PR |
 |---|---|---|
 | Required CI checks green on the head SHA | yes | yes |
 | Latest reviewer verdict is `pass` for the head SHA | code reviewer | PRD reviewer |
 | `mustfix=0` | yes | yes |
-| `human-threads`: no unresolved review thread opened by a login in `humans` (T-78) | yes | yes |
+| `human-threads`: no unresolved review thread opened by the human (a login in `humans`, no `afk:` marker) (T-78) | yes | yes |
 | `approved` label applied at the head SHA | only if a risky path is touched | always (T-30) |
 | No `needs human`, no `needs input` | yes | yes |
 | `open`: the PR is open (closed fails, draft is pending) | yes | yes |

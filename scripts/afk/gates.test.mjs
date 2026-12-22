@@ -735,6 +735,7 @@ describe('gates.mjs command line', () => {
       const { output } = await runWithRealContext(ctx, [String(number), ...flagList]);
 
       expect(output.dryRun).toBe(true);
+      expect(output.actionList).toEqual([]);
       expect(output.plannedCallList).toEqual([
         { call: 'addLabels', argList: [number, ['needs human']] },
       ]);

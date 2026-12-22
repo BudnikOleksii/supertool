@@ -426,8 +426,11 @@ export const main = async (argList, createCtx = createContext) => {
   }
 
   const result = await evaluateGates(ctx, { number: parseItemNumber(target, 'pr') });
+  // `actionList` names what was done; a read-only run did nothing and lists its plan in
+  // `plannedCallList`.
+  const report = values.sync ? result : { ...result, actionList: [] };
 
-  return { output: withDryRunReport(ctx, result), exitCode: EXIT_CODE_BY_RESULT[result.result] };
+  return { output: withDryRunReport(ctx, report), exitCode: EXIT_CODE_BY_RESULT[result.result] };
 };
 
 if (import.meta.main) {
