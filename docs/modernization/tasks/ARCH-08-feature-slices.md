@@ -88,6 +88,7 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-05 #18 — the trend tooltip picks the series by translated name and falls back to a float; match on `dataKey` and use the string amount.
 - DEBT-05 #19 — `formatMonthLabel` yields "Invalid Date" ticks for a malformed month.
 - DEBT-05 #20 — clearing one date input resets both bounds.
+  - Same inputs, seen in ARCH-06: every change navigates, so a year typed digit by digit falls back to the default month before it is complete.
 - DEBT-05 #21 — over-keyed trend `Suspense`; no `NO_CURRENCY` guard in recent transactions; possible tooltip clipping at 390px; `Number()` coercion of string amounts in `DashboardSummary`.
 
 **`profile`**

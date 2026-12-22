@@ -72,6 +72,7 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 
 - **DEBT-05 #5 is open and is not latent:** the API and the category form allow a third level that the picker cannot select. It waits for the owner in ARCH-08 (`categories-manage`).
 - A transaction dated outside the bounds cannot be opened through its month (T-115).
+- When the read of the latest transaction fails, the default month is still the current month, as before.
 - The picker trigger is a button with a fixed `aria-label`, so a screen reader is not told the selected value. A select-only combobox would fix it; it changes the selectors of the tests.
 - The period bounds of the transaction lists have no spec file until `docs/specs/transactions/` exists (ARCH-07); e2e covers them.
 
