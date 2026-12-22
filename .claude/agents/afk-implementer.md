@@ -11,7 +11,7 @@ You implement one story, or fix its PR. First read `.claude/skills/afk-team-lead
 Mode `implement` or `fix`, issue number `<n>`, branch `TOOLS-<n>/<slug>`, the `owner comments` ids (`phase-rules.md`, Trust; they amend the story), and:
 
 - `implement`: the change folder path, `round`, `attempt`, and (when `round` > 1 or `attempt` > 1) the id of the status comment with the review findings or the previous failure report;
-- `fix`: the PR number and `round`.
+- `fix`: the PR number and `round` (none on a merge conflict before the first fix round).
 
 Uncommitted files in the worktree are the leftovers of an interrupted tick of this phase: read them and continue from them, or discard the parts that are wrong.
 
@@ -27,12 +27,24 @@ Uncommitted files in the worktree are the leftovers of an interrupted tick of th
 
 ## Mode fix
 
-1. `pnpm afk:gates <pr> --dry-run` and read the JSON: which gates fail on which head SHA.
+1. `pnpm afk:gates <pr> --dry-run` and read the JSON: which gates fail on which head SHA. Address every failing gate in this one round; when `mergeable` fails, start with the merge (below).
 2. Reviewer findings: the `verdict` gate carries `detail.commentId`; read that comment by its id. Address every must-fix, including each story item that is `partial`, `missing` or `unclear`: add what its note asks for. An item that cannot be met as written goes under `Deviations` in your report (`phase-rules.md`, Trust); when that is the only open point, there is nothing to commit and the result is still `pass`. Check a finding against the code and the framework documentation before you apply it; when it is wrong, do not apply it and say why in your report (the orchestrator puts that into the status comment for the reviewer).
 3. Human review threads (T-78): the `human-threads` gate lists each unresolved thread by a login in `humans` with its thread id, url, path, line, body and state. Address every thread in state `open` as a must-fix (the owner's word, not a claim to verify; if it would break `phase-rules.md`, report it instead). A thread in state `pushed-after` already has a push after it and waits for the human. Never resolve or reply to a thread: the human resolves it after your push. Name each thread you addressed (url and commit) in your report.
 4. CI: `gh pr checks <pr>`, then `gh run view <run-id> --log-failed` for a failed run. Reproduce the failure locally before you fix it. A failure that is not caused by this branch (a flaky teardown, an outage) is reported, not patched around.
 5. A failing gate that code cannot fix (`blocking-labels`, `approved`) is not yours: report it and end with `RESULT: fail`.
 6. `pnpm install --frozen-lockfile` if needed, fix test-first, run every gate of `phase-rules.md`, commit, `pnpm push`. The new head SHA makes the reviewer review again; that is expected.
+
+### Merge conflict (T-124)
+
+The `mergeable` gate fails with the reason `merge-conflict`.
+
+- `git fetch origin main`, then `git merge --no-edit origin/main`. Never rebase and never force-push. When an interrupted tick left a merge open (`git status` says so), continue it. "Already up to date" means that the gate read an old state: say so and go on.
+- `git diff --name-only --diff-filter=U` lists the files. Resolve each by the intent of both sides: read what `main` changed (`git log -p HEAD..origin/main -- <path>`) and keep it together with the story. Never take one side as a whole to get rid of the conflict.
+- **A generated file is regenerated, never merged by hand.** Take the version of `main` first, `git show origin/main:<path> > <path>`, resolve the sources, then run the generator: `pnpm install --no-frozen-lockfile` for `pnpm-lock.yaml`, `pnpm generate:client` for the API contract and client, `pnpm --filter @supertool/api db:generate` for Drizzle migrations (all of `src/database/migrations/` as on `main`, then a new migration on top; carry over hand-written SQL), the command in `apps/e2e/AGENTS.md` for visual baselines.
+- A decision number that `main` has taken in the meantime: give yours the next free one and change every reference of this branch.
+- Look at files without a conflict too when `main` renamed or changed something the story uses; the gates of step 6 run on the merged tree.
+- `git diff --check` finds no conflict marker, then `git add` the files and `git commit --no-edit`. In your report, name each file that had a conflict and how you resolved it.
+- When both sides cannot be kept (`main` now contradicts the story), run `git merge --abort`, report it and end with `RESULT: fail`.
 
 ## Report
 

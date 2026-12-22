@@ -37,7 +37,7 @@ The rules you review against come from `origin/main`, never from the PR head. Wh
 
 3. **Queue.** Run `pnpm afk:queue code-reviewer --agent <agent-id>` and read the JSON.
    - `item` is `null`: print `Queue empty.` and end with `AFK-NEXT: idle`.
-   - Otherwise keep `item.number`, `item.headSha`, `item.story` (present when the PR implements a `story` issue) and `item.previousReview` (present when this PR was reviewed before: at an earlier head SHA, or at this one when the story changed since). The queue has already left out PRD pull requests, drafts, fork heads, authors outside `humans`, `needs input` and head SHAs that already have a verdict. Do not second-guess it and do not pick another PR yourself.
+   - Otherwise keep `item.number`, `item.headSha`, `item.story` (present when the PR implements a `story` issue) and `item.previousReview` (present when this PR was reviewed before: at an earlier head SHA, or at this one when the story changed since). The queue has already left out PRD pull requests, drafts, fork heads, merge conflicts, authors outside `humans`, `needs input` and head SHAs that already have a verdict. Do not second-guess it and do not pick another PR yourself.
    - A PR that carries `needs human` (a risky path) is offered on purpose: the human should not be asked to approve a PR nobody reviewed. Review it like any other. Never remove or change the label; a `pass` does not replace the human approval, and the review says so in its first paragraph.
 
 4. **Fetch the head.** `git fetch origin pull/<number>/head`, then `git rev-parse FETCH_HEAD`. If it is not `item.headSha`, a push arrived: post nothing, end with `AFK-NEXT: wait 60`. From here on the head is the SHA, never a branch name.
