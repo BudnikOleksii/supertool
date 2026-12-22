@@ -206,7 +206,21 @@ jobs:
 
       - name: Run tests
         run: |
-          pnpm test
+          pnpm test --filter='!@supertool/storybook'
+
+      # apps/storybook runs every story in headless Chromium through @storybook/addon-vitest, and
+      # the a11y addon fails a story on any axe violation (DEBT-09, T-87). It runs after the other
+      # packages: next to the API integration specs and their containers the browser iframes
+      # starved on the runner and timed out.
+      - name: Install the Chromium headless shell for the Storybook tests
+        if: ${{ !cancelled() }}
+        run: |
+          pnpm --filter @supertool/storybook exec playwright install --with-deps --only-shell chromium
+
+      - name: Run the Storybook story and a11y tests
+        if: ${{ !cancelled() }}
+        run: |
+          pnpm turbo run test --filter=@supertool/storybook
 
   i18n-parity:
     needs: [init-env]
