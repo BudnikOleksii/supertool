@@ -54,7 +54,7 @@ contour/                            # the runner, the fixture harness, the limit
 - The harness lints with the rule under test plus `contour-fixture/marker`, which reports every call of `contourFixtureViolation()`. Use it when a fixture needs "some other architecture violation", for example one that a disable comment suppresses.
 - A script check gets `.json` cases; see `fixtures/contour/suppressions-descend/`. A script check with `checkRepo` gets miniature repos; see `fixtures/package-boundaries/declared-dependencies/`.
 - Fixtures are ignored by `pnpm lint` and by the contour run, but oxfmt formats them. Check that a formatted fixture still fails.
-- One pass over all fixtures starts an oxlint process per lint rule and per directory case, more than 250 in total. Only `pnpm lint:arch:fixtures` makes that pass (T-121), so run it after a change to a rule or a fixture: `pnpm test` does not show a broken fixture. A test in `contour/fixture-harness.test.mjs` that changes a fixture copies and runs one check.
+- One pass over all fixtures starts an oxlint process per lint rule and per directory case, more than 250 in total, as many at once as the machine has cores (`contour/concurrency-limit.mjs`). Only `pnpm lint:arch:fixtures` makes that pass (T-121), so run it after a change to a rule or a fixture: `pnpm test` does not show a broken fixture. A test in `contour/fixture-harness.test.mjs` that changes a fixture copies and runs one check.
 
 ## Limits
 

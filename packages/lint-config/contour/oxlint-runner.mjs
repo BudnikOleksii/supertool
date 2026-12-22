@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -108,11 +108,32 @@ const parseOxlintOutput = ({ stdout, stderr }) => {
   }
 };
 
-export const runArchitectureLint = ({ cwd, configPath, pathList, ignorePatternList = [] }) => {
-  const result = spawnSync(
-    execPath,
-    [
-      getOxlintBinPath(),
+const runOxlint = ({ argumentList, cwd }) =>
+  new Promise((resolve, reject) => {
+    execFile(
+      execPath,
+      [getOxlintBinPath(), ...argumentList],
+      { cwd, encoding: 'utf8', maxBuffer: MAX_OUTPUT_BYTES },
+      (error, stdout, stderr) => {
+        if (typeof error?.code === 'string') {
+          reject(error);
+
+          return;
+        }
+
+        resolve({ stdout, stderr });
+      },
+    );
+  });
+
+export const runArchitectureLint = async ({
+  cwd,
+  configPath,
+  pathList,
+  ignorePatternList = [],
+}) => {
+  const result = await runOxlint({
+    argumentList: [
       '-c',
       configPath,
       '--disable-nested-config',
@@ -124,13 +145,8 @@ export const runArchitectureLint = ({ cwd, configPath, pathList, ignorePatternLi
       ...ignorePatternList.flatMap((pattern) => ['--ignore-pattern', pattern]),
       ...pathList,
     ],
-    { cwd, encoding: 'utf8', maxBuffer: MAX_OUTPUT_BYTES },
-  );
-
-  if (result.error !== undefined) {
-    throw result.error;
-  }
-
+    cwd,
+  });
   const output = parseOxlintOutput(result);
   const normalized = normalizeDiagnosticList({
     diagnosticList: output.diagnostics,
