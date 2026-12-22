@@ -4,10 +4,12 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
+import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
-import { fetchTransactions } from '../../../../../../../actions/fetch-transactions';
 import { CategoryDetailList } from './CategoryDetailList';
 
 vi.mock('next-intl/server', () => ({
@@ -22,9 +24,7 @@ vi.mock('./CategoryDetailList.module.scss', () => ({
   default: new Proxy({}, { get: (_target, key) => key }),
 }));
 
-vi.mock('../../../../../../../actions/fetch-transactions', () => ({
-  fetchTransactions: vi.fn(),
-}));
+vi.mock('server-only', () => ({}));
 
 vi.mock('../../../../components/transaction-pagination/TransactionPagination', () => ({
   TransactionPagination: () => null,
@@ -40,14 +40,17 @@ vi.mock('../../../../../../../components/bulk-delete/TransactionSelectCheckbox',
   ),
 }));
 
-const fetchTransactionsMock = vi.mocked(fetchTransactions);
+const findAll = vi.fn<TransactionsApi['findAll']>();
+const TRANSACTIONS_API = createFakeBackendApi({ transactions: { findAll } }).transactions;
 const redirectMock = vi.mocked(redirect);
 
 const renderList = CategoryDetailList;
 
+const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' });
 const LOCALE = 'en';
 const PERIOD = '2025-02';
 const PROPS = {
+  transactionsApi: TRANSACTIONS_API,
   dateFrom: '2025-02-01',
   dateTo: '2025-02-28',
   period: PERIOD,
@@ -77,12 +80,9 @@ describe('CategoryDetailList', () => {
   });
 
   it('renders each transaction with its formatted amount and category label', async () => {
-    fetchTransactionsMock.mockResolvedValue({
-      status: 'success',
-      transactions: {
-        data: [buildTransaction({ id: 't1', amount: '45.99', currency: 'USD' })],
-        meta: { page: 1, limit: 50, total: 1 },
-      },
+    findAll.mockResolvedValue({
+      data: [buildTransaction({ id: 't1', amount: '45.99', currency: 'USD' })],
+      meta: { page: 1, limit: 50, total: 1 },
     });
 
     render(await renderList(PROPS));
@@ -92,10 +92,7 @@ describe('CategoryDetailList', () => {
   });
 
   it('renders the empty state when the category has no transactions', async () => {
-    fetchTransactionsMock.mockResolvedValue({
-      status: 'success',
-      transactions: { data: [], meta: { page: 1, limit: 50, total: 0 } },
-    });
+    findAll.mockResolvedValue({ data: [], meta: { page: 1, limit: 50, total: 0 } });
 
     render(await renderList(PROPS));
 
@@ -103,10 +100,7 @@ describe('CategoryDetailList', () => {
   });
 
   it('redirects to the last valid page when the requested page is out of range', async () => {
-    fetchTransactionsMock.mockResolvedValue({
-      status: 'success',
-      transactions: { data: [], meta: { page: 3, limit: 50, total: 60 } },
-    });
+    findAll.mockResolvedValue({ data: [], meta: { page: 3, limit: 50, total: 60 } });
 
     await renderList({ ...PROPS, page: 3 });
 
@@ -120,10 +114,7 @@ describe('CategoryDetailList', () => {
   });
 
   it('redirects to page one when the requested page is out of range and only one page remains', async () => {
-    fetchTransactionsMock.mockResolvedValue({
-      status: 'success',
-      transactions: { data: [], meta: { page: 2, limit: 50, total: 50 } },
-    });
+    findAll.mockResolvedValue({ data: [], meta: { page: 2, limit: 50, total: 50 } });
 
     await renderList({ ...PROPS, page: 2 });
 
@@ -137,7 +128,7 @@ describe('CategoryDetailList', () => {
   });
 
   it('renders the error state when the request fails', async () => {
-    fetchTransactionsMock.mockResolvedValue({ status: 'error' });
+    findAll.mockRejectedValue(FAILURE);
 
     render(await renderList(PROPS));
 

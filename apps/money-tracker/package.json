@@ -18,6 +18,7 @@
     "@supertool/app-shell": "workspace:*",
     "@supertool/config": "workspace:*",
     "@supertool/core": "workspace:*",
+    "@supertool/entities": "workspace:*",
     "@supertool/lib": "workspace:*",
     "@supertool/shell": "workspace:*",
     "@supertool/ui": "workspace:*",

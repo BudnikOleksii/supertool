@@ -42,6 +42,8 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 **`transactions-export`**
 - DEBT-05 #12 — `downloadBlob` revokes the object URL synchronously after `click()`.
 - DEBT-05 #13 — the `X-Result-Truncated` export header is not consumed by the frontend.
+  - Owner decision (2026-12-22): a truncated export still downloads the file, and a message under the export button says that only the first part was exported. Text in uk: «Експортовано лише 10 000 транзакцій. Звузьте фільтри, щоб отримати решту»; the en text says the same. The number comes from `MAX_EXPORT_ROWS`, never from the message file.
+  - The API already sends the header; the `BackendApi` export result has to carry the flag. The behaviour is new, so it gets a requirement with scenarios in `docs/specs/import-export/spec.md`.
 
 **`transaction-delete`**
 - DEBT-05 #2 — the redirect page math uses the unfiltered month total.

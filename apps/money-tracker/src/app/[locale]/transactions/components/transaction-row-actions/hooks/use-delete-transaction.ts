@@ -1,8 +1,7 @@
 import { useCallback, useState, useTransition } from 'react';
 
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-
-import type { TransactionViewParams } from '../../../utils/build-transactions-redirect-query';
+import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 
 import { deleteTransaction } from '../../../../../../actions/delete-transaction';
 

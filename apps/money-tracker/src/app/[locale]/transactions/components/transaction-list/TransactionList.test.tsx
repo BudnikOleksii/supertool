@@ -6,8 +6,8 @@ import type {
   TransactionSortBy,
 } from '@supertool/core/src/api-contract/types.gen';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
+import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/format-transaction-date';
 
-import { formatTransactionDate } from '../../utils/format-transaction-date';
 import { TransactionList } from './TransactionList';
 
 vi.mock('next-intl/server', () => ({

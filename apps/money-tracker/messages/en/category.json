@@ -1,0 +1,7 @@
+{
+  "picker": {
+    "placeholder": "Select a category",
+    "allCategories": "All categories",
+    "allInCategory": "All {category}"
+  }
+}

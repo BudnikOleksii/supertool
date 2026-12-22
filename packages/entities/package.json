@@ -1,0 +1,44 @@
+{
+  "name": "@supertool/entities",
+  "version": "0.0.0",
+  "private": true,
+  "description": "supertool domain concepts that two or more slices share: types, rules, shared reads and UI atoms",
+  "scripts": {
+    "type-check": "tsc --noEmit -p tsconfig.json",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@supertool/config": "workspace:*",
+    "@supertool/core": "workspace:*",
+    "@supertool/lib": "workspace:*",
+    "@supertool/ui": "workspace:*",
+    "lucide-react": "catalog:",
+    "server-only": "catalog:"
+  },
+  "devDependencies": {
+    "@supertool/port-fakes": "workspace:*",
+    "@supertool/typescript-config": "workspace:*",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
+    "next": "catalog:",
+    "next-intl": "catalog:",
+    "oxlint": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "sass": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "next": "catalog:",
+    "next-intl": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  }
+}

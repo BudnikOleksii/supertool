@@ -1,16 +1,16 @@
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
 
-import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
-
-import { PAGE_SEARCH_PARAM } from '../../../../../../constants/search-params';
 import {
   CATEGORY_SEARCH_PARAM,
+  PAGE_SEARCH_PARAM,
   SEARCH_SEARCH_PARAM,
   SORT_BY_SEARCH_PARAM,
   SORT_ORDER_SEARCH_PARAM,
   TYPE_SEARCH_PARAM,
-} from '../../../constants';
+} from '@supertool/entities/src/transaction/model/search-params';
+import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
+
 import { ALL_OPTION_VALUE } from '../constants';
 
 export const useTransactionFilters = () => {

@@ -2,7 +2,7 @@
 id: ARCH-06
 title: Wave 3 — entities (period, category, transaction, session)
 workstream: WS3
-status: todo
+status: done
 depends_on: [ARCH-04, ARCH-05]
 touches: [packages/entities/, apps/money-tracker/src/ (consumers)]
 size: M
@@ -47,3 +47,36 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-05 #6 — `CategoryPicker` keyboard polish: Home/End/typeahead, arrow wrap, ArrowDown on the closed trigger.
 - DEBT-05 #7 — the picker-open visual-QA matrix (light/dark × 390/desktop) was never completed.
 - DEBT-01 #4 — the `fetch-category-list` reader lands here; its error handling comes from ARCH-05 (05c).
+
+## Outcome (2026-12-22, one PR)
+
+- **06a, 06e:** `packages/entities` (`@supertool/entities`) with the slice `session`: `Profile`, `fetch-profile`, `fetch-profile-locale`. The client entry `fetchSignedInLocale` is a server action in `packages/app-shell/src/server-actions/session.ts`.
+- **06b — period:** the month model, the label, the search-param names, `resolve-default-period` and `fetch-latest-transaction-date`.
+- **06c — category:** the hierarchy helpers, the label lookup, `fetch-category-list` and `CategoryPicker` with its own namespace `category` (T-49) and stories.
+- **06d — transaction:** the type constants, the URL contract of the lists, `format-transaction-date` and `fetch-transactions`. A test proves that the amount stays the string of the API.
+- The legacy files are deleted; there is no duplicate to record.
+- A reader takes the member of `BackendApi` that it calls and the locale, and catches with `toReadFailure(error, locale)` (T-114).
+- A test in a `lib` segment may import `vitest` (`slice-boundaries/segment-imports`); the code of `lib` is as strict as before.
+- Limits: 184 → 182.
+
+### Behaviour changes
+
+- **The month navigator and the dashboard range are bounded:** January 2000 to December of next year (T-115, owner, DEBT-05 #15). A URL outside the bounds opens the default month. A stepper at the edge is `aria-disabled`, so it keeps the focus.
+- **A malformed date of the latest transaction** fails the page and does not show the current month (DEBT-05 #22).
+- **Category picker, keyboard** (DEBT-05 #6): ArrowDown opens it, the arrows wrap, Home, End and typeahead work.
+- **Category picker, layout** (DEBT-05 #7): from 768 px the panel is at least 22rem wide and stays on the screen; long names get an ellipsis; the focus ring is fully visible.
+- **Category picker, state** (DEP-02-F2): no effect sets the active category. The three behaviours it carried are tested: the panel opens on the category of the selected value, it follows a value changed from outside, and a reopened panel forgets the category that was only looked at.
+- **A session cookie that cannot be sent** fails the call of the port, not the creation of the ports.
+
+### Left as is
+
+- **DEBT-05 #5 is open and is not latent:** the API and the category form allow a third level that the picker cannot select. It waits for the owner in ARCH-08 (`categories-manage`).
+- A transaction dated outside the bounds cannot be opened through its month (T-115).
+- When the read of the latest transaction fails, the default month is still the current month, as before.
+- The picker trigger is a button with a fixed `aria-label`, so a screen reader is not told the selected value. A select-only combobox would fix it; it changes the selectors of the tests.
+- The period bounds of the transaction lists have no spec file until `docs/specs/transactions/` exists (ARCH-07); e2e covers them.
+
+### Follow-ups for a PR that needs the owner's approval anyway
+
+- `.claude/rules/i18n.md`: `paths` and the sentence about the namespace constant do not name `packages/entities`.
+- `.claude/skills/afk-code-reviewer/SKILL.md` still tags hard rule 2 as review only; the root `AGENTS.md` has `[ci: arch-contour]`.

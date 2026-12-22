@@ -2,14 +2,15 @@ import type { FC, ReactElement } from 'react';
 
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { COPY_FROM_SEARCH_PARAM, ROUTES } from '@supertool/config/src/routes/routes';
+import { fetchCategoryList } from '@supertool/entities/src/category/api/fetch-category-list';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { fetchCategoryList } from '../../../../actions/fetch-category-list';
 import { fetchTransaction } from '../../../../actions/fetch-transaction';
 import { ReadFailureAlert } from '../../../../components/read-failure-alert/ReadFailureAlert';
 import { resolveOnboardedProfile } from '../../../../utils/resolve-onboarded-profile';
@@ -33,9 +34,10 @@ const NewTransactionPage: FC<Props> = async (props) => {
   const copyFromValue = searchParams[COPY_FROM_SEARCH_PARAM];
   const copyFromId =
     typeof copyFromValue === 'string' && copyFromValue.trim() !== '' ? copyFromValue : null;
+  const { backendApi } = await getServerPorts();
   const [translate, categoryListResult, copyFromResult] = await Promise.all([
     getTranslations(I18N_NAMESPACE.transactionForm),
-    fetchCategoryList(),
+    fetchCategoryList(backendApi.categories, locale),
     copyFromId === null ? Promise.resolve(null) : fetchTransaction(copyFromId),
   ]);
 
