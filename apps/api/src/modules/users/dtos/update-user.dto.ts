@@ -34,17 +34,17 @@ export class UpdateUserDto {
   lastName?: string | null;
 
   @ApiPropertyOptional({ enum: LOCALE_CODE_LIST, enumName: OPENAPI_ENUM_NAME.localeCode })
-  @IsOptional()
+  @ValidateIf((_dto, value) => value !== undefined)
   @IsIn(LOCALE_CODE_LIST)
   locale?: string;
 
   @ApiPropertyOptional({ enum: CURRENCY_CODE_LIST, enumName: OPENAPI_ENUM_NAME.currencyCode })
-  @IsOptional()
+  @ValidateIf((_dto, value) => value !== undefined)
   @IsIn(CURRENCY_CODE_LIST)
   defaultCurrency?: string;
 
   @ApiPropertyOptional()
-  @IsOptional()
+  @ValidateIf((_dto, value) => value !== undefined)
   @IsBoolean()
   onboardingCompleted?: boolean;
 }
