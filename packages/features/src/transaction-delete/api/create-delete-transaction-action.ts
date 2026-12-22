@@ -1,13 +1,12 @@
-'use server';
-
-import { createServerPorts } from '@supertool/app-shell/src/composition/create-server-ports';
+import 'server-only';
+import type { ServerPorts } from '@supertool/core/src/ports/registry';
 import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
 
-import { redirectAfterTransactionDelete } from '../app/[locale]/transactions/utils/redirect-after-transaction-delete';
+import { redirectAfterTransactionDelete } from './create-delete-transaction-action/redirect-after-transaction-delete';
 
-interface DeleteTransactionParams {
+export interface DeleteTransactionInput {
   id: string;
   period: string;
   page: number;
@@ -15,26 +14,19 @@ interface DeleteTransactionParams {
   view: TransactionViewParams;
 }
 
-export const deleteTransaction = async ({
-  id,
-  period,
-  page,
-  locale,
-  view,
-}: DeleteTransactionParams): Promise<ActionState> => {
-  const { backendApi } = await createServerPorts();
+export const createDeleteTransactionAction =
+  ({ backendApi }: Pick<ServerPorts, 'backendApi'>) =>
+  async ({ id, ...listParams }: DeleteTransactionInput): Promise<ActionState> => {
+    try {
+      await backendApi.transactions.remove(id);
+    } catch (error) {
+      return toActionState(error);
+    }
 
-  try {
-    await backendApi.transactions.remove(id);
-  } catch (error) {
-    return toActionState(error);
-  }
+    return redirectAfterTransactionDelete({
+      transactionsApi: backendApi.transactions,
+      ...listParams,
+    });
+  };
 
-  return redirectAfterTransactionDelete({
-    transactionsApi: backendApi.transactions,
-    period,
-    page,
-    locale,
-    view,
-  });
-};
+export type DeleteTransactionAction = ReturnType<typeof createDeleteTransactionAction>;

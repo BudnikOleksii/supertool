@@ -12,6 +12,7 @@ export const I18N_NAMESPACE = {
   settingsPage: 'settingsPage',
   signInPage: 'signInPage',
   signUpPage: 'signUpPage',
+  transactionDelete: 'transactionDelete',
   transactionForm: 'transactionForm',
   transactionsByCategoryPage: 'transactionsByCategoryPage',
   transactionsExport: 'transactionsExport',

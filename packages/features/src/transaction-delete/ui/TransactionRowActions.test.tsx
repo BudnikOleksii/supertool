@@ -1,106 +1,151 @@
+import type { ComponentProps } from 'react';
+
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { DeleteTransactionAction } from '../api/create-delete-transaction-action';
 
 import { TransactionRowActions } from './TransactionRowActions';
 
-const { deleteTransaction } = vi.hoisted(() => ({ deleteTransaction: vi.fn() }));
-
-vi.mock('../../../../../actions/delete-transaction', () => ({ deleteTransaction }));
-
-vi.mock('next-intl', () => ({
-  useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
-  useLocale: () => 'en',
-}));
-
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  Link: ({ children, ...props }: React.ComponentProps<'a'>) => <a {...props}>{children}</a>,
+  Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 
-const TRANSACTION_ID = 'transaction-1';
-const PERIOD = '2025-02';
-const PAGE = 2;
-const LOCALE = 'en';
-const TYPE = 'expense';
-const CATEGORY_ID = 'category-1';
-const SORT_BY = 'amount';
-const SORT_ORDER = 'asc';
+const MESSAGES = {
+  transactionDelete: {
+    actions: { copy: 'Duplicate', edit: 'Edit', delete: 'Delete' },
+    dialog: {
+      title: 'Delete transaction?',
+      description: 'Delete the {amount} transaction from {date}?',
+      confirm: 'Yes, delete',
+      cancel: 'Cancel',
+    },
+    errors: { NOT_FOUND: 'It no longer exists.', UNKNOWN: 'Something went wrong.' },
+  },
+  session: { expired: 'The session is over. <link>Sign in</link> again.' },
+};
+const VIEW = {
+  type: 'expense',
+  categoryId: 'category-1',
+  search: 'coffee',
+  sortBy: 'amount',
+  sortOrder: 'asc',
+} as const;
+
+const deleteAction = vi.fn<DeleteTransactionAction>();
 
 const renderActions = (): void => {
   render(
-    <TransactionRowActions
-      id={TRANSACTION_ID}
-      period={PERIOD}
-      page={PAGE}
-      type={TYPE}
-      categoryId={CATEGORY_ID}
-      sortBy={SORT_BY}
-      sortOrder={SORT_ORDER}
-      formattedAmount="₴1,234.56"
-      formattedDate="Feb 3, 2025"
-    />,
+    <NextIntlClientProvider locale="en" messages={MESSAGES}>
+      <TransactionRowActions
+        deleteAction={deleteAction}
+        id="transaction-1"
+        period="2025-02"
+        page={2}
+        view={VIEW}
+        formattedAmount="₴1,234.56"
+        formattedDate="Feb 3, 2025"
+      />
+    </NextIntlClientProvider>,
   );
 };
 
 const openDialog = (): void => {
-  fireEvent.click(screen.getByRole('button', { name: 'actions.delete' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+};
+
+const confirmDelete = (): void => {
+  fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }));
+};
+
+const cancelDialog = async (): Promise<void> => {
+  const cancelButton = screen.getByRole<HTMLButtonElement>('button', { name: 'Cancel' });
+  await waitFor(() => {
+    expect(cancelButton.disabled).toBe(false);
+  });
+
+  fireEvent.click(cancelButton);
+  await waitFor(() => {
+    expect(screen.queryByText('Delete transaction?')).toBeNull();
+  });
 };
 
 describe('TransactionRowActions', () => {
   afterEach(() => {
-    vi.clearAllMocks();
+    deleteAction.mockReset();
   });
 
-  it('links the copy and edit actions to their generated routes', () => {
+  it('links to the copy and the edit form of the transaction', () => {
     renderActions();
 
-    expect(screen.getByRole('link', { name: 'actions.copy' }).getAttribute('href')).toBe(
-      `/transactions/new?copyFrom=${TRANSACTION_ID}`,
+    expect(screen.getByRole('link', { name: 'Duplicate' }).getAttribute('href')).toBe(
+      '/transactions/new?copyFrom=transaction-1',
     );
-    expect(screen.getByRole('link', { name: 'actions.edit' }).getAttribute('href')).toBe(
-      `/transactions/${TRANSACTION_ID}/edit`,
+    expect(screen.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe(
+      '/transactions/transaction-1/edit',
     );
   });
 
-  it('calls deleteTransaction with the id when the deletion is confirmed', async () => {
-    deleteTransaction.mockResolvedValue({ status: 'success' });
+  it('asks with the amount and the date, and deletes nothing on cancel', async () => {
     renderActions();
 
     openDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'delete.confirm' }));
+    screen.getByText('Delete the ₴1,234.56 transaction from Feb 3, 2025?');
+    await cancelDialog();
+
+    expect(deleteAction).not.toHaveBeenCalled();
+  });
+
+  it('hands the transaction and the view of the list to the action, then closes', async () => {
+    deleteAction.mockResolvedValue({ status: 'success' });
+    renderActions();
+
+    openDialog();
+    confirmDelete();
 
     await waitFor(() => {
-      expect(deleteTransaction).toHaveBeenCalledWith({
-        id: TRANSACTION_ID,
-        period: PERIOD,
-        page: PAGE,
-        locale: LOCALE,
-        view: {
-          type: TYPE,
-          categoryId: CATEGORY_ID,
-          sortBy: SORT_BY,
-          sortOrder: SORT_ORDER,
-        },
-      });
+      expect(screen.queryByText('Delete transaction?')).toBeNull();
+    });
+    expect(deleteAction).toHaveBeenCalledExactlyOnceWith({
+      id: 'transaction-1',
+      period: '2025-02',
+      page: 2,
+      locale: 'en',
+      view: VIEW,
     });
   });
 
-  it('does not delete when the dialog is cancelled', () => {
+  it.each([
+    ['the message of the code', 'NOT_FOUND', 'It no longer exists.'],
+    ['a link to sign-in', 'UNAUTHORIZED', 'The session is over. Sign in again.'],
+  ] as const)('keeps the dialog open with %s on an error', async (_name, code, text) => {
+    deleteAction.mockResolvedValue({ status: 'error', code, message: 'Raw message' });
     renderActions();
 
     openDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'delete.cancel' }));
+    confirmDelete();
 
-    expect(deleteTransaction).not.toHaveBeenCalled();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(text);
+    screen.getByText('Delete transaction?');
   });
 
-  it('shows the localized error and keeps the dialog open when deletion fails', async () => {
-    deleteTransaction.mockResolvedValue({ status: 'error', code: 'NOT_FOUND' });
+  it('forgets the error when the dialog is opened again', async () => {
+    deleteAction.mockResolvedValue({
+      status: 'error',
+      code: 'NOT_FOUND',
+      message: 'Raw message',
+    });
     renderActions();
 
     openDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'delete.confirm' }));
+    confirmDelete();
+    await screen.findByRole('alert');
+    await cancelDialog();
+    openDialog();
 
-    await screen.findByText('NOT_FOUND');
-    screen.getByRole('button', { name: 'delete.confirm' });
+    screen.getByText('Delete transaction?');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

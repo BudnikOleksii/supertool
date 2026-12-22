@@ -14,11 +14,12 @@ pnpm --filter @supertool/features lint
 
 `src/<slice>/<segment>/<file>`, segments `ui`, `api`, `model`, `lib` with the import direction `ui → api → model → lib` (T-47); create only the segments the slice needs. Import exactly `@supertool/features/src/<slice>/<segment>/<file>`. A directory inside a segment is private to the public file with the same name in kebab-case: `ui/export-menu/` belongs to `ui/ExportMenu.tsx`.
 
-- `transactions-export/`: `ui/ExportMenu` (the menu, the download and its messages), `api/create-export-transactions-action`, `model/export-filter-query`, `model/export-result`. Spec: `docs/specs/import-export/spec.md`.
+- `transactions-export/`: `ui/ExportMenu` (the menu, the download and its messages), `api/create-export-transactions-action`, `model/export-filter-query`, `model/export-result`. Spec: `docs/specs/import-export/spec.md`. The example of an action that returns data.
+- `transaction-delete/`: `ui/TransactionRowActions` (duplicate, edit and delete of one row, the confirmation), `api/create-delete-transaction-action` (delete, `revalidatePath`, redirect to the same view). Spec: `docs/specs/transactions/spec.md`. The example of an `ActionState` mutation and of a slice that fills a slot.
 
 ## Rules
 
-- A feature never imports another feature, in no form (T-43, `slice-boundaries/no-cross-slice-import`). A slice that needs a part of another one exposes a slot, and the page fills it.
+- A feature never imports another feature, in no form (T-43, `slice-boundaries/no-cross-slice-import`). A slice that needs a part of another one exposes a slot, and the page fills it. A slot per row is a function, `renderRowActions({ id, … }) => ReactNode`: it works as long as every component between the page and the row is a server component, because a function cannot cross into a client component. A client component on the way takes ready elements instead.
 - **A mutation** is an action factory in `api/`: `create<Name>Action = (ports) => async (input) => result`. The file starts with `import 'server-only'` and takes only the ports it calls. It also exports the type of the action, `ReturnType` of the factory.
 - **The binding** is one function in `packages/app-shell/src/server-actions/<slice>.ts`, the only place for `'use server'` (T-40). The page imports it and passes it down as a prop named `<verb>Action`; the component imports only the type.
 - **Messages.** One namespace per slice, named after it, in both locales of the app (T-49). `ActionErrorMessage` of `entities/session` shows an error code (T-117).
@@ -30,6 +31,8 @@ pnpm --filter @supertool/features lint
 
 What a slice still reads from a place that is not migrated, or leaves for a later card.
 
-| Slice                 | Debt | Goes away with |
-| --------------------- | ---- | -------------- |
-| `transactions-export` | none | —              |
+| Slice                 | Debt                                                                                    | Goes away with                    |
+| --------------------- | --------------------------------------------------------------------------------------- | --------------------------------- |
+| `transactions-export` | none                                                                                    | —                                 |
+| `transaction-delete`  | Its host, the list and the card, is still in `apps/money-tracker`                       | `transactions-list`, ARCH-08 PR F |
+| `transaction-delete`  | The keys of `errors` stay in `transactionsPage` too, because the bulk delete reads them | `bulk-delete`, ARCH-08 PR A       |

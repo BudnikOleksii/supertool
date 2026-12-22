@@ -4,22 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 
+import type { RowActionsParams } from './TransactionCard';
+
 import { TransactionCard } from './TransactionCard';
-
-vi.mock('../../../../../actions/delete-transaction', () => ({ deleteTransaction: vi.fn() }));
-
-vi.mock('next-intl', () => ({
-  useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
-  useLocale: () => 'en',
-}));
-
-vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  Link: ({ children, ...props }: React.ComponentProps<'a'>) => (
-    <a {...props} href="#test">
-      {children}
-    </a>
-  ),
-}));
 
 vi.mock('../../../../../components/bulk-delete/TransactionSelectCheckbox', () => ({
   TransactionSelectCheckbox: ({ label }: { id: string; label: string }) => (
@@ -28,8 +15,9 @@ vi.mock('../../../../../components/bulk-delete/TransactionSelectCheckbox', () =>
 }));
 
 const LOCALE = 'en-US';
-const PERIOD = '2025-02';
-const PAGE = 1;
+
+const renderRowActions = ({ id, formattedAmount, formattedDate }: RowActionsParams): string =>
+  `actions of ${id}: ${formattedAmount}, ${formattedDate}`;
 
 const buildTransaction = (overrides: Partial<TransactionResponseDto>): TransactionResponseDto => ({
   id: 'transaction-1',
@@ -56,10 +44,7 @@ const renderCard = (transaction: TransactionResponseDto): void => {
         locale={LOCALE}
         typeLabel={TYPE_LABEL}
         selectLabel="Select transaction"
-        period={PERIOD}
-        page={PAGE}
-        sortBy="date"
-        sortOrder="desc"
+        renderRowActions={renderRowActions}
       />
     </ul>,
   );
@@ -87,11 +72,9 @@ describe('TransactionCard', () => {
     expect(screen.queryByText('Groceries run')).toBeNull();
   });
 
-  it('exposes always-visible duplicate, edit and delete actions (touch reachability)', () => {
+  it('fills the slot of the row actions with the id, the amount and the date', () => {
     renderCard(buildTransaction({}));
 
-    expect(screen.getByRole('link', { name: 'actions.copy' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'actions.edit' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'actions.delete' })).toBeTruthy();
+    screen.getByText('actions of transaction-1: $1,234.56, Feb 3, 2025');
   });
 });

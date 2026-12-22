@@ -1,3 +1,4 @@
+import 'server-only';
 import { revalidatePath } from 'next/cache';
 
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
@@ -13,11 +14,23 @@ import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 const COUNT_PROBE_LIMIT = 1;
 const EMPTY_COUNT = 0;
 
-const getLastPageForPeriod = async (
-  transactionsApi: TransactionsApi,
-  period: string,
-  locale: string,
-): Promise<number> => {
+interface TransactionListLocation {
+  transactionsApi: TransactionsApi;
+  period: string;
+  locale: string;
+  view: TransactionViewParams;
+}
+
+interface RedirectAfterDeleteParams extends TransactionListLocation {
+  page: number;
+}
+
+const fetchLastPage = async ({
+  transactionsApi,
+  period,
+  locale,
+  view,
+}: TransactionListLocation): Promise<number> => {
   const { dateFrom, dateTo } = getMonthDateRange(parsePeriod(period));
   const result = await fetchTransactions(
     transactionsApi,
@@ -26,6 +39,9 @@ const getLastPageForPeriod = async (
       dateTo,
       page: FIRST_PAGE,
       limit: COUNT_PROBE_LIMIT,
+      type: view.type,
+      categoryId: view.categoryId,
+      search: view.search,
     },
     locale,
   );
@@ -43,14 +59,6 @@ const getLastPageForPeriod = async (
   return Math.ceil(total / DEFAULT_PAGE_SIZE);
 };
 
-interface RedirectAfterDeleteParams {
-  transactionsApi: TransactionsApi;
-  period: string;
-  page: number;
-  locale: string;
-  view: TransactionViewParams;
-}
-
 export const redirectAfterTransactionDelete = async ({
   transactionsApi,
   period,
@@ -58,7 +66,7 @@ export const redirectAfterTransactionDelete = async ({
   locale,
   view,
 }: RedirectAfterDeleteParams): Promise<never> => {
-  const lastPage = await getLastPageForPeriod(transactionsApi, period, locale);
+  const lastPage = await fetchLastPage({ transactionsApi, period, locale, view });
   const targetPage = Math.min(page, lastPage);
 
   revalidatePath(ROUTES.transactions);

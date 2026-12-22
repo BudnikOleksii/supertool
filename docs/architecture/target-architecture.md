@@ -467,7 +467,9 @@ export const createTransaction = async (input: TransactionFormValues): Promise<A
   createCreateTransactionAction(await createServerPorts())(input);
 ```
 
-**Recorded fallback.** If the prop threading proves too heavy in the ARCH-07 reference slices, the fallback is a server-ports package that `api` segments may import (one `'use server'` file per action inside the slice). Switching to it needs a new decision in `decisions.md` first. Considered and rejected: a global registration slot filled at server start (hidden state that fails at runtime, not at lint time).
+**Verdict (ARCH-07).** The prop threading is light enough, so the rule stays: in both reference slices the route hands the action to the component in one step. A list between them gets a slot, not the action. The count is in the ARCH-07 card.
+
+**Recorded fallback, not used.** If the prop threading had proved too heavy in the ARCH-07 reference slices, the fallback was a server-ports package that `api` segments may import (one `'use server'` file per action inside the slice). Switching to it needs a new decision in `decisions.md` first. Considered and rejected: a global registration slot filled at server start (hidden state that fails at runtime, not at lint time).
 
 Conventions for every server function:
 

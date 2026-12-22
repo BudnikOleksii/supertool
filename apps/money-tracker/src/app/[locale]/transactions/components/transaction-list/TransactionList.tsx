@@ -5,13 +5,13 @@ import { getTranslations } from 'next-intl/server';
 import { TRANSACTION_SORT_BY } from '@supertool/config/src/api-limits/transaction-sort';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type {
-  SortOrder,
   TransactionResponseDto,
   TransactionSortBy,
-  TransactionType,
 } from '@supertool/core/src/api-contract/types.gen';
 import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/format-transaction-date';
 import { Typography } from '@supertool/ui/src/typography/Typography';
+
+import type { RenderRowActions } from '../transaction-card/TransactionCard';
 
 import { groupTransactionListByDate } from '../../utils/group-transaction-list-by-date';
 import { TransactionCard } from '../transaction-card/TransactionCard';
@@ -20,23 +20,15 @@ import styles from './TransactionList.module.scss';
 interface Props {
   transactionList: TransactionResponseDto[];
   locale: string;
-  period: string;
-  page: number;
-  type?: TransactionType | undefined;
-  categoryId?: string | undefined;
   sortBy: TransactionSortBy;
-  sortOrder: SortOrder;
+  renderRowActions: RenderRowActions;
 }
 
 export const TransactionList: FC<Props> = async ({
   transactionList,
   locale,
-  period,
-  page,
-  type,
-  categoryId,
   sortBy,
-  sortOrder,
+  renderRowActions,
 }) => {
   const translate = await getTranslations(I18N_NAMESPACE.transactionsPage);
 
@@ -49,12 +41,7 @@ export const TransactionList: FC<Props> = async ({
       locale={locale}
       typeLabel={translate(`type.${transaction.type}`)}
       selectLabel={selectLabel}
-      period={period}
-      page={page}
-      type={type}
-      categoryId={categoryId}
-      sortBy={sortBy}
-      sortOrder={sortOrder}
+      renderRowActions={renderRowActions}
     />
   );
 

@@ -1,11 +1,6 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
-import type {
-  SortOrder,
-  TransactionResponseDto,
-  TransactionSortBy,
-  TransactionType,
-} from '@supertool/core/src/api-contract/types.gen';
+import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { getCategoryLabel } from '@supertool/entities/src/category/model/get-category-label';
 import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/format-transaction-date';
@@ -13,20 +8,22 @@ import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { TransactionSelectCheckbox } from '../../../../../components/bulk-delete/TransactionSelectCheckbox';
-import { TransactionRowActions } from '../transaction-row-actions/TransactionRowActions';
 import styles from './TransactionCard.module.scss';
+
+export interface RowActionsParams {
+  id: string;
+  formattedAmount: string;
+  formattedDate: string;
+}
+
+export type RenderRowActions = (params: RowActionsParams) => ReactNode;
 
 interface Props {
   transaction: TransactionResponseDto;
   locale: string;
   typeLabel: string;
   selectLabel: string;
-  period: string;
-  page: number;
-  type?: TransactionType | undefined;
-  categoryId?: string | undefined;
-  sortBy: TransactionSortBy;
-  sortOrder: SortOrder;
+  renderRowActions: RenderRowActions;
 }
 
 export const TransactionCard: FC<Props> = ({
@@ -34,12 +31,7 @@ export const TransactionCard: FC<Props> = ({
   locale,
   typeLabel,
   selectLabel,
-  period,
-  page,
-  type,
-  categoryId,
-  sortBy,
-  sortOrder,
+  renderRowActions,
 }) => {
   const formattedDate = formatTransactionDate(transaction.date, locale);
   const formattedAmount = formatAmount(transaction.amount, transaction.currency, locale);
@@ -68,17 +60,7 @@ export const TransactionCard: FC<Props> = ({
         </div>
       </div>
       <div className={styles.actions}>
-        <TransactionRowActions
-          id={transaction.id}
-          period={period}
-          page={page}
-          type={type}
-          categoryId={categoryId}
-          sortBy={sortBy}
-          sortOrder={sortOrder}
-          formattedAmount={formattedAmount}
-          formattedDate={formattedDate}
-        />
+        {renderRowActions({ id: transaction.id, formattedAmount, formattedDate })}
       </div>
     </li>
   );

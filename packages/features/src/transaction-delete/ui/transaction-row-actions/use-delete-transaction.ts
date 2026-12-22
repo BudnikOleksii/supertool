@@ -1,49 +1,53 @@
-import { useCallback, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 
-import { deleteTransaction } from '../../../../../../actions/delete-transaction';
+import type {
+  DeleteTransactionAction,
+  DeleteTransactionInput,
+} from '../../api/create-delete-transaction-action';
 
 interface UseDeleteTransactionParams {
-  id: string;
-  period: string;
-  page: number;
-  locale: string;
-  view: TransactionViewParams;
+  deleteAction: DeleteTransactionAction;
+  input: DeleteTransactionInput;
+}
+
+interface UseDeleteTransactionResult {
+  isOpen: boolean;
+  isPending: boolean;
+  errorCode: string | null;
+  handleOpenChange: (isNextOpen: boolean) => void;
+  handleConfirm: () => void;
 }
 
 export const useDeleteTransaction = ({
-  id,
-  period,
-  page,
-  locale,
-  view,
-}: UseDeleteTransactionParams) => {
-  const [open, setOpen] = useState(false);
+  deleteAction,
+  input,
+}: UseDeleteTransactionParams): UseDeleteTransactionResult => {
+  const [isOpen, setIsOpen] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const handleOpenChange = useCallback((next: boolean) => {
-    setOpen(next);
+  const handleOpenChange = (isNextOpen: boolean): void => {
+    setIsOpen(isNextOpen);
 
-    if (next) {
+    if (isNextOpen) {
       setErrorCode(null);
     }
-  }, []);
+  };
 
-  const handleConfirm = useCallback(() => {
+  const handleConfirm = (): void => {
     startTransition(async () => {
-      const result = await deleteTransaction({ id, period, page, locale, view });
+      const result = await deleteAction(input);
 
       if (result.status === 'success') {
-        setOpen(false);
+        setIsOpen(false);
         return;
       }
 
       setErrorCode(result.status === 'error' ? result.code : UNKNOWN_ERROR_CODE);
     });
-  }, [id, period, page, locale, view]);
+  };
 
-  return { open, handleOpenChange, errorCode, isPending, handleConfirm };
+  return { isOpen, isPending, errorCode, handleOpenChange, handleConfirm };
 };

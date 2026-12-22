@@ -10,12 +10,8 @@ import {
   getTransactionCopyPath,
   getTransactionEditPath,
 } from '@supertool/config/src/routes/routes';
-import type {
-  SortOrder,
-  TransactionSortBy,
-  TransactionType,
-} from '@supertool/core/src/api-contract/types.gen';
 import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
+import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import {
   AlertDialog,
@@ -31,43 +27,38 @@ import {
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 
-import { useDeleteTransaction } from './hooks/use-delete-transaction';
+import type { DeleteTransactionAction } from '../api/create-delete-transaction-action';
+
+import { useDeleteTransaction } from './transaction-row-actions/use-delete-transaction';
 import styles from './TransactionRowActions.module.scss';
 
 const ICON_SIZE = 16;
 
 interface Props {
+  deleteAction: DeleteTransactionAction;
   id: string;
   period: string;
   page: number;
-  type?: TransactionType | undefined;
-  categoryId?: string | undefined;
-  sortBy: TransactionSortBy;
-  sortOrder: SortOrder;
+  view: TransactionViewParams;
   formattedAmount: string;
   formattedDate: string;
 }
 
 export const TransactionRowActions: FC<Props> = ({
+  deleteAction,
   id,
   period,
   page,
-  type,
-  categoryId,
-  sortBy,
-  sortOrder,
+  view,
   formattedAmount,
   formattedDate,
 }) => {
   const locale = useLocale();
-  const translate = useTranslations(I18N_NAMESPACE.transactionsPage);
-  const translateError = useTranslations(`${I18N_NAMESPACE.transactionsPage}.errors`);
-  const { open, handleOpenChange, errorCode, isPending, handleConfirm } = useDeleteTransaction({
-    id,
-    period,
-    page,
-    locale,
-    view: { type, categoryId, sortBy, sortOrder },
+  const translate = useTranslations(I18N_NAMESPACE.transactionDelete);
+  const translateError = useTranslations(`${I18N_NAMESPACE.transactionDelete}.errors`);
+  const { isOpen, isPending, errorCode, handleOpenChange, handleConfirm } = useDeleteTransaction({
+    deleteAction,
+    input: { id, period, page, locale, view },
   });
 
   return (
@@ -90,7 +81,7 @@ export const TransactionRowActions: FC<Props> = ({
       >
         <Pencil size={ICON_SIZE} />
       </Button>
-      <AlertDialog open={open} onOpenChange={handleOpenChange}>
+      <AlertDialog open={isOpen} onOpenChange={handleOpenChange}>
         <AlertDialogTrigger asChild>
           <Button variant="ghost" size="icon" aria-label={translate('actions.delete')}>
             <Trash2 size={ICON_SIZE} />
@@ -98,9 +89,9 @@ export const TransactionRowActions: FC<Props> = ({
         </AlertDialogTrigger>
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
-            <AlertDialogTitle>{translate('delete.title')}</AlertDialogTitle>
+            <AlertDialogTitle>{translate('dialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {translate('delete.description', { amount: formattedAmount, date: formattedDate })}
+              {translate('dialog.description', { amount: formattedAmount, date: formattedDate })}
             </AlertDialogDescription>
           </AlertDialogHeader>
 
@@ -115,7 +106,7 @@ export const TransactionRowActions: FC<Props> = ({
           <AlertDialogFooter>
             <AlertDialogCancel>
               <Button variant="outline" disabled={isPending}>
-                {translate('delete.cancel')}
+                {translate('dialog.cancel')}
               </Button>
             </AlertDialogCancel>
             <AlertDialogAction
@@ -125,7 +116,7 @@ export const TransactionRowActions: FC<Props> = ({
               }}
             >
               <Button variant="destructive" disabled={isPending}>
-                {translate('delete.confirm')}
+                {translate('dialog.confirm')}
               </Button>
             </AlertDialogAction>
           </AlertDialogFooter>

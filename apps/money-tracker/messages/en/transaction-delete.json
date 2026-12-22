@@ -1,0 +1,18 @@
+{
+  "actions": {
+    "copy": "Duplicate",
+    "edit": "Edit",
+    "delete": "Delete"
+  },
+  "dialog": {
+    "title": "Delete transaction?",
+    "description": "Delete the {amount} transaction from {date}? This action cannot be undone.",
+    "confirm": "Delete",
+    "cancel": "Cancel"
+  },
+  "errors": {
+    "NOT_FOUND": "This transaction no longer exists.",
+    "VALIDATION_ERROR": "That selection can’t be deleted. Please adjust it and try again.",
+    "UNKNOWN": "Something went wrong. Please try again."
+  }
+}

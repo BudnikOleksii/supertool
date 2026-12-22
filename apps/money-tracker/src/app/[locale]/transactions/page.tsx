@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { deleteTransaction } from '@supertool/app-shell/src/server-actions/transaction-delete';
 import { exportTransactions } from '@supertool/app-shell/src/server-actions/transactions-export';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
@@ -16,10 +17,14 @@ import {
   parsePeriod,
 } from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
+import { TransactionRowActions } from '@supertool/features/src/transaction-delete/ui/TransactionRowActions';
 import { ExportMenu } from '@supertool/features/src/transactions-export/ui/ExportMenu';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
+
+import type { RenderRowActions } from './components/transaction-card/TransactionCard';
+import type { TransactionsSearchParams } from './utils/parse-transactions-search-params';
 
 import { MonthNavigator } from '../../../components/month-navigator/MonthNavigator';
 import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
@@ -37,6 +42,18 @@ interface Props {
 }
 
 const transactionListFallback = <TransactionListSkeleton />;
+
+const prepareRenderRowActions =
+  ({ period, page, ...view }: TransactionsSearchParams): RenderRowActions =>
+  (rowActionsParams) => (
+    <TransactionRowActions
+      {...rowActionsParams}
+      deleteAction={deleteTransaction}
+      period={period}
+      page={page}
+      view={view}
+    />
+  );
 
 const TransactionsPage: FC<Props> = async (props) => {
   const [{ locale }, searchParams] = await Promise.all([props.params, props.searchParams]);
@@ -95,6 +112,7 @@ const TransactionsPage: FC<Props> = async (props) => {
           sortBy={params.sortBy}
           sortOrder={params.sortOrder}
           hasActiveFilters={checkHasActiveFilters(params)}
+          renderRowActions={prepareRenderRowActions(params)}
         />
       </Suspense>
     </section>

@@ -15,6 +15,8 @@ import type { TransactionViewParams } from '@supertool/entities/src/transaction/
 import { buildTransactionsRedirectQuery } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
+import type { RenderRowActions } from '../transaction-card/TransactionCard';
+
 import { BulkDeleteProvider } from '../../../../../components/bulk-delete/BulkDeleteProvider';
 import { TransactionEmptyState } from '../transaction-empty-state/TransactionEmptyState';
 import { TransactionError } from '../transaction-error/TransactionError';
@@ -98,6 +100,7 @@ interface Props {
   sortBy: TransactionSortBy;
   sortOrder: SortOrder;
   hasActiveFilters: boolean;
+  renderRowActions: RenderRowActions;
 }
 
 export const TransactionListServer: FC<Props> = async ({
@@ -111,6 +114,7 @@ export const TransactionListServer: FC<Props> = async ({
   sortBy,
   sortOrder,
   hasActiveFilters,
+  renderRowActions,
 }) => {
   const { dateFrom, dateTo } = getMonthDateRange(parsePeriod(period));
 
@@ -162,12 +166,8 @@ export const TransactionListServer: FC<Props> = async ({
       <TransactionList
         transactionList={transactionList}
         locale={locale}
-        period={period}
-        page={page}
-        type={type}
-        categoryId={categoryId}
         sortBy={sortBy}
-        sortOrder={sortOrder}
+        renderRowActions={renderRowActions}
       />
       <TransactionPagination page={meta.page} limit={meta.limit} total={meta.total} />
     </BulkDeleteProvider>
