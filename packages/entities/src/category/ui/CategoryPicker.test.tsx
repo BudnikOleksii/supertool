@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import type { Mock } from 'vitest';
 
 import { fireEvent, render, screen, within } from '@testing-library/react';
@@ -20,39 +21,27 @@ const MESSAGES = {
   },
 };
 
+const buildCategory = (
+  id: string,
+  name: string,
+  override: Partial<CategoryResponseDto> = {},
+): CategoryResponseDto => ({
+  id,
+  name,
+  type: 'expense',
+  parentId: null,
+  createdAt: TIMESTAMP,
+  updatedAt: TIMESTAMP,
+  ...override,
+});
+
 const CATEGORY_LIST: CategoryResponseDto[] = [
-  {
-    id: 'food',
-    name: 'Food',
-    type: 'expense',
-    parentId: null,
-    createdAt: TIMESTAMP,
-    updatedAt: TIMESTAMP,
-  },
-  {
-    id: 'groceries',
-    name: 'Groceries',
-    type: 'expense',
-    parentId: 'food',
-    createdAt: TIMESTAMP,
-    updatedAt: TIMESTAMP,
-  },
-  {
-    id: 'taxi',
-    name: 'Taxi',
-    type: 'expense',
-    parentId: 'food',
-    createdAt: TIMESTAMP,
-    updatedAt: TIMESTAMP,
-  },
-  {
-    id: 'salary',
-    name: 'Salary',
-    type: 'income',
-    parentId: null,
-    createdAt: TIMESTAMP,
-    updatedAt: TIMESTAMP,
-  },
+  buildCategory('food', 'Food'),
+  buildCategory('groceries', 'Groceries', { parentId: 'food' }),
+  buildCategory('cafe', 'Cafe', { parentId: 'food' }),
+  buildCategory('transport', 'Transport'),
+  buildCategory('bus', 'Bus', { parentId: 'transport' }),
+  buildCategory('salary', 'Salary', { type: 'income' }),
 ];
 
 interface RenderOptions {
@@ -61,46 +50,52 @@ interface RenderOptions {
   onValueChange?: Mock;
 }
 
-const renderPicker = ({
+const createPicker = ({
   value = '',
   showAllOption = false,
   onValueChange = vi.fn(),
-}: RenderOptions = {}): { onValueChange: Mock } => {
-  render(
-    <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <CategoryPicker
-        categoryList={CATEGORY_LIST}
-        transactionType=""
-        value={value}
-        onValueChange={onValueChange}
-        ariaLabel={ARIA_LABEL}
-        showAllOption={showAllOption}
-      />
-    </NextIntlClientProvider>,
-  );
+}: RenderOptions): ReactElement => (
+  <NextIntlClientProvider locale="en" messages={MESSAGES}>
+    <CategoryPicker
+      categoryList={CATEGORY_LIST}
+      transactionType=""
+      value={value}
+      onValueChange={onValueChange}
+      ariaLabel={ARIA_LABEL}
+      showAllOption={showAllOption}
+    />
+  </NextIntlClientProvider>
+);
 
-  return { onValueChange };
+const renderPicker = (options: RenderOptions = {}) => {
+  const onValueChange = options.onValueChange ?? vi.fn();
+  const { rerender } = render(createPicker({ ...options, onValueChange }));
+
+  return {
+    onValueChange,
+    changeValue: (value: string): void => {
+      rerender(createPicker({ ...options, onValueChange, value }));
+    },
+  };
 };
 
+const getTrigger = (): HTMLElement => screen.getByRole('button', { name: ARIA_LABEL });
+
 const openPicker = (): void => {
-  fireEvent.click(screen.getByRole('button', { name: ARIA_LABEL }));
+  fireEvent.click(getTrigger());
 };
 
 describe('CategoryPicker', () => {
   it('shows the placeholder when nothing is selected and no all-option', () => {
     renderPicker({ value: '' });
 
-    expect(screen.getByRole('button', { name: ARIA_LABEL }).textContent).toContain(
-      'Select a category',
-    );
+    expect(getTrigger().textContent).toContain('Select a category');
   });
 
   it('shows the all-categories label when the all-option is enabled and nothing is selected', () => {
     renderPicker({ value: '', showAllOption: true });
 
-    expect(screen.getByRole('button', { name: ARIA_LABEL }).textContent).toContain(
-      'All categories',
-    );
+    expect(getTrigger().textContent).toContain('All categories');
   });
 
   it('selects a leaf main category immediately on click', () => {
@@ -119,7 +114,7 @@ describe('CategoryPicker', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Food' }));
 
     expect(screen.getByRole('option', { name: 'Groceries' })).toBeTruthy();
-    expect(screen.getByRole('option', { name: 'Taxi' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Cafe' })).toBeTruthy();
   });
 
   it('selects a subcategory on click', () => {
@@ -157,8 +152,63 @@ describe('CategoryPicker', () => {
   it('shows the selected parent/child path on the trigger', () => {
     renderPicker({ value: 'groceries' });
 
-    expect(screen.getByRole('button', { name: ARIA_LABEL }).textContent).toContain(
-      'Food / Groceries',
-    );
+    expect(getTrigger().textContent).toContain('Food / Groceries');
+  });
+});
+
+describe('CategoryPicker panel', () => {
+  it('opens with the group of the selected category', () => {
+    renderPicker({ value: 'groceries' });
+
+    openPicker();
+
+    const subcategoryListbox = screen.getByRole('listbox', { name: 'Food' });
+    expect(
+      within(subcategoryListbox)
+        .getByRole('option', { name: 'Groceries' })
+        .getAttribute('aria-selected'),
+    ).toBe('true');
+  });
+
+  it('opens with the group of the selected category again after another group was visited', () => {
+    renderPicker({ value: 'groceries' });
+
+    openPicker();
+    fireEvent.click(screen.getByRole('option', { name: 'Transport' }));
+    screen.getByRole('listbox', { name: 'Transport' });
+
+    fireEvent.click(getTrigger());
+    openPicker();
+
+    screen.getByRole('listbox', { name: 'Food' });
+    expect(screen.queryByRole('listbox', { name: 'Transport' })).toBeNull();
+  });
+
+  it('follows the value when it changes while the panel is open', () => {
+    const { changeValue } = renderPicker({ value: 'groceries' });
+
+    openPicker();
+    changeValue('bus');
+
+    screen.getByRole('listbox', { name: 'Transport' });
+    expect(screen.queryByRole('listbox', { name: 'Food' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('option', { name: 'Food' }));
+    screen.getByRole('listbox', { name: 'Food' });
+    changeValue('salary');
+
+    expect(screen.queryByRole('listbox', { name: 'Food' })).toBeNull();
+  });
+
+  it('closes on a click outside and stays open on a click inside', () => {
+    renderPicker({ value: 'groceries' });
+
+    openPicker();
+    fireEvent.mouseDown(screen.getByRole('listbox', { name: 'Food' }));
+    expect(getTrigger().getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.mouseDown(document.body);
+    expect(getTrigger().getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('listbox')).toBeNull();
   });
 });

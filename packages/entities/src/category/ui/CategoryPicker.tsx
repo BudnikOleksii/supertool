@@ -48,7 +48,8 @@ export const CategoryPicker: FC<Props> = ({
     activeCategoryId,
     selectedDisplayName,
     selectedMainCategoryId,
-    handleToggle,
+    handleOpen,
+    handleClose,
     handleMainCategoryClick,
     handleSelect,
     handleActivateCategory,
@@ -56,7 +57,7 @@ export const CategoryPicker: FC<Props> = ({
   const { triggerRef, panelRef, handlePanelKeyDown } = usePickerFocus({
     isOpen,
     activeCategoryId,
-    onToggle: handleToggle,
+    onClose: handleClose,
     onActivateCategory: handleActivateCategory,
   });
 
@@ -71,7 +72,7 @@ export const CategoryPicker: FC<Props> = ({
         ref={triggerRef}
         type="button"
         className={cn(styles.trigger, error && styles.triggerError)}
-        onClick={handleToggle}
+        onClick={isOpen ? handleClose : handleOpen}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={ariaLabel}

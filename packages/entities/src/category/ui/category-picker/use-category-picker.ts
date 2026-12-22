@@ -50,6 +50,45 @@ const useCategoryData = ({ categoryList, transactionType, value }: UseCategoryDa
     };
   }, [categoryList, transactionType, value]);
 
+const useActiveCategory = (selectedMainCategoryId: string | null) => {
+  const [activeCategoryId, setActiveCategoryId] = useState(selectedMainCategoryId);
+  const [followedCategoryId, setFollowedCategoryId] = useState(selectedMainCategoryId);
+
+  if (followedCategoryId !== selectedMainCategoryId) {
+    setFollowedCategoryId(selectedMainCategoryId);
+    setActiveCategoryId(selectedMainCategoryId);
+  }
+
+  return { activeCategoryId, setActiveCategoryId };
+};
+
+const useClickOutside = (isOpen: boolean, onClickOutside: () => void) => {
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return undefined;
+    }
+
+    const handleMouseDown = (event: MouseEvent) => {
+      if (
+        rootRef.current !== null &&
+        !(event.target instanceof Node && rootRef.current.contains(event.target))
+      ) {
+        onClickOutside();
+      }
+    };
+
+    document.addEventListener('mousedown', handleMouseDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+    };
+  }, [isOpen, onClickOutside]);
+
+  return rootRef;
+};
+
 export const useCategoryPicker = ({
   categoryList,
   transactionType,
@@ -57,51 +96,30 @@ export const useCategoryPicker = ({
   onValueChange,
 }: UseCategoryPickerParams) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const { selectedMainCategoryId, subcategoryMap, ...categoryData } = useCategoryData({
+    categoryList,
+    transactionType,
+    value,
+  });
+  const { activeCategoryId, setActiveCategoryId } = useActiveCategory(selectedMainCategoryId);
 
-  const { mainCategoryList, subcategoryMap, selectedDisplayName, selectedMainCategoryId } =
-    useCategoryData({ categoryList, transactionType, value });
-
-  const activeSubcategoryList = useMemo(
-    () => (activeCategoryId === null ? [] : (subcategoryMap.get(activeCategoryId) ?? [])),
-    [activeCategoryId, subcategoryMap],
-  );
-
-  useEffect(() => {
-    if (!isOpen) {
-      return undefined;
-    }
-
-    // oxlint-disable-next-line react/set-state-in-effect -- syncs the open panel to the selected category on open; moving it to the open handler is follow-up DEP-02-F2
-    setActiveCategoryId(selectedMainCategoryId);
-
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        rootRef.current !== null &&
-        !(event.target instanceof Node && rootRef.current.contains(event.target))
-      ) {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [isOpen, selectedMainCategoryId]);
-
-  const handleToggle = useCallback(() => {
-    setIsOpen((previous) => !previous);
+  const handleClose = useCallback(() => {
+    setIsOpen(false);
   }, []);
 
-  const handleSelectAndClose = useCallback(
+  const rootRef = useClickOutside(isOpen, handleClose);
+
+  const handleOpen = useCallback(() => {
+    setActiveCategoryId(selectedMainCategoryId);
+    setIsOpen(true);
+  }, [selectedMainCategoryId, setActiveCategoryId]);
+
+  const handleSelect = useCallback(
     (categoryId: string) => {
       onValueChange(categoryId);
-      setIsOpen(false);
+      handleClose();
     },
-    [onValueChange],
+    [onValueChange, handleClose],
   );
 
   const handleMainCategoryClick = useCallback(
@@ -109,24 +127,24 @@ export const useCategoryPicker = ({
       setActiveCategoryId(categoryId);
 
       if (!subcategoryMap.has(categoryId)) {
-        handleSelectAndClose(categoryId);
+        handleSelect(categoryId);
       }
     },
-    [subcategoryMap, handleSelectAndClose],
+    [subcategoryMap, handleSelect, setActiveCategoryId],
   );
 
   return {
+    ...categoryData,
     isOpen,
     rootRef,
-    mainCategoryList,
     subcategoryMap,
-    activeSubcategoryList,
+    activeSubcategoryList: subcategoryMap.get(activeCategoryId ?? '') ?? [],
     activeCategoryId,
-    selectedDisplayName,
     selectedMainCategoryId,
-    handleToggle,
+    handleOpen,
+    handleClose,
     handleMainCategoryClick,
-    handleSelect: handleSelectAndClose,
+    handleSelect,
     handleActivateCategory: setActiveCategoryId,
   };
 };

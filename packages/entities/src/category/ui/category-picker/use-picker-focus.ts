@@ -9,14 +9,14 @@ const LAST_INDEX_OFFSET = 1;
 interface UsePickerFocusParams {
   isOpen: boolean;
   activeCategoryId: string | null;
-  onToggle: () => void;
+  onClose: () => void;
   onActivateCategory: (categoryId: string) => void;
 }
 
 export const usePickerFocus = ({
   isOpen,
   activeCategoryId,
-  onToggle,
+  onClose,
   onActivateCategory,
 }: UsePickerFocusParams) => {
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -48,7 +48,7 @@ export const usePickerFocus = ({
   const handlePanelKeyDown = useCallback(
     (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onToggle();
+        onClose();
         triggerRef.current?.focus();
 
         return;
@@ -62,7 +62,7 @@ export const usePickerFocus = ({
         });
       }
     },
-    [onToggle, activeCategoryId, onActivateCategory],
+    [onClose, activeCategoryId, onActivateCategory],
   );
 
   return { triggerRef, panelRef, handlePanelKeyDown };
