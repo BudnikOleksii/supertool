@@ -12,12 +12,11 @@ interface ValidationOutcome {
   errorPropertyList: string[];
 }
 
+const getSchemaOptions = (propertyName: keyof UpdateUserDto): unknown =>
+  Reflect.getMetadata(DECORATORS.API_MODEL_PROPERTIES, UpdateUserDto.prototype, propertyName);
+
 const getDocumentedMaxLength = (propertyName: keyof UpdateUserDto): number => {
-  const schemaOptions: unknown = Reflect.getMetadata(
-    DECORATORS.API_MODEL_PROPERTIES,
-    UpdateUserDto.prototype,
-    propertyName,
-  );
+  const schemaOptions = getSchemaOptions(propertyName);
 
   if (
     typeof schemaOptions !== 'object' ||
@@ -86,5 +85,23 @@ describe('UpdateUserDto', () => {
     const { errorPropertyList } = await validateBody({ firstName: NON_STRING_NAME });
 
     expect(errorPropertyList).toContain('firstName');
+  });
+
+  it('rejects a null first name', async () => {
+    const { errorPropertyList } = await validateBody({ firstName: null });
+
+    expect(errorPropertyList).toEqual(['firstName']);
+  });
+
+  it('accepts a null last name and keeps it null', async () => {
+    const { dto, errorPropertyList } = await validateBody({ lastName: null });
+
+    expect(errorPropertyList).toEqual([]);
+    expect(dto.lastName).toBeNull();
+  });
+
+  it('documents only the last name as nullable', () => {
+    expect(getSchemaOptions('lastName')).toMatchObject({ nullable: true });
+    expect(getSchemaOptions('firstName')).not.toHaveProperty('nullable');
   });
 });

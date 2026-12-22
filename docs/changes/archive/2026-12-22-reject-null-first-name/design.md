@@ -2,7 +2,7 @@
 
 ## 1. `firstName`: `@ValidateIf` instead of `@IsOptional`
 
-`@IsOptional()` skips the other validators for `undefined` and for `null`. On `firstName` it is replaced by class-validator's `@ValidateIf((_, value) => value !== undefined)`, which skips them only when the field is left out. `null` then fails the existing `@IsString()`, and the global pipe and filter produce the existing 400 envelope. `trimValue` already passes `null` through.
+`@IsOptional()` skips the other validators for `undefined` and for `null`. On `firstName` it is replaced by class-validator's `@ValidateIf((_dto, value) => value !== undefined)`, which skips them only when the field is left out. `null` then fails the existing `@IsString()`, and the global pipe and filter produce the existing 400 envelope. `trimValue` already passes `null` through.
 
 Rejected alternatives:
 

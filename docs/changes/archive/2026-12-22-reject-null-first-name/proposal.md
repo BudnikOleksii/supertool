@@ -9,7 +9,7 @@ This is a behaviour change of the API. The delta is in [`specs/settings/spec.md`
 ## Source
 
 - Story: [issue #123](https://github.com/BudnikOleksii/supertool/issues/123).
-- Origin: [the design of #111](../archive/2026-12-21-trim-user-names-server-side/design.md), "Found, not fixed".
+- Origin: [the design of #111](../2026-12-21-trim-user-names-server-side/design.md), "Found, not fixed".
 
 ## Out of scope
 

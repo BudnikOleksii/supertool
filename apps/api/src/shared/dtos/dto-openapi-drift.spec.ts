@@ -6,6 +6,8 @@ import {
   IsString,
   MaxLength,
   Min,
+  ValidateIf,
+  ValidationTypes,
   getMetadataStorage,
 } from 'class-validator';
 import { globSync } from 'node:fs';
@@ -16,6 +18,11 @@ import { describe, expect, it } from 'vitest';
 type DtoClass = new () => object;
 
 type SchemaConstraints = Record<string, unknown>;
+
+interface AppliedValidator {
+  name: string;
+  argumentList: unknown[];
+}
 
 type ConstraintMapper = (argumentList: unknown[]) => SchemaConstraints;
 
@@ -58,10 +65,17 @@ const getDocumentedValue = (schemaOptions: Record<string, unknown>, keyword: str
   return schemaOptions[keyword];
 };
 
+const checkSkipsUndefined = (condition: unknown): boolean =>
+  typeof condition === 'function' && condition({}, undefined) === false;
+
+const checkIsOptionalValidator = ({ name, argumentList }: AppliedValidator): boolean =>
+  name === OPTIONAL_VALIDATOR ||
+  (name === ValidationTypes.CONDITIONAL_VALIDATION && argumentList.some(checkSkipsUndefined));
+
 const getPropertyDriftList = (
   dtoClass: DtoClass,
   propertyName: string,
-  validatorList: { name: string; argumentList: unknown[] }[],
+  validatorList: AppliedValidator[],
 ): string[] => {
   const propertyPath = `${dtoClass.name}.${propertyName}`;
   const schemaOptions = getSchemaOptions(dtoClass, propertyName);
@@ -70,7 +84,7 @@ const getPropertyDriftList = (
     return [`${propertyPath}: validated by class-validator but has no @ApiProperty`];
   }
 
-  const isOptional = validatorList.some((validator) => validator.name === OPTIONAL_VALIDATOR);
+  const isOptional = validatorList.some(checkIsOptionalValidator);
   const isDocumentedOptional = schemaOptions.required === false;
   const requiredDriftList =
     isOptional === isDocumentedOptional
@@ -98,7 +112,7 @@ const getPropertyDriftList = (
 };
 
 const getDriftList = (dtoClass: DtoClass): string[] => {
-  const validatorListByProperty = new Map<string, { name: string; argumentList: unknown[] }[]>();
+  const validatorListByProperty = new Map<string, AppliedValidator[]>();
 
   for (const metadata of getMetadataStorage().getTargetValidationMetadatas(
     dtoClass,
@@ -164,6 +178,20 @@ class DriftedFixtureDto {
   undocumented!: string;
 }
 
+class OptionalValidateIfFixtureDto {
+  @ApiPropertyOptional()
+  @ValidateIf((_dto, value) => value !== undefined)
+  @IsString()
+  name?: string;
+}
+
+class RequiredValidateIfFixtureDto {
+  @ApiPropertyOptional()
+  @ValidateIf((_dto, value) => value !== null)
+  @IsString()
+  name?: string;
+}
+
 describe('DTO validation and OpenAPI constraints', () => {
   it('reports nothing for a DTO whose decorators agree', () => {
     expect(getDriftList(AlignedFixtureDto)).toEqual([]);
@@ -175,6 +203,16 @@ describe('DTO validation and OpenAPI constraints', () => {
       'DriftedFixtureDto.amount: @IsOptional is true but @ApiProperty documents it as required',
       'DriftedFixtureDto.amount: min expects minimum=1 but @ApiProperty has minimum=2',
       'DriftedFixtureDto.undocumented: validated by class-validator but has no @ApiProperty',
+    ]);
+  });
+
+  it('treats a @ValidateIf that skips undefined as optional', () => {
+    expect(getDriftList(OptionalValidateIfFixtureDto)).toEqual([]);
+  });
+
+  it('reports a required mismatch for a @ValidateIf that still validates undefined', () => {
+    expect(getDriftList(RequiredValidateIfFixtureDto)).toEqual([
+      'RequiredValidateIfFixtureDto.name: @IsOptional is false but @ApiProperty documents it as optional',
     ]);
   });
 

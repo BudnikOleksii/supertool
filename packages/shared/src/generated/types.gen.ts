@@ -40,7 +40,7 @@ export type ErrorResponseDto = {
 
 export type UpdateUserDto = {
     firstName?: string;
-    lastName?: string;
+    lastName?: string | null;
     locale?: LocaleCode;
     defaultCurrency?: CurrencyCode;
     onboardingCompleted?: boolean;
