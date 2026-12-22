@@ -46,6 +46,7 @@
     "jsdom": "catalog:",
     "oxlint": "catalog:",
     "sass": "catalog:",
+    "server-only": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

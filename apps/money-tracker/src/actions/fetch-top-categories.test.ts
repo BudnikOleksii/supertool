@@ -1,24 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { TopCategoriesResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
+import type { BackendApi } from '@supertool/core/src/ports/backend-api';
+import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
 import { fetchTopCategories } from './fetch-top-categories';
 
-const { analyticsGetTopCategories } = vi.hoisted(() => ({
-  analyticsGetTopCategories: vi.fn(),
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect: vi.fn() }));
+
+vi.mock('@supertool/app-shell/src/composition/get-server-ports', () => ({
+  getServerPorts: async () => PORTS,
 }));
 
-vi.mock('next/headers', () => ({
-  cookies: () => Promise.resolve({ toString: () => 'session=abc' }),
-}));
-
-vi.mock('@supertool/next-shared/src/client/create-server-api-client', () => ({
-  createServerApiClient: () => ({}),
-}));
-
-vi.mock('@supertool/shared/generated/sdk.gen', () => ({
-  AnalyticsApiService: { analyticsGetTopCategories },
-}));
+const getTopCategories = vi.fn<BackendApi['analytics']['getTopCategories']>();
+const PORTS = createFakeServerPorts({ backendApi: { analytics: { getTopCategories } } });
 
 const PARAMS = { dateFrom: '2025-02-01', dateTo: '2025-02-28', limit: 5 };
 
@@ -43,19 +40,26 @@ describe('fetchTopCategories', () => {
   });
 
   it('forwards the range and limit query and returns the success payload', async () => {
-    analyticsGetTopCategories.mockResolvedValue({ data: RESPONSE, error: undefined });
+    getTopCategories.mockResolvedValue(RESPONSE);
 
     const actual = await fetchTopCategories(PARAMS);
 
-    expect(analyticsGetTopCategories).toHaveBeenCalledWith({
-      client: {},
-      query: { dateFrom: '2025-02-01', dateTo: '2025-02-28', limit: 5 },
+    expect(getTopCategories).toHaveBeenCalledWith({
+      dateFrom: '2025-02-01',
+      dateTo: '2025-02-28',
+      limit: 5,
     });
     expect(actual).toEqual({ status: 'success', topCategories: RESPONSE });
   });
 
   it('returns an error result when the endpoint errors', async () => {
-    analyticsGetTopCategories.mockResolvedValue({ data: undefined, error: { statusCode: 500 } });
+    getTopCategories.mockRejectedValue(
+      new AppError({
+        code: UNKNOWN_ERROR_CODE,
+        message: 'The API sent an unexpected response',
+        statusCode: HTTP_STATUS_CODE.InternalServerError,
+      }),
+    );
 
     expect(await fetchTopCategories(PARAMS)).toEqual({ status: 'error' });
   });

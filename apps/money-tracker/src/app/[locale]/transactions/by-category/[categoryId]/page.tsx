@@ -57,9 +57,11 @@ const TransactionsByCategoryDetailPage: FC<Props> = async (props) => {
   const page = parsePage(normalizeSearchParam(searchParams[PAGE_SEARCH_PARAM]));
   const { dateFrom, dateTo } = getMonthDateRange(parsePeriod(period));
 
-  const categoryList = await fetchCategoryList();
-  const categoryName =
-    categoryList.find((entry) => entry.id === categoryId)?.name ?? translate('title');
+  const categoryListResult = await fetchCategoryList();
+  const category =
+    categoryListResult.status === 'success'
+      ? categoryListResult.categoryList.find((entry) => entry.id === categoryId)
+      : undefined;
 
   return (
     <section className={styles.container}>
@@ -75,7 +77,7 @@ const TransactionsByCategoryDetailPage: FC<Props> = async (props) => {
             <ChevronLeft size={BACK_ICON_SIZE} aria-hidden />
             {translate('backToCategories')}
           </Link>
-          <Typography variant="title-l">{categoryName}</Typography>
+          <Typography variant="title-l">{category?.name ?? translate('title')}</Typography>
         </div>
         <div className={styles.controls}>
           <MonthNavigator period={period} />

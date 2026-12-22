@@ -1,9 +1,9 @@
-import { cookies } from 'next/headers';
 import { cache } from 'react';
 
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import type { DailySpendingResponseDto } from '@supertool/core/src/api-contract/types.gen';
-import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { AnalyticsApiService } from '@supertool/shared/generated/sdk.gen';
+
+import { resolveReadFailure } from '../utils/resolve-read-failure';
 
 export interface FetchDailySpendingParams {
   dateFrom: string;
@@ -16,18 +16,16 @@ export type FetchDailySpendingResult =
 
 export const fetchDailySpending = cache(
   async (params: FetchDailySpendingParams): Promise<FetchDailySpendingResult> => {
-    const cookieStore = await cookies();
-    const cookieHeader = cookieStore.toString();
+    try {
+      const { backendApi } = await getServerPorts();
+      const dailySpending = await backendApi.analytics.getDailySpending({
+        dateFrom: params.dateFrom,
+        dateTo: params.dateTo,
+      });
 
-    const { data, error } = await AnalyticsApiService.analyticsGetDailySpending({
-      client: createServerApiClient({ cookieHeader }),
-      query: { dateFrom: params.dateFrom, dateTo: params.dateTo },
-    });
-
-    if (error || !data) {
-      return { status: 'error' };
+      return { status: 'success', dailySpending };
+    } catch (error) {
+      return resolveReadFailure(error);
     }
-
-    return { status: 'success', dailySpending: data };
   },
 );

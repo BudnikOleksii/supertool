@@ -8,6 +8,7 @@ import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchCategoryList } from '../../../../actions/fetch-category-list';
+import { ReadFailureAlert } from '../../../../components/read-failure-alert/ReadFailureAlert';
 import { resolveOnboardedProfile } from '../../../../utils/resolve-onboarded-profile';
 import { CategoryForm } from '../components/category-form/CategoryForm';
 import styles from './page.module.scss';
@@ -23,7 +24,7 @@ const NewCategoryPage: FC<Props> = async (props) => {
 
   await resolveOnboardedProfile(locale);
 
-  const [translate, categoryList] = await Promise.all([
+  const [translate, categoryListResult] = await Promise.all([
     getTranslations(I18N_NAMESPACE.categoriesPage),
     fetchCategoryList(),
   ]);
@@ -38,7 +39,11 @@ const NewCategoryPage: FC<Props> = async (props) => {
           {translate('form.createTitle')}
         </Typography>
       </div>
-      <CategoryForm category={null} categoryList={categoryList} />
+      {categoryListResult.status === 'success' ? (
+        <CategoryForm category={null} categoryList={categoryListResult.categoryList} />
+      ) : (
+        <ReadFailureAlert message={translate('errors.UNKNOWN')} />
+      )}
     </div>
   );
 };

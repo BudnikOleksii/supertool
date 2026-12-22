@@ -1,9 +1,9 @@
-import { cookies } from 'next/headers';
 import { cache } from 'react';
 
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import type { MonthlySummaryResponseDto } from '@supertool/core/src/api-contract/types.gen';
-import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { AnalyticsApiService } from '@supertool/shared/generated/sdk.gen';
+
+import { resolveReadFailure } from '../utils/resolve-read-failure';
 
 export interface FetchMonthlySummaryParams {
   dateFrom: string;
@@ -16,18 +16,16 @@ export type FetchMonthlySummaryResult =
 
 export const fetchMonthlySummary = cache(
   async (params: FetchMonthlySummaryParams): Promise<FetchMonthlySummaryResult> => {
-    const cookieStore = await cookies();
-    const cookieHeader = cookieStore.toString();
+    try {
+      const { backendApi } = await getServerPorts();
+      const summary = await backendApi.analytics.getMonthlySummary({
+        dateFrom: params.dateFrom,
+        dateTo: params.dateTo,
+      });
 
-    const { data, error } = await AnalyticsApiService.analyticsGetMonthlySummary({
-      client: createServerApiClient({ cookieHeader }),
-      query: { dateFrom: params.dateFrom, dateTo: params.dateTo },
-    });
-
-    if (error || !data) {
-      return { status: 'error' };
+      return { status: 'success', summary };
+    } catch (error) {
+      return resolveReadFailure(error);
     }
-
-    return { status: 'success', summary: data };
   },
 );
