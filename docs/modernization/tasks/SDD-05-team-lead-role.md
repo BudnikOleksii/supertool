@@ -219,6 +219,7 @@ One tick at a time (`--once`), a dry-run before each, `autoMerge: false`. The su
 
 1. **A push to a PR while a reviewer tick starts can waste the tick.** The role reads the queue itself, after the runner did. A push to #141 at that moment made it pick a head whose pull ref GitHub had not updated yet, and it ended without a verdict (0.58 USD). Rule for the orchestrator session: do not push while a reviewer tick starts.
 2. **The runner logs a reviewer tick under the wrong item in that case.** It logs the item of its own queue read; the lost tick stands under #142, although the role worked on #141. Open: hand the picked item to the role, or log the item the role reports. It changes `scripts/afk/**`, so an owner-reviewed PR takes it.
+3. **The bash guard ended a reviewer tick on a read.** On #146 the code reviewer ran a `grep` whose pattern contained the file name of the push stamp. The guard denies every command that names it, reads included (T-83), so the tick ended without a verdict (0.61 USD). The second tick passed, after a note in the PR body named the cause. Open: let the reviewer skill say so, or let the guard allow plain reads. Both are risky paths.
 
 ## Follow-ups and open questions
 
