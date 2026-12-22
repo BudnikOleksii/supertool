@@ -102,7 +102,7 @@ The rules you review against come from `origin/main`, never from the PR head. Wh
 
     | Check | Result |
     |---|---|
-    | Conventions | ok: `AGENTS.md`, `apps/api/AGENTS.md`, `.claude/rules/typescript.md`; `packages/ui/AGENTS.md`: not present |
+    | Conventions | ok: `AGENTS.md`, `apps/api/AGENTS.md`, `.claude/rules/typescript.md`; `packages/widgets/AGENTS.md`: not present |
     | Hard rules | … |
     | Security | … |
     | Tests in the same change | … |
