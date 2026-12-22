@@ -105,3 +105,23 @@ describe('UpdateUserDto', () => {
     expect(getSchemaOptions('firstName')).not.toHaveProperty('nullable');
   });
 });
+
+describe('UpdateUserDto preference fields', () => {
+  it.each(['locale', 'defaultCurrency', 'onboardingCompleted'])(
+    'rejects a null %s',
+    async (propertyName) => {
+      const { errorPropertyList } = await validateBody({ [propertyName]: null });
+
+      expect(errorPropertyList).toEqual([propertyName]);
+    },
+  );
+
+  it('leaves the preference fields undefined when the payload has none', async () => {
+    const { dto, errorPropertyList } = await validateBody({ firstName: 'Ann' });
+
+    expect(errorPropertyList).toEqual([]);
+    expect(dto.locale).toBeUndefined();
+    expect(dto.defaultCurrency).toBeUndefined();
+    expect(dto.onboardingCompleted).toBeUndefined();
+  });
+});

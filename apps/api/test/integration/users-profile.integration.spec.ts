@@ -36,6 +36,8 @@ interface ErrorBody {
   code: string;
 }
 
+const STORED_PREFERENCES = { locale: 'uk', defaultCurrency: 'UAH', onboardingCompleted: true };
+
 let container: StartedTestContainer | undefined = undefined;
 let app: INestApplication | undefined = undefined;
 let baseUrl = '';
@@ -255,6 +257,36 @@ describe('users profile name normalisation (Testcontainers Postgres)', () => {
       name: 'Ann Smith',
       locale: 'uk',
     };
+
+    expect(patchResponse.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(patchBody).toMatchObject(expectedProfile);
+    expect(await readProfile(cookie)).toMatchObject(expectedProfile);
+  });
+});
+
+describe('users profile preferences (Testcontainers Postgres)', () => {
+  it.each(['locale', 'onboardingCompleted', 'defaultCurrency'])(
+    'rejects a null %s with a 400 VALIDATION_ERROR and keeps the stored profile',
+    async (propertyName) => {
+      const cookie = await registerAndSignIn(buildTestUser(`null-${propertyName.toLowerCase()}`));
+
+      await patchJson('/api/v1/users/me', STORED_PREFERENCES, cookie);
+      const response = await patchJson('/api/v1/users/me', { [propertyName]: null }, cookie);
+      const body = await readJson<ErrorBody>(response);
+
+      expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
+      expect(body.code).toBe(ErrorCode.ValidationError);
+      expect(await readProfile(cookie)).toMatchObject(STORED_PREFERENCES);
+    },
+  );
+
+  it('leaves the stored preferences unchanged when a PATCH carries only a first name', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('no-preference-field'));
+
+    await patchJson('/api/v1/users/me', STORED_PREFERENCES, cookie);
+    const patchResponse = await patchJson('/api/v1/users/me', { firstName: 'Anna' }, cookie);
+    const patchBody = await readJson<UserBody>(patchResponse);
+    const expectedProfile = { ...STORED_PREFERENCES, firstName: 'Anna' };
 
     expect(patchResponse.status).toBe(HTTP_STATUS_CODE.Ok);
     expect(patchBody).toMatchObject(expectedProfile);
