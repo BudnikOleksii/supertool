@@ -9,6 +9,7 @@ export const ARCHITECTURE_NAMESPACE_LIST = [
   'next-boundaries',
   'strict-context',
   'api-boundaries',
+  'code-conventions',
   'contour',
   FIXTURE_NAMESPACE,
 ];

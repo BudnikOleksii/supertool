@@ -27,6 +27,7 @@ rules/registry.mjs                  # CHECK_LIST: every rule and script check, b
 rules/namespaces.mjs                # the namespaces that count as "architecture rules"
 rules/<namespace>/<rule-name>.mjs   # one file per rule, tests next to it
 rules/support/                      # helpers of 02d: path classification, import visitors, module allow-lists
+rules/code-conventions/             # 02e: prose conventions as rules (rows 35–40 of §14)
 configs/architecture.json           # the oxlint config of the contour run: every rule at "error"
 architecture-limits.json            # { "<package dir>": { "<rule id>": <count> } }
 fixtures/<namespace>/<rule-name>/{bad,good}/<case>   # negative and positive fixtures
@@ -95,6 +96,13 @@ Name ordinary rules as before: `// oxlint-disable-next-line no-console -- reason
 - Imports are read from `import`, `export … from`, `import()` and `require()` with a string literal.
 - `slice-segments` sees only the files oxlint lints: a directory that holds only SCSS or JSON is not checked.
 - `surfaces-boundaries/no-state-no-transport` finds a port call by the type annotation of the binding (a parameter, a destructured prop, a prop of `FC<Props>` or of a local interface). A port method pulled out first (`const { list } = backendApi; list()`) is not found; review holds that case.
+
+## Code conventions (rows 35–40, 02e)
+
+- `code-conventions/*` turns prose conventions of `.claude/rules/*.md` and the root `AGENTS.md` into contour rules (T-85). A convention goes here only when no built-in oxlint rule covers it or when it hits legacy code and needs a descending limit; a built-in rule with no legacy hit goes into `configs/base.json` (or a package's `.oxlintrc.json` when the convention is scoped to some packages) instead.
+- The built-in ones of 02e: `import/no-default-export`, whose override in `base.json` lists the framework entry files that must default-export (Next.js special files, `proxy.ts`, next-intl `request.ts`, stories and `.storybook/*`, `*.config.*`, Playwright global setup); `typescript/consistent-type-assertions` with `assertionStyle: never`, off for test files; `no-warning-comments`; `no-restricted-imports` of `redirect` / `usePathname` / `useRouter` from `next/navigation` in `apps/money-tracker`, `packages/shell` and `packages/widgets`. A framework file that newly needs a default export is added to that override.
+- `directory-case`, `pascal-case-file` and `test-file-suffix` read only the path (`rules/code-conventions/workspace-file.mjs`), report on the `Program` node once per file, and skip files outside `apps/` and `packages/`; their fixtures are directory cases.
+- Kept as prose, with the reason, in "Outcome — 02e" of `docs/modernization/tasks/ARCH-02-lint-contour.md`.
 
 ## Facts that are not obvious
 

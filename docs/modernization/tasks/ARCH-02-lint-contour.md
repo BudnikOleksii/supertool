@@ -2,7 +2,7 @@
 id: ARCH-02
 title: Wave 0 — enforcement contour (oxlint JS plugins, negative fixtures, suppressions, CI)
 workstream: WS3
-status: in-progress
+status: done
 depends_on: [ARCH-01, DEP-02]
 touches: [packages/lint-config/, scripts/check-fixtures.mjs, scripts/check-architecture.mjs, scripts/ops/, "**/.oxlintrc.json", .husky/pre-push, .github/workflows/ci.yml, package.json]
 size: L
@@ -48,6 +48,7 @@ Make every architectural invariant of `docs/architecture/target-architecture.md`
   - `next-boundaries/allowed-modules` (the table of §6, T-45), `use-server-placement` (T-40), `server-only-marker`.
   - **Done, see "Outcome — 02d".**
 - **02e — follow-ups from AI-02**: any prose conventions that can become rules, such as `FC<Props>`.
+  - **Done, see "Outcome — 02e".**
 
 02b, 02c and 02d can run in parallel once 02a is merged.
 
@@ -235,6 +236,48 @@ Scopes rewritten to what the rules check, and extra fixtures named: rows 7 (`imp
 1. The banned directory names apply to the `shared/*` layer packages too: `slice-segments` now checks `packages/shared/{ui,lib,config,core}` (fixtures `shared-ui-with-components-dir`, `shared-ui-purpose-dirs`), not the legacy `packages/ui`. ARCH-04a renames `packages/ui/src/components/**` during the move (acceptance item in ARCH-04).
 2. `segment-imports` stays a deny-list for `ui`, `api` and `model`; the allow-list question is a follow-up of ARCH-07.
 3. ARCH-04a fixes the `toast.ts` barrel during the move (acceptance item in ARCH-04); a limit does not move with a package.
+
+## Outcome — 02e (2026-12-21)
+
+Inventory of the prose conventions in `.claude/rules/*.md`, the root `AGENTS.md` and the nested `AGENTS.md` files that a machine could check (T-85). The prose of every convention that became a rule now names the rule instead of asking for a manual check.
+
+### Now a rule
+| Convention (source) | Rule | Where | Legacy |
+| --- | --- | --- | --- |
+| Component typed as `FC<Props>` (react.md) | `code-conventions/component-fc-type` (row 35); generic components exempt | contour | `apps/storybook` 4 (story demo wrappers), `packages/ui` 1 (`TimePicker`) |
+| No enums (typescript.md) | `code-conventions/no-enum` (row 36); no built-in rule bans every enum | contour | 0 |
+| Namespace never a string literal (i18n.md) | `code-conventions/translations-namespace` (row 37) | contour | 0 |
+| Directories kebab-case (root `AGENTS.md`) | `code-conventions/directory-case` (row 38) | contour | 0 |
+| PascalCase only for a component file and its test/story (root `AGENTS.md`) | `code-conventions/pascal-case-file` (row 39) | contour | `apps/money-tracker` 1 (`BulkDeleteContext.ts`) |
+| `*.spec.ts` in the API, `*.test.ts(x)` in the frontend (root `AGENTS.md`) | `code-conventions/test-file-suffix` (row 40) | contour | `packages/shared` 2 (`full-name.spec.ts`, `transaction-validation.spec.ts`) |
+| Named exports; default only where a framework or tool requires one (javascript.md) | built-in `import/no-default-export`, override for the framework entry files | `configs/base.json` | 0 |
+| No type assertions but `as const` in production code (typescript.md) | built-in `typescript/consistent-type-assertions` `assertionStyle: never`, test files off | `configs/base.json` | 2 fixed: `use-category-picker.ts` narrows with `instanceof Node`; `analytics-cache.service.ts` keeps its one cast behind a reasoned disable comment (a string-keyed cache of mixed types) |
+| No TODO comments (javascript.md) | built-in `no-warning-comments` | `configs/base.json` | 0 |
+| `redirect` / `usePathname` / `useRouter` from next-shared, not `next/navigation` (next-navigation.md) | built-in `no-restricted-imports` | `.oxlintrc.json` of `apps/money-tracker`, `packages/shell`, `packages/widgets` | 0 |
+
+Already enforced before 02e, prose shortened: arrow functions (`func-style`, `react/function-component-definition`), barrel files (`oxc/no-barrel-file`, row 12), `t` as a translator name (`id-length`), file-name case (`unicorn/filename-case`).
+
+Limits added: the four `code-conventions/*` rows of the "Legacy" column (8 violations).
+
+### Stays prose
+| Convention | Why |
+| --- | --- |
+| `on` prefix for callback props, `handle` prefix for handlers (react.md) | `react/jsx-handler-names` also flags forwarding a callback prop (`onClick={onClose}`), which the convention allows: 100 hits, most of them correct code |
+| Curly braces for handler bodies (react.md) | "handler" is not decidable from the syntax; `arrow-body-style: always` would hit every arrow |
+| Use `packages/ui` primitives, `cn` for class names, RSC first, Web Vitals (react.md) | judgement, not syntax |
+| `list` suffix for arrays (javascript.md) | needs type information, which oxlint JS plugins do not have |
+| `UPPER_SNAKE_CASE` named constants, constants at the top or in `constants.ts`, function prefixes (javascript.md) | which value is a "named constant" and which prefix fits is intent |
+| No comments (javascript.md) | disable comments with reasons are the sanctioned form, and fixtures need comments; a rule would be all exceptions |
+| No re-exports at all (javascript.md) | barrel files are linted; a single re-export inside a file with own code has no built-in rule and no legacy hit, left to review |
+| One source of truth for a value set (typescript.md) | semantic |
+| `translate` as the translator name (i18n.md) | several translators per file need distinct names (`translateError`); only `t` is banned, by `id-length` |
+| Nested camelCase keys, ICU only, real Ukrainian (i18n.md) | JSON content and language; `pnpm i18n:parity` covers the key sets |
+| `NavigationLink` for links with active state (next-navigation.md) | "needs active-state tracking" is intent |
+| Styles: modules co-located, tokens only, mobile first, double class for overrides (styles.md) | stylelint's domain, out of the oxlint contour |
+| A story for every `packages/ui` component (storybook.md, `apps/storybook/AGENTS.md`) | a component file may hold several parts; a file-to-story map would need a list of exceptions |
+| `apps/e2e`: roles and labels as selectors, no `waitForTimeout`, no `/api/*` calls | `apps/e2e` is outside the frontend scope of the contour (T-73); left to review |
+| `apps/api`: `enumName` from `OPENAPI_ENUM_NAME`, env only through `env.schema.ts`, no JSDoc on DTOs | the drift spec (`dto-openapi-drift.spec.ts`) covers the contract part; the rest is a follow-up for `api-boundaries` |
+| `apps/money-tracker`: route literals only in `ROUTES`, data in props not client state | not decidable from one file's syntax without many false hits |
 
 ## Follow-ups
 - **Editor feedback.** The architecture rules are not in the per-package configs, so the editor and `pnpm lint` do not show them. Adding the plugins to `base.json` would load the alpha JS runtime in every lint run, in lint-staged and in the language server; decide after 02b–02d show the cost.

@@ -29,6 +29,8 @@
       { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }
     ],
     "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
+    "no-warning-comments": "error",
     "typescript/no-non-null-assertion": "error",
     "typescript/prefer-nullish-coalescing": "error",
     "typescript/prefer-optional-chain": "error",
@@ -44,7 +46,7 @@
     "import/no-self-import": "error",
     "import/no-named-export": "off",
     "import/no-namespace": "off",
-    "import/no-default-export": "off",
+    "import/no-default-export": "error",
     "import/group-exports": "off",
     "import/exports-last": "off",
     "oxc/no-barrel-file": "error",
@@ -64,6 +66,26 @@
       }
     ]
   },
+  "overrides": [
+    {
+      "files": [
+        "**/src/app/**/{page,layout,template,default,error,global-error,not-found,loading,forbidden,unauthorized}.tsx",
+        "**/src/app/**/{opengraph-image,twitter-image,icon,apple-icon,sitemap,robots,manifest}.{ts,tsx}",
+        "**/src/proxy.ts",
+        "**/src/i18n/request.ts",
+        "**/*.stories.tsx",
+        "**/.storybook/*.ts",
+        "**/*.config.{ts,mts,cts,js,mjs,cjs}",
+        "**/global-setup.ts",
+        "**/global-teardown.ts"
+      ],
+      "rules": { "import/no-default-export": "off" }
+    },
+    {
+      "files": ["**/*.test.{ts,tsx}", "**/*.spec.ts", "**/test/**"],
+      "rules": { "typescript/consistent-type-assertions": "off" }
+    }
+  ],
   "ignorePatterns": [
     "node_modules/**",
     "dist/**",
