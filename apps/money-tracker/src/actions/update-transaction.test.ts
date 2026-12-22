@@ -8,11 +8,12 @@ import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-ser
 
 import { updateTransaction } from './update-transaction';
 
-const { redirect, revalidatePath, fetchTransactions } = vi.hoisted(() => ({
+const { redirect, revalidatePath } = vi.hoisted(() => ({
   redirect: vi.fn(),
   revalidatePath: vi.fn(),
-  fetchTransactions: vi.fn(),
 }));
+
+vi.mock('server-only', () => ({}));
 
 vi.mock('next/cache', () => ({ revalidatePath }));
 
@@ -22,14 +23,13 @@ vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
   createServerPorts: async () => PORTS,
 }));
 
-vi.mock('./fetch-transactions', () => ({ fetchTransactions }));
-
 const update = vi.fn<BackendApi['transactions']['update']>();
-const PORTS = createFakeServerPorts({ backendApi: { transactions: { update } } });
+const findAll = vi.fn<BackendApi['transactions']['findAll']>();
+const PORTS = createFakeServerPorts({ backendApi: { transactions: { update, findAll } } });
 const TRANSACTION = { id: 'transaction-1' } as unknown as TransactionResponseDto;
 
 const mockTransactionsBefore = (total: number): void => {
-  fetchTransactions.mockResolvedValue({ status: 'success', transactions: { meta: { total } } });
+  findAll.mockResolvedValue({ data: [], meta: { page: 1, limit: 1, total } });
 };
 
 const TRANSACTION_ID = 'transaction-1';

@@ -22,6 +22,14 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
+const MAX_PERIOD = '2027-12';
+const STEP_NAME_LIST = ['previous', 'previousYear', 'nextYear', 'next'];
+
+const getDisabledStepList = (): string[] =>
+  STEP_NAME_LIST.filter(
+    (name) => screen.getByRole('button', { name }).getAttribute('aria-disabled') === 'true',
+  );
+
 describe('MonthNavigator', () => {
   afterEach(() => {
     vi.clearAllMocks();
@@ -29,7 +37,7 @@ describe('MonthNavigator', () => {
   });
 
   it('navigates to the previous month', () => {
-    render(<MonthNavigator period="2025-03" />);
+    render(<MonthNavigator period="2025-03" maxPeriod={MAX_PERIOD} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'previous' }));
 
@@ -40,7 +48,7 @@ describe('MonthNavigator', () => {
   });
 
   it('navigates to the next month', () => {
-    render(<MonthNavigator period="2025-03" />);
+    render(<MonthNavigator period="2025-03" maxPeriod={MAX_PERIOD} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'next' }));
 
@@ -51,7 +59,7 @@ describe('MonthNavigator', () => {
   });
 
   it('rolls over to the next January from December', () => {
-    render(<MonthNavigator period="2025-12" />);
+    render(<MonthNavigator period="2025-12" maxPeriod={MAX_PERIOD} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'next' }));
 
@@ -62,7 +70,7 @@ describe('MonthNavigator', () => {
   });
 
   it('jumps to the previous year while preserving the month', () => {
-    render(<MonthNavigator period="2025-03" />);
+    render(<MonthNavigator period="2025-03" maxPeriod={MAX_PERIOD} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'previousYear' }));
 
@@ -73,7 +81,7 @@ describe('MonthNavigator', () => {
   });
 
   it('jumps to the next year while preserving the month', () => {
-    render(<MonthNavigator period="2025-03" />);
+    render(<MonthNavigator period="2025-03" maxPeriod={MAX_PERIOD} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'nextYear' }));
 
@@ -85,7 +93,7 @@ describe('MonthNavigator', () => {
 
   it('resets the page when jumping across a year', () => {
     searchParams.value = new URLSearchParams('page=4');
-    render(<MonthNavigator period="2025-03" />);
+    render(<MonthNavigator period="2025-03" maxPeriod={MAX_PERIOD} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'nextYear' }));
 
@@ -99,7 +107,7 @@ describe('MonthNavigator', () => {
     searchParams.value = new URLSearchParams(
       'type=expense&categoryId=cat-1&sortBy=amount&sortOrder=asc&page=3',
     );
-    render(<MonthNavigator period="2025-03" />);
+    render(<MonthNavigator period="2025-03" maxPeriod={MAX_PERIOD} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'previous' }));
 
@@ -116,5 +124,30 @@ describe('MonthNavigator', () => {
       },
       { scroll: false },
     );
+  });
+
+  it.each([
+    ['2000-01', ['previous', 'previousYear']],
+    ['2000-02', ['previousYear']],
+    ['2000-12', ['previousYear']],
+    ['2001-01', []],
+    ['2026-12', []],
+    ['2027-01', ['nextYear']],
+    ['2027-12', ['nextYear', 'next']],
+  ])('at %s disables only the steps that leave the bounds: %j', (period, disabledStepList) => {
+    render(<MonthNavigator period={period} maxPeriod={MAX_PERIOD} />);
+
+    expect(getDisabledStepList()).toEqual(disabledStepList);
+  });
+
+  it('keeps a disabled step focusable and ignores its click', () => {
+    render(<MonthNavigator period="2000-01" maxPeriod={MAX_PERIOD} />);
+    const previous = screen.getByRole('button', { name: 'previous' });
+
+    previous.focus();
+    fireEvent.click(previous);
+
+    expect(document.activeElement).toBe(previous);
+    expect(replace).not.toHaveBeenCalled();
   });
 });

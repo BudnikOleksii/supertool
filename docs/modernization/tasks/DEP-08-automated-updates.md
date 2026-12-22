@@ -51,7 +51,7 @@ Acceptance (met, 2026-12-20): Dependabot started on the merge of PR #76 and open
 
 ## Follow-ups
 
-- `pnpm/action-setup` supports pnpm 12 and older only; switch to `pnpm/setup` before pnpm 13.
+- **Done in #168:** CI installs pnpm with `pnpm/setup`, pinned by commit SHA, so the next pnpm major is not blocked by the setup action.
 - `open-pull-requests-limit: 4` hides the rest of a lock-step major family (no PRs came for `@storybook/addon-a11y`, `addon-themes`, `react-vite` 11). Revisit major groups for such families if split PRs keep arriving.
 
 - Enable auto-merge for devDependency patch updates only after the SDD-05 gates exist.

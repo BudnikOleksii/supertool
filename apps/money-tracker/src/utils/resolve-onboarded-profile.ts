@@ -1,11 +1,12 @@
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { fetchProfile } from '@supertool/entities/src/session/api/fetch-profile';
+import type { Profile } from '@supertool/entities/src/session/model/profile';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
-import { fetchProfile } from '../actions/fetch-profile';
-
-export const resolveOnboardedProfile = async (locale: string): Promise<UserResponseDto> => {
-  const profile = await fetchProfile();
+export const resolveOnboardedProfile = async (locale: string): Promise<Profile> => {
+  const { backendApi } = await getServerPorts();
+  const profile = await fetchProfile(backendApi.users);
 
   if (!profile) {
     return redirect({ href: ROUTES.signIn, locale });

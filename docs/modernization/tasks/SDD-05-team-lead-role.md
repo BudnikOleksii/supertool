@@ -221,7 +221,7 @@ One tick at a time (`--once`), a dry-run before each, `autoMerge: false`. The su
 2. **The runner logs a reviewer tick under the wrong item in that case.** It logs the item of its own queue read; the lost tick stands under #142, although the role worked on #141. Open: hand the picked item to the role, or log the item the role reports. It changes `scripts/afk/**`, so an owner-reviewed PR takes it.
 3. **The bash guard ended a reviewer tick on a read.** On #146 the code reviewer ran a `grep` whose pattern contained the file name of the push stamp. The guard denies every command that names it, reads included (T-83), so the tick ended without a verdict (0.61 USD). The second tick passed, after a note in the PR body named the cause. Open: let the reviewer skill say so, or let the guard allow plain reads. Both are risky paths, so an owner-reviewed PR takes it.
 
-## Pilot, stories #145 to #162 (2026-12-22)
+## Pilot, stories #145 to #168 (2026-12-22)
 
 | Story | PR | Paid team-lead ticks | Team lead USD | Reviewer USD | Fix rounds | `needs human` |
 |---|---|---|---|---|---|---|
@@ -230,8 +230,9 @@ One tick at a time (`--once`), a dry-run before each, `autoMerge: false`. The su
 | #152 health answers 503 | #156 | 10 | 10.54 | 1.98 (2 ticks) | 0 | 1 (no capability fitted) |
 | #157 `AUTH_RATE_LIMIT_DISABLED` refused in production | #161 | 7 | 7.55 | 1.55 (2 ticks) | 1 | 0 |
 | #162 the better-auth pool survives a lost database | #166 | 11 | 11.05 | 1.12 (1 tick) | 0 | 3 (guard denials) |
+| #168 `pnpm/setup` in CI | #172 | 6 | 6.75 | 0.99 (1 tick) | 0 | 1 (guard denial) |
 
-Every phase of #145 and #149 passed the first time. #152 stopped in `spec`, because none of the eight capabilities covered the health endpoint; the owner added `operations` (T-100) and the story went on with a second claim. Its spec review then sent the spec back once, for a false sentence in the docs. The second reviewer tick was the price of the merge conflict (finding 4). #157 passed every phase up to the PR; the code reviewer then asked for one change (a test repeated the values of an enum), which the local review had missed. #162 is a planned risky path (`apps/api/src/auth/**`) and was merged with the owner's `approved`. Its spec review found two defects in the test plan by measuring them: a race in an assertion, and an admin pool that would reconnect with an old password. All three stops came from denied commands and none from the code: `docker rm` (finding 6), a compound command that held a test rerun after the `57P01` flake, and calls that named `.turbo`. The longest phases of #149 were `review` (18 min) and `implement` (13 min).
+Every phase of #145 and #149 passed the first time. #152 stopped in `spec`, because none of the eight capabilities covered the health endpoint; the owner added `operations` (T-100) and the story went on with a second claim. Its spec review then sent the spec back once, for a false sentence in the docs. The second reviewer tick was the price of the merge conflict (finding 4). #157 passed every phase up to the PR; the code reviewer then asked for one change (a test repeated the values of an enum), which the local review had missed. #162 is a planned risky path (`apps/api/src/auth/**`) and was merged with the owner's `approved`. Its spec review found two defects in the test plan by measuring them: a race in an assertion, and an admin pool that would reconnect with an old password. All three stops came from denied commands and none from the code: `docker rm` (finding 6), a compound command that held a test rerun after the `57P01` flake, and calls that named `.turbo`. #168 is the second planned risky path (`.github/**`). It stopped once, because the guard denies `gh run rerun` and one criterion needed a second CI run; the orchestrator ran it. Its review is the first of a live story with a status per item (SDD-11): 11 items, and nobody had to correct a status. The longest phases of #149 were `review` (18 min) and `implement` (13 min).
 
 **Machine load of one full story (the second condition of T-35).** One sample about every 14 s from the claim to the PR of #149 (40 min, 170 samples; 8 cores, 32 GB). A second orchestrator session worked on the same machine in that time, so the numbers are the sum of both and not of the story alone.
 
@@ -243,12 +244,13 @@ Every phase of #145 and #149 passed the first time. #152 stopped in `spec`, beca
 
 At least 57 % of the memory stayed free and swap did not grow. Memory allows a second instance; the CPU is overloaded at the peaks (parallel test runs and builds). Advice, not a decision: no second team-lead instance while a second orchestrator session runs. The owner decides before ARCH-08.
 
-### Findings of stories #145 to #162
+### Findings of stories #145 to #168
 
 4. **Nothing in the runner sees a merge conflict.** PR #156 (story #152) conflicted with `main` in `docs/modernization/decisions.md`: a docs PR had changed the T-99 row, and the story added T-100 right below it. GitHub starts no `pull_request` CI run on such a PR and `gates.mjs` does not read `mergeable`, so the `ci` gate would stay `pending` for ever. The reviewer tick was also spent on a head that had to change. The orchestrator merged `main` by hand. Open: a conflict makes the gate fail, so that `fix` merges `main`; it changes `scripts/afk/**`, so an owner-reviewed PR takes it. Until then: check `gh pr view <pr> --json mergeable` before a reviewer tick.
 5. **Neighbouring rows of `decisions.md` conflict.** Git sees a conflict when one PR edits a row and another adds one next to it. A number range per session keeps two sessions apart only while neither of them edits the last row of the other's range, and it does not help inside one range. Rule for the orchestrator session: no docs PR changes the last decision row of the range while a story is open that may take a new number.
 6. **A worker cannot remove a container that it started with plain `docker run`.** The spec writer of #162 did so to reproduce a crash; the guard refused `docker rm`, and the story stopped with `needs human` although the phase had passed. The orchestrator removed the container. Rule for a story that needs a scratch database: Testcontainers or a named compose project.
 7. **A worktree inside the repository hides a missing dependency.** Module lookup goes up from `.claude/worktrees/<name>` to the `node_modules` of the main checkout. On PR #163 a package without `@types/node` passed `type-check` in its worktree and failed in CI. Until a worktree lives outside the repository: a change that adds a package or a dependency trusts the CI result, not the local one.
+8. **An agent cannot collect evidence that needs a second CI run.** The guard denies `gh run rerun`. A criterion that asks for a rerun, as in #168, always stops the story: leave it out, or plan the rerun for the orchestrator.
 
 ## Follow-ups and open questions
 

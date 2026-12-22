@@ -1,0 +1,7 @@
+{
+  "picker": {
+    "placeholder": "Оберіть категорію",
+    "allCategories": "Усі категорії",
+    "allInCategory": "Усі: {category}"
+  }
+}

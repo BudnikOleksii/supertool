@@ -7,8 +7,8 @@ import type {
   CategoryResponseDto,
   TransactionResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
+import type { FetchCategoryListResult } from '@supertool/entities/src/category/api/fetch-category-list';
 
-import type { FetchCategoryListResult } from '../../actions/fetch-category-list';
 import type { FetchTransactionResult } from '../../actions/fetch-transaction';
 
 import editCategoryPage from './categories/[id]/edit/page';
@@ -33,7 +33,14 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   redirect,
 }));
 
-vi.mock('../../actions/fetch-category-list', () => ({ fetchCategoryList }));
+vi.mock('@supertool/app-shell/src/composition/get-server-ports', async () => {
+  const { createFakeServerPorts } =
+    await import('@supertool/port-fakes/src/create-fake-server-ports');
+
+  return { getServerPorts: async () => createFakeServerPorts() };
+});
+
+vi.mock('@supertool/entities/src/category/api/fetch-category-list', () => ({ fetchCategoryList }));
 vi.mock('../../actions/fetch-transaction', () => ({ fetchTransaction }));
 vi.mock('../../utils/resolve-onboarded-profile', () => ({
   resolveOnboardedProfile: async () => ({ defaultCurrency: 'UAH' }),
@@ -61,7 +68,10 @@ const NO_SEARCH_PARAMS = Promise.resolve({});
 const COPY_SEARCH_PARAMS = Promise.resolve({ copyFrom: 'transaction-1' });
 
 const renderCategoryList = async () =>
-  categoryListServer({ failureMessage: 'categoriesPage.errors.UNKNOWN' }) as Promise<ReactElement>;
+  categoryListServer({
+    locale: 'en',
+    failureMessage: 'categoriesPage.errors.UNKNOWN',
+  }) as Promise<ReactElement>;
 const renderNewCategory = async () =>
   newCategoryPage({ params: Promise.resolve({ locale: 'en' }) }) as Promise<ReactElement>;
 const renderEditCategory = async (id = 'category-1') =>

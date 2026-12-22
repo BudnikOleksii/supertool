@@ -1,6 +1,6 @@
 name: Env Versions
 
-description: Single source of truth for the Node.js version used in CI. Must match the root package.json engines field. The pnpm version is read from the packageManager field by pnpm/action-setup.
+description: Single source of truth for the Node.js version used in CI. Must match the root package.json engines field. The pnpm version is read from the packageManager field by pnpm/setup.
 
 outputs:
   node_version:

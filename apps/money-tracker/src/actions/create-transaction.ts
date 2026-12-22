@@ -21,13 +21,17 @@ export const createTransaction = async (
     return { status: 'error', code: ErrorCode.ValidationError };
   }
 
-  try {
-    const { backendApi } = await createServerPorts();
+  const { backendApi } = await createServerPorts();
 
+  try {
     await backendApi.transactions.create(buildTransactionRequestBody(parsed.data));
   } catch (error) {
     return toActionState(error);
   }
 
-  return redirectToTransactionMonth(parsed.data.date, locale);
+  return redirectToTransactionMonth({
+    transactionsApi: backendApi.transactions,
+    date: parsed.data.date,
+    locale,
+  });
 };

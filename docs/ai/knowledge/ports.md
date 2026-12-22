@@ -15,7 +15,7 @@ A port is an interface in `packages/shared/core/src/ports/`; one adapter package
 
 `AuthGateway` returns `{ ok: true }` or `{ ok: false, code }`; a wrong password is an answer, not an exception. A request that got no answer is reported by the adapter and has the code `UNKNOWN`, for which the forms show their generic message. `signOut` never rejects.
 
-A `BackendApi` method resolves with data or throws `AppError`: the code of the API answer, or `UNKNOWN` when there was no usable answer. The adapter reports the unexpected failures itself, so a caller does not report them again. The caller turns the error into what the screen needs: `toActionState(error)` in a mutation, `resolveReadFailure(error)` in a read. The types of the contract come from `@supertool/core/src/api-contract/types.gen`.
+A `BackendApi` method resolves with data or throws `AppError`: the code of the API answer, or `UNKNOWN` when there was no usable answer. The adapter reports the unexpected failures itself, so a caller does not report them again. The caller turns the error into what the screen needs: `toActionState(error)` in a mutation, `toReadFailure(error, locale)` in a reader of a slice, `resolveReadFailure(error)` in a read of the app. The types of the contract come from `@supertool/core/src/api-contract/types.gen`.
 
 ## Containers
 

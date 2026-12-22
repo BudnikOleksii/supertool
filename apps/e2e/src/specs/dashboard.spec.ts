@@ -6,6 +6,8 @@ const LATEST_SEEDED_MONTH = {
   expense: 'UAH 4,542.29',
 };
 const RECENT_TRANSACTION_COUNT = 5;
+const YEARS_TO_LEAVE_BOUNDS = 2;
+const YEAR_OUT_OF_BOUNDS_LIST = ['1999', String(new Date().getFullYear() + YEARS_TO_LEAVE_BOUNDS)];
 const DECEMBER_RANGE_QUERY = 'dateFrom=2024-12-01&dateTo=2024-12-31';
 
 test.describe('dashboard', () => {
@@ -52,6 +54,21 @@ test.describe('dashboard', () => {
     await expect(page.getByRole('textbox', { name: 'To' })).toHaveValue('2024-12-31');
     await expect(page.getByText('Dec 31, 2024').first()).toBeVisible();
   });
+
+  for (const year of YEAR_OUT_OF_BOUNDS_LIST) {
+    test(`opens on the latest month for a range in ${year}, outside the bounds`, async ({
+      page,
+    }) => {
+      await page.goto(`/dashboard?dateFrom=${year}-12-01&dateTo=${year}-12-31`);
+
+      await expect(page.getByRole('textbox', { name: 'From' })).toHaveValue(
+        LATEST_SEEDED_MONTH.dateFrom,
+      );
+      await expect(page.getByRole('textbox', { name: 'To' })).toHaveValue(
+        LATEST_SEEDED_MONTH.dateTo,
+      );
+    });
+  }
 
   test('filters the recent transactions by type', async ({ page }) => {
     await page.goto(`/dashboard?${DECEMBER_RANGE_QUERY}`);

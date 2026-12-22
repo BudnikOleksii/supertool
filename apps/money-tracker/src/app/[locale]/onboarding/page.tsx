@@ -2,8 +2,10 @@ import type { FC } from 'react';
 
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
+import { fetchProfile } from '@supertool/entities/src/session/api/fetch-profile';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import {
   Card,
@@ -15,7 +17,6 @@ import {
 
 import type { OnboardingStep } from './constants';
 
-import { fetchProfile } from '../../../actions/fetch-profile';
 import { CategoriesStep } from './components/categories-step/CategoriesStep';
 import { CurrencyStep } from './components/currency-step/CurrencyStep';
 import { StepIndicator } from './components/step-indicator/StepIndicator';
@@ -52,11 +53,15 @@ const STEP_DESCRIPTION_KEY: Record<OnboardingStep, string> = {
 };
 
 const OnboardingPage: FC<Props> = async (props) => {
-  const [{ locale }, searchParams] = await Promise.all([props.params, props.searchParams]);
+  const [{ locale }, searchParams, { backendApi }] = await Promise.all([
+    props.params,
+    props.searchParams,
+    getServerPorts(),
+  ]);
 
   setRequestLocale(locale);
 
-  const profile = await fetchProfile();
+  const profile = await fetchProfile(backendApi.users);
 
   if (!profile) {
     return redirect({ href: ROUTES.signIn, locale });

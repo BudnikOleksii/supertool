@@ -4,6 +4,7 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 export const LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE: Record<I18Namespace, string> = {
   [I18N_NAMESPACE.authShared]: 'auth-shared',
   [I18N_NAMESPACE.categoriesPage]: 'categories-page',
+  [I18N_NAMESPACE.category]: 'category',
   [I18N_NAMESPACE.dashboardPage]: 'dashboard-page',
   [I18N_NAMESPACE.homePage]: 'home-page',
   [I18N_NAMESPACE.navigation]: 'navigation',

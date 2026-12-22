@@ -45,6 +45,7 @@ jobs:
       stylelint: ${{ steps.changes.outputs.stylelint }}
       build: ${{ steps.changes.outputs.build }}
       test: ${{ steps.changes.outputs.test }}
+      storybook: ${{ steps.changes.outputs.storybook }}
       i18n-parity: ${{ steps.changes.outputs.i18n-parity }}
       client-drift: ${{ steps.changes.outputs.client-drift }}
       e2e: ${{ steps.changes.outputs.e2e }}
@@ -191,10 +192,13 @@ jobs:
         run: |
           pnpm build
 
+  # The time limits of `test` and `storybook` (DEP-14) are a guard, not a target: the job once grew
+  # from 2 to 10 minutes in a day and nobody was told. Find the slow test before raising them.
   test:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.test != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -208,17 +212,28 @@ jobs:
         run: |
           pnpm test --filter='!@supertool/storybook'
 
-      # apps/storybook runs every story in headless Chromium through @storybook/addon-vitest, and
-      # the a11y addon fails a story on any axe violation (DEBT-09, T-87). It runs after the other
-      # packages: next to the API integration specs and their containers the browser iframes
-      # starved on the runner and timed out.
+  # apps/storybook runs every story in headless Chromium through @storybook/addon-vitest, and the
+  # a11y addon fails a story on any axe violation (DEBT-09, T-87). It has its own job (T-122): next
+  # to the API integration specs and their containers the browser iframes starved and timed out.
+  storybook:
+    needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.storybook != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up environment
+        uses: ./.github/actions/setup-pnpm-node-deps
+        with:
+          node_version: ${{ needs.init-env.outputs.node_version }}
+
       - name: Install the Chromium headless shell for the Storybook tests
-        if: ${{ !cancelled() }}
         run: |
           pnpm --filter @supertool/storybook exec playwright install --with-deps --only-shell chromium
 
       - name: Run the Storybook story and a11y tests
-        if: ${{ !cancelled() }}
         run: |
           pnpm turbo run test --filter=@supertool/storybook
 
@@ -306,6 +321,7 @@ jobs:
         stylelint,
         build,
         test,
+        storybook,
         i18n-parity,
         client-drift,
         e2e,

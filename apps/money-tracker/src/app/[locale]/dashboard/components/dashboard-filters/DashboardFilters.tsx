@@ -6,10 +6,10 @@ import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { TransactionType } from '@supertool/core/src/api-contract/types.gen';
+import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
 
-import { TRANSACTION_TYPE } from '../../../../../constants/transaction';
 import { ALL_OPTION_VALUE } from './constants';
 import styles from './DashboardFilters.module.scss';
 import { useDashboardFilters } from './hooks/use-dashboard-filters';

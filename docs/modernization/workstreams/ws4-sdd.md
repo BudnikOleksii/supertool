@@ -123,11 +123,11 @@ The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories
 | 7 | Health endpoint answers 503 when the database is down | DEBT-03 #10 | S | **Done:** #152 (PR #156). |
 | 8 | `AUTH_RATE_LIMIT_DISABLED` is refused in production | DEBT-03 #6 | S | Planned as a risky path, but `apps/api/src/auth/**` did not have to change. **Done:** #157 (PR #161). |
 | 8a | The better-auth pool survives a lost database; a failed health ping is logged | DEBT-03 #11, #12 | S | Added by the owner on 2026-12-22, between 8 and 9. **Risky path** (`apps/api/src/auth/**`). **Done:** #162 (PR #166). |
-| 9 | `pnpm/action-setup` → `pnpm/setup` | DEP-08 follow-up | S | **Risky path** (`.github/**`): needs the `approved` label. |
+| 9 | Install pnpm in CI with `pnpm/setup` | DEP-08 follow-up | S | **Risky path** (`.github/**`). **Done:** #168 (PR #172). |
 | 9a | The API logs hold no session cookie and no `authorization` header | DEBT-03 #13 | S | Added by the owner on 2026-12-22, between 9 and 10. |
 | 9b | The API test suite does not end with an unhandled `57P01` error when a container stops | DEBT-03 #14 | S | Added by the owner on 2026-12-22, after 9a. Tests only. |
-| 10 | Refactor the suppressed `set-state-in-effect` effects of `packages/shell` (active submenu, both theme controls) | DEP-02-F2 | S | UI story: visual QA in both themes under the dev-server lock. Starts after ARCH-05 (05c). |
-| 10b | The same for `use-delete-category` and `TransactionFilters` | DEP-02-F2 | S | UI story, split from 10 on 2026-12-22. Starts after ARCH-06, which changes the same files. The sixth effect, `use-category-picker`, is fixed in ARCH-06 (06c), which moves it. |
+| 10 | Refactor the suppressed `set-state-in-effect` effects of `packages/shell` (active submenu, both theme controls) | DEP-02-F2 | S | UI story: visual QA in both themes under the dev-server lock. It may start: ARCH-05 is merged. |
+| 10b | The same for `use-delete-category` and `TransactionFilters` | DEP-02-F2 | S | UI story, split from 10 on 2026-12-22. ARCH-06 (#174) is merged, so it may start; that PR also fixed the sixth effect, `use-category-picker`. |
 | 11 | AI-setup guardrails in CI | AI-05 | S | The card becomes the story. |
 
 Two stories outside the list came from the reviews of pilot PRs: #123 (reject a `null` first name, PR #133, done) and #145 (reject `null` for `locale`, `onboardingCompleted`, `defaultCurrency` and a category name; DEBT-04 #14–#16, T-97, PR #148, done).

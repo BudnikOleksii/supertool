@@ -11,6 +11,7 @@ export const JOB = {
   STYLELINT: 'stylelint',
   BUILD: 'build',
   TEST: 'test',
+  STORYBOOK: 'storybook',
   I18N_PARITY: 'i18n-parity',
   CLIENT_DRIFT: 'client-drift',
   E2E: 'e2e',
@@ -76,7 +77,14 @@ const KNOWN_CODE_PATTERN_LIST = [
   'commitlint.config.ts',
 ];
 
-const ANY_CODE_JOB_SET = new Set([JOB.LINT, JOB.ARCH_CONTOUR, JOB.TYPE_CHECK, JOB.BUILD, JOB.TEST]);
+const ANY_CODE_JOB_SET = new Set([
+  JOB.LINT,
+  JOB.ARCH_CONTOUR,
+  JOB.TYPE_CHECK,
+  JOB.BUILD,
+  JOB.TEST,
+  JOB.STORYBOOK,
+]);
 
 const JOB_PATTERN_LIST_MAP = {
   [JOB.STYLELINT]: [
