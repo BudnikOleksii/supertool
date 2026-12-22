@@ -147,6 +147,7 @@ The slices of ARCH-08 run in parallel and meet in a few files. Keep your change 
 | Four tests failed with `ECONNREFUSED` after a long `describe` was split: `afterAll(server.close)` stayed in the first block | Put shared hooks at file level before you split |
 | The commit hook rejected tests and pages: `max-statements` allows 10, and each `it` in a `describe` counts | Split the `describe` by topic; move helpers to module level, like `prepareRenderRowActions` in the transactions page |
 | An adapter needed a constant that lived in `config`, but adapters import only `core` | Move the constant to `core/src/primitives`. If `apps/api` imports it, say so in the PR body: it needs coordination |
+| A component test failed with `Cannot find module 'next/navigation'`: `ActionErrorMessage` and every `Link` load `next-intl/navigation`, which Vitest cannot resolve | Mock `@supertool/lib/src/i18n-navigation/navigation` in the test, as both references do |
 | Tests did not see a new namespace | Rebuild `core` and `config` first |
 | The `errors` keys looked like keys of the delete, but the bulk delete reads them too | Grep every key before you move it; copy the shared ones and record the debt |
 | The old redirect counted the pages of the unfiltered month, and lost the text search | List the URL parameters of the view in the plan, and test that each one survives the action |
