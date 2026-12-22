@@ -5,14 +5,14 @@ import type {
   TransactionType,
 } from '@supertool/core/src/api-contract/types.gen';
 
-import { PAGE_SEARCH_PARAM, PERIOD_SEARCH_PARAM } from '../../../../constants/search-params';
 import {
   CATEGORY_SEARCH_PARAM,
+  PAGE_SEARCH_PARAM,
   SEARCH_SEARCH_PARAM,
   SORT_BY_SEARCH_PARAM,
   SORT_ORDER_SEARCH_PARAM,
   TYPE_SEARCH_PARAM,
-} from '../constants';
+} from './search-params';
 
 export interface TransactionViewParams {
   type?: TransactionType | undefined;
@@ -44,11 +44,9 @@ const buildViewQuery = (view: TransactionViewParams): Record<string, string> => 
 };
 
 export const buildTransactionsRedirectQuery = (
-  period: string,
   page: number,
   view?: TransactionViewParams,
 ): Record<string, string> => ({
-  [PERIOD_SEARCH_PARAM]: period,
   ...(page > FIRST_PAGE ? { [PAGE_SEARCH_PARAM]: String(page) } : {}),
   ...(view === undefined ? {} : buildViewQuery(view)),
 });

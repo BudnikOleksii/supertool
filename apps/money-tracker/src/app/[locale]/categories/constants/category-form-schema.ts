@@ -1,8 +1,7 @@
 import { z } from 'zod';
 
 import { NAME_MIN_LENGTH } from '@supertool/config/src/api-limits/validation';
-
-import { TRANSACTION_TYPE_LIST } from '../../../../constants/transaction';
+import { TRANSACTION_TYPE_LIST } from '@supertool/entities/src/transaction/model/transaction-type';
 
 export const categoryFormSchema = z.object({
   name: z.string('nameRequired').trim().min(NAME_MIN_LENGTH, 'nameRequired'),

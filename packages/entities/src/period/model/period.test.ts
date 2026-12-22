@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  checkIsPeriodWithinBounds,
+  checkIsSelectablePeriod,
   checkIsValidPeriod,
   getCurrentPeriod,
+  getMaxPeriod,
   getMonthDateRange,
   getNextPeriod,
   getNextYearPeriod,
@@ -33,6 +36,44 @@ describe('checkIsValidPeriod', () => {
   });
 });
 
+describe('the bounds of a period', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ['2026-01-01T12:00:00.000Z', '2027-12'],
+    ['2026-12-31T12:00:00.000Z', '2027-12'],
+    ['2027-01-01T12:00:00.000Z', '2028-12'],
+  ])('ends in December of the year after %s', (now, maxPeriod) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(now));
+
+    expect(getMaxPeriod()).toBe(maxPeriod);
+  });
+
+  it.each([
+    ['1999-12', false],
+    ['2000-01', true],
+    ['2027-12', true],
+    ['2028-01', false],
+    ['2026-13', false],
+    ['not-a-period', false],
+  ])('lets %s be selected: %s', (period, isSelectable) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-15T12:00:00.000Z'));
+
+    expect(checkIsSelectablePeriod(period)).toBe(isSelectable);
+  });
+
+  it('includes both ends', () => {
+    expect(checkIsPeriodWithinBounds('2000-01', '2026-06')).toBe(true);
+    expect(checkIsPeriodWithinBounds('2026-06', '2026-06')).toBe(true);
+    expect(checkIsPeriodWithinBounds('1999-12', '2026-06')).toBe(false);
+    expect(checkIsPeriodWithinBounds('2026-07', '2026-06')).toBe(false);
+  });
+});
+
 describe('getPeriodFromDate', () => {
   it('extracts the YYYY-MM period from a YYYY-MM-DD date', () => {
     expect(getPeriodFromDate('2025-02-03')).toBe('2025-02');
@@ -41,6 +82,13 @@ describe('getPeriodFromDate', () => {
   it('keeps the year boundary intact for a December date', () => {
     expect(getPeriodFromDate('2021-12-31')).toBe('2021-12');
   });
+
+  it.each(['', 'not-a-date', '2025-02', '2025-13-01', '2025-02-30'])(
+    'throws for "%s" instead of answering with the current month',
+    (date) => {
+      expect(() => getPeriodFromDate(date)).toThrow(`Expected a YYYY-MM-DD date, got "${date}"`);
+    },
+  );
 });
 
 describe('parsePeriod', () => {

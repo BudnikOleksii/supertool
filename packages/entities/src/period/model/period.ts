@@ -1,3 +1,5 @@
+import { checkIsCalendarDate } from '@supertool/core/src/primitives/date/calendar-date';
+
 export interface PeriodParts {
   year: number;
   month: number;
@@ -7,6 +9,8 @@ export interface MonthDateRange {
   dateFrom: string;
   dateTo: string;
 }
+
+export const MIN_PERIOD = '2000-01';
 
 const PERIOD_PATTERN = /^\d{4}-\d{2}$/u;
 const FIRST_MONTH = 1;
@@ -47,6 +51,9 @@ export const checkIsValidPeriod = (value: string): boolean => {
   return year >= MIN_YEAR && month >= FIRST_MONTH && month <= LAST_MONTH;
 };
 
+export const checkIsPeriodWithinBounds = (period: string, maxPeriod: string): boolean =>
+  period >= MIN_PERIOD && period <= maxPeriod;
+
 export const parsePeriod = (value: string | undefined): PeriodParts => {
   if (value === undefined || !checkIsValidPeriod(value)) {
     return parsePeriod(getCurrentPeriod());
@@ -57,8 +64,22 @@ export const parsePeriod = (value: string | undefined): PeriodParts => {
   return { year: Number(yearPart), month: Number(monthPart) };
 };
 
-export const getPeriodFromDate = (date: string): string =>
-  formatPeriod(parsePeriod(date.slice(PERIOD_START_INDEX, PERIOD_LENGTH)));
+export const getMaxPeriod = (): string => {
+  const { year } = parsePeriod(getCurrentPeriod());
+
+  return formatPeriod({ year: year + ADJACENT_STEP, month: LAST_MONTH });
+};
+
+export const checkIsSelectablePeriod = (value: string): boolean =>
+  checkIsValidPeriod(value) && checkIsPeriodWithinBounds(value, getMaxPeriod());
+
+export const getPeriodFromDate = (date: string): string => {
+  if (!checkIsCalendarDate(date)) {
+    throw new RangeError(`Expected a YYYY-MM-DD date, got "${date}"`);
+  }
+
+  return date.slice(PERIOD_START_INDEX, PERIOD_LENGTH);
+};
 
 export const getMonthDateRange = ({ year, month }: PeriodParts): MonthDateRange => {
   const lastDay = new Date(year, month, LAST_DAY_PROBE).getDate();

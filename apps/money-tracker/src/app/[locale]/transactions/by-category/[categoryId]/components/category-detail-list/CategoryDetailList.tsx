@@ -5,22 +5,21 @@ import { getTranslations } from 'next-intl/server';
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { getTransactionsByCategoryDetailPath } from '@supertool/config/src/routes/routes';
+import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { getCategoryLabel } from '@supertool/entities/src/category/model/get-category-label';
+import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
+import { fetchTransactions } from '@supertool/entities/src/transaction/api/fetch-transactions';
+import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/format-transaction-date';
+import { PAGE_SEARCH_PARAM } from '@supertool/entities/src/transaction/model/search-params';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { fetchTransactions } from '../../../../../../../actions/fetch-transactions';
 import { BulkDeleteProvider } from '../../../../../../../components/bulk-delete/BulkDeleteProvider';
 import { TransactionSelectCheckbox } from '../../../../../../../components/bulk-delete/TransactionSelectCheckbox';
-import {
-  PAGE_SEARCH_PARAM,
-  PERIOD_SEARCH_PARAM,
-} from '../../../../../../../constants/search-params';
 import { TransactionPagination } from '../../../../components/transaction-pagination/TransactionPagination';
-import { formatTransactionDate } from '../../../../utils/format-transaction-date';
 import styles from './CategoryDetailList.module.scss';
 
 interface RedirectWhenPageOutOfRangeParams {
@@ -57,6 +56,7 @@ const redirectWhenPageOutOfRange = ({
 };
 
 interface Props {
+  transactionsApi: TransactionsApi;
   dateFrom: string;
   dateTo: string;
   period: string;
@@ -69,6 +69,7 @@ const EMPTY_COUNT = 0;
 const INCOME_TYPE = 'income';
 
 export const CategoryDetailList: FC<Props> = async ({
+  transactionsApi,
   dateFrom,
   dateTo,
   period,
@@ -81,15 +82,19 @@ export const CategoryDetailList: FC<Props> = async ({
     getTranslations(`${I18N_NAMESPACE.transactionsPage}.bulkDelete`),
   ]);
 
-  const result = await fetchTransactions({
-    dateFrom,
-    dateTo,
-    categoryId,
-    page,
-    limit: DEFAULT_PAGE_SIZE,
-    sortBy: 'date',
-    sortOrder: 'desc',
-  });
+  const result = await fetchTransactions(
+    transactionsApi,
+    {
+      dateFrom,
+      dateTo,
+      categoryId,
+      page,
+      limit: DEFAULT_PAGE_SIZE,
+      sortBy: 'date',
+      sortOrder: 'desc',
+    },
+    locale,
+  );
 
   if (result.status === 'error') {
     return (

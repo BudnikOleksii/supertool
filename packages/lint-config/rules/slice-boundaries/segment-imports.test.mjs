@@ -33,6 +33,20 @@ describe('getSegmentImportProblem', () => {
     expect(check({ segment: 'lib', specifier: 'zod' })).toBeDefined();
   });
 
+  it('lets only a test of lib import vitest, and nothing else on top', () => {
+    const checkTest = (specifier) =>
+      getSegmentImportProblem({
+        repoPath: 'packages/features/src/transactions-export/lib/a.test.ts',
+        specifier,
+        typeOnly: false,
+        valueNameList: [WHOLE_MODULE],
+      });
+
+    expect(checkTest('vitest')).toBeUndefined();
+    expect(checkTest('react')).toBeDefined();
+    expect(check({ segment: 'lib', specifier: 'vitest' })).toBeDefined();
+  });
+
   it('lets api take cache from React and nothing else', () => {
     expect(check({ segment: 'api', specifier: 'react', valueNameList: ['cache'] })).toBeUndefined();
     expect(check({ segment: 'api', specifier: 'react', valueNameList: [] })).toBeUndefined();

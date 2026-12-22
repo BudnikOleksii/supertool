@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
   CategoryBreakdownResponseDto,
   MonthlySummaryResponseDto,
-  TransactionListResponseDto,
   TransactionResponseDto,
   TrendResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
@@ -14,11 +13,9 @@ import type { FakeBackendApiOverrides } from '@supertool/port-fakes/src/create-f
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
 import { fetchCategoryBreakdown } from './fetch-category-breakdown';
-import { fetchLatestTransactionDate } from './fetch-latest-transaction-date';
 import { fetchMonthlySummary } from './fetch-monthly-summary';
 import { fetchMonthlyTrend } from './fetch-monthly-trend';
 import { fetchTransaction } from './fetch-transaction';
-import { fetchTransactions } from './fetch-transactions';
 
 const { getServerPorts, redirect } = vi.hoisted(() => ({
   getServerPorts: vi.fn<() => Promise<ServerPorts>>(),
@@ -35,11 +32,7 @@ const RANGE = { dateFrom: '2025-02-01', dateTo: '2025-02-28' };
 const SUMMARY = { net: '10.00' } as unknown as MonthlySummaryResponseDto;
 const BREAKDOWN = { currency: 'UAH' } as unknown as CategoryBreakdownResponseDto;
 const TREND = { currency: 'UAH' } as unknown as TrendResponseDto;
-const TRANSACTION = {
-  id: 'transaction-1',
-  date: '2025-02-03',
-} as unknown as TransactionResponseDto;
-const TRANSACTION_PAGE = { data: [TRANSACTION] } as unknown as TransactionListResponseDto;
+const TRANSACTION = { id: 'transaction-1' } as unknown as TransactionResponseDto;
 
 const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' });
 const SIGNED_OUT = new AppError({ code: ErrorCode.Unauthorized, message: 'No session' });
@@ -93,15 +86,6 @@ const READER_CASE_LIST: ReaderCase[] = [
       result: { status: 'success', transaction: TRANSACTION },
     },
   },
-  {
-    name: 'fetchTransactions',
-    read: () => fetchTransactions({ ...RANGE, page: 1, limit: 20 }),
-    prepareBackendApi: (findAll) => ({ transactions: { findAll } }),
-    success: {
-      backendApi: { transactions: { findAll: async () => TRANSACTION_PAGE } },
-      result: { status: 'success', transactions: TRANSACTION_PAGE },
-    },
-  },
 ];
 
 const rejectWith = (error: Error) => async (): Promise<never> => {
@@ -146,28 +130,5 @@ describe('fetchTransaction', () => {
     answerWith({ transactions: { findOne: rejectWith(NOT_FOUND) } });
 
     expect(await fetchTransaction('transaction-1')).toEqual({ status: 'notFound' });
-  });
-});
-
-describe('fetchLatestTransactionDate', () => {
-  it('asks for the newest transaction by date', async () => {
-    const findAll = vi.fn().mockResolvedValue(TRANSACTION_PAGE);
-    answerWith({ transactions: { findAll } });
-
-    expect(await fetchLatestTransactionDate()).toBe('2025-02-03');
-    expect(findAll).toHaveBeenCalledExactlyOnceWith({
-      page: 1,
-      limit: 1,
-      sortBy: 'date',
-      sortOrder: 'desc',
-    });
-  });
-
-  it('has no date when there is no transaction or when the read failed', async () => {
-    answerWith({ transactions: { findAll: async () => ({ ...TRANSACTION_PAGE, data: [] }) } });
-    expect(await fetchLatestTransactionDate()).toBeNull();
-
-    answerWith({ transactions: { findAll: rejectWith(FAILURE) } });
-    expect(await fetchLatestTransactionDate()).toBeNull();
   });
 });

@@ -8,14 +8,18 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
 import { fetchCategoryList } from '@supertool/entities/src/category/api/fetch-category-list';
+import { resolveDefaultPeriod } from '@supertool/entities/src/period/api/resolve-default-period';
+import {
+  getMaxPeriod,
+  getMonthDateRange,
+  parsePeriod,
+} from '@supertool/entities/src/period/model/period';
+import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { MonthNavigator } from '../../../components/month-navigator/MonthNavigator';
-import { PERIOD_SEARCH_PARAM } from '../../../constants/search-params';
-import { getMonthDateRange, parsePeriod } from '../../../utils/period';
-import { resolveDefaultPeriod } from '../../../utils/resolve-default-period';
 import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
 import { ExportMenu } from './components/export-menu/ExportMenu';
 import { TransactionFilters } from './components/transaction-filters/TransactionFilters';
@@ -34,19 +38,20 @@ interface Props {
 const transactionListFallback = <TransactionListSkeleton />;
 
 const TransactionsPage: FC<Props> = async (props) => {
-  const [{ locale }, searchParams, { backendApi }] = await Promise.all([
-    props.params,
-    props.searchParams,
-    getServerPorts(),
-  ]);
+  const [{ locale }, searchParams] = await Promise.all([props.params, props.searchParams]);
 
   setRequestLocale(locale);
 
   await resolveOnboardedProfile(locale);
 
-  const translate = await getTranslations(I18N_NAMESPACE.transactionsPage);
+  const [{ backendApi }, translate] = await Promise.all([
+    getServerPorts(),
+    getTranslations(I18N_NAMESPACE.transactionsPage),
+  ]);
   const period = await resolveDefaultPeriod(
+    backendApi.transactions,
     normalizeSearchParam(searchParams[PERIOD_SEARCH_PARAM]),
+    locale,
   );
   const params = parseTransactionsSearchParams(searchParams, period);
   const { dateFrom, dateTo } = getMonthDateRange(parsePeriod(params.period));
@@ -59,7 +64,7 @@ const TransactionsPage: FC<Props> = async (props) => {
       <header className={styles.header}>
         <Typography variant="title-l">{translate('title')}</Typography>
         <div className={styles.controls}>
-          <MonthNavigator period={params.period} />
+          <MonthNavigator period={params.period} maxPeriod={getMaxPeriod()} />
           <ExportMenu
             namespace={I18N_NAMESPACE.transactionsPage}
             filters={{
@@ -79,6 +84,7 @@ const TransactionsPage: FC<Props> = async (props) => {
       <TransactionFilters categoryList={categoryList} params={params} />
       <Suspense key={buildTransactionsSuspenseKey(params)} fallback={transactionListFallback}>
         <TransactionListServer
+          transactionsApi={backendApi.transactions}
           period={params.period}
           page={params.page}
           locale={locale}

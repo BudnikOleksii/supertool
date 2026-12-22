@@ -1,14 +1,16 @@
 import { useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 
-import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
-
 import {
   DATE_FROM_SEARCH_PARAM,
   DATE_TO_SEARCH_PARAM,
+} from '@supertool/entities/src/period/model/search-params';
+import {
   PAGE_SEARCH_PARAM,
   TYPE_SEARCH_PARAM,
-} from '../../../../../../constants/search-params';
+} from '@supertool/entities/src/transaction/model/search-params';
+import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
+
 import { ALL_OPTION_VALUE } from '../constants';
 
 export const useDashboardFilters = () => {

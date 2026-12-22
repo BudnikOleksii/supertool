@@ -13,6 +13,7 @@ import {
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { CategoryPicker } from '@supertool/entities/src/category/ui/CategoryPicker';
+import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
 import { useDebouncedCallback } from '@supertool/lib/src/debounce/use-debounced-callback';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Input } from '@supertool/ui/src/input/Input';
@@ -20,7 +21,6 @@ import { Select } from '@supertool/ui/src/select/Select';
 
 import type { TransactionsSearchParams } from '../../utils/parse-transactions-search-params';
 
-import { TRANSACTION_TYPE } from '../../../../../constants/transaction';
 import { checkHasActiveFilters } from '../../utils/check-has-active-filters';
 import { ALL_OPTION_VALUE, SEARCH_DEBOUNCE_MS } from './constants';
 import { useTransactionFilters } from './hooks/use-transaction-filters';

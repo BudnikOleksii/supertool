@@ -1,4 +1,4 @@
-export const EMPTY_COUNT = 0;
+export const PAGE_SEARCH_PARAM = 'page';
 
 export const TYPE_SEARCH_PARAM = 'type';
 

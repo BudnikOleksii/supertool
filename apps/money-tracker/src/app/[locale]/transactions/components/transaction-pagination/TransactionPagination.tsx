@@ -6,10 +6,9 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { PAGE_SEARCH_PARAM } from '@supertool/entities/src/transaction/model/search-params';
 import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Pagination } from '@supertool/ui/src/pagination/Pagination';
-
-import { PAGE_SEARCH_PARAM } from '../../../../../constants/search-params';
 
 interface Props {
   page: number;

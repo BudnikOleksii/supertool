@@ -4,11 +4,11 @@ import { getTranslations } from 'next-intl/server';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
+import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { PERIOD_SEARCH_PARAM } from '../../../../../constants/search-params';
 import styles from './TransactionEmptyState.module.scss';
 
 type EmptyStateVariant = 'emptyMonth' | 'noMatches' | 'noSearchMatches';
