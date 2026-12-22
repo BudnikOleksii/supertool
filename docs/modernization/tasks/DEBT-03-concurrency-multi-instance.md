@@ -22,7 +22,7 @@ Triage is done (2026-12-21): the verdicts are in the tables below. `human_gate` 
 ## Triage (2026-12-21)
 Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md](../decisions.md)): frontend debt is not fixed on its own, it travels with the slice or wave that moves its code and becomes an acceptance item there; an item already fixed on `main` is closed with its evidence; code work happens only in separate stories or cards, never on a whole DEBT card at once. Every item was re-verified against `main` at `5c0a3a7` on 2026-12-21.
 - **This card is a register, not a backlog** (T-66): every item is accepted for the local, single-operator, single-instance runtime and reopens on its trigger.
-- Two items are cheap and useful even locally and become stories of the team-lead pilot: item 6 and item 10. For item 10, the compose healthcheck already reads the response body, so only the HTTP status is wrong.
+- Two items are cheap and useful even locally and become stories of the team-lead pilot: item 6 and item 10. For item 10, the compose healthcheck already reads the response body, so only the HTTP status was wrong (done in #152).
 - Same root cause: items 1, 3, 4 and DEBT-02 #3 (check-then-write races); item 2 and DEBT-02 #10 (boot races); item 5 and DEBT-08 row 3 (single-instance cache and rate-limit storage). Item 5 detail: expired cache entries are evicted only on read.
 
 ## Items
@@ -37,7 +37,7 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 7 | `getCurrentPeriod()` reads the server-local timezone while transaction dates are timezone-free, so the default landing month depends on where the server runs near a month edge. | 4-3 | `apps/money-tracker/src/utils/period.ts` | register (trigger: the runtime becomes public or multi-instance); the code moves with the period entity in ARCH-06 (06b) |
 | 8 | Account delete does not purge `verifications` (no user FK, transient). Extend the purge by `identifier`, or record the exclusion, when email verification or password reset is enabled. | 7-3, retro 7 action 3 | `modules/users/` | register (trigger: email verification or password reset is enabled) |
 | 9 | Helmet runs with `contentSecurityPolicy: false` (right for a JSON-only API behind the Next proxy, needed for Swagger in dev). Revisit if the API ever serves HTML. | 7-5, retro 7 action 4 | `apps/api/src/app/` (`configureAppRouting`) | register (trigger: the API serves HTML) |
-| 10 | The health endpoint answers HTTP 200 even when the database is down (the body says so). Probes and container healthchecks key on status codes. | 1-2 | `modules/health/` | do (story: health endpoint answers 503 when the database is down) |
+| 10 | The health endpoint answers HTTP 200 even when the database is down (the body says so). Probes and container healthchecks key on status codes. | 1-2 | `modules/health/` | done in #152: the endpoint answers 503 with the same body when the database is down, and the contract documents it |
 
 ## Acceptance criteria
 - Every item is either fixed with a test, or closed with a one-line reason in this card.

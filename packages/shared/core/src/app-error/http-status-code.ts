@@ -13,6 +13,7 @@ export const HTTP_STATUS_CODE = {
   UnprocessableEntity: 422,
   TooManyRequests: 429,
   InternalServerError: 500,
+  ServiceUnavailable: 503,
 } as const;
 
 export type HttpStatusCode = ObjectValuesUnion<typeof HTTP_STATUS_CODE>;

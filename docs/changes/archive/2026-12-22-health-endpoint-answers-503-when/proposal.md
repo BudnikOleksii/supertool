@@ -9,7 +9,7 @@ This is a behaviour change of the API. The delta is in [`specs/operations/spec.m
 ## Source
 
 - Story: [issue #152](https://github.com/BudnikOleksii/supertool/issues/152). The behaviours, the scope, the owner decision and the acceptance criteria are there.
-- Origin: item 10 of [`DEBT-03`](../../modernization/tasks/DEBT-03-concurrency-multi-instance.md); pilot story 7 in [`ws4-sdd.md`](../../modernization/workstreams/ws4-sdd.md).
+- Origin: item 10 of [`DEBT-03`](../../../modernization/tasks/DEBT-03-concurrency-multi-instance.md); pilot story 7 in [`ws4-sdd.md`](../../../modernization/workstreams/ws4-sdd.md).
 
 ## Out of scope
 
