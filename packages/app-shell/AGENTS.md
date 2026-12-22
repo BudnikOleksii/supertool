@@ -26,6 +26,7 @@ Which ports exist and how to get them: [docs/ai/knowledge/ports.md](../../docs/a
 
 - The request config runs while `next build` renders pages, where `API_URL` may be missing. Use `createErrorReporter()` there, not `createServerPorts()`.
 - `apps/money-tracker/src/actions/delete-account.ts` is the only caller of `createServerPorts()`, and `getServerPorts()` has none yet; ARCH-05 `05c` brings the others.
+- `createServerPorts()` asks for the cookies before it reads the environment. While `next build` prerenders, `cookies()` makes Next.js skip the page, so the build needs no `API_URL`; in the other order it would fail.
 - `session.clearSessionCookies()` works in a server action or a route handler only: Next.js throws when a render changes a cookie.
 - `PortsProvider` builds the client ports when its module loads, so every mount shares them. On the server that is one instance for all requests: a client adapter must not keep data of a user there.
 - `create-server-ports.ts` and `get-server-ports.ts` start with `import 'server-only'` (§6, `next-boundaries/server-only-marker`): `next build` fails when a client component pulls one in. Their tests replace the marker with `vi.mock('server-only', () => ({}))`; the `react-server` condition is no option, because next-intl resolves to its server entry under it.

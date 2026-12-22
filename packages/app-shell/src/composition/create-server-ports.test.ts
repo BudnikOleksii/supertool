@@ -89,6 +89,14 @@ describe('createServerPorts', () => {
     expect(await createServerPorts()).not.toBe(await createServerPorts());
   });
 
+  it('asks for the cookies before the environment, so a prerender without API_URL bails out', async () => {
+    vi.stubEnv('API_URL', undefined);
+    const dynamicRenderError = new Error('Dynamic server usage');
+    cookies.mockRejectedValue(dynamicRenderError);
+
+    await expect(createServerPorts()).rejects.toBe(dynamicRenderError);
+  });
+
   it('lets the error of a broken environment through', async () => {
     vi.stubEnv('API_URL', undefined);
 

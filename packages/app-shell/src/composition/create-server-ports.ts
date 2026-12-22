@@ -9,9 +9,9 @@ import type { ServerPorts } from '@supertool/core/src/ports/registry';
 import { createErrorReporter } from './create-error-reporter';
 
 export const createServerPorts = async (): Promise<ServerPorts> => {
+  const cookieStore = await cookies();
   const env = createEnvConfig();
   const errorReporter = createErrorReporter();
-  const cookieStore = await cookies();
 
   return {
     backendApi: createBackendApi({
