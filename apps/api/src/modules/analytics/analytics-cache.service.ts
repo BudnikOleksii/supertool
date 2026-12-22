@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
-import { ANALYTICS_CACHE_TTL_MS } from '@supertool/shared/constants/analytics';
-import type { ObjectValuesUnion } from '@supertool/shared/types/object-values-union';
+import { ANALYTICS_CACHE_TTL_MS } from '@supertool/config/src/api-limits/analytics';
+import type { ObjectValuesUnion } from '@supertool/core/src/primitives/utility-types/object-values-union';
 
 export const ANALYTICS_ENDPOINT = {
   summary: 'summary',

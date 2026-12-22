@@ -26,7 +26,8 @@ WORKDIR /app
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
 COPY --from=pruner /app/out/json/ .
 RUN pnpm install --prod --frozen-lockfile
-COPY --from=builder --chown=nestjs:nodejs /app/packages/shared/dist ./packages/shared/dist
+COPY --from=builder --chown=nestjs:nodejs /app/packages/shared/config/dist ./packages/shared/config/dist
+COPY --from=builder --chown=nestjs:nodejs /app/packages/shared/core/dist ./packages/shared/core/dist
 COPY --from=builder --chown=nestjs:nodejs /app/apps/api/dist ./apps/api/dist
 USER nestjs
 ENV NODE_ENV=production

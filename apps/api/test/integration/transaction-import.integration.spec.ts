@@ -4,8 +4,8 @@ import type { StartedTestContainer } from 'testcontainers';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { ErrorCode } from '@supertool/shared/constants/error-codes';
-import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
 import type { SeedSourceRecord } from '../../src/database/seeds/seed.types.js';
 import type { TestUser } from '../helpers/auth-client.js';

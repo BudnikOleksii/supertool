@@ -5,9 +5,11 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { Controller } from 'react-hook-form';
 
-import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
+import { CURRENCY_OPTION_LIST } from '@supertool/config/src/api-limits/currency-option-list';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { ROUTES } from '@supertool/config/src/routes/routes';
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import type {
   CategoryResponseDto,
   TransactionResponseDto,
@@ -26,9 +28,7 @@ import {
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 
-import { ROUTES } from '../../../../../constants/routes';
 import { TRANSACTION_TYPE_LIST } from '../../../../../constants/transaction';
-import { CURRENCY_OPTION_LIST } from '../../constants/currency-option-list';
 import { CategoryPicker } from '../category-picker/CategoryPicker';
 import { useTransactionForm } from './hooks/use-transaction-form';
 import styles from './TransactionForm.module.scss';

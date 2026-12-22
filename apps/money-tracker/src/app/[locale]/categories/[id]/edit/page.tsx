@@ -2,12 +2,12 @@ import type { FC } from 'react';
 
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
-import { Link, redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { ROUTES } from '@supertool/config/src/routes/routes';
+import { Link, redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchCategoryList } from '../../../../../actions/fetch-category-list';
-import { ROUTES } from '../../../../../constants/routes';
 import { resolveOnboardedProfile } from '../../../../../utils/resolve-onboarded-profile';
 import { CategoryForm } from '../../components/category-form/CategoryForm';
 import styles from './page.module.scss';

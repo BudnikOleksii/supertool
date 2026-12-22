@@ -2,9 +2,9 @@
 
 import { cookies } from 'next/headers';
 
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import type { ActionState } from '@supertool/next-shared/src/types/action-state';
-import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
 import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
 
 import type { TransactionViewParams } from '../app/[locale]/transactions/utils/build-transactions-redirect-query';

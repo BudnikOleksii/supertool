@@ -9,7 +9,7 @@ vi.mock('next-intl', () => ({
   useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
 }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a href="#test">{children}</a>,
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   redirect: vi.fn(),

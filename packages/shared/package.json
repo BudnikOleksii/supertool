@@ -2,7 +2,7 @@
   "name": "@supertool/shared",
   "version": "0.0.0",
   "private": true,
-  "description": "supertool cross-app primitives — constants, types, generated API client",
+  "description": "supertool legacy package: the generated API client and its generator config",
   "exports": {
     "./*": {
       "types": "./dist/*.d.ts",
@@ -10,19 +10,16 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.generated.json",
+    "build": "tsc -p tsconfig.json",
     "generate:client": "openapi-ts",
-    "type-check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.generated.json",
+    "type-check": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint",
-    "lint:fix": "oxlint --fix",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "lint:fix": "oxlint --fix"
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "0.99.0",
     "@supertool/typescript-config": "workspace:*",
     "oxlint": "catalog:",
-    "typescript": "catalog:nest-ts6",
-    "vitest": "catalog:"
+    "typescript": "catalog:nest-ts6"
   }
 }

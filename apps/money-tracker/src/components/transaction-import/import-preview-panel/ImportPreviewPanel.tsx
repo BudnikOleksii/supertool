@@ -4,7 +4,7 @@ import type { FC } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { TransactionImportPreviewResponseDto } from '@supertool/shared/generated/types.gen';
 import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Button } from '@supertool/ui/src/button/Button';

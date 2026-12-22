@@ -8,7 +8,7 @@ Long-form companion of the root `AGENTS.md` (hard rule 5: tests ship in the same
 |---|---|---|---|
 | API unit specs | `apps/api/src/**/*.spec.ts`, next to the code | Vitest + SWC, `node` environment | `pnpm --filter @supertool/api test` |
 | API integration specs | `apps/api/test/integration/<feature>.integration.spec.ts` | Vitest + Testcontainers (Postgres 16) | same command; needs Docker |
-| Frontend unit and component tests | `src/**/*.test.ts(x)` in `apps/money-tracker` and `packages/{ui,widgets,shell,shared,next-shared}` | Vitest + jsdom + Testing Library | `pnpm --filter @supertool/<name> test` |
+| Frontend unit and component tests | `src/**/*.test.ts(x)` in `apps/money-tracker` and `packages/{widgets,shell,next-shared}`, `packages/shared/{ui,lib,config,core}` | Vitest + jsdom + Testing Library | `pnpm --filter @supertool/<name> test` |
 | Story tests and the a11y gate | every story in `apps/storybook/src/stories/` | Vitest browser mode (headless Chromium) via `@storybook/addon-vitest`; axe violations fail | `pnpm turbo run test --filter=@supertool/storybook --force`; see `apps/storybook/AGENTS.md` |
 | Ops script tests | `scripts/ops/*.test.mjs`, `scripts/check-i18n-parity.test.mjs` | Vitest | `pnpm --filter @supertool/ops-scripts test` |
 | Browser flows and visual baselines | `apps/e2e/src/specs/` | Playwright in a pinned container | the pre-push hook; see `apps/e2e/AGENTS.md` |
@@ -69,7 +69,7 @@ afterAll(async () => {
 ```
 
 - Each test registers its own user with `buildTestUser('<unique-suffix>')`, so tests in one file do not share data.
-- Go through HTTP with the session cookie. Assert on the status code constants and error codes from `packages/shared/src/constants/`.
+- Go through HTTP with the session cookie. Assert on the status code constants and error codes from `@supertool/core/src/app-error/`.
 - Money assertions compare strings or use the `decimal.js` helpers (hard rule 1).
 - The container is stopped in `afterAll`; pass any extra `pg` pools you opened as `poolList` so they are closed first. `stopIntegrationApp` always stops the container, even when closing the app or a pool fails, and then rethrows the first error.
 - `build-output.integration.spec.ts` needs no Docker: it builds the API into a temporary directory under `apps/api/node_modules/.tmp/` and checks that the build holds every migration.

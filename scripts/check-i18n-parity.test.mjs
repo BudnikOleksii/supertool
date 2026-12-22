@@ -13,7 +13,7 @@ const MESSAGES_DIR = join('apps', 'demo', 'messages');
 const MULTILINE_MALFORMED_SOURCE = '{\n  "a": x\n}';
 
 const THEME_CONSTANT_PATH = 'packages/shell/src/components/theme-switcher/constants.ts';
-const LOCALE_CONSTANT_PATH = 'packages/shared/src/constants/locales.ts';
+const LOCALE_CONSTANT_PATH = 'packages/shared/config/src/i18n/locales.ts';
 const SCRIPT_FILE_LIST = ['check-i18n-parity.mjs', 'ops/constant-list.mjs'];
 
 const readConstantSource = (constantPath) =>

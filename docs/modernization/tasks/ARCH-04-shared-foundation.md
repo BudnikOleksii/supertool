@@ -2,7 +2,7 @@
 id: ARCH-04
 title: Wave 1 — shared/{ui,core,config,lib} packages
 workstream: WS3
-status: in-progress
+status: done
 depends_on: [ARCH-02, DEP-09]
 touches: [packages/shared/, packages/ui/, packages/next-shared/, apps/api/ (imports only), "apps/**/package.json", "**/tsconfig*.json", packages/lint-config/ (package map)]
 size: M
@@ -44,8 +44,77 @@ Create the bottom layer of the target architecture and move the existing shared 
 - 04a switches the two direct `createContext` calls of `packages/ui` (`AlertDialog.tsx` `CancelRefContext`, `DropdownMenu.tsx` `ClosedByOutsidePressContext`) to `createStrictContext` during the move, so `strict-context/no-direct-create-context` passes for `packages/shared/ui` with no limit. 04a creates `packages/shared/lib` with `strict-context/` (`createStrictContext` and its tests) before it moves the two contexts; 04d then adds the rest of `@supertool/lib` (owner, 2026-12-21: the factory moves forward, the order of 04a and 04d stays).
 
 ## Follow-ups (found by ARCH-01; handle inside the sub-task named)
-- `packages/shared/src/utils/noop.ts` has no importer: delete it in 04b instead of moving it.
-- `apps/money-tracker/src/constants/currency-option-list.ts` and `apps/money-tracker/src/app/[locale]/transactions/constants/currency-option-list.ts` are identical: keep one copy in `core/primitives/money` (04b) and drop its `@supertool/ui` type import.
+- `packages/shared/src/utils/noop.ts` has no importer: delete it in 04b instead of moving it. **Done** (it had three, see "Outcome — 04b").
+- `apps/money-tracker/src/constants/currency-option-list.ts` and `apps/money-tracker/src/app/[locale]/transactions/constants/currency-option-list.ts` are identical: keep one copy in `core/primitives/money` (04b) and drop its `@supertool/ui` type import. **Changed:** one copy since 04b; it goes to `config` in 04c (T-110).
+
+## Outcome — 04-spike (2026-12-22)
+
+**The T-44 mapping works.** Tried on `http-status-code` (a value, a type and a relative import) in a temporary `packages/shared/core`; the code was thrown away, 04b creates the package. `config` (04c) takes the same shape.
+
+```json
+"exports": {
+  "./src/*": {
+    "types": "./src/*.ts",
+    "default": "./dist/*.js"
+  }
+}
+```
+
+- The package has no `"type"` field and is built with `tsc -p tsconfig.build.json` (`base.json`: NodeNext, so CommonJS with extensionless relative imports), like the legacy `@supertool/shared`.
+- `types` names the source, so a type-check needs no build of the package, and the `.d.ts` files in `dist` have no reader. Everything that runs code needs `dist` (turbo: `^build`).
+
+| Consumer | Checked | Result |
+|---|---|---|
+| NestJS (`apps/api`, NodeNext, TS 6) | `tsc --traceResolution`, `nest build`, Node `require` and `import` | types from `src/*.ts`, JavaScript from `dist/*.js`; the source is not emitted into `apps/api/dist` and does not break its `rootDir` |
+| Vitest | one API unit spec, one API integration spec, the `transaction-import` tests of `apps/money-tracker` | pass |
+| Next.js (Turbopack, bundler resolution, TS 7) | `tsc`, `next build` with the module in server code and in a client component | pass; no `transpilePackages` entry |
+| API image | `docker/api.Dockerfile` with one more `COPY` | the compiled filter loads the module in the container |
+
+What a dual package needs besides `package.json`:
+
+- `docker/api.Dockerfile` copies its `dist` into the runtime image, next to `packages/shared/dist`.
+- **Storybook does not work without help.** Vite serves a linked workspace package to the browser as it is, and CommonJS has no named exports there (`does not provide an export named …`). A glob in `optimizeDeps.include` does not help, an entry per module does. Chosen: a `resolve.alias` in `apps/storybook/.storybook/main.ts` that maps `@supertool/core/src/` to the source (04c adds `config`), so no list has to be kept.
+- TypeScript 6 and 7 emit the same JavaScript for it, so the package itself is on `catalog:` (TS 7). `apps/api` compiles the source with TS 6, so the source has to be valid for both.
+
+## Outcome — 04d (2026-12-22)
+
+- `@supertool/lib` has `i18n-navigation/` (`routing`, `navigation`, `NavigationLink`, from `packages/next-shared`), `action-state/` (`ActionState` from `packages/next-shared`, plus `toActionState`) and `debounce/` (`useDebouncedCallback`, from `apps/money-tracker`). `packages/shell` does not depend on `next-shared` any more.
+- `toActionState` has no caller yet: today's server actions read the `{ data, error }` tuples of the generated client. The slices of ARCH-07 and ARCH-08 call it once ports throw `AppError`.
+- `ports-context/` is not there. It declares a context for `ClientPorts`, a type that ARCH-05 `05a` creates; `05a` or `05d` adds the declaration with it.
+- Limits: `apps/money-tracker` `layer-direction` 187 → 129, `packages/next-shared` `allowed-modules` 4 → 2. Total over 04b, 04c and 04d: 688 → 387.
+- 04b, 04c and 04d went into one PR (owner, 2026-12-22): one merge between two stories instead of three.
+
+### What is left in the legacy packages
+
+| Package | Left | Goes away in |
+|---|---|---|
+| `packages/shared` | `src/generated/**`, `openapi-ts.config.ts` | ARCH-05 `05c` |
+| `packages/next-shared` | `src/client/**` (the server client factory; the browser one is dead code) | ARCH-05 `05c` |
+| `packages/next-shared` | `src/i18n/utils/{get-translation-message-fallback,on-translate-error}.ts` | ARCH-09 `09c` |
+
+### Follow-ups
+- `.claude/rules/{typescript,javascript,i18n,next-navigation}.md` name the old paths. `.claude/**` is a risky path, so a separate PR updates them (`TOOLS-ARCH-04/rules-paths-after-shared-split`).
+
+## Outcome — 04c (2026-12-22)
+
+- `packages/shared/config` (`@supertool/config`) exists with the segments of the inventory: `api-limits/`, `i18n/`, `routes/`, `tools-registry/`. It is a dual package like `core` (T-110). The modules came with `git mv` from `packages/shared/src/constants` and `apps/money-tracker/src/constants/{routes,currency-option-list}.ts`.
+- `apps/api` imports no constant, type or helper from `@supertool/shared`. One spec (`health.client.spec.ts`) uses the generated client, so the legacy package is a `devDependency` there and the API image no longer copies its `dist`.
+- `packages/shared` (legacy) holds only `src/generated` and the generator config. Its tests, `tsconfig.build.json` and its dependency on `core` are gone; `LocalizationMessages` (one consumer) is a local type of the messages loader. `packages/shell` and `packages/widgets` do not depend on it any more.
+- `CURRENCY_OPTION_LIST` has its own option type instead of `ComboboxOption` of `@supertool/ui`.
+- Storybook reads `core` and `config` through aliases; the `optimizeDeps.include` list is gone.
+- The parity check, `changed-areas.mjs` and `scripts/ops/turbo.json` follow `locales.ts` to its new path.
+- Limits: `apps/api` `shared-imports` 49 → 0, `apps/money-tracker` `layer-direction` 309 → 187, `packages/widgets` `layer-direction` 4 → 0 and `declared-dependencies` 1 → 0, `packages/shared` `test-file-suffix` 1 → 0.
+- `transaction-validation.ts` is split (T-111): `CALENDAR_DATE_PATTERN` and the calendar-date functions are in `@supertool/core/src/primitives/date/calendar-date`, because `config` holds no logic; `POSITIVE_AMOUNT_PATTERN` stays in `config/src/api-limits/transaction-validation`.
+
+## Outcome — 04b (2026-12-22)
+
+- `packages/shared/core` (`@supertool/core`) exists: `app-error/` (`AppError`, `convertToAppError`, `UNKNOWN_ERROR_CODE`, `error-codes`, `http-status-code`) and `primitives/{money,date,full-name,search-params,with-cache,utility-types}`. The modules came with `git mv` from `packages/shared/src` and `apps/money-tracker`; every consumer imports the new path, `apps/api` included.
+- `UNKNOWN_ERROR_CODE` moved from `packages/next-shared/src/types/action-state.ts` to `app-error/app-error.ts` (T-54); `ActionState` uses `AppErrorCode`. `AppError` and `convertToAppError` have no caller until ARCH-05.
+- `ports/` is not there: git keeps no empty directory. ARCH-05 creates it with its first port.
+- `CURRENCY_OPTION_LIST`: the duplicate is deleted, the one copy stays in `apps/money-tracker/src/constants/` and goes to `config` in 04c, not to `core` (T-110).
+- `noop.ts` had three importers after all (tests of `packages/shell`). They use `vi.fn()` now and the file is deleted.
+- Four constants files that still sit in the legacy package take `ObjectValuesUnion` from `@supertool/core` (type only) until 04c moves them.
+- Limits: `apps/api` `shared-imports` 62 → 49, `apps/money-tracker` `layer-direction` 358 → 309, `packages/widgets` `layer-direction` 5 → 4, `packages/shared` `test-file-suffix` 2 → 1.
 
 ## Outcome — 04a (2026-12-22)
 

@@ -1,13 +1,13 @@
 import { useCallback, useState, useTransition } from 'react';
 
-import { useRouter } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
-import type { ErrorCode } from '@supertool/shared/constants/error-codes';
+import { ROUTES } from '@supertool/config/src/routes/routes';
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import type { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import type { DefaultCategoriesResponseDto } from '@supertool/shared/generated/types.gen';
 
 import { assignDefaultCategories } from '../../../../../../actions/assign-default-categories';
 import { completeOnboarding } from '../../../../../../actions/complete-onboarding';
-import { ROUTES } from '../../../../../../constants/routes';
 import { useImportFlow } from '../../../../../../hooks/use-import-flow';
 
 type OnboardingErrorCode = ErrorCode | typeof UNKNOWN_ERROR_CODE;

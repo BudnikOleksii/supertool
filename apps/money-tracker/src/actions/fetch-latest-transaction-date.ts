@@ -1,9 +1,12 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 
+import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
+import {
+  DEFAULT_SORT_BY,
+  DEFAULT_SORT_ORDER,
+} from '@supertool/config/src/api-limits/transaction-sort';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { FIRST_PAGE } from '@supertool/shared/constants/pagination';
-import { DEFAULT_SORT_BY, DEFAULT_SORT_ORDER } from '@supertool/shared/constants/transaction-sort';
 import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
 
 const LATEST_LIMIT = 1;

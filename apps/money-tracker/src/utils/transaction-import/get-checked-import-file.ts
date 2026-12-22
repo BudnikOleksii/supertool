@@ -1,4 +1,4 @@
-import { ErrorCode } from '@supertool/shared/constants/error-codes';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 import type { ImportActionError } from '../../types/transaction-import';
 

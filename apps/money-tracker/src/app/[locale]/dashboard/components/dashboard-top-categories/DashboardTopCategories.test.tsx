@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
+
 import { fetchTopCategories } from '../../../../../actions/fetch-top-categories';
-import { formatAmount } from '../../../../../utils/format-amount';
 import { DashboardTopCategories } from './DashboardTopCategories';
 
 vi.mock('next-intl/server', () => ({

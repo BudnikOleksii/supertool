@@ -13,7 +13,7 @@ const { fetchProfile, redirect } = vi.hoisted(() => ({
 
 vi.mock('../actions/fetch-profile', () => ({ fetchProfile }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({ redirect }));
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 
 const LOCALE = 'en';
 

@@ -4,10 +4,9 @@ import { getSessionCookie } from 'better-auth/cookies';
 import createMiddleware from 'next-intl/middleware';
 import { NextResponse } from 'next/server';
 
-import { routing } from '@supertool/next-shared/src/i18n/routing';
-import { LOCALE_CODE_LIST } from '@supertool/shared/constants/locales';
-
-import { ROUTES } from './constants/routes';
+import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
+import { ROUTES } from '@supertool/config/src/routes/routes';
+import { routing } from '@supertool/lib/src/i18n-navigation/routing';
 
 const handleI18nRouting = createMiddleware(routing);
 

@@ -3,8 +3,8 @@ import type { StartedTestContainer } from 'testcontainers';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { ErrorCode } from '@supertool/shared/constants/error-codes';
-import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
 import { buildTestUser, createAuthClient } from '../helpers/auth-client.js';
 import { createHttpClient } from '../helpers/http-client.js';

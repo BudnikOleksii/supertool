@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import type {
   SortOrder,
   TransactionResponseDto,
@@ -10,7 +11,6 @@ import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { TransactionSelectCheckbox } from '../../../../../components/bulk-delete/TransactionSelectCheckbox';
-import { formatAmount } from '../../../../../utils/format-amount';
 import { formatTransactionDate } from '../../utils/format-transaction-date';
 import { getCategoryLabel } from '../../utils/get-category-label';
 import { TransactionRowActions } from '../transaction-row-actions/TransactionRowActions';

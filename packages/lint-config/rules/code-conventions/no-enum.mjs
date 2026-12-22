@@ -1,7 +1,7 @@
 export const RULE_ID = 'code-conventions/no-enum';
 
 const MESSAGE =
-  'Do not declare a TypeScript enum. Use an object with `as const` and derive its union with ObjectValuesUnion<typeof X> (packages/shared/src/types/object-values-union.ts).';
+  'Do not declare a TypeScript enum. Use an object with `as const` and derive its union with ObjectValuesUnion<typeof X> (@supertool/core/src/primitives/utility-types/object-values-union).';
 
 export const noEnum = {
   meta: {

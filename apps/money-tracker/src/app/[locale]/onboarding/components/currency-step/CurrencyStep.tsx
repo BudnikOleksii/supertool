@@ -7,11 +7,13 @@ import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
-import { useRouter } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
-import type { ActionState } from '@supertool/next-shared/src/types/action-state';
-import { checkIsCurrencyCode } from '@supertool/shared/constants/currency';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
+import { checkIsCurrencyCode } from '@supertool/config/src/api-limits/currency';
+import { CURRENCY_OPTION_LIST } from '@supertool/config/src/api-limits/currency-option-list';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { ROUTES } from '@supertool/config/src/routes/routes';
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
@@ -20,8 +22,6 @@ import { Field, FieldError, FieldLabel } from '@supertool/ui/src/field/Field';
 import type { CurrencyStepValues } from './currency-step-schema';
 
 import { updateDefaultCurrency } from '../../../../../actions/update-default-currency';
-import { CURRENCY_OPTION_LIST } from '../../../../../constants/currency-option-list';
-import { ROUTES } from '../../../../../constants/routes';
 import { ONBOARDING_STEP, ONBOARDING_STEP_SEARCH_PARAM } from '../../constants';
 import { currencyStepSchema } from './currency-step-schema';
 import styles from './CurrencyStep.module.scss';

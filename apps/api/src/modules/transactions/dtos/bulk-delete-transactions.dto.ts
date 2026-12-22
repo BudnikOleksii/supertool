@@ -4,7 +4,7 @@ import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsString } from 'clas
 import {
   MAX_BULK_DELETE_IDS,
   MIN_BULK_DELETE_IDS,
-} from '@supertool/shared/constants/transaction-bulk';
+} from '@supertool/config/src/api-limits/transaction-bulk';
 
 export class BulkDeleteTransactionsDto {
   @ApiProperty({

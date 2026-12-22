@@ -1,10 +1,12 @@
 import type { StorybookConfig } from '@storybook/react-vite';
 
-const SHARED_ENTRY_LIST = [
-  '@supertool/shared/constants/i18n-namespace',
-  '@supertool/shared/constants/validation',
-  '@supertool/shared/utils/full-name',
-].map((entry) => `@supertool/widgets > ${entry}`);
+const resolveSourceDirectory = (relativePath: string): string =>
+  decodeURIComponent(new URL(relativePath, import.meta.url).pathname);
+
+const COMMONJS_PACKAGE_SOURCE_ALIAS = {
+  '@supertool/core/src': resolveSourceDirectory('../../../packages/shared/core/src'),
+  '@supertool/config/src': resolveSourceDirectory('../../../packages/shared/config/src'),
+};
 
 const config: StorybookConfig = {
   stories: ['../src/stories/**/*.stories.tsx'],
@@ -22,7 +24,7 @@ const config: StorybookConfig = {
     const { mergeConfig } = await import('vite');
 
     return mergeConfig(viteConfig, {
-      optimizeDeps: { include: SHARED_ENTRY_LIST },
+      resolve: { alias: COMMONJS_PACKAGE_SOURCE_ALIAS },
     });
   },
 };

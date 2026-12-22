@@ -5,8 +5,8 @@ import type { FC, ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo } from 'react';
 
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { MAX_BULK_DELETE_IDS } from '@supertool/shared/constants/transaction-bulk';
+import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transaction-bulk';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 
 import type { BulkDeleteView } from './types';

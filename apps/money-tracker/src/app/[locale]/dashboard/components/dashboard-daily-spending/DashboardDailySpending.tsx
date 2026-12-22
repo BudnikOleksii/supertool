@@ -3,8 +3,8 @@ import type { FC } from 'react';
 import { getTranslations } from 'next-intl/server';
 import dynamic from 'next/dynamic';
 
-import { NO_CURRENCY } from '@supertool/shared/constants/currency';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
+import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { DailySpendingDayDto } from '@supertool/shared/generated/types.gen';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';

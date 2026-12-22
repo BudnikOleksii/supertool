@@ -3,7 +3,7 @@ export const RULE_ID = 'code-conventions/translations-namespace';
 const TRANSLATIONS_FUNCTION_LIST = ['useTranslations', 'getTranslations'];
 const NAMESPACE_PROPERTY = 'namespace';
 const MESSAGE =
-  'Do not write a message namespace as a string. Reference I18N_NAMESPACE (packages/shared/src/constants/i18n-namespace.ts), and compose a nested one with a template literal: `${I18N_NAMESPACE.navigation}.labels`.';
+  'Do not write a message namespace as a string. Reference I18N_NAMESPACE (@supertool/config/src/i18n/i18n-namespace), and compose a nested one with a template literal: `${I18N_NAMESPACE.navigation}.labels`.';
 
 const checkIsStringLiteral = (node) =>
   (node?.type === 'Literal' && typeof node.value === 'string') ||

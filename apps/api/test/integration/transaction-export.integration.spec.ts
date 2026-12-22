@@ -8,7 +8,10 @@ import { Pool } from 'pg';
 import { pino } from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { DEFAULT_SORT_BY, DEFAULT_SORT_ORDER } from '@supertool/shared/constants/transaction-sort';
+import {
+  DEFAULT_SORT_BY,
+  DEFAULT_SORT_ORDER,
+} from '@supertool/config/src/api-limits/transaction-sort';
 
 import type { SeedSourceRecord } from '../../src/database/seeds/seed.types.js';
 

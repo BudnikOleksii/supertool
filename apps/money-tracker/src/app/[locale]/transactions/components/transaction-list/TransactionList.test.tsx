@@ -1,12 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import type {
   TransactionResponseDto,
   TransactionSortBy,
 } from '@supertool/shared/generated/types.gen';
 
-import { formatAmount } from '../../../../../utils/format-amount';
 import { formatTransactionDate } from '../../utils/format-transaction-date';
 import { TransactionList } from './TransactionList';
 
@@ -19,7 +19,7 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'en',
 }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children, ...props }: React.ComponentProps<'a'>) => (
     <a {...props} href="#test">
       {children}

@@ -14,7 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 
-import { formatAmount } from '../../../../../utils/format-amount';
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 
 const CHART_HEIGHT = 300;
 const GRID_OPACITY = 0.4;

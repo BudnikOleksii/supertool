@@ -4,7 +4,7 @@ import type { Dispatch, SetStateAction } from 'react';
 
 import { useCallback, useMemo, useState } from 'react';
 
-import { MAX_BULK_DELETE_IDS } from '@supertool/shared/constants/transaction-bulk';
+import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transaction-bulk';
 
 const EMPTY_LIST_LENGTH = 0;
 

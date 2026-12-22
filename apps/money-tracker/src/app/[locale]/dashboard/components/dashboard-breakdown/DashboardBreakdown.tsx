@@ -2,13 +2,13 @@ import type { CSSProperties, FC } from 'react';
 
 import { getTranslations } from 'next-intl/server';
 
-import { NO_CURRENCY } from '@supertool/shared/constants/currency';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
+import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchCategoryBreakdown } from '../../../../../actions/fetch-category-breakdown';
-import { formatAmount } from '../../../../../utils/format-amount';
 import styles from './DashboardBreakdown.module.scss';
 
 interface Props {

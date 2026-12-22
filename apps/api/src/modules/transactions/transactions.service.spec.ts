@@ -1,8 +1,11 @@
 import { NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/shared/constants/pagination';
-import { DEFAULT_SORT_BY, DEFAULT_SORT_ORDER } from '@supertool/shared/constants/transaction-sort';
+import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
+import {
+  DEFAULT_SORT_BY,
+  DEFAULT_SORT_ORDER,
+} from '@supertool/config/src/api-limits/transaction-sort';
 
 import type { CreateTransactionDto } from './dtos/create-transaction.dto';
 import type { TransactionResponseDto } from './dtos/transaction-response.dto';

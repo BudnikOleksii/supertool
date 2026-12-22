@@ -6,9 +6,9 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { ErrorCode } from '@supertool/shared/constants/error-codes';
-import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
-import { MAX_BULK_DELETE_IDS } from '@supertool/shared/constants/transaction-bulk';
+import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transaction-bulk';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
 import { generateId } from '../../src/database/generate-id.js';
 import { transactionCategories } from '../../src/database/schemas/transaction-categories.js';

@@ -7,8 +7,8 @@ import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { composeFullName } from '@supertool/shared/utils/full-name';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { composeFullName } from '@supertool/core/src/primitives/full-name/full-name';
 import { Button } from '@supertool/ui/src/button/Button';
 import {
   Field,

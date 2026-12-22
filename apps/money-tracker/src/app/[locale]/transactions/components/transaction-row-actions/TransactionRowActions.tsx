@@ -5,9 +5,13 @@ import type { FC } from 'react';
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import {
+  getTransactionCopyPath,
+  getTransactionEditPath,
+} from '@supertool/config/src/routes/routes';
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import type {
   SortOrder,
   TransactionSortBy,
@@ -27,7 +31,6 @@ import {
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 
-import { getTransactionCopyPath, getTransactionEditPath } from '../../../../../constants/routes';
 import { useDeleteTransaction } from './hooks/use-delete-transaction';
 import styles from './TransactionRowActions.module.scss';
 

@@ -5,8 +5,9 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
-import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { getCategoryEditPath } from '@supertool/config/src/routes/routes';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
 import {
   Accordion,
@@ -18,7 +19,6 @@ import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { getCategoryEditPath } from '../../../../../constants/routes';
 import { buildCategoryHierarchy } from '../../utils/category-hierarchy';
 import { DeleteCategoryDialog } from '../delete-category-dialog/DeleteCategoryDialog';
 import styles from './CategoryTree.module.scss';

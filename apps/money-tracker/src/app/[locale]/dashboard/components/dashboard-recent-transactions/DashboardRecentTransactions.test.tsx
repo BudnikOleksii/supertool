@@ -3,10 +3,10 @@ import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import type { TransactionResponseDto } from '@supertool/shared/generated/types.gen';
 
 import { fetchTransactions } from '../../../../../actions/fetch-transactions';
-import { formatAmount } from '../../../../../utils/format-amount';
 import { DashboardRecentTransactions } from './DashboardRecentTransactions';
 
 vi.mock('next-intl/server', () => ({
@@ -17,7 +17,7 @@ vi.mock('./DashboardRecentTransactions.module.scss', () => ({
   default: new Proxy({}, { get: (_target, key) => key }),
 }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ href, children }: ComponentProps<'a'>) => <a href={String(href)}>{children}</a>,
 }));
 

@@ -1,6 +1,6 @@
 # packages/shared/lib — `@supertool/lib`
 
-Small single-purpose React and Next.js libraries without domain knowledge (architecture doc §1). No domain logic, no vendor SDKs; once those packages exist (04b/04c), it may import `@supertool/core` and `@supertool/config` only; today it imports no workspace package. Source package: no build, consumers transpile it.
+Small single-purpose React and Next.js libraries without domain knowledge (architecture doc §1). No domain logic, no vendor SDKs; the only workspace packages it may import are `@supertool/core` and `@supertool/config`. Source package: no build, consumers transpile it.
 
 ## Commands
 
@@ -20,8 +20,11 @@ src/<library>/<file>.test.ts   next to it
 What exists today:
 
 - `strict-context/create-strict-context.ts`: `createStrictContext<TValue>(name)` returns `[Context, useValue]`; `useValue` throws `"<name> is read outside its provider…"` when no provider is mounted. It is the only way to create a React context (`strict-context/no-direct-create-context`, T-53, §10); this directory is the only place allowed to call `createContext`.
+- `action-state/action-state.ts`: `ActionState`, what a server action returns to the client, and `INITIAL_ACTION_STATE`. `to-action-state.ts`: `toActionState(error)` turns an `AppError` into the error state and rethrows everything else, a framework throw such as `redirect` included (§9). The first migrated slice is its first caller.
+- `i18n-navigation/`: `routing.ts` (locales, default locale, prefix), `navigation.ts` (`Link`, `redirect`, `usePathname`, `useRouter` that keep the locale prefix), `NavigationLink.tsx` (a link that marks the current page). The only directory of this package that may import Next.js or next-intl (T-45).
+- `debounce/use-debounced-callback.ts`: `useDebouncedCallback(callback, delayMs)`.
 
-ARCH-04d adds `ports-context/`, `action-state/`, `i18n-navigation/` and `debounce/`.
+ARCH-05 adds `ports-context/`, together with the `ClientPorts` type it declares a context for.
 
 ## Facts that are not obvious
 

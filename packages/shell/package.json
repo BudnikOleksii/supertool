@@ -11,8 +11,9 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@supertool/next-shared": "workspace:*",
-    "@supertool/shared": "workspace:*",
+    "@supertool/config": "workspace:*",
+    "@supertool/core": "workspace:*",
+    "@supertool/lib": "workspace:*",
     "@supertool/ui": "workspace:*",
     "lucide-react": "catalog:"
   },
