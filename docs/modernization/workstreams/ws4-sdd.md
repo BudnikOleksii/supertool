@@ -122,7 +122,7 @@ The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories
 | 6 | Test hardening of the API | DEBT-04 #4, #7f, #8–#13 | M | Includes the `bulkDelete` empty-list guard. **Done:** #149 (PR #150). |
 | 7 | Health endpoint answers 503 when the database is down | DEBT-03 #10 | S | **Done:** #152 (PR #156). |
 | 8 | `AUTH_RATE_LIMIT_DISABLED` is refused in production | DEBT-03 #6 | S | Planned as a risky path, but `apps/api/src/auth/**` did not have to change. **Done:** #157 (PR #161). |
-| 8a | The better-auth pool survives a lost database; a failed health ping is logged | DEBT-03 #11, #12 | S | Added by the owner on 2026-12-22, between 8 and 9. **Risky path** (`apps/api/src/auth/**`): needs the `approved` label. |
+| 8a | The better-auth pool survives a lost database; a failed health ping is logged | DEBT-03 #11, #12 | S | Added by the owner on 2026-12-22, between 8 and 9. **Risky path** (`apps/api/src/auth/**`). **Done:** #162 (PR #166). |
 | 9 | `pnpm/action-setup` → `pnpm/setup` | DEP-08 follow-up | S | **Risky path** (`.github/**`): needs the `approved` label. |
 | 9a | The API logs hold no session cookie and no `authorization` header | Spec writer of #162 | S | Added by the owner on 2026-12-22, between 9 and 10. |
 | 10 | Refactor the suppressed `set-state-in-effect` effects of `packages/shell` (active submenu, both theme controls) | DEP-02-F2 | S | UI story: visual QA in both themes under the dev-server lock. Starts after ARCH-05 (05c). |
