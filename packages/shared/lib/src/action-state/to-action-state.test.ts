@@ -16,10 +16,13 @@ describe('toActionState', () => {
     });
   });
 
-  it('keeps the UNKNOWN code of an unexpected backend failure', () => {
-    const error = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'fetch failed' });
+  it('leaves the message of an unexpected failure out, because the state goes to the browser', () => {
+    const error = new AppError({
+      code: UNKNOWN_ERROR_CODE,
+      message: 'connect ECONNREFUSED 10.0.0.5:3001',
+    });
 
-    expect(toActionState(error)).toMatchObject({ status: 'error', code: UNKNOWN_ERROR_CODE });
+    expect(toActionState(error)).toStrictEqual({ status: 'error', code: UNKNOWN_ERROR_CODE });
   });
 
   it.each([new TypeError('bug'), 'NEXT_REDIRECT', undefined])(
