@@ -13,7 +13,7 @@ pnpm turbo run test --filter=@supertool/storybook --force   # every story as a V
 ## Story tests and the a11y gate
 
 - `@storybook/addon-vitest` turns every story into a Vitest test (`vitest.config.mts`, browser mode with `@vitest/browser-playwright`). A story fails when it throws, when its `play` function fails, or when axe reports a violation: `preview.ts` sets `a11y: { test: 'error' }` for all stories (decision T-87).
-- `pnpm test` runs it. The CI `test` job runs it in its own step after the other packages: in one turbo run with the API integration specs the browser iframes starve on the runner and time out. Locally the Chromium headless shell must be installed once: `pnpm --filter @supertool/storybook exec playwright install --only-shell chromium`.
+- `pnpm test` runs it. In CI it is the job `storybook` (T-122): in one turbo run with the API integration specs the browser iframes starve on the runner and time out. Locally the Chromium headless shell must be installed once: `pnpm --filter @supertool/storybook exec playwright install --only-shell chromium`.
 - Fix a violation in the component or the story. Turning a rule off is allowed only per story, through `parameters.a11y.config.rules`, for a false positive (see below); never set `a11y.test` to `'todo'` or `'off'` to make the gate pass.
 - The stories run in the `light` theme only.
 - `@supertool/core` and `@supertool/config` are built to CommonJS, which Vite does not convert for a linked package. The aliases in `.storybook/main.ts` read their source instead (T-110).

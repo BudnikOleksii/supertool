@@ -19,6 +19,7 @@ const ANY_CODE_JOB_LIST = [
   JOB.TYPE_CHECK,
   JOB.BUILD,
   JOB.TEST,
+  JOB.STORYBOOK,
 ];
 
 describe('getJobDecision', () => {
@@ -71,6 +72,7 @@ describe('getJobDecision', () => {
         JOB.STYLELINT,
         JOB.BUILD,
         JOB.TEST,
+        JOB.STORYBOOK,
         JOB.E2E,
       ]);
     });

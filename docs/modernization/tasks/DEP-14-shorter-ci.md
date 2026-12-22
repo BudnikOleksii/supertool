@@ -2,7 +2,7 @@
 id: DEP-14
 title: Shorten CI further — no repeated or unneeded work in `test` and `e2e`
 workstream: WS2
-status: in-progress
+status: done
 depends_on: [DEP-10, DEP-13]
 touches: [packages/lint-config/, scripts/ops/changed-areas.mjs, apps/e2e/, .github/workflows/ci.yml]
 size: M
@@ -45,7 +45,7 @@ Part 1, `TOOLS-DEP-14/shorter-test-job`:
 
 Part 2, `TOOLS-DEP-14/parallel-fixture-harness`: the harness runs several oxlint processes at once.
 
-Part 3, `TOOLS-DEP-14/storybook-job` (`.github/**`, needs the owner's `approved`): the story tests get their own job, and `test` gets a time limit.
+Part 3, `TOOLS-DEP-14/storybook-job` (`.github/**`, needs the owner's `approved`): the story tests get their own job, and `test` and `storybook` get a time limit of 6 minutes (T-122).
 
 ## Out of scope
 Measured or looked at, and not worth it: one Postgres container or `fsync=off` (no gain on the runner), `isolate: false` (56 of 146 `ui` tests fail, because nothing cleans the DOM between files), a separate job for `api` (`e2e` is longer anyway), `turbo --affected` in a pull request (the same, and it can miss tests that read files outside their package).
@@ -58,3 +58,17 @@ Measured or looked at, and not worth it: one Postgres container or `fsync=off` (
 
 ## Verification
 `pnpm test --force`, `pnpm lint:arch:fixtures`, `node scripts/ops/changed-areas.mjs --paths packages/lint-config/rules/registry.mjs`, and the CI runs of the three pull requests.
+
+## Outcome (2026-12-22)
+Seconds in CI. "Before" is run `51167416901` on `main`, after DEP-13.
+
+| What | Before | After | Pull request |
+|---|---|---|---|
+| `Run tests` | 131 | 95 | part 1, #170 |
+| Job `e2e` | 176 | 144 | part 1, #170 |
+| Fixtures step of `arch-contour` | 31 to 37 | 14 | part 2, #171 |
+| Job `test`, without the Storybook steps | 181 | in the body of its pull request | part 3 |
+
+## Follow-ups
+- `playwright install --with-deps` of the Chromium shell usually takes 11 to 23 s, but it hung for minutes in the run of #170. In its own job it no longer delays the other tests, and the time limit stops it. If it happens again, cache the browser or run the job in the Playwright image.
+- A merge into `main` cancels the CI run of the merge before it (17 of the last 60 runs). The next run checks the same code and more, so this stays as it is.
