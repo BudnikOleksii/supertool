@@ -4,7 +4,7 @@ The regression net for Money Tracker: one spec per user flow plus visual baselin
 
 ## Run it
 
-**The suite runs on push.** `pnpm push` (`scripts/ops/push.mjs`) runs the pre-push checks of `scripts/ops/pre-push.mjs` on `HEAD` before it connects to GitHub, stamps the verified SHA, then pushes the current branch; the pre-push hook (`.husky/pre-push`) runs the same checks for a plain `git push` and skips them only for that stamped SHA (T-83). The checks build the API and the web app and run the whole suite when the pushed commits touch `apps/**`, `packages/**`, `docker/**`, the lockfile or the root build config, and skip it for docs-only and claim pushes. The path list is `scripts/ops/changed-areas.mjs`, the same one CI uses. Agents push with `pnpm push`, do not run the suite as a separate verification step and never push with `--no-verify`; a PR that needs e2e evidence quotes the output of `pnpm push`.
+**The suite runs on push.** `pnpm push` (`scripts/ops/push.mjs`) runs the pre-push checks of `scripts/ops/pre-push.mjs` on `HEAD` before it connects to GitHub, stamps the verified SHA, then pushes the current branch; the pre-push hook (`.husky/pre-push`) runs the same checks for a plain `git push` and skips them only for that stamped SHA (T-83). The checks build the API and the web app and run the whole suite when the pushed commits touch `apps/**`, `packages/**` (except `packages/lint-config/**`, T-121), `docker/**`, the lockfile or the root build config, and skip it for docs-only and claim pushes. The path list is `scripts/ops/changed-areas.mjs`, the same one CI uses. Agents push with `pnpm push`, do not run the suite as a separate verification step and never push with `--no-verify`; a PR that needs e2e evidence quotes the output of `pnpm push`.
 
 By hand, while writing or debugging specs:
 
@@ -28,7 +28,7 @@ Every command above goes through `scripts/ops/e2e-run.mjs`, which:
 What a run does:
 
 1. Starts the compose project `supertool-e2e` (`docker-compose.yml`): Postgres 16 with the database `supertool_e2e` on `127.0.0.1:5433` (tmpfs, no volume) and the pinned Playwright browser server on `127.0.0.1:3200`.
-2. Playwright starts the API (`node dist/main.js`, port 3001) and the web app (`next start`, port 3000) from the build output, pointed at the e2e database. It never reuses a server that is already listening.
+2. Playwright starts the API (`node dist/main.js`, port 3001) and the web app (`next start`, port 3000) from the build output, pointed at the e2e database. It never reuses a server that is already listening. The API runs with `NODE_ENV=development`, because the suite disables the auth rate limit and the API refuses that in production; not with `test`, because better-auth then skips its origin check. The web app runs with `NODE_ENV=production`.
 3. `src/setup/global-setup.ts` truncates every table and re-runs the seed, so each run starts from the same data.
 4. The `setup` project signs in once as the seeded operator and stores the session in `.auth/operator.json`; the `desktop` and `mobile` projects reuse it.
 5. The stack is removed.
@@ -59,6 +59,7 @@ What a run does:
 - Assert on English copy; the default locale has no URL prefix.
 - No retries (`retries: 0`): a flaky test is a failing test. If a flow cannot be made reliable or the app is wrong, mark it `test.fixme` and record the reason in the task card. Never delete or loosen it silently.
 - No fixed waits (`waitForTimeout`). Wait on a URL, a role or a text.
+- The package has no unit tests, and `turbo.json` keeps `pnpm test` from building both apps for it. Remove that override when a `test` script that needs the builds is added.
 - Mobile-only specs are listed in `MOBILE_SPEC_PATTERN` in `playwright.config.ts`.
 
 ## Upgrading Playwright

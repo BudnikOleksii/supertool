@@ -8,6 +8,7 @@ import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { usePorts } from '@supertool/lib/src/ports-context/ports-context';
 import { Button } from '@supertool/ui/src/button/Button';
 import {
   Field,
@@ -22,7 +23,6 @@ import { Input } from '@supertool/ui/src/input/Input';
 
 import type { SignInFormValues } from '../../constants/auth-form-schema';
 
-import { authClient } from '../../auth/auth-client';
 import { getAuthErrorMessageKey } from '../../auth/get-auth-error-message-key';
 import { signInFormSchema } from '../../constants/auth-form-schema';
 import styles from './SignInForm.module.scss';
@@ -35,6 +35,7 @@ export interface SignInFormProps {
 export const SignInForm: FC<SignInFormProps> = ({ onSuccess, submitLabel }) => {
   const translate = useTranslations(I18N_NAMESPACE.authShared);
   const translateError = useTranslations(`${I18N_NAMESPACE.authShared}.errors`);
+  const { auth } = usePorts();
   const [isPending, startTransition] = useTransition();
   const [formErrorKey, setFormErrorKey] = useState<string | null>(null);
 
@@ -51,13 +52,13 @@ export const SignInForm: FC<SignInFormProps> = ({ onSuccess, submitLabel }) => {
   const submit = handleSubmit((values) => {
     setFormErrorKey(null);
     startTransition(async () => {
-      const { error } = await authClient.signIn.email({
+      const result = await auth.signIn({
         email: values.email,
         password: values.password,
       });
 
-      if (error) {
-        setFormErrorKey(getAuthErrorMessageKey(error));
+      if (!result.ok) {
+        setFormErrorKey(getAuthErrorMessageKey(result.code));
         return;
       }
 

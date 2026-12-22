@@ -32,11 +32,7 @@
     "typeAll": "All types",
     "typeIncome": "Income",
     "typeExpense": "Expense",
-    "categoryPlaceholder": "All categories",
-    "categorySearchLabel": "Search categories",
-    "categoryEmptyMessage": "No categories found",
     "categoryAll": "All categories",
-    "categoryAllInParent": "All {category}",
     "sortByLabel": "Sort by",
     "sortByDate": "Date",
     "sortByAmount": "Amount",
@@ -90,13 +86,11 @@
     "json": "Export as JSON"
   },
   "exportErrors": {
-    "UNAUTHORIZED": "Your session has expired. Please sign in again.",
     "VALIDATION_ERROR": "That export can’t be created. Please adjust the filters and try again.",
     "UNKNOWN": "The export couldn’t be created. Please try again."
   },
   "errors": {
     "NOT_FOUND": "This transaction no longer exists.",
-    "UNAUTHORIZED": "Your session has expired. Please sign in again.",
     "VALIDATION_ERROR": "That selection can’t be deleted. Please adjust it and try again.",
     "UNKNOWN": "Something went wrong. Please try again."
   }

@@ -1,20 +1,27 @@
-import { cookies } from 'next/headers';
 import { cache } from 'react';
 
-import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
-import type { TransactionResponseDto } from '@supertool/shared/generated/types.gen';
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { resolveReadFailure } from '@supertool/app-shell/src/guards/resolve-read-failure';
+import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { AppError } from '@supertool/core/src/app-error/app-error';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
-export const fetchTransaction = cache(
-  async (id: string): Promise<TransactionResponseDto | null> => {
-    const cookieStore = await cookies();
-    const cookieHeader = cookieStore.toString();
+export type FetchTransactionResult =
+  | { status: 'success'; transaction: TransactionResponseDto }
+  | { status: 'notFound' }
+  | { status: 'error' };
 
-    const { data } = await TransactionsApiService.transactionsFindOne({
-      client: createServerApiClient({ cookieHeader }),
-      path: { id },
-    });
+export const fetchTransaction = cache(async (id: string): Promise<FetchTransactionResult> => {
+  try {
+    const { backendApi } = await getServerPorts();
+    const transaction = await backendApi.transactions.findOne(id);
 
-    return data ?? null;
-  },
-);
+    return { status: 'success', transaction };
+  } catch (error) {
+    if (error instanceof AppError && error.code === ErrorCode.NotFound) {
+      return { status: 'notFound' };
+    }
+
+    return resolveReadFailure(error);
+  }
+});

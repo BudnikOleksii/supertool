@@ -14,13 +14,14 @@
     "@hookform/resolvers": "catalog:",
     "@supertool/config": "workspace:*",
     "@supertool/core": "workspace:*",
+    "@supertool/lib": "workspace:*",
     "@supertool/ui": "workspace:*",
-    "better-auth": "catalog:",
     "clsx": "catalog:",
     "react-hook-form": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@supertool/port-fakes": "workspace:*",
     "@supertool/typescript-config": "workspace:*",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",

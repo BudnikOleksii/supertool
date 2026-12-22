@@ -57,7 +57,7 @@ Package granularity follows purpose, not symmetry: one package per layer where p
 
 **Shared with `apps/api` (T-44).** `apps/api` imports constants and helpers from `@supertool/config` and `@supertool/core` — the only two frontend-stack packages it may touch (rule `api-boundaries/shared-imports`). Those two are dual packages: built with `tsc` to `dist`, free of React, with an `exports` map that resolves the one import shape `@supertool/core/src/<path>` to source types and built JavaScript. The map is `"./src/*": { "types": "./src/*.ts", "default": "./dist/*.js" }` (T-110, proven by the ARCH-04 spike). Considered and rejected: a separate `@supertool/contract` package (a second home for the same values) and keeping a slimmed `@supertool/shared` (the legacy package would never die).
 
-**Nesting during the migration (T-91).** `pnpm-workspace.yaml` lists `packages/shared/*`, so each shared segment is its own workspace package inside the directory of the legacy `@supertool/shared` until ARCH-05 `05c` deletes that package. Turborepo does not support nested packages, so the legacy package excludes the nested directories from its turbo inputs (`packages/shared/turbo.json`) and its oxlint run (`packages/shared/.oxlintrc.json`).
+**Nesting.** `pnpm-workspace.yaml` lists `packages/shared/*`: each shared segment is its own workspace package, and `packages/shared` itself is a plain directory. The legacy `@supertool/shared` around them, and the exclusions it needed (T-91), are gone since ARCH-05 `05c`.
 
 ## 2. Allowed edges
 
@@ -91,7 +91,7 @@ Narrowings that a package edge cannot express and that are therefore sub-path ru
 
 **Migration-time edge.** Until ARCH-09 thins the app, `apps/money-tracker` is classified `legacy-app` in the boundaries map and may import every layer below it, so that code not yet migrated can consume slices already migrated. The reverse never holds: a migrated slice never imports the app. ARCH-10 flips the type to `app`.
 
-**Packages outside the stack (T-71).** The boundaries map (`packages/lint-config/rules/package-boundaries/package-map.mjs`) also gives a type to the packages that sit outside the stack: `apps/api` is `api-app` (it may depend on `config` and `core`; its imports are row 34 of [§14](#14-lint-rules-arch-02-and-arch-11)); `apps/e2e` is `e2e-app` (imports no workspace package, and may declare the apps it starts as `devDependencies` so that they build first); the config packages, `scripts/afk`, `scripts/ops` and the repo root are `tooling`, which every package may import and declare and which imports no stack package. `@supertool/port-fakes` is a test-file import and a `devDependency` of the layer packages (`app-shell`, `surfaces`, `widgets`, `features`, `entities`, and the legacy app) (T-52). A package in `apps/<tool>` that the map does not name is a tool app (`app`). The legacy packages `@supertool/shared`, `@supertool/shell` and `@supertool/next-shared` have no type on purpose: each counts one `unclassified-package` violation, and every edge to them counts against `layer-direction` and `declared-dependencies`, until the migration deletes them.
+**Packages outside the stack (T-71).** The boundaries map (`packages/lint-config/rules/package-boundaries/package-map.mjs`) also gives a type to the packages that sit outside the stack: `apps/api` is `api-app` (it may depend on `config` and `core`; its imports are row 34 of [§14](#14-lint-rules-arch-02-and-arch-11)); `apps/e2e` is `e2e-app` (imports no workspace package, and may declare the apps it starts as `devDependencies` so that they build first); the config packages, `scripts/afk`, `scripts/ops` and the repo root are `tooling`, which every package may import and declare and which imports no stack package. `@supertool/port-fakes` is a test-file import and a `devDependency` of the layer packages (`app-shell`, `surfaces`, `widgets`, `features`, `entities`, and the legacy app) (T-52). A package in `apps/<tool>` that the map does not name is a tool app (`app`). The legacy package `@supertool/shell` has no type on purpose: it counts one `unclassified-package` violation, and every edge to it counts against `layer-direction` and `declared-dependencies`, until the migration deletes it.
 
 ## 3. Segments and the public API
 
@@ -172,7 +172,7 @@ An entity is admitted when two or more slices use its types, rules or reads. Wit
 | --- | --- | --- |
 | `transaction` | Type constants (`income` / `expense`), the transactions-list URL contract (search-param names, redirect-query builder), date display helper, the shared `fetch-transactions` reader | Read by `transactions-list`, `transactions-by-category`, `analytics`, `transaction-form`, `transaction-delete` |
 | `category` | Two-level hierarchy helpers, label lookup, the `fetch-category-list` reader, the two-pane `CategoryPicker` | `CategoryPicker` is used by `transaction-form` and `transactions-list`; the hierarchy by `categories-manage` and `transactions-by-category` |
-| `period` | Month model (`parsePeriod`, `getMonthDateRange`, …), period label, period search-param names, first-run auto-fit (`resolve-default-period` + `fetch-latest-transaction-date`) | Read by `period-select`, `analytics`, `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete` |
+| `period` | Month model (`parsePeriod`, `getMonthDateRange`, …) with its bounds (T-115), period label, period search-param names, first-run auto-fit (`resolve-default-period` + `fetch-latest-transaction-date`) | Read by `period-select`, `analytics`, `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete` |
 | `session` | The current profile read (`fetch-profile`, `fetch-profile-locale`), the profile type | Read by `app-shell` (layout, guards), `onboarding`, `profile`, the landing and auth surfaces |
 
 Entities never import each other. Where a transaction row needs a category label, the composing feature passes it in.
@@ -277,9 +277,9 @@ export interface TransactionsApi {
   update: (id: string, body: UpdateTransactionDto) => Promise<TransactionResponseDto>;
   remove: (id: string) => Promise<void>;
   bulkDelete: (body: BulkDeleteTransactionsDto) => Promise<BulkDeleteResponseDto>;
-  importPreview: (file: File) => Promise<ImportPreviewResponseDto>;
-  importExecute: (file: File) => Promise<ImportResultResponseDto>;
-  export: (query: TransactionExportQuery) => Promise<Blob>;
+  importPreview: (file: File) => Promise<TransactionImportPreviewResponseDto>;
+  importExecute: (file: File) => Promise<TransactionImportResponseDto>;
+  export: (query: TransactionExportQuery) => Promise<ExportedFile>; // { content: Blob, fileName }
 }
 
 export interface CategoriesApi {
@@ -287,20 +287,20 @@ export interface CategoriesApi {
   create: (body: CreateCategoryDto) => Promise<CategoryResponseDto>;
   createDefaults: () => Promise<DefaultCategoriesResponseDto>;
   update: (id: string, body: UpdateCategoryDto) => Promise<CategoryResponseDto>;
-  remove: (id: string) => Promise<void>;
+  remove: (id: string, body: DeleteCategoryDto) => Promise<void>;
 }
 
 export interface AnalyticsApi {
   getMonthlySummary: (query: DateRangeQuery) => Promise<MonthlySummaryResponseDto>;
   getCategoryBreakdown: (query: DateRangeQuery) => Promise<CategoryBreakdownResponseDto>;
-  getMonthlyTrend: (query: MonthlyTrendQuery) => Promise<MonthlyTrendResponseDto>;
-  getTopCategories: (query: DateRangeQuery) => Promise<TopCategoriesResponseDto>;
+  getMonthlyTrend: (query: DateRangeQuery) => Promise<TrendResponseDto>;
+  getTopCategories: (query: TopCategoriesQuery) => Promise<TopCategoriesResponseDto>;
   getDailySpending: (query: DateRangeQuery) => Promise<DailySpendingResponseDto>;
   getByCategory: (query: DateRangeQuery) => Promise<ByCategoryResponseDto>;
 }
 
 export interface UsersApi {
-  me: () => Promise<UserResponseDto | null>;
+  me: () => Promise<UserResponseDto>; // signed out is an AppError with UNAUTHORIZED
   updateMe: (body: UpdateUserDto) => Promise<UserResponseDto>;
   deleteMe: () => Promise<void>;
 }
@@ -341,7 +341,6 @@ export interface ServerPorts {
 
 export interface ClientPorts {
   auth: AuthGateway;
-  errorReporter: ErrorReporter;
 }
 
 export interface ProxyPorts {
@@ -361,12 +360,12 @@ Port rules:
 | --- | --- | --- | --- |
 | `adapter-env` | `EnvConfig` | `process.env` | Factory `createEnvConfig()`: zod-parsed on every call, never at module load, so `next build` needs no value and a missing one fails at the entry that asks for it. No default. New variables also go to turbo `globalEnv` and the CI placeholders |
 | `adapter-backend-api` | `BackendApi` | `@hey-api/*`, generated `sdk.gen.ts` + fetch client | Factory `createBackendApi({ apiUrl, cookieHeader, errorReporter })`. Owns `openapi-ts.config.ts`; the `client-drift` CI job keeps working. Converts every non-2xx and network failure to `AppError` |
-| `adapter-auth` | `AuthGateway`, `ServerSession`, `ProxyPorts['checkHasSessionCookie']` | `better-auth/react`, `better-auth/client/plugins`, `better-auth/cookies` | The only place that knows the `better-auth` cookie prefix. `ServerSession` receives a cookie writer from the composition root; the adapter does not import `next/headers` |
+| `adapter-auth` | `AuthGateway`, `ServerSession`, `ProxyPorts['checkHasSessionCookie']` | `better-auth/react`, `better-auth/client/plugins`, `better-auth/cookies` | The only place that knows the `better-auth` cookie prefix. `ServerSession` receives the cookie store from the composition root; the adapter does not import `next/headers`. One file per runtime |
 | `adapter-error-reporter` | `ErrorReporter` | `console` | Factory `createConsoleErrorReporter()`. No external telemetry (project rule); a second sink would be a new adapter |
 
 Every adapter depends on `@supertool/core` and nothing else internal, declares its vendor packages in its own `package.json`, and appears in the `dependencies` of `@supertool/app-shell` only. T-22 applies: a PR that touches `adapter-auth` or `core/src/api-contract` needs a human.
 
-**T-16 mechanics.** `types.gen.ts` is generated into `@supertool/core/src/api-contract/`; `sdk.gen.ts`, `client.gen.ts` and the `client/` and `core/` runtime folders are generated into `adapter-backend-api`. hey-api writes one output directory per run, so ARCH-05 starts with a short spike on how to split (two runs, or one run plus a relocation step); the acceptance check is unchanged — a regenerated tree equals the committed tree.
+**T-16 mechanics.** `types.gen.ts` is generated into `@supertool/core/src/api-contract/`; `sdk.gen.ts`, `client.gen.ts` and the `client/` and `core/` runtime folders are generated into `adapter-backend-api`. hey-api writes one output directory per job, so one config of `adapter-backend-api` has two jobs (T-112). `pnpm generate:client` runs them; a regenerated tree equals the committed tree, and `client-drift` checks both directories.
 
 ### Composition roots
 
@@ -377,10 +376,10 @@ All of them live in `@supertool/app-shell/src/composition/`.
 | `getServerPorts()` | RSC render | `cache(createServerPorts)`: one container per request, memoized for the render |
 | `createServerPorts()` | Server actions, route handlers | Called explicitly at the entry of the handler; React `cache()` does not memoize outside a render |
 | `createErrorReporter()` | Any | Builds the reporter alone, for code that runs while `next build` renders pages (the next-intl request config): `createServerPorts()` reads the environment and would fail there without `API_URL`. `createServerPorts()` uses it too |
-| `PortsProvider` + `usePorts()` | Browser | Client adapters are constructed once inside the provider; the server passes only serializable data into it. The context **declaration** lives in `@supertool/lib/src/ports-context`, its **value** is built here |
+| `PortsProvider` + `usePorts()` | Browser | Client adapters are constructed once, when the module of the provider loads; the server passes only serializable data into it. The context **declaration** lives in `@supertool/lib/src/ports-context`, its **value** is built here |
 | `createProxyPorts()` | Proxy (`proxy.ts`) | Built once per app instance; holds only stateless members. A member that depends on the request is built per request |
 
-`createServerPorts()` is the only code that imports `next/headers`: it reads the cookie store, builds the cookie header for the backend adapter and the cookie writer for `ServerSession`.
+`createServerPorts()` is the only code that imports `next/headers`: it reads the cookie store, builds the cookie header for the backend adapter and passes the store to `ServerSession`.
 
 ### Who may touch ports
 
@@ -397,7 +396,7 @@ All of them live in `@supertool/app-shell/src/composition/`.
 
 ## 6. Next.js imports
 
-Today's rule ("only `next-shared` may import Next") stops matching reality once layers hold server components. The target allow-list, per module:
+The target allow-list, per module:
 
 | Module | Allowed in |
 | --- | --- |
@@ -473,7 +472,8 @@ export const createTransaction = async (input: TransactionFormValues): Promise<A
 Conventions for every server function:
 
 - A mutation returns `ActionState` (`idle | success | error` with a code), never throws across the server/client boundary for an expected outcome, and calls `revalidatePath` itself before returning.
-- A read returns a discriminated result (`{ status: 'success', … } | { status: 'error' }`) when the screen renders an inline error state, or throws `AppError` into the nearest `error.tsx` when it does not.
+- A read returns a discriminated result (`{ status: 'success', … } | { status: 'error' }`) when the screen renders an inline error state, or throws `AppError` into the nearest `error.tsx` when it does not. A failed read is never returned as an empty list or as "not found": `toReadFailure(error, locale)` in `lib/src/i18n-navigation` (T-114) redirects an `UNAUTHORIZED` read to sign-in and answers `{ status: 'error' }` for every other `AppError`. A read that is not in a slice yet calls it through `resolveReadFailure(error)` in `app-shell/src/guards`.
+- An `UNAUTHORIZED` mutation does not redirect (T-113): the surface shows a message with a link to sign-in and keeps the typed values. The proxy lets a server action without a session cookie through, so that the API gives this answer. `ActionErrorMessage` in `widgets/src/action-error` renders it for every surface.
 - Input is validated in the action with the same zod schema from `model` that the form uses.
 - Route guards (`requireOnboardedProfile`: fetch the profile, redirect to sign-in or onboarding) live in `app-shell/src/guards` and are called by route files.
 
@@ -521,7 +521,7 @@ export const convertToAppError = (error: unknown): AppError => …;
 
 - **Ports throw `AppError` and only `AppError`.** The backend adapter maps the API error body `{ statusCode, code, message, details? }` onto it one to one; a network failure or an unparseable body becomes `UNKNOWN`. The adapter reports unexpected failures to `ErrorReporter` once, before throwing.
 - **Expected outcomes are not errors.** "Email already registered", "category has children", "file over the limit" are branches of a scenario. They are modelled as a result type in the slice's `model` and returned.
-- **The server/client boundary carries data, not exceptions.** An action factory wraps its port calls: an `AppError` becomes `{ status: 'error', code, message? }` (`ActionState`, from `@supertool/lib/src/action-state`); the `ui` segment maps the code to a message key. Anything that is not an `AppError` is a bug: it is reported and rethrown to the nearest error boundary. A framework control-flow throw (`redirect`, `notFound`) is always rethrown untouched.
+- **The server/client boundary carries data, not exceptions.** An action factory wraps its port calls: an `AppError` becomes `{ status: 'error', code, message? }` (no `message` for `UNKNOWN`: it can hold an internal detail) (`ActionState`, from `@supertool/lib/src/action-state`); the `ui` segment maps the code to a message key. Anything that is not an `AppError` is a bug: it is reported and rethrown to the nearest error boundary. A framework control-flow throw (`redirect`, `notFound`) is always rethrown untouched.
 - **One helper** does the translation (`toActionState(error)`), so no slice writes its own `catch` ladder.
 - pdfaid's `recovery` field is left out: it exists to choose between two document engines, and supertool has one backend.
 
@@ -667,7 +667,7 @@ Rows 16–25 apply to the frontend scope: every tool app under `apps/` and every
 | 8 | `slice-boundaries/private-access` | Inside a slice: importing a private directory of a public file from anywhere except that file (and its co-located test or story) or its own directory; importing a directory without an owner file from another segment | `sibling-reaches-private-dir`, `other-segment-reaches-segment-dir` | `owner-imports-private-dir`, `private-dir-internal-import`, `segment-shared-private-dir` |
 | 9 | `slice-boundaries/slice-segments` | A directory directly under a slice that is not an allowed segment for its layer; the banned names `components`, `hooks`, `types`, `utils`, `helpers`, `constants` at any depth of `features`, `entities`, `widgets`, `surfaces`, `app-shell` and the `shared/*` packages (T-72); a file directly under a slice; a file directly under `src/` of a sliced layer (`*.d.ts` excepted). Only files oxlint lints (JS and TS) are seen | `feature-with-hooks-dir`, `feature-with-config-segment`, `surface-with-model`, `surface-with-api`, `widget-with-api`, `nested-utils-dir`, `file-in-slice-root`, `file-in-src-root`, `app-shell-with-components-dir`, `shared-ui-with-components-dir` | `feature-four-segments`, `surface-ui-lib`, `widget-ui-model-lib`, `shared-ui-purpose-dirs` |
 | 10 | `slice-boundaries/segment-direction` | An import against `ui → api → model → lib` inside a slice, by relative path or through the own package name | `model-imports-ui`, `model-imports-api`, `lib-imports-model`, `api-imports-ui`, `model-imports-ui-through-package` | `ui-imports-api`, `api-imports-model`, `model-imports-lib` |
-| 11 | `slice-boundaries/segment-imports` | The Forbidden column of the external-imports table of [§3](#3-segments-and-the-public-api): React, Next.js or next-intl in `model` or `lib`; anything but `core/src/primitives` and `config` in `lib`; `core/src/ports` values, `lib/src/ports-context`, `@supertool/ui` and a lower-layer segment other than `model` in `model`; React other than `cache`, the `next-intl` hooks, `next/headers`, `ports-context`, adapters, `@supertool/ui` and a lower-layer `ui` or `lib` in `api`; adapters, `next/headers`, `next/cache`, `@hey-api/*` and `better-auth` in `ui` | `model-imports-react`, `model-imports-next-intl`, `lib-imports-react`, `api-imports-react-hook`, `surface-lib-imports-react`, `model-imports-port-value`, `model-imports-lower-layer-ui`, `api-imports-adapter`, `ui-imports-next-headers` | `model-imports-zod`, `api-imports-react-cache`, `ui-imports-next-intl`, `lib-imports-primitives` |
+| 11 | `slice-boundaries/segment-imports` | The Forbidden column of the external-imports table of [§3](#3-segments-and-the-public-api): React, Next.js or next-intl in `model` or `lib`; anything but `core/src/primitives` and `config` in `lib` (a test there may also import `vitest`); `core/src/ports` values, `lib/src/ports-context`, `@supertool/ui` and a lower-layer segment other than `model` in `model`; React other than `cache`, the `next-intl` hooks, `next/headers`, `ports-context`, adapters, `@supertool/ui` and a lower-layer `ui` or `lib` in `api`; adapters, `next/headers`, `next/cache`, `@hey-api/*` and `better-auth` in `ui` | `model-imports-react`, `model-imports-next-intl`, `lib-imports-react`, `lib-imports-vitest`, `api-imports-react-hook`, `surface-lib-imports-react`, `model-imports-port-value`, `model-imports-lower-layer-ui`, `api-imports-adapter`, `ui-imports-next-headers` | `model-imports-zod`, `api-imports-react-cache`, `ui-imports-next-intl`, `lib-imports-primitives`, `lib-test-imports-vitest` |
 | 12 | `slice-boundaries/no-barrel-files` | An `index.*` file in a layer package; a file whose only statements are imports and re-exports | `slice-index`, `segment-index`, `reexport-only-file`, `import-then-export-file` | `file-with-own-export` |
 | 13 | `surfaces-boundaries/no-state-no-transport` | In `surfaces`: a store (`zustand`, `effector`), a context definition (`createContext`, `createStrictContext`), a `'use server'` directive (file or function), a call of a method of a binding typed with a port type (a parameter, a destructured prop, a prop of `FC<Props>`), a value import from an `api` segment | `surface-creates-store`, `surface-creates-context`, `surface-creates-strict-context`, `surface-use-server`, `surface-use-server-file`, `surface-calls-port-method`, `surface-calls-port-method-through-fc-props`, `surface-imports-api-reader` | `surface-local-use-state`, `surface-passes-port-prop` |
 | 14 | `state-boundaries/no-effector` | Any import, re-export, `require` or dynamic import of `effector`, `effector-*` or `@effector/*`, repo-wide (T-15) | `import-effector`, `import-effector-react`, `require-effector`, `dynamic-import-effector`, `reexport-effector` | `import-zustand-in-model` |
@@ -696,7 +696,7 @@ Rows 16–25 apply to the frontend scope: every tool app under `apps/` and every
 | 31 | `api-boundaries/module-isolation` | A file of `apps/api/src/modules/<a>` (tests included) importing a file of `modules/<b>` other than a `*.module.ts` or `*.service.ts` directly in `modules/<b>/`. Whether the module really exports that service is left to Nest, which fails at boot | `module-imports-foreign-repository`, `module-imports-foreign-dto-internals`, `module-imports-foreign-nested-service` | `module-imports-foreign-service`, `module-imports-foreign-module`, `module-imports-own-internals`, `app-module-imports-modules` |
 | 32 | `api-boundaries/explicit-inject` | A constructor parameter of an `@Injectable` / `@Controller` class without `@Inject(X)`; a constructor parameter typed by a name imported with `import type` (declaration or inline) unless a different token drives its `@Inject` (`@Inject(DRIZZLE) db: Database`). SWC erases type-only imports, tsc does not | `constructor-param-without-inject`, `type-import-of-injectable`, `inline-type-import-of-injectable`, `plain-param-without-inject` | `explicit-inject`, `symbol-token-type-import`, `plain-class-without-inject` |
 | 33 | `api-boundaries/money-string` | A property of a class in a `*.dto.ts` file whose name has a money word (`amount`, `total`, `income`, `expense`, `net`, `balance`, …) and no count word (`count`, `rows`, `created`, …), when its TypeScript type is `number` (also in a union or array), it carries `@IsNumber()` / `@IsInt()`, or `@ApiProperty` declares a number type. A count that is named like money is listed in the rule's `countPropertyList` `{ file, property, reason }` in `configs/architecture.json` (today `PaginationMetaDto.total`). AST check, not a metadata test: every DTO property has an explicit type and decorators (no Swagger CLI plugin), so the type is visible in the syntax | `dto-amount-number`, `dto-total-nullable-number`, `dto-amount-openapi-number`, `dto-amount-number-validator` | `dto-amount-string`, `dto-count-number`, `listed-count-property`, `money-number-outside-dto` |
-| 34 | `api-boundaries/shared-imports` | A file of `apps/api` (tests included) importing any `@supertool/*` package except `@supertool/core` and `@supertool/config` (T-44). `@supertool/shared` is reported as the legacy entry, except in a test file (`apps/api/test/**`, `*.spec.*`), which may import it (T-76); every other package stays forbidden in tests | `api-imports-ui`, `api-imports-adapter`, `api-imports-shared`, `api-test-imports-shell`, `api-spec-imports-ui` | `api-imports-config`, `api-imports-core`, `frontend-imports-ui`, `api-spec-imports-shared` |
+| 34 | `api-boundaries/shared-imports` | A file of `apps/api` (tests included) importing any `@supertool/*` package except `@supertool/core` and `@supertool/config` (T-44). | `api-imports-ui`, `api-imports-adapter`, `api-imports-shared`, `api-test-imports-shell`, `api-spec-imports-ui` | `api-imports-config`, `api-imports-core`, `frontend-imports-ui` |
 
 ### Code conventions (ARCH-02e)
 

@@ -79,6 +79,7 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-02 #14–#23 — the ten import-page UI findings (drag-over flicker, MiB/MB copy, result-panel copy, hidden file input, window-level drop guard, `preventDefault` while disabled, list keys, the dot-only file name, the in-flight guard, untested branches).
 
 **`categories-manage`**
+- DEBT-05 #5 — a user can create a third category level that the picker cannot select. Owner decision first: cap the depth at two in the API and in the parent list of the form (recommended in ARCH-06), or support the third level in the picker and the accordion.
 - DEBT-01 #13 — `category-form-schema.ts` omits the `NAME_MAX_LENGTH` bound.
 
 **`analytics`**
@@ -87,6 +88,7 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-05 #18 — the trend tooltip picks the series by translated name and falls back to a float; match on `dataKey` and use the string amount.
 - DEBT-05 #19 — `formatMonthLabel` yields "Invalid Date" ticks for a malformed month.
 - DEBT-05 #20 — clearing one date input resets both bounds.
+  - Same inputs, seen in ARCH-06: every change navigates, so a year typed digit by digit falls back to the default month before it is complete.
 - DEBT-05 #21 — over-keyed trend `Suspense`; no `NO_CURRENCY` guard in recent transactions; possible tooltip clipping at 390px; `Number()` coercion of string amounts in `DashboardSummary`.
 
 **`profile`**
@@ -97,7 +99,6 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-04 #7b — the Enter-key confirm path has no `isPending` guard.
 
 **`auth`**
-- DEBT-01 #2 — no `try/catch` around the auth calls in the three forms.
 - DEBT-01 #3 — double-submit window: the button disables only after async validation.
 - DEBT-01 #8 — **capture the sign-up locale** (T-68). Touches `apps/api/src/auth/**`, a risky path: the PR needs the `approved` label.
 - DEBT-01 #9 — `ChangePasswordForm`: a stale success alert and form-level error survive a failed re-submit.

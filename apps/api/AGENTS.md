@@ -1,6 +1,6 @@
 # apps/api — NestJS API
 
-The only backend: hosts better-auth, owns PostgreSQL through Drizzle, and emits the OpenAPI document that the generated client in `packages/shared/src/generated/` is built from. Hard rules 1–3 of the root `AGENTS.md` (string money, generated client, repositories own the DB) bind every change here.
+The only backend: hosts better-auth, owns PostgreSQL through Drizzle, and emits the OpenAPI document from which the contract types in `packages/shared/core/src/api-contract/` and the client in `packages/adapters/backend-api/src/generated/` are built. Hard rules 1–3 of the root `AGENTS.md` (string money, the `BackendApi` port, repositories own the DB) bind every change here.
 
 ## Commands
 
@@ -11,7 +11,7 @@ pnpm --filter @supertool/api test           # unit specs + Testcontainers integr
 pnpm --filter @supertool/api db:generate    # drizzle-kit: write a migration from the schema files
 pnpm --filter @supertool/api db:migrate     # apply migrations to DATABASE_URL
 pnpm --filter @supertool/api db:seed        # build, then run the seed
-pnpm --filter @supertool/shared generate:client   # regenerate the client from openapi.json
+pnpm generate:client                        # from the repo root: build the API, then regenerate the client
 ```
 
 ## Structure
@@ -29,7 +29,7 @@ The layering and DI conventions below are machine-checked by the `api-boundaries
 - `module-isolation`: `modules/<a>` imports from `modules/<b>` only its `*.module.ts` or a `*.service.ts` at the module root.
 - `explicit-inject`: every constructor parameter of an `@Injectable` / `@Controller` has `@Inject(X)`, and an injected class is never an `import type` (see "Dependency injection").
 - `money-string`: a money-named DTO property is never a number (a count named like money goes into the rule's `countPropertyList`).
-- `shared-imports`: no `@supertool/*` import except `@supertool/core` and `@supertool/config` (T-44). A test file (`test/**`, `*.spec.ts`) may also import `@supertool/shared`, today only for the generated client in `health.client.spec.ts` (T-76). In a test, import a constant such as `NAME_MAX_LENGTH` from `@supertool/config` instead of reading it back from Swagger metadata.
+- `shared-imports`: no `@supertool/*` import except `@supertool/core` and `@supertool/config` (T-44). Tests are not exempt. In a test, import a constant such as `NAME_MAX_LENGTH` from `@supertool/config` instead of reading it back from Swagger metadata.
 
 Existing violations are held by descending limits in `packages/lint-config/architecture-limits.json` (`apps/api`): `analytics.service.ts` reaching into `users.repository`, the seed helpers that `transactions-import.service.ts` imports from `src/database/seeds/`, the `DatabaseExecutor` type in `transaction-categories.service.ts`, and the Drizzle client in `src/auth/auth.ts`. A fix lowers the limit with `pnpm lint:arch:lower-limits`; nothing raises it.
 
@@ -49,6 +49,7 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 - Money columns are `numeric(14,2)` and stay strings in JS. Sums are computed in SQL and cast to text (`src/modules/analytics/analytics.repository.ts`) or with `decimal.js` (`src/database/seeds/convert-amount.ts`), never with float arithmetic.
 - `nullsNotDistinct()` exists on the `unique()` table-constraint builder, not on `uniqueIndex()`: write `unique('name').on(…).nullsNotDistinct()` (as in `schemas/transaction-categories.ts`); the `uniqueIndex` form throws at `db:generate`. The constraint still backs a unique index, so `onConflictDoNothing({ target: [...] })` works the same.
 - `db:seed` is idempotent (`onConflictDoNothing` on `[userId, importKey]`): it never removes rows created through the API. To get the seed state back on a local database (latest transaction 2025-02-03, busiest month 2024-12), run `TRUNCATE TABLE transactions;` and seed again.
+- A `pg` pool that lives as long as the process gets `logPoolErrors` (`src/database/log-pool-errors.ts`): an `error` event without a listener ends the process when Postgres drops an idle connection. The main pool gets it in `database.module.ts`, the better-auth pool in `AuthDatabaseLifecycle`, where the logger exists.
 - Change a schema file, then run `db:generate` and commit the generated migration from `src/database/migrations/`. The API applies pending migrations on boot (`src/database/prepare-database.ts`).
 
 ## DTOs and the generated client
@@ -62,7 +63,7 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 - Use the SAME `enumName` for the same concept on the request DTO and on the response DTO (for example `UpdateUserDto.locale` and `UserResponseDto.locale`). A field typed as an enum on input but as a bare `string` on output is a defect.
 - `enumName` values come from the `OPENAPI_ENUM_NAME` map (`src/shared/constants/openapi-enum-name.ts`). Never write the string literal at the decorator; add an entry there for a new named schema.
 - Enum VALUES have one source: the shared value list (`LOCALE_CODE_LIST`, `CURRENCY_CODE_LIST` in `@supertool/config`) or, for DB-backed enums, the Drizzle `pgEnum` in `src/database/schemas/enums.ts`. Pass that list to `@IsIn(...)` and to `enum:`. Derive the TS union with `(typeof roleEnum.enumValues)[number]`, spread where a list is needed (`[...roleEnum.enumValues]`), and export a named default (`DEFAULT_ROLE`) instead of repeating the literal in schemas, DTOs or auth config.
-- After changing a DTO or a shared value list, regenerate: build the API, then run `generate:client` (both commands are above). CI fails on a stale client (`client-drift` job).
+- After changing a DTO or a shared value list, run `pnpm generate:client` and commit the result. CI fails on a stale client (`client-drift` job).
 - The generated `LocaleCode` and `CurrencyCode` are hey-api-owned types. They have the same names as the types of the `@supertool/config` constants but are distinct, structurally compatible declarations; at call sites prefer importing them from the generated module.
 
 ## Dependency injection
@@ -75,6 +76,7 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 
 - Every environment variable flows through the single validated schema in `src/app/env.schema.ts` (zod `envSchema` + `parseEnv`, which throws a formatted error on failure). NEVER scatter fallback literals (secrets, URLs, connection strings) in feature modules: add the variable to `envSchema` and read it.
 - Use a zod `.default()` ONLY for variables that are safe to default locally (`NODE_ENV`, `PORT`, `AUTH_RATE_LIMIT_DISABLED`, `SEED_OPERATOR_EMAIL`, `SEED_OPERATOR_NAME`). Secrets and connection strings (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AUTH_TRUSTED_ORIGINS`, `SEED_OPERATOR_PASSWORD`) have NO default.
+- `AUTH_RATE_LIMIT_DISABLED=true` is for the test suites only. `parseEnv` refuses it with `NODE_ENV=production`, so the API does not start, and there is no variable that bypasses the refusal.
 - Module-level singletons built outside Nest DI (the better-auth instance in `src/auth/auth.ts`) call `parseEnv()` directly instead of declaring their own fallbacks.
 - Every variable is listed in `apps/api/.env.example` with a local-development value. The git-ignored `.env` carries the real ones.
 - A new variable that `parseEnv()` reads while the app is constructed must also go into `globalEnv` of `turbo.json`, and get a non-secret placeholder in the workflow-level `env:` of `.github/workflows/ci.yml`. Turbo runs in strict env mode and strips undeclared variables, so the build and `emit-openapi` fail in CI with "expected string, received undefined". A local `.env` hides the failure (`--env-file-if-exists` bypasses turbo's filter): to reproduce CI, run the build through turbo with the variable only in the shell.
@@ -82,5 +84,5 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 ## Testing
 
 - Vitest with SWC decorators (`vitest.config.mts`). Write a co-located `*.spec.ts` for each controller and service.
-- Integration specs are named `<feature>.integration.spec.ts`, live in `test/integration/` and run against a real Postgres through the Testcontainers helpers in `test/helpers/` (`build-output.integration.spec.ts` checks the build output and needs no Docker). The API has no e2e suite of its own; the browser flows are in `apps/e2e`.
+- Integration specs are named `<feature>.integration.spec.ts`, live in `test/integration/` and run against a real Postgres through the Testcontainers helpers in `test/helpers/` (`build-output.integration.spec.ts` checks the build output and needs no Docker; `database-outage.integration.spec.ts` runs the built process against its Postgres). The API has no e2e suite of its own; the browser flows are in `apps/e2e`.
 - The recipe for an integration spec is in [docs/ai/knowledge/testing.md](../../docs/ai/knowledge/testing.md).

@@ -32,11 +32,7 @@
     "typeAll": "Усі типи",
     "typeIncome": "Дохід",
     "typeExpense": "Витрата",
-    "categoryPlaceholder": "Усі категорії",
-    "categorySearchLabel": "Пошук категорій",
-    "categoryEmptyMessage": "Категорій не знайдено",
     "categoryAll": "Усі категорії",
-    "categoryAllInParent": "Усі: {category}",
     "sortByLabel": "Сортувати за",
     "sortByDate": "Датою",
     "sortByAmount": "Сумою",
@@ -90,13 +86,11 @@
     "json": "Експортувати як JSON"
   },
   "exportErrors": {
-    "UNAUTHORIZED": "Ваша сесія завершилася. Будь ласка, увійдіть знову.",
     "VALIDATION_ERROR": "Цей експорт неможливо створити. Змініть фільтри та спробуйте ще раз.",
     "UNKNOWN": "Не вдалося створити експорт. Спробуйте ще раз."
   },
   "errors": {
     "NOT_FOUND": "Цієї транзакції більше не існує.",
-    "UNAUTHORIZED": "Ваша сесія завершилася. Будь ласка, увійдіть знову.",
     "VALIDATION_ERROR": "Цей вибір неможливо видалити. Змініть його та спробуйте ще раз.",
     "UNKNOWN": "Щось пішло не так. Спробуйте ще раз."
   }

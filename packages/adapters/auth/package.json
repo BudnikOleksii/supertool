@@ -1,0 +1,28 @@
+{
+  "name": "@supertool/adapter-auth",
+  "version": "0.0.0",
+  "private": true,
+  "description": "supertool adapter of the auth ports — the better-auth client, the session cookies and the proxy check",
+  "scripts": {
+    "type-check": "tsc --noEmit -p tsconfig.json",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@supertool/core": "workspace:*",
+    "better-auth": "catalog:"
+  },
+  "devDependencies": {
+    "@supertool/typescript-config": "workspace:*",
+    "jsdom": "catalog:",
+    "oxlint": "catalog:",
+    "react": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
+  }
+}

@@ -1,4 +1,4 @@
-import type { CreateTransactionDto } from '@supertool/shared/generated/types.gen';
+import type { CreateTransactionDto } from '@supertool/core/src/api-contract/types.gen';
 
 import type { TransactionFormValues } from '../constants/transaction-form-schema';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { TransactionResponseDto } from '@supertool/shared/generated/types.gen';
+import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 import { groupTransactionListByDate } from './group-transaction-list-by-date';
 

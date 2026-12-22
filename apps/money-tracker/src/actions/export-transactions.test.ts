@@ -1,114 +1,84 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import type { BackendApi } from '@supertool/core/src/ports/backend-api';
+import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
+
 import { exportTransactions } from './export-transactions';
 
-const { transactionsExport } = vi.hoisted(() => ({
-  transactionsExport: vi.fn(),
+vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
+  createServerPorts: async () => PORTS,
 }));
 
-vi.mock('next/headers', () => ({
-  cookies: () => Promise.resolve({ toString: () => 'session=abc' }),
-}));
+const exportFile = vi.fn<BackendApi['transactions']['export']>();
+const PORTS = createFakeServerPorts({ backendApi: { transactions: { export: exportFile } } });
 
-vi.mock('@supertool/next-shared/src/client/create-server-api-client', () => ({
-  createServerApiClient: () => ({}),
-}));
-
-vi.mock('@supertool/shared/generated/sdk.gen', () => ({
-  TransactionsApiService: { transactionsExport },
-}));
-
-const buildResponse = (headers: Record<string, string>): Response =>
-  new Response('body', { status: 200, headers });
+const CSV_TYPE = 'text/csv; charset=utf-8';
+const BYTE_ORDER_MARK = '\uFEFF';
 
 describe('exportTransactions', () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
 
-  it('requests the export as text through the generated client', async () => {
-    transactionsExport.mockResolvedValue({
-      data: 'csv-body',
-      error: undefined,
-      response: buildResponse({ 'Content-Type': 'text/csv; charset=utf-8' }),
-    });
+  it('passes the query to the backend api', async () => {
+    exportFile.mockResolvedValue({ content: new Blob(['csv-body']), fileName: undefined });
+    const query = { format: 'csv', dateFrom: '2025-02-01', dateTo: '2025-02-28' } as const;
 
-    await exportTransactions({ format: 'csv', dateFrom: '2025-02-01', dateTo: '2025-02-28' });
+    await exportTransactions(query);
 
-    expect(transactionsExport).toHaveBeenCalledWith(
-      expect.objectContaining({
-        query: { format: 'csv', dateFrom: '2025-02-01', dateTo: '2025-02-28' },
-        parseAs: 'text',
-      }),
-    );
+    expect(exportFile).toHaveBeenCalledExactlyOnceWith(query);
   });
 
-  it('returns content, filename from Content-Disposition, and mime type on success', async () => {
-    transactionsExport.mockResolvedValue({
-      data: 'csv-body',
-      error: undefined,
-      response: buildResponse({
-        'Content-Type': 'text/csv; charset=utf-8',
-        'Content-Disposition': 'attachment; filename="transactions-2025-02-01_2025-02-28.csv"',
-      }),
+  it('returns the content, the file name and the MIME type of the file', async () => {
+    exportFile.mockResolvedValue({
+      content: new Blob(['csv-body'], { type: CSV_TYPE }),
+      fileName: 'transactions-2025-02-01_2025-02-28.csv',
     });
 
-    const actual = await exportTransactions({ format: 'csv' });
-
-    expect(actual).toEqual({
+    expect(await exportTransactions({ format: 'csv' })).toEqual({
       status: 'success',
       content: 'csv-body',
       fileName: 'transactions-2025-02-01_2025-02-28.csv',
-      mimeType: 'text/csv; charset=utf-8',
+      mimeType: CSV_TYPE,
     });
   });
 
-  it('falls back to a default filename when Content-Disposition is absent', async () => {
-    transactionsExport.mockResolvedValue({
-      data: '[]',
-      error: undefined,
-      response: buildResponse({ 'Content-Type': 'application/json; charset=utf-8' }),
+  it('keeps the byte order mark that the API puts in front of a CSV file', async () => {
+    exportFile.mockResolvedValue({
+      content: new Blob([`${BYTE_ORDER_MARK}Дата,Сума`], { type: CSV_TYPE }),
+      fileName: undefined,
     });
 
-    const actual = await exportTransactions({ format: 'json' });
-
-    expect(actual).toEqual({
-      status: 'success',
-      content: '[]',
-      fileName: 'transactions.json',
-      mimeType: 'application/json; charset=utf-8',
+    expect(await exportTransactions({ format: 'csv' })).toMatchObject({
+      content: `${BYTE_ORDER_MARK}Дата,Сума`,
     });
   });
 
-  it('maps an API error to its code', async () => {
-    transactionsExport.mockResolvedValue({
-      data: undefined,
-      error: { statusCode: 400, code: 'VALIDATION_ERROR', message: 'bad' },
-      response: buildResponse({}),
-    });
+  it.each([
+    ['csv', 'transactions.csv', 'text/csv;charset=utf-8'],
+    ['json', 'transactions.json', 'application/json;charset=utf-8'],
+  ] as const)(
+    'falls back to a default file name and MIME type for %s',
+    async (format, fileName, mimeType) => {
+      exportFile.mockResolvedValue({ content: new Blob(['[]']), fileName: undefined });
 
-    const actual = await exportTransactions({ format: 'csv' });
+      expect(await exportTransactions({ format })).toEqual({
+        status: 'success',
+        content: '[]',
+        fileName,
+        mimeType,
+      });
+    },
+  );
 
-    expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
-  });
+  it.each([
+    ['an API error', ErrorCode.ValidationError],
+    ['an unexpected failure', UNKNOWN_ERROR_CODE],
+  ] as const)('returns only the code of %s', async (_name, code) => {
+    exportFile.mockRejectedValue(new AppError({ code, message: 'connect ECONNREFUSED' }));
 
-  it('falls back to UNKNOWN when the error has no code', async () => {
-    transactionsExport.mockResolvedValue({
-      data: undefined,
-      error: 'network down',
-      response: buildResponse({}),
-    });
-
-    const actual = await exportTransactions({ format: 'csv' });
-
-    expect(actual).toEqual({ status: 'error', code: 'UNKNOWN' });
-  });
-
-  it('catches a thrown rejection and maps it to UNKNOWN', async () => {
-    transactionsExport.mockRejectedValue(new Error('boom'));
-
-    const actual = await exportTransactions({ format: 'csv' });
-
-    expect(actual).toEqual({ status: 'error', code: 'UNKNOWN' });
+    expect(await exportTransactions({ format: 'csv' })).toStrictEqual({ status: 'error', code });
   });
 });

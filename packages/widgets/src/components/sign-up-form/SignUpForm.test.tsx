@@ -1,19 +1,27 @@
+import type { FC, PropsWithChildren } from 'react';
+
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { AuthGateway } from '@supertool/core/src/ports/auth-gateway';
+import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
+import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 import { SignUpForm } from './SignUpForm';
 
 const EXPECTED_SINGLE_CALL = 1;
 
-const { signUpEmail } = vi.hoisted(() => ({ signUpEmail: vi.fn() }));
-
-vi.mock('../../auth/auth-client', () => ({
-  authClient: { signUp: { email: signUpEmail } },
-}));
-
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
+
+const signUp = vi.fn<AuthGateway['signUp']>();
+
+const PORTS = createFakeClientPorts({ auth: { signUp } });
+
+const PortsWrapper: FC<PropsWithChildren> = ({ children }) => (
+  <PortsContext value={PORTS}>{children}</PortsContext>
+);
 
 interface FormInput {
   firstName: string;
@@ -35,7 +43,7 @@ describe('SignUpForm', () => {
   });
 
   it('renders the first name, last name, email and password fields and a submit button', () => {
-    render(<SignUpForm onSuccess={vi.fn()} submitLabel="Sign up" />);
+    render(<SignUpForm onSuccess={vi.fn()} submitLabel="Sign up" />, { wrapper: PortsWrapper });
 
     screen.getByLabelText('firstName');
     screen.getByLabelText('lastName');
@@ -45,7 +53,7 @@ describe('SignUpForm', () => {
   });
 
   it('shows a validation error when the first name is missing', async () => {
-    render(<SignUpForm onSuccess={vi.fn()} submitLabel="Sign up" />);
+    render(<SignUpForm onSuccess={vi.fn()} submitLabel="Sign up" />, { wrapper: PortsWrapper });
 
     fillForm({
       firstName: '',
@@ -56,13 +64,13 @@ describe('SignUpForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
 
     await screen.findByText('firstNameRequired');
-    expect(signUpEmail).not.toHaveBeenCalled();
+    expect(signUp).not.toHaveBeenCalled();
   });
 
-  it('calls the auth client with a composed name and onSuccess with valid input', async () => {
-    signUpEmail.mockResolvedValue({ data: {}, error: null });
+  it('calls the auth port with a composed name and onSuccess with valid input', async () => {
+    signUp.mockResolvedValue({ ok: true });
     const onSuccess = vi.fn();
-    render(<SignUpForm onSuccess={onSuccess} submitLabel="Sign up" />);
+    render(<SignUpForm onSuccess={onSuccess} submitLabel="Sign up" />, { wrapper: PortsWrapper });
 
     fillForm({
       firstName: 'Oleksii',
@@ -73,7 +81,7 @@ describe('SignUpForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
 
     await waitFor(() => {
-      expect(signUpEmail).toHaveBeenCalledWith({
+      expect(signUp).toHaveBeenCalledWith({
         firstName: 'Oleksii',
         lastName: 'Budnik',
         name: 'Oleksii Budnik',
@@ -87,8 +95,8 @@ describe('SignUpForm', () => {
   });
 
   it('submits without a last name and composes the name from the first name only', async () => {
-    signUpEmail.mockResolvedValue({ data: {}, error: null });
-    render(<SignUpForm onSuccess={vi.fn()} submitLabel="Sign up" />);
+    signUp.mockResolvedValue({ ok: true });
+    render(<SignUpForm onSuccess={vi.fn()} submitLabel="Sign up" />, { wrapper: PortsWrapper });
 
     fillForm({
       firstName: 'Oleksii',
@@ -99,7 +107,7 @@ describe('SignUpForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
 
     await waitFor(() => {
-      expect(signUpEmail).toHaveBeenCalledWith({
+      expect(signUp).toHaveBeenCalledWith({
         firstName: 'Oleksii',
         name: 'Oleksii',
         email: 'user@example.com',
@@ -108,9 +116,9 @@ describe('SignUpForm', () => {
     });
   });
 
-  it('surfaces a user-already-exists error from the auth client', async () => {
-    signUpEmail.mockResolvedValue({ data: null, error: { code: 'USER_ALREADY_EXISTS' } });
-    render(<SignUpForm onSuccess={vi.fn()} submitLabel="Sign up" />);
+  it('surfaces a user-already-exists error from the auth port', async () => {
+    signUp.mockResolvedValue({ ok: false, code: 'USER_ALREADY_EXISTS' });
+    render(<SignUpForm onSuccess={vi.fn()} submitLabel="Sign up" />, { wrapper: PortsWrapper });
 
     fillForm({
       firstName: 'Oleksii',
@@ -121,5 +129,25 @@ describe('SignUpForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
 
     await screen.findByText('userExists');
+  });
+
+  it('shows the generic message for an unknown failure and enables the button again', async () => {
+    signUp.mockResolvedValue({ ok: false, code: 'UNKNOWN' });
+    const onSuccess = vi.fn();
+    render(<SignUpForm onSuccess={onSuccess} submitLabel="Sign up" />, { wrapper: PortsWrapper });
+
+    fillForm({
+      firstName: 'Oleksii',
+      lastName: 'Budnik',
+      email: 'user@example.com',
+      password: 'supersecret123',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+
+    await screen.findByText('generic');
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Sign up' })).toHaveProperty('disabled', false);
+    });
+    expect(onSuccess).not.toHaveBeenCalled();
   });
 });

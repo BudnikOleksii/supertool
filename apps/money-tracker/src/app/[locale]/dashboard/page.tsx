@@ -3,6 +3,7 @@ import type { FC } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
@@ -43,7 +44,12 @@ const DashboardPage: FC<Props> = async (props) => {
   await resolveOnboardedProfile(locale);
 
   const translate = await getTranslations(I18N_NAMESPACE.dashboardPage);
-  const { dateFrom, dateTo, type } = await parseDashboardSearchParams(searchParams);
+  const { backendApi } = await getServerPorts();
+  const { dateFrom, dateTo, type } = await parseDashboardSearchParams(
+    backendApi.transactions,
+    searchParams,
+    locale,
+  );
 
   const rangeKey = `${dateFrom}-${dateTo}`;
 
@@ -70,6 +76,7 @@ const DashboardPage: FC<Props> = async (props) => {
       </Suspense>
       <Suspense key={`recent-${rangeKey}-${type ?? 'all'}`} fallback={recentTransactionsFallback}>
         <DashboardRecentTransactions
+          transactionsApi={backendApi.transactions}
           dateFrom={dateFrom}
           dateTo={dateTo}
           type={type}

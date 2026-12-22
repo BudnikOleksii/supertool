@@ -9,10 +9,10 @@ import type {
   TransactionResponseDto,
   TransactionSortBy,
   TransactionType,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
+import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/format-transaction-date';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { formatTransactionDate } from '../../utils/format-transaction-date';
 import { groupTransactionListByDate } from '../../utils/group-transaction-list-by-date';
 import { TransactionCard } from '../transaction-card/TransactionCard';
 import styles from './TransactionList.module.scss';

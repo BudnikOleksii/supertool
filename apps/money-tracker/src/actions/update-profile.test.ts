@@ -1,25 +1,26 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { AppError } from '@supertool/core/src/app-error/app-error';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import type { BackendApi } from '@supertool/core/src/ports/backend-api';
+import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
+
 import { updateProfile } from './update-profile';
 
-const { usersUpdateMe, revalidatePath } = vi.hoisted(() => ({
-  usersUpdateMe: vi.fn(),
+const { revalidatePath } = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }));
 
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-vi.mock('next/headers', () => ({
-  cookies: () => Promise.resolve({ toString: () => '' }),
+vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
+  createServerPorts: async () => PORTS,
 }));
 
-vi.mock('@supertool/next-shared/src/client/create-server-api-client', () => ({
-  createServerApiClient: () => ({}),
-}));
-
-vi.mock('@supertool/shared/generated/sdk.gen', () => ({
-  UsersApiService: { usersUpdateMe },
-}));
+const updateMe = vi.fn<BackendApi['users']['updateMe']>();
+const PORTS = createFakeServerPorts({ backendApi: { users: { updateMe } } });
+const USER = { id: 'user-1' } as unknown as UserResponseDto;
 
 const VALID_VALUES = {
   firstName: 'Ann',
@@ -37,39 +38,37 @@ describe('updateProfile', () => {
     const actual = await updateProfile({ ...VALID_VALUES, firstName: '' });
 
     expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
-    expect(usersUpdateMe).not.toHaveBeenCalled();
+    expect(updateMe).not.toHaveBeenCalled();
   });
 
   it('sends first and last name to the API and revalidates on success', async () => {
-    usersUpdateMe.mockResolvedValue({ data: { id: 'user-id' }, error: undefined });
+    updateMe.mockResolvedValue(USER);
 
     const actual = await updateProfile(VALID_VALUES);
 
     expect(actual).toEqual({ status: 'success' });
-    expect(usersUpdateMe).toHaveBeenCalledWith(
-      expect.objectContaining({
-        body: { firstName: 'Ann', lastName: 'Smith', locale: 'en', defaultCurrency: 'UAH' },
-      }),
-    );
+    expect(updateMe).toHaveBeenCalledWith({
+      firstName: 'Ann',
+      lastName: 'Smith',
+      locale: 'en',
+      defaultCurrency: 'UAH',
+    });
     expect(revalidatePath).toHaveBeenCalledWith('/settings');
     expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
   });
 
   it('omits the last name from the request body when it is not provided', async () => {
-    usersUpdateMe.mockResolvedValue({ data: { id: 'user-id' }, error: undefined });
+    updateMe.mockResolvedValue(USER);
 
     await updateProfile({ firstName: 'Ann', locale: 'en' });
 
-    expect(usersUpdateMe).toHaveBeenCalledWith(
-      expect.objectContaining({ body: { firstName: 'Ann', locale: 'en' } }),
-    );
+    expect(updateMe).toHaveBeenCalledWith({ firstName: 'Ann', locale: 'en' });
   });
 
   it('maps an API error to an error ActionState and does not revalidate', async () => {
-    usersUpdateMe.mockResolvedValue({
-      data: undefined,
-      error: { code: 'UNAUTHORIZED', message: 'Session expired' },
-    });
+    updateMe.mockRejectedValue(
+      new AppError({ code: ErrorCode.Unauthorized, message: 'Session expired' }),
+    );
 
     const actual = await updateProfile(VALID_VALUES);
 

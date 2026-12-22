@@ -1,24 +1,23 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { DailySpendingResponseDto } from '@supertool/shared/generated/types.gen';
+import type { DailySpendingResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
+import type { BackendApi } from '@supertool/core/src/ports/backend-api';
+import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
 import { fetchDailySpending } from './fetch-daily-spending';
 
-const { analyticsGetDailySpending } = vi.hoisted(() => ({
-  analyticsGetDailySpending: vi.fn(),
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }));
+
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect: vi.fn() }));
+
+vi.mock('@supertool/app-shell/src/composition/get-server-ports', () => ({
+  getServerPorts: async () => PORTS,
 }));
 
-vi.mock('next/headers', () => ({
-  cookies: () => Promise.resolve({ toString: () => 'session=abc' }),
-}));
-
-vi.mock('@supertool/next-shared/src/client/create-server-api-client', () => ({
-  createServerApiClient: () => ({}),
-}));
-
-vi.mock('@supertool/shared/generated/sdk.gen', () => ({
-  AnalyticsApiService: { analyticsGetDailySpending },
-}));
+const getDailySpending = vi.fn<BackendApi['analytics']['getDailySpending']>();
+const PORTS = createFakeServerPorts({ backendApi: { analytics: { getDailySpending } } });
 
 const PARAMS = { dateFrom: '2025-02-01', dateTo: '2025-02-28' };
 
@@ -34,19 +33,22 @@ describe('fetchDailySpending', () => {
   });
 
   it('forwards the range query and returns the success payload', async () => {
-    analyticsGetDailySpending.mockResolvedValue({ data: RESPONSE, error: undefined });
+    getDailySpending.mockResolvedValue(RESPONSE);
 
     const actual = await fetchDailySpending(PARAMS);
 
-    expect(analyticsGetDailySpending).toHaveBeenCalledWith({
-      client: {},
-      query: { dateFrom: '2025-02-01', dateTo: '2025-02-28' },
-    });
+    expect(getDailySpending).toHaveBeenCalledWith({ dateFrom: '2025-02-01', dateTo: '2025-02-28' });
     expect(actual).toEqual({ status: 'success', dailySpending: RESPONSE });
   });
 
   it('returns an error result when the endpoint errors', async () => {
-    analyticsGetDailySpending.mockResolvedValue({ data: undefined, error: { statusCode: 500 } });
+    getDailySpending.mockRejectedValue(
+      new AppError({
+        code: UNKNOWN_ERROR_CODE,
+        message: 'The API sent an unexpected response',
+        statusCode: HTTP_STATUS_CODE.InternalServerError,
+      }),
+    );
 
     expect(await fetchDailySpending(PARAMS)).toEqual({ status: 'error' });
   });

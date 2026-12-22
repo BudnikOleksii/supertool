@@ -6,19 +6,19 @@ import { useActionState, useCallback, useEffect, useMemo, useTransition } from '
 import { useForm, useWatch } from 'react-hook-form';
 
 import { checkIsCurrencyCode } from '@supertool/config/src/api-limits/currency';
-import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
-import type { ActionState } from '@supertool/lib/src/action-state/action-state';
-import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
 import type {
   CategoryResponseDto,
   TransactionResponseDto,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
+import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
+import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
+import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
 
 import type { TransactionFormValues } from '../../../constants/transaction-form-schema';
 
 import { createTransaction } from '../../../../../../actions/create-transaction';
 import { updateTransaction } from '../../../../../../actions/update-transaction';
-import { TRANSACTION_TYPE } from '../../../../../../constants/transaction';
 import { transactionFormSchema } from '../../../constants/transaction-form-schema';
 
 interface UseTransactionFormParams {

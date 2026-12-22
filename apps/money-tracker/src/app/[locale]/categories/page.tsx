@@ -55,7 +55,7 @@ const CategoriesPage: FC<Props> = async (props) => {
         </Button>
       </header>
       <Suspense fallback={categoriesFallback}>
-        <CategoryListServer />
+        <CategoryListServer locale={locale} failureMessage={translate('errors.UNKNOWN')} />
       </Suspense>
     </div>
   );

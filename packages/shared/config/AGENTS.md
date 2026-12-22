@@ -29,4 +29,3 @@ A constant that two apps or packages need lives here once. A constant of one mod
 - **Dual package**, same shape as `@supertool/core` (T-110): types from the source, JavaScript from `dist`. Read "Facts that are not obvious" in [packages/shared/core/AGENTS.md](../core/AGENTS.md); all of it holds here.
 - A value list or a limit of `api-limits/` and `LOCALE_CODE_LIST` are part of the OpenAPI document. After a change, regenerate the client (`apps/api/AGENTS.md`), or `client-drift` fails.
 - `scripts/check-i18n-parity.mjs` reads `src/i18n/locales.ts` as text by its path; `scripts/ops/changed-areas.mjs` and `scripts/ops/turbo.json` name the same path.
-- This package sits inside the directory of the legacy `@supertool/shared`, which excludes `config/**` from its turbo inputs and its oxlint run (T-91).

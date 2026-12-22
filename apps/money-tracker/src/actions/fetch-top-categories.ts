@@ -1,9 +1,8 @@
-import { cookies } from 'next/headers';
 import { cache } from 'react';
 
-import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { AnalyticsApiService } from '@supertool/shared/generated/sdk.gen';
-import type { TopCategoriesResponseDto } from '@supertool/shared/generated/types.gen';
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { resolveReadFailure } from '@supertool/app-shell/src/guards/resolve-read-failure';
+import type { TopCategoriesResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 export interface FetchTopCategoriesParams {
   dateFrom: string;
@@ -17,18 +16,17 @@ export type FetchTopCategoriesResult =
 
 export const fetchTopCategories = cache(
   async (params: FetchTopCategoriesParams): Promise<FetchTopCategoriesResult> => {
-    const cookieStore = await cookies();
-    const cookieHeader = cookieStore.toString();
+    try {
+      const { backendApi } = await getServerPorts();
+      const topCategories = await backendApi.analytics.getTopCategories({
+        dateFrom: params.dateFrom,
+        dateTo: params.dateTo,
+        limit: params.limit,
+      });
 
-    const { data, error } = await AnalyticsApiService.analyticsGetTopCategories({
-      client: createServerApiClient({ cookieHeader }),
-      query: { dateFrom: params.dateFrom, dateTo: params.dateTo, limit: params.limit },
-    });
-
-    if (error || !data) {
-      return { status: 'error' };
+      return { status: 'success', topCategories };
+    } catch (error) {
+      return resolveReadFailure(error);
     }
-
-    return { status: 'success', topCategories: data };
   },
 );

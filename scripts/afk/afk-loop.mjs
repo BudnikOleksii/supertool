@@ -21,6 +21,7 @@ import { evaluateGates, GATE_STATUS, WAITING_ON } from './gates.mjs';
 import { checkHasLabelKey, moveLabel, NO_LABEL } from './labels.mjs';
 import { assertAgentId } from './markers.mjs';
 import { getQueue, ROLE_QUEUE_MAP } from './queue.mjs';
+import { readStoryRequirements } from './requirements.mjs';
 import { appendLogEntry, readLogEntryList, sumDailyCost, sumItemCost } from './run-log.mjs';
 import { unblockStories } from './unblock.mjs';
 
@@ -61,6 +62,8 @@ const INSTALL_COMMAND = ['pnpm', 'install', '--frozen-lockfile'];
 const INSTALL_TIMEOUT_MS = 600_000;
 const BRANCH_PREFIX = 'TOOLS-';
 const STATUS_KIND = 'status';
+const REPORT_KIND = 'report';
+const STORY_ROLE = 'team-lead';
 const OPEN_STATE = 'open';
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60_000;
@@ -703,6 +706,30 @@ const runModelTick = async (deps, { role, agent, item, phase }) => {
     : { directive, ...fieldMap };
 };
 
+const NO_CRITERIA_REASON = 'the story has no list under "## Acceptance criteria"';
+
+// Checked before the first paid tick: the code reviewer gives no verdict on a story without
+// criteria, so its work could never merge.
+const rejectStoryWithoutCriteria = async (deps, { role, agent, item }) => {
+  if (role !== STORY_ROLE || item.held || item.takeover !== undefined) {
+    return null;
+  }
+
+  const requirements = await readStoryRequirements(deps.ctx, { number: item.number });
+
+  if (requirements === null || requirements.hasCriteria) {
+    return null;
+  }
+
+  await postComment(deps.ctx, {
+    number: item.number,
+    marker: { role, agent, kind: REPORT_KIND },
+    body: `Not started: ${NO_CRITERIA_REASON}. Add the criteria to the issue body, then remove \`${deps.ctx.config.labels.needsHuman}\`.`,
+  });
+
+  return escalateToHuman(deps, { item, agent, reason: NO_CRITERIA_REASON });
+};
+
 export const runTick = async (deps, { role, agent }) => {
   const { ctx } = deps;
   const worktree = await ensureWorktree(deps);
@@ -730,6 +757,12 @@ export const runTick = async (deps, { role, agent }) => {
   }
 
   if (item !== null) {
+    const rejection = await rejectStoryWithoutCriteria(deps, { role, agent, item });
+
+    if (rejection !== null) {
+      return { ...fieldMap, ...rejection };
+    }
+
     const itemCost = sumItemCost(readLogEntryList(deps.paths.logDir), item.number);
 
     if (itemCost >= ctx.config.budgets.storyUsd) {

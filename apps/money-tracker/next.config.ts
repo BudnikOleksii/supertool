@@ -27,8 +27,8 @@ const nextConfig: NextConfig = {
   transpilePackages: [
     '@supertool/ui',
     '@supertool/lib',
+    '@supertool/entities',
     '@supertool/shell',
-    '@supertool/next-shared',
     '@supertool/widgets',
   ],
   rewrites: async () => [

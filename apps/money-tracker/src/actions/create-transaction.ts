@@ -1,24 +1,15 @@
 'use server';
 
-import { cookies } from 'next/headers';
-
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { createServerPorts } from '@supertool/app-shell/src/composition/create-server-ports';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
-import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
+import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
 
 import type { TransactionFormValues } from '../app/[locale]/transactions/constants/transaction-form-schema';
 
 import { transactionFormSchema } from '../app/[locale]/transactions/constants/transaction-form-schema';
 import { buildTransactionRequestBody } from '../app/[locale]/transactions/utils/build-transaction-request-body';
 import { redirectToTransactionMonth } from '../app/[locale]/transactions/utils/redirect-to-transaction-month';
-
-const getCookieHeader = async (): Promise<string> => {
-  const cookieStore = await cookies();
-
-  return cookieStore.toString();
-};
 
 export const createTransaction = async (
   values: TransactionFormValues,
@@ -30,15 +21,17 @@ export const createTransaction = async (
     return { status: 'error', code: ErrorCode.ValidationError };
   }
 
-  const cookieHeader = await getCookieHeader();
-  const { data, error } = await TransactionsApiService.transactionsCreate({
-    client: createServerApiClient({ cookieHeader }),
-    body: buildTransactionRequestBody(parsed.data),
-  });
+  const { backendApi } = await createServerPorts();
 
-  if (error || !data) {
-    return { status: 'error', code: error?.code ?? UNKNOWN_ERROR_CODE, message: error?.message };
+  try {
+    await backendApi.transactions.create(buildTransactionRequestBody(parsed.data));
+  } catch (error) {
+    return toActionState(error);
   }
 
-  return redirectToTransactionMonth(parsed.data.date, locale);
+  return redirectToTransactionMonth({
+    transactionsApi: backendApi.transactions,
+    date: parsed.data.date,
+    locale,
+  });
 };

@@ -9,6 +9,7 @@ import type { Env } from '../app/env.schema';
 
 import { ENV } from '../app/env.schema';
 import { DRIZZLE, PG_POOL } from './database.constants';
+import { logPoolErrors } from './log-pool-errors';
 
 const CONNECTION_TIMEOUT_MS = 2000;
 const QUERY_TIMEOUT_MS = 5000;
@@ -21,9 +22,7 @@ const createPool = (env: Env, logger: Logger): Pool => {
     query_timeout: QUERY_TIMEOUT_MS,
     statement_timeout: STATEMENT_TIMEOUT_MS,
   });
-  pool.on('error', (err) => {
-    logger.error({ err }, 'PostgreSQL pool error');
-  });
+  logPoolErrors(pool, 'main', logger);
   return pool;
 };
 

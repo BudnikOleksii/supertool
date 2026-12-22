@@ -132,3 +132,53 @@ The system SHALL leave a stored `locale`, `onboardingCompleted` or `defaultCurre
 - WHEN the user sends `PATCH /api/v1/users/me` with only `firstName: "Anna"`
 - THEN the response is 200 with `firstName: "Anna"` and the three stored values
 - AND a following `GET /api/v1/users/me` returns the same
+
+### Requirement: A password change without an answer from the API can be tried again
+
+When the request of a password change gets no answer from the API, the system SHALL show the generic error message of the form, SHALL NOT show the success message, and SHALL enable the submit button again.
+
+#### Scenario: The request gets no answer
+
+- GIVEN a signed-in user who filled in the change-password form with valid values
+- WHEN the user submits the form and the request fails without an answer
+- THEN the form shows "Something went wrong. Please try again."
+- AND it does not show "Your password has been updated."
+- AND the "Change password" button is enabled
+
+### Requirement: Deleting the account removes the session cookies
+
+When an account is deleted, the system SHALL remove every session cookie of the user from the browser, including the ones whose name starts with `__Secure-` or `__Host-`, and SHALL keep the cookies that do not belong to the session.
+
+#### Scenario: Prefixed and unprefixed session cookies are removed
+
+- GIVEN a signed-in user whose browser holds a session cookie without a prefix, one with the prefix `__Secure-`, one with the prefix `__Host-`, and a cookie that does not belong to the session
+- WHEN the user deletes the account
+- THEN the user is on the sign-in page
+- AND the browser holds none of the three session cookies
+- AND it still holds the other cookie
+
+### Requirement: An expired session in the settings is shown with a link to sign-in
+
+When the session of the user ended before a profile update, a password change or an account delete is submitted, the system SHALL show a message that the session has expired with a link to sign-in, SHALL NOT leave the page by itself, SHALL keep the typed values, and SHALL change nothing.
+
+#### Scenario: The profile form keeps the typed name
+
+- GIVEN a user who typed a new first name on the settings page and whose session ended after that
+- WHEN the user saves the profile
+- THEN the form shows "Your session has expired. Sign in again to continue."
+- AND the typed first name is still in the field
+- AND the link "Sign in" leads to the sign-in page
+
+#### Scenario: The password is not changed
+
+- GIVEN a user who filled in the change-password form and whose session ended after that
+- WHEN the user submits the form
+- THEN the form shows the message with the link and keeps the typed values
+- AND the user can sign in with the old password
+
+#### Scenario: The account is not deleted
+
+- GIVEN a user who confirmed the email in the delete-account dialog and whose session ended after that
+- WHEN the user confirms the delete
+- THEN the dialog stays open and shows the message with the link
+- AND the user can sign in to the account

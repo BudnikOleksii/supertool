@@ -4,8 +4,7 @@ import { CURRENCY_CODE_LIST } from '@supertool/config/src/api-limits/currency';
 import { POSITIVE_AMOUNT_PATTERN } from '@supertool/config/src/api-limits/transaction-validation';
 import { checkIsCalendarDate } from '@supertool/core/src/primitives/date/calendar-date';
 import { normalizeAmount } from '@supertool/core/src/primitives/money/normalize-amount';
-
-import { TRANSACTION_TYPE_LIST } from '../../../../constants/transaction';
+import { TRANSACTION_TYPE_LIST } from '@supertool/entities/src/transaction/model/transaction-type';
 
 const CATEGORY_ID_MIN_LENGTH = 1;
 

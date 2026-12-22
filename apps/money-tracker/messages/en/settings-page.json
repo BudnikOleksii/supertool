@@ -36,7 +36,6 @@
     "emailMismatch": "Email address does not match.",
     "deleteAccountFailed": "Failed to delete account. Please try again.",
     "VALIDATION_ERROR": "Some details are invalid. Check the fields and try again.",
-    "UNAUTHORIZED": "Your session has expired. Sign in again to continue.",
     "UNKNOWN": "Something went wrong. Please try again."
   }
 }

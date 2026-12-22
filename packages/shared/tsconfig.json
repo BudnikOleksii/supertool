@@ -1,9 +1,0 @@
-{
-  "extends": "@supertool/typescript-config/base.json",
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist",
-    "exactOptionalPropertyTypes": false
-  },
-  "include": ["src/generated"]
-}

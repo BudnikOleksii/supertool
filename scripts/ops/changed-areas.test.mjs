@@ -19,6 +19,7 @@ const ANY_CODE_JOB_LIST = [
   JOB.TYPE_CHECK,
   JOB.BUILD,
   JOB.TEST,
+  JOB.STORYBOOK,
 ];
 
 describe('getJobDecision', () => {
@@ -53,10 +54,11 @@ describe('getJobDecision', () => {
       expect(actual.jobs[JOB.CLIENT_DRIFT].reason).toBe('apps/api/src/users/users.service.ts');
     });
 
-    it('adds client-drift for a change of the shared package that holds the generated client', () => {
-      const actual = getJobDecision(['packages/shared/openapi-ts.config.ts']);
-
-      expect(actual.jobs[JOB.CLIENT_DRIFT].run).toBe(true);
+    it.each([
+      'packages/shared/core/src/api-contract/types.gen.ts',
+      'packages/adapters/backend-api/openapi-ts.config.ts',
+    ])('adds client-drift for %s, a part of the generated client', (path) => {
+      expect(getJobDecision([path]).jobs[JOB.CLIENT_DRIFT].run).toBe(true);
     });
 
     it('adds stylelint for a styles-only change and leaves i18n-parity and client-drift off', () => {
@@ -70,6 +72,7 @@ describe('getJobDecision', () => {
         JOB.STYLELINT,
         JOB.BUILD,
         JOB.TEST,
+        JOB.STORYBOOK,
         JOB.E2E,
       ]);
     });
@@ -147,6 +150,26 @@ describe('getJobDecision', () => {
       'commitlint.config.ts',
     ])('runs arch-contour when %s changes', (path) => {
       expect(getJobDecision([path]).jobs[JOB.ARCH_CONTOUR]).toEqual({ run: true, reason: path });
+    });
+
+    it('runs the code jobs, not e2e, for a change in the lint-config package only', () => {
+      const actual = getJobDecision([
+        'packages/lint-config/rules/registry.mjs',
+        'packages/lint-config/configs/architecture.json',
+      ]);
+
+      expect(getRunningJobList(actual)).toEqual(ANY_CODE_JOB_LIST);
+    });
+
+    it.each([
+      'apps/money-tracker/src/proxy.ts',
+      'packages/stylelint-config/index.js',
+      'packages/lint-config-next/index.mjs',
+      'pnpm-lock.yaml',
+    ])('runs e2e when %s changes together with the lint-config package', (path) => {
+      const actual = getJobDecision(['packages/lint-config/rules/registry.mjs', path]);
+
+      expect(actual.jobs[JOB.E2E]).toEqual({ run: true, reason: path });
     });
 
     it('skips arch-contour for a docs-only change, also inside the lint-config package', () => {

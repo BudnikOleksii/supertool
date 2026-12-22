@@ -1,34 +1,35 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { AppError } from '@supertool/core/src/app-error/app-error';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import type { BackendApi } from '@supertool/core/src/ports/backend-api';
+import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
+
 import { createTransaction } from './create-transaction';
 
-const { transactionsCreate, redirect, revalidatePath, fetchTransactions } = vi.hoisted(() => ({
-  transactionsCreate: vi.fn(),
+const { redirect, revalidatePath } = vi.hoisted(() => ({
   redirect: vi.fn(),
   revalidatePath: vi.fn(),
-  fetchTransactions: vi.fn(),
 }));
+
+vi.mock('server-only', () => ({}));
 
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-vi.mock('next/headers', () => ({
-  cookies: () => Promise.resolve({ toString: () => '' }),
-}));
-
-vi.mock('@supertool/next-shared/src/client/create-server-api-client', () => ({
-  createServerApiClient: () => ({}),
-}));
-
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 
-vi.mock('@supertool/shared/generated/sdk.gen', () => ({
-  TransactionsApiService: { transactionsCreate },
+vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
+  createServerPorts: async () => PORTS,
 }));
 
-vi.mock('./fetch-transactions', () => ({ fetchTransactions }));
+const create = vi.fn<BackendApi['transactions']['create']>();
+const findAll = vi.fn<BackendApi['transactions']['findAll']>();
+const PORTS = createFakeServerPorts({ backendApi: { transactions: { create, findAll } } });
+const TRANSACTION = { id: 'transaction-1' } as unknown as TransactionResponseDto;
 
 const mockTransactionsBefore = (total: number): void => {
-  fetchTransactions.mockResolvedValue({ status: 'success', transactions: { meta: { total } } });
+  findAll.mockResolvedValue({ data: [], meta: { page: 1, limit: 1, total } });
 };
 
 const VALID_VALUES = {
@@ -51,10 +52,9 @@ describe('createTransaction', () => {
   });
 
   it('maps an API NOT_FOUND error to an error ActionState', async () => {
-    transactionsCreate.mockResolvedValue({
-      data: undefined,
-      error: { code: 'NOT_FOUND', message: 'Category not found' },
-    });
+    create.mockRejectedValue(
+      new AppError({ code: ErrorCode.NotFound, message: 'Category not found' }),
+    );
 
     const actual = await createTransaction(VALID_VALUES, LOCALE);
 
@@ -67,10 +67,12 @@ describe('createTransaction', () => {
   });
 
   it('maps an API UNPROCESSABLE_ENTITY error to an error ActionState', async () => {
-    transactionsCreate.mockResolvedValue({
-      data: undefined,
-      error: { code: 'UNPROCESSABLE_ENTITY', message: 'Category type does not match' },
-    });
+    create.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.UnprocessableEntity,
+        message: 'Category type does not match',
+      }),
+    );
 
     const actual = await createTransaction(VALID_VALUES, LOCALE);
 
@@ -85,11 +87,11 @@ describe('createTransaction', () => {
     const actual = await createTransaction({ ...VALID_VALUES, amount: '0' }, LOCALE);
 
     expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
-    expect(transactionsCreate).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('revalidates and redirects to the created month on success', async () => {
-    transactionsCreate.mockResolvedValue({ data: { id: 'transaction-1' }, error: undefined });
+    create.mockResolvedValue(TRANSACTION);
     mockTransactionsBefore(NO_TRANSACTIONS_BEFORE);
 
     await createTransaction(VALID_VALUES, LOCALE);
@@ -102,12 +104,12 @@ describe('createTransaction', () => {
   });
 
   it('redirects to the page that holds a back-dated transaction', async () => {
-    transactionsCreate.mockResolvedValue({ data: { id: 'transaction-1' }, error: undefined });
+    create.mockResolvedValue(TRANSACTION);
     mockTransactionsBefore(TRANSACTIONS_BEFORE_THIRD_PAGE);
 
     await createTransaction(VALID_VALUES, LOCALE);
 
-    expect(fetchTransactions).toHaveBeenCalledWith({
+    expect(findAll).toHaveBeenCalledWith({
       dateFrom: '2025-02-04',
       dateTo: '2025-02-28',
       page: 1,

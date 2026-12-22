@@ -1,26 +1,24 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { cookies } from 'next/headers';
 
+import { createServerPorts } from '@supertool/app-shell/src/composition/create-server-ports';
 import {
   MAX_BULK_DELETE_IDS,
   MIN_BULK_DELETE_IDS,
 } from '@supertool/config/src/api-limits/transaction-bulk';
 import { getTransactionsByCategoryDetailPath, ROUTES } from '@supertool/config/src/routes/routes';
-import type { ErrorCode } from '@supertool/core/src/app-error/error-codes';
-import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
+import type { AppErrorCode } from '@supertool/core/src/app-error/app-error';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
 
 import type { BulkDeleteFailureItem, BulkDeleteView } from '../components/bulk-delete/types';
 
-const UNKNOWN_ERROR_CODE = 'UNKNOWN';
-const VALIDATION_ERROR_CODE = 'VALIDATION_ERROR';
 const NO_DELETIONS = 0;
 
 export type BulkDeleteActionResult =
   | { status: 'success'; deletedCount: number; failedList: BulkDeleteFailureItem[] }
-  | { status: 'error'; code: ErrorCode | typeof UNKNOWN_ERROR_CODE; message?: string };
+  | { status: 'error'; code: AppErrorCode; message?: string };
 
 interface BulkDeleteTransactionsParams {
   idList: string[];
@@ -44,24 +42,19 @@ export const bulkDeleteTransactions = async ({
   view,
 }: BulkDeleteTransactionsParams): Promise<BulkDeleteActionResult> => {
   if (!checkIsWithinCap(idList)) {
-    return { status: 'error', code: VALIDATION_ERROR_CODE };
+    return { status: 'error', code: ErrorCode.ValidationError };
   }
 
-  const cookieStore = await cookies();
-  const cookieHeader = cookieStore.toString();
+  try {
+    const { backendApi } = await createServerPorts();
+    const { deletedCount, failedList } = await backendApi.transactions.bulkDelete({ idList });
 
-  const { data, error } = await TransactionsApiService.transactionsBulkDelete({
-    client: createServerApiClient({ cookieHeader }),
-    body: { idList },
-  });
+    if (deletedCount > NO_DELETIONS) {
+      revalidateForView(view);
+    }
 
-  if (error || !data) {
-    return { status: 'error', code: error?.code ?? UNKNOWN_ERROR_CODE, message: error?.message };
+    return { status: 'success', deletedCount, failedList };
+  } catch (error) {
+    return toActionState(error);
   }
-
-  if (data.deletedCount > NO_DELETIONS) {
-    revalidateForView(view);
-  }
-
-  return { status: 'success', deletedCount: data.deletedCount, failedList: data.failedList };
 };

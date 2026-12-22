@@ -18,13 +18,11 @@
     "@supertool/app-shell": "workspace:*",
     "@supertool/config": "workspace:*",
     "@supertool/core": "workspace:*",
+    "@supertool/entities": "workspace:*",
     "@supertool/lib": "workspace:*",
-    "@supertool/next-shared": "workspace:*",
-    "@supertool/shared": "workspace:*",
     "@supertool/shell": "workspace:*",
     "@supertool/ui": "workspace:*",
     "@supertool/widgets": "workspace:*",
-    "better-auth": "catalog:",
     "deepmerge": "4.3.1",
     "lucide-react": "catalog:",
     "next": "catalog:",
@@ -37,6 +35,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@supertool/port-fakes": "workspace:*",
     "@supertool/typescript-config": "workspace:*",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",
@@ -46,6 +45,7 @@
     "jsdom": "catalog:",
     "oxlint": "catalog:",
     "sass": "catalog:",
+    "server-only": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

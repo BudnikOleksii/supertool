@@ -30,7 +30,8 @@ export const IGNORE_PATTERN_LIST = [
   '**/coverage/**',
   '**/playwright-report/**',
   '**/test-results/**',
-  'packages/shared/src/generated/**',
+  'packages/shared/core/src/api-contract/**',
+  'packages/adapters/backend-api/src/generated/**',
   'packages/lint-config/fixtures/**',
   '.claude/**',
   '.agents/**',
@@ -134,8 +135,8 @@ export const runRepoCheckList = ({ repoCheckList, repoRoot }) =>
     checkRepo({ repoRoot }).map(({ file, message }) => ({ ruleId: id, file, message })),
   );
 
-const runArchitectureChecks = (repoCheckList) => {
-  const lintResult = runArchitectureLint({
+const runArchitectureChecks = async (repoCheckList) => {
+  const lintResult = await runArchitectureLint({
     cwd: REPO_ROOT,
     configPath: ARCHITECTURE_CONFIG_PATH,
     pathList: ['.'],
@@ -151,13 +152,13 @@ const runArchitectureChecks = (repoCheckList) => {
   };
 };
 
-export const main = (argumentList) => {
+export const main = async (argumentList) => {
   const config = readJson(ARCHITECTURE_CONFIG_PATH);
   const limits = readJson(LIMITS_PATH);
   const ruleIdList = getLintRuleIdList(CHECK_LIST);
   const repoCheckList = getRepoCheckList(CHECK_LIST);
   const repoCheckIdList = repoCheckList.map(({ id }) => id);
-  const lintResult = runArchitectureChecks(repoCheckList);
+  const lintResult = await runArchitectureChecks(repoCheckList);
   const checkIsPackage = (directory) => existsSync(join(REPO_ROOT, directory, PACKAGE_MANIFEST));
   const verdict = getArchitectureVerdict({
     config,

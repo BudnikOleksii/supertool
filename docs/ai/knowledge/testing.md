@@ -8,7 +8,7 @@ Long-form companion of the root `AGENTS.md` (hard rule 5: tests ship in the same
 |---|---|---|---|
 | API unit specs | `apps/api/src/**/*.spec.ts`, next to the code | Vitest + SWC, `node` environment | `pnpm --filter @supertool/api test` |
 | API integration specs | `apps/api/test/integration/<feature>.integration.spec.ts` | Vitest + Testcontainers (Postgres 16) | same command; needs Docker |
-| Frontend unit and component tests | `src/**/*.test.ts(x)` in `apps/money-tracker` and `packages/{widgets,shell,next-shared}`, `packages/shared/{ui,lib,config,core}`, `packages/app-shell`, `packages/adapters/{env,error-reporter}` | Vitest + jsdom + Testing Library; `node` environment in the packages without React components | `pnpm --filter @supertool/<name> test` |
+| Frontend unit and component tests | `src/**/*.test.ts(x)` in `apps/money-tracker` and `packages/{entities,widgets,shell,app-shell,port-fakes}`, `packages/shared/{ui,lib,config,core}`, `packages/adapters/{auth,backend-api,env,error-reporter}` | Vitest + jsdom + Testing Library; `node` environment in the packages without React components, except `adapters/auth`, whose client runs in the browser | `pnpm --filter @supertool/<name> test` |
 | Story tests and the a11y gate | every story in `apps/storybook/src/stories/` | Vitest browser mode (headless Chromium) via `@storybook/addon-vitest`; axe violations fail | `pnpm turbo run test --filter=@supertool/storybook --force`; see `apps/storybook/AGENTS.md` |
 | Ops script tests | `scripts/ops/*.test.mjs`, `scripts/check-i18n-parity.test.mjs` | Vitest | `pnpm --filter @supertool/ops-scripts test` |
 | Browser flows and visual baselines | `apps/e2e/src/specs/` | Playwright in a pinned container | the pre-push hook; see `apps/e2e/AGENTS.md` |
@@ -34,12 +34,13 @@ Long-form companion of the root `AGENTS.md` (hard rule 5: tests ship in the same
 
 ## API integration spec
 
-Each spec file, except `build-output.integration.spec.ts`, starts its own Postgres container, applies the real migrations and boots the real `AppModule`. The helpers are in `apps/api/test/helpers/`:
+Each spec file, except `build-output.integration.spec.ts` and `database-outage.integration.spec.ts` (both below), starts its own Postgres container, applies the real migrations and boots the real `AppModule`. The helpers are in `apps/api/test/helpers/`:
 
 | Helper | Gives you |
 |---|---|
 | `postgres-container.ts` | `startPostgresContainer`, `buildDatabaseUrl`, `runMigrations`, `BOOT_TIMEOUT_MS` |
 | `integration-app.ts` | `configureTestEnvironment`, `bootIntegrationApp`, `stopIntegrationApp` |
+| `build-api.ts` | `buildApi()`: builds the API into a temporary directory and returns `outputDirectory` and `remove` |
 | `http-client.ts` | `createHttpClient(() => baseUrl)` with JSON request helpers |
 | `raw-http-client.ts` | `createRawHttpClient(() => baseUrl)` with `rawGet`: the raw, still compressed body and the headers; rejects after a deadline |
 | `auth-client.ts` | `buildTestUser(suffix)`, `createAuthClient(httpClient)` with `registerAndSignIn` returning the session cookie |
@@ -72,7 +73,8 @@ afterAll(async () => {
 - Go through HTTP with the session cookie. Assert on the status code constants and error codes from `@supertool/core/src/app-error/`.
 - Money assertions compare strings or use the `decimal.js` helpers (hard rule 1).
 - The container is stopped in `afterAll`; pass any extra `pg` pools you opened as `poolList` so they are closed first. `stopIntegrationApp` always stops the container, even when closing the app or a pool fails, and then rethrows the first error.
-- `build-output.integration.spec.ts` needs no Docker: it builds the API into a temporary directory under `apps/api/node_modules/.tmp/` and checks that the build holds every migration.
+- `build-output.integration.spec.ts` needs no Docker: it builds the API into a temporary directory under `apps/api/node_modules/.tmp/` and checks that the build holds every migration and that the built process refuses `AUTH_RATE_LIMIT_DISABLED=true` in production.
+- `database-outage.integration.spec.ts` starts its own Postgres container but runs the built `main.js` as a child process instead of `AppModule`, and lets it apply the migrations and seed the operator. Use this form when the claim is about the process or its output (it stays up, a log line holds no secret).
 - Known CI flake: the api `test` job exits 1 while every spec file passes, with an unhandled Postgres error `57P01` (`admin_shutdown`, `ProcessInterrupts`) from a pool still connected at container stop. Re-run the failed job (`gh run rerun <run-id> --failed`); it is not caused by the diff.
 
 ## Frontend tests

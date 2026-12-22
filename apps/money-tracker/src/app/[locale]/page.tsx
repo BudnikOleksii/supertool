@@ -3,11 +3,12 @@ import type { FC } from 'react';
 
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
+import { fetchProfile } from '@supertool/entities/src/session/api/fetch-profile';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
-import { fetchProfile } from '../../actions/fetch-profile';
 import { LandingPage } from './components/landing/landing-page/LandingPage';
 
 interface Props {
@@ -30,7 +31,8 @@ const HomePage: FC<Props> = async (props) => {
 
   setRequestLocale(locale);
 
-  const profile = await fetchProfile();
+  const { backendApi } = await getServerPorts();
+  const profile = await fetchProfile(backendApi.users);
 
   if (profile !== null) {
     redirect({ href: ROUTES.dashboard, locale });

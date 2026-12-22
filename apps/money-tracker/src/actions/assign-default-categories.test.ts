@@ -1,25 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { AppError } from '@supertool/core/src/app-error/app-error';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import type { BackendApi } from '@supertool/core/src/ports/backend-api';
+import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
+
 import { assignDefaultCategories } from './assign-default-categories';
 
-const { transactionCategoriesCreateDefaults, revalidatePath } = vi.hoisted(() => ({
-  transactionCategoriesCreateDefaults: vi.fn(),
+const { revalidatePath } = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }));
 
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-vi.mock('next/headers', () => ({
-  cookies: () => Promise.resolve({ toString: () => '' }),
+vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
+  createServerPorts: async () => PORTS,
 }));
 
-vi.mock('@supertool/next-shared/src/client/create-server-api-client', () => ({
-  createServerApiClient: () => ({}),
-}));
-
-vi.mock('@supertool/shared/generated/sdk.gen', () => ({
-  TransactionCategoriesApiService: { transactionCategoriesCreateDefaults },
-}));
+const createDefaults = vi.fn<BackendApi['categories']['createDefaults']>();
+const PORTS = createFakeServerPorts({ backendApi: { categories: { createDefaults } } });
 
 describe('assignDefaultCategories', () => {
   afterEach(() => {
@@ -28,7 +27,7 @@ describe('assignDefaultCategories', () => {
 
   it('returns the created counts and revalidates categories on success', async () => {
     const result = { topLevelCreated: 18, childrenCreated: 39 };
-    transactionCategoriesCreateDefaults.mockResolvedValue({ data: result, error: undefined });
+    createDefaults.mockResolvedValue(result);
 
     const actual = await assignDefaultCategories();
 
@@ -37,10 +36,9 @@ describe('assignDefaultCategories', () => {
   });
 
   it('passes an API error through as an error state', async () => {
-    transactionCategoriesCreateDefaults.mockResolvedValue({
-      data: undefined,
-      error: { code: 'UNAUTHORIZED', message: 'Session expired' },
-    });
+    createDefaults.mockRejectedValue(
+      new AppError({ code: ErrorCode.Unauthorized, message: 'Session expired' }),
+    );
 
     const actual = await assignDefaultCategories();
 

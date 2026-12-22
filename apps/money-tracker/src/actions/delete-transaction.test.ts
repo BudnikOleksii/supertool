@@ -1,34 +1,33 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { AppError } from '@supertool/core/src/app-error/app-error';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import type { BackendApi } from '@supertool/core/src/ports/backend-api';
+import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
+
 import { deleteTransaction } from './delete-transaction';
 
-const { transactionsRemove, redirect, revalidatePath, fetchTransactions } = vi.hoisted(() => ({
-  transactionsRemove: vi.fn(),
+const { redirect, revalidatePath } = vi.hoisted(() => ({
   redirect: vi.fn(),
   revalidatePath: vi.fn(),
-  fetchTransactions: vi.fn(),
 }));
+
+vi.mock('server-only', () => ({}));
 
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-vi.mock('next/headers', () => ({
-  cookies: () => Promise.resolve({ toString: () => '' }),
-}));
-
-vi.mock('@supertool/next-shared/src/client/create-server-api-client', () => ({
-  createServerApiClient: () => ({}),
-}));
-
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 
-vi.mock('@supertool/shared/generated/sdk.gen', () => ({
-  TransactionsApiService: { transactionsRemove },
+vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
+  createServerPorts: async () => PORTS,
 }));
 
-vi.mock('./fetch-transactions', () => ({ fetchTransactions }));
+const remove = vi.fn<BackendApi['transactions']['remove']>();
+const findAll = vi.fn<BackendApi['transactions']['findAll']>();
+const PORTS = createFakeServerPorts({ backendApi: { transactions: { remove, findAll } } });
 
 const mockTransactionsTotal = (total: number): void => {
-  fetchTransactions.mockResolvedValue({ status: 'success', transactions: { meta: { total } } });
+  findAll.mockResolvedValue({ data: [], meta: { page: 1, limit: 1, total } });
 };
 
 const TRANSACTION_ID = 'transaction-1';
@@ -50,7 +49,7 @@ describe('deleteTransaction', () => {
   });
 
   it('removes the transaction, revalidates, and clamps to the last non-empty page on success', async () => {
-    transactionsRemove.mockResolvedValue({ error: undefined });
+    remove.mockResolvedValue(undefined);
     mockTransactionsTotal(SINGLE_PAGE_TOTAL);
 
     await deleteTransaction({
@@ -61,10 +60,7 @@ describe('deleteTransaction', () => {
       view: VIEW,
     });
 
-    expect(transactionsRemove).toHaveBeenCalledWith({
-      client: {},
-      path: { id: TRANSACTION_ID },
-    });
+    expect(remove).toHaveBeenCalledWith(TRANSACTION_ID);
     expect(revalidatePath).toHaveBeenCalledWith('/transactions');
     expect(redirect).toHaveBeenCalledWith({
       href: {
@@ -82,7 +78,7 @@ describe('deleteTransaction', () => {
   });
 
   it('keeps the user on the current page when it is still within range', async () => {
-    transactionsRemove.mockResolvedValue({ error: undefined });
+    remove.mockResolvedValue(undefined);
     mockTransactionsTotal(TWO_PAGE_TOTAL);
 
     await deleteTransaction({
@@ -110,9 +106,9 @@ describe('deleteTransaction', () => {
   });
 
   it('maps an API NOT_FOUND error to an error ActionState and does not redirect', async () => {
-    transactionsRemove.mockResolvedValue({
-      error: { code: 'NOT_FOUND', message: 'Transaction not found' },
-    });
+    remove.mockRejectedValue(
+      new AppError({ code: ErrorCode.NotFound, message: 'Transaction not found' }),
+    );
 
     const actual = await deleteTransaction({
       id: TRANSACTION_ID,

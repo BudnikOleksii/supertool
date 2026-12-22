@@ -8,12 +8,13 @@ import { Controller } from 'react-hook-form';
 import { CURRENCY_OPTION_LIST } from '@supertool/config/src/api-limits/currency-option-list';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import type {
   CategoryResponseDto,
   TransactionResponseDto,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
+import { CategoryPicker } from '@supertool/entities/src/category/ui/CategoryPicker';
+import { TRANSACTION_TYPE_LIST } from '@supertool/entities/src/transaction/model/transaction-type';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
@@ -27,9 +28,8 @@ import {
   FieldTitle,
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
-import { TRANSACTION_TYPE_LIST } from '../../../../../constants/transaction';
-import { CategoryPicker } from '../category-picker/CategoryPicker';
 import { useTransactionForm } from './hooks/use-transaction-form';
 import styles from './TransactionForm.module.scss';
 
@@ -170,9 +170,7 @@ export const TransactionForm: FC<Props> = ({
                     onValueChange={(value) => {
                       field.onChange(value);
                     }}
-                    placeholder={translate('categoryPlaceholder')}
                     ariaLabel={translate('categoryLabel')}
-                    getParentOptionLabel={(parentName) => parentName}
                     error={Boolean(errors.categoryId)}
                   />
                 )}
@@ -219,9 +217,7 @@ export const TransactionForm: FC<Props> = ({
       {state.status === 'error' && (
         <Alert variant="destructive">
           <AlertDescription>
-            {translateError.has(state.code)
-              ? translateError(state.code)
-              : translateError(UNKNOWN_ERROR_CODE)}
+            <ActionErrorMessage code={state.code} translateError={translateError} />
           </AlertDescription>
         </Alert>
       )}

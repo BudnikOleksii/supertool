@@ -2,10 +2,10 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ROUTES } from '@supertool/config/src/routes/routes';
+import { fetchProfile } from '@supertool/entities/src/session/api/fetch-profile';
+import type { Profile } from '@supertool/entities/src/session/model/profile';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
-import type { UserResponseDto } from '@supertool/shared/generated/types.gen';
 
-import { fetchProfile } from '../../actions/fetch-profile';
 import HomePage from './page';
 
 vi.mock('next-intl/server', () => ({
@@ -13,7 +13,14 @@ vi.mock('next-intl/server', () => ({
   getTranslations: async () => (key: string) => key,
 }));
 
-vi.mock('../../actions/fetch-profile', () => ({
+vi.mock('@supertool/app-shell/src/composition/get-server-ports', async () => {
+  const { createFakeServerPorts } =
+    await import('@supertool/port-fakes/src/create-fake-server-ports');
+
+  return { getServerPorts: async () => createFakeServerPorts() };
+});
+
+vi.mock('@supertool/entities/src/session/api/fetch-profile', () => ({
   fetchProfile: vi.fn(),
 }));
 
@@ -31,7 +38,7 @@ const redirectMock = vi.mocked(redirect);
 const LOCALE = 'en';
 const PROPS = { params: Promise.resolve({ locale: LOCALE }) };
 
-const MOCK_PROFILE = { id: 'user-1', onboardingCompleted: true } as unknown as UserResponseDto;
+const MOCK_PROFILE = { id: 'user-1', onboardingCompleted: true } as unknown as Profile;
 
 const renderHomePage = HomePage;
 

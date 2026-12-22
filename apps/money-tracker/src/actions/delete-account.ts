@@ -1,33 +1,21 @@
 'use server';
 
 import { getLocale } from 'next-intl/server';
-import { cookies } from 'next/headers';
 
+import { createServerPorts } from '@supertool/app-shell/src/composition/create-server-ports';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
-import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { UsersApiService } from '@supertool/shared/generated/sdk.gen';
-
-const BETTER_AUTH_COOKIE_PREFIX = 'better-auth';
 
 export const deleteAccount = async (): Promise<ActionState> => {
-  const cookieStore = await cookies();
-  const cookieHeader = cookieStore.toString();
+  try {
+    const { backendApi, session } = await createServerPorts();
 
-  const { error } = await UsersApiService.usersDeleteMe({
-    client: createServerApiClient({ cookieHeader }),
-  });
-
-  if (error) {
-    return { status: 'error', code: error.code ?? UNKNOWN_ERROR_CODE, message: error.message };
-  }
-
-  for (const cookie of cookieStore.getAll()) {
-    if (cookie.name.startsWith(BETTER_AUTH_COOKIE_PREFIX)) {
-      cookieStore.delete(cookie.name);
-    }
+    await backendApi.users.deleteMe();
+    await session.clearSessionCookies();
+  } catch (error) {
+    return toActionState(error);
   }
 
   const locale = await getLocale();

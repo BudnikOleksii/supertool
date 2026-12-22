@@ -29,7 +29,7 @@ describe('getLayerDirectionProblem', () => {
   it('reports an import of a package that has no type', () => {
     const actual = getLayerDirectionProblem({
       importer: preparePackage(PACKAGE_TYPE.LEGACY_APP),
-      target: prepareTarget(undefined, '', '@supertool/shared'),
+      target: prepareTarget(undefined, '', '@supertool/unknown'),
     });
 
     expect(actual).toContain('no type in the package map');
@@ -41,7 +41,7 @@ describe('getLayerDirectionProblem', () => {
       { importer: preparePackage(undefined), target: prepareTarget(PACKAGE_TYPE.SURFACES) },
       {
         importer: preparePackage(PACKAGE_TYPE.API_APP),
-        target: prepareTarget(undefined, '', '@supertool/shared'),
+        target: prepareTarget(undefined, '', '@supertool/unknown'),
       },
       {
         importer: preparePackage(PACKAGE_TYPE.ADAPTER),

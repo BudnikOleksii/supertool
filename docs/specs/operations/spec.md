@@ -37,3 +37,65 @@ The OpenAPI document of the API SHALL describe the 200 and the 503 answer of `GE
 - GIVEN the OpenAPI document built from the API
 - WHEN the responses of `GET /api/v1/health` are read
 - THEN 200 and 503 are both documented and both refer to `HealthResponseDto`
+
+### Requirement: The API refuses to run in production with the auth rate limit disabled
+
+The system SHALL treat an environment with `NODE_ENV=production` and `AUTH_RATE_LIMIT_DISABLED=true` as invalid, and the API SHALL NOT start with it. The error SHALL name `AUTH_RATE_LIMIT_DISABLED` and say why the value is refused. Outside production the value `true` SHALL be accepted, and the value `false` or no value SHALL be accepted in every environment.
+
+#### Scenario: The rate limit is disabled in production
+
+- GIVEN an otherwise valid environment with `NODE_ENV=production` and `AUTH_RATE_LIMIT_DISABLED=true`
+- WHEN the environment is validated
+- THEN it is refused with an error that names `AUTH_RATE_LIMIT_DISABLED` and says that the rate limit protects sign-in, sign-up and change-password in production
+
+#### Scenario: The API process does not start
+
+- GIVEN the built API and an otherwise valid environment with `NODE_ENV=production` and `AUTH_RATE_LIMIT_DISABLED=true`
+- WHEN the API process is started
+- THEN it exits with a non-zero code and its error output names `AUTH_RATE_LIMIT_DISABLED`
+
+#### Scenario: The rate limit is disabled outside production
+
+- GIVEN an otherwise valid environment with `AUTH_RATE_LIMIT_DISABLED=true` and `NODE_ENV` set to `development` or `test`
+- WHEN the environment is validated
+- THEN it is accepted and the value stays `true`
+
+#### Scenario: The rate limit is not disabled
+
+- GIVEN an otherwise valid environment with `NODE_ENV` set to `development`, `test` or `production`, and `AUTH_RATE_LIMIT_DISABLED` set to `false` or not set
+- WHEN the environment is validated
+- THEN it is accepted and the value is `false`
+
+### Requirement: The API process survives the loss of its database
+
+The API process SHALL keep running when PostgreSQL ends its idle connections, and SHALL log one error for each connection that is lost this way, naming the connection pool it belonged to. When the database is reachable again, the same process SHALL serve requests that need it, sign-in included, without a restart.
+
+#### Scenario: Postgres ends the idle connections of both pools
+
+- GIVEN a running API with an idle connection in the main pool and one in the pool of better-auth
+- WHEN PostgreSQL ends these connections
+- THEN the process keeps running and `GET /api/v1/health` answers 200
+- AND the log holds one error for each ended connection, with the name of its pool
+
+#### Scenario: The database comes back
+
+- GIVEN a running API that has lost its idle connections and answers `GET /api/v1/health` with 503 because the database refuses connections
+- WHEN the database accepts connections again
+- THEN the same process answers `GET /api/v1/health` with 200 and a sign-in with valid credentials succeeds
+
+### Requirement: Database failures are logged with their cause and without credentials
+
+The system SHALL log an error with the cause each time the database check of `GET /api/v1/health` fails; the HTTP answer SHALL stay the one defined for an unreachable database. No log line SHALL hold the connection string of the database or a password.
+
+#### Scenario: A failed database check is logged
+
+- GIVEN a running API whose database refuses connections
+- WHEN a client sends `GET /api/v1/health`
+- THEN the log holds an error that names the cause of the failure
+- AND the response is 503 with exactly the body `{ "status": "degraded", "database": "down" }`
+
+#### Scenario: The output holds no credentials
+
+- GIVEN an API process that has served a sign-in, has lost its idle connections and has failed a database check
+- WHEN everything the process has written to its output is read
+- THEN it holds neither the connection string nor the password of the database, nor the password used to sign in

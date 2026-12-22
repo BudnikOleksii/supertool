@@ -11,17 +11,17 @@ import {
   TRANSACTION_SORT_ORDER,
 } from '@supertool/config/src/api-limits/transaction-sort';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { CategoryPicker } from '@supertool/entities/src/category/ui/CategoryPicker';
+import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
 import { useDebouncedCallback } from '@supertool/lib/src/debounce/use-debounced-callback';
-import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
 
 import type { TransactionsSearchParams } from '../../utils/parse-transactions-search-params';
 
-import { TRANSACTION_TYPE } from '../../../../../constants/transaction';
 import { checkHasActiveFilters } from '../../utils/check-has-active-filters';
-import { CategoryPicker } from '../category-picker/CategoryPicker';
 import { ALL_OPTION_VALUE, SEARCH_DEBOUNCE_MS } from './constants';
 import { useTransactionFilters } from './hooks/use-transaction-filters';
 import styles from './TransactionFilters.module.scss';
@@ -126,13 +126,8 @@ export const TransactionFilters: FC<Props> = ({ categoryList, params }) => {
           transactionType={params.type ?? ''}
           value={params.categoryId ?? ''}
           onValueChange={handleCategoryChange}
-          placeholder={translate('categoryPlaceholder')}
           ariaLabel={translate('categoryAll')}
-          getParentOptionLabel={(parentName) =>
-            translate('categoryAllInParent', { category: parentName })
-          }
           showAllOption
-          allCategoriesLabel={translate('categoryAll')}
         />
       </div>
       <div className={styles.control}>

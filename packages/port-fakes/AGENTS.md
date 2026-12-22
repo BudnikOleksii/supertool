@@ -1,0 +1,25 @@
+# packages/port-fakes — `@supertool/port-fakes`
+
+Typed fakes of every port of `@supertool/core`, for tests and stories only (T-52). It depends on `@supertool/core` only. Its users list it in `devDependencies`: the layer packages and the legacy app in their test files, Storybook in its stories (`package-boundaries/layer-direction`, `package-boundaries/declared-dependencies`). Source package: no build, no `exports` map, no barrel file.
+
+## Commands
+
+```bash
+pnpm turbo run test --filter=@supertool/port-fakes --force    # vitest, node environment
+pnpm --filter @supertool/port-fakes type-check
+pnpm --filter @supertool/port-fakes lint
+```
+
+## Layout
+
+- `src/create-fake-server-ports.ts`: `createFakeServerPorts({ backendApi, env, errorReporter, session })`. For `backendApi` it takes the methods to replace, by tag.
+- `src/create-fake-client-ports.ts`: `createFakeClientPorts({ auth })`, the value for `PortsContext`.
+- `src/create-fake-proxy-ports.ts`: `createFakeProxyPorts({ checkHasSessionCookie })`.
+- `src/create-fake-backend-api.ts`, `src/create-fake-auth-gateway.ts`: the fakes of the single ports.
+
+## Facts that are not obvious
+
+- A `BackendApi` method without an answer rejects with an `Error` that names it. It is not an `AppError`, so an action or a reader lets it through and the test fails.
+- The other ports have a harmless default: auth requests succeed, `report` and `clearSessionCookies` do nothing, the proxy sees a session cookie.
+- The fakes do not import vitest, because Storybook runs them in a browser. A test that checks calls passes its own `vi.fn<BackendApi['users']['me']>()`.
+- A new port, or a new method of a port, gets its fake in the same PR; the type check fails without it.

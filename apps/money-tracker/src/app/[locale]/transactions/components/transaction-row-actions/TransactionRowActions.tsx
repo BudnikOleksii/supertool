@@ -10,13 +10,12 @@ import {
   getTransactionCopyPath,
   getTransactionEditPath,
 } from '@supertool/config/src/routes/routes';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import type {
   SortOrder,
   TransactionSortBy,
   TransactionType,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,6 +29,7 @@ import {
 } from '@supertool/ui/src/alert-dialog/AlertDialog';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import { useDeleteTransaction } from './hooks/use-delete-transaction';
 import styles from './TransactionRowActions.module.scss';
@@ -107,9 +107,7 @@ export const TransactionRowActions: FC<Props> = ({
           {errorCode !== null && (
             <Alert variant="destructive">
               <AlertDescription>
-                {translateError.has(errorCode)
-                  ? translateError(errorCode)
-                  : translateError(UNKNOWN_ERROR_CODE)}
+                <ActionErrorMessage code={errorCode} translateError={translateError} />
               </AlertDescription>
             </Alert>
           )}

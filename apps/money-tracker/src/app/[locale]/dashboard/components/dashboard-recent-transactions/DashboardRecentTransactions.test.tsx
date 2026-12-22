@@ -3,10 +3,12 @@ import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
-import type { TransactionResponseDto } from '@supertool/shared/generated/types.gen';
+import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
-import { fetchTransactions } from '../../../../../actions/fetch-transactions';
 import { DashboardRecentTransactions } from './DashboardRecentTransactions';
 
 vi.mock('next-intl/server', () => ({
@@ -21,16 +23,21 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ href, children }: ComponentProps<'a'>) => <a href={String(href)}>{children}</a>,
 }));
 
-vi.mock('../../../../../actions/fetch-transactions', () => ({
-  fetchTransactions: vi.fn(),
-}));
+vi.mock('server-only', () => ({}));
 
-const fetchTransactionsMock = vi.mocked(fetchTransactions);
+const findAll = vi.fn<TransactionsApi['findAll']>();
+const TRANSACTIONS_API = createFakeBackendApi({ transactions: { findAll } }).transactions;
 
 const renderWidget = DashboardRecentTransactions;
 
+const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' });
 const LOCALE = 'en';
-const RANGE = { dateFrom: '2025-02-01', dateTo: '2025-02-28', locale: LOCALE };
+const RANGE = {
+  transactionsApi: TRANSACTIONS_API,
+  dateFrom: '2025-02-01',
+  dateTo: '2025-02-28',
+  locale: LOCALE,
+};
 
 const TIMESTAMP = '2025-02-03T00:00:00.000Z';
 
@@ -57,14 +64,14 @@ describe('DashboardRecentTransactions', () => {
   });
 
   it('requests the latest rows for the range and forwards the type filter', async () => {
-    fetchTransactionsMock.mockResolvedValue({
-      status: 'success',
-      transactions: { data: [buildTransaction()], meta: { page: 1, limit: 5, total: 1 } },
+    findAll.mockResolvedValue({
+      data: [buildTransaction()],
+      meta: { page: 1, limit: 5, total: 1 },
     });
 
     render(await renderWidget({ ...RANGE, type: 'expense' }));
 
-    expect(fetchTransactionsMock).toHaveBeenCalledWith({
+    expect(findAll).toHaveBeenCalledWith({
       dateFrom: '2025-02-01',
       dateTo: '2025-02-28',
       type: 'expense',
@@ -76,21 +83,18 @@ describe('DashboardRecentTransactions', () => {
   });
 
   it('renders each transaction with its formatted amount and category label', async () => {
-    fetchTransactionsMock.mockResolvedValue({
-      status: 'success',
-      transactions: {
-        data: [
-          buildTransaction(),
-          buildTransaction({
-            id: 'tx-2',
-            type: 'income',
-            amount: '900.00',
-            categoryName: 'Salary',
-            categoryParentName: 'Work',
-          }),
-        ],
-        meta: { page: 1, limit: 5, total: 2 },
-      },
+    findAll.mockResolvedValue({
+      data: [
+        buildTransaction(),
+        buildTransaction({
+          id: 'tx-2',
+          type: 'income',
+          amount: '900.00',
+          categoryName: 'Salary',
+          categoryParentName: 'Work',
+        }),
+      ],
+      meta: { page: 1, limit: 5, total: 2 },
     });
 
     render(await renderWidget(RANGE));
@@ -106,10 +110,7 @@ describe('DashboardRecentTransactions', () => {
   });
 
   it('renders the empty state when there are no transactions', async () => {
-    fetchTransactionsMock.mockResolvedValue({
-      status: 'success',
-      transactions: { data: [], meta: { page: 1, limit: 5, total: 0 } },
-    });
+    findAll.mockResolvedValue({ data: [], meta: { page: 1, limit: 5, total: 0 } });
 
     render(await renderWidget(RANGE));
 
@@ -117,7 +118,7 @@ describe('DashboardRecentTransactions', () => {
   });
 
   it('renders the error state when the request fails', async () => {
-    fetchTransactionsMock.mockResolvedValue({ status: 'error' });
+    findAll.mockRejectedValue(FAILURE);
 
     render(await renderWidget(RANGE));
 

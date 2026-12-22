@@ -7,8 +7,9 @@ import { useMemo, useState } from 'react';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { getCategoryEditPath } from '@supertool/config/src/routes/routes';
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { buildCategoryHierarchy } from '@supertool/entities/src/category/model/category-hierarchy';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
-import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
 import {
   Accordion,
   AccordionContent,
@@ -19,7 +20,6 @@ import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { buildCategoryHierarchy } from '../../utils/category-hierarchy';
 import { DeleteCategoryDialog } from '../delete-category-dialog/DeleteCategoryDialog';
 import styles from './CategoryTree.module.scss';
 

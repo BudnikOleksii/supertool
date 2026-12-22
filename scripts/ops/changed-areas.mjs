@@ -11,6 +11,7 @@ export const JOB = {
   STYLELINT: 'stylelint',
   BUILD: 'build',
   TEST: 'test',
+  STORYBOOK: 'storybook',
   I18N_PARITY: 'i18n-parity',
   CLIENT_DRIFT: 'client-drift',
   E2E: 'e2e',
@@ -76,7 +77,14 @@ const KNOWN_CODE_PATTERN_LIST = [
   'commitlint.config.ts',
 ];
 
-const ANY_CODE_JOB_SET = new Set([JOB.LINT, JOB.ARCH_CONTOUR, JOB.TYPE_CHECK, JOB.BUILD, JOB.TEST]);
+const ANY_CODE_JOB_SET = new Set([
+  JOB.LINT,
+  JOB.ARCH_CONTOUR,
+  JOB.TYPE_CHECK,
+  JOB.BUILD,
+  JOB.TEST,
+  JOB.STORYBOOK,
+]);
 
 const JOB_PATTERN_LIST_MAP = {
   [JOB.STYLELINT]: [
@@ -93,8 +101,17 @@ const JOB_PATTERN_LIST_MAP = {
     'packages/shell/src/components/theme-switcher/constants.ts',
     'packages/shared/config/src/i18n/locales.ts',
   ],
-  [JOB.CLIENT_DRIFT]: ['apps/api/**', 'packages/shared/**', 'packages/typescript-config/**'],
+  [JOB.CLIENT_DRIFT]: [
+    'apps/api/**',
+    'packages/shared/**',
+    'packages/adapters/backend-api/**',
+    'packages/typescript-config/**',
+  ],
   [JOB.E2E]: ['apps/**', 'packages/**', 'docker/**', '.dockerignore'],
+};
+
+const JOB_EXCLUDED_PATTERN_LIST_MAP = {
+  [JOB.E2E]: ['packages/lint-config/**'],
 };
 
 const REGEX_SPECIAL_CHARACTER_PATTERN = /[.+^${}()|[\]\\]/gu;
@@ -119,10 +136,16 @@ const checkIsSpec = prepareMatcher(SPEC_PATTERN_LIST);
 const checkMatchesDocs = prepareMatcher(DOCS_PATTERN_LIST);
 const checkIsDocs = (path) => checkMatchesDocs(path) && !checkIsSpec(path);
 const checkIsKnownCode = prepareMatcher(KNOWN_CODE_PATTERN_LIST);
+const prepareJobMatcher = ({ patternList, excludedPatternList = [] }) => {
+  const checkIsIncluded = prepareMatcher(patternList);
+  const checkIsExcluded = prepareMatcher(excludedPatternList);
+
+  return (path) => checkIsIncluded(path) && !checkIsExcluded(path);
+};
 const JOB_MATCHER_MAP = Object.fromEntries(
   Object.entries(JOB_PATTERN_LIST_MAP).map(([job, patternList]) => [
     job,
-    prepareMatcher(patternList),
+    prepareJobMatcher({ patternList, excludedPatternList: JOB_EXCLUDED_PATTERN_LIST_MAP[job] }),
   ]),
 );
 
