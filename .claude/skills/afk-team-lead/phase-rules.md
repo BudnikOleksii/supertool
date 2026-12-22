@@ -15,7 +15,7 @@ You run one phase of one story for the afk team lead, in a fresh context, unatte
 - Post or edit a GitHub comment, move a label, touch the claim, open or merge a PR. The orchestrator does the write-back.
 - Force-push, rebase a pushed branch, push to `main`, push with `--no-verify`, run `pnpm test:e2e` as a step.
 - Edit `afk.config.json`, `.claude/settings*.json`, `.env*`, or weaken a lint rule, a test or a gate to get green.
-- Work around a denied permission. Stop and report it.
+- Work around a denied permission. Stop and report it. When the denied command was an optional scratch experiment or its cleanup and your verdict does not rest on it, drop the experiment, name the denied command and what stayed unverified under a `Denied` heading of your report, and still end with your contract line; the orchestrator records the verdict before it escalates the denial (T-94).
 
 ## Repo discipline
 
@@ -27,7 +27,10 @@ You run one phase of one story for the afk team lead, in a fresh context, unatte
 - A new dependency: only when the story needs it, newest stable, exact version, after reading `docs/architecture/target-architecture.md`.
 - Commits are conventional commits that name the story, for example `feat(transactions): add the bulk export button (#123)`. Stage only your own files.
 - Push with `pnpm push` (T-83), never a bare `git push` after commits that can affect the app. It refuses a dirty tree, runs the architecture contour and, when the commits can affect the app, the e2e suite (it may wait for the machine lock of another run: wait with it), then pushes the current branch and confirms the remote ref. Its output is the e2e evidence. If the checks fail, fix the cause or report it.
-- Scratch: temporary files and copies go under `.afk/scratch/` of this worktree (git-ignored), never `/tmp` or `/private/tmp`; remove the directory before you report. A scratch worktree goes with `git worktree remove --force .afk/scratch/<name>`, the only `--force` remove the bash guard allows (T-93).
+- **Scratch (T-93), the one sanctioned way.** Temporary files, copies, experiments and second checkouts go under `.afk/scratch/<name>` of this worktree (git-ignored), never `/tmp`, `/private/tmp` or anywhere else. Create and clean them only with these commands, each as its own Bash call, run from the root of this worktree, with the literal path written out (no variable such as `$R/…`, no `cd` into a subshell, no `rm -rf` chained after other work), because the bash guard can check only a literal path in a known directory:
+  - create: `mkdir -p .afk/scratch/<name>`, `git show <ref>:<path> > .afk/scratch/<name>/<file>`, `git worktree add --detach .afk/scratch/<name> <ref>`;
+  - clean, before you report: `git worktree remove --force .afk/scratch/<name>` for each scratch worktree (the only `--force` remove the guard allows: a direct child of `.afk/scratch/`, no `..`, no symlink), then `rm -r .afk/scratch`.
+  Never `rm -r` or `git worktree remove --force` any other path.
 - Docker: start compose projects under your own name (`docker compose -p afk-<agent-id> …`) and remove what you started before you report (`docker compose -p afk-<agent-id> down --volumes`, then `pnpm docker:clean --project afk-<agent-id>`). Never remove a container, volume or image you did not create, and never kill a process you did not start.
 
 ## Report

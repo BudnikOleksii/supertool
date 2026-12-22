@@ -376,7 +376,7 @@ The pilot runs one team-lead instance (T-35). A second instance is allowed after
 
 ## 13. Safety limits
 
-- Spec review: 2 rounds. Implementation: 2 attempts. Local review: 3 rounds; fix after the PR: 3 rounds (both read `retries.fixRounds`). Then `needs human` and release. A story that comes back after the human removed `needs human` resumes from its last status marker with fresh counters; a last phase of `fix`, `gate` or `merge` resumes as `gate` (T-79). A phase that finished with its verdict before a side step was denied (a cleanup) has already written the status of the next phase, so it is not run again (T-94).
+- Spec review: 2 rounds. Implementation: 2 attempts. Local review: 3 rounds; fix after the PR: 3 rounds (both read `retries.fixRounds`). Then `needs human` and release. A story that comes back after the human removed `needs human` resumes from its last status marker with fresh counters; a last phase of `fix`, `gate` or `merge` resumes as `gate` (T-79). A phase that finished with its verdict while only a side step it does not rest on was denied (an optional experiment, a cleanup) has already written the status of the next phase, so it is not run again (T-94).
 - Never: force-push, push to `main`, merge with red or pending CI, merge a head SHA the reviewer has not passed, edit `.claude/settings*.json` or `.env*`.
 - A denied permission: stop the tick, report in a `kind=report` comment, return `AFK-NEXT: human`.
 - Cost: per-tick cap, per-story cap (the sum of logged ticks for the item; exceeding it sets `needs human`), daily cap across all runners. A tick whose cost the CLI did not report (a hang, output that is not JSON, a result without `total_cost_usd`) is logged at its `tickBudgetUsd` with `costUnknown: true`, never as 0 (T-94).

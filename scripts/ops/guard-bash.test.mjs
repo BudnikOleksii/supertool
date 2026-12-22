@@ -243,6 +243,15 @@ describe('evaluateCommand: removing a scratch worktree (T-93)', () => {
     });
   });
 
+  it('allows the sanctioned cleanup of phase-rules.md and denies the shape of story #135', () => {
+    expect(getRealPathDecision('rm -r .afk/scratch')).toBe(DECISION.NONE);
+    expect(
+      getRealPathDecision(
+        'R=$PWD; S=$R/.afk/scratch/s; (cd $S/ops && pnpm test); rm -rf $R/.afk/scratch',
+      ),
+    ).toBe(DECISION.DENY);
+  });
+
   it('asks when the real path cannot be read', () => {
     expect(
       evaluateCommand({
