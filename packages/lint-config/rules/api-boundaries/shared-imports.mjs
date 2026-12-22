@@ -29,7 +29,7 @@ export const getSharedImportsProblem = ({ file, specifier }) => {
       return undefined;
     }
 
-    return `apps/api imports "${specifier}". ${LEGACY_PACKAGE} is a legacy entry that shrinks under a descending limit until ARCH-04 moves its contents to @supertool/core or @supertool/config (T-44).`;
+    return `apps/api imports "${specifier}". ${LEGACY_PACKAGE} is a legacy entry that only a test file may import: use @supertool/core or @supertool/config (T-44).`;
   }
 
   return `apps/api imports "${specifier}". The API may import only ${ALLOWED_PACKAGE_LIST.join(' and ')} (T-44).`;
