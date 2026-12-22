@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
-import type { TransactionResponseDto } from '@supertool/shared/generated/types.gen';
 
 import { TransactionCard } from './TransactionCard';
 

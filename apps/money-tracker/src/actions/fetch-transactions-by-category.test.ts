@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { ByCategoryResponseDto } from '@supertool/shared/generated/types.gen';
+import type { ByCategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 import { fetchTransactionsByCategory } from './fetch-transactions-by-category';
 

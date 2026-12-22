@@ -9,7 +9,7 @@ import type {
   TransactionResponseDto,
   TransactionSortBy,
   TransactionType,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { formatTransactionDate } from '../../utils/format-transaction-date';

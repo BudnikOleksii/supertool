@@ -8,12 +8,12 @@ import { Controller } from 'react-hook-form';
 import { CURRENCY_OPTION_LIST } from '@supertool/config/src/api-limits/currency-option-list';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import type {
   CategoryResponseDto,
   TransactionResponseDto,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';

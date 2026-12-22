@@ -1,15 +1,15 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 
-import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
 import type {
   SortOrder,
   TransactionListResponseDto,
   TransactionsFindAllData,
   TransactionSortBy,
   TransactionType,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
+import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
+import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
 
 type FindAllQuery = NonNullable<TransactionsFindAllData['query']>;
 

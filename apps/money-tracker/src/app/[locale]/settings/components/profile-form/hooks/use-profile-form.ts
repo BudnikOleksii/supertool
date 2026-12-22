@@ -4,9 +4,9 @@ import { useForm } from 'react-hook-form';
 
 import { checkIsCurrencyCode } from '@supertool/config/src/api-limits/currency';
 import { checkIsLocaleCode, DEFAULT_LOCALE } from '@supertool/config/src/i18n/locales';
+import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
-import type { UserResponseDto } from '@supertool/shared/generated/types.gen';
 
 import type { ProfileFormValues } from '../../../constants/profile-form-schema';
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { TopCategoriesResponseDto } from '@supertool/shared/generated/types.gen';
+import type { TopCategoriesResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 import { fetchTopCategories } from './fetch-top-categories';
 

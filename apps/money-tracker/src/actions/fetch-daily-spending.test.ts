@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { DailySpendingResponseDto } from '@supertool/shared/generated/types.gen';
+import type { DailySpendingResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 import { fetchDailySpending } from './fetch-daily-spending';
 

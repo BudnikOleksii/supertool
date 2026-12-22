@@ -1,9 +1,9 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
 import { TransactionCategoriesApiService } from '@supertool/shared/generated/sdk.gen';
-import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
 
 export const fetchCategoryList = cache(async (): Promise<CategoryResponseDto[]> => {
   const cookieStore = await cookies();

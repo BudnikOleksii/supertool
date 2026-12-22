@@ -10,13 +10,13 @@ import {
   getTransactionCopyPath,
   getTransactionEditPath,
 } from '@supertool/config/src/routes/routes';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import type {
   SortOrder,
   TransactionSortBy,
   TransactionType,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import {
   AlertDialog,
   AlertDialogAction,

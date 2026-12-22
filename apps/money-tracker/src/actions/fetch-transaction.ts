@@ -1,9 +1,9 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 
+import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
 import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
-import type { TransactionResponseDto } from '@supertool/shared/generated/types.gen';
 
 export const fetchTransaction = cache(
   async (id: string): Promise<TransactionResponseDto | null> => {

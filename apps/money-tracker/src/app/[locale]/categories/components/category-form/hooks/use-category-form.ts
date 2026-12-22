@@ -3,10 +3,10 @@ import { useActionState, useCallback, useEffect, useMemo, useTransition } from '
 import { useForm, useWatch } from 'react-hook-form';
 
 import { ROUTES } from '@supertool/config/src/routes/routes';
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
 import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
-import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
 
 import type { CategoryFormValues } from '../../../constants/category-form-schema';
 

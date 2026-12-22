@@ -1,9 +1,9 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 
+import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
 import { UsersApiService } from '@supertool/shared/generated/sdk.gen';
-import type { UserResponseDto } from '@supertool/shared/generated/types.gen';
 
 export const fetchProfile = cache(async (): Promise<UserResponseDto | null> => {
   const cookieStore = await cookies();

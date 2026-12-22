@@ -1,9 +1,9 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 
+import type { MonthlySummaryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
 import { AnalyticsApiService } from '@supertool/shared/generated/sdk.gen';
-import type { MonthlySummaryResponseDto } from '@supertool/shared/generated/types.gen';
 
 export interface FetchMonthlySummaryParams {
   dateFrom: string;

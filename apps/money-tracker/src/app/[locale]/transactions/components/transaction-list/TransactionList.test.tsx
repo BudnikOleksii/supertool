@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import type {
   TransactionResponseDto,
   TransactionSortBy,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 
 import { formatTransactionDate } from '../../utils/format-transaction-date';
 import { TransactionList } from './TransactionList';

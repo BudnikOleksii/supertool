@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, vi } from 'vitest';
 
-import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 import { CategoryTree } from './CategoryTree';
 

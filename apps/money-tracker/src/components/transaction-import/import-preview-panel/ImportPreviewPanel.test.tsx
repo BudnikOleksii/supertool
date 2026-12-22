@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { TransactionImportPreviewResponseDto } from '@supertool/shared/generated/types.gen';
+import type { TransactionImportPreviewResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 import { ImportPreviewPanel } from './ImportPreviewPanel';
 

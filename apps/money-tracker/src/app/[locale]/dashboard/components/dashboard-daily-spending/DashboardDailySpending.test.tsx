@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { DailySpendingDayDto } from '@supertool/shared/generated/types.gen';
+import type { DailySpendingDayDto } from '@supertool/core/src/api-contract/types.gen';
 
 import { fetchDailySpending } from '../../../../../actions/fetch-daily-spending';
 import { DashboardDailySpending } from './DashboardDailySpending';

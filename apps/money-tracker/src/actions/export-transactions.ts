@@ -3,13 +3,13 @@
 import { cookies } from 'next/headers';
 
 import type { TransactionExportFormat } from '@supertool/config/src/api-limits/transaction-export';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
 import type {
   ErrorResponseDto,
   TransactionsExportData,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
+import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
 
 import type { ExportErrorKey, ExportTransactionsState } from '../types/transaction-export';
 
