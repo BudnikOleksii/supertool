@@ -79,16 +79,6 @@
     "totalFailure": "None of the {failed, plural, one {# transaction} other {# transactions}} could be deleted.",
     "overCap": "You can select up to {cap} transactions at once."
   },
-  "export": {
-    "trigger": "Export",
-    "loading": "Exporting…",
-    "csv": "Export as CSV",
-    "json": "Export as JSON"
-  },
-  "exportErrors": {
-    "VALIDATION_ERROR": "That export can’t be created. Please adjust the filters and try again.",
-    "UNKNOWN": "The export couldn’t be created. Please try again."
-  },
   "errors": {
     "NOT_FOUND": "This transaction no longer exists.",
     "VALIDATION_ERROR": "That selection can’t be deleted. Please adjust it and try again.",

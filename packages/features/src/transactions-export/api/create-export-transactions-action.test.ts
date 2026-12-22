@@ -5,25 +5,29 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { exportTransactions } from './export-transactions';
+import { createExportTransactionsAction } from './create-export-transactions-action';
 
-vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
-  createServerPorts: async () => PORTS,
-}));
+vi.mock('server-only', () => ({}));
 
 const exportFile = vi.fn<BackendApi['transactions']['export']>();
-const PORTS = createFakeServerPorts({ backendApi: { transactions: { export: exportFile } } });
+const exportTransactions = createExportTransactionsAction(
+  createFakeServerPorts({ backendApi: { transactions: { export: exportFile } } }),
+);
 
 const CSV_TYPE = 'text/csv; charset=utf-8';
 const BYTE_ORDER_MARK = '\uFEFF';
 
-describe('exportTransactions', () => {
+describe('createExportTransactionsAction', () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
 
   it('passes the query to the backend api', async () => {
-    exportFile.mockResolvedValue({ content: new Blob(['csv-body']), fileName: undefined });
+    exportFile.mockResolvedValue({
+      content: new Blob(['csv-body']),
+      fileName: undefined,
+      isTruncated: false,
+    });
     const query = { format: 'csv', dateFrom: '2025-02-01', dateTo: '2025-02-28' } as const;
 
     await exportTransactions(query);
@@ -35,6 +39,7 @@ describe('exportTransactions', () => {
     exportFile.mockResolvedValue({
       content: new Blob(['csv-body'], { type: CSV_TYPE }),
       fileName: 'transactions-2025-02-01_2025-02-28.csv',
+      isTruncated: false,
     });
 
     expect(await exportTransactions({ format: 'csv' })).toEqual({
@@ -42,6 +47,21 @@ describe('exportTransactions', () => {
       content: 'csv-body',
       fileName: 'transactions-2025-02-01_2025-02-28.csv',
       mimeType: CSV_TYPE,
+      isTruncated: false,
+    });
+  });
+
+  it('keeps the file and says that the API cut it', async () => {
+    exportFile.mockResolvedValue({
+      content: new Blob(['csv-body']),
+      fileName: undefined,
+      isTruncated: true,
+    });
+
+    expect(await exportTransactions({ format: 'csv' })).toMatchObject({
+      status: 'success',
+      content: 'csv-body',
+      isTruncated: true,
     });
   });
 
@@ -49,6 +69,7 @@ describe('exportTransactions', () => {
     exportFile.mockResolvedValue({
       content: new Blob([`${BYTE_ORDER_MARK}Дата,Сума`], { type: CSV_TYPE }),
       fileName: undefined,
+      isTruncated: false,
     });
 
     expect(await exportTransactions({ format: 'csv' })).toMatchObject({
@@ -62,13 +83,18 @@ describe('exportTransactions', () => {
   ] as const)(
     'falls back to a default file name and MIME type for %s',
     async (format, fileName, mimeType) => {
-      exportFile.mockResolvedValue({ content: new Blob(['[]']), fileName: undefined });
+      exportFile.mockResolvedValue({
+        content: new Blob(['[]']),
+        fileName: undefined,
+        isTruncated: false,
+      });
 
       expect(await exportTransactions({ format })).toEqual({
         status: 'success',
         content: '[]',
         fileName,
         mimeType,
+        isTruncated: false,
       });
     },
   );

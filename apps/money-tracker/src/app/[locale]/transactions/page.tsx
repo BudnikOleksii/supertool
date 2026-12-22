@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { exportTransactions } from '@supertool/app-shell/src/server-actions/transactions-export';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
@@ -15,13 +16,13 @@ import {
   parsePeriod,
 } from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
+import { ExportMenu } from '@supertool/features/src/transactions-export/ui/ExportMenu';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { MonthNavigator } from '../../../components/month-navigator/MonthNavigator';
 import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
-import { ExportMenu } from './components/export-menu/ExportMenu';
 import { TransactionFilters } from './components/transaction-filters/TransactionFilters';
 import { TransactionListServer } from './components/transaction-list-server/TransactionListServer';
 import { TransactionListSkeleton } from './components/transaction-list-skeleton/TransactionListSkeleton';
@@ -66,7 +67,7 @@ const TransactionsPage: FC<Props> = async (props) => {
         <div className={styles.controls}>
           <MonthNavigator period={params.period} maxPeriod={getMaxPeriod()} />
           <ExportMenu
-            namespace={I18N_NAMESPACE.transactionsPage}
+            exportAction={exportTransactions}
             filters={{
               dateFrom,
               dateTo,

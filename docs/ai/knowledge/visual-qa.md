@@ -6,7 +6,7 @@ Green lint, type-check, tests and build say nothing about how a screen looks. A 
 
 ## When it is required
 
-Any change that touches `packages/shared/ui`, the UI of `packages/entities`, `packages/shell` or `packages/widgets`, an app screen in `apps/money-tracker`, or styles. The PR template (`.github/pull_request_template.md`) has a "Visual QA" section for it; fill it in or tick "Not a UI/style change".
+Any change that touches `packages/shared/ui`, the UI of `packages/entities` or `packages/features`, `packages/shell` or `packages/widgets`, an app screen in `apps/money-tracker`, or styles. The PR template (`.github/pull_request_template.md`) has a "Visual QA" section for it; fill it in or tick "Not a UI/style change".
 
 ## What to capture
 

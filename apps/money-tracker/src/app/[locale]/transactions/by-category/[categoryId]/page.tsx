@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { exportTransactions } from '@supertool/app-shell/src/server-actions/transactions-export';
 import { FIRST_PAGE, MAX_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
@@ -18,12 +19,12 @@ import {
 } from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
 import { PAGE_SEARCH_PARAM } from '@supertool/entities/src/transaction/model/search-params';
+import { ExportMenu } from '@supertool/features/src/transactions-export/ui/ExportMenu';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { MonthNavigator } from '../../../../../components/month-navigator/MonthNavigator';
 import { resolveOnboardedProfile } from '../../../../../utils/resolve-onboarded-profile';
-import { ExportMenu } from '../../components/export-menu/ExportMenu';
 import { CategoryDetailList } from './components/category-detail-list/CategoryDetailList';
 import { CategoryDetailSkeleton } from './components/category-detail-skeleton/CategoryDetailSkeleton';
 import styles from './page.module.scss';
@@ -93,7 +94,7 @@ const TransactionsByCategoryDetailPage: FC<Props> = async (props) => {
         <div className={styles.controls}>
           <MonthNavigator period={period} maxPeriod={getMaxPeriod()} />
           <ExportMenu
-            namespace={I18N_NAMESPACE.transactionsByCategoryPage}
+            exportAction={exportTransactions}
             filters={{ categoryId, dateFrom, dateTo }}
           />
         </div>

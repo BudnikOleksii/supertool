@@ -1,4 +1,6 @@
-export interface DownloadBlobOptions {
+export const OBJECT_URL_LIFETIME_MS = 40_000;
+
+interface DownloadBlobOptions {
   content: string;
   fileName: string;
   mimeType: string;
@@ -14,5 +16,7 @@ export const downloadBlob = ({ content, fileName, mimeType }: DownloadBlobOption
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  URL.revokeObjectURL(objectUrl);
+  setTimeout(() => {
+    URL.revokeObjectURL(objectUrl);
+  }, OBJECT_URL_LIFETIME_MS);
 };

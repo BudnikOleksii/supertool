@@ -20,6 +20,7 @@ pnpm --filter @supertool/money-tracker type-check
 ## Layout
 
 - `src/app/[locale]/` holds route files; each route keeps its own `components/`, `constants/` and `utils/` next to its `page.tsx`.
+- A user scenario that is migrated lives in `packages/features` ([packages/features/AGENTS.md](../../packages/features/AGENTS.md)): the page renders its `ui` entry and passes the action bound in `@supertool/app-shell/src/server-actions/` as a prop. The rest is still here:
 - `src/actions/` holds server reads and server actions, `src/components/` the components shared by several routes, `src/i18n/` the next-intl request config and message loading.
 - The route map is `@supertool/config/src/routes/routes`; `src/proxy.ts` is the auth and locale proxy; its session-cookie check comes from `createProxyPorts()`. It redirects a page request without a session cookie to sign-in, but lets a server action through: the API answers it with `UNAUTHORIZED` and the form keeps its values.
 - `next.config.ts` parses `API_URL` itself for the `/api/*` rewrite, with a localhost default (T-48). Code under `src/` never reads `process.env`; see [docs/ai/knowledge/ports.md](../../docs/ai/knowledge/ports.md).

@@ -4,27 +4,38 @@ import { useState, useTransition } from 'react';
 
 import type { TransactionExportFormat } from '@supertool/config/src/api-limits/transaction-export';
 
-import type { ExportErrorKey } from '../../../../../../types/transaction-export';
-import type { ExportFilterQuery } from '../types';
+import type { ExportTransactionsAction } from '../../api/create-export-transactions-action';
+import type { ExportFilterQuery } from '../../model/export-filter-query';
+import type { ExportErrorCode } from '../../model/export-result';
 
-import { exportTransactions } from '../../../../../../actions/export-transactions';
-import { downloadBlob } from '../download-blob';
+import { downloadBlob } from './download-blob';
+
+interface UseExportMenuParams {
+  exportAction: ExportTransactionsAction;
+  filters: ExportFilterQuery;
+}
 
 interface UseExportMenuResult {
   isPending: boolean;
-  errorCode: ExportErrorKey | null;
+  isTruncated: boolean;
+  errorCode: ExportErrorCode | null;
   runExport: (format: TransactionExportFormat) => void;
 }
 
-export const useExportMenu = (filters: ExportFilterQuery): UseExportMenuResult => {
+export const useExportMenu = ({
+  exportAction,
+  filters,
+}: UseExportMenuParams): UseExportMenuResult => {
   const [isPending, startTransition] = useTransition();
-  const [errorCode, setErrorCode] = useState<ExportErrorKey | null>(null);
+  const [isTruncated, setIsTruncated] = useState(false);
+  const [errorCode, setErrorCode] = useState<ExportErrorCode | null>(null);
 
   const runExport = (format: TransactionExportFormat): void => {
+    setIsTruncated(false);
     setErrorCode(null);
 
     startTransition(async () => {
-      const result = await exportTransactions({ ...filters, format });
+      const result = await exportAction({ ...filters, format });
 
       if (result.status === 'error') {
         setErrorCode(result.code);
@@ -37,8 +48,9 @@ export const useExportMenu = (filters: ExportFilterQuery): UseExportMenuResult =
         fileName: result.fileName,
         mimeType: result.mimeType,
       });
+      setIsTruncated(result.isTruncated);
     });
   };
 
-  return { isPending, errorCode, runExport };
+  return { isPending, isTruncated, errorCode, runExport };
 };

@@ -148,7 +148,7 @@ packages/features/src/transactions-export/
 │   ├── create-export-transactions-action.ts
 │   └── create-export-transactions-action.test.ts
 └── model/
-    ├── export-format.ts
+    ├── export-filter-query.ts
     └── export-result.ts
 ```
 
@@ -190,7 +190,7 @@ Entities never import each other. Where a transaction row needs a category label
 | `transaction-delete` | Row actions, delete confirmation, delete action, redirect after delete | `ui`, `api` |
 | `bulk-delete` | Selection context, select checkbox, action bar, confirm dialog, bulk-delete action | `ui`, `api`, `model` |
 | `transactions-import` | Dropzone, preview, error and result panels, near-duplicate alert, the import flow hook, file checks, preview and execute actions | `ui`, `api`, `model` |
-| `transactions-export` | Export menu, download helper, export action, format types | `ui`, `api`, `model` |
+| `transactions-export` | Export menu, download helper, export action, result and filter types | `ui`, `api`, `model` |
 | `period-select` | Month navigator | `ui` |
 | `categories-manage` | Category tree, form, delete dialog, create/update/delete actions, form schema | `ui`, `api`, `model` |
 | `profile` | Profile form (names), update-profile, update-locale | `ui`, `api`, `model` |
@@ -279,7 +279,7 @@ export interface TransactionsApi {
   bulkDelete: (body: BulkDeleteTransactionsDto) => Promise<BulkDeleteResponseDto>;
   importPreview: (file: File) => Promise<TransactionImportPreviewResponseDto>;
   importExecute: (file: File) => Promise<TransactionImportResponseDto>;
-  export: (query: TransactionExportQuery) => Promise<ExportedFile>; // { content: Blob, fileName }
+  export: (query: TransactionExportQuery) => Promise<ExportedFile>; // { content: Blob, fileName, isTruncated }
 }
 
 export interface CategoriesApi {

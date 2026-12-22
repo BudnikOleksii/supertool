@@ -1,35 +1,31 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { ComponentProps } from 'react';
 
-import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ExportFilterQuery } from './types';
+import type { ExportTransactionsAction } from '../api/create-export-transactions-action';
+import type { ExportFilterQuery } from '../model/export-filter-query';
+import type { ExportResult } from '../model/export-result';
 
 import { ExportMenu } from './ExportMenu';
 
-const { exportTransactions, downloadBlob, translate } = vi.hoisted(() => ({
-  exportTransactions: vi.fn(),
-  downloadBlob: vi.fn(),
-  translate: Object.assign((key: string): string => key, { has: (): boolean => true }),
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
+  Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 
-vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
-  SessionExpiredMessage: () => 'session expired',
-}));
-
-vi.mock('../../../../../actions/export-transactions', () => ({ exportTransactions }));
-
-vi.mock('./download-blob', () => ({ downloadBlob }));
-
-vi.mock('next-intl', () => ({
-  useTranslations: () => translate,
-}));
-
-beforeAll(() => {
-  globalThis.HTMLElement.prototype.scrollIntoView = () => {};
-  globalThis.HTMLElement.prototype.hasPointerCapture = () => false;
-  globalThis.HTMLElement.prototype.releasePointerCapture = () => {};
-});
+const MESSAGES = {
+  transactionsExport: {
+    trigger: 'Export',
+    loading: 'Exporting…',
+    csv: 'As CSV',
+    json: 'As JSON',
+    truncated: 'Only {limit, number} transactions were exported.',
+    errors: { UNKNOWN: 'The export failed.' },
+  },
+  session: { expired: 'The session is over. <link>Sign in</link> again.' },
+};
+const TRUNCATED_MESSAGE = 'Only 10,000 transactions were exported.';
 
 const FILTERS: ExportFilterQuery = {
   dateFrom: '2025-02-01',
@@ -37,65 +33,110 @@ const FILTERS: ExportFilterQuery = {
   sortBy: 'date',
   sortOrder: 'desc',
 };
+const EXPORTED_FILE: ExportResult = {
+  status: 'success',
+  content: 'csv-body',
+  fileName: 'transactions.csv',
+  mimeType: 'text/csv',
+  isTruncated: false,
+};
 
-const renderMenu = () =>
-  render(<ExportMenu namespace={I18N_NAMESPACE.transactionsPage} filters={FILTERS} />);
+const exportAction = vi.fn<ExportTransactionsAction>();
+const downloadedNameList: string[] = [];
 
-const openMenu = () => {
-  fireEvent.keyDown(screen.getByRole('button', { name: /trigger/u }), { key: 'ArrowDown' });
+const renderMenu = (): void => {
+  render(
+    <NextIntlClientProvider locale="en" messages={MESSAGES}>
+      <ExportMenu exportAction={exportAction} filters={FILTERS} />
+    </NextIntlClientProvider>,
+  );
+};
+
+const openMenu = (): void => {
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Export' }), { key: 'ArrowDown' });
+};
+
+const runExport = async (itemName: string): Promise<void> => {
+  openMenu();
+  fireEvent.click(screen.getByRole('menuitem', { name: itemName }));
+  await screen.findByRole('button', { name: 'Export' });
 };
 
 describe('ExportMenu', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(
+      this: HTMLAnchorElement,
+    ) {
+      downloadedNameList.push(this.download);
+    });
+    URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+    URL.revokeObjectURL = vi.fn();
+  });
+
   afterEach(() => {
-    vi.clearAllMocks();
+    vi.restoreAllMocks();
+    exportAction.mockReset();
+    downloadedNameList.length = 0;
   });
 
-  it('renders the export trigger', () => {
-    renderMenu();
-
-    expect(screen.getByRole('button', { name: /trigger/u })).toBeDefined();
-  });
-
-  it('offers CSV and JSON items when opened', () => {
+  it('offers CSV and JSON when opened', () => {
     renderMenu();
     openMenu();
 
-    expect(screen.getByRole('menuitem', { name: 'csv' })).toBeDefined();
-    expect(screen.getByRole('menuitem', { name: 'json' })).toBeDefined();
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'As CSV',
+      'As JSON',
+    ]);
   });
 
-  it('downloads the current view when a format is chosen', async () => {
-    exportTransactions.mockResolvedValue({
-      status: 'success',
-      content: 'csv-body',
-      fileName: 'transactions.csv',
-      mimeType: 'text/csv',
-    });
-
+  it.each([
+    ['As CSV', 'csv'],
+    ['As JSON', 'json'],
+  ] as const)('downloads the current view on %s', async (itemName, format) => {
+    exportAction.mockResolvedValue(EXPORTED_FILE);
     renderMenu();
-    openMenu();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'csv' }));
 
-    await waitFor(() => {
-      expect(exportTransactions).toHaveBeenCalledWith({ ...FILTERS, format: 'csv' });
-    });
-    expect(downloadBlob).toHaveBeenCalledWith({
-      content: 'csv-body',
-      fileName: 'transactions.csv',
-      mimeType: 'text/csv',
-    });
+    await runExport(itemName);
+
+    expect(exportAction).toHaveBeenCalledExactlyOnceWith({ ...FILTERS, format });
+    expect(downloadedNameList).toEqual(['transactions.csv']);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('shows a localized alert and does not download on error', async () => {
-    exportTransactions.mockResolvedValue({ status: 'error', code: 'UNKNOWN' });
-
+  it('downloads a cut file and says that only its first part was exported', async () => {
+    exportAction.mockResolvedValue({ ...EXPORTED_FILE, isTruncated: true });
     renderMenu();
-    openMenu();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'json' }));
 
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toBeDefined();
-    });
-    expect(downloadBlob).not.toHaveBeenCalled();
+    await runExport('As CSV');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(TRUNCATED_MESSAGE);
+    expect(downloadedNameList).toEqual(['transactions.csv']);
+  });
+
+  it('removes the message of a cut file when the next export is complete', async () => {
+    exportAction.mockResolvedValueOnce({ ...EXPORTED_FILE, isTruncated: true });
+    exportAction.mockResolvedValueOnce(EXPORTED_FILE);
+    renderMenu();
+
+    await runExport('As CSV');
+    await screen.findByText(TRUNCATED_MESSAGE);
+    await runExport('As CSV');
+
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it.each([
+    ['the message of the code', 'UNKNOWN', 'The export failed.'],
+    ['a link to sign-in', 'UNAUTHORIZED', 'The session is over. Sign in again.'],
+  ] as const)('shows %s and downloads nothing on an error', async (_name, code, text) => {
+    exportAction.mockResolvedValue({ status: 'error', code });
+    renderMenu();
+
+    await runExport('As JSON');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(text);
+    expect(downloadedNameList).toEqual([]);
   });
 });
