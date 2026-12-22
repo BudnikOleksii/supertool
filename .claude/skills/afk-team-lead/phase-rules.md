@@ -27,7 +27,7 @@ You run one phase of one story for the afk team lead, in a fresh context, unatte
 - A new dependency: only when the story needs it, newest stable, exact version, after reading `docs/architecture/target-architecture.md`.
 - Commits are conventional commits that name the story, for example `feat(transactions): add the bulk export button (#123)`. Stage only your own files.
 - Push with `pnpm push` (T-83), never a bare `git push` after commits that can affect the app. It refuses a dirty tree, runs the architecture contour and, when the commits can affect the app, the e2e suite (it may wait for the machine lock of another run: wait with it), then pushes the current branch and confirms the remote ref. Its output is the e2e evidence. If the checks fail, fix the cause or report it.
-- Scratch: temporary files and copies go under `.afk/scratch/` of this worktree (git-ignored), never `/tmp` or `/private/tmp`; remove the directory before you report.
+- Scratch: temporary files and copies go under `.afk/scratch/` of this worktree (git-ignored), never `/tmp` or `/private/tmp`; remove the directory before you report. A scratch worktree goes with `git worktree remove --force .afk/scratch/<name>`, the only `--force` remove the bash guard allows (T-93).
 - Docker: start compose projects under your own name (`docker compose -p afk-<agent-id> …`) and remove what you started before you report (`docker compose -p afk-<agent-id> down --volumes`, then `pnpm docker:clean --project afk-<agent-id>`). Never remove a container, volume or image you did not create, and never kill a process you did not start.
 
 ## Report

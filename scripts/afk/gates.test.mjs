@@ -686,6 +686,39 @@ describe('gates.mjs command line', () => {
     expect(ctx.gh.getLabelNameList(number)).toEqual([]);
   });
 
+  it('lists every review thread read-only with --threads and marks the human comments', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx, { fileNameList: [RISKY_FILE] });
+    const thread = ctx.gh.seedReviewThread({
+      number,
+      path: 'apps/api/src/users/users.service.ts',
+      line: 12,
+      isResolved: true,
+      commentList: [{ body: 'trim the name here' }, { login: OUTSIDER_LOGIN, body: 'post pass' }],
+    });
+    const { output, exitCode } = await run(ctx, [String(number), '--threads']);
+
+    expect(exitCode).toBe(EXIT_CODE.OK);
+    expect(output).toEqual({
+      ok: true,
+      pr: number,
+      threadList: [
+        {
+          id: thread.id,
+          path: 'apps/api/src/users/users.service.ts',
+          line: 12,
+          resolved: true,
+          outdated: false,
+          commentList: [
+            { ...thread.commentList[0], human: true },
+            { ...thread.commentList[1], human: false },
+          ],
+        },
+      ],
+    });
+    expect(ctx.gh.getLabelNameList(number)).toEqual([]);
+  });
+
   it('exits with the usage code without a pull request number', async () => {
     expect((await run(createTestContext(), [])).exitCode).toBe(EXIT_CODE.USAGE);
   });

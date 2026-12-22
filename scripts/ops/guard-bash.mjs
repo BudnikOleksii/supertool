@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, isAbsolute, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { argv, exit, stderr, stdin, stdout } from 'node:process';
 import { pathToFileURL } from 'node:url';
 
@@ -16,6 +17,7 @@ const ASSIGNMENT_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const HOOKS_PATH_PATTERN = /^core\.hookspath(=|$)/i;
 const GLOB_PATTERN = /[*?[]/;
 const DIGITS_PATTERN = /^\d+$/;
+const SCRATCH_DIRECTORY = '.afk/scratch';
 
 const SHELL_SET = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
 const PLAIN_WRAPPER_SET = new Set([
@@ -724,7 +726,54 @@ const evaluatePush = ({ valueList, gitCwd, getCurrentBranch }) => {
   return NO_VERDICT;
 };
 
-const evaluateGit = ({ argList, cwd, getCurrentBranch }) => {
+// T-93: a reviewer's scratch worktree (`.afk/scratch/<name>` of the current checkout) is
+// throw-away by definition, so `git worktree remove --force` may drop it. Anything that is not
+// one literal direct child of that directory, with no `..` and no symlink on the way, still asks.
+const checkIsScratchWorktree = ({ subArgList, gitCwd, getToplevel, getRealPath }) => {
+  const optionEnd = subArgList.findIndex((word) => word.value === '--');
+  const pathList = subArgList.filter(
+    (word, index) =>
+      word.value !== '--' &&
+      ((optionEnd !== -1 && index > optionEnd) || !word.value.startsWith('-')),
+  );
+
+  if (pathList.length !== 1 || gitCwd === null) {
+    return false;
+  }
+
+  const [pathWord] = pathList;
+
+  if (
+    pathWord.isDynamic ||
+    pathWord.value.startsWith('~') ||
+    pathWord.value.split('/').includes('..')
+  ) {
+    return false;
+  }
+
+  const toplevel = getToplevel(gitCwd);
+
+  if (toplevel === null) {
+    return false;
+  }
+
+  const target = resolve(gitCwd, pathWord.value);
+
+  if (dirname(target) !== resolve(toplevel, SCRATCH_DIRECTORY)) {
+    return false;
+  }
+
+  const realToplevel = getRealPath(toplevel);
+  const realTarget = getRealPath(target);
+
+  return (
+    realToplevel !== null &&
+    realTarget !== null &&
+    realTarget === resolve(realToplevel, relative(toplevel, target))
+  );
+};
+
+const evaluateGit = ({ argList, cwd, getCurrentBranch, getToplevel, getRealPath }) => {
   const { gitCwd, subcommand, subArgList, verdict } = parseGitInvocation(argList, cwd);
   const valueList = listValue(subArgList);
 
@@ -779,11 +828,23 @@ const evaluateGit = ({ argList, cwd, getCurrentBranch }) => {
       return ['list', 'show'].includes(valueList[0])
         ? NO_VERDICT
         : prepareVerdict(DECISION.ASK, 'the stash stack is shared by every worktree');
-    case 'worktree':
-      return valueList[0] === 'remove' &&
-        valueList.some((value) => value === '--force' || checkHasShortFlag(value, 'f'))
+    case 'worktree': {
+      const isForceRemove =
+        valueList[0] === 'remove' &&
+        valueList.some((value) => value === '--force' || checkHasShortFlag(value, 'f'));
+      const isScratch =
+        isForceRemove &&
+        checkIsScratchWorktree({
+          subArgList: subArgList.slice(1),
+          gitCwd,
+          getToplevel,
+          getRealPath,
+        });
+
+      return isForceRemove && !isScratch
         ? prepareVerdict(DECISION.ASK, 'git worktree remove --force discards uncommitted work')
         : NO_VERDICT;
+    }
     case 'branch': {
       const isForceDelete =
         valueList.some((value) => checkHasShortFlag(value, 'D')) ||
@@ -1070,7 +1131,13 @@ const evaluateSegment = ({ wordList, redirectTargetList = [], cwd, context }) =>
     }
 
     if (program === 'git') {
-      return evaluateGit({ argList, cwd, getCurrentBranch: context.getCurrentBranch });
+      return evaluateGit({
+        argList,
+        cwd,
+        getCurrentBranch: context.getCurrentBranch,
+        getToplevel: context.getToplevel,
+        getRealPath: context.getRealPath,
+      });
     }
 
     if (program === 'gh') {
@@ -1113,9 +1180,10 @@ export const evaluateCommand = ({
   cwd,
   getToplevel,
   getCurrentBranch,
+  getRealPath = readRealPath,
   home = homedir(),
 }) => {
-  const context = { getToplevel, getCurrentBranch, home };
+  const context = { getToplevel, getCurrentBranch, getRealPath, home };
   let segmentList;
 
   if (PUSH_STAMP_PATTERN.test(command)) {
@@ -1173,6 +1241,14 @@ const runGit = (cwd, argList) => {
 };
 
 export const getToplevel = (cwd) => runGit(cwd, ['rev-parse', '--show-toplevel']);
+
+export const readRealPath = (path) => {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    return null;
+  }
+};
 
 export const getCurrentBranch = (cwd) =>
   runGit(cwd, ['symbolic-ref', '--quiet', '--short', 'HEAD']);

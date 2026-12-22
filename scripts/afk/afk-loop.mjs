@@ -135,7 +135,7 @@ export const parseClaudeResult = (output) => {
 
   return {
     result: typeof json.result === 'string' ? json.result : '',
-    costUsd: typeof json.total_cost_usd === 'number' ? json.total_cost_usd : 0,
+    costUsd: Number.isFinite(json.total_cost_usd) ? json.total_cost_usd : null,
     durationMs: typeof json.duration_ms === 'number' ? json.duration_ms : null,
     isError: json.is_error === true,
     subtype: json.subtype ?? null,
@@ -660,9 +660,14 @@ const runModelTick = async (deps, { role, agent, item, phase }) => {
   }
 
   const parsed = parseClaudeResult(processResult.stdout);
+  // T-94: a tick that ran but reported no cost (a hang, output that is not JSON, a result
+  // without total_cost_usd) is charged at its tick budget, the most it may cost, and flagged;
+  // counting it as 0 would let the story and daily caps miss it.
+  const isCostUnknown = typeof parsed?.costUsd !== 'number';
   const fieldMap = {
     model,
-    costUsd: parsed?.costUsd ?? 0,
+    costUsd: isCostUnknown ? roleConfig.tickBudgetUsd : parsed.costUsd,
+    ...(isCostUnknown ? { costUnknown: true } : {}),
     durationMs: parsed?.durationMs ?? null,
     exitCode: processResult.exitCode,
     subtype: parsed?.subtype ?? null,
@@ -763,6 +768,7 @@ const toLogEntry = ({ at, role, instance, agent, tick, durationMs }) => ({
   phase: tick.phase ?? null,
   model: tick.model ?? null,
   costUsd: tick.costUsd ?? 0,
+  ...(tick.costUnknown === true ? { costUnknown: true } : {}),
   durationMs: tick.durationMs ?? durationMs,
   directive: tick.directive === null ? null : formatDirective(tick.directive),
   ...(tick.broken === undefined ? {} : { broken: tick.broken }),

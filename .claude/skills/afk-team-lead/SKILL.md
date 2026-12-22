@@ -61,7 +61,7 @@ Runs in your own context.
 4. **Next phase.**
    - fresh story: `spec`, `round=1`;
    - takeover: the `phase` and `round` of `lastStatus`;
-   - the queue item has `resume` (a human cleared `needs human` or `needs input`): `resume.phase` with the counters reset (`round=1`, and no round for `gate`). For a story whose last phase was `fix`, `gate` or `merge`, the queue already answers `resume.phase=gate` (T-79), so the runner evaluates the gates before any fix.
+   - the queue item has `resume` (a human cleared `needs human` or `needs input`): `resume.phase` with the counters reset (`round=1`, and no round for `gate`). For a story whose last phase was `fix`, `gate` or `merge`, the queue already answers `resume.phase=gate` (T-79), so the runner evaluates the gates before any fix. The claim writes `resume.phase` as it is: it never re-reads a `kind=report` comment to judge a verdict again, and never turns a nit into a must-fix (T-94).
 5. Section 9 with that phase, then `AFK-NEXT: continue`.
 
 ## 3. spec
@@ -164,6 +164,7 @@ pnpm afk:comment post <n> --agent <agent-id> --kind status \
 
 When a retry limit is reached, a phase cannot go on, or a permission is denied:
 
+0. **Record a finished phase first (T-94).** When the phase subagent returned its contract line (`RESULT: pass`, `VERDICT: pass` or `VERDICT: changes`) and only a side step failed or was denied afterwards (removing a scratch worktree or another cleanup), the phase is done: post the status marker of section 9 for the next phase exactly as if nothing had failed (for example `phase=pr` after `VERDICT: pass`), then escalate with steps 2–5. The report says the result is recorded and names only the side step for the human. Once the human removes `needs human`, the story resumes at the next phase, not at the one that already finished. When the phase itself could not finish (no contract line, a gate it needed was denied, a retry limit), write no new status: it resumes at the same phase.
 1. Commit and push finished work only if the phase allows a push (never in `review`). Leave unfinished work uncommitted in the worktree and say so.
 2. `pnpm afk:comment post <n> --agent <agent-id> --kind report --body-file .afk/tick/report.md`: what blocks the story, what was tried, the open findings, what the human has to decide.
 3. `pnpm afk:labels move <n> none needsHuman`.

@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { DECISION, evaluateCommand, formatHookOutput, main, parseScript } from './guard-bash.mjs';
 
@@ -10,6 +13,7 @@ const prepareContext = ({ branch = 'TOOLS-AI-06/tighten-permissions', cwd = REPO
   home: HOME,
   getToplevel: (path) => (path === REPO || path.startsWith(`${REPO}/`) ? REPO : null),
   getCurrentBranch: () => branch,
+  getRealPath: (path) => path,
 });
 
 const getDecision = (command, options) =>
@@ -156,6 +160,97 @@ describe('evaluateCommand: ask the owner', () => {
     ['pkill', 'pkill -f next-server'],
   ])('asks for %s', (_name, command) => {
     expect(getDecision(command)).toBe(DECISION.ASK);
+  });
+});
+
+describe('evaluateCommand: removing a scratch worktree (T-93)', () => {
+  const SYMLINK_MAP = {
+    '/repo/.afk/scratch/link': '/repo/.claude/worktrees/afk-team-lead-1',
+    '/repo/.afk/scratch/away': '/tmp/away',
+  };
+  const getRealPathDecision = (command, options) =>
+    evaluateCommand({
+      ...prepareContext(options),
+      getRealPath: (path) => SYMLINK_MAP[path] ?? path,
+      command,
+    }).decision;
+
+  it.each([
+    ['a scratch worktree by a relative path', 'git worktree remove --force .afk/scratch/old-dto'],
+    ['a short -f', 'git worktree remove -f .afk/scratch/old-dto'],
+    ['an absolute path', 'git worktree remove --force /repo/.afk/scratch/old-dto'],
+    ['git -C the checkout', 'git -C /repo worktree remove --force .afk/scratch/old-dto'],
+    [
+      'the cleanup chain of the reviewer',
+      'cd /repo && git worktree remove --force .afk/scratch/old-dto && rm -r .afk/scratch',
+    ],
+  ])('allows --force for %s', (_name, command) => {
+    expect(getRealPathDecision(command)).toBe(DECISION.NONE);
+  });
+
+  it('takes the absolute path from a subdirectory, never a path with ..', () => {
+    expect(
+      getRealPathDecision('git worktree remove --force ../.afk/scratch/old-dto', {
+        cwd: '/repo/apps',
+      }),
+    ).toBe(DECISION.ASK);
+    expect(
+      getRealPathDecision('git worktree remove --force /repo/.afk/scratch/old-dto', {
+        cwd: '/repo/apps',
+      }),
+    ).toBe(DECISION.NONE);
+  });
+
+  it.each([
+    ['a path with ..', 'git worktree remove --force .afk/scratch/../../other'],
+    ['a .. that stays inside scratch', 'git worktree remove --force .afk/scratch/x/../old-dto'],
+    ['the scratch directory itself', 'git worktree remove --force .afk/scratch'],
+    ['a nested path', 'git worktree remove --force .afk/scratch/old-dto/apps'],
+    ['a symlink to another worktree', 'git worktree remove --force .afk/scratch/link'],
+    ['a symlink out of the checkout', 'git worktree remove --force .afk/scratch/away'],
+    ['another worktree', 'git worktree remove --force .claude/worktrees/afk-team-lead-1'],
+    ['a variable path', 'git worktree remove --force "$SCRATCH"'],
+    ['a home path', 'git worktree remove --force ~/.afk/scratch/old-dto'],
+    ['two paths', 'git worktree remove --force .afk/scratch/a .afk/scratch/b'],
+    ['a scratch outside the checkout', 'cd /tmp && git worktree remove --force .afk/scratch/x'],
+  ])('asks for --force on %s', (_name, command) => {
+    expect(getRealPathDecision(command)).toBe(DECISION.ASK);
+  });
+
+  describe('on the file system', () => {
+    let checkout;
+
+    afterEach(() => rmSync(checkout, { recursive: true, force: true }));
+
+    it('reads symlinks itself: a real scratch directory passes, a link out of it asks', () => {
+      checkout = realpathSync(mkdtempSync(join(tmpdir(), 'guard-scratch-')));
+      mkdirSync(join(checkout, '.afk/scratch/old-dto'), { recursive: true });
+      mkdirSync(join(checkout, 'other'));
+      symlinkSync(join(checkout, 'other'), join(checkout, '.afk/scratch/link'));
+
+      const decide = (command) =>
+        evaluateCommand({
+          command,
+          cwd: checkout,
+          home: HOME,
+          getToplevel: () => checkout,
+          getCurrentBranch: () => 'TOOLS-1/x',
+        }).decision;
+
+      expect(decide('git worktree remove --force .afk/scratch/old-dto')).toBe(DECISION.NONE);
+      expect(decide('git worktree remove --force .afk/scratch/link')).toBe(DECISION.ASK);
+      expect(decide('git worktree remove --force .afk/scratch/missing')).toBe(DECISION.ASK);
+    });
+  });
+
+  it('asks when the real path cannot be read', () => {
+    expect(
+      evaluateCommand({
+        ...prepareContext(),
+        getRealPath: () => null,
+        command: 'git worktree remove --force .afk/scratch/old-dto',
+      }).decision,
+    ).toBe(DECISION.ASK);
   });
 });
 
