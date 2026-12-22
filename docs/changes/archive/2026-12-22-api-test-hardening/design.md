@@ -29,7 +29,7 @@ The order stays: app, then pools, then container. Each step runs even when an ea
 
 `rawGet` moves out of the security spec into `test/helpers/raw-http-client.ts` as `createRawHttpClient(() => baseUrl, timeoutMs)`, so its deadline can be tested against a stalled local server without Postgres. The deadline is `signal: AbortSignal.timeout(timeoutMs)`: it limits the whole exchange, while the `timeout` option of `http.request` only watches an idle socket and does not reject by itself.
 
-When the server stalls after the response headers, the abort is reported on the response, not on the request. Both need an `error` listener that rejects.
+The abort rejects through the `error` event of the request, also when the server stalls after the response headers. A connection that is dropped after the headers is reported on the response only, so both need an `error` listener that rejects. (Corrected during the implementation: the first version said that the abort is reported on the response only.)
 
 The default is 4 seconds: below the 5-second default test timeout of vitest, so the helper's own error is the one that is reported.
 

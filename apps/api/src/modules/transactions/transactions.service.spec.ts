@@ -431,4 +431,21 @@ describe('TransactionsService analytics-cache invalidation', () => {
 
     expect(invalidateUser).toHaveBeenCalledWith('user-id');
   });
+
+  it('returns an empty result for an empty bulk delete without touching the repository or cache', async () => {
+    const deleteManyScoped = vi.fn().mockResolvedValue([]);
+    const repository = { deleteManyScoped };
+    const analyticsCache = buildAnalyticsCache();
+    const invalidateUser = vi.spyOn(analyticsCache, 'invalidateUser');
+    const service = new TransactionsService(
+      repository as unknown as TransactionsRepository,
+      analyticsCache,
+    );
+
+    const actual = await service.bulkDelete('user-id', []);
+
+    expect(actual).toEqual({ deletedCount: 0, failedList: [] });
+    expect(deleteManyScoped).not.toHaveBeenCalled();
+    expect(invalidateUser).not.toHaveBeenCalled();
+  });
 });

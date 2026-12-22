@@ -11,8 +11,8 @@ The guard cannot be reached over HTTP: `BulkDeleteTransactionsDto` still rejects
 ## Source
 
 - Story: [issue #149](https://github.com/BudnikOleksii/supertool/issues/149). The behaviours and acceptance criteria are there.
-- Origin: items 4, 7f and 8–13 of [`DEBT-04`](../../modernization/tasks/DEBT-04-api-robustness-tests.md).
-- Pilot story 6 in [`ws4-sdd.md`](../../modernization/workstreams/ws4-sdd.md), "Pilot backlog".
+- Origin: items 4, 7f and 8–13 of [`DEBT-04`](../../../modernization/tasks/DEBT-04-api-robustness-tests.md).
+- Pilot story 6 in [`ws4-sdd.md`](../../../modernization/workstreams/ws4-sdd.md), "Pilot backlog".
 
 The technical decisions (a fresh build for the migrations test, the shutdown order, the request deadline, the truncation header) are in [`design.md`](design.md).
 
