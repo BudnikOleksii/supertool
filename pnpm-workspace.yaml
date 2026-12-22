@@ -1,6 +1,7 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+  - 'packages/shared/*'
   - 'scripts/afk'
   - 'scripts/ops'
 allowBuilds:

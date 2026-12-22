@@ -38,13 +38,13 @@ reviews:
         Errors must be thrown as HttpException subclasses with shared error codes; the global exception filter is the only place shaping error JSON.
     - path: '**/*.spec.ts'
       instructions: 'Review the unit tests, ensuring proper NestJS testing techniques (using TestingModule, mocks, etc.). Check for completeness and coverage.'
-    - path: 'packages/shared/**/*'
+    - path: 'packages/shared/src/**/*'
       instructions: |
         Confirm that the code adheres to the following:
         - Cross-application utility functions, types, and constants.
         - TypeScript best practices to ensure type safety and reusability.
         - Documentation and examples for library consumers.
-    - path: 'packages/ui/**/*'
+    - path: 'packages/shared/ui/**/*'
       instructions: |
         Confirm that the code adheres to the following:
         - Reusability of components across different React or NextJS apps; this package must stay framework-pure (no next-intl, no API awareness).
