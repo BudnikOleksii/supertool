@@ -156,7 +156,7 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
   "riskyPaths": [
     "apps/api/src/database/migrations/**",
     "apps/api/src/auth/**",
-    "packages/**/adapter-auth/**",
+    "packages/adapters/auth/**",
     "**/api-contract/**",
     "packages/shared/src/generated/**",
     "**/openapi.json",
