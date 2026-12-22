@@ -92,7 +92,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [ARCH-03](tasks/ARCH-03-e2e-safety-net.md) | Playwright e2e + visual baselines for key flows (also guards DEP-04) | DEP-01 | M | done |
 | [ARCH-04](tasks/ARCH-04-shared-foundation.md) | Wave 1: `shared/{ui,core,config,lib}` packages (`core`/`config` shared with the API) | ARCH-02, DEP-09 | M | done |
 | [ARCH-05](tasks/ARCH-05-ports-adapters.md) | Ports & adapters: env + app-shell skeleton, error-reporter, backend-api (+ `api-contract` split), auth, port-fakes | ARCH-04 | L | done |
-| [ARCH-06](tasks/ARCH-06-entities.md) | Entities: period, category, transaction, session | ARCH-04, ARCH-05 | M | todo |
+| [ARCH-06](tasks/ARCH-06-entities.md) | Entities: period, category, transaction, session | ARCH-04, ARCH-05 | M | done |
 | [ARCH-07](tasks/ARCH-07-feature-slice-skill.md) | Feature-slice skill + two reference slices (`transactions-export`, `transaction-delete`) with baseline specs | ARCH-05, ARCH-06 | M | todo |
 | [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate the 12 remaining feature slices (one sub-task per slice, parallel), each with its baseline spec | ARCH-07, ARCH-03 | XL | todo |
 | [ARCH-09](tasks/ARCH-09-widgets-surfaces-shell.md) | Widgets (`app-frame`), 7 surfaces, app-shell; thin `apps/money-tracker` | ARCH-08 | L | todo |

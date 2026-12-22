@@ -79,6 +79,7 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-02 #14–#23 — the ten import-page UI findings (drag-over flicker, MiB/MB copy, result-panel copy, hidden file input, window-level drop guard, `preventDefault` while disabled, list keys, the dot-only file name, the in-flight guard, untested branches).
 
 **`categories-manage`**
+- DEBT-05 #5 — a user can create a third category level that the picker cannot select. Owner decision first: cap the depth at two in the API and in the parent list of the form (recommended in ARCH-06), or support the third level in the picker and the accordion.
 - DEBT-01 #13 — `category-form-schema.ts` omits the `NAME_MAX_LENGTH` bound.
 
 **`analytics`**

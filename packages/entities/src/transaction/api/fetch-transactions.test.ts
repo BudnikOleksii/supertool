@@ -23,13 +23,13 @@ type FetchedTransaction = Extract<
 
 const LOCALE = 'uk';
 const MONTH_PAGE = { dateFrom: '2025-02-01', dateTo: '2025-02-28', page: 1, limit: 50 };
-const AMOUNT_BEYOND_FLOAT_PRECISION = '999999999999.99';
+const LARGEST_AMOUNT = '999999999999.99';
 
 const TRANSACTION: TransactionResponseDto = {
   id: 'transaction-1',
   date: '2025-02-03',
   type: 'expense',
-  amount: AMOUNT_BEYOND_FLOAT_PRECISION,
+  amount: LARGEST_AMOUNT,
   currency: 'UAH',
   note: '',
   categoryId: 'category-1',
@@ -77,7 +77,7 @@ describe('fetchTransactions', () => {
     const result = await fetchTransactions(TRANSACTIONS_API, MONTH_PAGE, LOCALE);
 
     expectTypeOf<FetchedTransaction['amount']>().toEqualTypeOf<string>();
-    expect(result).toHaveProperty('transactions.data.0.amount', AMOUNT_BEYOND_FLOAT_PRECISION);
+    expect(result).toHaveProperty('transactions.data.0.amount', LARGEST_AMOUNT);
   });
 
   it('reports a failed read instead of an empty page', async () => {
