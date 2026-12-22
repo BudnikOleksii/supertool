@@ -199,6 +199,37 @@ describe('users profile name normalisation (Testcontainers Postgres)', () => {
     expect(await readProfile(cookie)).toMatchObject({ firstName: 'Ann', name: 'Ann Smith' });
   });
 
+  it('rejects a null first name with a 400 VALIDATION_ERROR and keeps the stored profile', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('null-first-name'));
+
+    await patchJson('/api/v1/users/me', { firstName: 'Ann', lastName: 'Smith' }, cookie);
+    const response = await patchJson('/api/v1/users/me', { firstName: null }, cookie);
+    const body = await readJson<ErrorBody>(response);
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
+    expect(body.code).toBe(ErrorCode.ValidationError);
+    expect(await readProfile(cookie)).toMatchObject({
+      firstName: 'Ann',
+      lastName: 'Smith',
+      name: 'Ann Smith',
+    });
+  });
+
+  it('clears the last name when it is sent as null', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('null-last-name'));
+
+    await patchJson('/api/v1/users/me', { firstName: 'Ann', lastName: 'Smith' }, cookie);
+    const patchResponse = await patchJson('/api/v1/users/me', { lastName: null }, cookie);
+    const patchBody = await readJson<UserBody>(patchResponse);
+    const actualProfile = await readProfile(cookie);
+
+    expect(patchResponse.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(patchBody.lastName).toBeNull();
+    expect(patchBody.name).toBe('Ann');
+    expect(actualProfile.lastName).toBeNull();
+    expect(actualProfile).toMatchObject({ firstName: 'Ann', name: 'Ann' });
+  });
+
   it('trims a padded first name sent alone and keeps the stored last name', async () => {
     const cookie = await registerAndSignIn(buildTestUser('trim-partial'));
 

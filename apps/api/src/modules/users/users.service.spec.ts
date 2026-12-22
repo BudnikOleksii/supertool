@@ -162,6 +162,22 @@ describe('UsersService cleared last name', () => {
     });
   });
 
+  it('writes a null last name as null and composes name from the stored first name', async () => {
+    const current = { id: 'user-id', firstName: 'Ann', lastName: 'Smith' };
+    const repository = {
+      findByIdScoped: vi.fn().mockResolvedValue(current),
+      updateScoped: vi.fn().mockResolvedValue({ id: 'user-id', name: 'Ann' }),
+    };
+    const service = buildService(repository);
+
+    await service.update('user-id', { lastName: null });
+
+    expect(repository.updateScoped).toHaveBeenCalledWith('user-id', {
+      lastName: null,
+      name: 'Ann',
+    });
+  });
+
   it('writes an empty last name as null when the first name is sent with it', async () => {
     const current = { id: 'user-id', firstName: 'Old', lastName: 'Smith' };
     const repository = {

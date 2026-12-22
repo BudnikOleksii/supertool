@@ -1,6 +1,14 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
 
 import { CURRENCY_CODE_LIST } from '@supertool/shared/constants/currency';
 import { LOCALE_CODE_LIST } from '@supertool/shared/constants/locales';
@@ -12,18 +20,18 @@ import { trimValue } from '../../../shared/transforms/trim-value';
 export class UpdateUserDto {
   @ApiPropertyOptional({ type: String, minLength: NAME_MIN_LENGTH, maxLength: NAME_MAX_LENGTH })
   @Transform(trimValue)
-  @IsOptional()
+  @ValidateIf((_dto, value) => value !== undefined)
   @IsString()
   @MinLength(NAME_MIN_LENGTH)
   @MaxLength(NAME_MAX_LENGTH)
   firstName?: string;
 
-  @ApiPropertyOptional({ type: String, maxLength: NAME_MAX_LENGTH })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: NAME_MAX_LENGTH })
   @Transform(trimValue)
   @IsOptional()
   @IsString()
   @MaxLength(NAME_MAX_LENGTH)
-  lastName?: string;
+  lastName?: string | null;
 
   @ApiPropertyOptional({ enum: LOCALE_CODE_LIST, enumName: OPENAPI_ENUM_NAME.localeCode })
   @IsOptional()
