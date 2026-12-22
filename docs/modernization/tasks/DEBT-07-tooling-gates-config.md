@@ -4,7 +4,7 @@ title: Carried-over debt — tooling, gates and runtime config
 workstream: backlog
 status: todo
 depends_on: []
-touches: [scripts/, apps/api/tsconfig.json, apps/api/package.json, apps/money-tracker/src/i18n/, docker/]
+touches: [scripts/, apps/api/tsconfig.json, apps/api/package.json, apps/money-tracker/src/i18n/, docker/, packages/lint-config/, AGENTS.md, .claude/settings.json (owner only)]
 size: S
 human_gate: false
 ---
@@ -35,6 +35,21 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 6 | Type-aware oxlint rules (`no-floating-promises`, `no-misused-promises`) were dropped because type-aware mode needed the experimental `oxlint-tsgolint`. Revisit when oxlint type-aware mode is stable. | 1-1 | `packages/lint-config/configs/base.json` | DEP-02 | closed (trigger: the owner approves the `oxlint-tsgolint` dev dependency; see Triage) |
 | 7 | ~~The vendored `ui-ux-pro-max` skill tells agents to run `sudo apt update && sudo apt install python3`.~~ Closed by AI-08 (2026-12-20): the skill was removed. | 1-1 | — | AI-08 | closed by AI-08 |
 | 8 | `outputFileTracingRoot` in `next.config.ts` and the hard-coded `CMD` + standalone COPY layout in `web.Dockerfile` are coupled with no shared constant or build-time assertion. | 1-7 | `apps/money-tracker/next.config.ts`, `docker/web.Dockerfile` | standalone | closed: breaks only when the app layout changes, and ARCH-09 changes it on purpose (09d re-checks the Dockerfile) |
+
+## Items from PR reviews (2026-12-22)
+Non-blocking review findings, checked against `main` at `38fd237` on 2026-12-22. Items 9 and 10 are story candidates: the owner approves each `gh issue create`.
+
+| # | Item | Origin | Where | Status |
+|---|---|---|---|---|
+| 9 | A nested empty section passes the parity check: `flattenKeyList` yields no key for `"section": {}`, so a section that is empty in `en` and absent in `uk` is not reported. Only a whole empty file is caught. | #137 (story #135) | `scripts/check-i18n-parity.mjs` | open: story candidate |
+| 10 | `REQUIRED_LOCALE_LIST` repeats the values of `LOCALE_CODE_LIST`. A third locale added only to the constant would not make its message directory required. The script already reads `LOCALE_CODE_LIST` for the switcher check. | #137 (story #135) | `scripts/check-i18n-parity.mjs` | open: story candidate, one story with item 9 |
+| 11 | Two conventions rest on oxlint defaults that no test pins: `no-warning-comments` (its default term list) and `func-style` (its default style, switched on by the `style` category). An oxlint bump that changes a default would pass unnoticed. Set the options explicitly. | #129 | `packages/lint-config/configs/base.json` | open: one small PR with item 12 |
+| 12 | `code-conventions/component-fc-type` sees only a bare function: `const Button = memo((props: ButtonProps) => …)` and `forwardRef(…)` are not reported. No such component exists today. Look at the first argument of both calls, or name the gap in §14 row 35 of the target architecture. | #129 | `packages/lint-config/rules/code-conventions/component-fc-type.mjs` | open: with item 11 |
+| 13 | `code-conventions/directory-case` rejects Next.js private folders (`_components`) and intercepting routes (`(.)photo`) under `src/app`. None exists today. | #129 | `packages/lint-config/rules/code-conventions/directory-case.mjs` | waits (trigger: the first route that needs one; that PR decides) |
+| 14 | A single re-export inside a file with its own code has no rule and is left to review (ARCH-02, "Stays prose"). | #129 | `packages/lint-config/` | waits (trigger: a review finds the first one; then write the rule) |
+| 15 | Three `apps/api` conventions have no rule (ARCH-02, "Stays prose"): `enumName` comes from `OPENAPI_ENUM_NAME`, the environment is read only through `env.schema.ts`, no JSDoc on DTOs. | #129 | `packages/lint-config/rules/api-boundaries/` | open: one PR in the `api-boundaries` namespace; say per convention whether the syntax alone decides it |
+| 16 | `pnpm test` needs the Chromium headless shell for the story tests and fails on a fresh clone without it. `apps/storybook/AGENTS.md` says so; the `pnpm test` line of the root `AGENTS.md` names only Docker. | #128 | `AGENTS.md`, "Commands" | open: extend the comment on that line |
+| 17 | **Owner action.** The bash guard denies a command that names the push stamp (T-83), but the Edit and Write tools do not pass through it, and `permissions.deny` of `.claude/settings.json` has no rule for the stamp file. Only the written rule stops an agent there. Agents cannot edit this file, so the owner adds an `Edit(…)` deny for the file name of T-83, or accepts the written rule. Check that the pattern matches in a linked worktree: the stamp lies in the git directory, outside the worktree. | #127 | `.claude/settings.json` | open: owner |
 
 ## Acceptance criteria
 - Every item is either fixed, moved into the card named under "Natural home" (edit that card), or closed with a one-line reason here.

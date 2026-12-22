@@ -23,7 +23,7 @@ Know what the AI setup costs and where the time goes, per operation, so the setu
 - **Collect.** Claude Code hooks (for example `PostToolUse`, `SubagentStop`, `Stop` / session end) append JSON lines to a git-ignored local store: session or tick id, role / skill / subagent, model, tool calls by kind, tokens and cost where available, wall time, lock waits. The runner keeps its tick log and links it to the hook records.
 - **Report.** A script (`pnpm afk:stats` or similar) that prints cost and time by role, phase, model, skill and story, and the ratio of waiting to working.
 - **Keep.** A periodic snapshot of the aggregates in `docs/sdd/` (like the 2026-12-21 file), so the numbers outlive the machine; no raw logs in git.
-- **Measure the model map of T-89.** Cost, fix rounds and reviewer must-fixes per phase on `claude-opus-5-6`, against the Fable / Opus 5.5 baseline of `docs/sdd/tick-analytics-2026-12-21.md`. A change of the map is a new decision in `decisions.md`.
+- **Measure the model map of T-89 and T-92.** Cost, fix rounds and reviewer must-fixes per phase on `claude-opus-5-6` (writing and review) and `claude-sonnet-5-6` (`claim`, `pr` and the light roles), against the Fable / Opus 5.5 baseline of `docs/sdd/tick-analytics-2026-12-21.md`. A change of the map is a new decision in `decisions.md`.
 
 ## Questions for the grilling
 1. Which events are worth a hook (cost of the hook itself vs. value), and does a hook see cost at all, or only the runner's `claude -p` result?
@@ -36,4 +36,4 @@ Know what the AI setup costs and where the time goes, per operation, so the setu
 - Every afk tick and every subagent run of a tick produces a local record with model, cost, duration and the phase or skill; a report script aggregates them.
 - No record leaves the machine; no secret or prompt text is stored (a test pins the redaction).
 - A committed snapshot replaces the hand-made `tick-analytics-2026-12-21.md` method.
-- The report compares the T-89 model map against the 2026-12-21 baseline per phase.
+- The report compares the model map of T-89 and T-92 against the 2026-12-21 baseline per phase.

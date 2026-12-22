@@ -268,7 +268,7 @@ Limits added: the four `code-conventions/*` rows of the "Legacy" column (8 viola
 | `list` suffix for arrays (javascript.md) | needs type information, which oxlint JS plugins do not have |
 | `UPPER_SNAKE_CASE` named constants, constants at the top or in `constants.ts`, function prefixes (javascript.md) | which value is a "named constant" and which prefix fits is intent |
 | No comments (javascript.md) | disable comments with reasons are the sanctioned form, and fixtures need comments; a rule would be all exceptions |
-| No re-exports at all (javascript.md) | barrel files are linted; a single re-export inside a file with own code has no built-in rule and no legacy hit, left to review |
+| No re-exports at all (javascript.md) | barrel files are linted; a single re-export inside a file with own code has no built-in rule and no legacy hit, left to review (DEBT-07 item 14) |
 | One source of truth for a value set (typescript.md) | semantic |
 | `translate` as the translator name (i18n.md) | several translators per file need distinct names (`translateError`); only `t` is banned, by `id-length` |
 | Nested camelCase keys, ICU only, real Ukrainian (i18n.md) | JSON content and language; `pnpm i18n:parity` covers the key sets |
@@ -276,7 +276,7 @@ Limits added: the four `code-conventions/*` rows of the "Legacy" column (8 viola
 | Styles: modules co-located, tokens only, mobile first, double class for overrides (styles.md) | stylelint's domain, out of the oxlint contour |
 | A story for every `packages/ui` component (storybook.md, `apps/storybook/AGENTS.md`) | a component file may hold several parts; a file-to-story map would need a list of exceptions |
 | `apps/e2e`: roles and labels as selectors, no `waitForTimeout`, no `/api/*` calls | `apps/e2e` is outside the frontend scope of the contour (T-73); left to review |
-| `apps/api`: `enumName` from `OPENAPI_ENUM_NAME`, env only through `env.schema.ts`, no JSDoc on DTOs | the drift spec (`dto-openapi-drift.spec.ts`) covers the contract part; the rest is a follow-up for `api-boundaries` |
+| `apps/api`: `enumName` from `OPENAPI_ENUM_NAME`, env only through `env.schema.ts`, no JSDoc on DTOs | the drift spec (`dto-openapi-drift.spec.ts`) covers the contract part; the rest is a follow-up for `api-boundaries` (DEBT-07 item 15) |
 | `apps/money-tracker`: route literals only in `ROUTES`, data in props not client state | not decidable from one file's syntax without many false hits |
 
 ## Follow-ups
