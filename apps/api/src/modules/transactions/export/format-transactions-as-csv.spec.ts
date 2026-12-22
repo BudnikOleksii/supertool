@@ -78,6 +78,41 @@ describe('escapeCsvField injection safety', () => {
   });
 });
 
+describe('escapeCsvField injection safety after leading whitespace', () => {
+  it('guards a formula after a leading space and keeps the space', () => {
+    expect(escapeCsvField(' =1+1')).toBe("' =1+1");
+  });
+
+  it.each([
+    ['  =1', "'  =1"],
+    ['  +1', "'  +1"],
+    ['  -1', "'  -1"],
+    ['  @1', "'  @1"],
+    ['\u00A0=1', "'\u00A0=1"],
+    ['\u00A0+1', "'\u00A0+1"],
+    ['\u00A0-1', "'\u00A0-1"],
+    ['\u00A0@1', "'\u00A0@1"],
+    ['\n=1', '"\'\n=1"'],
+    ['\n+1', '"\'\n+1"'],
+    ['\n-1', '"\'\n-1"'],
+    ['\n@1', '"\'\n@1"'],
+    [' \t=1', "' \t=1"],
+    [' \t+1', "' \t+1"],
+    [' \t-1', "' \t-1"],
+    [' \t@1', "' \t@1"],
+  ])('guards %j and keeps its whitespace', (value, expected) => {
+    expect(escapeCsvField(value)).toBe(expected);
+  });
+
+  it('quotes a guarded field that contains a comma', () => {
+    expect(escapeCsvField('  @SUM(A1,A2)')).toBe('"\'  @SUM(A1,A2)"');
+  });
+
+  it.each(['  Lunch', 'a = b', ' '])('leaves "%s" without a leading trigger unchanged', (value) => {
+    expect(escapeCsvField(value)).toBe(value);
+  });
+});
+
 describe('formatTransactionsAsCsv', () => {
   it('prepends a UTF-8 BOM and emits the stable header row', () => {
     const actual = formatTransactionsAsCsv([]);
@@ -103,5 +138,23 @@ describe('formatTransactionsAsCsv', () => {
     const actual = formatTransactionsAsCsv([buildRow({ Note: 'a,"b"\nc' })]);
 
     expect(actual).toContain('"a,""b""\nc"');
+  });
+
+  it('guards a note whose formula follows a leading space', () => {
+    const actual = formatTransactionsAsCsv([buildRow({ Note: ' =1+1' })]);
+
+    expect(actual).toContain(",UAH,' =1+1\r\n");
+  });
+
+  it('does not guard an amount that starts with a trigger character', () => {
+    const actual = formatTransactionsAsCsv([buildRow({ Amount: '-5.00' })]);
+
+    expect(actual).toContain(',-5.00,');
+  });
+
+  it('quotes an amount that contains a comma without guarding it', () => {
+    const actual = formatTransactionsAsCsv([buildRow({ Amount: '-1,234.56' })]);
+
+    expect(actual).toContain(',"-1,234.56",');
   });
 });
