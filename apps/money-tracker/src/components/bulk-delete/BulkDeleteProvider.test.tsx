@@ -8,6 +8,10 @@ const { bulkDeleteTransactions } = vi.hoisted(() => ({
   bulkDeleteTransactions: vi.fn(),
 }));
 
+vi.mock('../action-error-message/SessionExpiredMessage', () => ({
+  SessionExpiredMessage: () => 'session expired',
+}));
+
 vi.mock('../../actions/bulk-delete-transactions', () => ({
   bulkDeleteTransactions,
 }));

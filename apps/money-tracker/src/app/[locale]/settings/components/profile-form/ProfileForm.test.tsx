@@ -7,6 +7,10 @@ import { ProfileForm } from './ProfileForm';
 
 const { updateProfile } = vi.hoisted(() => ({ updateProfile: vi.fn() }));
 
+vi.mock('../../../../../components/action-error-message/SessionExpiredMessage', () => ({
+  SessionExpiredMessage: () => 'session expired',
+}));
+
 vi.mock('../../../../../actions/update-profile', () => ({ updateProfile }));
 
 vi.mock('next-intl', () => ({

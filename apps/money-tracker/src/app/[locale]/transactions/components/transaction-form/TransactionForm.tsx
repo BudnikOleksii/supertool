@@ -12,7 +12,6 @@ import type {
   CategoryResponseDto,
   TransactionResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
@@ -28,6 +27,7 @@ import {
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 
+import { ActionErrorMessage } from '../../../../../components/action-error-message/ActionErrorMessage';
 import { TRANSACTION_TYPE_LIST } from '../../../../../constants/transaction';
 import { CategoryPicker } from '../category-picker/CategoryPicker';
 import { useTransactionForm } from './hooks/use-transaction-form';
@@ -219,9 +219,7 @@ export const TransactionForm: FC<Props> = ({
       {state.status === 'error' && (
         <Alert variant="destructive">
           <AlertDescription>
-            {translateError.has(state.code)
-              ? translateError(state.code)
-              : translateError(UNKNOWN_ERROR_CODE)}
+            <ActionErrorMessage code={state.code} translateError={translateError} />
           </AlertDescription>
         </Alert>
       )}

@@ -10,6 +10,10 @@ const { previewTransactionImport, executeTransactionImport } = vi.hoisted(() => 
   executeTransactionImport: vi.fn(),
 }));
 
+vi.mock('../../../../../../components/action-error-message/SessionExpiredMessage', () => ({
+  SessionExpiredMessage: () => 'session expired',
+}));
+
 vi.mock('../../../../../../actions/preview-transaction-import', () => ({
   previewTransactionImport,
 }));
@@ -142,7 +146,7 @@ describe('ImportPageContent', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'executeButton' }));
 
-    await screen.findByText('UNAUTHORIZED');
+    await screen.findByText('session expired');
     screen.getByText('previewTitle');
   });
 

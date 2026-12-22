@@ -5,7 +5,6 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,6 +21,7 @@ import { Button } from '@supertool/ui/src/button/Button';
 import { Field, FieldError, FieldLabel, FieldTitle } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 
+import { ActionErrorMessage } from '../../../../../components/action-error-message/ActionErrorMessage';
 import styles from './DeleteAccountSection.module.scss';
 import { DELETE_ACCOUNT_FAILED_CODE, useDeleteAccount } from './hooks/use-delete-account';
 
@@ -44,11 +44,6 @@ export const DeleteAccountSection: FC<Props> = ({ email }) => {
     handleConfirm,
     handleOpenChange,
   } = useDeleteAccount({ email });
-
-  const resolveErrorText = (): string =>
-    translateError.has(errorCode ?? UNKNOWN_ERROR_CODE)
-      ? translateError(errorCode ?? UNKNOWN_ERROR_CODE)
-      : translateError(DELETE_ACCOUNT_FAILED_CODE);
 
   return (
     <div className={styles.section}>
@@ -82,7 +77,13 @@ export const DeleteAccountSection: FC<Props> = ({ email }) => {
 
             {errorCode !== null && (
               <Alert variant="destructive">
-                <AlertDescription>{resolveErrorText()}</AlertDescription>
+                <AlertDescription>
+                  <ActionErrorMessage
+                    code={errorCode}
+                    translateError={translateError}
+                    fallbackKey={DELETE_ACCOUNT_FAILED_CODE}
+                  />
+                </AlertDescription>
               </Alert>
             )}
 

@@ -22,6 +22,7 @@ import { Field, FieldError, FieldLabel } from '@supertool/ui/src/field/Field';
 import type { CurrencyStepValues } from './currency-step-schema';
 
 import { updateDefaultCurrency } from '../../../../../actions/update-default-currency';
+import { ActionErrorMessage } from '../../../../../components/action-error-message/ActionErrorMessage';
 import { ONBOARDING_STEP, ONBOARDING_STEP_SEARCH_PARAM } from '../../constants';
 import { currencyStepSchema } from './currency-step-schema';
 import styles from './CurrencyStep.module.scss';
@@ -100,9 +101,7 @@ export const CurrencyStep: FC<Props> = ({ defaultCurrency }) => {
       {state.status === 'error' && (
         <Alert variant="destructive">
           <AlertDescription>
-            {translateError.has(state.code)
-              ? translateError(state.code)
-              : translateError(UNKNOWN_ERROR_CODE)}
+            <ActionErrorMessage code={state.code} translateError={translateError} />
           </AlertDescription>
         </Alert>
       )}

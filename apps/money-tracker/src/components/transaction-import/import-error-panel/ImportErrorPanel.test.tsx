@@ -8,9 +8,12 @@ const KNOWN_ERROR_KEY_SET = new Set([
   'fileEmpty',
   'fileTooLarge',
   'VALIDATION_ERROR',
-  'UNAUTHORIZED',
   'UNKNOWN',
 ]);
+
+vi.mock('../../action-error-message/SessionExpiredMessage', () => ({
+  SessionExpiredMessage: () => 'session expired',
+}));
 
 vi.mock('next-intl', () => ({
   useTranslations: () =>

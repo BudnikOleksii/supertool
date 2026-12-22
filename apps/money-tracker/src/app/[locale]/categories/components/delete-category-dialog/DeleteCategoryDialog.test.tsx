@@ -7,6 +7,10 @@ import { DeleteCategoryDialog } from './DeleteCategoryDialog';
 
 const { deleteCategory } = vi.hoisted(() => ({ deleteCategory: vi.fn() }));
 
+vi.mock('../../../../../components/action-error-message/SessionExpiredMessage', () => ({
+  SessionExpiredMessage: () => 'session expired',
+}));
+
 vi.mock('../../../../../actions/delete-category', () => ({ deleteCategory }));
 
 vi.mock('next-intl', () => ({

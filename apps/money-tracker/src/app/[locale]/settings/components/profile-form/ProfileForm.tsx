@@ -9,7 +9,6 @@ import { CURRENCY_OPTION_LIST } from '@supertool/config/src/api-limits/currency-
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
@@ -26,6 +25,7 @@ import {
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
 
+import { ActionErrorMessage } from '../../../../../components/action-error-message/ActionErrorMessage';
 import { useProfileForm } from './hooks/use-profile-form';
 import styles from './ProfileForm.module.scss';
 
@@ -158,9 +158,7 @@ export const ProfileForm: FC<Props> = ({ profile }) => {
       {state.status === 'error' && (
         <Alert variant="destructive">
           <AlertDescription>
-            {translateError.has(state.code)
-              ? translateError(state.code)
-              : translateError(UNKNOWN_ERROR_CODE)}
+            <ActionErrorMessage code={state.code} translateError={translateError} />
           </AlertDescription>
         </Alert>
       )}
