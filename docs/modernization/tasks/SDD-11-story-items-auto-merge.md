@@ -60,6 +60,16 @@ Run on 2026-12-22 with `claude-opus-5-6`: 4.88 USD for the four. **Two of the fo
 - **The reviewer is not stable on edge cases.** The first run found the gap in `B1` of #137 (`{}` next to an absent file), the second called the same code `done`. A `done` is a judgement of one run, not a proof.
 - With the corrected expectation for #120 (`changes`, set after its result was checked against the code) all four verdicts are as expected. For 11d that leaves 11c and the live story.
 
+**Third run**, 2026-12-23, with the skill of 11b (a replay reads nothing newer than the commit): 2.64 USD for the two. Both verdicts are as expected. The logs of both runs show that the PR body was not read.
+
+| Case | Expected | Result |
+|---|---|---|
+| #137, first head `eb0355e` | `changes`: a failure path has no test | `changes`: the missing test is the only must-fix, all 8 items `done` (1.24 USD) |
+| #148 as merged (`22535aa`) | `pass` | `pass`, all 10 items `done` (1.40 USD) |
+
+- **#137 no longer rests on the PR body.** The finding came from the code, the tests and the claim "It fails closed" in `design.md`. It is still not an independent case: check 4 of the skill got its wording in 11a from this very miss.
+- **The edge case in `B1` of #137 was missed again** (`{}` next to an absent file): one run of three found it.
+
 ## Acceptance criteria
 - Every item of a story has a status in the review comment, and a review that leaves one out is refused.
 - The verdict on a story PR is computed by the script; a blocking status never goes with `pass`.
