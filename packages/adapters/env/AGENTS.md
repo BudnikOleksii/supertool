@@ -1,6 +1,6 @@
 # packages/adapters/env — `@supertool/adapter-env`
 
-The adapter of the `EnvConfig` port (architecture doc §5) and the only package that reads `process.env` (T-48), except `packages/next-shared` until ARCH-05 `05c`. It depends on `@supertool/core` and zod only; only `@supertool/app-shell` depends on it. Source package: no build, no `exports` map, no barrel file.
+The adapter of the `EnvConfig` port (architecture doc §5) and the only package that reads `process.env` (T-48). It depends on `@supertool/core` and zod only; only `@supertool/app-shell` depends on it. Source package: no build, no `exports` map, no barrel file.
 
 ## Commands
 

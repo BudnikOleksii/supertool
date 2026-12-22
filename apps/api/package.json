@@ -46,7 +46,6 @@
     "@nestjs/cli": "12.0.15",
     "@nestjs/schematics": "12.0.17",
     "@nestjs/testing": "12.7.3",
-    "@supertool/shared": "workspace:*",
     "@supertool/typescript-config": "workspace:*",
     "@swc/core": "1.16.31",
     "@types/compression": "1.8.1",

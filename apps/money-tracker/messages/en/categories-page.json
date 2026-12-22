@@ -45,7 +45,6 @@
     "CONFLICT": "A category with this name already exists in this place.",
     "UNPROCESSABLE_ENTITY": "This category has linked items. Choose where to move them first.",
     "NOT_FOUND": "This category no longer exists.",
-    "UNAUTHORIZED": "Your session has expired. Sign in again to continue.",
     "UNKNOWN": "Something went wrong. Please try again."
   }
 }

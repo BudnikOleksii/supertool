@@ -1,6 +1,6 @@
 # apps/money-tracker — Next.js tool app
 
-The Money Tracker tool: Next.js 16 App Router, server-first, next-intl with `en` and `uk`. It talks to the API only through the generated client (hard rule 2 of the root `AGENTS.md`); the browser reaches the API same-origin through the `/api/*` rewrite in `next.config.ts`. With `output: 'standalone'` that rewrite is compiled at build time, so `API_URL` must be set when the image is built (`ARG API_URL` in `docker/web.Dockerfile`); a value set only at runtime leaves the rewrite on the default.
+The Money Tracker tool: Next.js 16 App Router, server-first, next-intl with `en` and `uk`. It talks to the API only through the `BackendApi` port (hard rule 2 of the root `AGENTS.md`); the browser reaches the API same-origin through the `/api/*` rewrite in `next.config.ts`. With `output: 'standalone'` that rewrite is compiled at build time, so `API_URL` must be set when the image is built (`ARG API_URL` in `docker/web.Dockerfile`); a value set only at runtime leaves the rewrite on the default.
 
 This file is the single source of agent instructions for the app. The managed blocks that `next dev` would write into it are switched off in `next.config.ts` (`agentRules: false`, `experimental.agentUpgrade: false`); the pointer to the bundled Next.js docs below is kept by hand instead.
 
@@ -21,7 +21,7 @@ pnpm --filter @supertool/money-tracker type-check
 
 - `src/app/[locale]/` holds route files; each route keeps its own `components/`, `constants/` and `utils/` next to its `page.tsx`.
 - `src/actions/` holds server reads and server actions, `src/components/` the components shared by several routes, `src/i18n/` the next-intl request config and message loading.
-- The route map is `@supertool/config/src/routes/routes`; `src/proxy.ts` is the auth and locale proxy; its session-cookie check comes from `createProxyPorts()`.
+- The route map is `@supertool/config/src/routes/routes`; `src/proxy.ts` is the auth and locale proxy; its session-cookie check comes from `createProxyPorts()`. It redirects a page request without a session cookie to sign-in, but lets a server action through: the API answers it with `UNAUTHORIZED` and the form keeps its values.
 - `next.config.ts` parses `API_URL` itself for the `/api/*` rewrite, with a localhost default (T-48). Code under `src/` never reads `process.env`; see [docs/ai/knowledge/ports.md](../../docs/ai/knowledge/ports.md).
 - Sign-in, sign-up, change-password and sign-out go through `usePorts().auth`; the root layout mounts `PortsProvider`. The app never imports better-auth.
 - `messages/{en,uk}/<namespace>.json` are the message files; the rules are in `.claude/rules/i18n.md`.
@@ -38,7 +38,11 @@ pnpm --filter @supertool/money-tracker type-check
 
 - Read functions (`fetch-*.ts`) are plain async functions without `'use server'`, importable by server components.
 - Mutation functions (`create*`, `update*`, `delete*`, …) are server actions (`'use server'`) that return the discriminated `ActionState` (`@supertool/lib/src/action-state/action-state`).
-- Both call the generated `*ApiService` classes with a per-request client: `createServerApiClient({ cookieHeader })` from `packages/next-shared/src/client/create-server-api-client.ts`, where `cookieHeader` comes from `await cookies()`.
+- Both call the API through `backendApi`: `(await getServerPorts()).backendApi` in a read, `(await createServerPorts()).backendApi` in a server action. A method resolves with data or throws `AppError`.
+- A mutation catches with `toActionState(error)` (`@supertool/lib/src/action-state/to-action-state`).
+- A read catches with `resolveReadFailure(error)` (`@supertool/app-shell/src/guards/resolve-read-failure`) and returns `{ status: 'success', … } | { status: 'error' }`: 401 redirects to sign-in, and a failure is never returned as an empty list or as "not found". Handle `NOT_FOUND` before it, as in `fetch-transaction.ts`. `fetch-profile.ts` returns `null` instead, because the landing and the auth pages have to render without the API.
+- A mutation surface renders the error code with `ActionErrorMessage` (`@supertool/widgets/src/action-error/ui/ActionErrorMessage`). It shows an expired session with a link to sign-in (T-113), so no namespace has an `UNAUTHORIZED` text.
+- Tests answer the port with `createFakeServerPorts` from `@supertool/port-fakes`; they never mock the generated SDK.
 - After a mutation, rely on `revalidatePath` to refresh data. Do NOT duplicate server-fetched data in client state.
 - Forms use react-hook-form + zod and submit the server action through `useActionState`, never the deprecated `useFormState`. The example to follow is `src/app/[locale]/categories/components/category-form/hooks/use-category-form.ts`.
 

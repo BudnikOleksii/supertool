@@ -11,8 +11,8 @@ import {
   TRANSACTION_SORT_ORDER,
 } from '@supertool/config/src/api-limits/transaction-sort';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { useDebouncedCallback } from '@supertool/lib/src/debounce/use-debounced-callback';
-import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';

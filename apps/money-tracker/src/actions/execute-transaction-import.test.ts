@@ -1,27 +1,26 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES } from '@supertool/config/src/api-limits/transaction-import';
+import { AppError } from '@supertool/core/src/app-error/app-error';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
+import type { BackendApi } from '@supertool/core/src/ports/backend-api';
+import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
 import { executeTransactionImport } from './execute-transaction-import';
 
-const { transactionsImport, revalidatePath } = vi.hoisted(() => ({
-  transactionsImport: vi.fn(),
+const { revalidatePath } = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }));
 
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-vi.mock('next/headers', () => ({
-  cookies: () => Promise.resolve({ toString: () => '' }),
+vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
+  createServerPorts: async () => PORTS,
 }));
 
-vi.mock('@supertool/next-shared/src/client/create-server-api-client', () => ({
-  createServerApiClient: () => ({}),
-}));
-
-vi.mock('@supertool/shared/generated/sdk.gen', () => ({
-  TransactionsApiService: { transactionsImport },
-}));
+const importExecute = vi.fn<BackendApi['transactions']['importExecute']>();
+const PORTS = createFakeServerPorts({ backendApi: { transactions: { importExecute } } });
 
 const SINGLE_BYTE = 1;
 
@@ -50,7 +49,7 @@ describe('executeTransactionImport', () => {
     const actual = await executeTransactionImport(new FormData());
 
     expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
-    expect(transactionsImport).not.toHaveBeenCalled();
+    expect(importExecute).not.toHaveBeenCalled();
   });
 
   it('rejects an oversize file before calling the API', async () => {
@@ -62,15 +61,11 @@ describe('executeTransactionImport', () => {
     const actual = await executeTransactionImport(prepareFormDataWithFile(oversizeFile));
 
     expect(actual).toEqual({ status: 'error', code: 'fileTooLarge' });
-    expect(transactionsImport).not.toHaveBeenCalled();
+    expect(importExecute).not.toHaveBeenCalled();
   });
 
   it('returns the report and revalidates the affected routes on success', async () => {
-    transactionsImport.mockResolvedValue({
-      data: IMPORT_REPORT,
-      error: undefined,
-      response: new Response(null, { status: 201 }),
-    });
+    importExecute.mockResolvedValue(IMPORT_REPORT);
 
     const actual = await executeTransactionImport(
       prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
@@ -83,11 +78,13 @@ describe('executeTransactionImport', () => {
   });
 
   it('maps a 413 response to fileTooLarge and does not revalidate', async () => {
-    transactionsImport.mockResolvedValue({
-      data: undefined,
-      error: { statusCode: 413, code: 'INTERNAL_ERROR', message: 'Payload Too Large' },
-      response: new Response(null, { status: 413 }),
-    });
+    importExecute.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.InternalError,
+        message: 'Payload Too Large',
+        statusCode: HTTP_STATUS_CODE.PayloadTooLarge,
+      }),
+    );
 
     const actual = await executeTransactionImport(
       prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
@@ -98,11 +95,13 @@ describe('executeTransactionImport', () => {
   });
 
   it('maps an API error code without revalidating', async () => {
-    transactionsImport.mockResolvedValue({
-      data: undefined,
-      error: { statusCode: 401, code: 'UNAUTHORIZED', message: 'Unauthorized' },
-      response: new Response(null, { status: 401 }),
-    });
+    importExecute.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.Unauthorized,
+        message: 'Unauthorized',
+        statusCode: HTTP_STATUS_CODE.Unauthorized,
+      }),
+    );
 
     const actual = await executeTransactionImport(
       prepareFormDataWithFile(new File(['[]'], 'transactions.json')),

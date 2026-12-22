@@ -7,9 +7,8 @@ import { Controller } from 'react-hook-form';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
-import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
@@ -24,6 +23,7 @@ import {
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import { TRANSACTION_TYPE_LIST } from '../../../../../constants/transaction';
 import styles from './CategoryForm.module.scss';
@@ -134,9 +134,7 @@ export const CategoryForm: FC<Props> = ({ category, categoryList }) => {
       {state.status === 'error' && (
         <Alert variant="destructive">
           <AlertDescription>
-            {translateError.has(state.code)
-              ? translateError(state.code)
-              : translateError(UNKNOWN_ERROR_CODE)}
+            <ActionErrorMessage code={state.code} translateError={translateError} />
           </AlertDescription>
         </Alert>
       )}

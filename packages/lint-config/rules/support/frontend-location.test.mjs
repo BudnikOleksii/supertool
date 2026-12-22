@@ -48,10 +48,8 @@ describe('getFrontendLocation', () => {
     expect(getFrontendLocation('packages/shared/ui/src/avatar/Avatar.tsx').unit).toBe(UNIT.UI_KIT);
   });
 
-  it('keeps the legacy @supertool/shared apart from the shared segment packages', () => {
-    expect(getFrontendLocation('packages/shared/src/constants/pagination.ts').unit).toBe(
-      UNIT.LEGACY,
-    );
+  it('tells the shared segment packages apart, and any other directory of packages/shared', () => {
+    expect(getFrontendLocation('packages/shared/other/src/pagination.ts').unit).toBe(UNIT.LEGACY);
     expect(getFrontendLocation('packages/shared/core/src/ports/backend-api.ts').unit).toBe(
       UNIT.CORE,
     );
@@ -84,7 +82,9 @@ describe('getFrontendLocation', () => {
 
   it('marks root-level config files, but not a config file inside src', () => {
     expect(getFrontendLocation('apps/money-tracker/next.config.ts').rootConfig).toBe(true);
-    expect(getFrontendLocation('packages/shared/openapi-ts.config.ts').rootConfig).toBe(true);
+    expect(
+      getFrontendLocation('packages/adapters/backend-api/openapi-ts.config.ts').rootConfig,
+    ).toBe(true);
     expect(getFrontendLocation('packages/features/src/x/model/app.config.ts').rootConfig).toBe(
       false,
     );

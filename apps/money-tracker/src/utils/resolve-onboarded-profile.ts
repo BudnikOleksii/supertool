@@ -1,6 +1,6 @@
 import { ROUTES } from '@supertool/config/src/routes/routes';
+import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
-import type { UserResponseDto } from '@supertool/shared/generated/types.gen';
 
 import { fetchProfile } from '../actions/fetch-profile';
 

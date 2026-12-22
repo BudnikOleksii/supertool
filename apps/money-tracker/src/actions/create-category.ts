@@ -1,14 +1,12 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { cookies } from 'next/headers';
 
+import { createServerPorts } from '@supertool/app-shell/src/composition/create-server-ports';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
-import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { TransactionCategoriesApiService } from '@supertool/shared/generated/sdk.gen';
+import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
 
 import type { CategoryFormValues } from '../app/[locale]/categories/constants/category-form-schema';
 
@@ -21,20 +19,16 @@ export const createCategory = async (values: CategoryFormValues): Promise<Action
     return { status: 'error', code: ErrorCode.ValidationError };
   }
 
-  const cookieStore = await cookies();
-  const cookieHeader = cookieStore.toString();
+  try {
+    const { backendApi } = await createServerPorts();
 
-  const { data, error } = await TransactionCategoriesApiService.transactionCategoriesCreate({
-    client: createServerApiClient({ cookieHeader }),
-    body: {
+    await backendApi.categories.create({
       name: parsed.data.name,
       type: parsed.data.type,
       ...(parsed.data.parentId ? { parentId: parsed.data.parentId } : {}),
-    },
-  });
-
-  if (error || !data) {
-    return { status: 'error', code: error?.code ?? UNKNOWN_ERROR_CODE, message: error?.message };
+    });
+  } catch (error) {
+    return toActionState(error);
   }
 
   revalidatePath(ROUTES.categories);

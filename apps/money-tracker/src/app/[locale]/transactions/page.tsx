@@ -45,7 +45,9 @@ const TransactionsPage: FC<Props> = async (props) => {
   );
   const params = parseTransactionsSearchParams(searchParams, period);
   const { dateFrom, dateTo } = getMonthDateRange(parsePeriod(params.period));
-  const categoryList = await fetchCategoryList();
+  const categoryListResult = await fetchCategoryList();
+  const categoryList =
+    categoryListResult.status === 'success' ? categoryListResult.categoryList : [];
 
   return (
     <section className={styles.container}>

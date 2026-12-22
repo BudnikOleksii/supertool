@@ -1,4 +1,4 @@
-import type { TransactionType } from '@supertool/shared/generated/types.gen';
+import type { TransactionType } from '@supertool/core/src/api-contract/types.gen';
 
 export const TRANSACTION_TYPE_LIST = [
   'income',

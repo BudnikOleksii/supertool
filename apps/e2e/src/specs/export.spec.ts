@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 const DECEMBER_PERIOD = '2024-12';
 const DECEMBER_TRANSACTION_COUNT = 120;
 const CSV_HEADER_LINE_COUNT = 1;
+const BYTE_ORDER_MARK = '\uFEFF';
 
 const exportAs = async (page: Page, optionName: string): Promise<Download> => {
   const downloadPromise = page.waitForEvent('download');
@@ -36,6 +37,7 @@ test.describe('export', () => {
     const [headerLine] = lineList;
 
     expect(download.suggestedFilename()).toMatch(/\.csv$/);
+    expect(content.startsWith(BYTE_ORDER_MARK)).toBe(true);
     expect(headerLine).toContain('Date');
     expect(headerLine).toContain('Amount');
     expect(lineList).toHaveLength(DECEMBER_TRANSACTION_COUNT + CSV_HEADER_LINE_COUNT);

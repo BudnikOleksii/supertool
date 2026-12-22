@@ -18,6 +18,7 @@ import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
 import { Field, FieldError, FieldLabel } from '@supertool/ui/src/field/Field';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import type { CurrencyStepValues } from './currency-step-schema';
 
@@ -100,9 +101,7 @@ export const CurrencyStep: FC<Props> = ({ defaultCurrency }) => {
       {state.status === 'error' && (
         <Alert variant="destructive">
           <AlertDescription>
-            {translateError.has(state.code)
-              ? translateError(state.code)
-              : translateError(UNKNOWN_ERROR_CODE)}
+            <ActionErrorMessage code={state.code} translateError={translateError} />
           </AlertDescription>
         </Alert>
       )}

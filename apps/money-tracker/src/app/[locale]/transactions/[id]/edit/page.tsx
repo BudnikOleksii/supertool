@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@supertool/ui/src/card
 
 import { fetchCategoryList } from '../../../../../actions/fetch-category-list';
 import { fetchTransaction } from '../../../../../actions/fetch-transaction';
+import { ReadFailureAlert } from '../../../../../components/read-failure-alert/ReadFailureAlert';
 import { resolveOnboardedProfile } from '../../../../../utils/resolve-onboarded-profile';
 import { TransactionForm } from '../../components/transaction-form/TransactionForm';
 import styles from './page.module.scss';
@@ -24,13 +25,13 @@ const EditTransactionPage: FC<Props> = async (props) => {
 
   const profile = await resolveOnboardedProfile(locale);
 
-  const [translate, categoryList, transaction] = await Promise.all([
+  const [translate, categoryListResult, transactionResult] = await Promise.all([
     getTranslations(I18N_NAMESPACE.transactionForm),
     fetchCategoryList(),
     fetchTransaction(id),
   ]);
 
-  if (!transaction) {
+  if (transactionResult.status === 'notFound') {
     return redirect({ href: ROUTES.transactions, locale });
   }
 
@@ -41,11 +42,15 @@ const EditTransactionPage: FC<Props> = async (props) => {
           <CardTitle>{translate('editTitle')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <TransactionForm
-            categoryList={categoryList}
-            defaultCurrency={profile.defaultCurrency ?? null}
-            transaction={transaction}
-          />
+          {categoryListResult.status === 'error' || transactionResult.status === 'error' ? (
+            <ReadFailureAlert message={translate('errors.UNKNOWN')} />
+          ) : (
+            <TransactionForm
+              categoryList={categoryListResult.categoryList}
+              defaultCurrency={profile.defaultCurrency ?? null}
+              transaction={transactionResult.transaction}
+            />
+          )}
         </CardContent>
       </Card>
     </div>

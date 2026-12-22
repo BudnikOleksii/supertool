@@ -8,8 +8,7 @@ import { Controller } from 'react-hook-form';
 import { CURRENCY_OPTION_LIST } from '@supertool/config/src/api-limits/currency-option-list';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import type { UserResponseDto } from '@supertool/shared/generated/types.gen';
+import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
@@ -25,6 +24,7 @@ import {
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import { useProfileForm } from './hooks/use-profile-form';
 import styles from './ProfileForm.module.scss';
@@ -158,9 +158,7 @@ export const ProfileForm: FC<Props> = ({ profile }) => {
       {state.status === 'error' && (
         <Alert variant="destructive">
           <AlertDescription>
-            {translateError.has(state.code)
-              ? translateError(state.code)
-              : translateError(UNKNOWN_ERROR_CODE)}
+            <ActionErrorMessage code={state.code} translateError={translateError} />
           </AlertDescription>
         </Alert>
       )}

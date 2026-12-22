@@ -7,8 +7,8 @@ import { useMemo, useState } from 'react';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { getCategoryEditPath } from '@supertool/config/src/routes/routes';
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
-import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
 import {
   Accordion,
   AccordionContent,

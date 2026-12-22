@@ -19,8 +19,6 @@
     "@supertool/config": "workspace:*",
     "@supertool/core": "workspace:*",
     "@supertool/lib": "workspace:*",
-    "@supertool/next-shared": "workspace:*",
-    "@supertool/shared": "workspace:*",
     "@supertool/shell": "workspace:*",
     "@supertool/ui": "workspace:*",
     "@supertool/widgets": "workspace:*",
@@ -36,6 +34,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@supertool/port-fakes": "workspace:*",
     "@supertool/typescript-config": "workspace:*",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",
@@ -45,6 +44,7 @@
     "jsdom": "catalog:",
     "oxlint": "catalog:",
     "sass": "catalog:",
+    "server-only": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

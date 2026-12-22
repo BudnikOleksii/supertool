@@ -2,12 +2,12 @@ import type { FC, ReactElement } from 'react';
 
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import type {
   SortOrder,
   TransactionSortBy,
   TransactionType,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
+import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
 import type { TransactionViewParams } from '../../utils/build-transactions-redirect-query';
 

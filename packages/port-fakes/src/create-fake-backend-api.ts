@@ -1,0 +1,47 @@
+import type { BackendApi } from '@supertool/core/src/ports/backend-api';
+
+export type FakeBackendApiOverrides = {
+  [Tag in keyof BackendApi]?: Partial<BackendApi[Tag]>;
+};
+
+const createUnansweredMethod = (method: string) => async (): Promise<never> => {
+  throw new Error(`The fake BackendApi has no answer for "${method}"`);
+};
+
+export const createFakeBackendApi = (overrides: FakeBackendApiOverrides = {}): BackendApi => ({
+  transactions: {
+    findAll: createUnansweredMethod('transactions.findAll'),
+    findOne: createUnansweredMethod('transactions.findOne'),
+    create: createUnansweredMethod('transactions.create'),
+    update: createUnansweredMethod('transactions.update'),
+    remove: createUnansweredMethod('transactions.remove'),
+    bulkDelete: createUnansweredMethod('transactions.bulkDelete'),
+    importPreview: createUnansweredMethod('transactions.importPreview'),
+    importExecute: createUnansweredMethod('transactions.importExecute'),
+    export: createUnansweredMethod('transactions.export'),
+    ...overrides.transactions,
+  },
+  categories: {
+    findAll: createUnansweredMethod('categories.findAll'),
+    create: createUnansweredMethod('categories.create'),
+    createDefaults: createUnansweredMethod('categories.createDefaults'),
+    update: createUnansweredMethod('categories.update'),
+    remove: createUnansweredMethod('categories.remove'),
+    ...overrides.categories,
+  },
+  analytics: {
+    getMonthlySummary: createUnansweredMethod('analytics.getMonthlySummary'),
+    getCategoryBreakdown: createUnansweredMethod('analytics.getCategoryBreakdown'),
+    getMonthlyTrend: createUnansweredMethod('analytics.getMonthlyTrend'),
+    getTopCategories: createUnansweredMethod('analytics.getTopCategories'),
+    getDailySpending: createUnansweredMethod('analytics.getDailySpending'),
+    getByCategory: createUnansweredMethod('analytics.getByCategory'),
+    ...overrides.analytics,
+  },
+  users: {
+    me: createUnansweredMethod('users.me'),
+    updateMe: createUnansweredMethod('users.updateMe'),
+    deleteMe: createUnansweredMethod('users.deleteMe'),
+    ...overrides.users,
+  },
+});

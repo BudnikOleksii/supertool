@@ -1,6 +1,6 @@
+import type { TransactionType } from '@supertool/core/src/api-contract/types.gen';
 import { checkIsCalendarDate } from '@supertool/core/src/primitives/date/calendar-date';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
-import type { TransactionType } from '@supertool/shared/generated/types.gen';
 
 import type { MonthDateRange } from './period';
 

@@ -8,6 +8,7 @@ import { Link, redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchCategoryList } from '../../../../../actions/fetch-category-list';
+import { ReadFailureAlert } from '../../../../../components/read-failure-alert/ReadFailureAlert';
 import { resolveOnboardedProfile } from '../../../../../utils/resolve-onboarded-profile';
 import { CategoryForm } from '../../components/category-form/CategoryForm';
 import styles from './page.module.scss';
@@ -23,14 +24,16 @@ const EditCategoryPage: FC<Props> = async (props) => {
 
   await resolveOnboardedProfile(locale);
 
-  const [translate, categoryList] = await Promise.all([
+  const [translate, categoryListResult] = await Promise.all([
     getTranslations(I18N_NAMESPACE.categoriesPage),
     fetchCategoryList(),
   ]);
 
-  const category = categoryList.find((candidate) => candidate.id === id);
+  const categoryList =
+    categoryListResult.status === 'success' ? categoryListResult.categoryList : null;
+  const category = categoryList?.find((candidate) => candidate.id === id);
 
-  if (!category) {
+  if (categoryList !== null && !category) {
     return redirect({ href: ROUTES.categories, locale });
   }
 
@@ -44,7 +47,11 @@ const EditCategoryPage: FC<Props> = async (props) => {
           {translate('form.editTitle')}
         </Typography>
       </div>
-      <CategoryForm category={category} categoryList={categoryList} />
+      {categoryList === null || !category ? (
+        <ReadFailureAlert message={translate('errors.UNKNOWN')} />
+      ) : (
+        <CategoryForm category={category} categoryList={categoryList} />
+      )}
     </div>
   );
 };

@@ -5,7 +5,7 @@ import type { ChangeEvent, FC } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import type { TransactionType } from '@supertool/shared/generated/types.gen';
+import type { TransactionType } from '@supertool/core/src/api-contract/types.gen';
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
 

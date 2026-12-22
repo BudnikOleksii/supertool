@@ -13,8 +13,8 @@ describe('checkIsBackendSdkSource', () => {
   it('matches @hey-api, the generated SDK and the generated runtime', () => {
     [
       '@hey-api/client-fetch',
-      '@supertool/shared/generated/sdk.gen',
-      '@supertool/shared/generated/client/index',
+      '@supertool/adapter-backend-api/src/generated/sdk.gen',
+      '@supertool/adapter-backend-api/src/generated/client/index',
       './sdk.gen',
       '../generated/client.gen.ts',
     ].forEach((source) => {
@@ -24,7 +24,7 @@ describe('checkIsBackendSdkSource', () => {
 
   it('does not match the generated types or unrelated modules', () => {
     [
-      '@supertool/shared/generated/types.gen',
+      '@supertool/adapter-backend-api/src/generated/types.gen',
       '@supertool/core/src/api-contract/types.gen',
       'react',
     ].forEach((source) => {
@@ -50,7 +50,7 @@ describe('BACKEND_SDK_MODULE_RULE_LIST', () => {
 describe('checkIsGeneratorConfig', () => {
   it('matches openapi-ts.config.* at a package root', () => {
     [
-      'packages/shared/openapi-ts.config.ts',
+      'packages/adapters/backend-api/openapi-ts.config.ts',
       'packages/shared/core/openapi-ts.config.mts',
       'apps/money-tracker/openapi-ts.config.mjs',
       'packages/adapters/backend-api/openapi-ts.config.cts',
@@ -62,11 +62,11 @@ describe('checkIsGeneratorConfig', () => {
 
   it('does not match a config below the root, another name or another extension', () => {
     [
-      'packages/shared/src/openapi-ts.config.ts',
+      'packages/adapters/backend-api/src/openapi-ts.config.ts',
       'packages/features/src/profile/api/openapi-ts.config.ts',
-      'packages/shared/openapi.config.ts',
-      'packages/shared/my-openapi-ts.config.ts',
-      'packages/shared/openapi-ts.config.tsx',
+      'packages/widgets/openapi.config.ts',
+      'packages/widgets/my-openapi-ts.config.ts',
+      'packages/widgets/openapi-ts.config.tsx',
     ].forEach((file) => {
       expect(checkIsGeneratorConfig(getFrontendLocation(file))).toBe(false);
     });
@@ -74,7 +74,7 @@ describe('checkIsGeneratorConfig', () => {
 });
 
 describe('BACKEND_SDK_MODULE_RULE_LIST in the generator config', () => {
-  const CONFIG_FILE = 'packages/shared/openapi-ts.config.ts';
+  const CONFIG_FILE = 'packages/widgets/openapi-ts.config.ts';
   const check = (source, file = CONFIG_FILE) =>
     getModuleProblem({
       source,
@@ -93,8 +93,8 @@ describe('BACKEND_SDK_MODULE_RULE_LIST in the generator config', () => {
   });
 
   it('still forbids @hey-api/* in a config file of another name or place', () => {
-    expect(check('@hey-api/openapi-ts', 'packages/shared/vite.config.ts')).toContain('T-76');
-    expect(check('@hey-api/openapi-ts', 'packages/shared/src/openapi-ts.config.ts')).toBeDefined();
+    expect(check('@hey-api/openapi-ts', 'packages/widgets/vite.config.ts')).toContain('T-76');
+    expect(check('@hey-api/openapi-ts', 'packages/widgets/src/openapi-ts.config.ts')).toBeDefined();
   });
 });
 

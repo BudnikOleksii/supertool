@@ -72,7 +72,9 @@ packages/
   lint-config/             # shared oxlint configs (base / library / next-js)
   stylelint-config/        # shared stylelint config (SCSS, property ordering)
   typescript-config/       # shared tsconfigs (base / nextjs / react-library)
-  shell/  widgets/  ui/  shared/  next-shared/   # (arrive in Stories 1.3–1.4)
+  shared/{core,config,ui,lib}/   # error model and ports, constants, design system, React/Next helpers
+  adapters/  app-shell/  port-fakes/   # one package per vendor, their composition roots, test fakes
+  shell/  widgets/         # platform shell, composed widgets
 ```
 
 Work is planned in `docs/modernization/` (every commit traces to a modernization card or a GitHub issue). The retired BMAD planning and story artifacts are archived read-only in `docs/history/bmad/`. `example/` holds reference repos and is git-ignored; its code is never committed.

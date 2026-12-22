@@ -1,34 +1,27 @@
-import { cookies } from 'next/headers';
 import { cache } from 'react';
 
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { resolveReadFailure } from '@supertool/app-shell/src/guards/resolve-read-failure';
 import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
-import {
-  DEFAULT_SORT_BY,
-  DEFAULT_SORT_ORDER,
-} from '@supertool/config/src/api-limits/transaction-sort';
-import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
+import type { TransactionListQuery } from '@supertool/core/src/ports/backend-api';
 
-const LATEST_LIMIT = 1;
+const LATEST_TRANSACTION_QUERY: TransactionListQuery = {
+  page: FIRST_PAGE,
+  limit: 1,
+  sortBy: 'date',
+  sortOrder: 'desc',
+};
 const FIRST_TRANSACTION_INDEX = 0;
 
 export const fetchLatestTransactionDate = cache(async (): Promise<string | null> => {
-  const cookieStore = await cookies();
-  const cookieHeader = cookieStore.toString();
+  try {
+    const { backendApi } = await getServerPorts();
+    const { data } = await backendApi.transactions.findAll(LATEST_TRANSACTION_QUERY);
 
-  const { data, error } = await TransactionsApiService.transactionsFindAll({
-    client: createServerApiClient({ cookieHeader }),
-    query: {
-      page: FIRST_PAGE,
-      limit: LATEST_LIMIT,
-      sortBy: DEFAULT_SORT_BY,
-      sortOrder: DEFAULT_SORT_ORDER,
-    },
-  });
+    return data[FIRST_TRANSACTION_INDEX]?.date ?? null;
+  } catch (error) {
+    await resolveReadFailure(error);
 
-  if (error || !data) {
     return null;
   }
-
-  return data.data[FIRST_TRANSACTION_INDEX]?.date ?? null;
 });
