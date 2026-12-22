@@ -13,6 +13,17 @@ const BUILD_TSCONFIG = {
   extends: '../../../tsconfig.build.json',
   compilerOptions: { outDir: './dist' },
 };
+const START_TIMEOUT_MS = 20_000;
+const REFUSED_ENVIRONMENT = {
+  NODE_ENV: 'production',
+  AUTH_RATE_LIMIT_DISABLED: 'true',
+  PORT: '3001',
+  DATABASE_URL: 'postgres://nobody:nobody@127.0.0.1:1/unreachable',
+  BETTER_AUTH_SECRET: 'build-output-spec-secret',
+  BETTER_AUTH_URL: 'http://localhost:3001',
+  AUTH_TRUSTED_ORIGINS: 'http://localhost:3000',
+  SEED_OPERATOR_PASSWORD: 'operator-password',
+};
 
 const execFileAsync = promisify(execFile);
 
@@ -67,4 +78,20 @@ describe('API build output', () => {
   it('places the entry point next to the database folder', async () => {
     await expect(access(join(outputDirectory, 'main.js'))).resolves.toBeUndefined();
   });
+
+  it(
+    'does not start in production with the auth rate limit disabled',
+    async () => {
+      const startPromise = execFileAsync(process.execPath, [join(outputDirectory, 'main.js')], {
+        env: REFUSED_ENVIRONMENT,
+        timeout: START_TIMEOUT_MS,
+      });
+
+      await expect(startPromise).rejects.toMatchObject({
+        code: expect.any(Number),
+        stderr: expect.stringContaining('AUTH_RATE_LIMIT_DISABLED'),
+      });
+    },
+    BOOT_TIMEOUT_MS,
+  );
 });
