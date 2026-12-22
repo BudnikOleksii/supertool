@@ -56,9 +56,10 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-01 #1 — no automated test covers the landing with the API unreachable (it renders today; verified by hand on 2026-12-21).
 - DEBT-01 #4 — `fetch-category-list` drops the error and returns `[]`, so an API failure renders the empty state.
 - DEBT-01 #5 — read actions return `null` for every error (`fetch-transaction`, `fetch-profile`, `fetch-profile-locale`, `fetch-latest-transaction-date`), so a 401 or 500 looks like "not found".
-- DEBT-01 #6 — `UNAUTHORIZED` is a dead end on mutation surfaces: one cross-cutting pattern (sign-in link or redirect) in the `toActionState` helper.
+- DEBT-01 #6 — `UNAUTHORIZED` is a dead end on mutation surfaces: one cross-cutting pattern in the `toActionState` helper. **Decided** (owner, 2026-12-22): the surface shows a message with a sign-in link, not a redirect, so the values typed into the form are not lost. The text lands in both locales.
 - ARCH-04 review (PR #151) — `convertToAppError` keeps the message of an unexpected error and `toActionState` copies it into the state sent to the browser: leave `message` out for `UNKNOWN`, with a test, before the first caller lands.
 - DEBT-05 #23 — the latest-transaction lookup borrows the list's default sort constants; give it dedicated ones.
+- `health.client.spec.ts` of `apps/api` (owner, 2026-12-22) — it calls the endpoint over plain HTTP instead of the generated client; the generated client is tested in `@supertool/adapter-backend-api`. The `devDependency` of `apps/api` on the legacy `@supertool/shared` goes away with it. Do this after story #152, which changes the health module, is on `main`.
 
 **05d — auth**
 - DEBT-04 #7c — the cookie clear after account delete does not match `__Secure-` / `__Host-` prefixed names; latent until HTTPS.
