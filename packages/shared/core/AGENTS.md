@@ -1,6 +1,6 @@
 # packages/shared/core — `@supertool/core`
 
-The bottom layer (architecture doc §1, §9): the error model and pure primitives. It imports nothing: no workspace package, no dependency, no React, no Next.js. `apps/api` uses it too (T-44).
+The bottom layer (architecture doc §1, §9): the error model, the port interfaces and pure primitives. It imports nothing: no workspace package, no dependency, no React, no Next.js. `apps/api` uses it too (T-44).
 
 ## Commands
 
@@ -15,10 +15,12 @@ pnpm --filter @supertool/core build                      # tsc to dist
 
 ```
 src/app-error/<file>.ts              import @supertool/core/src/app-error/<file>
+src/ports/<file>.ts                  import type from @supertool/core/src/ports/<file>
 src/primitives/<topic>/<file>.ts     import @supertool/core/src/primitives/<topic>/<file>
 ```
 
 - `app-error/`: `AppError` with `code`, `message`, `statusCode?`, `details?`, `cause?` (T-54), `UNKNOWN_ERROR_CODE`, `convertToAppError`, the API's `ErrorCode` list and `HTTP_STATUS_CODE`.
+- `ports/`: interfaces only, one file per port (`env-config`: `EnvConfig`), and `registry`: `ServerPorts`, the container the server composition root returns. How to get a port: [docs/ai/knowledge/ports.md](../../../docs/ai/knowledge/ports.md).
 - `primitives/`: `money` (amounts are strings), `date` (`YYYY-MM-DD` strings; `calendar-date` holds the pattern and the checks the API validates with, T-111), `full-name`, `search-params`, `with-cache`, `utility-types`.
 
 A test sits next to its unit as `<file>.test.ts`.
