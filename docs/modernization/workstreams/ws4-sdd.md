@@ -110,20 +110,22 @@ Packaging as a plugin (`plugins/afk/` + local marketplace) is a later, optional 
 
 ## Pilot backlog (owner-approved 2026-12-21)
 
-The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories are small, independent, real tasks (T-63). The order below is the order in which the `story` issues are created; the owner approves each `gh issue create`. The stories differ in kind, so the median cost for prototype check 3 is less representative than it would be on uniform slices.
+The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories are small, independent, real tasks (T-63). The order below is the order in which the `story` issues are created. Since 2026-12-22 the orchestrator session creates them without asking (T-99, a trial). The stories differ in kind, so the median cost for prototype check 3 is less representative than it would be on uniform slices.
 
 | # | Story | Source | Size | Notes |
 |---|---|---|---|---|
-| 1 | Lint `scripts/ops/**` and `scripts/check-i18n-parity.mjs` | DEP-02 follow-up | M | Excludes `scripts/ops/guard-bash.mjs` and its test (DEBT-10). Policy fixed in the issue: a Node-scripts override turns off `import/no-nodejs-modules`; `no-magic-numbers` is off only in tests. About 200 findings in 13 files. Watched tick by tick (human gate of SDD-05). |
-| 2 | i18n parity script: per-file error on malformed JSON, the empty `{}` namespace, a constants ↔ message-keys check; `"types": ["multer", "node"]` in the API tsconfig | DEBT-07 #1, #2, #5 | S | `Blocked by` story 1 (same script file). |
-| 3 | User names are trimmed server-side; an empty last name is stored as NULL | DEBT-04 #3 | S | — |
-| 4 | CSV formula-injection guard also catches leading whitespace; drop it from `Amount` | DEBT-04 #5 | S | — |
-| 5 | Trend rejects a `dateFrom` that is not the first day of a month | DEBT-04 #2 | S | Behaviour change (400), T-68. |
+| 1 | Lint `scripts/ops/**` and `scripts/check-i18n-parity.mjs` | DEP-02 follow-up | M | Excludes `scripts/ops/guard-bash.mjs` and its test (DEBT-10). Policy fixed in the issue: a Node-scripts override turns off `import/no-nodejs-modules`; `no-magic-numbers` is off only in tests. About 200 findings in 13 files. Watched tick by tick (human gate of SDD-05). **Done:** #104 (PR #113). |
+| 2 | i18n parity script: per-file error on malformed JSON, the empty `{}` namespace, a constants ↔ message-keys check; `"types": ["multer", "node"]` in the API tsconfig | DEBT-07 #1, #2, #5 | S | `Blocked by` story 1 (same script file). **Done:** #135 (PR #137). |
+| 3 | User names are trimmed server-side; an empty last name is stored as NULL | DEBT-04 #3 | S | **Done:** #111 (PR #120). |
+| 4 | CSV formula-injection guard also catches leading whitespace; drop it from `Amount` | DEBT-04 #5 | S | **Done:** #138 (PR #142). |
+| 5 | Trend rejects a `dateFrom` that is not the first day of a month | DEBT-04 #2 | S | Behaviour change (400), T-68. **Done:** #143 (PR #144). |
 | 6 | Test hardening of the API | DEBT-04 #4, #7f, #8–#13 | M | Includes the `bulkDelete` empty-list guard. |
 | 7 | Health endpoint answers 503 when the database is down | DEBT-03 #10 | S | — |
 | 8 | `AUTH_RATE_LIMIT_DISABLED` is refused in production | DEBT-03 #6 | S | **Risky path** (`apps/api/src/auth/**`): needs the `approved` label. |
 | 9 | `pnpm/action-setup` → `pnpm/setup` | DEP-08 follow-up | S | **Risky path** (`.github/**`): needs the `approved` label. |
 | 10 | Refactor the seven suppressed `set-state-in-effect` effects | DEP-02-F2 | M | UI story: visual QA in both themes under the dev-server lock. |
 | 11 | AI-setup guardrails in CI | AI-05 | S | The card becomes the story. |
+
+Two stories outside the list came from the reviews of pilot PRs: #123 (reject a `null` first name, PR #133, done) and #145 (reject `null` for `locale`, `onboardingCompleted`, `defaultCurrency` and a category name; DEBT-04 #14–#16, T-97).
 
 Stories 8 and 9 exercise the risky-path branch of the gates; story 10 exercises visual QA. ARCH slices follow once ARCH-07 exists.

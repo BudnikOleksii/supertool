@@ -199,6 +199,27 @@ The sums are those of `.afk/logs/*.jsonl` for item 123 and PR #133. About 3.9 US
 4. **The logged cost may under-count.** `total_cost_usd` may under-report `claude-sonnet-5-6` and `claude-opus-5-6` while the CLI's price table lacks them (T-92), and the runner counted a missing cost as 0 against `budgets.storyUsd` and `dailyUsd`. **Fixed in part** (T-94): a tick with no reported cost is logged at its `tickBudgetUsd` with `costUnknown: true` (a start-up failure with no output: flagged, charged 0); an under-report of a known number cannot be detected from the result and is an accepted risk.
 5. **The code reviewer changed labels on PR #136** (the PR that fixed findings 1–4). To read the gate state it ran `pnpm afk:gates 136` without a flag, and the plain command writes: it removed the owner's `approved`, which was older than the new head SHA, and added `needs human`. The result was the one spec §10 asks for (the runner would have done the same), but this role must not touch labels, and neither its skill nor the preamble said that the plain command writes. **Fixed** (wording only, no script change): the code-reviewer skill allows the command only with `--threads` or `--dry-run`, and the preamble and spec §10 say that the plain form is the runner's. Checked in `scripts/afk/gates.mjs`: `--threads` returns before any label code, and `--dry-run` records every write in `plannedCallList` instead of sending it. **Then fixed in the script** (T-95): the command writes only with `--sync`.
 
+## Pilot, stories #135, #138 and #143 (2026-12-22)
+
+One tick at a time (`--once`), a dry-run before each, `autoMerge: false`. The sums are those of `.afk/logs/*.jsonl`.
+
+| Story | PR | Paid team-lead ticks | Team lead USD | Reviewer USD | Fix rounds | `needs human` |
+|---|---|---|---|---|---|---|
+| #135 i18n parity script | #137 | 11 | 11.33 | 2.36 (2 ticks) | 1 | 2 (guard denials, T-93) |
+| #138 CSV formula guard | #142 | 6 | 5.50 | 0.56 (1 tick) | 0 | 0 |
+| #143 trend `dateFrom` | #144 | 8 | 7.98 | 0.73 (1 tick) | 0 | 0 |
+
+- **#138 is the first story in which every phase passed the first time.** On #143 the spec review sent the spec back once (1.80 USD for the second round). It was worth it: the first spec would have added a 63rd import of `@supertool/shared` in `apps/api` against a limit of 62, and `pnpm lint:arch` would have failed in `implement`. The limit is still full (62 of 62), so the issue of an API story that may need a new import says so.
+- **T-93 holds.** On #138 the reviewer added a scratch worktree under `.afk/scratch/`, ran the new tests on the old code and removed it with `--force`, with no denial.
+- **T-94 is not tested in practice yet:** no side step was denied after a passed phase.
+- **Prototype check 1 lacks only visual QA.** The 18 model ticks from the last resume of #135 to the end of #143 ran without a permission stop, a hang or an invalid directive, and cover every model-driven phase, `fix` included. The check also asks for a visual-QA pass, which backlog story 10 brings.
+- **`docs/sdd/pilot-report.md` is not written yet.** It waits for the two branches the pilot has not run: a risky path (backlog stories 8 and 9) and visual QA (story 10).
+
+### Findings
+
+1. **A push to a PR while a reviewer tick starts can waste the tick.** The role reads the queue itself, after the runner did. A push to #141 at that moment made it pick a head whose pull ref GitHub had not updated yet, and it ended without a verdict (0.58 USD). Rule for the orchestrator session: do not push while a reviewer tick starts.
+2. **The runner logs a reviewer tick under the wrong item in that case.** It logs the item of its own queue read; the lost tick stands under #142, although the role worked on #141. Open: hand the picked item to the role, or log the item the role reports. It changes `scripts/afk/**`, so an owner-reviewed PR takes it.
+
 ## Follow-ups and open questions
 
 - **A resumed `gate` still costs a model tick.** The runner spends a paid model claim tick on an item resumed as `gate` (T-79). Fix: `runTick` claims and runs `runGatePhase` without a model.

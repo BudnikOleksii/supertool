@@ -37,7 +37,7 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 8 | `outputFileTracingRoot` in `next.config.ts` and the hard-coded `CMD` + standalone COPY layout in `web.Dockerfile` are coupled with no shared constant or build-time assertion. | 1-7 | `apps/money-tracker/next.config.ts`, `docker/web.Dockerfile` | standalone | closed: breaks only when the app layout changes, and ARCH-09 changes it on purpose (09d re-checks the Dockerfile) |
 
 ## Items from PR reviews (2026-12-22)
-Non-blocking review findings, checked against `main` at `38fd237` on 2026-12-22. Items 9 and 10 are story candidates: the owner approves each `gh issue create`.
+Non-blocking review findings, checked against `main` at `38fd237` on 2026-12-22. Items 9 and 10 are story candidates (who files them: T-99).
 
 | # | Item | Origin | Where | Status |
 |---|---|---|---|---|
