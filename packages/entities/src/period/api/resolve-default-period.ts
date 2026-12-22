@@ -1,18 +1,25 @@
-import { fetchLatestTransactionDate } from '../actions/fetch-latest-transaction-date';
+import 'server-only';
+import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
+
 import {
   checkIsValidPeriod,
   formatPeriod,
   getCurrentPeriod,
   getPeriodFromDate,
   parsePeriod,
-} from './period';
+} from '../model/period';
+import { fetchLatestTransactionDate } from './fetch-latest-transaction-date';
 
-export const resolveDefaultPeriod = async (rawPeriod: string | undefined): Promise<string> => {
+export const resolveDefaultPeriod = async (
+  transactionsApi: TransactionsApi,
+  rawPeriod: string | undefined,
+  locale: string,
+): Promise<string> => {
   if (rawPeriod !== undefined && checkIsValidPeriod(rawPeriod)) {
     return formatPeriod(parsePeriod(rawPeriod));
   }
 
-  const latestDate = await fetchLatestTransactionDate();
+  const latestDate = await fetchLatestTransactionDate(transactionsApi, locale);
 
   if (latestDate === null) {
     return getCurrentPeriod();

@@ -7,19 +7,21 @@ import type {
   TransactionSortBy,
   TransactionType,
 } from '@supertool/core/src/api-contract/types.gen';
+import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
+import { getMonthDateRange, parsePeriod } from '@supertool/entities/src/period/model/period';
+import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
+import { fetchTransactions } from '@supertool/entities/src/transaction/api/fetch-transactions';
+import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
+import { buildTransactionsRedirectQuery } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
-import type { TransactionViewParams } from '../../utils/build-transactions-redirect-query';
-
-import { fetchTransactions } from '../../../../../actions/fetch-transactions';
 import { BulkDeleteProvider } from '../../../../../components/bulk-delete/BulkDeleteProvider';
-import { getMonthDateRange, parsePeriod } from '../../../../../utils/period';
-import { EMPTY_COUNT } from '../../constants';
-import { buildTransactionsRedirectQuery } from '../../utils/build-transactions-redirect-query';
 import { TransactionEmptyState } from '../transaction-empty-state/TransactionEmptyState';
 import { TransactionError } from '../transaction-error/TransactionError';
 import { TransactionList } from '../transaction-list/TransactionList';
 import { TransactionPagination } from '../transaction-pagination/TransactionPagination';
+
+const EMPTY_COUNT = 0;
 
 interface RedirectWhenPageOutOfRangeParams {
   page: number;
@@ -45,7 +47,7 @@ const redirectWhenPageOutOfRange = ({
   redirect({
     href: {
       pathname: ROUTES.transactions,
-      query: buildTransactionsRedirectQuery(period, lastPage, view),
+      query: { [PERIOD_SEARCH_PARAM]: period, ...buildTransactionsRedirectQuery(lastPage, view) },
     },
     locale,
   });
@@ -69,7 +71,10 @@ const renderEmptyTransactionState = ({
       <TransactionEmptyState
         variant="noSearchMatches"
         period={period}
-        clearQuery={buildTransactionsRedirectQuery(period, FIRST_PAGE, view)}
+        clearQuery={{
+          [PERIOD_SEARCH_PARAM]: period,
+          ...buildTransactionsRedirectQuery(FIRST_PAGE, view),
+        }}
       />
     );
   }
@@ -83,6 +88,7 @@ const renderEmptyTransactionState = ({
 };
 
 interface Props {
+  transactionsApi: TransactionsApi;
   period: string;
   page: number;
   locale: string;
@@ -95,6 +101,7 @@ interface Props {
 }
 
 export const TransactionListServer: FC<Props> = async ({
+  transactionsApi,
   period,
   page,
   locale,
@@ -107,17 +114,21 @@ export const TransactionListServer: FC<Props> = async ({
 }) => {
   const { dateFrom, dateTo } = getMonthDateRange(parsePeriod(period));
 
-  const result = await fetchTransactions({
-    dateFrom,
-    dateTo,
-    page,
-    limit: DEFAULT_PAGE_SIZE,
-    type,
-    categoryId,
-    search,
-    sortBy,
-    sortOrder,
-  });
+  const result = await fetchTransactions(
+    transactionsApi,
+    {
+      dateFrom,
+      dateTo,
+      page,
+      limit: DEFAULT_PAGE_SIZE,
+      type,
+      categoryId,
+      search,
+      sortBy,
+      sortOrder,
+    },
+    locale,
+  );
 
   if (result.status === 'error') {
     return <TransactionError />;

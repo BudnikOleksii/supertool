@@ -1,14 +1,14 @@
+import 'server-only';
 import { cache } from 'react';
 
-import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
-import { resolveReadFailure } from '@supertool/app-shell/src/guards/resolve-read-failure';
 import type {
   SortOrder,
   TransactionListResponseDto,
   TransactionSortBy,
   TransactionType,
 } from '@supertool/core/src/api-contract/types.gen';
-import type { TransactionListQuery } from '@supertool/core/src/ports/backend-api';
+import type { TransactionListQuery, TransactionsApi } from '@supertool/core/src/ports/backend-api';
+import { toReadFailure } from '@supertool/lib/src/i18n-navigation/to-read-failure';
 
 export interface FetchTransactionsParams {
   dateFrom: string;
@@ -39,14 +39,17 @@ const buildTransactionListQuery = (params: FetchTransactionsParams): Transaction
 });
 
 export const fetchTransactions = cache(
-  async (params: FetchTransactionsParams): Promise<FetchTransactionsResult> => {
+  async (
+    transactionsApi: TransactionsApi,
+    params: FetchTransactionsParams,
+    locale: string,
+  ): Promise<FetchTransactionsResult> => {
     try {
-      const { backendApi } = await getServerPorts();
-      const transactions = await backendApi.transactions.findAll(buildTransactionListQuery(params));
+      const transactions = await transactionsApi.findAll(buildTransactionListQuery(params));
 
       return { status: 'success', transactions };
     } catch (error) {
-      return resolveReadFailure(error);
+      return toReadFailure(error, locale);
     }
   },
 );

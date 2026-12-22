@@ -12,16 +12,15 @@ import type {
 } from '@supertool/config/src/api-limits/transaction-sort';
 import type { TransactionType } from '@supertool/core/src/api-contract/types.gen';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
-
-import { PAGE_SEARCH_PARAM } from '../../../../constants/search-params';
-import { TRANSACTION_TYPE_LIST } from '../../../../constants/transaction';
 import {
   CATEGORY_SEARCH_PARAM,
+  PAGE_SEARCH_PARAM,
   SEARCH_SEARCH_PARAM,
   SORT_BY_SEARCH_PARAM,
   SORT_ORDER_SEARCH_PARAM,
   TYPE_SEARCH_PARAM,
-} from '../constants';
+} from '@supertool/entities/src/transaction/model/search-params';
+import { TRANSACTION_TYPE_LIST } from '@supertool/entities/src/transaction/model/transaction-type';
 
 type RawSearchParams = Record<string, string | string[] | undefined>;
 

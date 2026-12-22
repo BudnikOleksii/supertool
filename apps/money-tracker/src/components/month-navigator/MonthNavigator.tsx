@@ -6,18 +6,19 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
-import { Button } from '@supertool/ui/src/button/Button';
-
-import { PAGE_SEARCH_PARAM, PERIOD_SEARCH_PARAM } from '../../constants/search-params';
-import { formatPeriodLabel } from '../../utils/format-period-label';
+import { formatPeriodLabel } from '@supertool/entities/src/period/model/format-period-label';
 import {
   getNextPeriod,
   getNextYearPeriod,
   getPreviousPeriod,
   getPreviousYearPeriod,
   parsePeriod,
-} from '../../utils/period';
+} from '@supertool/entities/src/period/model/period';
+import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
+import { PAGE_SEARCH_PARAM } from '@supertool/entities/src/transaction/model/search-params';
+import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
+import { Button } from '@supertool/ui/src/button/Button';
+
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon } from './ChevronIcon';
 import styles from './MonthNavigator.module.scss';
 

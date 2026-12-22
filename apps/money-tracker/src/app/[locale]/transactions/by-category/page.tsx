@@ -3,14 +3,15 @@ import type { FC } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
+import { resolveDefaultPeriod } from '@supertool/entities/src/period/api/resolve-default-period';
+import { getMonthDateRange, parsePeriod } from '@supertool/entities/src/period/model/period';
+import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { MonthNavigator } from '../../../../components/month-navigator/MonthNavigator';
-import { PERIOD_SEARCH_PARAM } from '../../../../constants/search-params';
-import { getMonthDateRange, parsePeriod } from '../../../../utils/period';
-import { resolveDefaultPeriod } from '../../../../utils/resolve-default-period';
 import { resolveOnboardedProfile } from '../../../../utils/resolve-onboarded-profile';
 import { ByCategoryAccordion } from './components/by-category-accordion/ByCategoryAccordion';
 import { ByCategorySkeleton } from './components/by-category-skeleton/ByCategorySkeleton';
@@ -31,8 +32,11 @@ const TransactionsByCategoryPage: FC<Props> = async (props) => {
   await resolveOnboardedProfile(locale);
 
   const translate = await getTranslations(I18N_NAMESPACE.transactionsByCategoryPage);
+  const { backendApi } = await getServerPorts();
   const period = await resolveDefaultPeriod(
+    backendApi.transactions,
     normalizeSearchParam(searchParams[PERIOD_SEARCH_PARAM]),
+    locale,
   );
   const { dateFrom, dateTo } = getMonthDateRange(parsePeriod(period));
 

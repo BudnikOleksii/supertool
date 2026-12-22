@@ -5,30 +5,33 @@ import { getTranslations } from 'next-intl/server';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { TransactionType } from '@supertool/core/src/api-contract/types.gen';
+import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
+import { fetchTransactions } from '@supertool/entities/src/transaction/api/fetch-transactions';
+import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/format-transaction-date';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { fetchTransactions } from '../../../../../actions/fetch-transactions';
-import { RECENT_TRANSACTIONS_LIMIT } from '../../../../../constants/search-params';
-import { formatTransactionDate } from '../../../transactions/utils/format-transaction-date';
 import { getCategoryLabel } from '../../../transactions/utils/get-category-label';
 import styles from './DashboardRecentTransactions.module.scss';
 
 interface Props {
+  transactionsApi: TransactionsApi;
   dateFrom: string;
   dateTo: string;
   locale: string;
   type?: TransactionType | undefined;
 }
 
+const RECENT_TRANSACTIONS_LIMIT = 5;
 const EMPTY_LIST_LENGTH = 0;
 const FIRST_PAGE = 1;
 const INCOME_TYPE = 'income';
 
 export const DashboardRecentTransactions: FC<Props> = async ({
+  transactionsApi,
   dateFrom,
   dateTo,
   locale,
@@ -36,15 +39,19 @@ export const DashboardRecentTransactions: FC<Props> = async ({
 }) => {
   const translate = await getTranslations(`${I18N_NAMESPACE.dashboardPage}.recentTransactions`);
 
-  const result = await fetchTransactions({
-    dateFrom,
-    dateTo,
-    type,
-    page: FIRST_PAGE,
-    limit: RECENT_TRANSACTIONS_LIMIT,
-    sortBy: 'date',
-    sortOrder: 'desc',
-  });
+  const result = await fetchTransactions(
+    transactionsApi,
+    {
+      dateFrom,
+      dateTo,
+      type,
+      page: FIRST_PAGE,
+      limit: RECENT_TRANSACTIONS_LIMIT,
+      sortBy: 'date',
+      sortOrder: 'desc',
+    },
+    locale,
+  );
 
   if (result.status === 'error') {
     return (
