@@ -119,13 +119,13 @@ The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories
 | 3 | User names are trimmed server-side; an empty last name is stored as NULL | DEBT-04 #3 | S | **Done:** #111 (PR #120). |
 | 4 | CSV formula-injection guard also catches leading whitespace; drop it from `Amount` | DEBT-04 #5 | S | **Done:** #138 (PR #142). |
 | 5 | Trend rejects a `dateFrom` that is not the first day of a month | DEBT-04 #2 | S | Behaviour change (400), T-68. **Done:** #143 (PR #144). |
-| 6 | Test hardening of the API | DEBT-04 #4, #7f, #8–#13 | M | Includes the `bulkDelete` empty-list guard. |
+| 6 | Test hardening of the API | DEBT-04 #4, #7f, #8–#13 | M | Includes the `bulkDelete` empty-list guard. **Done:** #149 (PR #150). |
 | 7 | Health endpoint answers 503 when the database is down | DEBT-03 #10 | S | — |
 | 8 | `AUTH_RATE_LIMIT_DISABLED` is refused in production | DEBT-03 #6 | S | **Risky path** (`apps/api/src/auth/**`): needs the `approved` label. |
 | 9 | `pnpm/action-setup` → `pnpm/setup` | DEP-08 follow-up | S | **Risky path** (`.github/**`): needs the `approved` label. |
 | 10 | Refactor the seven suppressed `set-state-in-effect` effects | DEP-02-F2 | M | UI story: visual QA in both themes under the dev-server lock. |
 | 11 | AI-setup guardrails in CI | AI-05 | S | The card becomes the story. |
 
-Two stories outside the list came from the reviews of pilot PRs: #123 (reject a `null` first name, PR #133, done) and #145 (reject `null` for `locale`, `onboardingCompleted`, `defaultCurrency` and a category name; DEBT-04 #14–#16, T-97).
+Two stories outside the list came from the reviews of pilot PRs: #123 (reject a `null` first name, PR #133, done) and #145 (reject `null` for `locale`, `onboardingCompleted`, `defaultCurrency` and a category name; DEBT-04 #14–#16, T-97, PR #148, done).
 
 Stories 8 and 9 exercise the risky-path branch of the gates; story 10 exercises visual QA. ARCH slices follow once ARCH-07 exists.

@@ -82,5 +82,5 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 ## Testing
 
 - Vitest with SWC decorators (`vitest.config.mts`). Write a co-located `*.spec.ts` for each controller and service.
-- Integration specs are named `<feature>.integration.spec.ts`, live in `test/integration/` and run against a real Postgres through the Testcontainers helpers in `test/helpers/`. The API has no e2e suite of its own; the browser flows are in `apps/e2e`.
+- Integration specs are named `<feature>.integration.spec.ts`, live in `test/integration/` and run against a real Postgres through the Testcontainers helpers in `test/helpers/` (`build-output.integration.spec.ts` checks the build output and needs no Docker). The API has no e2e suite of its own; the browser flows are in `apps/e2e`.
 - The recipe for an integration spec is in [docs/ai/knowledge/testing.md](../../docs/ai/knowledge/testing.md).

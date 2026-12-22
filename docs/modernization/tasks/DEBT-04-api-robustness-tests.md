@@ -73,12 +73,14 @@ Found by the spec writer and the reviewer of story #123 (PR #133), checked by re
 **Decision: `defaultCurrency: null` is rejected with 400** (owner, 2026-12-22; fixed in #145). A request must not clear the stored currency. The column and the responses stay nullable, because a new user has no currency until onboarding.
 
 ## Items from the pilot stories (2026-12-22)
-Found by the team lead of stories #138 and #143. Both are story candidates.
+Found by the team lead of stories #138, #143, #145 and #149. All are story candidates.
 
 | # | Item | Where | Status |
 |---|---|---|---|
 | 17 | The CSV import does not strip the `'` that the export adds to a field that starts like a formula: `parseRowName` only trims, so a category exported as `'=Food` comes back as a new name `'=Food`, not `=Food`. Read from the code on 2026-12-22 (`7262b8a`), not run. Found in story #138. | `modules/transactions/transactions-import.service.ts`, `modules/transactions/export/format-transactions-as-csv.ts` | open: story candidate; the story decides how to tell the guard from a name that really starts with `'` |
 | 18 | The trend counts the whole month of a mid-month `dateTo`: the series and the join work on `date_trunc('month', …)`, so transactions after `dateTo` are included. #144 rejects only a mid-month `dateFrom`. Matters only to direct API callers. Read from the code on 2026-12-22 (`7262b8a`), not run. Found in story #143. | `modules/analytics/analytics.repository.ts` | open: story candidate; document it in the contract or enforce it |
+| 19 | Three more optional body fields accept a `null` that the contract does not document: `note` of a transaction (create and update), `parentId` on category create, `reassignTransactionsToCategoryId` on category delete. Read from the code by the team lead, not run: the first two treat `null` as "not sent", the third should answer 422. No 500 and no lost data was found, so it matters only for a consistent contract. Found in story #145. | `modules/transactions/dtos/`, `modules/transaction-categories/dtos/` | open: story candidate, low value |
+| 20 | No test sees a missing seed data file in the build: `runSeed` reads `dist/database/data` on boot, but the integration specs read `src/`. A wrong `database/data` glob in `nest-cli.json` would break only the container. `build-output.integration.spec.ts` covers the migrations, not the data. Found in story #149. | `test/integration/build-output.integration.spec.ts` | open: story candidate, a small extension of that spec |
 
 ## Acceptance criteria
 - Every item is either fixed with a test, or closed with a one-line reason in this card.
