@@ -49,6 +49,7 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 - Money columns are `numeric(14,2)` and stay strings in JS. Sums are computed in SQL and cast to text (`src/modules/analytics/analytics.repository.ts`) or with `decimal.js` (`src/database/seeds/convert-amount.ts`), never with float arithmetic.
 - `nullsNotDistinct()` exists on the `unique()` table-constraint builder, not on `uniqueIndex()`: write `unique('name').on(…).nullsNotDistinct()` (as in `schemas/transaction-categories.ts`); the `uniqueIndex` form throws at `db:generate`. The constraint still backs a unique index, so `onConflictDoNothing({ target: [...] })` works the same.
 - `db:seed` is idempotent (`onConflictDoNothing` on `[userId, importKey]`): it never removes rows created through the API. To get the seed state back on a local database (latest transaction 2025-02-03, busiest month 2024-12), run `TRUNCATE TABLE transactions;` and seed again.
+- A `pg` pool that lives as long as the process gets `logPoolErrors` (`src/database/log-pool-errors.ts`): an `error` event without a listener ends the process when Postgres drops an idle connection. The main pool gets it in `database.module.ts`, the better-auth pool in `AuthDatabaseLifecycle`, where the logger exists.
 - Change a schema file, then run `db:generate` and commit the generated migration from `src/database/migrations/`. The API applies pending migrations on boot (`src/database/prepare-database.ts`).
 
 ## DTOs and the generated client
@@ -83,5 +84,5 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 ## Testing
 
 - Vitest with SWC decorators (`vitest.config.mts`). Write a co-located `*.spec.ts` for each controller and service.
-- Integration specs are named `<feature>.integration.spec.ts`, live in `test/integration/` and run against a real Postgres through the Testcontainers helpers in `test/helpers/` (`build-output.integration.spec.ts` checks the build output and needs no Docker). The API has no e2e suite of its own; the browser flows are in `apps/e2e`.
+- Integration specs are named `<feature>.integration.spec.ts`, live in `test/integration/` and run against a real Postgres through the Testcontainers helpers in `test/helpers/` (`build-output.integration.spec.ts` checks the build output and needs no Docker; `database-outage.integration.spec.ts` runs the built process against its Postgres). The API has no e2e suite of its own; the browser flows are in `apps/e2e`.
 - The recipe for an integration spec is in [docs/ai/knowledge/testing.md](../../docs/ai/knowledge/testing.md).

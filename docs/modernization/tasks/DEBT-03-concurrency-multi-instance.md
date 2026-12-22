@@ -44,8 +44,8 @@ Found by the spec writer of story #152, checked by reading `main` at `9bb270b`; 
 
 | # | Item | Where | Status |
 |---|---|---|---|
-| 11 | The connection pool of better-auth has no `error` listener, unlike the main pool. When Postgres goes away while that pool holds an idle connection, the unhandled `error` event would end the API process, so a probe gets no answer instead of the 503 of #152. The crash was not reproduced. | `auth/auth.ts:24`; the pattern is in `database/database.module.ts:24` | open: story candidate. **Risky path** (`apps/api/src/auth/**`): needs the `approved` label |
-| 12 | The health check drops the cause of a failed ping: neither the answer nor a log line says why the database is down. The answer has to stay without details; a log line would help. | `modules/health/health.service.ts` | open: story candidate, one story with item 11 |
+| 11 | The connection pool of better-auth has no `error` listener, unlike the main pool. When Postgres goes away while that pool holds an idle connection, the unhandled `error` event would end the API process, so a probe gets no answer instead of the 503 of #152. | `auth/auth.ts:24`; the pattern is in `database/database.module.ts:24` | done in #162: the crash was reproduced (the process exited with code 1), and both pools now log their errors through one shared listener |
+| 12 | The health check drops the cause of a failed ping: neither the answer nor a log line says why the database is down. The answer has to stay without details; a log line would help. | `modules/health/health.service.ts` | done in #162: a failed ping is logged with its cause, and the answer did not change |
 
 ## Acceptance criteria
 - Every item is either fixed with a test, or closed with a one-line reason in this card.
