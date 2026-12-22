@@ -16,6 +16,7 @@ import { UsersModule } from '../modules/users/users.module';
 import { GlobalExceptionFilter } from '../shared/filters/global-exception.filter';
 import { EnvModule } from './env.module';
 import { ENV } from './env.schema';
+import { buildLoggerOptions } from './logger-options';
 
 const BODY_PARSER_LIMIT = '2mb';
 
@@ -24,11 +25,7 @@ const BODY_PARSER_LIMIT = '2mb';
     EnvModule,
     LoggerModule.forRootAsync({
       inject: [ENV],
-      useFactory: (env: Env) => ({
-        pinoHttp: {
-          level: env.NODE_ENV === 'production' ? 'info' : 'debug',
-        },
-      }),
+      useFactory: (env: Env) => ({ pinoHttp: buildLoggerOptions(env) }),
     }),
     AuthModule.forRoot({
       auth,

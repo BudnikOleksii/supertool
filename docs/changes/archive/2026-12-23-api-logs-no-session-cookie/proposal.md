@@ -11,7 +11,7 @@ The delta is in [`specs/operations/spec.md`](specs/operations/spec.md). The Open
 ## Source
 
 - Story: [issue #176](https://github.com/BudnikOleksii/supertool/issues/176).
-- Origin: item 13 of [`DEBT-03`](../../modernization/tasks/DEBT-03-concurrency-multi-instance.md).
+- Origin: item 13 of [`DEBT-03`](../../../modernization/tasks/DEBT-03-concurrency-multi-instance.md).
 
 ## Out of scope
 
