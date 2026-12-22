@@ -12,6 +12,12 @@ import {
   TRANSITION_VIA,
 } from './labels.mjs';
 import { checkIsTrustedLogin, findLatestMarkerComment, parseMarker } from './markers.mjs';
+import {
+  checkIsCurrentVerdict,
+  readPullRequirements,
+  REQUIREMENT_REASON,
+} from './requirements.mjs';
+import { WAIT_HUMAN } from './story-review.mjs';
 
 export const GATE_STATUS = {
   PASS: 'pass',
@@ -39,6 +45,13 @@ export const PULL_TYPE = {
 export const REVIEWER_ROLE_BY_TYPE = {
   [PULL_TYPE.CODE]: 'code-reviewer',
   [PULL_TYPE.PRD]: 'prd-reviewer',
+};
+
+export const VERDICT_REASON = {
+  NO_VERDICT: 'no-verdict',
+  OTHER_SHA: 'verdict-for-another-sha',
+  OTHER_REQUIREMENTS: 'verdict-for-other-requirements',
+  WAITS_ON_OWNER: 'deviation-waits-on-owner',
 };
 
 const REVIEW_KIND = 'review';
@@ -133,24 +146,57 @@ export const evaluateCiGate = ({ requiredCheckList, checkRunList, commitStatusLi
   };
 };
 
-export const evaluateVerdictGates = ({ commentList, config, headSha, reviewerRole }) => {
+const createPendingVerdictGateList = ({ waitingOn, detail }) =>
+  ['verdict', 'mustfix'].map((gate) => ({
+    gate,
+    status: GATE_STATUS.PENDING,
+    waitingOn,
+    detail,
+  }));
+
+const getStaleReason = ({ latest, headSha }) => {
+  if (latest === null) {
+    return VERDICT_REASON.NO_VERDICT;
+  }
+
+  return latest.marker.sha === headSha
+    ? VERDICT_REASON.OTHER_REQUIREMENTS
+    : VERDICT_REASON.OTHER_SHA;
+};
+
+export const evaluateVerdictGates = ({
+  commentList,
+  config,
+  headSha,
+  reviewerRole,
+  requirements = null,
+}) => {
+  if (requirements?.hasCriteria === false) {
+    return createPendingVerdictGateList({
+      waitingOn: WAITING_ON.HUMAN,
+      detail: {
+        reviewerRole,
+        story: requirements.story,
+        reason: REQUIREMENT_REASON.NO_CRITERIA,
+      },
+    });
+  }
+
   const latest = findLatestMarkerComment(
     commentList,
     config.humans,
     (marker) => marker.kind === REVIEW_KIND && marker.role === reviewerRole,
   );
 
-  if (latest === null || latest.marker.sha !== headSha) {
-    const detail = {
-      reviewerRole,
-      reviewedSha: latest?.marker.sha ?? null,
-      reason: latest === null ? 'no-verdict' : 'verdict-for-another-sha',
-    };
-
-    return [
-      { gate: 'verdict', status: GATE_STATUS.PENDING, waitingOn: WAITING_ON.REVIEWER, detail },
-      { gate: 'mustfix', status: GATE_STATUS.PENDING, waitingOn: WAITING_ON.REVIEWER, detail },
-    ];
+  if (latest === null || !checkIsCurrentVerdict({ marker: latest.marker, headSha, requirements })) {
+    return createPendingVerdictGateList({
+      waitingOn: WAITING_ON.REVIEWER,
+      detail: {
+        reviewerRole,
+        reviewedSha: latest?.marker.sha ?? null,
+        reason: getStaleReason({ latest, headSha }),
+      },
+    });
   }
 
   const mustFixCount = Number(latest.marker.mustfix);
@@ -160,6 +206,14 @@ export const evaluateVerdictGates = ({ commentList, config, headSha, reviewerRol
     verdict: latest.marker.verdict ?? null,
     mustfix: latest.marker.mustfix ?? null,
   };
+
+  if (latest.marker.wait === WAIT_HUMAN) {
+    return createPendingVerdictGateList({
+      waitingOn: WAITING_ON.HUMAN,
+      detail: { ...detail, reason: VERDICT_REASON.WAITS_ON_OWNER },
+    });
+  }
+
   const isPassVerdict = latest.marker.verdict === PASS_VERDICT;
   const hasNoMustFix = Number.isInteger(mustFixCount) && mustFixCount === 0;
 
@@ -360,6 +414,7 @@ export const evaluateGates = async (ctx, { number }) => {
       config,
       headSha,
       reviewerRole: REVIEWER_ROLE_BY_TYPE[type],
+      requirements: type === PULL_TYPE.CODE ? await readPullRequirements(ctx, { pull }) : null,
     }),
     await readHumanThreadGate(ctx, { pull }),
     evaluateApprovedGate({ isRequired: type === PULL_TYPE.PRD || isRisky, approval }),

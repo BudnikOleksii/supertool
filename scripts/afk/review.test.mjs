@@ -505,6 +505,7 @@ describe('getReviewState', () => {
       state: REVIEW_STATE.NO_VERDICT,
       reviewable: true,
       refusal: null,
+      requirements: null,
       previousReview: null,
     });
 

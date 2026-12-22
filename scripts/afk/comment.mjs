@@ -5,11 +5,8 @@ import { createRefusal, createUsageError, parseItemNumber, runCli } from './cli.
 import { createContext, withDryRunReport } from './context.mjs';
 import { assertAgentId, classifyComment, COMMENT_ORIGIN, formatMarker } from './markers.mjs';
 import { redactText } from './redact.mjs';
-import {
-  assertReviewAllowed,
-  checkIsReviewMarker,
-  createImmutableVerdictRefusal,
-} from './review.mjs';
+import { DEVIATION_KIND, prepareDeviation } from './requirements.mjs';
+import { checkIsReviewMarker, createImmutableVerdictRefusal, prepareReview } from './review.mjs';
 
 const STDIN_FILE_DESCRIPTOR = 0;
 const STDIN_ALIAS = '-';
@@ -71,6 +68,16 @@ const readBody = ({ body, 'body-file': bodyFile }) => {
   return readFileSync(bodyFile === STDIN_ALIAS ? STDIN_FILE_DESCRIPTOR : bodyFile, 'utf8');
 };
 
+export const readReviewFile = (path) => {
+  const text = readFileSync(path, 'utf8');
+
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw createUsageError(`${path} is not valid JSON: ${error.message}`);
+  }
+};
+
 export const main = async (argList, createCtx = createContext) => {
   const { values, positionals } = parseArgs({
     args: argList,
@@ -81,6 +88,7 @@ export const main = async (argList, createCtx = createContext) => {
       set: { type: 'string', multiple: true, default: [] },
       body: { type: 'string' },
       'body-file': { type: 'string' },
+      'review-file': { type: 'string' },
       'dry-run': { type: 'boolean', default: false },
     },
   });
@@ -88,7 +96,7 @@ export const main = async (argList, createCtx = createContext) => {
 
   if (!COMMAND_LIST.includes(command) || target === undefined || values.agent === undefined) {
     throw createUsageError(
-      'usage: comment.mjs post <issue-or-pr> | edit <comment-id> --agent <role>-<n> --kind <kind> [--set key=value] (--body <text> | --body-file <path>) [--dry-run]; kind=review is post only and needs --set sha=<head sha> --set verdict=pass|changes --set mustfix=<count>',
+      'usage: comment.mjs post <issue-or-pr> | edit <comment-id> --agent <role>-<n> --kind <kind> [--set key=value] (--body <text> | --body-file <path>) [--dry-run]; kind=review is post only and needs --set sha=<head sha>, then --review-file <json> on the pull request of a story, or --set verdict=pass|changes --set mustfix=<count> on any other; kind=deviation needs --set item=<story item>',
     );
   }
 
@@ -107,12 +115,38 @@ export const main = async (argList, createCtx = createContext) => {
     throw createImmutableVerdictRefusal();
   }
 
+  if (!isReview && values['review-file'] !== undefined) {
+    throw createUsageError('--review-file goes with --kind review only');
+  }
+
+  const isDeviation = marker.kind === DEVIATION_KIND;
+
+  if (isDeviation && command === 'edit') {
+    throw createUsageError(
+      'a kind=deviation comment is not edited: it belongs to the wording of the item it names; post a new one',
+    );
+  }
+
+  const deviationMarker = isDeviation
+    ? await prepareDeviation(ctx, { number: parseItemNumber(target, 'issue'), marker })
+    : null;
+
   const review = isReview
-    ? await assertReviewAllowed(ctx, { number: parseItemNumber(target, 'pr'), marker, body })
+    ? await prepareReview(ctx, {
+        number: parseItemNumber(target, 'pr'),
+        marker,
+        body,
+        review:
+          values['review-file'] === undefined ? undefined : readReviewFile(values['review-file']),
+      })
     : null;
   const comment =
     command === 'post'
-      ? await postComment(ctx, { number: parseItemNumber(target, 'issue-or-pr'), marker, body })
+      ? await postComment(ctx, {
+          number: parseItemNumber(target, 'issue-or-pr'),
+          marker: review?.marker ?? deviationMarker ?? marker,
+          body: review?.body ?? body,
+        })
       : await editAgentComment(ctx, {
           commentId: parseItemNumber(target, 'comment-id'),
           marker,
@@ -125,7 +159,7 @@ export const main = async (argList, createCtx = createContext) => {
       command,
       commentId: comment.id,
       redactionCount: comment.redactionCount,
-      ...(review === null ? {} : { review }),
+      ...(review === null ? {} : { review: review.report }),
     }),
   };
 };

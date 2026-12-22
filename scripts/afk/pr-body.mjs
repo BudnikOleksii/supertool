@@ -7,6 +7,7 @@ import { prepareCommentBody } from './comment.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
 import { checkIsForkHead } from './gates.mjs';
 import { assertAgentId, checkIsTrustedLogin, stripMarker } from './markers.mjs';
+import { parseStoryBranch } from './requirements.mjs';
 
 export const PR_BODY_REASON = {
   NOT_OPEN: 'pr-not-open',
@@ -21,16 +22,9 @@ const BODY_KIND = 'body';
 const OPEN_STATE = 'open';
 const STDIN_FILE_DESCRIPTOR = 0;
 const STDIN_ALIAS = '-';
-const STORY_BRANCH_PATTERN = /^TOOLS-([1-9][0-9]*)\/./;
 
 const USAGE =
   'usage: pr-body.mjs <pr> --agent <role>-<n> --body-file <path> ("-" reads stdin) [--dry-run]';
-
-export const parseStoryBranch = (ref) => {
-  const match = STORY_BRANCH_PATTERN.exec(ref ?? '');
-
-  return match === null ? null : Number(match[1]);
-};
 
 const findOwnClaim = ({ holder, staleList }, agent) => {
   if (holder !== null) {
