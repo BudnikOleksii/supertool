@@ -11,7 +11,7 @@ This is a behaviour change of the API. The deltas are in [`specs/settings/spec.m
 ## Source
 
 - Story: [issue #145](https://github.com/BudnikOleksii/supertool/issues/145). The behaviours, the scope and the acceptance criteria are there.
-- Origin: items 14, 15 and 16 of [`DEBT-04`](../../modernization/tasks/DEBT-04-api-robustness-tests.md), and its open question about `defaultCurrency: null`, which the owner answered on 2026-12-22.
+- Origin: items 14, 15 and 16 of [`DEBT-04`](../../../modernization/tasks/DEBT-04-api-robustness-tests.md), and its open question about `defaultCurrency: null`, which the owner answered on 2026-12-22.
 
 ## Out of scope
 

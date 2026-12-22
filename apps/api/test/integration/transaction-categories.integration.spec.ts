@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { ErrorCode } from '@supertool/shared/constants/error-codes';
 import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
 
 import { buildTestUser, createAuthClient } from '../helpers/auth-client.js';
@@ -39,6 +40,10 @@ interface CategoryBody {
   parentId: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+interface ErrorBody {
+  code: string;
 }
 
 interface DefaultCountsBody {
@@ -171,6 +176,22 @@ const verifyReassignIntegrity = async (
   );
   expect(await countChildrenForParent(scenario.branchToDelete.id)).toBe(NO_ROWS);
   expect(movedGrandchild?.parentId).toBe(scenario.parent.id);
+};
+
+interface ParentAndChild {
+  parent: CategoryBody;
+  child: CategoryBody;
+}
+
+const seedParentAndChild = async (cookie: string): Promise<ParentAndChild> => {
+  const parent = await createCategory(cookie, { name: 'Travel', type: 'expense' });
+  const child = await createCategory(cookie, {
+    name: 'Flights',
+    type: 'expense',
+    parentId: parent.id,
+  });
+
+  return { parent, child };
 };
 
 interface DependentsScenario {
@@ -360,5 +381,45 @@ describe('transaction categories (Testcontainers Postgres)', () => {
     expect(body.topLevelCreated).toBe(EXPECTED_TOP_LEVEL_COUNT - ONE_EXISTING_TOP_LEVEL);
     expect(body.childrenCreated).toBe(EXPECTED_CHILDREN_COUNT);
     expect(foodMatches).toHaveLength(ONE_EXISTING_TOP_LEVEL);
+  });
+});
+
+describe('transaction category partial update (Testcontainers Postgres)', () => {
+  it('rejects a null name with a 400 VALIDATION_ERROR and keeps the category', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('null-name'));
+    const { parent, child } = await seedParentAndChild(cookie);
+
+    const response = await patchJson(`${CATEGORIES_PATH}/${child.id}`, { name: null }, cookie);
+    const body = await readJson<ErrorBody>(response);
+    const categoryList = await listCategories(cookie);
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
+    expect(body.code).toBe(ErrorCode.ValidationError);
+    expect(categoryList.find((category) => category.id === child.id)).toMatchObject({
+      name: 'Flights',
+      parentId: parent.id,
+    });
+  });
+
+  it('keeps the parent when only the name is sent', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('name-only'));
+    const { parent, child } = await seedParentAndChild(cookie);
+
+    const response = await patchJson(`${CATEGORIES_PATH}/${child.id}`, { name: 'Trains' }, cookie);
+    const body = await readJson<CategoryBody>(response);
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(body).toMatchObject({ name: 'Trains', parentId: parent.id });
+  });
+
+  it('moves a category to the top level and keeps its name when only a null parent is sent', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('null-parent'));
+    const { child } = await seedParentAndChild(cookie);
+
+    const response = await patchJson(`${CATEGORIES_PATH}/${child.id}`, { parentId: null }, cookie);
+    const body = await readJson<CategoryBody>(response);
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(body).toMatchObject({ name: 'Flights', parentId: null });
   });
 });
