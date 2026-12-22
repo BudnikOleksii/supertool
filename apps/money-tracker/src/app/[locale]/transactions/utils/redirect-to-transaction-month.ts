@@ -1,11 +1,11 @@
 import { revalidatePath } from 'next/cache';
 
+import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
+import { ROUTES } from '@supertool/config/src/routes/routes';
 import { getNextCalendarDate } from '@supertool/core/src/primitives/date/get-next-calendar-date';
 import { redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/shared/constants/pagination';
 
 import { fetchTransactions } from '../../../../actions/fetch-transactions';
-import { ROUTES } from '../../../../constants/routes';
 import { getMonthDateRange, parsePeriod } from '../../../../utils/period';
 import { buildTransactionsRedirectQuery } from './build-transactions-redirect-query';
 

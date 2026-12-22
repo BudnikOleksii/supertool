@@ -76,6 +76,19 @@ What a dual package needs besides `package.json`:
 - **Storybook does not work without help.** Vite serves a linked workspace package to the browser as it is, and CommonJS has no named exports there (`does not provide an export named …`). A glob in `optimizeDeps.include` does not help, an entry per module does. Chosen: a `resolve.alias` in `apps/storybook/.storybook/main.ts` that maps `@supertool/core/src/` to the source (04c adds `config`), so no list has to be kept.
 - TypeScript 6 and 7 emit the same JavaScript for it, so the package itself is on `catalog:` (TS 7). `apps/api` compiles the source with TS 6, so the source has to be valid for both.
 
+## Outcome — 04c (2026-12-22)
+
+- `packages/shared/config` (`@supertool/config`) exists with the segments of the inventory: `api-limits/`, `i18n/`, `routes/`, `tools-registry/`. It is a dual package like `core` (T-110). The modules came with `git mv` from `packages/shared/src/constants` and `apps/money-tracker/src/constants/{routes,currency-option-list}.ts`.
+- `apps/api` imports no constant, type or helper from `@supertool/shared`. One spec (`health.client.spec.ts`) uses the generated client, so the legacy package is a `devDependency` there and the API image no longer copies its `dist`.
+- `packages/shared` (legacy) holds only `src/generated` and the generator config. Its tests, `tsconfig.build.json` and its dependency on `core` are gone; `LocalizationMessages` (one consumer) is a local type of the messages loader. `packages/shell` and `packages/widgets` do not depend on it any more.
+- `CURRENCY_OPTION_LIST` has its own option type instead of `ComboboxOption` of `@supertool/ui`.
+- Storybook reads `core` and `config` through aliases; the `optimizeDeps.include` list is gone.
+- The parity check, `changed-areas.mjs` and `scripts/ops/turbo.json` follow `locales.ts` to its new path.
+- Limits: `apps/api` `shared-imports` 49 → 0, `apps/money-tracker` `layer-direction` 309 → 187, `packages/widgets` `layer-direction` 4 → 0 and `declared-dependencies` 1 → 0, `packages/shared` `test-file-suffix` 1 → 0.
+
+### Follow-ups
+- `api-limits/transaction-validation.ts` holds date functions (`checkIsCalendarDate`, `getInclusiveDaySpan`, …) next to its patterns. The inventory maps the whole file to `config`, while §1 of the architecture doc says that `config` holds no logic. The functions fit `core/primitives/date`; moved as it is here, the split is open.
+
 ## Outcome — 04b (2026-12-22)
 
 - `packages/shared/core` (`@supertool/core`) exists: `app-error/` (`AppError`, `convertToAppError`, `UNKNOWN_ERROR_CODE`, `error-codes`, `http-status-code`) and `primitives/{money,date,full-name,search-params,with-cache,utility-types}`. The modules came with `git mv` from `packages/shared/src` and `apps/money-tracker`; every consumer imports the new path, `apps/api` included.

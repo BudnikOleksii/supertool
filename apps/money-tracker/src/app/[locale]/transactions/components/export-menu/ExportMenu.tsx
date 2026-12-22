@@ -5,9 +5,9 @@ import type { FC } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { TRANSACTION_EXPORT_FORMAT_LIST } from '@supertool/config/src/api-limits/transaction-export';
+import type { TransactionExportFormat } from '@supertool/config/src/api-limits/transaction-export';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import { TRANSACTION_EXPORT_FORMAT_LIST } from '@supertool/shared/constants/transaction-export';
-import type { TransactionExportFormat } from '@supertool/shared/constants/transaction-export';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import {

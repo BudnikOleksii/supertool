@@ -6,8 +6,8 @@ import {
   ANALYTICS_MAX_RANGE_DAYS,
   TOP_CATEGORIES_MAX_LIMIT,
   TOP_CATEGORIES_MIN_LIMIT,
-} from '@supertool/shared/constants/analytics';
-import { CALENDAR_DATE_PATTERN } from '@supertool/shared/constants/transaction-validation';
+} from '@supertool/config/src/api-limits/analytics';
+import { CALENDAR_DATE_PATTERN } from '@supertool/config/src/api-limits/transaction-validation';
 
 import { IsBoundedDateRange } from '../../../shared/validators/is-bounded-date-range.decorator';
 import { IsCalendarDate } from '../../../shared/validators/is-calendar-date.decorator';

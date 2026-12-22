@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   TOP_CATEGORIES_MAX_LIMIT,
   TOP_CATEGORIES_MIN_LIMIT,
-} from '@supertool/shared/constants/analytics';
+} from '@supertool/config/src/api-limits/analytics';
 
 import { FindTopCategoriesQueryDto } from './find-top-categories-query.dto';
 

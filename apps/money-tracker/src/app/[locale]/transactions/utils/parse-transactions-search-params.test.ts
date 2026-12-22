@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { FIRST_PAGE, MAX_PAGE } from '@supertool/shared/constants/pagination';
-import { TRANSACTION_SEARCH_MAX_LENGTH } from '@supertool/shared/constants/transaction-search';
+import { FIRST_PAGE, MAX_PAGE } from '@supertool/config/src/api-limits/pagination';
+import { TRANSACTION_SEARCH_MAX_LENGTH } from '@supertool/config/src/api-limits/transaction-search';
 
 import { parseTransactionsSearchParams } from './parse-transactions-search-params';
 

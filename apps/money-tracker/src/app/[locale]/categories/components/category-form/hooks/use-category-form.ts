@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useActionState, useCallback, useEffect, useMemo, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { ROUTES } from '@supertool/config/src/routes/routes';
 import { useRouter } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import type { ActionState } from '@supertool/next-shared/src/types/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/next-shared/src/types/action-state';
@@ -11,7 +12,6 @@ import type { CategoryFormValues } from '../../../constants/category-form-schema
 
 import { createCategory } from '../../../../../../actions/create-category';
 import { updateCategory } from '../../../../../../actions/update-category';
-import { ROUTES } from '../../../../../../constants/routes';
 import { TRANSACTION_TYPE } from '../../../../../../constants/transaction';
 import { categoryFormSchema } from '../../../constants/category-form-schema';
 import { getDescendantIdSet } from '../../../utils/category-hierarchy';

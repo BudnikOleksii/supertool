@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { CURRENCY_CODE_LIST } from '@supertool/shared/constants/currency';
+import { CURRENCY_CODE_LIST } from '@supertool/config/src/api-limits/currency';
 
 export const currencyStepSchema = z.object({
   defaultCurrency: z.enum(CURRENCY_CODE_LIST, 'currencyRequired'),

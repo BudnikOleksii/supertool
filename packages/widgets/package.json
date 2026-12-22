@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@hookform/resolvers": "catalog:",
+    "@supertool/config": "workspace:*",
     "@supertool/core": "workspace:*",
-    "@supertool/shared": "workspace:*",
     "@supertool/ui": "workspace:*",
     "better-auth": "catalog:",
     "clsx": "catalog:",

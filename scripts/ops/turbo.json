@@ -8,7 +8,7 @@
         "$TURBO_ROOT$/scripts/check-i18n-parity.mjs",
         "$TURBO_ROOT$/scripts/check-i18n-parity.test.mjs",
         "$TURBO_ROOT$/packages/shell/src/components/theme-switcher/constants.ts",
-        "$TURBO_ROOT$/packages/shared/src/constants/locales.ts"
+        "$TURBO_ROOT$/packages/shared/config/src/i18n/locales.ts"
       ]
     }
   }

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { NAME_MIN_LENGTH } from '@supertool/shared/constants/validation';
+import { NAME_MIN_LENGTH } from '@supertool/config/src/api-limits/validation';
 
 export const MIN_PASSWORD_LENGTH = 8;
 

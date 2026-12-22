@@ -2,10 +2,11 @@ import type { FC } from 'react';
 
 import { getTranslations } from 'next-intl/server';
 
+import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { getTransactionsByCategoryDetailPath } from '@supertool/config/src/routes/routes';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/shared/constants/pagination';
 import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
@@ -13,7 +14,6 @@ import { Typography } from '@supertool/ui/src/typography/Typography';
 import { fetchTransactions } from '../../../../../../../actions/fetch-transactions';
 import { BulkDeleteProvider } from '../../../../../../../components/bulk-delete/BulkDeleteProvider';
 import { TransactionSelectCheckbox } from '../../../../../../../components/bulk-delete/TransactionSelectCheckbox';
-import { getTransactionsByCategoryDetailPath } from '../../../../../../../constants/routes';
 import {
   PAGE_SEARCH_PARAM,
   PERIOD_SEARCH_PARAM,

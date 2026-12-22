@@ -1,6 +1,6 @@
 # packages/shared/lib — `@supertool/lib`
 
-Small single-purpose React and Next.js libraries without domain knowledge (architecture doc §1). No domain logic, no vendor SDKs; the only workspace package it may import is `@supertool/core` (and `@supertool/config` once 04c creates it); today it imports none. Source package: no build, consumers transpile it.
+Small single-purpose React and Next.js libraries without domain knowledge (architecture doc §1). No domain logic, no vendor SDKs; the only workspace packages it may import are `@supertool/core` and `@supertool/config`; today it imports none. Source package: no build, consumers transpile it.
 
 ## Commands
 

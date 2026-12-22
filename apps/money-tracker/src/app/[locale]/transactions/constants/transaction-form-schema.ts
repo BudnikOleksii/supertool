@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
-import { normalizeAmount } from '@supertool/core/src/primitives/money/normalize-amount';
-import { CURRENCY_CODE_LIST } from '@supertool/shared/constants/currency';
+import { CURRENCY_CODE_LIST } from '@supertool/config/src/api-limits/currency';
 import {
   checkIsCalendarDate,
   POSITIVE_AMOUNT_PATTERN,
-} from '@supertool/shared/constants/transaction-validation';
+} from '@supertool/config/src/api-limits/transaction-validation';
+import { normalizeAmount } from '@supertool/core/src/primitives/money/normalize-amount';
 
 import { TRANSACTION_TYPE_LIST } from '../../../../constants/transaction';
 

@@ -5,8 +5,8 @@ import type { FC } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { usePathname, useRouter } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import { Button } from '@supertool/ui/src/button/Button';
 
 import { PAGE_SEARCH_PARAM, PERIOD_SEARCH_PARAM } from '../../constants/search-params';

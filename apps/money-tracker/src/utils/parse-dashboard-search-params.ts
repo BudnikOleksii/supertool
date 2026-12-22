@@ -1,5 +1,5 @@
+import { checkIsCalendarDate } from '@supertool/config/src/api-limits/transaction-validation';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
-import { checkIsCalendarDate } from '@supertool/shared/constants/transaction-validation';
 import type { TransactionType } from '@supertool/shared/generated/types.gen';
 
 import type { MonthDateRange } from './period';

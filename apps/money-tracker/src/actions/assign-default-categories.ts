@@ -3,14 +3,13 @@
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 
+import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { UNKNOWN_ERROR_CODE as UNKNOWN } from '@supertool/core/src/app-error/app-error';
 import type { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
 import { TransactionCategoriesApiService } from '@supertool/shared/generated/sdk.gen';
 import type { DefaultCategoriesResponseDto } from '@supertool/shared/generated/types.gen';
-
-import { ROUTES } from '../constants/routes';
 
 export type AssignDefaultCategoriesState =
   | { status: 'success'; result: DefaultCategoriesResponseDto }

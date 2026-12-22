@@ -5,9 +5,10 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { Controller } from 'react-hook-form';
 
+import { CURRENCY_OPTION_LIST } from '@supertool/config/src/api-limits/currency-option-list';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { LOCALE_CODE_LIST } from '@supertool/shared/constants/locales';
 import type { UserResponseDto } from '@supertool/shared/generated/types.gen';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
@@ -25,7 +26,6 @@ import {
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
 
-import { CURRENCY_OPTION_LIST } from '../../../../../constants/currency-option-list';
 import { useProfileForm } from './hooks/use-profile-form';
 import styles from './ProfileForm.module.scss';
 

@@ -2,9 +2,9 @@ import type { FC } from 'react';
 
 import { getTranslations } from 'next-intl/server';
 
+import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
-import { NO_CURRENCY } from '@supertool/shared/constants/currency';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { cn } from '@supertool/ui/src/lib/utils';
 import { Typography } from '@supertool/ui/src/typography/Typography';

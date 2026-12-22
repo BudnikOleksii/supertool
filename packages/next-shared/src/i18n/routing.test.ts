@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_LOCALE, LOCALE_CODE_LIST } from '@supertool/shared/constants/locales';
+import { DEFAULT_LOCALE, LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 
 import { routing } from './routing';
 

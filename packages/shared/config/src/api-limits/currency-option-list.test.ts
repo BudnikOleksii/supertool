@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CURRENCY_CODE_LIST } from '@supertool/shared/constants/currency';
-
+import { CURRENCY_CODE_LIST } from './currency';
 import { CURRENCY_OPTION_LIST } from './currency-option-list';
 
 describe('CURRENCY_OPTION_LIST', () => {

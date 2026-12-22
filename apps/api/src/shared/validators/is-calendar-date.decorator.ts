@@ -2,7 +2,7 @@ import type { ValidationOptions } from 'class-validator';
 
 import { registerDecorator } from 'class-validator';
 
-import { checkIsCalendarDate } from '@supertool/shared/constants/transaction-validation';
+import { checkIsCalendarDate } from '@supertool/config/src/api-limits/transaction-validation';
 
 export const checkIsCalendarDateValue = (value: unknown): value is string =>
   typeof value === 'string' && checkIsCalendarDate(value);

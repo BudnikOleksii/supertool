@@ -1,7 +1,7 @@
 import type { FC, PropsWithChildren } from 'react';
 
-import type { LocaleCode } from '@supertool/shared/constants/locales';
-import type { ToolRegistryEntry } from '@supertool/shared/constants/tools';
+import type { LocaleCode } from '@supertool/config/src/i18n/locales';
+import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
 
 import type { NavItem } from './types';
 

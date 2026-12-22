@@ -13,8 +13,9 @@ apps/
   storybook/       component playground for shared/ui and widgets       → apps/storybook/AGENTS.md
   e2e/             Playwright e2e suite + visual baselines              → apps/e2e/AGENTS.md
 packages/
-  shared/          legacy @supertool/shared: constants, types, tools registry, generated API client (src/generated/)
+  shared/          legacy @supertool/shared: only the generated API client (src/generated/), until ARCH-05
     core/          @supertool/core: error model and pure primitives, also used by the API  → packages/shared/core/AGENTS.md
+    config/        @supertool/config: routes, locales, tools registry, limits shared with the API  → packages/shared/config/AGENTS.md
     ui/            @supertool/ui: framework-pure design-system primitives and SCSS tokens → packages/shared/ui/AGENTS.md
     lib/           @supertool/lib: small React/Next libraries (createStrictContext)  → packages/shared/lib/AGENTS.md
   widgets/         cross-app composed widgets (auth forms)
@@ -27,7 +28,7 @@ scripts/           ops (pre-push, e2e runner, machine lock, docker clean), afk, 
 docker/            compose file and Dockerfiles of the local runtime
 ```
 
-Dependency direction: `core` → `shared` → `ui` → `widgets` / `shell` → apps; `ui` imports only `lib/src/strict-context` from `lib`. `next-shared` depends on `shared` only and is used by `shell` and the app. `core`, `shared`, `lib` and `ui` never import Next.js. The directories under `packages/shared/` are workspace packages of their own, nested in the legacy package until it empties (T-91). The shell never imports from a tool app. `apps/api` imports `core` and the legacy `shared` only.
+Dependency direction: `core` → `config` → `ui` → `widgets` / `shell` → apps; `ui` imports only `lib/src/strict-context` from `lib`. The legacy `shared` imports nothing. `next-shared` depends on `core`, `config` and `shared` and is used by `shell` and the app. `core`, `config`, `shared`, `lib` and `ui` never import Next.js. The directories under `packages/shared/` are workspace packages of their own, nested in the legacy package until it empties (T-91). The shell never imports from a tool app. `apps/api` imports `core` and `config` only (its tests also the generated client).
 
 ## Commands
 
@@ -70,7 +71,7 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 - **Files and directories** are kebab-case. The exception is a component file and its co-located `.module.scss`, `.test.tsx` and `.stories.tsx`, which are PascalCase after the component (`components/app-shell/AppShell.tsx` exports `AppShell`); directories stay kebab-case. Linted by `unicorn/filename-case` and `code-conventions/{directory-case,pascal-case-file}`.
 - **Dates.** Transaction dates are `date` columns and `"YYYY-MM-DD"` strings, with no timezone math. Timestamps are `timestamptz` and ISO 8601 UTC.
 - **Tests are co-located**: `*.spec.ts` in the API, `*.test.ts(x)` in the frontend packages and apps (`code-conventions/test-file-suffix`).
-- **Shared values have one home.** A constant used by more than one app or package lives once in `packages/shared/src/constants/`.
+- **Shared values have one home.** A constant used by more than one app or package lives once in `@supertool/config` (`packages/shared/config/src/`).
 - **Commits** are conventional commits (commitlint runs in the `commit-msg` hook). Every commit on `main` traces to a modernization card or a GitHub issue.
 - **Branches.** Card and issue work happens on `TOOLS-<id>/<brief-kebab-description>` (for example `TOOLS-AI-03/retire-bmad`). Never commit to `main`: it receives PR merges only, after local code review, CI and CodeRabbit.
 - **Pushing.** Push with `pnpm push`: it runs the architecture contour for any code change, then the e2e suite when the commits can affect the app (one run at a time per machine), and only then pushes the current branch, so the connection never idles through the wait. A plain `git push` runs the same checks in the pre-push hook. Never push with `--no-verify`, and never write the push stamp by hand: that is the same as `--no-verify`.

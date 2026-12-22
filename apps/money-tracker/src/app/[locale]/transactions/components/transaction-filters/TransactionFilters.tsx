@@ -5,12 +5,12 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { TRANSACTION_SEARCH_MAX_LENGTH } from '@supertool/shared/constants/transaction-search';
+import { TRANSACTION_SEARCH_MAX_LENGTH } from '@supertool/config/src/api-limits/transaction-search';
 import {
   TRANSACTION_SORT_BY,
   TRANSACTION_SORT_ORDER,
-} from '@supertool/shared/constants/transaction-sort';
+} from '@supertool/config/src/api-limits/transaction-sort';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Input } from '@supertool/ui/src/input/Input';

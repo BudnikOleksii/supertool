@@ -4,8 +4,8 @@ import type { FC } from 'react';
 
 import { useTranslations } from 'next-intl';
 
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { NavigationLink } from '@supertool/next-shared/src/i18n/navigation/NavigationLink';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import { cn } from '@supertool/ui/src/lib/utils';
 
 import type { NavItem } from '../app-shell/types';

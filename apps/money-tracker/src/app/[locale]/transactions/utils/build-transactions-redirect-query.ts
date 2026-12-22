@@ -1,4 +1,4 @@
-import { FIRST_PAGE } from '@supertool/shared/constants/pagination';
+import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import type {
   SortOrder,
   TransactionSortBy,

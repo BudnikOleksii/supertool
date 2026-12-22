@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-import { CURRENCY_CODE_LIST } from '@supertool/shared/constants/currency';
-import { LOCALE_CODE_LIST } from '@supertool/shared/constants/locales';
+import { CURRENCY_CODE_LIST } from '@supertool/config/src/api-limits/currency';
+import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 
 import type { Role } from '../../../database/schemas/enums';
 

@@ -2,8 +2,8 @@ import type { FC } from 'react';
 
 import { useTranslations } from 'next-intl';
 
+import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
 import { NavigationLink } from '@supertool/next-shared/src/i18n/navigation/NavigationLink';
-import type { ToolRegistryEntry } from '@supertool/shared/constants/tools';
 
 import styles from './ToolNav.module.scss';
 

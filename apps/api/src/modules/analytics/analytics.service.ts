@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { TOP_CATEGORIES_DEFAULT_LIMIT } from '@supertool/shared/constants/analytics';
-import { NO_CURRENCY } from '@supertool/shared/constants/currency';
+import { TOP_CATEGORIES_DEFAULT_LIMIT } from '@supertool/config/src/api-limits/analytics';
+import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
 
 import type { ByCategoryResponseDto } from './dtos/by-category-response.dto';
 import type { CategoryBreakdownResponseDto } from './dtos/category-breakdown-response.dto';

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ANALYTICS_CACHE_TTL_MS } from '@supertool/shared/constants/analytics';
+import { ANALYTICS_CACHE_TTL_MS } from '@supertool/config/src/api-limits/analytics';
 
 import { AnalyticsCacheService, getAnalyticsCacheKey } from './analytics-cache.service';
 

@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ROUTES } from '@supertool/config/src/routes/routes';
 import { redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import type { UserResponseDto } from '@supertool/shared/generated/types.gen';
 
 import { fetchProfile } from '../../actions/fetch-profile';
-import { ROUTES } from '../../constants/routes';
 import HomePage from './page';
 
 vi.mock('next-intl/server', () => ({

@@ -5,8 +5,8 @@ import type { FC } from 'react';
 import { Upload } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { TRANSACTION_IMPORT_MAX_FILE_SIZE_MEBIBYTES } from '@supertool/shared/constants/transaction-import';
+import { TRANSACTION_IMPORT_MAX_FILE_SIZE_MEBIBYTES } from '@supertool/config/src/api-limits/transaction-import';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Field, FieldDescription, FieldLabel } from '@supertool/ui/src/field/Field';

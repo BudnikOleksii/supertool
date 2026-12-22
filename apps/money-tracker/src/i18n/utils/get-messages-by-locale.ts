@@ -1,11 +1,12 @@
 import deepmerge from 'deepmerge';
 
+import type { LocaleCode } from '@supertool/config/src/i18n/locales';
+import { DEFAULT_LOCALE } from '@supertool/config/src/i18n/locales';
 import { withCache } from '@supertool/core/src/primitives/with-cache/with-cache';
-import type { LocaleCode } from '@supertool/shared/constants/locales';
-import { DEFAULT_LOCALE } from '@supertool/shared/constants/locales';
-import type { LocalizationMessages } from '@supertool/shared/types/localization-messages';
 
 import { LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE } from '../constants/localization-messages-file-name-by-namespace';
+
+type LocalizationMessages = Record<string, unknown>;
 
 const importMessagesJson = async (locale: LocaleCode, fileName: string): Promise<unknown> => {
   const messagesModule = await import(`../../../messages/${locale}/${fileName}.json`);

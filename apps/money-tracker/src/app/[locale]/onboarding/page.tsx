@@ -2,8 +2,9 @@ import type { FC } from 'react';
 
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { ROUTES } from '@supertool/config/src/routes/routes';
 import { redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import {
   Card,
   CardContent,
@@ -15,7 +16,6 @@ import {
 import type { OnboardingStep } from './constants';
 
 import { fetchProfile } from '../../../actions/fetch-profile';
-import { ROUTES } from '../../../constants/routes';
 import { CategoriesStep } from './components/categories-step/CategoriesStep';
 import { CurrencyStep } from './components/currency-step/CurrencyStep';
 import { StepIndicator } from './components/step-indicator/StepIndicator';

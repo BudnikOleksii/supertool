@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 
+import { ROUTES } from '@supertool/config/src/routes/routes';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
@@ -12,7 +13,6 @@ import { UsersApiService } from '@supertool/shared/generated/sdk.gen';
 import type { ProfileFormValues } from '../app/[locale]/settings/constants/profile-form-schema';
 
 import { profileFormSchema } from '../app/[locale]/settings/constants/profile-form-schema';
-import { ROUTES } from '../constants/routes';
 
 const revalidateProfileViews = (): void => {
   revalidatePath(ROUTES.settings);

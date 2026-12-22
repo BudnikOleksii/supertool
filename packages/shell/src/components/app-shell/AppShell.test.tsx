@@ -5,7 +5,7 @@ import { Circle } from 'lucide-react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ToolRegistryEntry } from '@supertool/shared/constants/tools';
+import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
 
 import type { NavItem } from './types';
 

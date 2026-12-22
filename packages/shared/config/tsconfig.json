@@ -2,8 +2,8 @@
   "extends": "@supertool/typescript-config/base.json",
   "compilerOptions": {
     "rootDir": "src",
-    "outDir": "dist",
-    "exactOptionalPropertyTypes": false
+    "outDir": "dist"
   },
-  "include": ["src/generated"]
+  "include": ["src"],
+  "exclude": ["node_modules", "dist"]
 }

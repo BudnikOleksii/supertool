@@ -1,0 +1,29 @@
+{
+  "name": "@supertool/config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "supertool constants — routes, locales, tools registry and the limits shared with the API",
+  "exports": {
+    "./src/*": {
+      "types": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "type-check": "tsc --noEmit -p tsconfig.json",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@supertool/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@supertool/typescript-config": "workspace:*",
+    "oxlint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

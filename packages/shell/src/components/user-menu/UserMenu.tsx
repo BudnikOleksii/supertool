@@ -4,9 +4,9 @@ import type { FC } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import type { LocaleCode } from '@supertool/shared/constants/locales';
-import { LOCALE_CODE_LIST } from '@supertool/shared/constants/locales';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import type { LocaleCode } from '@supertool/config/src/i18n/locales';
+import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 import { Button } from '@supertool/ui/src/button/Button';
 import {
   DropdownMenu,

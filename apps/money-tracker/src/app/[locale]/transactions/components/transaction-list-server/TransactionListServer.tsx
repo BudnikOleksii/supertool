@@ -1,7 +1,8 @@
 import type { FC, ReactElement } from 'react';
 
+import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
+import { ROUTES } from '@supertool/config/src/routes/routes';
 import { redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/shared/constants/pagination';
 import type {
   SortOrder,
   TransactionSortBy,
@@ -12,7 +13,6 @@ import type { TransactionViewParams } from '../../utils/build-transactions-redir
 
 import { fetchTransactions } from '../../../../../actions/fetch-transactions';
 import { BulkDeleteProvider } from '../../../../../components/bulk-delete/BulkDeleteProvider';
-import { ROUTES } from '../../../../../constants/routes';
 import { getMonthDateRange, parsePeriod } from '../../../../../utils/period';
 import { EMPTY_COUNT } from '../../constants';
 import { buildTransactionsRedirectQuery } from '../../utils/build-transactions-redirect-query';

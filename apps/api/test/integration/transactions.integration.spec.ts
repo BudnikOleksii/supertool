@@ -8,10 +8,13 @@ import { Pool } from 'pg';
 import { pino } from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
+import type { TransactionSortOrder } from '@supertool/config/src/api-limits/transaction-sort';
+import {
+  DEFAULT_SORT_BY,
+  DEFAULT_SORT_ORDER,
+} from '@supertool/config/src/api-limits/transaction-sort';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
-import { FIRST_PAGE } from '@supertool/shared/constants/pagination';
-import type { TransactionSortOrder } from '@supertool/shared/constants/transaction-sort';
-import { DEFAULT_SORT_BY, DEFAULT_SORT_ORDER } from '@supertool/shared/constants/transaction-sort';
 
 import type { TransactionType } from '../../src/database/schemas/enums.js';
 import type { CreateTransactionDto } from '../../src/modules/transactions/dtos/create-transaction.dto.js';

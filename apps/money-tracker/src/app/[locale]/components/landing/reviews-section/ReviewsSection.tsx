@@ -2,7 +2,7 @@ import type { FC } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { Card, CardContent, CardHeader } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 

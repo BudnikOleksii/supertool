@@ -10,9 +10,9 @@ import {
   ValidateIf,
 } from 'class-validator';
 
-import { CURRENCY_CODE_LIST } from '@supertool/shared/constants/currency';
-import { LOCALE_CODE_LIST } from '@supertool/shared/constants/locales';
-import { NAME_MAX_LENGTH, NAME_MIN_LENGTH } from '@supertool/shared/constants/validation';
+import { CURRENCY_CODE_LIST } from '@supertool/config/src/api-limits/currency';
+import { NAME_MAX_LENGTH, NAME_MIN_LENGTH } from '@supertool/config/src/api-limits/validation';
+import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 
 import { OPENAPI_ENUM_NAME } from '../../../shared/constants/openapi-enum-name';
 import { trimValue } from '../../../shared/transforms/trim-value';

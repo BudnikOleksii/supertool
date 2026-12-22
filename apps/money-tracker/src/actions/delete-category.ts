@@ -3,13 +3,12 @@
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 
+import { ROUTES } from '@supertool/config/src/routes/routes';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
 import type { ActionState } from '@supertool/next-shared/src/types/action-state';
 import { TransactionCategoriesApiService } from '@supertool/shared/generated/sdk.gen';
 import type { DeleteCategoryDto } from '@supertool/shared/generated/types.gen';
-
-import { ROUTES } from '../constants/routes';
 
 export const deleteCategory = async (
   id: string,

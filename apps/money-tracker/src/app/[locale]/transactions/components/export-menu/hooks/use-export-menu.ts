@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 
-import type { TransactionExportFormat } from '@supertool/shared/constants/transaction-export';
+import type { TransactionExportFormat } from '@supertool/config/src/api-limits/transaction-export';
 
 import type { ExportErrorKey } from '../../../../../../types/transaction-export';
 import type { ExportFilterQuery } from '../types';

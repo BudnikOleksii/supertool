@@ -7,7 +7,7 @@ import {
   FIRST_PAGE,
   MAX_PAGE,
   MAX_PAGE_SIZE,
-} from '@supertool/shared/constants/pagination';
+} from '@supertool/config/src/api-limits/pagination';
 
 export class PaginationQueryDto {
   @ApiPropertyOptional({ minimum: FIRST_PAGE, maximum: MAX_PAGE, default: FIRST_PAGE })

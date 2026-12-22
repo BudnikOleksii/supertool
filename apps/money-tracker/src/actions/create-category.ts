@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 
+import { ROUTES } from '@supertool/config/src/routes/routes';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
@@ -12,7 +13,6 @@ import { TransactionCategoriesApiService } from '@supertool/shared/generated/sdk
 import type { CategoryFormValues } from '../app/[locale]/categories/constants/category-form-schema';
 
 import { categoryFormSchema } from '../app/[locale]/categories/constants/category-form-schema';
-import { ROUTES } from '../constants/routes';
 
 export const createCategory = async (values: CategoryFormValues): Promise<ActionState> => {
   const parsed = categoryFormSchema.safeParse(values);

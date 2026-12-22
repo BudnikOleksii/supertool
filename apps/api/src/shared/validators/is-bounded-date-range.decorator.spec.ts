@@ -2,7 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 
-import { ANALYTICS_MAX_RANGE_DAYS } from '@supertool/shared/constants/analytics';
+import { ANALYTICS_MAX_RANGE_DAYS } from '@supertool/config/src/api-limits/analytics';
 
 import { IsBoundedDateRange } from './is-bounded-date-range.decorator';
 

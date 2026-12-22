@@ -2,8 +2,8 @@ import type { FC } from 'react';
 
 import { getTranslations } from 'next-intl/server';
 
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { TRANSACTION_SORT_BY } from '@supertool/shared/constants/transaction-sort';
+import { TRANSACTION_SORT_BY } from '@supertool/config/src/api-limits/transaction-sort';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type {
   SortOrder,
   TransactionResponseDto,

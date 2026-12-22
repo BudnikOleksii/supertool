@@ -5,10 +5,10 @@ import { useLocale } from 'next-intl';
 import { useActionState, useCallback, useEffect, useMemo, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { checkIsCurrencyCode } from '@supertool/config/src/api-limits/currency';
 import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
 import type { ActionState } from '@supertool/next-shared/src/types/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/next-shared/src/types/action-state';
-import { checkIsCurrencyCode } from '@supertool/shared/constants/currency';
 import type {
   CategoryResponseDto,
   TransactionResponseDto,

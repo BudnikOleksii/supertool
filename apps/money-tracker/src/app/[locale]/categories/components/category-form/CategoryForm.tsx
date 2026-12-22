@@ -5,9 +5,10 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { Controller } from 'react-hook-form';
 
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { ROUTES } from '@supertool/config/src/routes/routes';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
@@ -24,7 +25,6 @@ import {
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
 
-import { ROUTES } from '../../../../../constants/routes';
 import { TRANSACTION_TYPE_LIST } from '../../../../../constants/transaction';
 import styles from './CategoryForm.module.scss';
 import { useCategoryForm } from './hooks/use-category-form';

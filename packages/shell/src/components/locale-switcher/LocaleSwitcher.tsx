@@ -4,10 +4,10 @@ import type { FC } from 'react';
 
 import { useLocale, useTranslations } from 'next-intl';
 
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import type { LocaleCode } from '@supertool/config/src/i18n/locales';
+import { checkIsLocaleCode, LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 import { usePathname, useRouter } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import type { LocaleCode } from '@supertool/shared/constants/locales';
-import { checkIsLocaleCode, LOCALE_CODE_LIST } from '@supertool/shared/constants/locales';
 import { Select } from '@supertool/ui/src/select/Select';
 
 interface Props {

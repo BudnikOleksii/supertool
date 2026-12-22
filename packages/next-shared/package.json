@@ -11,6 +11,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@supertool/config": "workspace:*",
     "@supertool/core": "workspace:*",
     "@supertool/shared": "workspace:*"
   },

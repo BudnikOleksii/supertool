@@ -1,8 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString, Matches } from 'class-validator';
 
-import { ANALYTICS_MAX_RANGE_DAYS } from '@supertool/shared/constants/analytics';
-import { CALENDAR_DATE_PATTERN } from '@supertool/shared/constants/transaction-validation';
+import { ANALYTICS_MAX_RANGE_DAYS } from '@supertool/config/src/api-limits/analytics';
+import { CALENDAR_DATE_PATTERN } from '@supertool/config/src/api-limits/transaction-validation';
 
 import { IsBoundedDateRange } from '../../../shared/validators/is-bounded-date-range.decorator';
 import { IsCalendarDate } from '../../../shared/validators/is-calendar-date.decorator';

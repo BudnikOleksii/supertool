@@ -1,14 +1,9 @@
 import type { StorybookConfig } from '@storybook/react-vite';
 
-const SHARED_ENTRY_LIST = [
-  '@supertool/shared/constants/i18n-namespace',
-  '@supertool/shared/constants/validation',
-].map((entry) => `@supertool/widgets > ${entry}`);
-
-// Core is built to CommonJS, which Vite does not convert for a linked package: read its source
+// Core and config are built to CommonJS, which Vite does not convert for a linked package: read their source
 const DUAL_PACKAGE_ALIAS = {
-  find: /^@supertool\/core\/src\//u,
-  replacement: new URL('../../../packages/shared/core/src/', import.meta.url).pathname,
+  '@supertool/core/src': new URL('../../../packages/shared/core/src', import.meta.url).pathname,
+  '@supertool/config/src': new URL('../../../packages/shared/config/src', import.meta.url).pathname,
 };
 
 const config: StorybookConfig = {
@@ -27,8 +22,7 @@ const config: StorybookConfig = {
     const { mergeConfig } = await import('vite');
 
     return mergeConfig(viteConfig, {
-      resolve: { alias: [DUAL_PACKAGE_ALIAS] },
-      optimizeDeps: { include: SHARED_ENTRY_LIST },
+      resolve: { alias: DUAL_PACKAGE_ALIAS },
     });
   },
 };

@@ -1,8 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 
+import { TRANSACTION_IMPORT_MAX_ROWS } from '@supertool/config/src/api-limits/transaction-import';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
-import { TRANSACTION_IMPORT_MAX_ROWS } from '@supertool/shared/constants/transaction-import';
 
 import type { SeedReport } from '../../database/seeds/seed.types';
 import type { TransactionsRepository } from './transactions.repository';
