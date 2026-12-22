@@ -30,10 +30,10 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | # | Item | Origin | Where | Verdict |
 |---|---|---|---|---|
 | 1 | The breakdown CTE (`category_roots`) drops any category whose ancestor chain does not reach a user-owned root, while the summary query still counts it, so breakdown and summary could diverge. Unreachable through the app today (write-time guards). Tolerate unrooted categories or add a reconciliation assertion. | 3-2 | `modules/analytics/analytics.repository.ts` | closed: unreachable through the app (write-time guards); reopen if a write path can create an unrooted category |
-| 2 | Trend SQL uses `date_trunc('month', dateFrom)` as the series start, so a mid-month `dateFrom` pulls transactions from before the requested start. Safe only because the frontend sends first-of-month. Document or enforce. | 3-3 | `modules/analytics/analytics.repository.ts` | do (story: trend rejects a mid-month `dateFrom`) (T-68) |
-| 3 | `firstName` / `lastName` are not trimmed server-side: a direct PATCH with whitespace composes an empty or double-spaced `name`. A cleared last name is stored as `''` while sign-up and the backfill store `NULL`. | 7-1, retro 7 action 7 | `modules/users/dtos/` | do (story: user names are trimmed; an empty last name is stored as NULL) |
+| 2 | Trend SQL uses `date_trunc('month', dateFrom)` as the series start, so a mid-month `dateFrom` pulls transactions from before the requested start. Safe only because the frontend sends first-of-month. Document or enforce. | 3-3 | `modules/analytics/analytics.repository.ts` | done in #143 (PR #144): a `dateFrom` that is not the first of a month is rejected with 400 (T-68) |
+| 3 | `firstName` / `lastName` are not trimmed server-side: a direct PATCH with whitespace composes an empty or double-spaced `name`. A cleared last name is stored as `''` while sign-up and the backfill store `NULL`. | 7-1, retro 7 action 7 | `modules/users/dtos/` | done in #111 (PR #120) |
 | 4 | `bulkDelete` service has no own empty-`idList` guard. Do it together with the re-selection decision in DEBT-05 item 19. | 6-2, retro 6 action 3 | `modules/transactions/` | do (story: test hardening): an early return plus its test; trivial once re-selection is dropped (T-68) |
-| 5 | CSV export formula-injection guard is first-character only: leading whitespace (` =CMD`) is not neutralized. The guard is also applied to `Amount`, where it can never trigger. | 6-3 (retro 6) | `modules/transactions/` export | do (story: CSV formula-injection guard) |
+| 5 | CSV export formula-injection guard is first-character only: leading whitespace (` =CMD`) is not neutralized. The guard is also applied to `Amount`, where it can never trigger. | 6-3 (retro 6) | `modules/transactions/` export | done in #138 (PR #142): the guard also covers a formula after leading whitespace; `Amount` is never guarded |
 | 6 | Migration `0007` backfill SQL splits odd-whitespace names differently from `splitFullName`. One-time DDL, already applied: record only, no action unless names look wrong. | 7-1 (retro 7) | `database/migrations/` | closed: one-time DDL, already applied; record only by its own text |
 | 7 | Six non-blocking findings of the 7-3 (delete account) review and four of the 6-4 (search) review were approved but never itemized in the story records. They live only in the review threads of PR #49 and the 6-4 PR. Read them and add the still-valid ones here. | retro 6, retro 7 | GitHub PR threads | closed: itemized below as 7a–7h (2026-12-21) |
 
@@ -71,6 +71,14 @@ Found by the spec writer and the reviewer of story #123 (PR #133), checked by re
 | 16 | The message of the DTO drift spec still says `@IsOptional is …`, but since #133 the value also covers `@ValidateIf`. On a `@ValidateIf` property it points at the decorator that lets `null` through. Name neither decorator, for example "the validators treat it as optional". | `shared/dtos/dto-openapi-drift.spec.ts` | open: with item 14 (same DTO decorators) |
 
 **Open question for the owner: `defaultCurrency: null`.** It also passes `@IsOptional()`, but the column is nullable, so the request clears the stored currency. The API contract does not document that, and the frontend action sends only a currency code. Is clearing the currency allowed (then the contract documents `null`), or is `null` rejected with a 400? Until the owner answers, the story of item 14 leaves `defaultCurrency` as it is.
+
+## Items from the pilot stories (2026-12-22)
+Found by the team lead of stories #138 and #143. Both are story candidates.
+
+| # | Item | Where | Status |
+|---|---|---|---|
+| 17 | The CSV import does not strip the `'` that the export adds to a field that starts like a formula: `parseRowName` only trims, so a category exported as `'=Food` comes back as a new name `'=Food`, not `=Food`. Read from the code on 2026-12-22 (`7262b8a`), not run. Found in story #138. | `modules/transactions/transactions-import.service.ts`, `modules/transactions/export/format-transactions-as-csv.ts` | open: story candidate; the story decides how to tell the guard from a name that really starts with `'` |
+| 18 | The trend counts the whole month of a mid-month `dateTo`: the series and the join work on `date_trunc('month', …)`, so transactions after `dateTo` are included. #144 rejects only a mid-month `dateFrom`. Matters only to direct API callers. Read from the code on 2026-12-22 (`7262b8a`), not run. Found in story #143. | `modules/analytics/analytics.repository.ts` | open: story candidate; document it in the contract or enforce it |
 
 ## Acceptance criteria
 - Every item is either fixed with a test, or closed with a one-line reason in this card.
