@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsOptional, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
 
 import { NAME_MAX_LENGTH, NAME_MIN_LENGTH } from '@supertool/shared/constants/validation';
 
@@ -8,7 +8,7 @@ import { trimValue } from '../../../shared/transforms/trim-value';
 
 export class UpdateCategoryDto {
   @ApiPropertyOptional({ type: String, minLength: NAME_MIN_LENGTH, maxLength: NAME_MAX_LENGTH })
-  @IsOptional()
+  @ValidateIf((_dto, value) => value !== undefined)
   @Transform(trimValue)
   @IsString()
   @MinLength(NAME_MIN_LENGTH)
