@@ -8,7 +8,6 @@
     "adapter-boundaries/auth-sdk": 1,
     "adapter-boundaries/backend-sdk": 27,
     "adapter-boundaries/cookies": 27,
-    "adapter-boundaries/process-env": 1,
     "adapter-boundaries/ui-vendors": 26,
     "code-conventions/pascal-case-file": 1,
     "next-boundaries/allowed-modules": 64,
