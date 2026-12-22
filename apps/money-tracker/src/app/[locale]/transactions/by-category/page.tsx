@@ -7,7 +7,11 @@ import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
 import { resolveDefaultPeriod } from '@supertool/entities/src/period/api/resolve-default-period';
-import { getMonthDateRange, parsePeriod } from '@supertool/entities/src/period/model/period';
+import {
+  getMaxPeriod,
+  getMonthDateRange,
+  parsePeriod,
+} from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
@@ -44,7 +48,7 @@ const TransactionsByCategoryPage: FC<Props> = async (props) => {
     <section className={styles.container}>
       <header className={styles.header}>
         <Typography variant="title-l">{translate('title')}</Typography>
-        <MonthNavigator period={period} />
+        <MonthNavigator period={period} maxPeriod={getMaxPeriod()} />
       </header>
       <Suspense key={period} fallback={accordionFallback}>
         <ByCategoryAccordion dateFrom={dateFrom} dateTo={dateTo} period={period} locale={locale} />

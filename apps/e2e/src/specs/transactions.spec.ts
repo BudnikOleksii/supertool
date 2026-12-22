@@ -10,9 +10,13 @@ import {
   SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING,
   SAMPLE_INCOME_AMOUNT_LIST,
   SAMPLE_PERIOD,
+  SAMPLE_PERIOD_LABEL,
   SAMPLE_TRANSPORT_AMOUNT_LIST,
 } from '../support/sample-transactions';
 
+const YEAR_STEP = 1;
+const LAST_YEAR = new Date().getFullYear() + YEAR_STEP;
+const PERIOD_OUT_OF_BOUNDS_LIST = ['1999-12', `${LAST_YEAR + YEAR_STEP}-01`];
 const AMOUNT_PATTERN = /^UAH\s[\d,.]+$/;
 
 const getAmountList = (page: Page): Locator =>
@@ -234,6 +238,43 @@ test.describe('transactions: filter, sort, search', () => {
 
     await expect(getAmountList(page)).toHaveText(SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING);
   });
+});
+
+test.describe('transactions: bounds of the month navigator', () => {
+  test.beforeEach(async ({ page }) => {
+    await importSampleTransactions(page);
+  });
+
+  test('stops at January 2000 and at December of next year', async ({ page }) => {
+    await page.goto('/transactions?period=2000-02');
+    await page.getByRole('button', { name: 'Previous month' }).click();
+
+    await expect(page).toHaveURL(/period=2000-01/);
+    await expect(page.getByText('January 2000')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Previous month' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Previous year' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Next month' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Next year' })).toBeEnabled();
+
+    await page.goto(`/transactions?period=${LAST_YEAR}-11`);
+    await page.getByRole('button', { name: 'Next month' }).click();
+
+    await expect(page).toHaveURL(new RegExp(`period=${LAST_YEAR}-12`));
+    await expect(page.getByText(`December ${LAST_YEAR}`)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Next month' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Next year' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Previous month' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Previous year' })).toBeEnabled();
+  });
+
+  for (const period of PERIOD_OUT_OF_BOUNDS_LIST) {
+    test(`opens the latest month for the period ${period} outside the bounds`, async ({ page }) => {
+      await page.goto(`/transactions?period=${period}`);
+
+      await expect(page.getByText(SAMPLE_PERIOD_LABEL)).toBeVisible();
+      await expect(getAmountList(page)).toHaveText(SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING);
+    });
+  }
 });
 
 test.describe('transactions: by-category drill-down', () => {

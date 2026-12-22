@@ -73,36 +73,6 @@ describe('parseDashboardSearchParams', () => {
     expect(actual.type).toBeUndefined();
   });
 
-  it('falls back to the auto-fit month range when the window is reversed', async () => {
-    mockLatestTransactionDate('2025-02-03');
-
-    const actual = await parseDashboardSearchParams(
-      TRANSACTIONS_API,
-      {
-        dateFrom: '2025-02-28',
-        dateTo: '2025-02-01',
-      },
-      LOCALE,
-    );
-
-    expect(actual).toEqual({ dateFrom: '2025-02-01', dateTo: '2025-02-28', type: undefined });
-  });
-
-  it('falls back to the auto-fit month range when a date is malformed', async () => {
-    mockLatestTransactionDate('2025-02-03');
-
-    const actual = await parseDashboardSearchParams(
-      TRANSACTIONS_API,
-      {
-        dateFrom: '2025-2-1',
-        dateTo: '2025-02-28',
-      },
-      LOCALE,
-    );
-
-    expect(actual).toEqual({ dateFrom: '2025-02-01', dateTo: '2025-02-28', type: undefined });
-  });
-
   it('defaults to the auto-fit month range when both dates are absent', async () => {
     mockLatestTransactionDate('2025-02-03');
 
@@ -117,5 +87,36 @@ describe('parseDashboardSearchParams', () => {
     const actual = await parseDashboardSearchParams(TRANSACTIONS_API, { type: 'expense' }, LOCALE);
 
     expect(actual).toEqual({ dateFrom: '2025-02-01', dateTo: '2025-02-28', type: 'expense' });
+  });
+
+  it.each([
+    ['is reversed', '2025-02-28', '2025-02-01'],
+    ['has a malformed date', '2025-2-1', '2025-02-28'],
+    ['starts before January 2000', '1999-12-31', '2000-01-31'],
+    ['ends after December of next year', '2027-12-01', '2028-01-01'],
+    ['is before the bounds', '1995-03-01', '1995-03-31'],
+    ['is after the bounds', '2099-03-01', '2099-03-31'],
+  ])(
+    'falls back to the auto-fit month range when the window %s',
+    async (_name, dateFrom, dateTo) => {
+      mockLatestTransactionDate('2025-02-03');
+
+      const actual = await parseDashboardSearchParams(
+        TRANSACTIONS_API,
+        { dateFrom, dateTo },
+        LOCALE,
+      );
+
+      expect(actual).toEqual({ dateFrom: '2025-02-01', dateTo: '2025-02-28', type: undefined });
+    },
+  );
+
+  it('accepts a range that touches both bounds', async () => {
+    const range = { dateFrom: '2000-01-01', dateTo: '2027-12-31' };
+
+    const actual = await parseDashboardSearchParams(TRANSACTIONS_API, range, LOCALE);
+
+    expect(actual).toEqual({ ...range, type: undefined });
+    expect(findAll).not.toHaveBeenCalled();
   });
 });

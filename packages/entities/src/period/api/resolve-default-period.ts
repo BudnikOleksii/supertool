@@ -2,7 +2,8 @@ import 'server-only';
 import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
 
 import {
-  checkIsValidPeriod,
+  checkIsPeriodWithinBounds,
+  checkIsSelectablePeriod,
   formatPeriod,
   getCurrentPeriod,
   getPeriodFromDate,
@@ -15,7 +16,7 @@ export const resolveDefaultPeriod = async (
   rawPeriod: string | undefined,
   locale: string,
 ): Promise<string> => {
-  if (rawPeriod !== undefined && checkIsValidPeriod(rawPeriod)) {
+  if (rawPeriod !== undefined && checkIsSelectablePeriod(rawPeriod)) {
     return formatPeriod(parsePeriod(rawPeriod));
   }
 
@@ -28,5 +29,5 @@ export const resolveDefaultPeriod = async (
   const latestPeriod = getPeriodFromDate(latestDate);
   const currentPeriod = getCurrentPeriod();
 
-  return latestPeriod < currentPeriod ? latestPeriod : currentPeriod;
+  return checkIsPeriodWithinBounds(latestPeriod, currentPeriod) ? latestPeriod : currentPeriod;
 };

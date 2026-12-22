@@ -8,6 +8,7 @@ import { useSearchParams } from 'next/navigation';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { formatPeriodLabel } from '@supertool/entities/src/period/model/format-period-label';
 import {
+  checkIsPeriodWithinBounds,
   getNextPeriod,
   getNextYearPeriod,
   getPreviousPeriod,
@@ -17,16 +18,17 @@ import {
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
 import { PAGE_SEARCH_PARAM } from '@supertool/entities/src/transaction/model/search-params';
 import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
-import { Button } from '@supertool/ui/src/button/Button';
 
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon } from './ChevronIcon';
 import styles from './MonthNavigator.module.scss';
+import { StepButton } from './StepButton';
 
 interface Props {
   period: string;
+  maxPeriod: string;
 }
 
-export const MonthNavigator: FC<Props> = ({ period }) => {
+export const MonthNavigator: FC<Props> = ({ period, maxPeriod }) => {
   const translate = useTranslations(`${I18N_NAMESPACE.navigation}.monthNav`);
   const locale = useLocale();
   const router = useRouter();
@@ -42,55 +44,40 @@ export const MonthNavigator: FC<Props> = ({ period }) => {
     router.replace({ pathname, query: Object.fromEntries(next) }, { scroll: false });
   };
 
+  const prepareStep = (targetPeriod: string) => ({
+    isDisabled: !checkIsPeriodWithinBounds(targetPeriod, maxPeriod),
+    onStep: () => {
+      handleNavigate(targetPeriod);
+    },
+  });
+
   return (
     <div className={styles.container}>
-      <Button
-        variant="outline"
-        size="icon"
-        aria-label={translate('previous')}
-        onClick={() => {
-          handleNavigate(getPreviousPeriod(periodParts));
-        }}
-      >
+      <StepButton label={translate('previous')} {...prepareStep(getPreviousPeriod(periodParts))}>
         <ChevronLeftIcon />
-      </Button>
+      </StepButton>
       <div className={styles.center}>
         <span className={styles.label}>{formatPeriodLabel(periodParts, locale)}</span>
         <div className={styles.yearControl}>
-          <Button
-            variant="outline"
-            size="icon"
+          <StepButton
             className={styles.yearButton}
-            aria-label={translate('previousYear')}
-            onClick={() => {
-              handleNavigate(getPreviousYearPeriod(periodParts));
-            }}
+            label={translate('previousYear')}
+            {...prepareStep(getPreviousYearPeriod(periodParts))}
           >
             <ChevronUpIcon />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
+          </StepButton>
+          <StepButton
             className={styles.yearButton}
-            aria-label={translate('nextYear')}
-            onClick={() => {
-              handleNavigate(getNextYearPeriod(periodParts));
-            }}
+            label={translate('nextYear')}
+            {...prepareStep(getNextYearPeriod(periodParts))}
           >
             <ChevronDownIcon />
-          </Button>
+          </StepButton>
         </div>
       </div>
-      <Button
-        variant="outline"
-        size="icon"
-        aria-label={translate('next')}
-        onClick={() => {
-          handleNavigate(getNextPeriod(periodParts));
-        }}
-      >
+      <StepButton label={translate('next')} {...prepareStep(getNextPeriod(periodParts))}>
         <ChevronRightIcon />
-      </Button>
+      </StepButton>
     </div>
   );
 };

@@ -8,7 +8,11 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
 import { resolveDefaultPeriod } from '@supertool/entities/src/period/api/resolve-default-period';
-import { getMonthDateRange, parsePeriod } from '@supertool/entities/src/period/model/period';
+import {
+  getMaxPeriod,
+  getMonthDateRange,
+  parsePeriod,
+} from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
@@ -60,7 +64,7 @@ const TransactionsPage: FC<Props> = async (props) => {
       <header className={styles.header}>
         <Typography variant="title-l">{translate('title')}</Typography>
         <div className={styles.controls}>
-          <MonthNavigator period={params.period} />
+          <MonthNavigator period={params.period} maxPeriod={getMaxPeriod()} />
           <ExportMenu
             namespace={I18N_NAMESPACE.transactionsPage}
             filters={{

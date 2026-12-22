@@ -4,7 +4,12 @@ import { checkIsCalendarDate } from '@supertool/core/src/primitives/date/calenda
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
 import { resolveDefaultPeriod } from '@supertool/entities/src/period/api/resolve-default-period';
 import type { MonthDateRange } from '@supertool/entities/src/period/model/period';
-import { getMonthDateRange, parsePeriod } from '@supertool/entities/src/period/model/period';
+import {
+  checkIsSelectablePeriod,
+  getMonthDateRange,
+  getPeriodFromDate,
+  parsePeriod,
+} from '@supertool/entities/src/period/model/period';
 import {
   DATE_FROM_SEARCH_PARAM,
   DATE_TO_SEARCH_PARAM,
@@ -33,6 +38,10 @@ const parseRange = (
   }
 
   if (dateTo < dateFrom) {
+    return undefined;
+  }
+
+  if (![dateFrom, dateTo].map(getPeriodFromDate).every(checkIsSelectablePeriod)) {
     return undefined;
   }
 

@@ -45,12 +45,6 @@ describe('resolveDefaultPeriod', () => {
     expect(await resolveDefaultPeriod(TRANSACTIONS_API, undefined, LOCALE)).toBe('2025-02');
   });
 
-  it('auto-fits to the latest transaction month when the URL period is invalid', async () => {
-    mockLatestTransactionDate('2025-02-03');
-
-    expect(await resolveDefaultPeriod(TRANSACTIONS_API, 'not-a-period', LOCALE)).toBe('2025-02');
-  });
-
   it('keeps the current month when the latest transaction is in the current month', async () => {
     mockLatestTransactionDate('2026-06-01');
 
@@ -65,6 +59,26 @@ describe('resolveDefaultPeriod', () => {
 
   it('clamps a future-dated latest transaction back to the current month', async () => {
     mockLatestTransactionDate('2027-09-20');
+
+    expect(await resolveDefaultPeriod(TRANSACTIONS_API, undefined, LOCALE)).toBe('2026-06');
+  });
+
+  it.each(['not-a-period', '1999-12', '2028-01'])(
+    'auto-fits to the latest transaction month when the URL period is %s',
+    async (rawPeriod) => {
+      mockLatestTransactionDate('2025-02-03');
+
+      expect(await resolveDefaultPeriod(TRANSACTIONS_API, rawPeriod, LOCALE)).toBe('2025-02');
+    },
+  );
+
+  it.each(['2000-01', '2027-12'])('accepts the URL period %s at the bound', async (rawPeriod) => {
+    expect(await resolveDefaultPeriod(TRANSACTIONS_API, rawPeriod, LOCALE)).toBe(rawPeriod);
+    expect(findAll).not.toHaveBeenCalled();
+  });
+
+  it('keeps the current month when the latest transaction is before the bounds', async () => {
+    mockLatestTransactionDate('1999-12-31');
 
     expect(await resolveDefaultPeriod(TRANSACTIONS_API, undefined, LOCALE)).toBe('2026-06');
   });
