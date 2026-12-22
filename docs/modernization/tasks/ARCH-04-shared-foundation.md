@@ -70,5 +70,5 @@ Create the bottom layer of the target architecture and move the existing shared 
 ### Follow-ups
 - `.claude/rules/{react,styles,storybook}.md` still name `packages/ui` paths (`packages/ui/src/lib/utils.ts`, the `packages/ui/src/components/**` scope of `storybook.md`), and `react.md` still recommends `hooks/` and `components/` directories inside a component. They were out of scope for this PR (`.claude/**` was frozen); the next PR that may touch `.claude/` updates them.
 - `scripts/ops/changed-areas.mjs` maps `packages/shared/**` to the CI job `client-drift`, so a `packages/shared/ui` change now also runs that job. Narrow it to `packages/shared/{src,openapi-ts.config.ts,package.json,tsconfig*.json}` or drop it with 05c.
-- `.github/pull_request_template.md` names `packages/ui` in the visual-QA heading (`.github/**` was frozen).
+- `.github/pull_request_template.md` names `packages/ui` in the visual-QA heading (`.github/**` was frozen). Owner: ARCH-04 `04b` changes it to `packages/shared/ui` in its PR; if `.github/**` is still frozen then, the next ARCH-04 sub-task takes it, and `04d` at the latest, since it closes the card.
 - `DEBT-06` (todo) still lists its items under `packages/ui/src/components/`; read them as `packages/shared/ui/src/<component>/` (T-90).

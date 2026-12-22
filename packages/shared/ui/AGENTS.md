@@ -21,7 +21,7 @@ src/styles/                              tokens, mixins, breakpoints: @use "@sup
 ```
 
 - One flat directory per component, kebab-case after the component. No `components/`, `hooks/`, `types/`, `utils/`, `helpers/` or `constants/` directory at any depth (`slice-boundaries/slice-segments`), and no re-export-only file (`slice-boundaries/no-barrel-files`).
-- A component's context is created with `createStrictContext` from `@supertool/lib/src/strict-context/create-strict-context`, declared next to the component and never exported (§10). That is the only import from `@supertool/lib`; from `@supertool/core` only `src/primitives` (`package-boundaries/shared-subpaths`).
+- A component's context is created with `createStrictContext` from `@supertool/lib/src/strict-context/create-strict-context`, declared next to the component and never exported (§10). That is the only import from `@supertool/lib`; once `@supertool/core` exists (04b), only its `src/primitives` (`package-boundaries/shared-subpaths`).
 - `toast` is exported by `toaster/Toaster.tsx`.
 - A new or changed component gets its story in `apps/storybook` (see `apps/storybook/AGENTS.md`) and visual QA in both themes ([docs/ai/knowledge/visual-qa.md](../../../docs/ai/knowledge/visual-qa.md)).
 
