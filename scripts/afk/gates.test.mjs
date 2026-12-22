@@ -72,7 +72,7 @@ describe('risky paths', () => {
     ['apps/api/src/auth/guards/session.guard.ts', true],
     ['packages/adapters/auth/src/index.ts', true],
     ['packages/shared/core/src/api-contract/types.gen.ts', true],
-    ['packages/shared/src/generated/sdk.gen.ts', true],
+    ['packages/adapters/backend-api/src/generated/sdk.gen.ts', true],
     ['apps/api/openapi.json', true],
     ['apps/api/src/authors/authors.service.ts', false],
     ['apps/money-tracker/src/app/page.tsx', false],

@@ -74,7 +74,7 @@ describe('afk.config.json', () => {
         'apps/api/src/auth/**',
         'packages/adapters/auth/**',
         '**/api-contract/**',
-        'packages/shared/src/generated/**',
+        'packages/adapters/backend-api/src/generated/**',
         '**/openapi.json',
       ]),
     );
