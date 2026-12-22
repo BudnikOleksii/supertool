@@ -172,6 +172,10 @@ describe('postComment and editAgentComment', () => {
       'a comment by an outsider with a forged marker',
       { authorLogin: OUTSIDER_LOGIN, body: withMarker(STATUS_MARKER) },
     ],
+    [
+      'a comment whose marker cannot be read',
+      { body: '<!-- afk:role=team-lead agent=team-lead-1 kind=note -->\nold' },
+    ],
   ])('refuses to edit %s', async (_name, commentFieldMap) => {
     const ctx = createTestContext();
     const number = ctx.gh.seedIssue();
@@ -295,28 +299,23 @@ describe('comment.mjs from the orchestrator session', () => {
     expect(exitCode).toBe(EXIT_CODE.USAGE);
   });
 
-  it('edits its own comment and never the comment of a role', async () => {
+  it('edits its own comment and never the comment of a role, nor a role its comment', async () => {
     const ctx = createTestContext();
     const number = ctx.gh.seedIssue();
     const own = ctx.gh.seedComment({ number, body: withMarker(ORCHESTRATOR, 'old') });
     const foreign = ctx.gh.seedComment({ number, body: withMarker(STATUS_MARKER, 'old') });
-    const edit = (commentId) =>
-      run(ctx, [
-        'edit',
-        String(commentId),
-        '--agent',
-        'orchestrator-1',
-        '--kind',
-        'report',
-        '--body',
-        'new',
-      ]);
+    const edit = (commentId, agent = 'orchestrator-1') =>
+      run(ctx, ['edit', String(commentId), '--agent', agent, '--kind', 'report', '--body', 'new']);
 
     expect((await edit(own.id)).exitCode).toBe(EXIT_CODE.OK);
-    expect(await edit(foreign.id)).toMatchObject({
-      exitCode: EXIT_CODE.REFUSED,
-      output: { error: { code: 'not-an-orchestrator-comment' } },
-    });
+
+    for (const refused of [await edit(foreign.id), await edit(own.id, 'team-lead-1')]) {
+      expect(refused).toMatchObject({
+        exitCode: EXIT_CODE.REFUSED,
+        output: { error: { code: 'not-its-own-comment' } },
+      });
+    }
+
     expect(ctx.gh.listStoredComments(number).map(({ body }) => body)).toEqual([
       withMarker(ORCHESTRATOR, 'new'),
       foreign.body,

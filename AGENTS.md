@@ -115,6 +115,7 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 | Change anything a user can see                           | `docs/ai/knowledge/visual-qa.md`                                                                             |
 | Add, update or remove a skill                            | `docs/ai/knowledge/skills.md`                                                                                |
 | Work as an afk role, or change the afk scripts           | `docs/sdd/spec.md`                                                                                           |
+| Comment on a story or PR as the orchestrator session     | `docs/sdd/spec.md` §6: every comment carries a marker                                                        |
 
 The files in `.claude/rules/` are scoped by path: Claude Code loads each one when it touches a matching file. Other agents read the ones listed above for the task at hand.
 

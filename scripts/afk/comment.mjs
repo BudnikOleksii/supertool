@@ -41,17 +41,21 @@ export const editComment = async ({ gh, redaction }, { commentId, marker, body }
 export const editAgentComment = async (ctx, { commentId, marker, body }) => {
   const current = classifyComment(await ctx.gh.getComment(commentId), ctx.config.humans);
 
-  if (current.origin !== COMMENT_ORIGIN.AGENT) {
+  // A marker that cannot be read has no kind: nobody knows whose comment it is.
+  if (current.origin !== COMMENT_ORIGIN.AGENT || current.marker.kind === undefined) {
     throw createRefusal(
       'not-an-agent-comment',
-      `comment ${commentId} carries no trusted afk marker; agents edit only their own comments`,
+      `comment ${commentId} carries no trusted and readable afk marker; agents edit only their own comments`,
     );
   }
 
-  if (marker.agent === ORCHESTRATOR.agent && current.marker.agent !== ORCHESTRATOR.agent) {
+  const isFromOrchestrator = marker.agent === ORCHESTRATOR.agent;
+  const isOrchestratorComment = current.marker.agent === ORCHESTRATOR.agent;
+
+  if (isFromOrchestrator !== isOrchestratorComment) {
     throw createRefusal(
-      'not-an-orchestrator-comment',
-      `comment ${commentId} was not posted by ${ORCHESTRATOR.agent}; the marker of a role is the state of a story`,
+      'not-its-own-comment',
+      `comment ${commentId} was posted by ${current.marker.agent}, not by ${marker.agent}; a role and ${ORCHESTRATOR.agent} never edit each other's comments`,
     );
   }
 
