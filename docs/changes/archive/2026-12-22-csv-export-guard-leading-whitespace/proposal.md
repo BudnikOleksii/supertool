@@ -11,8 +11,8 @@ The issue asks for the note `No spec delta` when no capability spec exists. That
 ## Source
 
 - Story: [issue #138](https://github.com/BudnikOleksii/supertool/issues/138). The behaviours and acceptance criteria are there.
-- Origin: item 5 of [`DEBT-04`](../../modernization/tasks/DEBT-04-api-robustness-tests.md) (the issue names the file `DEBT-04-api-debt.md`, which does not exist).
-- Pilot story 4 in [`ws4-sdd.md`](../../modernization/workstreams/ws4-sdd.md), "Pilot backlog".
+- Origin: item 5 of [`DEBT-04`](../../../modernization/tasks/DEBT-04-api-robustness-tests.md) (the issue names the file `DEBT-04-api-debt.md`, which does not exist).
+- Pilot story 4 in [`ws4-sdd.md`](../../../modernization/workstreams/ws4-sdd.md), "Pilot backlog".
 
 ## Out of scope
 
