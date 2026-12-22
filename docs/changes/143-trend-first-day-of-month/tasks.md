@@ -5,6 +5,7 @@ Scenario names refer to `specs/dashboard/spec.md`. Every step is test-first: wri
 Files that change:
 
 - `apps/api/src/shared/validators/is-first-day-of-month.decorator.ts` and `is-first-day-of-month.decorator.spec.ts` (new)
+- `apps/api/src/shared/validators/is-calendar-date.decorator.ts` (exports its predicate, same behaviour)
 - `apps/api/src/modules/analytics/dtos/find-trend-query.dto.ts` and `find-trend-query.dto.spec.ts`
 - `apps/api/test/integration/analytics-cache.integration.spec.ts`
 - at archive time, `docs/specs/dashboard/spec.md` (new) and this folder
@@ -13,11 +14,13 @@ Files that change:
 
 - [ ] 1.1 Spec with a fixture DTO, as in `is-bounded-date-range.decorator.spec.ts`: a table of `2024-03-02`, `2024-03-10`, `2024-03-11`, `2024-03-21`, `2024-03-31` and `2024-02-29` is rejected on the decorated property, and the message contains the property name (scenario "Every day except the first is rejected"). Fails on `main`: the validator does not exist.
 - [ ] 1.2 Same spec: `2024-03-01` and `2024-12-01` are accepted; `2024-3-1`, `2024-02-30` and a non-string value give no error from this validator, because `@IsString`, `@Matches` and `@IsCalendarDate` report them.
-- [ ] 1.3 Implement the property decorator `IsFirstDayOfMonth` in the shape of `is-calendar-date.decorator.ts`, with the name `isFirstDayOfMonth` and a `defaultMessage` built from `args.property` (`dateFrom must be the first day of a month`). Use `checkIsCalendarDate` from the shared constants and compare strings; no `Date` and no timezone math.
+- [ ] 1.3 In `is-calendar-date.decorator.ts`, move the inline check into an exported predicate `checkIsCalendarDateValue = (value: unknown): value is string => typeof value === 'string' && checkIsCalendarDate(value)`, and make `IsCalendarDate` use it. No behaviour change; the existing DTO specs guard it.
+- [ ] 1.4 Implement the property decorator `IsFirstDayOfMonth` in the shape of `is-calendar-date.decorator.ts`, with the name `isFirstDayOfMonth` and a `defaultMessage` built from `args.property` (`dateFrom must be the first day of a month`). It returns `true` for a value that fails `checkIsCalendarDateValue`, imported from `./is-calendar-date.decorator`; otherwise it checks that the string ends with `-01`. No `Date` and no timezone math. Do not import `@supertool/shared` in this file: `api-boundaries/shared-imports` counts every such import in production code of `apps/api`, the count is at its limit (62 of 62), and a limit is never raised. The spec files may import it (T-76).
+- [ ] 1.5 Run `pnpm lint:arch`: green, with `architecture-limits.json` unchanged.
 
 ## 2. Trend query DTO
 
-- [ ] 2.1 Test in `find-trend-query.dto.spec.ts`: `dateFrom: '2024-03-15'` with `dateTo: '2025-02-28'` gives exactly one error, on `dateFrom`, whose only constraint is `isFirstDayOfMonth`. Fails on `main`: no error.
+- [ ] 2.1 The `validateQuery` helper of `find-trend-query.dto.spec.ts` returns only property names. Add a second helper there that returns each error's `property` with its constraint names (the keys of `constraints`), for this step and 2.3. Then the test: `dateFrom: '2024-03-15'` with `dateTo: '2025-02-28'` gives exactly one error, on `dateFrom`, whose only constraint is `isFirstDayOfMonth`. Fails on `main`: no error.
 - [ ] 2.2 Add `@IsFirstDayOfMonth()` to `dateFrom` of `FindTrendQueryDto`, and to nothing else. Leave `@ApiProperty` unchanged, so the contract does not change.
 - [ ] 2.3 Tests, `2024-3-1` and `2024-02-30` are rejected on `dateFrom` without the constraint `isFirstDayOfMonth` (scenario "A value that is not a calendar date is reported only as such"). Regression guard.
 - [ ] 2.4 Change the reversed-window test to `dateFrom: '2025-03-01'`, `dateTo: '2025-02-28'`: its current `dateFrom` (`2025-02-28`) would now break two rules. Assert `['dateTo']` exactly, there and in the maximum-range test (scenario "The order and the maximum range still apply"). Regression guard.
