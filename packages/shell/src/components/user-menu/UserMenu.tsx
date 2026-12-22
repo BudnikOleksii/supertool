@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import type { LocaleCode } from '@supertool/shared/constants/locales';
 import { LOCALE_CODE_LIST } from '@supertool/shared/constants/locales';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
+import { Button } from '@supertool/ui/src/button/Button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,7 +17,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@supertool/ui/src/components/molecules/dropdown-menu/DropdownMenu';
+} from '@supertool/ui/src/dropdown-menu/DropdownMenu';
 
 import { THEME_OPTION_LIST } from '../theme-switcher/constants';
 import { useLocaleRadio } from './use-locale-radio';

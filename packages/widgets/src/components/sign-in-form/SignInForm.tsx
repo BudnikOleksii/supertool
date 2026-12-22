@@ -8,8 +8,7 @@ import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Input } from '@supertool/ui/src/components/atoms/input/Input';
+import { Button } from '@supertool/ui/src/button/Button';
 import {
   Field,
   FieldContent,
@@ -18,7 +17,8 @@ import {
   FieldLabel,
   FieldSet,
   FieldTitle,
-} from '@supertool/ui/src/components/molecules/field/Field';
+} from '@supertool/ui/src/field/Field';
+import { Input } from '@supertool/ui/src/input/Input';
 
 import type { SignInFormValues } from '../../constants/auth-form-schema';
 

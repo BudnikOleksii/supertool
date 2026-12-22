@@ -8,9 +8,8 @@ import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Alert, AlertDescription } from '@supertool/ui/src/components/atoms/alert/Alert';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Input } from '@supertool/ui/src/components/atoms/input/Input';
+import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
+import { Button } from '@supertool/ui/src/button/Button';
 import {
   Field,
   FieldContent,
@@ -19,7 +18,8 @@ import {
   FieldLabel,
   FieldSet,
   FieldTitle,
-} from '@supertool/ui/src/components/molecules/field/Field';
+} from '@supertool/ui/src/field/Field';
+import { Input } from '@supertool/ui/src/input/Input';
 
 import type { ChangePasswordFormValues } from '../../constants/auth-form-schema';
 
