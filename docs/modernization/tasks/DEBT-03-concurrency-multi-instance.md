@@ -39,5 +39,13 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 9 | Helmet runs with `contentSecurityPolicy: false` (right for a JSON-only API behind the Next proxy, needed for Swagger in dev). Revisit if the API ever serves HTML. | 7-5, retro 7 action 4 | `apps/api/src/app/` (`configureAppRouting`) | register (trigger: the API serves HTML) |
 | 10 | The health endpoint answers HTTP 200 even when the database is down (the body says so). Probes and container healthchecks key on status codes. | 1-2 | `modules/health/` | do (story: health endpoint answers 503 when the database is down) |
 
+## Items from the pilot stories (2026-12-22)
+Found by the spec writer of story #152, checked by reading `main` at `9bb270b`; neither was run.
+
+| # | Item | Where | Status |
+|---|---|---|---|
+| 11 | The connection pool of better-auth has no `error` listener, unlike the main pool. When Postgres goes away while that pool holds an idle connection, the unhandled `error` event would end the API process, so a probe gets no answer instead of the 503 of #152. The crash was not reproduced. | `auth/auth.ts:24`; the pattern is in `database/database.module.ts:24` | open: story candidate. **Risky path** (`apps/api/src/auth/**`): needs the `approved` label |
+| 12 | The health check drops the cause of a failed ping: neither the answer nor a log line says why the database is down. The answer has to stay without details; a log line would help. | `modules/health/health.service.ts` | open: story candidate, one story with item 11 |
+
 ## Acceptance criteria
 - Every item is either fixed with a test, or closed with a one-line reason in this card.
