@@ -16,8 +16,18 @@ export const COMMENT_ORIGIN = {
   HUMAN: 'human',
   AGENT: 'agent',
   OUTSIDER: 'outsider',
+  UNREADABLE: 'unreadable',
 };
 
+// The interactive session that works for the owner is not a role: it holds no claim and gives no
+// verdict, so its marker only says who wrote the comment (T-123).
+export const ORCHESTRATOR = {
+  role: 'orchestrator',
+  agent: 'orchestrator-1',
+  kind: 'report',
+};
+
+const MARKER_PREFIX = '<!-- afk:';
 const MARKER_LINE_PATTERN = /^<!-- afk:([^\n]*?) -->(?:\r?\n|$)/;
 const MARKER_KEY_PATTERN = /^[A-Za-z][A-Za-z0-9]*$/;
 const MARKER_VALUE_PATTERN = /^[A-Za-z0-9._:+@#/-]+$/;
@@ -108,6 +118,10 @@ export const parseMarker = (body) => {
   return marker;
 };
 
+// A comment that starts like a marker was not typed by the human, also when the rest of the line
+// cannot be read: a typo, or a kind that this checkout does not know yet.
+export const checkIsMarked = (body) => (body ?? '').startsWith(MARKER_PREFIX);
+
 export const stripMarker = (body) => (body ?? '').replace(MARKER_LINE_PATTERN, '');
 
 export const checkIsTrustedLogin = (login, humanList) =>
@@ -122,7 +136,10 @@ export const classifyComment = (comment, humanList) => {
   const marker = parseMarker(comment.body);
 
   if (marker === null) {
-    return { origin: COMMENT_ORIGIN.HUMAN, marker: null };
+    return {
+      origin: checkIsMarked(comment.body) ? COMMENT_ORIGIN.UNREADABLE : COMMENT_ORIGIN.HUMAN,
+      marker: null,
+    };
   }
 
   return { origin: COMMENT_ORIGIN.AGENT, marker };

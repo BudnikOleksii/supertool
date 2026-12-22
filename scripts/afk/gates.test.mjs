@@ -14,6 +14,7 @@ import {
 import {
   createTestConfig,
   createTestContext,
+  MARKED_COMMENT_CASE_LIST,
   OUTSIDER_LOGIN,
   withMarker,
 } from './testing/fixtures.mjs';
@@ -422,6 +423,31 @@ describe('evaluateGates on human review threads', () => {
       },
     });
   });
+
+  it.each(MARKED_COMMENT_CASE_LIST)(
+    'is not gated by a thread or a reply of %s from the human account',
+    async (_name, body) => {
+      const ctx = createTestContext();
+      const number = seedGreenPull(ctx);
+      const thread = ctx.gh.seedReviewThread({ number });
+
+      ctx.gh.seedReviewThread({ number, commentList: [{ body }] });
+      ctx.clock.advanceMinutes(5);
+      ctx.gh.setHead(number, { sha: NEXT_SHA, pushedAt: ctx.clock.isoAfterMinutes(0) });
+      ctx.clock.advanceMinutes(5);
+      ctx.gh.store.reviewThreadMap.get(number)[0].commentList.push({
+        login: 'owner-human',
+        body,
+        url: `${thread.commentList[0].url}-reply`,
+        createdAt: ctx.clock.isoAfterMinutes(0),
+      });
+
+      expect(getGate(await evaluateGates(ctx, { number }), 'human-threads').detail).toMatchObject({
+        openCount: 0,
+        threadList: [{ id: thread.id, state: 'pushed-after' }],
+      });
+    },
+  );
 
   it('is not gated by a thread that an agent opened from the human account', async () => {
     const ctx = createTestContext();

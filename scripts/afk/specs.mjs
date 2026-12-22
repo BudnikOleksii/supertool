@@ -9,8 +9,9 @@ const SPECS_DIR = join('docs', 'specs');
 const CHANGES_DIR = join('docs', 'changes');
 const ARCHIVE_DIR_NAME = 'archive';
 const SPEC_FILE_NAME = 'spec.md';
-const PROPOSAL_FILE_NAME = 'proposal.md';
 const TASKS_FILE_NAME = 'tasks.md';
+// Change folders written before T-123 hold the line "No behaviour change" here.
+const LEGACY_PROPOSAL_FILE_NAME = 'proposal.md';
 const NO_BEHAVIOUR_CHANGE_PATTERN = /^\s*No behaviour change\.?\s*$/m;
 const CHANGE_DIR_NAME_PATTERN = /^\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const CAPABILITY_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -208,7 +209,6 @@ const checkCapabilityName = ({ rootDir, dirPath, name }) => {
 const checkChangeDir = ({ rootDir, changeDir, name }) => {
   const problemList = [];
   const displayDir = relative(rootDir, changeDir);
-  const proposalPath = join(changeDir, PROPOSAL_FILE_NAME);
   const deltaRootDir = join(changeDir, 'specs');
   const capabilityList = listDirNameList(deltaRootDir);
 
@@ -216,20 +216,21 @@ const checkChangeDir = ({ rootDir, changeDir, name }) => {
     problemList.push({ file: displayDir, problem: 'change folders are named <issue>-<slug>' });
   }
 
-  for (const requiredFileName of [PROPOSAL_FILE_NAME, TASKS_FILE_NAME]) {
-    if (!existsSync(join(changeDir, requiredFileName))) {
-      problemList.push({ file: join(displayDir, requiredFileName), problem: 'file is missing' });
-    }
+  if (!existsSync(join(changeDir, TASKS_FILE_NAME))) {
+    problemList.push({ file: join(displayDir, TASKS_FILE_NAME), problem: 'file is missing' });
   }
 
-  const declaresNoBehaviourChange =
-    existsSync(proposalPath) &&
-    NO_BEHAVIOUR_CHANGE_PATTERN.test(readFileSync(proposalPath, 'utf8'));
+  const declaresNoBehaviourChange = [TASKS_FILE_NAME, LEGACY_PROPOSAL_FILE_NAME]
+    .map((fileName) => join(changeDir, fileName))
+    .some(
+      (filePath) =>
+        existsSync(filePath) && NO_BEHAVIOUR_CHANGE_PATTERN.test(readFileSync(filePath, 'utf8')),
+    );
 
   if (capabilityList.length === 0 && !declaresNoBehaviourChange) {
     problemList.push({
       file: displayDir,
-      problem: `needs a delta in specs/<capability>/${SPEC_FILE_NAME} or the line "No behaviour change" in ${PROPOSAL_FILE_NAME}`,
+      problem: `needs a delta in specs/<capability>/${SPEC_FILE_NAME} or the line "No behaviour change" in ${TASKS_FILE_NAME}`,
     });
   }
 

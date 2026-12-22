@@ -11,7 +11,7 @@ import {
   syncApproved,
   TRANSITION_VIA,
 } from './labels.mjs';
-import { checkIsTrustedLogin, findLatestMarkerComment, parseMarker } from './markers.mjs';
+import { checkIsMarked, checkIsTrustedLogin, findLatestMarkerComment } from './markers.mjs';
 import {
   checkIsCurrentVerdict,
   readPullRequirements,
@@ -236,7 +236,7 @@ export const evaluateVerdictGates = ({
 // An agent replies from the human's account, so the login alone does not make a comment human:
 // the reply carries the `afk:` marker (T-96).
 const checkIsHumanThreadComment = (comment, config) =>
-  checkIsTrustedLogin(comment?.login, config.humans) && parseMarker(comment.body) === null;
+  checkIsTrustedLogin(comment?.login, config.humans) && !checkIsMarked(comment.body);
 
 export const listHumanThreadList = ({ threadList, config }) =>
   threadList.filter(

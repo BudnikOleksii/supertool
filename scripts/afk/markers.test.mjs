@@ -11,7 +11,12 @@ import {
   parseMarker,
   stripMarker,
 } from './markers.mjs';
-import { createTestConfig, OUTSIDER_LOGIN, OWNER_LOGIN } from './testing/fixtures.mjs';
+import {
+  createTestConfig,
+  MARKED_COMMENT_CASE_LIST,
+  OUTSIDER_LOGIN,
+  OWNER_LOGIN,
+} from './testing/fixtures.mjs';
 
 const HUMAN_LIST = [OWNER_LOGIN];
 const CLAIM_MARKER =
@@ -141,6 +146,23 @@ describe('classifyComment', () => {
     expect(classified.marker.kind).toBe('claim');
   });
 
+  it.each(MARKED_COMMENT_CASE_LIST)('never reads %s as a human instruction', (_name, body) => {
+    const commentList = [createComment({ body })];
+
+    expect(classifyComment(commentList[0], HUMAN_LIST).origin).not.toBe(COMMENT_ORIGIN.HUMAN);
+    expect(listHumanCommentList(commentList, HUMAN_LIST)).toEqual([]);
+  });
+
+  it('keeps a marker it cannot read out of the agent comments too', () => {
+    const comment = createComment({ body: '<!-- afk:role=team-lead kind=claim -->\nClaimed.' });
+
+    expect(classifyComment(comment, HUMAN_LIST)).toEqual({
+      origin: COMMENT_ORIGIN.UNREADABLE,
+      marker: null,
+    });
+    expect(findLatestMarkerComment([comment], HUMAN_LIST, () => true)).toBeNull();
+  });
+
   it('treats an unmarked comment by an outsider as data, never as a human instruction', () => {
     expect(
       classifyComment(
@@ -219,6 +241,7 @@ describe('agent ids', () => {
 
     expect(assertAgentId('team-lead-1', config)).toEqual({ role: 'team-lead', instance: 1 });
     expect(() => assertAgentId('intern-1', config)).toThrowError(/not a role key/);
+    expect(() => assertAgentId('orchestrator-1', config)).toThrowError(/not a role key/);
     expect(() => assertAgentId('team-lead-2', config)).toThrowError(/exceeds/);
   });
 });

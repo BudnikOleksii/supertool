@@ -3,7 +3,13 @@ import { parseArgs } from 'node:util';
 
 import { createRefusal, createUsageError, parseItemNumber, runCli } from './cli.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
-import { assertAgentId, classifyComment, COMMENT_ORIGIN, formatMarker } from './markers.mjs';
+import {
+  assertAgentId,
+  classifyComment,
+  COMMENT_ORIGIN,
+  formatMarker,
+  ORCHESTRATOR,
+} from './markers.mjs';
 import { redactText } from './redact.mjs';
 import { DEVIATION_KIND, prepareDeviation } from './requirements.mjs';
 import { checkIsReviewMarker, createImmutableVerdictRefusal, prepareReview } from './review.mjs';
@@ -33,12 +39,19 @@ export const editComment = async ({ gh, redaction }, { commentId, marker, body }
 };
 
 export const editAgentComment = async (ctx, { commentId, marker, body }) => {
-  const current = await ctx.gh.getComment(commentId);
+  const current = classifyComment(await ctx.gh.getComment(commentId), ctx.config.humans);
 
-  if (classifyComment(current, ctx.config.humans).origin !== COMMENT_ORIGIN.AGENT) {
+  if (current.origin !== COMMENT_ORIGIN.AGENT) {
     throw createRefusal(
       'not-an-agent-comment',
       `comment ${commentId} carries no trusted afk marker; agents edit only their own comments`,
+    );
+  }
+
+  if (marker.agent === ORCHESTRATOR.agent && current.marker.agent !== ORCHESTRATOR.agent) {
+    throw createRefusal(
+      'not-an-orchestrator-comment',
+      `comment ${commentId} belongs to ${current.marker.agent}; its marker is the state of a story`,
     );
   }
 
@@ -55,6 +68,22 @@ const parseExtraEntryList = (setList) =>
 
     return [entry.slice(0, separatorIndex), entry.slice(separatorIndex + 1)];
   });
+
+const buildMarker = ({ agent, kind, set }, config) => {
+  if (agent !== ORCHESTRATOR.agent) {
+    const { role } = assertAgentId(agent, config);
+
+    return { role, agent, kind, ...Object.fromEntries(parseExtraEntryList(set)) };
+  }
+
+  if (kind !== ORCHESTRATOR.kind || set.length > 0) {
+    throw createUsageError(
+      `${ORCHESTRATOR.agent} is not a role: it posts --kind ${ORCHESTRATOR.kind} only, without --set`,
+    );
+  }
+
+  return ORCHESTRATOR;
+};
 
 const readBody = ({ body, 'body-file': bodyFile }) => {
   if (body !== undefined) {
@@ -96,18 +125,12 @@ export const main = async (argList, createCtx = createContext) => {
 
   if (!COMMAND_LIST.includes(command) || target === undefined || values.agent === undefined) {
     throw createUsageError(
-      'usage: comment.mjs post <issue-or-pr> | edit <comment-id> --agent <role>-<n> --kind <kind> [--set key=value] (--body <text> | --body-file <path>) [--dry-run]; kind=review is post only and needs --set sha=<head sha>, then --review-file <json> on the pull request of a story, or --set verdict=pass|changes --set mustfix=<count> on any other; kind=deviation needs --set item=<story item>',
+      'usage: comment.mjs post <issue-or-pr> | edit <comment-id> --agent <role>-<n> --kind <kind> [--set key=value] (--body <text> | --body-file <path>) [--dry-run]; kind=review is post only and needs --set sha=<head sha>, then --review-file <json> on the pull request of a story, or --set verdict=pass|changes --set mustfix=<count> on any other; kind=deviation needs --set item=<story item>; the orchestrator session posts with --agent orchestrator-1 --kind report',
     );
   }
 
   const ctx = createCtx({ dryRun: values['dry-run'] });
-  const { role } = assertAgentId(values.agent, ctx.config);
-  const marker = {
-    role,
-    agent: values.agent,
-    kind: values.kind,
-    ...Object.fromEntries(parseExtraEntryList(values.set)),
-  };
+  const marker = buildMarker(values, ctx.config);
   const body = readBody(values);
   const isReview = checkIsReviewMarker(marker);
 
