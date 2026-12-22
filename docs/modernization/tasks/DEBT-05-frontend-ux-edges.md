@@ -23,7 +23,7 @@ Triage is done (2026-12-21): the verdicts are in the tables below. `human_gate` 
 Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md](../decisions.md)): frontend debt is not fixed on its own, it travels with the slice or wave that moves its code and becomes an acceptance item there; an item already fixed on `main` is closed with its evidence; code work happens only in separate stories or cards, never on a whole DEBT card at once. Every item was re-verified against `main` at `5c0a3a7` on 2026-12-21.
 - **Every item is moved, so this card is `done`**: the work is tracked in the receiving ARCH cards under "Carried-over debt (from DEBT triage)". No item is a user-facing defect that justifies a fix in the legacy structure.
 - Item 10 is a decision: the dead "re-select failed ids" path is removed, not rebuilt (T-68).
-- Same root cause: items 1, 2 and 3 (the redirect after a mutation ignores filter, sort and tiebreak); items 15 and 22 with DEBT-03 #7 (all in `utils/period.ts`); items 10, DEBT-04 #4 and #12 (bulk-delete failure model); item 13 and the header test in DEBT-04 #13 (export truncation); item 5 and the root CTE of DEBT-04 #1 (category depth).
+- Same root cause: items 1, 2 and 3 (the redirect after a mutation ignores filter, sort and tiebreak); items 15 and 22 with DEBT-03 #7 (all in the month model, now `packages/entities/src/period/model/period.ts`); items 10, DEBT-04 #4 and #12 (bulk-delete failure model); item 13 and the header test in DEBT-04 #13 (export truncation); item 5 and the root CTE of DEBT-04 #1 (category depth).
 - Path changes since the ledger: `MonthStepper` is now `MonthNavigator` in `apps/money-tracker/src/components/month-navigator/`; bulk delete lives in `apps/money-tracker/src/components/bulk-delete/`.
 
 ## Items — transactions
@@ -47,15 +47,15 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 ## Items — dashboard
 | # | Item | Origin | Where | Verdict |
 |---|---|---|---|---|
-| 15 | The `period` / date-range params have no far-future or far-past bound; the stepper walks forever into empty months. Bound the dashboard and the transactions list together. | 3-1 | dashboard + transactions search-param parsing | moved → ARCH-06 (06b, period) |
+| 15 | The `period` / date-range params have no far-future or far-past bound; the stepper walks forever into empty months. Bound the dashboard and the transactions list together. | 3-1 | dashboard + transactions search-param parsing | done in ARCH-06 (06b): January 2000 to December of next year (T-115); the steppers stop there, the URL params fall back like malformed ones; tests in `packages/entities/src/period/`, `utils/parse-dashboard-search-params.test.ts` and e2e |
 | 16 | `DashboardTrendContent` renders a permanent blank placeholder if a CSS token read returns empty (no fallback color, no error state). The recharts chart has no automated render test. | 3-3 | `dashboard/components/dashboard-trend/DashboardTrendContent.tsx` | moved → ARCH-08 (`analytics`) |
 | 17 | `grid` and `outline` map to the same token in `CHART_COLOR_TOKENS`; collapse to one field. | 4-4 | same | moved → ARCH-08 (`analytics`) |
 | 18 | The trend tooltip `formatter` picks the series by comparing the translated name, and falls back to `String(value)` (a float bar height) for the amount. Match on `dataKey` and always use the string amount (hard rule 1 spirit). | 4-4 | same | moved → ARCH-08 (`analytics`) |
 | 19 | `formatMonthLabel` yields "Invalid Date" ticks for a malformed `month`. | 4-4 | `dashboard/components/dashboard-trend/DashboardTrend.tsx` | moved → ARCH-08 (`analytics`) |
 | 20 | Filter bar: clearing one date input resets both bounds to the auto-fit default. | 5-5 (retro 5) | dashboard filter bar | moved → ARCH-08 (`analytics`) |
 | 21 | Trend `Suspense` is over-keyed on `dateFrom`; recent-transactions has no `NO_CURRENCY` guard; `overflow: hidden` on the chart may clip edge tooltips at 390px; `DashboardSummary` decides emptiness through `Number()` coercion of string amounts. | 5-5 (retro 5), 3-1 | `dashboard/components/` | moved → ARCH-08 (`analytics`) |
-| 22 | `getPeriodFromDate` silently turns a malformed/empty API date into the current month, and that branch is untested. | 4-3 | `utils/period.ts` | moved → ARCH-06 (06b, period) |
-| 23 | The latest-transaction lookup borrows `DEFAULT_SORT_BY` / `DEFAULT_SORT_ORDER`; changing the default list sort would silently break "latest date". Use dedicated constants. | 4-3 | `actions/fetch-latest-transaction-date.ts` | done in ARCH-05 (05c): the lookup has its own sort constants; test in `actions/fetch-actions.test.ts` |
+| 22 | `getPeriodFromDate` silently turns a malformed/empty API date into the current month, and that branch is untested. | 4-3 | `packages/entities/src/period/model/period.ts` | done in ARCH-06 (06b): `getPeriodFromDate` throws a `RangeError` that names the value, so the page fails instead of showing the current month; tested |
+| 23 | The latest-transaction lookup borrows `DEFAULT_SORT_BY` / `DEFAULT_SORT_ORDER`; changing the default list sort would silently break "latest date". Use dedicated constants. | 4-3 | `packages/entities/src/period/api/fetch-latest-transaction-date.ts` | done in ARCH-05 (05c): the lookup has its own sort constants; test next to the reader |
 
 ## Items — navigation, shell, landing
 | # | Item | Origin | Where | Verdict |

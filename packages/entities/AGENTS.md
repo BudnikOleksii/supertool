@@ -15,6 +15,8 @@ pnpm --filter @supertool/entities lint
 `src/<slice>/<segment>/<file>`, segments `ui`, `api`, `model`, `lib` with the import direction `ui → api → model → lib` (T-47). Import exactly `@supertool/entities/src/<slice>/<segment>/<file>`.
 
 - `session/`: `model/profile` (`Profile`), `api/fetch-profile` (`null` when the profile cannot be read, because the landing and the auth pages render without the API), `api/fetch-profile-locale`. It knows nothing about Money Tracker (T-42).
+- `period/`: `model/period` (the month as `YYYY-MM`, its date range and its bounds, T-115: `checkIsSelectablePeriod` judges a value from the URL, `checkIsValidPeriod` only its form), `model/format-period-label`, `model/search-params` (`period`, `dateFrom`, `dateTo`), `api/resolve-default-period` (the month to open: the URL, else the latest transaction, else the current month) on top of `api/fetch-latest-transaction-date`.
+- `transaction/`: `model/transaction-type`, `model/search-params` and `model/build-transactions-redirect-query` (the URL contract of the lists; the caller adds the period, because an entity does not import another one), `lib/format-transaction-date`, `api/fetch-transactions`.
 
 ## Rules
 

@@ -172,7 +172,7 @@ An entity is admitted when two or more slices use its types, rules or reads. Wit
 | --- | --- | --- |
 | `transaction` | Type constants (`income` / `expense`), the transactions-list URL contract (search-param names, redirect-query builder), date display helper, the shared `fetch-transactions` reader | Read by `transactions-list`, `transactions-by-category`, `analytics`, `transaction-form`, `transaction-delete` |
 | `category` | Two-level hierarchy helpers, label lookup, the `fetch-category-list` reader, the two-pane `CategoryPicker` | `CategoryPicker` is used by `transaction-form` and `transactions-list`; the hierarchy by `categories-manage` and `transactions-by-category` |
-| `period` | Month model (`parsePeriod`, `getMonthDateRange`, …), period label, period search-param names, first-run auto-fit (`resolve-default-period` + `fetch-latest-transaction-date`) | Read by `period-select`, `analytics`, `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete` |
+| `period` | Month model (`parsePeriod`, `getMonthDateRange`, …) with its bounds (T-115), period label, period search-param names, first-run auto-fit (`resolve-default-period` + `fetch-latest-transaction-date`) | Read by `period-select`, `analytics`, `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete` |
 | `session` | The current profile read (`fetch-profile`, `fetch-profile-locale`), the profile type | Read by `app-shell` (layout, guards), `onboarding`, `profile`, the landing and auth surfaces |
 
 Entities never import each other. Where a transaction row needs a category label, the composing feature passes it in.
