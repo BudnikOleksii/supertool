@@ -15,6 +15,7 @@ pnpm --filter @supertool/entities lint
 `src/<slice>/<segment>/<file>`, segments `ui`, `api`, `model`, `lib` with the import direction `ui → api → model → lib` (T-47). Import exactly `@supertool/entities/src/<slice>/<segment>/<file>`.
 
 - `session/`: `model/profile` (`Profile`), `api/fetch-profile` (`null` when the profile cannot be read, because the landing and the auth pages render without the API), `api/fetch-profile-locale`. It knows nothing about Money Tracker (T-42).
+- `category/`: `model/category-hierarchy` (the two-level tree, the descendants of a category), `model/get-category-label` (`Parent / Child`), `api/fetch-category-list` (takes the `locale`), `ui/CategoryPicker` (the two-pane picker of the transaction form and filters; keyboard behaviour in `docs/specs/categories/spec.md`). The picker reads the namespace `category`; the app that renders it ships the message file.
 
 ## Rules
 
