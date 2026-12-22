@@ -17,11 +17,12 @@ packages/
     core/          @supertool/core: error model, port interfaces and pure primitives, also used by the API  → packages/shared/core/AGENTS.md
     config/        @supertool/config: routes, locales, tools registry, limits shared with the API  → packages/shared/config/AGENTS.md
     ui/            @supertool/ui: framework-pure design-system primitives and SCSS tokens → packages/shared/ui/AGENTS.md
-    lib/           @supertool/lib: small React/Next libraries (strict context, locale-aware navigation, action state) → packages/shared/lib/AGENTS.md
+    lib/           @supertool/lib: small React/Next libraries (strict context, ports context, locale-aware navigation, action state) → packages/shared/lib/AGENTS.md
   adapters/        one package per vendor behind a port (architecture doc §5)
-    env/           @supertool/adapter-env: the EnvConfig port, the only reader of process.env → packages/adapters/env/AGENTS.md
+    auth/          @supertool/adapter-auth: the auth ports, the only frontend user of better-auth → packages/adapters/auth/AGENTS.md
+    env/           @supertool/adapter-env: the EnvConfig port, the only reader of process.env except next-shared until 05c → packages/adapters/env/AGENTS.md
     error-reporter/  @supertool/adapter-error-reporter: the ErrorReporter port, the only user of console → packages/adapters/error-reporter/AGENTS.md
-  app-shell/       @supertool/app-shell: composition roots that build the port containers → packages/app-shell/AGENTS.md
+  app-shell/       @supertool/app-shell: composition roots that build the port containers, PortsProvider → packages/app-shell/AGENTS.md
   widgets/         cross-app composed widgets (auth forms)
   shell/           platform shell: tool nav, sidebar, user menu, locale switcher
   next-shared/     legacy: only the server API client factory, until ARCH-05
@@ -32,7 +33,7 @@ scripts/           ops (pre-push, e2e runner, machine lock, docker clean), afk, 
 docker/            compose file and Dockerfiles of the local runtime
 ```
 
-Dependency direction: `core` → `config` → `lib` → `ui` → `widgets` / `shell` → apps; `ui` imports only `lib/src/strict-context` from `lib`. `adapters/*` import only `core`; `app-shell` imports `core` and is the only package that imports adapters; the app uses it for error reporting in `src/i18n/request.ts`. The legacy `shared` imports nothing. `next-shared` depends on `shared` only and is used by the app. `core`, `config`, `shared` and `ui` never import Next.js; `lib` does it only in `src/i18n-navigation/` (T-45). The directories under `packages/shared/` are workspace packages of their own, nested in the legacy package until it empties (T-91). The shell never imports from a tool app. `apps/api` imports `core` and `config` only (its tests also the generated client).
+Dependency direction: `core` → `config` → `lib` → `ui` → `widgets` / `shell` → apps; `ui` imports only `lib/src/strict-context` from `lib`. `adapters/*` import only `core`; `app-shell` imports `core` and `lib` and is the only package that imports adapters; the app gets every port container from it. The legacy `shared` imports nothing. `next-shared` depends on `shared` only and is used by the app. `core`, `config`, `shared` and `ui` never import Next.js; `lib` does it only in `src/i18n-navigation/` (T-45). The directories under `packages/shared/` are workspace packages of their own, nested in the legacy package until it empties (T-91). The shell never imports from a tool app. `apps/api` imports `core` and `config` only (its tests also the generated client).
 
 ## Commands
 

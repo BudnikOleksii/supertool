@@ -14,8 +14,8 @@
     "@hookform/resolvers": "catalog:",
     "@supertool/config": "workspace:*",
     "@supertool/core": "workspace:*",
+    "@supertool/lib": "workspace:*",
     "@supertool/ui": "workspace:*",
-    "better-auth": "catalog:",
     "clsx": "catalog:",
     "react-hook-form": "catalog:",
     "zod": "catalog:"

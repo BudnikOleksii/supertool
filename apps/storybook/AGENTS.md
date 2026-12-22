@@ -26,6 +26,7 @@ pnpm turbo run test --filter=@supertool/storybook --force   # every story as a V
 - CSF3: a `meta` object with `component`, `tags: ['autodocs']` and `parameters: { layout: 'centered' }`, checked with `satisfies Meta<typeof Component>` and exported as default; stories are `StoryObj<typeof meta>`. `Button.stories.tsx` is the example to follow.
 - A component with required props needs `args` on `meta`, even when every story has its own `render`; otherwise `StoryObj<typeof meta>` fails to type-check.
 - When an open popup legitimately trips axe `aria-hidden-focus` (the trigger is hidden while focus is in the portal), turn off only that rule on that story through `parameters.a11y.config.rules`.
+- A component that calls `usePorts()` needs a decorator with `PortsContext` (`@supertool/lib/src/ports-context/ports-context`) and a fake of the ports; `SignInForm.stories.tsx` is the example. Storybook may not import `@supertool/core`, so the fake is typed through the context.
 - An interactive story wraps the component in a small `useState` component that keeps the controlled value (see `Select.stories.tsx`).
 - Import components from their defining file (`@supertool/ui/src/<component>/<Component>`); there are no barrel files.
 

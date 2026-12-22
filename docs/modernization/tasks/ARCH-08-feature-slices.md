@@ -97,7 +97,6 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-04 #7b — the Enter-key confirm path has no `isPending` guard.
 
 **`auth`**
-- DEBT-01 #2 — no `try/catch` around the auth calls in the three forms.
 - DEBT-01 #3 — double-submit window: the button disables only after async validation.
 - DEBT-01 #8 — **capture the sign-up locale** (T-68). Touches `apps/api/src/auth/**`, a risky path: the PR needs the `approved` label.
 - DEBT-01 #9 — `ChangePasswordForm`: a stale success alert and form-level error survive a failed re-submit.

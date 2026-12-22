@@ -341,7 +341,6 @@ export interface ServerPorts {
 
 export interface ClientPorts {
   auth: AuthGateway;
-  errorReporter: ErrorReporter;
 }
 
 export interface ProxyPorts {
@@ -361,7 +360,7 @@ Port rules:
 | --- | --- | --- | --- |
 | `adapter-env` | `EnvConfig` | `process.env` | Factory `createEnvConfig()`: zod-parsed on every call, never at module load, so `next build` needs no value and a missing one fails at the entry that asks for it. No default. New variables also go to turbo `globalEnv` and the CI placeholders |
 | `adapter-backend-api` | `BackendApi` | `@hey-api/*`, generated `sdk.gen.ts` + fetch client | Factory `createBackendApi({ apiUrl, cookieHeader, errorReporter })`. Owns `openapi-ts.config.ts`; the `client-drift` CI job keeps working. Converts every non-2xx and network failure to `AppError` |
-| `adapter-auth` | `AuthGateway`, `ServerSession`, `ProxyPorts['checkHasSessionCookie']` | `better-auth/react`, `better-auth/client/plugins`, `better-auth/cookies` | The only place that knows the `better-auth` cookie prefix. `ServerSession` receives a cookie writer from the composition root; the adapter does not import `next/headers` |
+| `adapter-auth` | `AuthGateway`, `ServerSession`, `ProxyPorts['checkHasSessionCookie']` | `better-auth/react`, `better-auth/client/plugins`, `better-auth/cookies` | The only place that knows the `better-auth` cookie prefix. `ServerSession` receives the cookie store from the composition root; the adapter does not import `next/headers`. One file per runtime |
 | `adapter-error-reporter` | `ErrorReporter` | `console` | Factory `createConsoleErrorReporter()`. No external telemetry (project rule); a second sink would be a new adapter |
 
 Every adapter depends on `@supertool/core` and nothing else internal, declares its vendor packages in its own `package.json`, and appears in the `dependencies` of `@supertool/app-shell` only. T-22 applies: a PR that touches `adapter-auth` or `core/src/api-contract` needs a human.
@@ -377,10 +376,10 @@ All of them live in `@supertool/app-shell/src/composition/`.
 | `getServerPorts()` | RSC render | `cache(createServerPorts)`: one container per request, memoized for the render |
 | `createServerPorts()` | Server actions, route handlers | Called explicitly at the entry of the handler; React `cache()` does not memoize outside a render |
 | `createErrorReporter()` | Any | Builds the reporter alone, for code that runs while `next build` renders pages (the next-intl request config): `createServerPorts()` reads the environment and would fail there without `API_URL`. `createServerPorts()` uses it too |
-| `PortsProvider` + `usePorts()` | Browser | Client adapters are constructed once inside the provider; the server passes only serializable data into it. The context **declaration** lives in `@supertool/lib/src/ports-context`, its **value** is built here |
+| `PortsProvider` + `usePorts()` | Browser | Client adapters are constructed once, when the module of the provider loads; the server passes only serializable data into it. The context **declaration** lives in `@supertool/lib/src/ports-context`, its **value** is built here |
 | `createProxyPorts()` | Proxy (`proxy.ts`) | Built once per app instance; holds only stateless members. A member that depends on the request is built per request |
 
-`createServerPorts()` is the only code that imports `next/headers`: it reads the cookie store, builds the cookie header for the backend adapter and the cookie writer for `ServerSession`.
+`createServerPorts()` is the only code that imports `next/headers`: it reads the cookie store, builds the cookie header for the backend adapter and passes the store to `ServerSession`.
 
 ### Who may touch ports
 
