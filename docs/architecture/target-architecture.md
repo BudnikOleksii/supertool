@@ -359,7 +359,7 @@ Port rules:
 
 | Adapter | Implements | Vendor / global | Notes |
 | --- | --- | --- | --- |
-| `adapter-env` | `EnvConfig` | `process.env` | zod-parsed once; new variables also go to turbo `globalEnv` and the CI placeholders |
+| `adapter-env` | `EnvConfig` | `process.env` | Factory `createEnvConfig()`: zod-parsed on every call, never at module load, so `next build` needs no value and a missing one fails at the entry that asks for it. No default. New variables also go to turbo `globalEnv` and the CI placeholders |
 | `adapter-backend-api` | `BackendApi` | `@hey-api/*`, generated `sdk.gen.ts` + fetch client | Factory `createBackendApi({ apiUrl, cookieHeader, errorReporter })`. Owns `openapi-ts.config.ts`; the `client-drift` CI job keeps working. Converts every non-2xx and network failure to `AppError` |
 | `adapter-auth` | `AuthGateway`, `ServerSession`, `ProxyPorts['checkHasSessionCookie']` | `better-auth/react`, `better-auth/client/plugins`, `better-auth/cookies` | The only place that knows the `better-auth` cookie prefix. `ServerSession` receives a cookie writer from the composition root; the adapter does not import `next/headers` |
 | `adapter-error-reporter` | `ErrorReporter` | `console` | No external telemetry (project rule); a second sink would be a new adapter |

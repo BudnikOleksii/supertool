@@ -2,7 +2,7 @@
 id: ARCH-05
 title: Wave 2 — ports & adapters (env + app-shell skeleton first, then error-reporter, backend-api, auth, port-fakes)
 workstream: WS3
-status: todo
+status: in-progress
 depends_on: [ARCH-04]
 touches: [packages/adapters/, packages/shared/core/src/ports/, packages/shared/core/src/api-contract/, packages/app-shell/ (composition roots), packages/port-fakes/, packages/shared/ (legacy generated), packages/next-shared/, packages/widgets/ (auth client), apps/money-tracker/src/, .github/workflows/ci.yml (client-drift), turbo.json]
 size: L
@@ -19,7 +19,7 @@ Every vendor SDK and global (`process.env`, the API client, the auth client, coo
 - pdfaid `docs/ai/knowledge/ports.md`, `packages/adapters/*`, `@docs-ui/port-fakes`
 
 ## Sub-tasks (one agent each; 05a first, then 05b–05d in parallel, 05e last)
-- **05a — env + app-shell skeleton.**
+- **05a — env + app-shell skeleton.** **Done, see "Outcome — 05a".**
   - `EnvConfig` port + `@supertool/adapter-env`, the only `process.env` reader besides root `*.config.ts` files (T-48), parsed with zod. Remember turbo `globalEnv`.
   - `@supertool/app-shell` with `src/composition/`: `createServerPorts()`, `getServerPorts()` (`cache`), the `ServerPorts` / `ClientPorts` / `ProxyPorts` registry types in `core/ports`. `createServerPorts()` is the only importer of `next/headers`.
   - app-shell is the only importer of adapters.
@@ -63,3 +63,23 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 **05d — auth**
 - DEBT-04 #7c — the cookie clear after account delete does not match `__Secure-` / `__Host-` prefixed names; latent until HTTPS.
 - DEBT-01 #2 — the `AuthGateway` maps a network rejection to a typed error, so the auth forms (ARCH-08 `auth`) can show the localized `generic` message.
+
+## Outcome — 05a (2026-12-22)
+
+- `packages/shared/core/src/ports/` has `env-config` (`EnvConfig { apiUrl }`) and `registry` (`ServerPorts { env }`).
+- `packages/adapters/env` (`@supertool/adapter-env`): `createEnvConfig()` reads `API_URL` when it is called, trims it and throws an error that names it when it is missing or not an absolute http(s) URL. No default.
+- `packages/app-shell` (`@supertool/app-shell`): `createServerPorts()` and `getServerPorts()` in `src/composition/`, both marked `import 'server-only'` (§6 of the architecture document). `pnpm-workspace.yaml` lists `packages/adapters/*`; `server-only` is in the catalog.
+- `apps/money-tracker/src/env.ts` is deleted. Its only importer, `next.config.ts`, keeps the parse with the localhost default of the rewrite (T-48). Limit `adapter-boundaries/process-env` of `apps/money-tracker`: 1 → 0.
+- `docs/ai/knowledge/ports.md` lists the ports that exist; every sub-task adds its row.
+- Checked with a temporary page and route handler in `apps/money-tracker`, removed afterwards: `next build` passes without `API_URL`; the standalone server reads the value at runtime; without it the call fails with the error of the adapter; `getServerPorts()` returns one container per render and a new one outside a render; a client component that imports the composition root fails the build.
+
+### Deviations from the sub-task text
+
+- **One consumer of `process.env` stays: `packages/next-shared/src/client/create-server-api-client.ts`**, with its limit of 1. 05c deletes it together with its 27 callers; moving it to the port now would change those callers twice.
+- **`ClientPorts` and `ProxyPorts` are not there**, and `ServerPorts` has only `env`. The sub-task that brings the first member of a type creates the type: 05b, 05c or 05d.
+- **`createServerPorts()` is synchronous and does not import `next/headers`**: no member needs the cookies before 05c.
+- **`apps/money-tracker` does not depend on `app-shell` yet**, because nothing calls it. 05c adds the dependency. `transpilePackages` needs no entry: Turbopack transpiles workspace packages by itself, the adapter reached through `app-shell` included (Next.js docs, confirmed by the build above).
+
+### Follow-ups
+
+- `next-boundaries/server-only-marker` looks at `app-shell/src/composition/server*`, so it does not see `create-server-ports.ts` and `get-server-ports.ts`. Extend the rule, its fixtures and row 25 of §14 to these names.

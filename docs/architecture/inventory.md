@@ -896,7 +896,7 @@ Other findings:
 | `src/constants/routes.ts` | ts | @supertool/config | — | routes |  |
 | `src/constants/search-params.ts` | ts | @supertool/entities | period | model | split: period/date params here, page/type params → entities/transaction/model |
 | `src/constants/transaction.ts` | ts | @supertool/entities | transaction | model |  |
-| `src/env.ts` | ts | @supertool/adapter-env | — | adapter | zod-parsed EnvConfig |
+| `src/env.ts` | ts | — | — | deleted | its only importer was `next.config.ts`, which keeps the parse (T-48); `adapter-env` has its own, without a default |
 | `src/global.d.ts` | ts | apps/money-tracker | — | config | stays |
 | `src/hooks/use-import-flow.ts` | ts | @supertool/features | transactions-import | ui | also used by onboarding → slot composition |
 | `src/i18n/constants/localization-messages-file-name-by-namespace.ts` | ts | apps/money-tracker | — | config | stays: namespace → message file map is tool config |
