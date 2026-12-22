@@ -28,8 +28,8 @@ const MS_PER_MINUTE = 60_000;
 const HEAD_SHA = 'e'.repeat(40);
 const STORY_LABEL_LIST = ['story', 'ready'];
 const TEAM_LEAD_MODEL = 'claude-sonnet-5-5';
-const IMPLEMENT_MODEL = 'claude-fable-5-2';
-const REVIEW_MODEL = 'claude-opus-5-5';
+const IMPLEMENT_MODEL = 'claude-opus-5-6';
+const REVIEW_MODEL = 'claude-opus-5-6';
 
 const rootList = [];
 
