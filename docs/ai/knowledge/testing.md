@@ -84,4 +84,4 @@ afterAll(async () => {
 
 ## Before you call it done
 
-`pnpm lint`, `pnpm fmt:check`, `pnpm type-check`, `pnpm stylelint`, `pnpm test`, `pnpm build`, and `pnpm i18n:parity` when messages changed. CI runs the same gates plus `client-drift` and the e2e suite (`.github/workflows/ci.yml`).
+`pnpm lint`, `pnpm fmt:check`, `pnpm type-check`, `pnpm stylelint`, `pnpm test`, `pnpm build`, and `pnpm i18n:parity` when messages or a switcher constant (`THEME_OPTION_LIST`, `LOCALE_CODE_LIST`) changed. CI runs the same gates plus `client-drift` and the e2e suite (`.github/workflows/ci.yml`).

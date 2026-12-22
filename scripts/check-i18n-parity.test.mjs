@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { execPath } from 'node:process';
@@ -12,20 +12,21 @@ const SCRIPT_PATH = fileURLToPath(new URL('check-i18n-parity.mjs', import.meta.u
 const MESSAGES_DIR = join('apps', 'demo', 'messages');
 const MULTILINE_MALFORMED_SOURCE = '{\n  "a": x\n}';
 
+const THEME_CONSTANT_PATH = 'packages/shell/src/components/theme-switcher/constants.ts';
+const LOCALE_CONSTANT_PATH = 'packages/shared/src/constants/locales.ts';
+const SCRIPT_FILE_LIST = ['check-i18n-parity.mjs', 'ops/constant-list.mjs'];
+
+const readConstantSource = (constantPath) =>
+  readFileSync(new URL(`../${constantPath}`, import.meta.url), 'utf8');
+
 const readConstantValueList = (constantName, constantPath) =>
   parseConstantValueList({
-    source: readFileSync(new URL(`../${constantPath}`, import.meta.url), 'utf8'),
+    source: readConstantSource(constantPath),
     constantName,
   });
 
-const THEME_OPTION_LIST = readConstantValueList(
-  'THEME_OPTION_LIST',
-  'packages/shell/src/components/theme-switcher/constants.ts',
-);
-const LOCALE_CODE_LIST = readConstantValueList(
-  'LOCALE_CODE_LIST',
-  'packages/shared/src/constants/locales.ts',
-);
+const THEME_OPTION_LIST = readConstantValueList('THEME_OPTION_LIST', THEME_CONSTANT_PATH);
+const LOCALE_CODE_LIST = readConstantValueList('LOCALE_CODE_LIST', LOCALE_CONSTANT_PATH);
 
 const SWITCHER_CASE_LIST = [
   ...THEME_OPTION_LIST.map((value) => ({
@@ -75,15 +76,20 @@ const convertToSource = (content) =>
 
 let fixtureRoot = '';
 
-const runParity = (fileMap) => {
-  for (const [fileName, content] of Object.entries(fileMap)) {
-    const filePath = join(fixtureRoot, MESSAGES_DIR, fileName);
+const prepareFixturePath = (relativePath) => {
+  const filePath = join(fixtureRoot, relativePath);
 
-    mkdirSync(dirname(filePath), { recursive: true });
-    writeFileSync(filePath, convertToSource(content));
+  mkdirSync(dirname(filePath), { recursive: true });
+
+  return filePath;
+};
+
+const runParity = (fileMap, scriptPath = SCRIPT_PATH) => {
+  for (const [fileName, content] of Object.entries(fileMap)) {
+    writeFileSync(prepareFixturePath(join(MESSAGES_DIR, fileName)), convertToSource(content));
   }
 
-  const { status, stdout, stderr } = spawnSync(execPath, [SCRIPT_PATH], {
+  const { status, stdout, stderr } = spawnSync(execPath, [scriptPath], {
     cwd: fixtureRoot,
     encoding: 'utf8',
   });
@@ -98,6 +104,30 @@ const runParity = (fileMap) => {
       .map((line) => line.trim()),
   };
 };
+
+// The script finds the constants from its own location, so a copy inside the fixture reads the fixture's constants.
+const runCopiedParity = (constantSourceMap) => {
+  for (const fileName of SCRIPT_FILE_LIST) {
+    copyFileSync(new URL(fileName, import.meta.url), prepareFixturePath(join('scripts', fileName)));
+  }
+
+  for (const [constantPath, source] of Object.entries(constantSourceMap)) {
+    writeFileSync(prepareFixturePath(constantPath), source);
+  }
+
+  return runParity(prepareFileMap(), join(fixtureRoot, 'scripts', 'check-i18n-parity.mjs'));
+};
+
+const prepareConstantSourceMap = () => ({
+  [THEME_CONSTANT_PATH]: readConstantSource(THEME_CONSTANT_PATH),
+  [LOCALE_CONSTANT_PATH]: readConstantSource(LOCALE_CONSTANT_PATH),
+});
+
+const getReportedLineList = ({ stderr }) =>
+  stderr
+    .split('\n')
+    .filter((line) => line.startsWith('  '))
+    .map((line) => line.trim());
 
 const getProblemListOf = ({ problemList }, text) =>
   problemList.filter((problem) => problem.includes(text));
@@ -277,6 +307,39 @@ describe('switcher constants', () => {
       expect.stringMatching(/uk\/navigation\.json: .*is not valid JSON/u),
     ]);
   });
+});
+
+describe('unreadable switcher constants', () => {
+  it('passes when the fixture has both constants in the supported shape', () => {
+    expect(runCopiedParity(prepareConstantSourceMap()).status).toBe(0);
+  });
+
+  it.each([
+    { constantName: 'THEME_OPTION_LIST', constantPath: THEME_CONSTANT_PATH },
+    { constantName: 'LOCALE_CODE_LIST', constantPath: LOCALE_CONSTANT_PATH },
+  ])('fails when $constantName has an unsupported shape', ({ constantName, constantPath }) => {
+    const actual = runCopiedParity({
+      ...prepareConstantSourceMap(),
+      [constantPath]: `export const ${constantName} = ['one', 'two'];\n`,
+    });
+
+    expect(actual.status).toBe(1);
+    expect(getReportedLineList(actual)).toEqual([
+      expect.stringContaining(`${constantPath}: cannot read ${constantName}`),
+    ]);
+  });
+
+  it.each([THEME_CONSTANT_PATH, LOCALE_CONSTANT_PATH])(
+    'fails when %s is missing',
+    (constantPath) => {
+      const actual = runCopiedParity(omitFileList(prepareConstantSourceMap(), [constantPath]));
+
+      expect(actual.status).toBe(1);
+      expect(getReportedLineList(actual)).toEqual([
+        expect.stringContaining(`${constantPath}: ENOENT`),
+      ]);
+    },
+  );
 });
 
 describe('flat layout', () => {
