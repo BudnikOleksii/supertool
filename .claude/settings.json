@@ -40,6 +40,8 @@
       "Bash(pnpm exec vitest *)",
       "Bash(pnpm exec playwright *)",
       "Bash(pnpm exec tsc *)",
+      "Bash(pnpm afk:pr-body *)",
+      "Bash(pnpm push)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
