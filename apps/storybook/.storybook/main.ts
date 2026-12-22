@@ -1,9 +1,11 @@
 import type { StorybookConfig } from '@storybook/react-vite';
 
-// Core and config are built to CommonJS, which Vite does not convert for a linked package: read their source
-const DUAL_PACKAGE_ALIAS = {
-  '@supertool/core/src': new URL('../../../packages/shared/core/src', import.meta.url).pathname,
-  '@supertool/config/src': new URL('../../../packages/shared/config/src', import.meta.url).pathname,
+const resolveSourceDirectory = (relativePath: string): string =>
+  decodeURIComponent(new URL(relativePath, import.meta.url).pathname);
+
+const COMMONJS_PACKAGE_SOURCE_ALIAS = {
+  '@supertool/core/src': resolveSourceDirectory('../../../packages/shared/core/src'),
+  '@supertool/config/src': resolveSourceDirectory('../../../packages/shared/config/src'),
 };
 
 const config: StorybookConfig = {
@@ -22,7 +24,7 @@ const config: StorybookConfig = {
     const { mergeConfig } = await import('vite');
 
     return mergeConfig(viteConfig, {
-      resolve: { alias: DUAL_PACKAGE_ALIAS },
+      resolve: { alias: COMMONJS_PACKAGE_SOURCE_ALIAS },
     });
   },
 };

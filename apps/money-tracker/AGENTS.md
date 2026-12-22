@@ -21,7 +21,7 @@ pnpm --filter @supertool/money-tracker type-check
 
 - `src/app/[locale]/` holds route files; each route keeps its own `components/`, `constants/` and `utils/` next to its `page.tsx`.
 - `src/actions/` holds server reads and server actions, `src/components/` the components shared by several routes, `src/i18n/` the next-intl request config and message loading.
-- `src/constants/routes.ts` is the route map, `src/proxy.ts` the auth and locale proxy, `src/env.ts` the validated environment (`API_URL`).
+- The route map is `@supertool/config/src/routes/routes`; `src/proxy.ts` is the auth and locale proxy, `src/env.ts` the validated environment (`API_URL`).
 - `messages/{en,uk}/<namespace>.json` are the message files; the rules are in `.claude/rules/i18n.md`.
 
 ## RSC data fetching
@@ -47,7 +47,7 @@ pnpm --filter @supertool/money-tracker type-check
 
 ## Routing
 
-- NEVER write a route path literal (`'/sign-in'`, `'/'`, …). Paths live in the `ROUTES` `as const` map in `src/constants/routes.ts`; reference `ROUTES.signIn` and the path helpers next to it everywhere: pages, `proxy.ts`, redirects, and `NavigationLink` / `UnderlineLink` hrefs.
+- NEVER write a route path literal (`'/sign-in'`, `'/'`, …). Paths live in the `ROUTES` `as const` map in `@supertool/config/src/routes/routes`; reference `ROUTES.signIn` and the path helpers next to it everywhere: pages, `proxy.ts`, redirects, and `NavigationLink` / `UnderlineLink` hrefs.
 - A change to `proxy.ts`, a layout `redirect()` or locale routing is checked in the running app (sign-up, sign-in in both locales) before it is called done: redirect loops pass every static gate. Never write Next's internal `x-middleware-*` headers by hand (it broke next-intl's locale resolution); forward a request header with `NextResponse.next({ request: { headers } })`. Do not redirect on locale in a shared layout: the saved locale is applied once at sign-in success with a hard navigation (`globalThis.location.assign`).
 - Locale-aware navigation (`redirect`, `usePathname`, `useRouter`, `NavigationLink` from `@supertool/lib/src/i18n-navigation/`) is described in `.claude/rules/next-navigation.md`, because it also binds `packages/shell` and `packages/widgets`.
 
