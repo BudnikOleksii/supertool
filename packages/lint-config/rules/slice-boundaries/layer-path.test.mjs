@@ -38,7 +38,7 @@ describe('parseLayerPath', () => {
       sliced: false,
     });
     expect(parseLayerPath('packages/ui/src/button/Button.tsx')).toBeUndefined();
-    expect(parseLayerPath('packages/shared/src/constants/a.ts')).toBeUndefined();
+    expect(parseLayerPath('packages/shared/other/src/a.ts')).toBeUndefined();
     expect(parseLayerPath('apps/money-tracker/src/app/page.tsx')).toBeUndefined();
   });
 });

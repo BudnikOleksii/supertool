@@ -1,5 +1,4 @@
 const GENERATED_DIR_LIST = [
-  'packages/shared/src/generated/',
   'packages/shared/core/src/api-contract/',
   'packages/adapters/backend-api/src/generated/',
 ];

@@ -400,9 +400,6 @@ importers:
       '@nestjs/testing':
         specifier: 12.7.3
         version: 12.7.3(@nestjs/common@12.7.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.3)(@nestjs/platform-express@12.7.3)
-      '@supertool/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@supertool/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
@@ -487,12 +484,6 @@ importers:
       '@supertool/lib':
         specifier: workspace:*
         version: link:../../packages/shared/lib
-      '@supertool/next-shared':
-        specifier: workspace:*
-        version: link:../../packages/next-shared
-      '@supertool/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@supertool/shell':
         specifier: workspace:*
         version: link:../../packages/shell
@@ -827,28 +818,6 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.2.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.1))
 
-  packages/next-shared:
-    dependencies:
-      '@supertool/shared':
-        specifier: workspace:*
-        version: link:../shared
-    devDependencies:
-      '@supertool/typescript-config':
-        specifier: workspace:*
-        version: link:../typescript-config
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.12
-      oxlint:
-        specifier: 'catalog:'
-        version: 1.98.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.2.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.0))
-
   packages/port-fakes:
     dependencies:
       '@supertool/core':
@@ -867,21 +836,6 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.2.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.1))
-
-  packages/shared:
-    devDependencies:
-      '@hey-api/openapi-ts':
-        specifier: 0.99.0
-        version: 0.99.0(typescript@6.0.3)
-      '@supertool/typescript-config':
-        specifier: workspace:*
-        version: link:../typescript-config
-      oxlint:
-        specifier: 'catalog:'
-        version: 1.98.0
-      typescript:
-        specifier: catalog:nest-ts6
-        version: 6.0.3
 
   packages/shared/config:
     dependencies:

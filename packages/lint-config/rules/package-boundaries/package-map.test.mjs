@@ -36,12 +36,10 @@ describe('getPackageType', () => {
     expect(getPackageType('@supertool/budget', 'packages/budget')).toBeUndefined();
   });
 
-  it('leaves the legacy shared packages unclassified', () => {
-    ['@supertool/shared', '@supertool/shell', '@supertool/next-shared', undefined].forEach(
-      (name) => {
-        expect(getPackageType(name, 'packages/x')).toBeUndefined();
-      },
-    );
+  it('leaves a package that is not in the map unclassified', () => {
+    ['@supertool/shell', '@supertool/unknown', undefined].forEach((name) => {
+      expect(getPackageType(name, 'packages/x')).toBeUndefined();
+    });
   });
 });
 

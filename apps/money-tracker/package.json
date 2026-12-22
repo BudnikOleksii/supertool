@@ -19,8 +19,6 @@
     "@supertool/config": "workspace:*",
     "@supertool/core": "workspace:*",
     "@supertool/lib": "workspace:*",
-    "@supertool/next-shared": "workspace:*",
-    "@supertool/shared": "workspace:*",
     "@supertool/shell": "workspace:*",
     "@supertool/ui": "workspace:*",
     "@supertool/widgets": "workspace:*",

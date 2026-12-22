@@ -54,7 +54,6 @@ describe('getJobDecision', () => {
     });
 
     it.each([
-      'packages/shared/openapi-ts.config.ts',
       'packages/shared/core/src/api-contract/types.gen.ts',
       'packages/adapters/backend-api/openapi-ts.config.ts',
     ])('adds client-drift for %s, a part of the generated client', (path) => {
