@@ -9,7 +9,7 @@ import { CURRENCY_OPTION_LIST } from '@supertool/config/src/api-limits/currency-
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import type {
   CategoryResponseDto,
   TransactionResponseDto,

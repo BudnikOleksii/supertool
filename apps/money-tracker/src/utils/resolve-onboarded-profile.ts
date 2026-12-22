@@ -1,5 +1,5 @@
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
+import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import type { UserResponseDto } from '@supertool/shared/generated/types.gen';
 
 import { fetchProfile } from '../actions/fetch-profile';

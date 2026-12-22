@@ -12,8 +12,8 @@ import { CURRENCY_OPTION_LIST } from '@supertool/config/src/api-limits/currency-
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import { useRouter } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import type { ActionState } from '@supertool/next-shared/src/types/action-state';
+import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';

@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { NavigationLink } from '@supertool/next-shared/src/i18n/navigation/NavigationLink';
+import { NavigationLink } from '@supertool/lib/src/i18n-navigation/NavigationLink';
 import {
   Card,
   CardContent,

@@ -7,7 +7,7 @@ import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { getTransactionsByCategoryDetailPath } from '@supertool/config/src/routes/routes';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
-import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import type { ByCategoryNodeDto } from '@supertool/shared/generated/types.gen';
 import {
   Accordion,

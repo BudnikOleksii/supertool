@@ -11,7 +11,7 @@ import type { NavItem } from './types';
 
 import { AppShell } from './AppShell';
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} />,
   redirect: vi.fn(),
   usePathname: () => '/',

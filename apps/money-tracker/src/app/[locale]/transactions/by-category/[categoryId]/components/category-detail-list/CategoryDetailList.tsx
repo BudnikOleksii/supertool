@@ -6,7 +6,7 @@ import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { getTransactionsByCategoryDetailPath } from '@supertool/config/src/routes/routes';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
-import { redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
+import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';

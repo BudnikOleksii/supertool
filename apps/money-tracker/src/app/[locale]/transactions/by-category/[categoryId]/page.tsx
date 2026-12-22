@@ -8,7 +8,7 @@ import { FIRST_PAGE, MAX_PAGE } from '@supertool/config/src/api-limits/paginatio
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
-import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchCategoryList } from '../../../../../actions/fetch-category-list';

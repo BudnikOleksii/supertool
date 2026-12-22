@@ -5,9 +5,9 @@ import { cookies } from 'next/headers';
 
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import type { ActionState } from '@supertool/next-shared/src/types/action-state';
 import { UsersApiService } from '@supertool/shared/generated/sdk.gen';
 
 const BETTER_AUTH_COOKIE_PREFIX = 'better-auth';

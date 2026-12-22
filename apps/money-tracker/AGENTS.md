@@ -35,7 +35,7 @@ pnpm --filter @supertool/money-tracker type-check
 ## Reads and mutations (`src/actions/`)
 
 - Read functions (`fetch-*.ts`) are plain async functions without `'use server'`, importable by server components.
-- Mutation functions (`create*`, `update*`, `delete*`, …) are server actions (`'use server'`) that return the discriminated `ActionState` (`packages/next-shared/src/types/action-state.ts`).
+- Mutation functions (`create*`, `update*`, `delete*`, …) are server actions (`'use server'`) that return the discriminated `ActionState` (`@supertool/lib/src/action-state/action-state`).
 - Both call the generated `*ApiService` classes with a per-request client: `createServerApiClient({ cookieHeader })` from `packages/next-shared/src/client/create-server-api-client.ts`, where `cookieHeader` comes from `await cookies()`.
 - After a mutation, rely on `revalidatePath` to refresh data. Do NOT duplicate server-fetched data in client state.
 - Forms use react-hook-form + zod and submit the server action through `useActionState`, never the deprecated `useFormState`. The example to follow is `src/app/[locale]/categories/components/category-form/hooks/use-category-form.ts`.
@@ -49,7 +49,7 @@ pnpm --filter @supertool/money-tracker type-check
 
 - NEVER write a route path literal (`'/sign-in'`, `'/'`, …). Paths live in the `ROUTES` `as const` map in `src/constants/routes.ts`; reference `ROUTES.signIn` and the path helpers next to it everywhere: pages, `proxy.ts`, redirects, and `NavigationLink` / `UnderlineLink` hrefs.
 - A change to `proxy.ts`, a layout `redirect()` or locale routing is checked in the running app (sign-up, sign-in in both locales) before it is called done: redirect loops pass every static gate. Never write Next's internal `x-middleware-*` headers by hand (it broke next-intl's locale resolution); forward a request header with `NextResponse.next({ request: { headers } })`. Do not redirect on locale in a shared layout: the saved locale is applied once at sign-in success with a hard navigation (`globalThis.location.assign`).
-- Locale-aware navigation (`redirect`, `usePathname`, `useRouter`, `NavigationLink` from `packages/next-shared`) is described in `.claude/rules/next-navigation.md`, because it also binds `packages/shell` and `packages/widgets`.
+- Locale-aware navigation (`redirect`, `usePathname`, `useRouter`, `NavigationLink` from `@supertool/lib/src/i18n-navigation/`) is described in `.claude/rules/next-navigation.md`, because it also binds `packages/shell` and `packages/widgets`.
 
 ## Further reading
 

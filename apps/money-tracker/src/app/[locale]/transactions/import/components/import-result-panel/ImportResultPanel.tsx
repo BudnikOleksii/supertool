@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import type { TransactionImportResponseDto } from '@supertool/shared/generated/types.gen';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';

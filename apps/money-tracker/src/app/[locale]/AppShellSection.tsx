@@ -16,7 +16,7 @@ import {
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { TOOL_LIST } from '@supertool/config/src/tools-registry/tools';
-import { useRouter } from '@supertool/next-shared/src/i18n/navigation/navigation';
+import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { AppShell } from '@supertool/shell/src/components/app-shell/AppShell';
 import type { NavItem } from '@supertool/shell/src/components/app-shell/types';
 import { authClient } from '@supertool/widgets/src/auth/auth-client';

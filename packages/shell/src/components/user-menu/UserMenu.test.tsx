@@ -11,7 +11,7 @@ vi.mock('next-themes', () => ({
   useTheme: () => ({ theme: 'system', setTheme: mockSetTheme }),
 }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   usePathname: () => '/',
   useRouter: () => ({ replace: mockReplace }),
 }));

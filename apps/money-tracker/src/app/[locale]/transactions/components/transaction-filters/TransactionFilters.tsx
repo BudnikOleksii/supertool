@@ -11,6 +11,7 @@ import {
   TRANSACTION_SORT_ORDER,
 } from '@supertool/config/src/api-limits/transaction-sort';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { useDebouncedCallback } from '@supertool/lib/src/debounce/use-debounced-callback';
 import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Input } from '@supertool/ui/src/input/Input';
@@ -19,7 +20,6 @@ import { Select } from '@supertool/ui/src/select/Select';
 import type { TransactionsSearchParams } from '../../utils/parse-transactions-search-params';
 
 import { TRANSACTION_TYPE } from '../../../../../constants/transaction';
-import { useDebouncedCallback } from '../../../../../utils/use-debounced-callback';
 import { checkHasActiveFilters } from '../../utils/check-has-active-filters';
 import { CategoryPicker } from '../category-picker/CategoryPicker';
 import { ALL_OPTION_VALUE, SEARCH_DEBOUNCE_MS } from './constants';

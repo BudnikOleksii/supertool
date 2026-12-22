@@ -6,7 +6,7 @@ import { NextResponse } from 'next/server';
 
 import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { routing } from '@supertool/next-shared/src/i18n/routing';
+import { routing } from '@supertool/lib/src/i18n-navigation/routing';
 
 const handleI18nRouting = createMiddleware(routing);
 

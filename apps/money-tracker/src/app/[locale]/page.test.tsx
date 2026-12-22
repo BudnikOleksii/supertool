@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
+import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import type { UserResponseDto } from '@supertool/shared/generated/types.gen';
 
 import { fetchProfile } from '../../actions/fetch-profile';
@@ -17,7 +17,7 @@ vi.mock('../../actions/fetch-profile', () => ({
   fetchProfile: vi.fn(),
 }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   redirect: vi.fn(),
 }));
 

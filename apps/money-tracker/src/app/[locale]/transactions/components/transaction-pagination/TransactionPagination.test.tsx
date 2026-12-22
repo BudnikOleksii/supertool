@@ -8,7 +8,7 @@ const { replace, searchParams } = vi.hoisted(() => ({
   searchParams: { value: new URLSearchParams() },
 }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   useRouter: () => ({ replace }),
   usePathname: () => '/transactions',
 }));

@@ -17,10 +17,10 @@ packages/
     core/          @supertool/core: error model and pure primitives, also used by the API  → packages/shared/core/AGENTS.md
     config/        @supertool/config: routes, locales, tools registry, limits shared with the API  → packages/shared/config/AGENTS.md
     ui/            @supertool/ui: framework-pure design-system primitives and SCSS tokens → packages/shared/ui/AGENTS.md
-    lib/           @supertool/lib: small React/Next libraries (createStrictContext)  → packages/shared/lib/AGENTS.md
+    lib/           @supertool/lib: small React/Next libraries (strict context, locale-aware navigation, action state) → packages/shared/lib/AGENTS.md
   widgets/         cross-app composed widgets (auth forms)
   shell/           platform shell: tool nav, sidebar, user menu, locale switcher
-  next-shared/     Next-specific shared code (i18n routing, server API client factory)
+  next-shared/     legacy: server API client factory and i18n error helpers, until ARCH-05 and ARCH-09
   lint-config/     oxlint configs + the architecture contour             → packages/lint-config/AGENTS.md
   stylelint-config/  typescript-config/                  config packages
 docs/              architecture, modernization cards, SDD spec, AI knowledge, BMAD archive (read-only)
@@ -28,7 +28,7 @@ scripts/           ops (pre-push, e2e runner, machine lock, docker clean), afk, 
 docker/            compose file and Dockerfiles of the local runtime
 ```
 
-Dependency direction: `core` → `config` → `ui` → `widgets` / `shell` → apps; `ui` imports only `lib/src/strict-context` from `lib`. The legacy `shared` imports nothing. `next-shared` depends on `core`, `config` and `shared` and is used by `shell` and the app. `core`, `config`, `shared`, `lib` and `ui` never import Next.js. The directories under `packages/shared/` are workspace packages of their own, nested in the legacy package until it empties (T-91). The shell never imports from a tool app. `apps/api` imports `core` and `config` only (its tests also the generated client).
+Dependency direction: `core` → `config` → `lib` → `ui` → `widgets` / `shell` → apps; `ui` imports only `lib/src/strict-context` from `lib`. The legacy `shared` imports nothing. `next-shared` depends on `shared` only and is used by the app. `core`, `config`, `shared` and `ui` never import Next.js; `lib` does it only in `src/i18n-navigation/` (T-45). The directories under `packages/shared/` are workspace packages of their own, nested in the legacy package until it empties (T-91). The shell never imports from a tool app. `apps/api` imports `core` and `config` only (its tests also the generated client).
 
 ## Commands
 

@@ -6,7 +6,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { ThemeProvider } from 'next-themes';
 import { Poppins } from 'next/font/google';
 
-import { routing } from '@supertool/next-shared/src/i18n/routing';
+import { routing } from '@supertool/lib/src/i18n-navigation/routing';
 import '@supertool/ui/src/styles/index.scss';
 
 import { fetchProfile } from '../../actions/fetch-profile';

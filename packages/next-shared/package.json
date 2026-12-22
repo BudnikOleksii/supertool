@@ -2,7 +2,7 @@
   "name": "@supertool/next-shared",
   "version": "0.0.0",
   "private": true,
-  "description": "supertool Next-specific shared code — API client factories, i18n routing",
+  "description": "supertool legacy package: the API client factories and the i18n error helpers",
   "scripts": {
     "type-check": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint",
@@ -11,8 +11,6 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@supertool/config": "workspace:*",
-    "@supertool/core": "workspace:*",
     "@supertool/shared": "workspace:*"
   },
   "devDependencies": {

@@ -19,7 +19,7 @@ vi.mock('@supertool/next-shared/src/client/create-server-api-client', () => ({
   createServerApiClient: () => ({}),
 }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({ redirect }));
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 
 vi.mock('@supertool/shared/generated/sdk.gen', () => ({
   TransactionsApiService: { transactionsUpdate },

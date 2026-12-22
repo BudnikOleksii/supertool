@@ -12,7 +12,7 @@ const { updateDefaultCurrency, replace } = vi.hoisted(() => ({
 
 vi.mock('../../../../../actions/update-default-currency', () => ({ updateDefaultCurrency }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   useRouter: () => ({ replace }),
 }));
 
