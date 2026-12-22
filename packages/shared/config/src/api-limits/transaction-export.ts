@@ -13,5 +13,3 @@ export const DEFAULT_TRANSACTION_EXPORT_FORMAT: TransactionExportFormat =
   TRANSACTION_EXPORT_FORMAT.csv;
 
 export const MAX_EXPORT_ROWS = 10_000;
-
-export const EXPORT_TRUNCATED_HEADER = 'X-Result-Truncated';

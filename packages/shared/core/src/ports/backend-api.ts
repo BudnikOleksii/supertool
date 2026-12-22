@@ -34,6 +34,7 @@ export type TopCategoriesQuery = AnalyticsGetTopCategoriesData['query'];
 export interface ExportedFile {
   content: Blob;
   fileName: string | undefined;
+  isTruncated: boolean;
 }
 
 export interface TransactionsApi {

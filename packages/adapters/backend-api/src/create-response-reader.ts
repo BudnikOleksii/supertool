@@ -3,12 +3,14 @@ import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 import type { ExportedFile } from '@supertool/core/src/ports/backend-api';
 import type { ErrorReporter } from '@supertool/core/src/ports/error-reporter';
+import { EXPORT_TRUNCATED_HEADER } from '@supertool/core/src/primitives/http-header/export-truncated-header';
 
 import { convertToApiError } from './convert-to-api-error';
 import { parseFileName } from './parse-file-name';
 
 const REPORT_SCOPE = 'backend-api';
 const CONTENT_DISPOSITION_HEADER = 'Content-Disposition';
+const TRUNCATED_HEADER_VALUE = 'true';
 const EMPTY_LENGTH = 0;
 
 interface SdkResult<TData> {
@@ -96,6 +98,7 @@ export const createResponseReader = (errorReporter: ErrorReporter): ResponseRead
       return {
         content: data,
         fileName: parseFileName(response.headers.get(CONTENT_DISPOSITION_HEADER)),
+        isTruncated: response.headers.get(EXPORT_TRUNCATED_HEADER) === TRUNCATED_HEADER_VALUE,
       };
     },
     readNothing: async (pendingResult) => {
