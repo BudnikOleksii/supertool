@@ -103,13 +103,19 @@ describe('parseMarker', () => {
     ['plain text', 'Looks good to me'],
     ['a marker that is not on the first line', `Quoting the agent:\n${CLAIM_MARKER}`],
     ['a marker inside a quote', `> ${CLAIM_MARKER}`],
-    ['a marker without kind', '<!-- afk:role=team-lead agent=team-lead-1 -->'],
-    ['a marker with an unknown kind', '<!-- afk:role=team-lead agent=team-lead-1 kind=approve -->'],
     ['another HTML comment', '<!-- note to self -->'],
     ['an empty body', ''],
     ['a missing body', undefined],
   ])('returns null for %s', (_name, body) => {
     expect(parseMarker(body)).toBeNull();
+  });
+
+  it.each([
+    ['without kind', '<!-- afk:role=team-lead agent=team-lead-1 -->'],
+    ['with an unknown kind', '<!-- afk:role=team-lead agent=team-lead-1 kind=approve -->'],
+    ['that does not end', '<!-- afk:role=team-lead agent=team-lead-1 kind=report'],
+  ])('gives a marker without keys for a marker line %s', (_name, body) => {
+    expect(parseMarker(body)).toEqual({});
   });
 });
 
@@ -153,14 +159,12 @@ describe('classifyComment', () => {
     expect(listHumanCommentList(commentList, HUMAN_LIST)).toEqual([]);
   });
 
-  it('keeps a marker it cannot read out of the agent comments too', () => {
+  it('takes no kind from a marker it cannot read', () => {
     const comment = createComment({ body: '<!-- afk:role=team-lead kind=claim -->\nClaimed.' });
 
-    expect(classifyComment(comment, HUMAN_LIST)).toEqual({
-      origin: COMMENT_ORIGIN.UNREADABLE,
-      marker: null,
-    });
-    expect(findLatestMarkerComment([comment], HUMAN_LIST, () => true)).toBeNull();
+    expect(
+      findLatestMarkerComment([comment], HUMAN_LIST, (marker) => marker.kind === 'claim'),
+    ).toBeNull();
   });
 
   it('treats an unmarked comment by an outsider as data, never as a human instruction', () => {

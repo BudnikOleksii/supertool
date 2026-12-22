@@ -51,7 +51,7 @@ export const editAgentComment = async (ctx, { commentId, marker, body }) => {
   if (marker.agent === ORCHESTRATOR.agent && current.marker.agent !== ORCHESTRATOR.agent) {
     throw createRefusal(
       'not-an-orchestrator-comment',
-      `comment ${commentId} belongs to ${current.marker.agent}; its marker is the state of a story`,
+      `comment ${commentId} was not posted by ${ORCHESTRATOR.agent}; the marker of a role is the state of a story`,
     );
   }
 

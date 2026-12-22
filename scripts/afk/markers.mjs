@@ -16,7 +16,6 @@ export const COMMENT_ORIGIN = {
   HUMAN: 'human',
   AGENT: 'agent',
   OUTSIDER: 'outsider',
-  UNREADABLE: 'unreadable',
 };
 
 // The interactive session that works for the owner is not a role: it holds no claim and gives no
@@ -91,11 +90,20 @@ export const formatMarker = (marker) => {
   return `<!-- afk:${entryList.map(([key, value]) => `${key}=${value}`).join(' ')} -->`;
 };
 
+// `null` means unmarked, and only that: the comment may be the human's. A line that starts like a
+// marker and cannot be read (a typo, a kind this checkout does not know yet) was not typed by the
+// human either, so it gives a marker without keys, which matches no role and no kind.
 export const parseMarker = (body) => {
-  const match = MARKER_LINE_PATTERN.exec(body ?? '');
+  const text = body ?? '';
+
+  if (!text.startsWith(MARKER_PREFIX)) {
+    return null;
+  }
+
+  const match = MARKER_LINE_PATTERN.exec(text);
 
   if (match === null) {
-    return null;
+    return {};
   }
 
   const entryList = match[1]
@@ -112,15 +120,11 @@ export const parseMarker = (body) => {
     REQUIRED_KEY_LIST.some((key) => !Object.hasOwn(marker, key)) ||
     !MARKER_KIND_LIST.includes(marker.kind)
   ) {
-    return null;
+    return {};
   }
 
   return marker;
 };
-
-// A comment that starts like a marker was not typed by the human, also when the rest of the line
-// cannot be read: a typo, or a kind that this checkout does not know yet.
-export const checkIsMarked = (body) => (body ?? '').startsWith(MARKER_PREFIX);
 
 export const stripMarker = (body) => (body ?? '').replace(MARKER_LINE_PATTERN, '');
 
@@ -136,10 +140,7 @@ export const classifyComment = (comment, humanList) => {
   const marker = parseMarker(comment.body);
 
   if (marker === null) {
-    return {
-      origin: checkIsMarked(comment.body) ? COMMENT_ORIGIN.UNREADABLE : COMMENT_ORIGIN.HUMAN,
-      marker: null,
-    };
+    return { origin: COMMENT_ORIGIN.HUMAN, marker: null };
   }
 
   return { origin: COMMENT_ORIGIN.AGENT, marker };
