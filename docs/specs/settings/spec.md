@@ -156,3 +156,29 @@ When an account is deleted, the system SHALL remove every session cookie of the 
 - THEN the user is on the sign-in page
 - AND the browser holds none of the three session cookies
 - AND it still holds the other cookie
+
+### Requirement: An expired session in the settings is shown with a link to sign-in
+
+When the session of the user ended before a profile update, a password change or an account delete is submitted, the system SHALL show a message that the session has expired with a link to sign-in, SHALL NOT leave the page by itself, SHALL keep the typed values, and SHALL change nothing.
+
+#### Scenario: The profile form keeps the typed name
+
+- GIVEN a user who typed a new first name on the settings page and whose session ended after that
+- WHEN the user saves the profile
+- THEN the form shows "Your session has expired. Sign in again to continue."
+- AND the typed first name is still in the field
+- AND the link "Sign in" leads to the sign-in page
+
+#### Scenario: The password is not changed
+
+- GIVEN a user who filled in the change-password form and whose session ended after that
+- WHEN the user submits the form
+- THEN the form shows the message with the link and keeps the typed values
+- AND the user can sign in with the old password
+
+#### Scenario: The account is not deleted
+
+- GIVEN a user who confirmed the email in the delete-account dialog and whose session ended after that
+- WHEN the user confirms the delete
+- THEN the dialog stays open and shows the message with the link
+- AND the user can sign in to the account

@@ -79,6 +79,34 @@ test.describe('expired session on a mutation surface', () => {
     });
   }
 
+  test('keeps the typed category and links to sign-in', async ({ browser, page, account }) => {
+    await page.goto('/categories/new');
+    await page.getByLabel('Name').fill('Pets');
+    await revokeSessionOnServer({ browser, page, account });
+    await page.getByRole('button', { name: 'Create category' }).click();
+
+    const message = page.getByRole('main').getByRole('alert');
+    await expect(message).toHaveText(EXPIRED_SESSION_TEXT);
+    await expect(page.getByLabel('Name')).toHaveValue('Pets');
+
+    await message.getByRole('link', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/sign-in/);
+  });
+
+  test('keeps the typed profile name and links to sign-in', async ({ browser, page, account }) => {
+    await page.goto('/settings');
+    await page.getByLabel('First name').fill('Renamed');
+    await revokeSessionOnServer({ browser, page, account });
+    await page.getByRole('button', { name: 'Save changes' }).click();
+
+    const message = page.getByRole('main').getByRole('alert');
+    await expect(message).toHaveText(EXPIRED_SESSION_TEXT);
+    await expect(page.getByLabel('First name')).toHaveValue('Renamed');
+
+    await message.getByRole('link', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/sign-in/);
+  });
+
   test('shows the message for an import and imports nothing', async ({
     browser,
     page,
@@ -98,6 +126,20 @@ test.describe('expired session on a mutation surface', () => {
     await expect(page).toHaveURL(/\/dashboard/);
     await openSampleTransactionList(page);
     await expect(page.getByText('No transactions for this month')).toBeVisible();
+  });
+
+  test('shows the message for an export', async ({ browser, page, account }) => {
+    await importSampleTransactions(page);
+    await openSampleTransactionList(page);
+    await revokeSessionOnServer({ browser, page, account });
+    await page.getByRole('button', { name: 'Export' }).click();
+    await page.getByRole('menuitem', { name: 'Export as CSV' }).click();
+
+    const message = page.getByRole('main').getByRole('alert');
+    await expect(message).toHaveText(EXPIRED_SESSION_TEXT);
+
+    await message.getByRole('link', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/sign-in/);
   });
 
   test('shows the message for a password change and keeps the old password', async ({
@@ -138,4 +180,16 @@ test.describe('expired session on a mutation surface', () => {
     await signIn(page, account);
     await expect(page).toHaveURL(/\/dashboard/);
   });
+});
+
+test('an expired session on a page sends the user to sign-in', async ({
+  browser,
+  page,
+  account,
+}) => {
+  await page.goto('/dashboard');
+  await revokeSessionOnServer({ browser, page, account });
+  await page.goto('/categories');
+
+  await expect(page).toHaveURL(/\/sign-in/);
 });

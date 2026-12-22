@@ -55,3 +55,31 @@ The system SHALL write the `Amount` value of a CSV record exactly as the export 
 - GIVEN an export row whose `Amount` is `-1,234.56`
 - WHEN the row is written as CSV
 - THEN the `Amount` field of the record is `"-1,234.56"`
+
+### Requirement: The downloaded CSV file keeps the byte order mark of the export
+
+The system SHALL save the CSV export with the UTF-8 byte order mark that the API sends at its start, so that a spreadsheet program recognises the encoding.
+
+#### Scenario: The CSV file starts with the byte order mark
+
+- GIVEN a signed-in user with transactions in the month
+- WHEN the user exports the month as CSV
+- THEN the downloaded file starts with the character `U+FEFF`, followed by the header row
+
+### Requirement: An expired session during an import or an export is shown with a link to sign-in
+
+When the session of the user ended before an import or an export is started, the system SHALL show a message that the session has expired with a link to sign-in, and SHALL import nothing.
+
+#### Scenario: An import after the session ended
+
+- GIVEN a user who sees the preview of a file and whose session ended after that
+- WHEN the user starts the import
+- THEN the page shows "Your session has expired. Sign in again to continue."
+- AND the link "Sign in" leads to the sign-in page
+- AND after signing in the list has no transaction of the file
+
+#### Scenario: An export after the session ended
+
+- GIVEN a user whose session has ended
+- WHEN the user exports the month
+- THEN the export menu shows the message with the link and no file is downloaded
