@@ -29,7 +29,10 @@ const REVIEW_KEY_LIST = ['requirementVersion', 'itemList', 'mustFixList'];
 const ITEM_KEY_LIST = ['id', 'status', 'evidenceList', 'testList', 'note', 'amendedBy'];
 const MUST_FIX_KEY_LIST = ['title', 'detail', 'location'];
 const LOCATION_PATTERN = /^([^\s:]+):([1-9][0-9]*)(?:-([1-9][0-9]*))?$/;
-const TEST_PATH_PATTERN = /(?:\.(?:spec|test)\.[cm]?[jt]sx?$)|(?:^|\/)(?:e2e|test|tests)\//;
+const TEST_PATH_PATTERN = /(?:\.(?:spec|test)|(?:^|\/)(?:e2e|test|tests)\/.*)\.[cm]?[jt]sx?$/;
+// Code a test file can exercise. Anything else (a workflow, a Dockerfile, a JSON config) is only
+// ever run by a CI job.
+const TESTABLE_PATH_PATTERN = /\.(?:[cm]?[jt]sx?|s?css)$/;
 const RESERVED_HEADING_PATTERN = /^#{1,3}\s+(?:code review|must-fix|story items)\b/im;
 const EXCERPT_LENGTH = 140;
 const DATA_VERSION = 1;
@@ -39,6 +42,8 @@ const checkIsObject = (value) =>
 const checkIsText = (value) => typeof value === 'string' && value.trim() !== '';
 const checkIsTextList = (value) => Array.isArray(value) && value.every(checkIsText);
 const checkIsLocation = (evidence) => !EVIDENCE_LIST.includes(evidence);
+const checkIsTestLocation = (evidence) => evidence !== EVIDENCE.CI;
+const getLocationPath = (location) => location.replace(/:[0-9-]+$/, '');
 const listUnknownKeys = (value, keyList) =>
   Object.keys(value).filter((key) => !keyList.includes(key));
 
@@ -46,13 +51,17 @@ export const checkIsBlockingItem = ({ id, status }) =>
   GAP_STATUS_LIST.includes(status) ||
   (status === ITEM_STATUS.DEVIATED && getItemKind(id) === ITEM_KIND.BEHAVIOUR);
 
+// The final newline ends the last line; it does not start another one.
+const countLines = (content) =>
+  content === '' ? 0 : content.replace(/\n$/, '').split('\n').length;
+
 const createLocationCheck = ({ sha, readFile }) => {
   const lineCountByPath = new Map();
   const getLineCount = (path) => {
     if (!lineCountByPath.has(path)) {
       const content = readFile({ sha, path });
 
-      lineCountByPath.set(path, content === null ? null : content.split('\n').length);
+      lineCountByPath.set(path, content === null ? null : countLines(content));
     }
 
     return lineCountByPath.get(path);
@@ -65,16 +74,52 @@ const createLocationCheck = ({ sha, readFile }) => {
       return `"${location}" is not path:line`;
     }
 
+    const startLine = Number(match[2]);
+    const endLine = Number(match[3] ?? match[2]);
+
+    if (startLine > endLine) {
+      return `"${location}" starts after its end`;
+    }
+
     const lineCount = getLineCount(match[1]);
 
     if (lineCount === null) {
       return `"${match[1]}" does not exist at the reviewed commit`;
     }
 
-    return Number(match[3] ?? match[2]) > lineCount
+    return endLine > lineCount
       ? `"${location}" is past the end of the file (${lineCount} lines)`
       : null;
   };
+};
+
+const listDoneBehaviourProblems = ({ evidenceList, testList, hasNote }) => {
+  const codeList = evidenceList.filter(checkIsLocation);
+
+  if (codeList.length === 0) {
+    return ['a done behaviour needs the path:line of the code in evidenceList'];
+  }
+
+  if (testList.length === 0) {
+    return ['a done behaviour needs the path:line of a test in testList'];
+  }
+
+  if (testList.some(checkIsTestLocation)) {
+    return [];
+  }
+
+  const testableList = codeList.filter((location) =>
+    TESTABLE_PATH_PATTERN.test(getLocationPath(location)),
+  );
+
+  return [
+    ...testableList.map(
+      (location) => `"${location}" is code a test can exercise, so CI cannot stand for its test`,
+    ),
+    ...(hasNote
+      ? []
+      : ['CI in testList needs a note: the job, and how it fails without the change']),
+  ];
 };
 
 const listStatusProblems = ({ item, evidenceList, testList, deviationList }) => {
@@ -96,9 +141,11 @@ const listStatusProblems = ({ item, evidenceList, testList, deviationList }) => 
       ...(kind === ITEM_KIND.OWNER_COMMENT
         ? ['an owner comment cannot be deviated from; use partial or missing']
         : []),
-      ...(deviationList.some((deviation) => deviation.item === item.id)
+      ...(deviationList.some((deviation) => deviation.item === item.id && deviation.isCurrent)
         ? []
-        : ['no kind=deviation comment on the story names this item; use partial or missing']),
+        : [
+            'no kind=deviation comment on the story names this item in its current wording; use partial or missing',
+          ]),
       ...(hasNote ? [] : ['deviated needs a note: why the reason holds']),
     ];
   }
@@ -108,14 +155,7 @@ const listStatusProblems = ({ item, evidenceList, testList, deviationList }) => 
   }
 
   if (kind === ITEM_KIND.BEHAVIOUR) {
-    return [
-      ...(evidenceList.some(checkIsLocation)
-        ? []
-        : ['a done behaviour needs the path:line of the code in evidenceList']),
-      ...(testList.length > 0
-        ? []
-        : ['a done behaviour needs the path:line of a test in testList']),
-    ];
+    return listDoneBehaviourProblems({ evidenceList, testList, hasNote });
   }
 
   if (evidenceList.length + testList.length === 0) {
@@ -130,12 +170,13 @@ const listStatusProblems = ({ item, evidenceList, testList, deviationList }) => 
 };
 
 const listItemProblems = ({ item, requirements, checkLocation }) => {
-  const evidenceList = item.evidenceList ?? [];
-  const testList = item.testList ?? [];
+  const { evidenceList = [], testList = [] } = item;
 
   if (!checkIsTextList(evidenceList) || !checkIsTextList(testList)) {
     return ['evidenceList and testList must be lists of strings'];
   }
+
+  const testLocationList = testList.filter(checkIsTestLocation);
 
   const amendingItem = requirements.itemList.find(({ id }) => id === item.amendedBy);
   const isAmendmentValid =
@@ -152,11 +193,11 @@ const listItemProblems = ({ item, requirements, checkLocation }) => {
     }),
     ...(item.note === undefined || typeof item.note === 'string' ? [] : ['note must be a string']),
     ...(isAmendmentValid ? [] : [`amendedBy "${item.amendedBy}" is not an owner comment (C)`]),
-    ...[...evidenceList.filter(checkIsLocation), ...testList]
+    ...[...evidenceList.filter(checkIsLocation), ...testLocationList]
       .map(checkLocation)
       .filter((problem) => problem !== null),
-    ...testList
-      .filter((location) => !TEST_PATH_PATTERN.test(location.replace(/:[0-9-]+$/, '')))
+    ...testLocationList
+      .filter((location) => !TEST_PATH_PATTERN.test(getLocationPath(location)))
       .map((location) => `"${location}" in testList is not a test file`),
   ];
 };

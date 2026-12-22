@@ -2,14 +2,23 @@ import { describe, expect, it } from 'vitest';
 
 import { buildRequirements } from './requirements.mjs';
 import { assertStoryBody, evaluateStoryReview, renderStoryReview } from './story-review.mjs';
-import { createFakeGit, OWNER_LOGIN, STORY_BODY, withMarker } from './testing/fixtures.mjs';
+import {
+  createDeviationMarker,
+  createFakeGit,
+  OWNER_LOGIN,
+  STORY_BODY,
+  withMarker,
+} from './testing/fixtures.mjs';
 
 const SHA = 'e'.repeat(40);
 const CODE = 'apps/api/src/guard.ts:2';
 const TEST = 'apps/api/src/guard.spec.ts:3-4';
+const WORKFLOW = '.github/workflows/ci.yml:1';
 const FILE_MAP = {
-  'apps/api/src/guard.ts': 'one\ntwo\nthree',
+  'apps/api/src/guard.ts': 'one\ntwo\nthree\n',
   'apps/api/src/guard.spec.ts': 'one\ntwo\nthree\nfour',
+  'apps/e2e/AGENTS.md': 'one\n',
+  '.github/workflows/ci.yml': 'jobs:\n',
 };
 const { readFile } = createFakeGit(FILE_MAP);
 
@@ -21,10 +30,7 @@ const createComment = (id, body) => ({
 });
 
 const createDeviation = (id, item) =>
-  createComment(
-    id,
-    withMarker({ role: 'team-lead', agent: 'team-lead-1', kind: 'deviation', item }, 'why'),
-  );
+  createComment(id, withMarker(createDeviationMarker(item), 'why'));
 
 const createRequirements = (commentList = []) =>
   buildRequirements({
@@ -102,6 +108,18 @@ describe('evaluateStoryReview: verdict', () => {
     ).toMatchObject({ mustFixCount: 2, waitsOnHuman: false });
   });
 
+  it('takes a CI job as the test of a behaviour that lives in configuration', () => {
+    const item = {
+      id: 'B1',
+      status: 'done',
+      evidenceList: [WORKFLOW],
+      testList: ['CI'],
+      note: 'the build job installs with this step and fails without it',
+    };
+
+    expect(evaluate({ itemList: withItem(item) })).toMatchObject({ isPass: true });
+  });
+
   it('takes an item amended by an owner comment, and a comment that asks for nothing', () => {
     expect(
       evaluate({
@@ -115,7 +133,54 @@ describe('evaluateStoryReview: verdict', () => {
   });
 });
 
+describe('evaluateStoryReview: deviations', () => {
+  it('refuses a deviation without a note', () => {
+    expect(() =>
+      evaluate({
+        requirements: createRequirements([createDeviation(1, 'A1')]),
+        itemList: withItem({ id: 'A1', status: 'deviated' }),
+      }),
+    ).toThrow('A1: deviated needs a note');
+  });
+
+  it('refuses a deviation from an owner comment', () => {
+    expect(() =>
+      evaluate({
+        requirements: createRequirements([createComment(1, 'Guard the amount too.')]),
+        itemList: withItem({ id: 'C1', status: 'deviated', note: 'too much work' }),
+      }),
+    ).toThrow('C1: an owner comment cannot be deviated from');
+  });
+
+  it('refuses a deviation recorded for another wording of the item', () => {
+    const requirements = buildRequirements({
+      issue: {
+        number: 12,
+        body: STORY_BODY.replace('- [ ] Each', '- [ ] A new criterion.\n- [ ] Each'),
+      },
+      commentList: [createDeviation(1, 'A1')],
+      humanList: [OWNER_LOGIN],
+    });
+
+    expect(() =>
+      evaluate({
+        requirements,
+        itemList: [
+          ...withItem({ id: 'A1', status: 'deviated', note: 'main already holds B2' }),
+          { id: 'A3', status: 'done', evidenceList: ['CI'] },
+        ],
+      }),
+    ).toThrow('A1: no kind=deviation comment on the story names this item');
+  });
+});
+
 describe('evaluateStoryReview: refusals', () => {
+  it('names a list that is null instead of failing on it', () => {
+    expect(() =>
+      evaluate({ itemList: withItem({ ...DONE_ITEM_LIST[0], testList: null }) }),
+    ).toThrow('B1: evidenceList and testList must be lists of strings');
+  });
+
   it.each([
     ['an item without a status', DONE_ITEM_LIST.slice(1), 'B1: has no status'],
     [
@@ -141,6 +206,33 @@ describe('evaluateStoryReview: refusals', () => {
       'B1: a done behaviour needs the path:line of the code',
     ],
     [
+      'a CI job as the test of code a test can exercise',
+      withItem({
+        id: 'B1',
+        status: 'done',
+        evidenceList: [WORKFLOW, CODE],
+        testList: ['CI'],
+        note: 'the test job is green',
+      }),
+      `B1: "${CODE}" is code a test can exercise, so CI cannot stand for its test`,
+    ],
+    [
+      'a CI job as the test of a behaviour without a note',
+      withItem({ id: 'B1', status: 'done', evidenceList: [WORKFLOW], testList: ['CI'] }),
+      'B1: CI in testList needs a note',
+    ],
+    [
+      'the whole diff as the test of a behaviour',
+      withItem({
+        id: 'B1',
+        status: 'done',
+        evidenceList: [WORKFLOW],
+        testList: ['DIFF'],
+        note: 'nothing else changed',
+      }),
+      'B1: "DIFF" is not path:line',
+    ],
+    [
       'a done criterion without evidence',
       withItem({ id: 'A1', status: 'done' }),
       'A1: done needs evidence',
@@ -164,6 +256,16 @@ describe('evaluateStoryReview: refusals', () => {
       'a line past the end of the file',
       withItem({ id: 'A1', status: 'done', evidenceList: ['apps/api/src/guard.ts:4'] }),
       'A1: "apps/api/src/guard.ts:4" is past the end of the file (3 lines)',
+    ],
+    [
+      'a range that starts after its end',
+      withItem({ id: 'A1', status: 'done', evidenceList: ['apps/api/src/guard.ts:900-2'] }),
+      'A1: "apps/api/src/guard.ts:900-2" starts after its end',
+    ],
+    [
+      'a document in a test folder as a test',
+      withItem({ ...DONE_ITEM_LIST[0], testList: ['apps/e2e/AGENTS.md:1'] }),
+      'B1: "apps/e2e/AGENTS.md:1" in testList is not a test file',
     ],
     [
       'evidence without a line',

@@ -111,20 +111,30 @@ export const parseStoryItemList = (body) =>
     })),
   );
 
+const hashText = (text) => createHash('sha256').update(text).digest('hex').slice(0, VERSION_LENGTH);
+
+// An id is only a position in the list. The hash of the item keeps a deviation from passing to
+// another requirement when the owner inserts or rewords one.
+export const buildDeviationMarker = ({ marker, itemList }) => ({
+  ...marker,
+  of: hashText(itemList.find(({ id }) => id === marker.item).text),
+});
+
+const checkIsCurrentDeviation = ({ marker, itemList }) =>
+  itemList.some(({ id, text }) => id === marker.item && hashText(text) === marker.of);
+
 const buildVersion = ({ body, ownerItemList, deviationList }) =>
-  createHash('sha256')
-    .update(
-      JSON.stringify([
-        // A ticked checkbox is progress, not a change of the requirement.
-        normalizeText(body).replace(CHECKBOX_PATTERN, '$1[ ]'),
-        ownerItemList.map(({ commentId, text }) => [commentId, text]),
-        deviationList.map(({ commentId, item, text }) => [commentId, item, text]),
-      ]),
-    )
-    .digest('hex')
-    .slice(0, VERSION_LENGTH);
+  hashText(
+    JSON.stringify([
+      // A ticked checkbox is progress, not a change of the requirement.
+      normalizeText(body).replace(CHECKBOX_PATTERN, '$1[ ]'),
+      ownerItemList.map(({ commentId, text }) => [commentId, text]),
+      deviationList.map(({ commentId, item, text }) => [commentId, item, text]),
+    ]),
+  );
 
 export const buildRequirements = ({ issue, commentList, humanList }) => {
+  const storyItemList = parseStoryItemList(issue.body);
   const ownerItemList = listHumanCommentList(commentList, humanList).map((comment, index) => ({
     id: `${ITEM_KIND.OWNER_COMMENT}${index + 1}`,
     text: normalizeText(comment.body),
@@ -135,9 +145,9 @@ export const buildRequirements = ({ issue, commentList, humanList }) => {
     .map(({ comment, marker }) => ({
       commentId: comment.id,
       item: marker.item ?? null,
+      isCurrent: checkIsCurrentDeviation({ marker, itemList: storyItemList }),
       text: normalizeText(stripMarker(comment.body)),
     }));
-  const storyItemList = parseStoryItemList(issue.body);
 
   return {
     story: issue.number,
@@ -198,7 +208,7 @@ export const assertHasCriteria = (requirements) => {
   }
 };
 
-export const assertDeviationAllowed = async (ctx, { number, marker }) => {
+export const prepareDeviation = async (ctx, { number, marker }) => {
   if (!DEVIATION_ITEM_PATTERN.test(marker.item ?? '')) {
     throw createUsageError(
       `kind=deviation needs --set item=<B or A id of the story, for example A2>, got "${marker.item}"`,
@@ -216,4 +226,6 @@ export const assertDeviationAllowed = async (ctx, { number, marker }) => {
       `story #${number} has no item ${marker.item}; it has ${requirements.itemList.map(({ id }) => id).join(', ')}`,
     );
   }
+
+  return buildDeviationMarker({ marker, itemList: requirements.itemList });
 };

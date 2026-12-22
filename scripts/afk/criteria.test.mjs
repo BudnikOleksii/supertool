@@ -9,9 +9,16 @@ import { main as runCriteriaMain } from './criteria.mjs';
 import { evaluateGates, GATE_STATUS, VERDICT_REASON, WAITING_ON } from './gates.mjs';
 import { parseMarker } from './markers.mjs';
 import { getQueue, SKIP_REASON } from './queue.mjs';
+import { REDACTED } from './redact.mjs';
 import { readStoryRequirements, REQUIREMENT_REASON } from './requirements.mjs';
-import { getReviewState, REVIEW_REFUSAL, REVIEW_STATE } from './review.mjs';
-import { createFakeGit, createTestContext, STORY_BODY, withMarker } from './testing/fixtures.mjs';
+import { getReviewState, MAX_REVIEW_BODY_LENGTH, REVIEW_REFUSAL, REVIEW_STATE } from './review.mjs';
+import {
+  createDeviationMarker,
+  createFakeGit,
+  createTestContext,
+  STORY_BODY,
+  withMarker,
+} from './testing/fixtures.mjs';
 
 const HEAD_SHA = 'e'.repeat(40);
 const AGENT = 'code-reviewer-1';
@@ -96,10 +103,7 @@ const postReview = ({ ctx, pr }, { review, setList = [], extraArgList = [] }) =>
 const recordDeviation = ({ ctx, story }, item) =>
   ctx.gh.seedComment({
     number: story,
-    body: withMarker(
-      { role: 'team-lead', agent: 'team-lead-1', kind: 'deviation', item },
-      'The guard also covers the sign.',
-    ),
+    body: withMarker(createDeviationMarker(item), 'The guard also covers the sign.'),
   });
 
 const getVerdictGate = async ({ ctx, pr }) =>
@@ -144,6 +148,23 @@ describe('comment.mjs post --kind review on the pull request of a story', () => 
       status: GATE_STATUS.FAIL,
       waitingOn: WAITING_ON.AUTHOR,
     });
+  });
+
+  it('refuses a comment that the item table pushes over the limit', async () => {
+    const scene = createStoryContext();
+    const { output, exitCode } = await postReview(scene, {
+      review: await createReview(scene, {
+        itemList: replaceItem({
+          id: 'B2',
+          status: 'missing',
+          note: 'x'.repeat(MAX_REVIEW_BODY_LENGTH),
+        }),
+      }),
+    });
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
+    expect(output.error.message).toContain(`the limit is ${MAX_REVIEW_BODY_LENGTH}`);
+    expect(scene.ctx.gh.store.writeList).toEqual([]);
   });
 
   it('refuses a verdict without the review file, and one passed next to it', async () => {
@@ -344,7 +365,7 @@ describe('criteria.mjs', () => {
     const bodyPath = join(fileDir, 'body.md');
     const reviewPath = writeReviewFile(await createReview(scene));
 
-    writeFileSync(bodyPath, BODY);
+    writeFileSync(bodyPath, `${BODY}\n\npostgres://supertool:hunter2@localhost:5432/supertool`);
     scene.ctx.gh.closePull(scene.pr);
 
     const { output, exitCode } = await run(scene.ctx, [
@@ -361,6 +382,7 @@ describe('criteria.mjs', () => {
     expect(exitCode).toBe(EXIT_CODE.OK);
     expect(output).toMatchObject({ ok: true, verdict: 'pass', mustfix: 0 });
     expect(output.body).toContain('### Story items');
+    expect(output.body).toContain(`postgres://${REDACTED}@localhost`);
     expect(scene.ctx.gh.store.writeList).toEqual([]);
   });
 

@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { createRefusal, createUsageError, parseItemNumber, runCli } from './cli.mjs';
 import { readReviewFile } from './comment.mjs';
 import { createContext } from './context.mjs';
+import { redactText } from './redact.mjs';
 import {
   readPullRequirements,
   readStoryRequirements,
@@ -72,7 +73,9 @@ export const main = async (argList, createCtx = createContext) => {
     review: readReviewFile(values['review-file']),
   });
 
-  return { output: { ok: true, ...markerFieldMap, body } };
+  const { text } = redactText({ text: body, ...ctx.redaction });
+
+  return { output: { ok: true, ...markerFieldMap, body: text } };
 };
 
 if (import.meta.main) {

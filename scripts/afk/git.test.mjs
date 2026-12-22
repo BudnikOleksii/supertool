@@ -6,8 +6,8 @@ const SHA = 'e'.repeat(40);
 
 const createFakeRun =
   ({ hasCommit = true, content = null } = {}) =>
-  ([command]) => {
-    if (command === 'cat-file') {
+  ([, option]) => {
+    if (option === '-e') {
       return { exitCode: hasCommit ? 0 : 128, stdout: '' };
     }
 
@@ -31,5 +31,6 @@ describe('createGit', () => {
   it('reads the real repository', () => {
     expect(createGit().readFile({ sha: 'HEAD', path: 'package.json' })).toContain('"afk:comment"');
     expect(createGit().readFile({ sha: 'HEAD', path: 'no/such/file.ts' })).toBeNull();
+    expect(createGit().readFile({ sha: 'HEAD', path: 'scripts/afk' })).toBeNull();
   });
 });

@@ -10,10 +10,16 @@ import {
   readStoryRequirements,
   REQUIREMENT_REASON,
 } from './requirements.mjs';
-import { createTestContext, OUTSIDER_LOGIN, STORY_BODY, withMarker } from './testing/fixtures.mjs';
+import {
+  createDeviationMarker,
+  createTestContext,
+  OUTSIDER_LOGIN,
+  STORY_BODY,
+  withMarker,
+} from './testing/fixtures.mjs';
 
 const STORY_LABEL_LIST = ['story', 'ready'];
-const DEVIATION_MARKER = { role: 'team-lead', agent: 'team-lead-1', kind: 'deviation', item: 'A1' };
+const DEVIATION_MARKER = createDeviationMarker('A1');
 
 const seedStory = (ctx, fieldMap = {}) =>
   ctx.gh.seedIssue({ labelList: STORY_LABEL_LIST, body: STORY_BODY, ...fieldMap });
@@ -126,7 +132,22 @@ describe('readStoryRequirements', () => {
     });
 
     expect((await readStoryRequirements(ctx, { number })).deviationList).toEqual([
-      { commentId: id, item: 'A1', text: 'B2 already holds on main.' },
+      { commentId: id, item: 'A1', isCurrent: true, text: 'B2 already holds on main.' },
+    ]);
+  });
+
+  it('keeps a deviation with the wording it was recorded for', async () => {
+    const ctx = createTestContext();
+    const number = seedStory(ctx);
+
+    ctx.gh.seedComment({ number, body: withMarker(DEVIATION_MARKER, 'why') });
+    ctx.gh.store.issueMap.get(number).body = STORY_BODY.replace(
+      '- [ ] Each',
+      '- [ ] A new criterion.\n- [ ] Each',
+    );
+
+    expect((await readStoryRequirements(ctx, { number })).deviationList).toMatchObject([
+      { item: 'A1', isCurrent: false },
     ]);
   });
 
@@ -253,6 +274,22 @@ describe('comment.mjs post --kind deviation', () => {
     const { exitCode } = await post(ctx, number, extraArgList);
 
     expect(exitCode).toBe(EXIT_CODE.USAGE);
+    expect(ctx.gh.store.writeList).toEqual([]);
+  });
+
+  it('is never edited: the marker belongs to the wording of the item', async () => {
+    const ctx = createTestContext();
+    const { id } = ctx.gh.seedComment({
+      number: seedStory(ctx),
+      body: withMarker(DEVIATION_MARKER, 'why'),
+    });
+    const { exitCode, output } = await runMain(
+      (argList) => runCommentMain(argList, () => ctx),
+      ['edit', String(id), '--agent', 'team-lead-1', '--kind', 'deviation', '--body', 'other'],
+    );
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
+    expect(output.error.message).toContain('post a new one');
     expect(ctx.gh.store.writeList).toEqual([]);
   });
 

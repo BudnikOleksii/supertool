@@ -1,5 +1,6 @@
 import { loadConfig } from '../config.mjs';
 import { formatMarker } from '../markers.mjs';
+import { buildDeviationMarker, parseStoryItemList } from '../requirements.mjs';
 import { createFakeGh } from './fake-gh.mjs';
 
 export const OWNER_LOGIN = 'owner-human';
@@ -59,5 +60,11 @@ export const createTestContext = ({ config = createTestConfig(), clock = createC
 export const createFakeGit = (fileMap = {}) => ({
   readFile: ({ path }) => fileMap[path] ?? null,
 });
+
+export const createDeviationMarker = (item, storyBody = STORY_BODY) =>
+  buildDeviationMarker({
+    marker: { role: 'team-lead', agent: 'team-lead-1', kind: 'deviation', item },
+    itemList: parseStoryItemList(storyBody),
+  });
 
 export const withMarker = (marker, text = 'body') => `${formatMarker(marker)}\n${text}`;

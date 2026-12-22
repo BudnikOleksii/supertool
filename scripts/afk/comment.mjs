@@ -5,7 +5,7 @@ import { createRefusal, createUsageError, parseItemNumber, runCli } from './cli.
 import { createContext, withDryRunReport } from './context.mjs';
 import { assertAgentId, classifyComment, COMMENT_ORIGIN, formatMarker } from './markers.mjs';
 import { redactText } from './redact.mjs';
-import { assertDeviationAllowed, DEVIATION_KIND } from './requirements.mjs';
+import { DEVIATION_KIND, prepareDeviation } from './requirements.mjs';
 import { checkIsReviewMarker, createImmutableVerdictRefusal, prepareReview } from './review.mjs';
 
 const STDIN_FILE_DESCRIPTOR = 0;
@@ -119,9 +119,17 @@ export const main = async (argList, createCtx = createContext) => {
     throw createUsageError('--review-file goes with --kind review only');
   }
 
-  if (marker.kind === DEVIATION_KIND && command === 'post') {
-    await assertDeviationAllowed(ctx, { number: parseItemNumber(target, 'issue'), marker });
+  const isDeviation = marker.kind === DEVIATION_KIND;
+
+  if (isDeviation && command === 'edit') {
+    throw createUsageError(
+      'a kind=deviation comment is not edited: it belongs to the wording of the item it names; post a new one',
+    );
   }
+
+  const deviationMarker = isDeviation
+    ? await prepareDeviation(ctx, { number: parseItemNumber(target, 'issue'), marker })
+    : null;
 
   const review = isReview
     ? await prepareReview(ctx, {
@@ -136,7 +144,7 @@ export const main = async (argList, createCtx = createContext) => {
     command === 'post'
       ? await postComment(ctx, {
           number: parseItemNumber(target, 'issue-or-pr'),
-          marker: review?.marker ?? marker,
+          marker: review?.marker ?? deviationMarker ?? marker,
           body: review?.body ?? body,
         })
       : await editAgentComment(ctx, {

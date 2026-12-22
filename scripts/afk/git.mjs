@@ -31,7 +31,8 @@ export const createGit = ({ run = runGitProcess } = {}) => ({
       });
     }
 
-    const { exitCode, stdout } = run(['show', `${sha}:${path}`]);
+    // `cat-file blob`, not `show`: `show` also succeeds on a directory and prints its listing.
+    const { exitCode, stdout } = run(['cat-file', 'blob', `${sha}:${path}`]);
 
     return exitCode === 0 ? stdout : null;
   },

@@ -112,7 +112,7 @@ On the PR of a story (head branch `TOOLS-<issue>/*`, issue with the `story` labe
   | `deviated` | a recorded deviation whose reason holds | only for a behaviour (`B`) |
   | `not-a-requirement` | an owner comment that asks for nothing (`C` only) | no |
 
-- **Evidence.** A `done` behaviour names the `path:line` of the code and of a test. A `done` criterion or comment names a `path:line`, or one of `CI` (a job decides it, and the `ci` gate reads the job), `DIFF` (only the whole diff shows it, with a note) and `REPORT` (neither the diff nor CI can show it, such as a visual QA; the reviewer repeats the report unverified). The script checks that each file and line exists at the reviewed commit. It cannot check that a `done` is true: that is the judgement of the model.
+- **Evidence.** A `done` behaviour names the `path:line` of the code and of a test. When all of its code is configuration (a workflow, a Dockerfile, a JSON file), which no test file can exercise, `CI` with a note that names the job stands for the test. A `done` criterion or comment names a `path:line`, or one of `CI` (a job decides it, and the `ci` gate reads the job), `DIFF` (only the whole diff shows it, with a note) and `REPORT` (neither the diff nor CI can show it, such as a visual QA; the reviewer repeats the report unverified). The script checks that each file and line exists at the reviewed commit. It cannot check that a `done` is true: that is the judgement of the model.
 - **The verdict.** `mustfix` is the number of blocking items plus the must-fix findings; `pass` means zero. The script writes the heading, the must-fix list and the table of items into the comment, and a hidden `<!-- afk-data:{…} -->` block with the same data as JSON at its end.
 - **The text of the PR body never blocks a story.** The issue is the source of truth, and an edit of the body gives no new head SHA to review. A missing line or quote there is a nit.
 - **Requirements have a version**, a hash of the issue body (ticked checkboxes aside), the owner's comments and the deviations. A verdict counts for one head SHA and one version, so a change of the story brings the reviewer back to the same head.
@@ -228,7 +228,7 @@ Every comment an agent posts starts with one hidden marker line:
   - `claim`, `takeover`: `at=<ISO 8601 UTC>` (the last heartbeat), `prev=<comment id>` on a takeover;
   - `status`: `phase=<next phase>`, `round=<n>` where a retry limit applies, `attempt=<n>` on `implement` (section 3.1);
   - `review`: `sha=<head SHA>`, `verdict=pass|changes`, `mustfix=<count>`; on the PR of a story also `story=<issue>`, `req=<requirements version>` and, when only the owner can settle it, `wait=human` (section 3.4);
-  - `deviation`: `item=<B or A id of the story>` (section 3.1);
+  - `deviation`: `item=<B or A id of the story>` (section 3.1); the script adds `of=<hash of the item text>`, and a deviation whose item was reworded or moved since no longer counts. It is never edited: a new one is posted;
   - `body`: `issue=<story number>`, `at=<ISO 8601 UTC>` (the last edit).
 - Values contain no spaces; unknown keys are ignored by the parser.
 
@@ -236,7 +236,7 @@ Agents post and edit comments only through `comment.mjs`, which adds the marker 
 
 **The PR body of a story (T-77).** The team lead keeps the body of its own PR true (knowledge delta, drift class, the checklist of deviations) only through `pnpm afk:pr-body <pr> --agent <id> --body-file <path>` (`-` reads stdin). The script replaces the body only when the PR is open, opened by a login in `humans` from a branch of this repository, and its head branch is `TOOLS-<issue>/*` for a story whose claim is held by the calling agent (its live claim, or its own overdue claim that nobody else holds). It writes a `kind=body` marker as the first line, drops a marker copied from the old body, and runs the same redaction as `comment.mjs`. A raw `gh pr edit` stays denied by the bash guard. Its refusals exit with code 3: `pr-not-open`, `fork-head`, `untrusted-author`, `not-a-story-branch`, `branch-not-claimed-by-agent`, `empty-body`.
 
-**A verdict is posted once per head SHA.** `comment.mjs post <pr> --kind review --set sha=… --set verdict=… --set mustfix=…` checks the verdict before it posts (`review.mjs`):
+**A verdict is posted once per head SHA** (on the PR of a story, once per head SHA and requirements version). `comment.mjs post <pr> --kind review --set sha=… --set verdict=… --set mustfix=…` checks the verdict before it posts (`review.mjs`):
 
 - `sha` is the full head SHA, `verdict` is `pass` or `changes`, `mustfix` is a non-negative integer, and `pass` goes with `mustfix=0` only;
 - the pull request is open, not a draft, opened by a login in `humans` from a branch of this repository, and of the reviewer's type (code reviewer on a non-`PRD` PR, PRD reviewer on a `PRD` PR);
