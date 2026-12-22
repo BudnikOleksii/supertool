@@ -125,7 +125,8 @@ The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories
 | 8a | The better-auth pool survives a lost database; a failed health ping is logged | DEBT-03 #11, #12 | S | Added by the owner on 2026-12-22, between 8 and 9. **Risky path** (`apps/api/src/auth/**`): needs the `approved` label. |
 | 9 | `pnpm/action-setup` → `pnpm/setup` | DEP-08 follow-up | S | **Risky path** (`.github/**`): needs the `approved` label. |
 | 9a | The API logs hold no session cookie and no `authorization` header | Spec writer of #162 | S | Added by the owner on 2026-12-22, between 9 and 10. |
-| 10 | Refactor the six suppressed `set-state-in-effect` effects | DEP-02-F2 | M | UI story: visual QA in both themes under the dev-server lock. |
+| 10 | Refactor the suppressed `set-state-in-effect` effects of `packages/shell` (active submenu, both theme controls) | DEP-02-F2 | S | UI story: visual QA in both themes under the dev-server lock. Starts after ARCH-05 (05c). |
+| 10b | The same for `use-delete-category` and `TransactionFilters` | DEP-02-F2 | S | UI story, split from 10 on 2026-12-22. Starts after ARCH-06, which changes the same files. The sixth effect, `use-category-picker`, is fixed in ARCH-06 (06c), which moves it. |
 | 11 | AI-setup guardrails in CI | AI-05 | S | The card becomes the story. |
 
 Two stories outside the list came from the reviews of pilot PRs: #123 (reject a `null` first name, PR #133, done) and #145 (reject `null` for `locale`, `onboardingCompleted`, `defaultCurrency` and a category name; DEBT-04 #14–#16, T-97, PR #148, done).
