@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseEnv } from './env.schema';
+import { envSchema, parseEnv } from './env.schema';
 
 const DEFAULT_PORT = 3001;
 const EXPLICIT_PORT = 8080;
@@ -13,8 +13,8 @@ const VALID_ENV = {
   SEED_OPERATOR_PASSWORD: 'operator-password',
 };
 
-const NON_PRODUCTION_NODE_ENV_LIST = ['development', 'test'];
-const NODE_ENV_LIST = [...NON_PRODUCTION_NODE_ENV_LIST, 'production'];
+const NODE_ENV_LIST = envSchema.shape.NODE_ENV.unwrap().options;
+const NON_PRODUCTION_NODE_ENV_LIST = NODE_ENV_LIST.filter((nodeEnv) => nodeEnv !== 'production');
 
 describe('parseEnv', () => {
   it('parses a complete environment and applies the non-secret defaults', () => {
