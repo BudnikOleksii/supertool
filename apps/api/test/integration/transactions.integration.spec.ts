@@ -332,6 +332,7 @@ describe('TransactionsRepository (Testcontainers Postgres)', () => {
     });
 
     expect(operatorResult.data.some((row) => row.id === transactionId)).toBe(false);
+    expect(operatorResult.total).toBe(await countWindowRows(window));
     expect(otherResult.data.map((row) => row.id)).toEqual([transactionId]);
   });
 
@@ -940,6 +941,60 @@ const SEARCH_PAGE_LIMIT_ONE = 1;
 const NONCE_SLICE_START = 0;
 const NONCE_HEX_LENGTH = 10;
 
+const SEARCH_SUBTREE_MATCH_COUNT = 2;
+const SEARCH_FIXTURE_TEXT = 'fixture coffee';
+const OTHER_FIXTURE_TEXT = 'fixture tea';
+
+interface SearchFixture {
+  userId: string;
+  parentId: string;
+  childId: string;
+  outsideId: string;
+}
+
+const insertSearchFixtureUser = async (): Promise<SearchFixture> => {
+  const userId = generateId();
+  const parentId = generateId();
+  const childId = generateId();
+  const outsideId = generateId();
+
+  await getDatabase()
+    .insert(users)
+    .values({ id: userId, name: 'Fixture User', email: `fixture-${userId}@example.com` });
+  await getDatabase()
+    .insert(transactionCategories)
+    .values([
+      { id: parentId, userId, name: 'Fixture Parent', type: 'expense' },
+      { id: childId, userId, name: 'Fixture Child', type: 'expense', parentId },
+      { id: outsideId, userId, name: 'Fixture Outside', type: 'expense' },
+    ]);
+
+  return { userId, parentId, childId, outsideId };
+};
+
+const insertSearchFixtureTransaction = async (params: {
+  userId: string;
+  categoryId: string;
+  note: string;
+  amount?: string;
+  date?: string;
+}): Promise<string> => {
+  const id = generateId();
+
+  await getDatabase()
+    .insert(transactions)
+    .values({
+      id,
+      type: 'expense',
+      currency: 'UAH',
+      amount: SEARCH_AMOUNT,
+      date: SEARCH_DATE,
+      ...params,
+    });
+
+  return id;
+};
+
 let searchNonce = '';
 
 describe('TransactionsRepository search (Testcontainers Postgres)', () => {
@@ -1048,6 +1103,73 @@ describe('TransactionsRepository search (Testcontainers Postgres)', () => {
 
     expect(operatorResult.data.some((row) => row.id === transactionId)).toBe(false);
     expect(otherResult.data.map((row) => row.id)).toEqual([transactionId]);
+  });
+});
+
+describe('TransactionsRepository search with other query options (Testcontainers Postgres)', () => {
+  it('finds a match in a child category through its parent and leaves out other categories', async () => {
+    const { userId, parentId, childId, outsideId } = await insertSearchFixtureUser();
+    const parentMatchId = await insertSearchFixtureTransaction({
+      userId,
+      categoryId: parentId,
+      note: SEARCH_FIXTURE_TEXT,
+    });
+    const childMatchId = await insertSearchFixtureTransaction({
+      userId,
+      categoryId: childId,
+      note: SEARCH_FIXTURE_TEXT,
+    });
+    await insertSearchFixtureTransaction({
+      userId,
+      categoryId: outsideId,
+      note: SEARCH_FIXTURE_TEXT,
+    });
+    await insertSearchFixtureTransaction({ userId, categoryId: childId, note: OTHER_FIXTURE_TEXT });
+
+    const { data, total } = await getRepository().findAllByUserId(userId, {
+      ...SEARCH_WINDOW,
+      ...DEFAULT_SORT,
+      categoryId: parentId,
+      search: SEARCH_FIXTURE_TEXT,
+      page: FIRST_PAGE,
+      limit: HIGH_LIMIT,
+    });
+
+    expect(data).toHaveLength(SEARCH_SUBTREE_MATCH_COUNT);
+    expect(new Set(data.map((row) => row.id))).toEqual(new Set([parentMatchId, childMatchId]));
+    expect(total).toBe(SEARCH_SUBTREE_MATCH_COUNT);
+  });
+
+  it('orders the matching rows by numeric amount when the search has a non-default sort', async () => {
+    const { userId, parentId } = await insertSearchFixtureUser();
+    const base = { userId, categoryId: parentId, note: SEARCH_FIXTURE_TEXT };
+    const largestId = await insertSearchFixtureTransaction({
+      ...base,
+      amount: '100.00',
+      date: '2025-06-10',
+    });
+    const smallestId = await insertSearchFixtureTransaction({
+      ...base,
+      amount: '9.00',
+      date: '2025-06-01',
+    });
+    const middleId = await insertSearchFixtureTransaction({
+      ...base,
+      amount: '10.00',
+      date: '2025-06-20',
+    });
+    await insertSearchFixtureTransaction({ ...base, note: OTHER_FIXTURE_TEXT, amount: '50.00' });
+
+    const { data } = await getRepository().findAllByUserId(userId, {
+      ...SEARCH_WINDOW,
+      search: SEARCH_FIXTURE_TEXT,
+      sortBy: 'amount',
+      sortOrder: 'asc',
+      page: FIRST_PAGE,
+      limit: HIGH_LIMIT,
+    });
+
+    expect(data.map((row) => row.id)).toEqual([smallestId, middleId, largestId]);
   });
 });
 

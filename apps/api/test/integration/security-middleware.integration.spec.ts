@@ -1,18 +1,22 @@
 import type { INestApplication } from '@nestjs/common';
-import type { IncomingHttpHeaders } from 'node:http';
 import type { StartedTestContainer } from 'testcontainers';
 
+import { parse } from 'csv-parse/sync';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { request } from 'node:http';
 import { gunzipSync } from 'node:zlib';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
+import {
+  EXPORT_TRUNCATED_HEADER,
+  MAX_EXPORT_ROWS,
+} from '@supertool/shared/constants/transaction-export';
 
 import { generateId } from '../../src/database/generate-id.js';
 import { transactionCategories } from '../../src/database/schemas/transaction-categories.js';
 import { transactions } from '../../src/database/schemas/transactions.js';
+import { EXPORT_COLUMN_LIST } from '../../src/modules/transactions/export/transaction-export-row.js';
 import { buildTestUser, createAuthClient } from '../helpers/auth-client.js';
 import { createHttpClient } from '../helpers/http-client.js';
 import {
@@ -26,6 +30,7 @@ import {
   runMigrations,
   startPostgresContainer,
 } from '../helpers/postgres-container.js';
+import { createRawHttpClient } from '../helpers/raw-http-client.js';
 
 const LARGE_DATASET_TRANSACTION_COUNT = 60;
 const TRANSACTION_DATE = '2025-02-15';
@@ -33,13 +38,10 @@ const TRANSACTION_NOTE = 'Weekly grocery shopping run at the neighbourhood marke
 const COMPRESSION_THRESHOLD_BYTES = 1024;
 const HEALTH_PATH = '/api/v1/health';
 const LARGE_LIST_PATH = '/api/v1/transactions?dateFrom=2025-02-01&dateTo=2025-02-28&limit=100';
+const EXPORT_PATH = '/api/v1/transactions/export?format=csv&dateFrom=2025-02-01&dateTo=2025-02-28';
+const EXPORT_CONTENT_DISPOSITION = 'attachment; filename="transactions-2025-02-01_2025-02-28.csv"';
+const POSITIVE_MAX_AGE_PATTERN = /max-age=[1-9]\d*/u;
 const ANALYTICS_SUMMARY_PATH = '/api/v1/analytics/summary?dateFrom=2025-02-01&dateTo=2025-02-28';
-
-interface RawResponse {
-  statusCode: number;
-  headers: IncomingHttpHeaders;
-  body: Buffer;
-}
 
 interface UserBody {
   id: string;
@@ -66,6 +68,7 @@ let baseUrl = '';
 
 const httpClient = createHttpClient(() => baseUrl);
 const { readJson, getJson } = httpClient;
+const { rawGet } = createRawHttpClient(() => baseUrl);
 const { signUp, signInForCookie } = createAuthClient(httpClient);
 
 const getPool = (): Pool => {
@@ -75,30 +78,18 @@ const getPool = (): Pool => {
   return pool;
 };
 
-const rawGet = (path: string, headers: Record<string, string>): Promise<RawResponse> =>
-  new Promise((resolve, reject) => {
-    const req = request(`${baseUrl}${path}`, { method: 'GET', headers }, (res) => {
-      const chunkList: Buffer[] = [];
-      res.on('data', (chunk: Buffer) => chunkList.push(chunk));
-      res.on('end', () => {
-        resolve({
-          statusCode: res.statusCode ?? 0,
-          headers: res.headers,
-          body: Buffer.concat(chunkList),
-        });
-      });
-    });
-    req.on('error', reject);
-    req.end();
-  });
-
-const seedLargeDataset = async (userId: string): Promise<number> => {
-  const database = drizzle(getPool());
+const insertGroceriesCategory = async (userId: string): Promise<string> => {
   const categoryId = generateId();
 
-  await database
+  await drizzle(getPool())
     .insert(transactionCategories)
     .values({ id: categoryId, userId, name: 'Groceries', type: 'expense' });
+
+  return categoryId;
+};
+
+const seedLargeDataset = async (userId: string): Promise<number> => {
+  const categoryId = await insertGroceriesCategory(userId);
 
   const rowList = Array.from({ length: LARGE_DATASET_TRANSACTION_COUNT }, () => ({
     id: generateId(),
@@ -111,10 +102,24 @@ const seedLargeDataset = async (userId: string): Promise<number> => {
     note: TRANSACTION_NOTE,
   }));
 
-  await database.insert(transactions).values(rowList);
+  await drizzle(getPool()).insert(transactions).values(rowList);
 
   return LARGE_DATASET_TRANSACTION_COUNT;
 };
+
+const seedAboveExportCap = async (userId: string): Promise<void> => {
+  const categoryId = await insertGroceriesCategory(userId);
+
+  await getPool().query(
+    `INSERT INTO transactions (id, user_id, category_id, type, amount, currency, date)
+     SELECT $1 || '-' || row_number, $1, $2, 'expense', '12.34', 'UAH', $3::date
+     FROM generate_series(1, $4::int) AS row_number`,
+    [userId, categoryId, TRANSACTION_DATE, MAX_EXPORT_ROWS + 1],
+  );
+};
+
+const parseCompressedCsv = (body: Buffer): string[][] =>
+  parse(gunzipSync(body).toString('utf8'), { bom: true });
 
 let operatorCookie = '';
 let seededTransactionCount = 0;
@@ -145,7 +150,7 @@ describe('security middleware (Testcontainers Postgres)', () => {
       expect(response.statusCode).toBe(HTTP_STATUS_CODE.Ok);
       expect(response.headers['x-content-type-options']).toBe('nosniff');
       expect(response.headers['x-frame-options']).toBe('SAMEORIGIN');
-      expect(response.headers['strict-transport-security']).toContain('max-age=');
+      expect(response.headers['strict-transport-security']).toMatch(POSITIVE_MAX_AGE_PATTERN);
       expect(response.headers['referrer-policy']).toBe('no-referrer');
       expect(response.headers['x-dns-prefetch-control']).toBe('off');
       expect(response.headers['cross-origin-resource-policy']).toBe('same-origin');
@@ -182,6 +187,7 @@ describe('security middleware (Testcontainers Postgres)', () => {
       expect(response.statusCode).toBe(HTTP_STATUS_CODE.Ok);
       expect(response.body.byteLength).toBeLessThan(COMPRESSION_THRESHOLD_BYTES);
       expect(response.headers['content-encoding']).toBeUndefined();
+      expect(JSON.parse(response.body.toString('utf8'))).toEqual({ status: 'ok', database: 'up' });
     });
 
     it('does not compress when the client omits accept-encoding', async () => {
@@ -189,6 +195,44 @@ describe('security middleware (Testcontainers Postgres)', () => {
 
       expect(response.statusCode).toBe(HTTP_STATUS_CODE.Ok);
       expect(response.headers['content-encoding']).toBeUndefined();
+      expect(response.body.byteLength).toBeGreaterThan(COMPRESSION_THRESHOLD_BYTES);
+
+      const body = JSON.parse(response.body.toString('utf8')) as TransactionListBody;
+      expect(body.data).toHaveLength(seededTransactionCount);
+    });
+
+    it('keeps the download filename on a compressed export', async () => {
+      const response = await rawGet(EXPORT_PATH, {
+        'Accept-Encoding': 'gzip',
+        Cookie: operatorCookie,
+      });
+
+      expect(response.statusCode).toBe(HTTP_STATUS_CODE.Ok);
+      expect(response.headers['content-encoding']).toBe('gzip');
+      expect(response.headers['content-disposition']).toBe(EXPORT_CONTENT_DISPOSITION);
+      expect(response.headers[EXPORT_TRUNCATED_HEADER.toLowerCase()]).toBeUndefined();
+
+      const [headerRow, ...recordList] = parseCompressedCsv(response.body);
+      expect(headerRow).toEqual([...EXPORT_COLUMN_LIST]);
+      expect(recordList).toHaveLength(seededTransactionCount);
+    });
+
+    it('keeps the truncation header on a compressed export above the row cap', async () => {
+      const user = buildTestUser('security-export-cap');
+      const signUpBody = await readJson<SessionBody>(await signUp(user));
+      await seedAboveExportCap(signUpBody.user.id);
+
+      const response = await rawGet(EXPORT_PATH, {
+        'Accept-Encoding': 'gzip',
+        Cookie: await signInForCookie(user),
+      });
+
+      expect(response.statusCode).toBe(HTTP_STATUS_CODE.Ok);
+      expect(response.headers['content-encoding']).toBe('gzip');
+      expect(response.headers[EXPORT_TRUNCATED_HEADER.toLowerCase()]).toBe('true');
+
+      const [, ...recordList] = parseCompressedCsv(response.body);
+      expect(recordList).toHaveLength(MAX_EXPORT_ROWS);
     });
   });
 

@@ -41,6 +41,7 @@ Each spec file starts its own Postgres container, applies the real migrations an
 | `postgres-container.ts` | `startPostgresContainer`, `buildDatabaseUrl`, `runMigrations`, `BOOT_TIMEOUT_MS` |
 | `integration-app.ts` | `configureTestEnvironment`, `bootIntegrationApp`, `stopIntegrationApp` |
 | `http-client.ts` | `createHttpClient(() => baseUrl)` with JSON request helpers |
+| `raw-http-client.ts` | `createRawHttpClient(() => baseUrl)` with `rawGet`: the raw, still compressed body and the headers; rejects after a deadline |
 | `auth-client.ts` | `buildTestUser(suffix)`, `createAuthClient(httpClient)` with `registerAndSignIn` returning the session cookie |
 | `decimal-safe-sums.ts` | sums of money per currency computed with `decimal.js`, for assertions that must not use floats |
 
@@ -70,7 +71,8 @@ afterAll(async () => {
 - Each test registers its own user with `buildTestUser('<unique-suffix>')`, so tests in one file do not share data.
 - Go through HTTP with the session cookie. Assert on the status code constants and error codes from `packages/shared/src/constants/`.
 - Money assertions compare strings or use the `decimal.js` helpers (hard rule 1).
-- The container is stopped in `afterAll`; pass any extra `pg` pools you opened as `poolList` so they are closed first.
+- The container is stopped in `afterAll`; pass any extra `pg` pools you opened as `poolList` so they are closed first. `stopIntegrationApp` always stops the container, even when closing the app or a pool fails, and then rethrows the first error.
+- `build-output.integration.spec.ts` needs no Docker: it builds the API into a temporary directory under `apps/api/node_modules/.tmp/` and checks that the build holds every migration.
 - Known CI flake: the api `test` job exits 1 while every spec file passes, with an unhandled Postgres error `57P01` (`admin_shutdown`, `ProcessInterrupts`) from a pool still connected at container stop. Re-run the failed job (`gh run rerun <run-id> --failed`); it is not caused by the diff.
 
 ## Frontend tests

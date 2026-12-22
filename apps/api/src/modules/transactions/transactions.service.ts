@@ -165,6 +165,10 @@ export class TransactionsService {
   }
 
   async bulkDelete(userId: string, idList: string[]): Promise<BulkDeleteResponseDto> {
+    if (idList.length === 0) {
+      return { deletedCount: 0, failedList: [] };
+    }
+
     const deletedIdList = await this.transactionsRepository.deleteManyScoped(userId, idList);
     const deletedIdSet = new Set(deletedIdList);
 

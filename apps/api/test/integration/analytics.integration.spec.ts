@@ -6,6 +6,8 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { NO_CURRENCY } from '@supertool/shared/constants/currency';
+
 import { parseEnv } from '../../src/app/env.schema.js';
 import { generateId } from '../../src/database/generate-id.js';
 import { AnalyticsCacheService } from '../../src/modules/analytics/analytics-cache.service.js';
@@ -225,7 +227,10 @@ const insertTransaction = async (params: {
   );
 };
 
-const insertUser = async (name: string): Promise<string> => {
+const insertUser = async (
+  name: string,
+  defaultCurrency: string | null = SEED_CURRENCY,
+): Promise<string> => {
   const userId = generateId();
   await getPool().query(
     `INSERT INTO users (id, name, email, default_currency) VALUES ($1, $2, $3, $4)`,
@@ -233,7 +238,7 @@ const insertUser = async (name: string): Promise<string> => {
       userId,
       name,
       `${name.replace(/\s+/gu, '-').toLowerCase()}-${userId}@example.com`,
-      SEED_CURRENCY,
+      defaultCurrency,
     ],
   );
   return userId;
@@ -1044,5 +1049,51 @@ describe('AnalyticsService daily spending (Testcontainers Postgres)', () => {
     expect(result.days).toHaveLength(DAILY_EXPECTED_DAY_COUNT);
     expect(result.days).toEqual(DAILY_EXPECTED_DAYS);
     expect(result.totalExpense).toBe(DAILY_TOTAL_EXPENSE);
+  });
+});
+
+const EMPTY_TREND_WINDOW = { dateFrom: '2031-01-01', dateTo: '2031-03-31' };
+const DAY_BEFORE_EMPTY_TREND_WINDOW = '2030-12-31';
+
+const insertUserWithExpense = async (
+  defaultCurrency: string | null,
+  date: string,
+): Promise<string> => {
+  const userId = await insertUser('Empty Trend User', defaultCurrency);
+  const categoryId = await insertExpenseCategory({ userId, name: 'Empty Trend', parentId: null });
+  await insertDatedTransaction({
+    userId,
+    categoryId,
+    type: 'expense',
+    amount: '50.00',
+    currency: SEED_CURRENCY,
+    date,
+  });
+
+  return userId;
+};
+
+describe('AnalyticsService monthly trend empty states (Testcontainers Postgres)', () => {
+  it('returns no rows and no currency for a user without a default currency', async () => {
+    const userId = await insertUserWithExpense(null, EMPTY_TREND_WINDOW.dateFrom);
+
+    const actual = await getAnalyticsService().getMonthlyTrend(userId, EMPTY_TREND_WINDOW);
+
+    expect(actual).toEqual({ trend: [], currency: NO_CURRENCY });
+  });
+
+  it('returns a zero row per month for a window without transactions', async () => {
+    const userId = await insertUserWithExpense(SEED_CURRENCY, DAY_BEFORE_EMPTY_TREND_WINDOW);
+
+    const actual = await getAnalyticsService().getMonthlyTrend(userId, EMPTY_TREND_WINDOW);
+
+    expect(actual).toEqual({
+      trend: [
+        { month: '2031-01', income: '0.00', expense: '0.00' },
+        { month: '2031-02', income: '0.00', expense: '0.00' },
+        { month: '2031-03', income: '0.00', expense: '0.00' },
+      ],
+      currency: SEED_CURRENCY,
+    });
   });
 });
