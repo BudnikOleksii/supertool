@@ -34,7 +34,7 @@ Long-form companion of the root `AGENTS.md` (hard rule 5: tests ship in the same
 
 ## API integration spec
 
-Each spec file starts its own Postgres container, applies the real migrations and boots the real `AppModule`. The helpers are in `apps/api/test/helpers/`:
+Each spec file, except `build-output.integration.spec.ts`, starts its own Postgres container, applies the real migrations and boots the real `AppModule`. The helpers are in `apps/api/test/helpers/`:
 
 | Helper | Gives you |
 |---|---|
