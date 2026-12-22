@@ -20,8 +20,50 @@ const PORTS_PATH = '@supertool/core/src/ports';
 const PORTS_CONTEXT_PATH = '@supertool/lib/src/ports-context';
 const UI_KIT = '@supertool/ui';
 const ADAPTER_PREFIX = '@supertool/adapter-';
-const LIB_ALLOWED_LIST = ['@supertool/core/src/primitives', '@supertool/config'];
+const CONFIG = '@supertool/config';
+const PRIMITIVES_PATH = '@supertool/core/src/primitives';
+const LIB_ALLOWED_LIST = [PRIMITIVES_PATH, CONFIG];
+const MODEL_ALLOWED_LIST = [
+  PRIMITIVES_PATH,
+  CONFIG,
+  '@supertool/core/src/app-error',
+  '@supertool/core/src/api-contract',
+  PORTS_PATH,
+  'zod',
+  'zustand',
+];
+const API_ALLOWED_LIST = [
+  'react',
+  'server-only',
+  'next/cache',
+  'next-intl',
+  'zod',
+  '@supertool/core',
+  CONFIG,
+  '@supertool/lib/src/action-state',
+  '@supertool/lib/src/i18n-navigation',
+];
+const UI_ALLOWED_LIST = [
+  ...REACT_PACKAGE_LIST,
+  ...NEXT_PACKAGE_LIST,
+  'next-themes',
+  'react-hook-form',
+  '@hookform/resolvers',
+  'lucide-react',
+  'recharts',
+  '@supertool/core',
+  CONFIG,
+  '@supertool/lib',
+  UI_KIT,
+];
 const TEST_RUNNER = 'vitest';
+const PORT_FAKES = '@supertool/port-fakes';
+const TEST_ALLOWED_LIST_BY_SEGMENT = {
+  [SEGMENT.UI]: [TEST_RUNNER, PORT_FAKES, '@testing-library'],
+  [SEGMENT.API]: [TEST_RUNNER, PORT_FAKES],
+  [SEGMENT.MODEL]: [TEST_RUNNER],
+  [SEGMENT.LIB]: [TEST_RUNNER],
+};
 const UI_FORBIDDEN_LIST = ['next/headers', 'next/cache', 'better-auth'];
 const HEY_API_PREFIX = '@hey-api/';
 const NEXT_HEADERS = 'next/headers';
@@ -55,11 +97,6 @@ const getModelReason = ({ specifier, typeOnly, lowerSegment }) => {
 
   return undefined;
 };
-
-const getLibReason = ({ specifier, testFile }) =>
-  checkMatchesAny(specifier, LIB_ALLOWED_LIST) || (testFile && specifier === TEST_RUNNER)
-    ? undefined
-    : `lib imports only ${LIB_ALLOWED_LIST.join(' and ')}`;
 
 const checkIsReactHookOrComponentImport = ({ specifier, valueNameList }) =>
   checkMatchesAny(specifier, REACT_PACKAGE_LIST) &&
@@ -109,18 +146,32 @@ const getUiReason = ({ specifier }) => {
   return undefined;
 };
 
-const REASON_GETTER_BY_SEGMENT = {
-  [SEGMENT.UI]: getUiReason,
-  [SEGMENT.API]: getApiReason,
-  [SEGMENT.MODEL]: getModelReason,
-  [SEGMENT.LIB]: getLibReason,
+const getLibReason = () => undefined;
+
+const SEGMENT_RULE_BY_SEGMENT = {
+  [SEGMENT.UI]: { getReason: getUiReason, allowedList: UI_ALLOWED_LIST },
+  [SEGMENT.API]: { getReason: getApiReason, allowedList: API_ALLOWED_LIST },
+  [SEGMENT.MODEL]: { getReason: getModelReason, allowedList: MODEL_ALLOWED_LIST },
+  [SEGMENT.LIB]: { getReason: getLibReason, allowedList: LIB_ALLOWED_LIST },
+};
+
+const getUnlistedReason = ({ specifier, segment, allowedList, target, testFile }) => {
+  if (target?.sliced === true && segment !== SEGMENT.LIB) {
+    return undefined;
+  }
+
+  const testAllowedList = testFile ? TEST_ALLOWED_LIST_BY_SEGMENT[segment] : [];
+
+  return checkMatchesAny(specifier, [...allowedList, ...testAllowedList])
+    ? undefined
+    : `it is not in the list of what ${segment} may import`;
 };
 
 export const getSegmentImportProblem = ({ repoPath, specifier, typeOnly, valueNameList }) => {
   const from = parseLayerPath(repoPath);
-  const getReason = REASON_GETTER_BY_SEGMENT[from?.segment];
+  const segmentRule = SEGMENT_RULE_BY_SEGMENT[from?.segment];
 
-  if (getReason === undefined || checkIsRelativeSpecifier(specifier)) {
+  if (segmentRule === undefined || checkIsRelativeSpecifier(specifier)) {
     return undefined;
   }
 
@@ -130,10 +181,16 @@ export const getSegmentImportProblem = ({ repoPath, specifier, typeOnly, valueNa
     return undefined;
   }
 
-  const lowerSegment = getLowerSliceSegment(target);
-
-  const testFile = checkIsTestFile(repoPath);
-  const reason = getReason({ specifier, typeOnly, valueNameList, lowerSegment, testFile });
+  const { getReason, allowedList } = segmentRule;
+  const reason =
+    getReason({ specifier, typeOnly, valueNameList, lowerSegment: getLowerSliceSegment(target) }) ??
+    getUnlistedReason({
+      specifier,
+      segment: from.segment,
+      allowedList,
+      target,
+      testFile: checkIsTestFile(repoPath),
+    });
 
   if (reason === undefined) {
     return undefined;
@@ -165,7 +222,7 @@ export const getValueNameList = (declaration) => {
 export const segmentImports = {
   meta: {
     type: 'problem',
-    docs: { description: 'Forbids the external imports that a segment may not use.' },
+    docs: { description: 'Holds the external imports of a segment to its row of §3.' },
     schema: [],
   },
   create(context) {
