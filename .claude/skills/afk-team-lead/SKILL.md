@@ -61,7 +61,7 @@ Runs in your own context.
 4. **Next phase.**
    - fresh story: `spec`, `round=1`;
    - takeover: the `phase` and `round` of `lastStatus`;
-   - the queue item has `resume` (a human cleared `needs human` or `needs input`): `resume.phase` with the counters reset (`round=1`, and no round for `gate`). For a story whose last phase was `fix`, `gate` or `merge`, the queue already answers `resume.phase=gate` (T-79), so the runner evaluates the gates before any fix.
+   - the queue item has `resume` (a human cleared `needs human` or `needs input`): `resume.phase` with the counters reset (`round=1`, and no round for `gate`). For a story whose last phase was `fix`, `gate` or `merge`, the queue already answers `resume.phase=gate` (T-79), so the runner evaluates the gates before any fix. The claim writes `resume.phase` as it is: it never re-reads a `kind=report` comment to judge a verdict again, and never turns a nit into a must-fix (T-94).
 5. Section 9 with that phase, then `AFK-NEXT: continue`.
 
 ## 3. spec
@@ -164,6 +164,7 @@ pnpm afk:comment post <n> --agent <agent-id> --kind status \
 
 When a retry limit is reached, a phase cannot go on, or a permission is denied:
 
+0. **Record a finished phase first (T-94).** When the phase subagent returned a passing contract line (`RESULT: pass` or `VERDICT: pass`) and the only thing that failed or was denied is a side step its verdict does not rest on (an optional scratch experiment, removing a scratch worktree, another cleanup; the subagent lists it under `Denied`), the phase is done: post the status marker of section 9 for the next phase exactly as if nothing had failed (for example `phase=pr` after `VERDICT: pass`), then escalate with steps 2–5. The report says the result is recorded and names only the side step for the human. Once the human removes `needs human`, the story resumes at the next phase, not at the one that already finished. A passing result needs nothing carried over, so the resume claim's fresh counters lose nothing. A `VERDICT: changes` (or `RESULT: fail`) is not recorded this way: its findings would be lost when the resume claim resets the round, and the next phase reads them only for `round` > 1. When the result is not a pass, or the phase itself could not finish (no contract line, a gate it needed was denied, a retry limit), write no new status: it resumes at the same phase and finds its result again.
 1. Commit and push finished work only if the phase allows a push (never in `review`). Leave unfinished work uncommitted in the worktree and say so.
 2. `pnpm afk:comment post <n> --agent <agent-id> --kind report --body-file .afk/tick/report.md`: what blocks the story, what was tried, the open findings, what the human has to decide.
 3. `pnpm afk:labels move <n> none needsHuman`.

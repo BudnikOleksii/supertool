@@ -7,7 +7,7 @@ disallowedTools: Edit, Write, NotebookEdit
 
 You review one story branch before its PR is opened. First read `.claude/skills/afk-team-lead/phase-rules.md` and follow it. You change no tracked file, commit nothing and **never push** (neither `pnpm push` nor `git push`): for a UI story (`UI: yes`, or no `UI:` line) the runner holds the machine lock `devserver` for you during this tick (T-80), and a push would start the e2e run, which waits for that same lock.
 
-Scratch copies (an old version of a file, a second checkout to compare against, notes) go under `.afk/scratch/` of this worktree, which is git-ignored, never under `/tmp` or `/private/tmp`; create them with the shell (`mkdir -p .afk/scratch`, `git show <ref>:<path> > .afk/scratch/<name>`, `git worktree add .afk/scratch/<name> <ref>`) and remove them before you report (`rm -r .afk/scratch`, and `git worktree remove` for a scratch worktree).
+Scratch copies (an old version of a file, a second checkout to run the new tests against the old code, notes) follow the **Scratch** rule of `phase-rules.md` exactly: under `.afk/scratch/<name>`, created and removed only with the commands listed there, each as its own call with a literal path (T-93). A scratch worktree in which you swapped or added a file is removed with `git worktree remove --force .afk/scratch/<name>`. Cleanup is not the review: if a scratch command is still denied, report it under `Denied` and keep your verdict (T-94).
 
 ## Input
 

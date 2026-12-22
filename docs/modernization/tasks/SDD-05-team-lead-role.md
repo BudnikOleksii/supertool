@@ -167,6 +167,37 @@ Owner-approved ticks, one at a time (`--once`), `autoMerge: false`.
 9. **Acceptance criteria with `pnpm --filter <pkg> test --force` do not run** (vitest rejects `--force`); stories should name `pnpm turbo run test --filter=<pkg> --force`. **Fixed** (#127).
 10. **A story-candidate found by the spec writer** (#111: an explicit `firstName: null` is stored as `NULL` while `name` keeps the old value) has no path to an issue; the orchestrator files it by hand. **Fixed** (#127, T-84).
 
+## Pilot, story #123 (2026-12-22)
+
+Owner-approved ticks, one at a time (`--once`), `autoMerge: false`. Story #123 (reject a `null` first name), PR #133, merged by the owner.
+
+| Tick | Model | USD |
+|---|---|---|
+| claim | `claude-sonnet-5-5` | 0.28 |
+| spec | `claude-opus-5-6` | 1.55 |
+| spec-review | `claude-opus-5-6` | 1.14 |
+| implement | `claude-opus-5-6` | 1.58 |
+| review → `needs human` (finding 1) | `claude-opus-5-6` | 1.73 |
+| claim (resume) | `claude-sonnet-5-5` | 0.52 |
+| implement, round 2 (finding 2) | `claude-opus-5-6` | 1.43 |
+| review, round 2 (finding 2) | `claude-opus-5-6` | 1.47 |
+| pr | `claude-sonnet-5-5` | 0.27 |
+| gate (skipped: the owner merged) | none | 0 |
+| **Team lead, 10 ticks** | | **9.98** |
+| code reviewer: denied `gh api graphql` (finding 3) | `claude-opus-5-6` | 0.96 |
+| code reviewer: `pass`, 0 must-fix, 3 nits | `claude-opus-5-6` | 0.98 |
+| **Code reviewer, 2 ticks** | | **1.93** |
+| **Story total** | | **11.91** |
+
+The sums are those of `.afk/logs/*.jsonl` for item 123 and PR #133. About 3.9 USD of it is waste from findings 1–3: the second implement and review rounds (2.90) and the denied code-review tick (0.96). Fix rounds after the PR: 0. `needs human`: 1 (finding 1). The Opus 5.6 costs carry the caveat of T-92 (finding 4).
+
+### Findings of story #123
+
+1. **The reviewer cannot remove its scratch worktree.** `afk-reviewer` ran the new tests against the old DTO in `git worktree add .afk/scratch/old-dto`; with a file swapped in it, `git worktree remove` needs `--force`, which `guard-bash.mjs` asks for ("discards uncommitted work"), and an ask is a denial in a background agent. The review had passed, but the story went to `needs human`. **Fixed** (T-93): the guard allows `--force`, as the only command of a call, for a registered worktree that is a literal direct child of `.afk/scratch/` of the current checkout (no `..`, no variable, no symlink); `afk-reviewer`, `phase-rules.md` and the preamble name that exact command. Restoring the file with `git checkout -- .` before a plain remove was not taken: the guard asks for that too. **Second occurrence, story #135** (`spec-review` round 1, 1.16 USD, `VERDICT: pass` at f1ff4bd): the `afk-spec-reviewer` ran an optional scratch experiment (does vitest collect `../check-i18n-parity.test.mjs` from `scripts/ops`) and cleaned it with `rm -rf $R/.afk/scratch` after a `(cd $S/ops && …)` subshell; the guard denied it ("rm -r is allowed only inside a git checkout whose location is known"), and the tick ended `needs human` with the last status still `phase=spec-review round=1`. So the scratch rule is now one procedure for every phase subagent, in `phase-rules.md`: literal paths under `.afk/scratch/<name>`, each command its own call from the worktree root, then `rm -r .afk/scratch`; the spec reviewer is pointed at it too.
+2. **A passed review was not credited after `needs human` was cleared.** The review tick posted `VERDICT: pass` in a `kind=report` comment but no new status marker, so the last status stayed `phase=review round=1`; the resume claim re-read the report, turned a nit into a must-fix and wrote `phase=implement round=2`, which cost an extra implement and review round. Story #135 hit the same gap (its passed spec review would rerun). **Fixed** (T-94): when the phase returned a pass (`RESULT: pass`, `VERDICT: pass`) and only a side step its verdict does not rest on failed or was denied (an optional experiment, a cleanup; the subagent lists it under `Denied`), the team lead posts the status of the next phase first and then escalates; the claim writes `resume.phase` as it is and never re-judges a report.
+3. **The code reviewer read review threads with `gh api graphql`**, a POST that the guard denies to this GET-only role, so the first tick on #133 ended without a verdict. **Fixed** (T-93): `pnpm afk:gates <pr> --threads` lists every thread read-only, with the human comments marked; the code-reviewer skill and the preamble point at it and say "never `gh api graphql`". The guard is not loosened for GraphQL.
+4. **The logged cost may under-count.** `total_cost_usd` may under-report `claude-sonnet-5-6` and `claude-opus-5-6` while the CLI's price table lacks them (T-92), and the runner counted a missing cost as 0 against `budgets.storyUsd` and `dailyUsd`. **Fixed in part** (T-94): a tick with no reported cost is logged at its `tickBudgetUsd` with `costUnknown: true` (a start-up failure with no output: flagged, charged 0); an under-report of a known number cannot be detected from the result and is an accepted risk.
+
 ## Follow-ups and open questions
 
 - **A resumed `gate` still costs a model tick.** The runner spends a paid model claim tick on an item resumed as `gate` (T-79). Fix: `runTick` claims and runs `runGatePhase` without a model.

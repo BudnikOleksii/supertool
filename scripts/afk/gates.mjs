@@ -11,7 +11,7 @@ import {
   syncApproved,
   TRANSITION_VIA,
 } from './labels.mjs';
-import { checkIsTrustedLogin, findLatestMarkerComment } from './markers.mjs';
+import { checkIsTrustedLogin, findLatestMarkerComment, parseMarker } from './markers.mjs';
 
 export const GATE_STATUS = {
   PASS: 'pass',
@@ -379,19 +379,46 @@ export const evaluateGates = async (ctx, { number }) => {
   };
 };
 
+// The sanctioned read path to review threads (T-93): GraphQL is a POST, which the bash guard
+// denies to roles that may call `gh api` with GET only. Reads only; syncs no label.
+export const listThreadReport = async ({ gh, config }, { number }) => ({
+  ok: true,
+  pr: number,
+  threadList: (await gh.listReviewThreads(number)).map((thread) => ({
+    id: thread.id,
+    path: thread.path,
+    line: thread.line,
+    resolved: thread.isResolved,
+    outdated: thread.isOutdated,
+    commentList: thread.commentList.map((comment) => ({
+      ...comment,
+      human:
+        checkIsTrustedLogin(comment.login, config.humans) && parseMarker(comment.body) === null,
+    })),
+  })),
+});
+
 export const main = async (argList, createCtx = createContext) => {
   const { values, positionals } = parseArgs({
     args: argList,
     allowPositionals: true,
-    options: { 'dry-run': { type: 'boolean', default: false } },
+    options: {
+      'dry-run': { type: 'boolean', default: false },
+      threads: { type: 'boolean', default: false },
+    },
   });
   const [target] = positionals;
 
   if (target === undefined) {
-    throw createUsageError('usage: gates.mjs <pr> [--dry-run]');
+    throw createUsageError('usage: gates.mjs <pr> [--dry-run | --threads]');
   }
 
   const ctx = createCtx({ dryRun: values['dry-run'] });
+
+  if (values.threads) {
+    return { output: await listThreadReport(ctx, { number: parseItemNumber(target, 'pr') }) };
+  }
+
   const result = await evaluateGates(ctx, { number: parseItemNumber(target, 'pr') });
 
   return { output: withDryRunReport(ctx, result), exitCode: EXIT_CODE_BY_RESULT[result.result] };

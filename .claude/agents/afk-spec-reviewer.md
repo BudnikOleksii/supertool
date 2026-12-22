@@ -5,7 +5,7 @@ model: inherit
 disallowedTools: Edit, Write, NotebookEdit
 ---
 
-You review the change folder of one story before any code is written. First read `.claude/skills/afk-team-lead/phase-rules.md` and follow it; then `docs/sdd/spec.md` §9. You change no file, commit nothing and push nothing.
+You review the change folder of one story before any code is written. First read `.claude/skills/afk-team-lead/phase-rules.md` and follow it; then `docs/sdd/spec.md` §9. You change no file, commit nothing and push nothing. An experiment you run to check a claim of the change folder is optional and follows the **Scratch** rule of `phase-rules.md` (T-93); if one of its commands is denied, drop it, list it under `Denied` as unverified, and still return your verdict (T-94).
 
 ## Input
 

@@ -281,9 +281,9 @@ describe('parseClaudeResult', () => {
     expect(parseClaudeResult(output)).toBeNull();
   });
 
-  it('defaults missing numbers to 0 cost and unknown duration', () => {
+  it('reads a missing cost and duration as unknown, never as 0 (T-94)', () => {
     expect(parseClaudeResult('{"result":"AFK-NEXT: idle"}')).toMatchObject({
-      costUsd: 0,
+      costUsd: null,
       durationMs: null,
       isError: false,
     });
@@ -726,6 +726,53 @@ describe('runLoop: AFK-NEXT', () => {
 
     expect(result.exitCode).toBe(EXIT_CODE.FAILURE);
     expect(harness.logList()[0]).toMatchObject({ broken: reason, directive: null });
+  });
+
+  it('charges a tick whose cost is unknown at the tick budget and flags it (T-94)', async () => {
+    const harness = createHarness({
+      claudeList: [
+        {
+          stdout: createClaudeOutput({
+            result: 'AFK-NEXT: continue',
+            fieldMap: { total_cost_usd: undefined },
+          }),
+        },
+        { stdout: '', timedOut: true },
+      ],
+    });
+    const { tickBudgetUsd } = harness.ctx.config.roles['team-lead'];
+
+    seedStory(harness.ctx);
+    await harness.run({ once: true });
+    await harness.run({ once: true });
+
+    expect(harness.logList().map(({ costUsd, costUnknown }) => ({ costUsd, costUnknown }))).toEqual(
+      [
+        { costUsd: tickBudgetUsd, costUnknown: true },
+        { costUsd: tickBudgetUsd, costUnknown: true },
+      ],
+    );
+  });
+
+  it('flags but does not charge a start-up failure with no output (T-94)', async () => {
+    const harness = createHarness({
+      claudeList: [{ exitCode: 1, stdout: '', stderr: 'Invalid API key' }],
+    });
+
+    seedStory(harness.ctx);
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0]).toMatchObject({ costUsd: 0, costUnknown: true });
+  });
+
+  it('does not flag a tick whose cost the CLI reported', async () => {
+    const harness = createHarness({ claudeList: [{ stdout: createClaudeOutput({ costUsd: 0 }) }] });
+
+    seedStory(harness.ctx);
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0]).toMatchObject({ costUsd: 0 });
+    expect(harness.logList()[0]).not.toHaveProperty('costUnknown');
   });
 
   it('logs the cost of a broken tick', async () => {
