@@ -2,8 +2,8 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { parse } from 'csv-parse/sync';
 import { extname } from 'node:path';
 
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { checkIsCurrencyCode } from '@supertool/shared/constants/currency';
-import { ErrorCode } from '@supertool/shared/constants/error-codes';
 import { TRANSACTION_IMPORT_MAX_ROWS } from '@supertool/shared/constants/transaction-import';
 import {
   checkIsCalendarDate,

@@ -2,6 +2,7 @@ import type { FC } from 'react';
 
 import { getTranslations } from 'next-intl/server';
 
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { NO_CURRENCY } from '@supertool/shared/constants/currency';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
@@ -9,7 +10,6 @@ import { cn } from '@supertool/ui/src/lib/utils';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchMonthlySummary } from '../../../../../actions/fetch-monthly-summary';
-import { formatAmount } from '../../../../../utils/format-amount';
 import styles from './DashboardSummary.module.scss';
 
 interface Props {

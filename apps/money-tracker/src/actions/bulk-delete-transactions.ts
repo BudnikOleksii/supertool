@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 
+import type { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import type { ErrorCode } from '@supertool/shared/constants/error-codes';
 import {
   MAX_BULK_DELETE_IDS,
   MIN_BULK_DELETE_IDS,

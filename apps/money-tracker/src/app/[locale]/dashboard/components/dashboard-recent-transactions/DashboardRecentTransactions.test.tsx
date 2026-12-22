@@ -3,10 +3,10 @@ import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import type { TransactionResponseDto } from '@supertool/shared/generated/types.gen';
 
 import { fetchTransactions } from '../../../../../actions/fetch-transactions';
-import { formatAmount } from '../../../../../utils/format-amount';
 import { DashboardRecentTransactions } from './DashboardRecentTransactions';
 
 vi.mock('next-intl/server', () => ({

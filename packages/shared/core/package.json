@@ -1,0 +1,26 @@
+{
+  "name": "@supertool/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "supertool bottom layer — the error model and pure primitives, shared by the frontend and the API",
+  "exports": {
+    "./src/*": {
+      "types": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "type-check": "tsc --noEmit -p tsconfig.json",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@supertool/typescript-config": "workspace:*",
+    "oxlint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

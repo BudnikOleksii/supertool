@@ -5,6 +5,7 @@ import { useLocale } from 'next-intl';
 import { useActionState, useCallback, useEffect, useMemo, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
 import type { ActionState } from '@supertool/next-shared/src/types/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/next-shared/src/types/action-state';
 import { checkIsCurrencyCode } from '@supertool/shared/constants/currency';
@@ -19,7 +20,6 @@ import { createTransaction } from '../../../../../../actions/create-transaction'
 import { updateTransaction } from '../../../../../../actions/update-transaction';
 import { TRANSACTION_TYPE } from '../../../../../../constants/transaction';
 import { transactionFormSchema } from '../../../constants/transaction-form-schema';
-import { getTodayDate } from '../../../utils/get-today-date';
 
 interface UseTransactionFormParams {
   categoryList: CategoryResponseDto[];

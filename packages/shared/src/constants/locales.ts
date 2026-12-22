@@ -1,4 +1,4 @@
-import type { ObjectValuesUnion } from '../types/object-values-union';
+import type { ObjectValuesUnion } from '@supertool/core/src/primitives/utility-types/object-values-union';
 
 export const LOCALE_CODE = {
   En: 'en',

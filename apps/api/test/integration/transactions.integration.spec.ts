@@ -8,7 +8,7 @@ import { Pool } from 'pg';
 import { pino } from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { ErrorCode } from '@supertool/shared/constants/error-codes';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { FIRST_PAGE } from '@supertool/shared/constants/pagination';
 import type { TransactionSortOrder } from '@supertool/shared/constants/transaction-sort';
 import { DEFAULT_SORT_BY, DEFAULT_SORT_ORDER } from '@supertool/shared/constants/transaction-sort';

@@ -6,7 +6,6 @@ import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ToolRegistryEntry } from '@supertool/shared/constants/tools';
-import { noop } from '@supertool/shared/utils/noop';
 
 import type { NavItem } from './types';
 
@@ -60,9 +59,9 @@ const renderAppShell = (userName?: string, navItems: NavItem[] = NAV_ITEM_FIXTUR
         tools={TOOL_FIXTURE_LIST}
         navItems={navItems}
         userName={userName}
-        onLocaleChange={noop}
-        onOpenSettings={noop}
-        onSignOut={noop}
+        onLocaleChange={vi.fn()}
+        onOpenSettings={vi.fn()}
+        onSignOut={vi.fn()}
       >
         {SHELL_CHILDREN}
       </AppShell>

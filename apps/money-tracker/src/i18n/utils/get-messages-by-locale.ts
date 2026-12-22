@@ -1,9 +1,9 @@
 import deepmerge from 'deepmerge';
 
+import { withCache } from '@supertool/core/src/primitives/with-cache/with-cache';
 import type { LocaleCode } from '@supertool/shared/constants/locales';
 import { DEFAULT_LOCALE } from '@supertool/shared/constants/locales';
 import type { LocalizationMessages } from '@supertool/shared/types/localization-messages';
-import { withCache } from '@supertool/shared/utils/with-cache';
 
 import { LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE } from '../constants/localization-messages-file-name-by-namespace';
 

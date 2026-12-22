@@ -8,7 +8,7 @@ import { gunzipSync } from 'node:zlib';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
 import { generateId } from '../../src/database/generate-id.js';
 import { transactionCategories } from '../../src/database/schemas/transaction-categories.js';

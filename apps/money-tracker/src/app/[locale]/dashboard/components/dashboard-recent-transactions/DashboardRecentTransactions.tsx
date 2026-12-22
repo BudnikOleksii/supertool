@@ -2,6 +2,7 @@ import type { FC } from 'react';
 
 import { getTranslations } from 'next-intl/server';
 
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import type { TransactionType } from '@supertool/shared/generated/types.gen';
@@ -12,7 +13,6 @@ import { Typography } from '@supertool/ui/src/typography/Typography';
 import { fetchTransactions } from '../../../../../actions/fetch-transactions';
 import { ROUTES } from '../../../../../constants/routes';
 import { RECENT_TRANSACTIONS_LIMIT } from '../../../../../constants/search-params';
-import { formatAmount } from '../../../../../utils/format-amount';
 import { formatTransactionDate } from '../../../transactions/utils/format-transaction-date';
 import { getCategoryLabel } from '../../../transactions/utils/get-category-label';
 import styles from './DashboardRecentTransactions.module.scss';

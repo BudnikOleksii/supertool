@@ -5,7 +5,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
 
-import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 import { TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES } from '@supertool/shared/constants/transaction-import';
 
 import type { auth } from '../../auth/auth';

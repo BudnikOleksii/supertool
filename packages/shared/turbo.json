@@ -2,9 +2,9 @@
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
-    "build": { "inputs": ["$TURBO_DEFAULT$", "!ui/**", "!lib/**"] },
-    "type-check": { "inputs": ["$TURBO_DEFAULT$", "!ui/**", "!lib/**"] },
-    "lint": { "inputs": ["$TURBO_DEFAULT$", "!ui/**", "!lib/**"] },
-    "test": { "inputs": ["$TURBO_DEFAULT$", "!ui/**", "!lib/**"] }
+    "build": { "inputs": ["$TURBO_DEFAULT$", "!ui/**", "!lib/**", "!core/**"] },
+    "type-check": { "inputs": ["$TURBO_DEFAULT$", "!ui/**", "!lib/**", "!core/**"] },
+    "lint": { "inputs": ["$TURBO_DEFAULT$", "!ui/**", "!lib/**", "!core/**"] },
+    "test": { "inputs": ["$TURBO_DEFAULT$", "!ui/**", "!lib/**", "!core/**"] }
   }
 }

@@ -1,5 +1,5 @@
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
-import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
 import type { ErrorResponseDto } from '@supertool/shared/generated/types.gen';
 
 import type { ImportActionError } from '../../types/transaction-import';

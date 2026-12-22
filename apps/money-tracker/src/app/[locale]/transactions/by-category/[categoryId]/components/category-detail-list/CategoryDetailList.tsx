@@ -2,6 +2,7 @@ import type { FC } from 'react';
 
 import { getTranslations } from 'next-intl/server';
 
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/shared/constants/pagination';
@@ -17,7 +18,6 @@ import {
   PAGE_SEARCH_PARAM,
   PERIOD_SEARCH_PARAM,
 } from '../../../../../../../constants/search-params';
-import { formatAmount } from '../../../../../../../utils/format-amount';
 import { TransactionPagination } from '../../../../components/transaction-pagination/TransactionPagination';
 import { formatTransactionDate } from '../../../../utils/format-transaction-date';
 import { getCategoryLabel } from '../../../../utils/get-category-label';

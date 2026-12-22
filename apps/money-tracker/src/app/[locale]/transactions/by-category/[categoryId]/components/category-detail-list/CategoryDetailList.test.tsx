@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import type { TransactionResponseDto } from '@supertool/shared/generated/types.gen';
 
 import { fetchTransactions } from '../../../../../../../actions/fetch-transactions';
-import { formatAmount } from '../../../../../../../utils/format-amount';
 import { CategoryDetailList } from './CategoryDetailList';
 
 vi.mock('next-intl/server', () => ({

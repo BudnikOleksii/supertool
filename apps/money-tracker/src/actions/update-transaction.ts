@@ -2,10 +2,10 @@
 
 import { cookies } from 'next/headers';
 
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
 import type { ActionState } from '@supertool/next-shared/src/types/action-state';
 import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
-import { ErrorCode } from '@supertool/shared/constants/error-codes';
 import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
 
 import type { TransactionFormValues } from '../app/[locale]/transactions/constants/transaction-form-schema';

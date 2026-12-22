@@ -1,3 +1,4 @@
+import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
 import { checkIsCalendarDate } from '@supertool/shared/constants/transaction-validation';
 import type { TransactionType } from '@supertool/shared/generated/types.gen';
 
@@ -9,7 +10,6 @@ import {
   TYPE_SEARCH_PARAM,
 } from '../constants/search-params';
 import { TRANSACTION_TYPE_LIST } from '../constants/transaction';
-import { normalizeSearchParam } from './normalize-search-param';
 import { getMonthDateRange, parsePeriod } from './period';
 import { resolveDefaultPeriod } from './resolve-default-period';
 

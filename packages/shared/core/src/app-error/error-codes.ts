@@ -1,4 +1,4 @@
-import type { ObjectValuesUnion } from '../types/object-values-union';
+import type { ObjectValuesUnion } from '../primitives/utility-types/object-values-union';
 
 export const ErrorCode = {
   InternalError: 'INTERNAL_ERROR',

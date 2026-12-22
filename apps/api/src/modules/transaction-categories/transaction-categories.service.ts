@@ -7,7 +7,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 
-import { ErrorCode } from '@supertool/shared/constants/error-codes';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 import type { DatabaseExecutor } from '../../database/database.types';
 import type { TransactionType } from '../../database/schemas/enums';

@@ -1,4 +1,4 @@
-import type { ErrorCode } from '@supertool/shared/constants/error-codes';
+import type { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 export const UNKNOWN_ERROR_CODE = 'UNKNOWN';
 

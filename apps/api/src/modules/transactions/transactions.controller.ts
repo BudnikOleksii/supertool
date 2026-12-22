@@ -34,8 +34,8 @@ import {
 } from '@nestjs/swagger';
 import { Session } from '@thallesp/nestjs-better-auth';
 
-import { ErrorCode } from '@supertool/shared/constants/error-codes';
-import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 import { EXPORT_TRUNCATED_HEADER } from '@supertool/shared/constants/transaction-export';
 import { TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES } from '@supertool/shared/constants/transaction-import';
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { normalizeAmount } from '@supertool/core/src/primitives/money/normalize-amount';
 import { CURRENCY_CODE_LIST } from '@supertool/shared/constants/currency';
 import {
   checkIsCalendarDate,
@@ -7,7 +8,6 @@ import {
 } from '@supertool/shared/constants/transaction-validation';
 
 import { TRANSACTION_TYPE_LIST } from '../../../../constants/transaction';
-import { normalizeAmount } from '../utils/normalize-amount';
 
 const CATEGORY_ID_MIN_LENGTH = 1;
 

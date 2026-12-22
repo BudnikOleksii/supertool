@@ -4,6 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
 import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import { FIRST_PAGE, MAX_PAGE } from '@supertool/shared/constants/pagination';
@@ -13,7 +14,6 @@ import { fetchCategoryList } from '../../../../../actions/fetch-category-list';
 import { MonthNavigator } from '../../../../../components/month-navigator/MonthNavigator';
 import { ROUTES } from '../../../../../constants/routes';
 import { PAGE_SEARCH_PARAM, PERIOD_SEARCH_PARAM } from '../../../../../constants/search-params';
-import { normalizeSearchParam } from '../../../../../utils/normalize-search-param';
 import { getMonthDateRange, parsePeriod } from '../../../../../utils/period';
 import { resolveDefaultPeriod } from '../../../../../utils/resolve-default-period';
 import { resolveOnboardedProfile } from '../../../../../utils/resolve-onboarded-profile';

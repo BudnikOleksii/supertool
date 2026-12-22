@@ -5,7 +5,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 
-import { ErrorCode } from '@supertool/shared/constants/error-codes';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/shared/constants/pagination';
 import { TRANSACTION_EXPORT_FORMAT } from '@supertool/shared/constants/transaction-export';
 import type { TransactionExportFormat } from '@supertool/shared/constants/transaction-export';

@@ -26,9 +26,9 @@ import {
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 
+import { CURRENCY_OPTION_LIST } from '../../../../../constants/currency-option-list';
 import { ROUTES } from '../../../../../constants/routes';
 import { TRANSACTION_TYPE_LIST } from '../../../../../constants/transaction';
-import { CURRENCY_OPTION_LIST } from '../../constants/currency-option-list';
 import { CategoryPicker } from '../category-picker/CategoryPicker';
 import { useTransactionForm } from './hooks/use-transaction-form';
 import styles from './TransactionForm.module.scss';

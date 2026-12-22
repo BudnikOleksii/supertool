@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import type { ByCategoryNodeDto } from '@supertool/shared/generated/types.gen';
 
 import { fetchTransactionsByCategory } from '../../../../../../actions/fetch-transactions-by-category';
-import { formatAmount } from '../../../../../../utils/format-amount';
 import { ByCategoryAccordion } from './ByCategoryAccordion';
 
 vi.mock('next-intl/server', () => ({

@@ -18,6 +18,9 @@
     "test": "vitest run",
     "test:watch": "vitest"
   },
+  "dependencies": {
+    "@supertool/core": "workspace:*"
+  },
   "devDependencies": {
     "@hey-api/openapi-ts": "0.99.0",
     "@supertool/typescript-config": "workspace:*",

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "catalog:",
+    "@supertool/core": "workspace:*",
     "@supertool/shared": "workspace:*",
     "@supertool/ui": "workspace:*",
     "better-auth": "catalog:",

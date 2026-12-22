@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import type { TransactionResponseDto } from '@supertool/shared/generated/types.gen';
 
-import { formatAmount } from '../../../../../utils/format-amount';
 import { TransactionCard } from './TransactionCard';
 
 vi.mock('next-intl', () => ({

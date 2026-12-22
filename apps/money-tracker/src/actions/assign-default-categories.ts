@@ -3,10 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 
+import type { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
 import type { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
 import { UNKNOWN_ERROR_CODE as UNKNOWN } from '@supertool/next-shared/src/types/action-state';
-import type { ErrorCode } from '@supertool/shared/constants/error-codes';
 import { TransactionCategoriesApiService } from '@supertool/shared/generated/sdk.gen';
 import type { DefaultCategoriesResponseDto } from '@supertool/shared/generated/types.gen';
 
