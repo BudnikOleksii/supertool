@@ -17,6 +17,11 @@ pnpm --filter @supertool/features lint
 - `transactions-export/`: `ui/ExportMenu` (the menu, the download and its messages), `api/create-export-transactions-action`, `model/export-filter-query`, `model/export-result`. Spec: `docs/specs/import-export/spec.md`. The example of an action that returns data.
 - `transaction-delete/`: `ui/TransactionRowActions` (duplicate, edit and delete of one row, the confirmation), `api/create-delete-transaction-action` (delete, `revalidatePath`, redirect to the same view). Spec: `docs/specs/transactions/spec.md`. The example of an `ActionState` mutation and of a slice that fills a slot.
 
+## Add or move a slice
+
+- A new scenario: the `feature-slice` skill (`.claude/skills/feature-slice/`) holds the decisions to record and the templates.
+- A scenario that exists in the app: the `slice-migration` skill, with the procedure and the known traps in [docs/ai/knowledge/slice-migration.md](../../docs/ai/knowledge/slice-migration.md).
+
 ## Rules
 
 - A feature never imports another feature, in no form (T-43, `slice-boundaries/no-cross-slice-import`). A slice that needs a part of another one exposes a slot, and the page fills it. A slot per row is a function, `renderRowActions({ id, … }) => ReactNode`: it works as long as every component between the page and the row is a server component, because a function cannot cross into a client component. A client component on the way takes ready elements instead.

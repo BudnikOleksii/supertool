@@ -108,6 +108,7 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 | Write or debug an e2e spec, or update visual baselines   | `apps/e2e/AGENTS.md`                                                                                         |
 | Add an architecture lint rule, a fixture or a limit      | `packages/lint-config/AGENTS.md`                                                                             |
 | Read an environment variable, or add or use a port       | `docs/ai/knowledge/ports.md`                                                                                 |
+| Add a feature slice, or move a scenario into one         | the `feature-slice` or `slice-migration` skill; `docs/ai/knowledge/slice-migration.md`                       |
 | Write TypeScript or React anywhere                       | `.claude/rules/javascript.md`, `.claude/rules/typescript.md`, `.claude/rules/react.md`                       |
 | Add or change a user-facing string                       | `.claude/rules/i18n.md`                                                                                      |
 | Write SCSS                                               | `.claude/rules/styles.md`                                                                                    |

@@ -62,4 +62,5 @@ pnpm --filter @supertool/money-tracker type-check
 
 - Tests: [docs/ai/knowledge/testing.md](../../docs/ai/knowledge/testing.md).
 - Visual QA for anything a user can see: [docs/ai/knowledge/visual-qa.md](../../docs/ai/knowledge/visual-qa.md).
+- Moving a scenario of this app into `packages/features`: [docs/ai/knowledge/slice-migration.md](../../docs/ai/knowledge/slice-migration.md).
 - Where new frontend code will live after the migration: `docs/architecture/target-architecture.md` (the target, not today's tree).
