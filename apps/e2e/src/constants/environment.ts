@@ -29,7 +29,7 @@ export const OPERATOR_STORAGE_STATE_PATH = join(PACKAGE_ROOT, '.auth', 'operator
 export const UPLOAD_FILE_DIR = join(PACKAGE_ROOT, 'src', 'files');
 
 export const API_ENVIRONMENT = {
-  NODE_ENV: 'production',
+  NODE_ENV: 'development',
   PORT: '3001',
   DATABASE_URL: E2E_DATABASE_URL,
   BETTER_AUTH_SECRET: 'supertool-e2e-secret-not-for-production',

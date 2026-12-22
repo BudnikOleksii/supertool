@@ -13,6 +13,9 @@ const VALID_ENV = {
   SEED_OPERATOR_PASSWORD: 'operator-password',
 };
 
+const NON_PRODUCTION_NODE_ENV_LIST = ['development', 'test'];
+const NODE_ENV_LIST = [...NON_PRODUCTION_NODE_ENV_LIST, 'production'];
+
 describe('parseEnv', () => {
   it('parses a complete environment and applies the non-secret defaults', () => {
     const env = parseEnv(VALID_ENV);
@@ -81,5 +84,36 @@ describe('parseEnv', () => {
 
   it('rejects an unknown NODE_ENV', () => {
     expect(() => parseEnv({ ...VALID_ENV, NODE_ENV: 'staging' })).toThrowError(/NODE_ENV/);
+  });
+});
+
+describe('parseEnv with AUTH_RATE_LIMIT_DISABLED', () => {
+  it('refuses a disabled auth rate limit in production and says why', () => {
+    expect(() =>
+      parseEnv({ ...VALID_ENV, NODE_ENV: 'production', AUTH_RATE_LIMIT_DISABLED: 'true' }),
+    ).toThrowError(
+      /AUTH_RATE_LIMIT_DISABLED: .*rate limit protects sign-in, sign-up and change-password in production/,
+    );
+  });
+
+  it.each(NON_PRODUCTION_NODE_ENV_LIST)(
+    'accepts a disabled auth rate limit with NODE_ENV=%s',
+    (nodeEnv) => {
+      const env = parseEnv({ ...VALID_ENV, NODE_ENV: nodeEnv, AUTH_RATE_LIMIT_DISABLED: 'true' });
+
+      expect(env.AUTH_RATE_LIMIT_DISABLED).toBe('true');
+    },
+  );
+
+  it.each(NODE_ENV_LIST)('keeps the auth rate limit on with NODE_ENV=%s', (nodeEnv) => {
+    const unsetEnv = parseEnv({ ...VALID_ENV, NODE_ENV: nodeEnv });
+    const explicitEnv = parseEnv({
+      ...VALID_ENV,
+      NODE_ENV: nodeEnv,
+      AUTH_RATE_LIMIT_DISABLED: 'false',
+    });
+
+    expect(unsetEnv.AUTH_RATE_LIMIT_DISABLED).toBe('false');
+    expect(explicitEnv.AUTH_RATE_LIMIT_DISABLED).toBe('false');
   });
 });

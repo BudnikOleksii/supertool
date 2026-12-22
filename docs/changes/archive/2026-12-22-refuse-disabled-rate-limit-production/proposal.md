@@ -9,7 +9,7 @@ The delta is in [`specs/operations/spec.md`](specs/operations/spec.md).
 ## Source
 
 - Story: [issue #157](https://github.com/BudnikOleksii/supertool/issues/157). The behaviours, the scope and the acceptance criteria are there.
-- Origin: item 6 of [`DEBT-03`](../../modernization/tasks/DEBT-03-concurrency-multi-instance.md); pilot story 8 in [`ws4-sdd.md`](../../modernization/workstreams/ws4-sdd.md).
+- Origin: item 6 of [`DEBT-03`](../../../modernization/tasks/DEBT-03-concurrency-multi-instance.md); pilot story 8 in [`ws4-sdd.md`](../../../modernization/workstreams/ws4-sdd.md).
 
 ## Decisions
 
