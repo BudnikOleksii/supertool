@@ -4,7 +4,7 @@ title: Carried-over debt — API robustness and test hardening
 workstream: backlog
 status: todo
 depends_on: []
-touches: [apps/api/src/modules/, apps/api/test/]
+touches: [apps/api/src/modules/, apps/api/src/shared/dtos/, apps/api/test/]
 size: M
 human_gate: false
 ---
