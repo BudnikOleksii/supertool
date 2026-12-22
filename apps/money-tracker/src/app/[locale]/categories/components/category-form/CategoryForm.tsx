@@ -8,7 +8,7 @@ import { Controller } from 'react-hook-form';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';

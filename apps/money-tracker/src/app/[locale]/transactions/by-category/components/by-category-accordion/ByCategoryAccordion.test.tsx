@@ -20,7 +20,7 @@ vi.mock('./ByCategoryAccordion.module.scss', () => ({
   default: new Proxy({}, { get: (_target, key) => key }),
 }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a href="#test">{children}</a>,
 }));
 

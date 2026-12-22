@@ -12,7 +12,7 @@
           {
             "name": "next/navigation",
             "importNames": ["redirect", "usePathname", "useRouter"],
-            "message": "Use the locale-aware redirect, usePathname and useRouter from packages/next-shared/src/i18n/navigation/navigation.ts."
+            "message": "Use the locale-aware redirect, usePathname and useRouter from @supertool/lib/src/i18n-navigation/navigation."
           }
         ]
       }

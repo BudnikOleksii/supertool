@@ -2,7 +2,7 @@
 id: ARCH-04
 title: Wave 1 — shared/{ui,core,config,lib} packages
 workstream: WS3
-status: in-progress
+status: done
 depends_on: [ARCH-02, DEP-09]
 touches: [packages/shared/, packages/ui/, packages/next-shared/, apps/api/ (imports only), "apps/**/package.json", "**/tsconfig*.json", packages/lint-config/ (package map)]
 size: M
@@ -76,6 +76,25 @@ What a dual package needs besides `package.json`:
 - **Storybook does not work without help.** Vite serves a linked workspace package to the browser as it is, and CommonJS has no named exports there (`does not provide an export named …`). A glob in `optimizeDeps.include` does not help, an entry per module does. Chosen: a `resolve.alias` in `apps/storybook/.storybook/main.ts` that maps `@supertool/core/src/` to the source (04c adds `config`), so no list has to be kept.
 - TypeScript 6 and 7 emit the same JavaScript for it, so the package itself is on `catalog:` (TS 7). `apps/api` compiles the source with TS 6, so the source has to be valid for both.
 
+## Outcome — 04d (2026-12-22)
+
+- `@supertool/lib` has `i18n-navigation/` (`routing`, `navigation`, `NavigationLink`, from `packages/next-shared`), `action-state/` (`ActionState` from `packages/next-shared`, plus `toActionState`) and `debounce/` (`useDebouncedCallback`, from `apps/money-tracker`). `packages/shell` does not depend on `next-shared` any more.
+- `toActionState` has no caller yet: today's server actions read the `{ data, error }` tuples of the generated client. The slices of ARCH-07 and ARCH-08 call it once ports throw `AppError`.
+- `ports-context/` is not there. It declares a context for `ClientPorts`, a type that ARCH-05 `05a` creates; `05a` or `05d` adds the declaration with it.
+- Limits: `apps/money-tracker` `layer-direction` 187 → 129, `packages/next-shared` `allowed-modules` 4 → 2. Total over 04b, 04c and 04d: 688 → 387.
+- 04b, 04c and 04d went into one PR (owner, 2026-12-22): one merge between two stories instead of three.
+
+### What is left in the legacy packages
+
+| Package | Left | Goes away in |
+|---|---|---|
+| `packages/shared` | `src/generated/**`, `openapi-ts.config.ts` | ARCH-05 `05c` |
+| `packages/next-shared` | `src/client/**` (the server client factory; the browser one is dead code) | ARCH-05 `05c` |
+| `packages/next-shared` | `src/i18n/utils/{get-translation-message-fallback,on-translate-error}.ts` | ARCH-09 `09c` |
+
+### Follow-ups
+- `.claude/rules/{typescript,javascript,i18n,next-navigation}.md` name the old paths. `.claude/**` is a risky path, so a separate PR updates them (`TOOLS-ARCH-04/rules-paths-after-shared-split`).
+
 ## Outcome — 04c (2026-12-22)
 
 - `packages/shared/config` (`@supertool/config`) exists with the segments of the inventory: `api-limits/`, `i18n/`, `routes/`, `tools-registry/`. It is a dual package like `core` (T-110). The modules came with `git mv` from `packages/shared/src/constants` and `apps/money-tracker/src/constants/{routes,currency-option-list}.ts`.
@@ -96,9 +115,6 @@ What a dual package needs besides `package.json`:
 - `noop.ts` had three importers after all (tests of `packages/shell`). They use `vi.fn()` now and the file is deleted.
 - Four constants files that still sit in the legacy package take `ObjectValuesUnion` from `@supertool/core` (type only) until 04c moves them.
 - Limits: `apps/api` `shared-imports` 62 → 49, `apps/money-tracker` `layer-direction` 358 → 309, `packages/widgets` `layer-direction` 5 → 4, `packages/shared` `test-file-suffix` 2 → 1.
-
-### Follow-ups
-- `.claude/rules/typescript.md` still names `packages/shared/src/types/object-values-union.ts` (now `@supertool/core/src/primitives/utility-types/object-values-union`). `.claude/**` is a risky path; one PR after 04c updates it together with the constants paths in `.claude/rules/{javascript,i18n}.md`.
 
 ## Outcome — 04a (2026-12-22)
 

@@ -1,7 +1,7 @@
 import { useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 
-import { usePathname, useRouter } from '@supertool/next-shared/src/i18n/navigation/navigation';
+import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 
 import {
   DATE_FROM_SEARCH_PARAM,

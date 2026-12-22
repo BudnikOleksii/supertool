@@ -19,7 +19,7 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'en',
 }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children, ...props }: React.ComponentProps<'a'>) => (
     <a {...props} href="#test">
       {children}

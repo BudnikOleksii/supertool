@@ -17,7 +17,7 @@ vi.mock('./DashboardRecentTransactions.module.scss', () => ({
   default: new Proxy({}, { get: (_target, key) => key }),
 }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ href, children }: ComponentProps<'a'>) => <a href={String(href)}>{children}</a>,
 }));
 

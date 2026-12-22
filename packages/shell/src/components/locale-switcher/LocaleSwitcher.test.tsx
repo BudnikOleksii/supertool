@@ -6,7 +6,7 @@ import { LocaleSwitcher } from './LocaleSwitcher';
 
 const { replaceMock } = vi.hoisted(() => ({ replaceMock: vi.fn() }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   usePathname: () => '/',
   useRouter: () => ({ replace: replaceMock }),
 }));

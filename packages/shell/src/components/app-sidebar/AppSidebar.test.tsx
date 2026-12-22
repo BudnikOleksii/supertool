@@ -14,7 +14,7 @@ import { AppSidebar } from './AppSidebar';
 
 let mockPathname = '/';
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} />,
   usePathname: () => mockPathname,
 }));

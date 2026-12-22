@@ -10,6 +10,10 @@
     "test": "vitest run",
     "test:watch": "vitest"
   },
+  "dependencies": {
+    "@supertool/config": "workspace:*",
+    "@supertool/core": "workspace:*"
+  },
   "devDependencies": {
     "@supertool/typescript-config": "workspace:*",
     "@testing-library/dom": "catalog:",
@@ -17,6 +21,8 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "jsdom": "catalog:",
+    "next": "catalog:",
+    "next-intl": "catalog:",
     "oxlint": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
@@ -24,6 +30,9 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "react": "catalog:"
+    "next": "catalog:",
+    "next-intl": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
   }
 }

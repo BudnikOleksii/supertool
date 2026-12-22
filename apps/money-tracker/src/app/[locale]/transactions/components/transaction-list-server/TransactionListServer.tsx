@@ -2,7 +2,7 @@ import type { FC, ReactElement } from 'react';
 
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { redirect } from '@supertool/next-shared/src/i18n/navigation/navigation';
+import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import type {
   SortOrder,
   TransactionSortBy,
