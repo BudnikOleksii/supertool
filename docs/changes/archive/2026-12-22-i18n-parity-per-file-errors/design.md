@@ -2,9 +2,10 @@
 
 ## 1. Reading the constants
 
-The script imports the two lists from their `.ts` files by relative path. Node 26 strips the types natively, and both files have only `import type` imports, so no build step or dependency is needed (checked on this branch with Node 26.15.1). Parsing the source text with a regular expression was rejected: it breaks on a harmless rewrite of the constant.
+The script reads the two `.ts` files as text and takes the values with `parseConstantValueList` (`scripts/ops/constant-list.mjs`).
 
-Node prints a `MODULE_TYPELESS_PACKAGE_JSON` warning for these files, because `packages/shared` and `packages/shell` declare no `"type"`. The `i18n:parity` script in the root `package.json` therefore runs `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-i18n-parity.mjs`. Adding `"type": "module"` to the two packages would affect their consumers and is not part of this story.
+- **Why not an import.** The first version of this design imported the files. `pnpm lint:arch` rejects that: the repo root is `tooling`, which imports nothing of the stack (`package-boundaries/layer-direction`, T-71). Hiding the import behind a computed `import()` would only evade the rule. TypeScript 7 has no JavaScript parser API, and a parser dependency is too much for two constants.
+- **It fails closed.** The reader accepts one shape: `export const X_LIST = Object.values(X);` with `X = { Key: 'value', … } as const;`. Anything else (a spread, a comment, a non-literal value, another way to build the list) is a reported problem with the file and the constant name, and a non-zero exit. A rewrite of the constant therefore breaks the gate visibly and never makes it skip a value.
 
 ## 2. Expected keys
 

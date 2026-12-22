@@ -7,7 +7,7 @@
     "emitDecoratorMetadata": true,
     "lib": ["ES2022"],
     "outDir": "dist",
-    "types": ["multer"]
+    "types": ["multer", "node"]
   },
   "include": [
     "src/**/*.ts",

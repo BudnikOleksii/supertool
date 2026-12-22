@@ -88,7 +88,7 @@ Checked in this order: a path of the first group runs everything; a docs path tr
 | `fmt-check` | always |
 | `lint`, `type-check`, `build`, `test` | any code path |
 | `stylelint` | `**/*.scss`, `**/*.css`, `stylelint.config.js`, `.stylelintignore`, `packages/stylelint-config/**`, any nested `package.json` |
-| `i18n-parity` | `**/messages/**`, `scripts/check-i18n-parity.mjs` |
+| `i18n-parity` | `**/messages/**`, `scripts/check-i18n-parity.mjs`, `packages/shell/src/components/theme-switcher/constants.ts`, `packages/shared/src/constants/locales.ts` |
 | `client-drift` | `apps/api/**`, `packages/shared/**`, `packages/typescript-config/**` |
 | `e2e` | `apps/**`, `packages/**`, `docker/**`, `.dockerignore` |
 

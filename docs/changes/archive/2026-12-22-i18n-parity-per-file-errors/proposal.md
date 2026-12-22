@@ -11,8 +11,8 @@ The API and the app behave as before; only repo gates and typings change.
 ## Source
 
 - Story: [issue #135](https://github.com/BudnikOleksii/supertool/issues/135). Behaviours and acceptance criteria are there.
-- Card: [`DEBT-07`](../../modernization/tasks/DEBT-07-tooling-gates-config.md), items 1, 2 and 5.
-- Pilot story 2 in [`ws4-sdd.md`](../../modernization/workstreams/ws4-sdd.md), "Pilot backlog".
+- Card: [`DEBT-07`](../../../modernization/tasks/DEBT-07-tooling-gates-config.md), items 1, 2 and 5.
+- Pilot story 2 in [`ws4-sdd.md`](../../../modernization/workstreams/ws4-sdd.md), "Pilot backlog".
 
 ## Wiring the story implies
 
@@ -21,7 +21,7 @@ The story names the script, its test and the tsconfig. These files change too, b
 - `scripts/ops/vitest.config.mjs` and a new `scripts/ops/turbo.json`: `scripts/` is not a package, so `@supertool/ops-scripts` runs the co-located test.
 - `.oxlintrc.json`: the new test file is linted like the script it tests.
 - `scripts/ops/changed-areas.mjs` and its test: a pull request that only adds a switcher option skips the CI job `i18n-parity` today.
-- Root `package.json`: one Node flag on the `i18n:parity` script (see `design.md`).
+- `scripts/ops/constant-list.mjs` and its test: reads the values of the two constants without importing them (see `design.md`).
 
 ## Out of scope
 
