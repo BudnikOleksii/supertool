@@ -6,8 +6,6 @@ import { useTranslations } from 'next-intl';
 
 import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Alert, AlertDescription } from '@supertool/ui/src/components/atoms/alert/Alert';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,7 +15,9 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@supertool/ui/src/components/molecules/alert-dialog/AlertDialog';
+} from '@supertool/ui/src/alert-dialog/AlertDialog';
+import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
+import { Button } from '@supertool/ui/src/button/Button';
 
 import type { DialogMessage } from './hooks/use-bulk-delete';
 

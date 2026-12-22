@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { Checkbox } from '@supertool/ui/src/components/atoms/checkbox/Checkbox';
+import { Checkbox } from '@supertool/ui/src/checkbox/Checkbox';
 
 const meta = {
   title: 'Primitives/Checkbox',

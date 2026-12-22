@@ -5,7 +5,7 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
+import { Button } from '@supertool/ui/src/button/Button';
 
 import { ImportDropzone } from '../../../../../../components/transaction-import/import-dropzone/ImportDropzone';
 import { ImportErrorPanel } from '../../../../../../components/transaction-import/import-error-panel/ImportErrorPanel';

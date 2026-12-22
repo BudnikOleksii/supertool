@@ -7,7 +7,7 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from '@supertool/ui/src/components/molecules/accordion/Accordion';
+} from '@supertool/ui/src/accordion/Accordion';
 
 const meta = {
   title: 'Primitives/Accordion',

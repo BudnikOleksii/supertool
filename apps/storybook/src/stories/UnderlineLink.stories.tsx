@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { UnderlineLink } from '@supertool/ui/src/components/atoms/underline-link/UnderlineLink';
+import { UnderlineLink } from '@supertool/ui/src/underline-link/UnderlineLink';
 
 const meta = {
   title: 'Primitives/UnderlineLink',

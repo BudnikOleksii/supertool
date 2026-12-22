@@ -6,12 +6,8 @@ import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import type { NearDuplicateClusterDto } from '@supertool/shared/generated/types.gen';
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from '@supertool/ui/src/components/atoms/alert/Alert';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
+import { Alert, AlertDescription, AlertTitle } from '@supertool/ui/src/alert/Alert';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import styles from './NearDuplicateAlert.module.scss';
 

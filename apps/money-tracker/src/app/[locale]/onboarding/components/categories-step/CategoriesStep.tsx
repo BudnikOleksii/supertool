@@ -6,9 +6,9 @@ import { useTranslations } from 'next-intl';
 
 import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Alert, AlertDescription } from '@supertool/ui/src/components/atoms/alert/Alert';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
+import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
+import { Button } from '@supertool/ui/src/button/Button';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { ImportDropzone } from '../../../../../components/transaction-import/import-dropzone/ImportDropzone';
 import { ImportErrorPanel } from '../../../../../components/transaction-import/import-error-panel/ImportErrorPanel';

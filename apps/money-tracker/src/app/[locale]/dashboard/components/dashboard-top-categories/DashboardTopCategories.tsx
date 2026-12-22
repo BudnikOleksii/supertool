@@ -5,8 +5,8 @@ import { getTranslations } from 'next-intl/server';
 import { TOP_CATEGORIES_DEFAULT_LIMIT } from '@supertool/shared/constants/analytics';
 import { NO_CURRENCY } from '@supertool/shared/constants/currency';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
-import { Card, CardContent } from '@supertool/ui/src/components/molecules/card/Card';
+import { Card, CardContent } from '@supertool/ui/src/card/Card';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchTopCategories } from '../../../../../actions/fetch-top-categories';
 import { formatAmount } from '../../../../../utils/format-amount';

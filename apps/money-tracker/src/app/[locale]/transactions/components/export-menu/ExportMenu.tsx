@@ -8,15 +8,15 @@ import { useTranslations } from 'next-intl';
 import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
 import { TRANSACTION_EXPORT_FORMAT_LIST } from '@supertool/shared/constants/transaction-export';
 import type { TransactionExportFormat } from '@supertool/shared/constants/transaction-export';
-import { Alert, AlertDescription } from '@supertool/ui/src/components/atoms/alert/Alert';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
+import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
+import { Button } from '@supertool/ui/src/button/Button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@supertool/ui/src/components/molecules/dropdown-menu/DropdownMenu';
+} from '@supertool/ui/src/dropdown-menu/DropdownMenu';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import type { ExportErrorKey } from '../../../../../types/transaction-export';
 import type { ExportMenuProps } from './types';

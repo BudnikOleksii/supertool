@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
+import { Button } from '@supertool/ui/src/button/Button';
 import {
   Card,
   CardAction,
@@ -10,7 +9,8 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@supertool/ui/src/components/molecules/card/Card';
+} from '@supertool/ui/src/card/Card';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 const meta = {
   title: 'Primitives/Card',

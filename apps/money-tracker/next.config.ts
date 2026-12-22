@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
   },
   transpilePackages: [
     '@supertool/ui',
+    '@supertool/lib',
     '@supertool/shell',
     '@supertool/next-shared',
     '@supertool/widgets',

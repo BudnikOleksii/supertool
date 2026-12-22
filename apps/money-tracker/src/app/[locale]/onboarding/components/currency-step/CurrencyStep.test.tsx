@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { ComboboxOption } from '@supertool/ui/src/components/molecules/combobox/Combobox';
+import type { ComboboxOption } from '@supertool/ui/src/combobox/Combobox';
 
 import { CurrencyStep } from './CurrencyStep';
 
@@ -27,7 +27,7 @@ interface ComboboxMockProps {
   placeholder: string;
 }
 
-vi.mock('@supertool/ui/src/components/molecules/combobox/Combobox', () => ({
+vi.mock('@supertool/ui/src/combobox/Combobox', () => ({
   Combobox: ({ optionList, value, onValueChange, placeholder }: ComboboxMockProps) => (
     <select
       aria-label="currency"

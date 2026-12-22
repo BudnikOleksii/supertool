@@ -6,9 +6,6 @@ import { useTranslations } from 'next-intl';
 
 import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Alert, AlertDescription } from '@supertool/ui/src/components/atoms/alert/Alert';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Input } from '@supertool/ui/src/components/atoms/input/Input';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,13 +16,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@supertool/ui/src/components/molecules/alert-dialog/AlertDialog';
-import {
-  Field,
-  FieldError,
-  FieldLabel,
-  FieldTitle,
-} from '@supertool/ui/src/components/molecules/field/Field';
+} from '@supertool/ui/src/alert-dialog/AlertDialog';
+import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
+import { Button } from '@supertool/ui/src/button/Button';
+import { Field, FieldError, FieldLabel, FieldTitle } from '@supertool/ui/src/field/Field';
+import { Input } from '@supertool/ui/src/input/Input';
 
 import styles from './DeleteAccountSection.module.scss';
 import { DELETE_ACCOUNT_FAILED_CODE, useDeleteAccount } from './hooks/use-delete-account';

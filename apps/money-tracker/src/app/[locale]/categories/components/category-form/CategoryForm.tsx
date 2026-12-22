@@ -9,11 +9,9 @@ import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
-import { Alert, AlertDescription } from '@supertool/ui/src/components/atoms/alert/Alert';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Input } from '@supertool/ui/src/components/atoms/input/Input';
-import { Select } from '@supertool/ui/src/components/atoms/select/Select';
-import { Combobox } from '@supertool/ui/src/components/molecules/combobox/Combobox';
+import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
+import { Button } from '@supertool/ui/src/button/Button';
+import { Combobox } from '@supertool/ui/src/combobox/Combobox';
 import {
   Field,
   FieldContent,
@@ -22,7 +20,9 @@ import {
   FieldLabel,
   FieldSet,
   FieldTitle,
-} from '@supertool/ui/src/components/molecules/field/Field';
+} from '@supertool/ui/src/field/Field';
+import { Input } from '@supertool/ui/src/input/Input';
+import { Select } from '@supertool/ui/src/select/Select';
 
 import { ROUTES } from '../../../../../constants/routes';
 import { TRANSACTION_TYPE_LIST } from '../../../../../constants/transaction';

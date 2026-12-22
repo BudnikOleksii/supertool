@@ -10,7 +10,7 @@ import type {
   TransactionSortBy,
   TransactionType,
 } from '@supertool/shared/generated/types.gen';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { formatTransactionDate } from '../../utils/format-transaction-date';
 import { groupTransactionListByDate } from '../../utils/group-transaction-list-by-date';

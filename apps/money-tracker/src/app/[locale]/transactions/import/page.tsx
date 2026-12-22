@@ -3,12 +3,7 @@ import type { FC } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@supertool/ui/src/components/molecules/card/Card';
+import { Card, CardContent, CardHeader, CardTitle } from '@supertool/ui/src/card/Card';
 
 import { resolveOnboardedProfile } from '../../../../utils/resolve-onboarded-profile';
 import { ImportPageContent } from './components/import-page-content/ImportPageContent';

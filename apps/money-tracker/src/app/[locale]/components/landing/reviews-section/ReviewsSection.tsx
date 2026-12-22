@@ -3,8 +3,8 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
-import { Card, CardContent, CardHeader } from '@supertool/ui/src/components/molecules/card/Card';
+import { Card, CardContent, CardHeader } from '@supertool/ui/src/card/Card';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import styles from './ReviewsSection.module.scss';
 

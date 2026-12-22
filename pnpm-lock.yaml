@@ -708,6 +708,9 @@ importers:
       '@base-ui/react':
         specifier: 'catalog:'
         version: 1.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@supertool/lib':
+        specifier: workspace:*
+        version: link:../lib
       clsx:
         specifier: 'catalog:'
         version: 2.1.1

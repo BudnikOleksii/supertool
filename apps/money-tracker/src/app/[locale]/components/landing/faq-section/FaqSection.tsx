@@ -3,13 +3,13 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from '@supertool/ui/src/components/molecules/accordion/Accordion';
+} from '@supertool/ui/src/accordion/Accordion';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import styles from './FaqSection.module.scss';
 

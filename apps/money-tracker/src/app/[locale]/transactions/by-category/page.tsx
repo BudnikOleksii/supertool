@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { MonthNavigator } from '../../../../components/month-navigator/MonthNavigator';
 import { PERIOD_SEARCH_PARAM } from '../../../../constants/search-params';

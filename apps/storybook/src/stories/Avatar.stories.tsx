@@ -1,10 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from '@supertool/ui/src/components/atoms/avatar/Avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@supertool/ui/src/avatar/Avatar';
 
 const meta = {
   title: 'Primitives/Avatar',

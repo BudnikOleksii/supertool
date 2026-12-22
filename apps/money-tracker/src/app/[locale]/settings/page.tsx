@@ -9,7 +9,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@supertool/ui/src/components/molecules/card/Card';
+} from '@supertool/ui/src/card/Card';
 import { cn } from '@supertool/ui/src/lib/utils';
 import { ChangePasswordForm } from '@supertool/widgets/src/components/change-password-form/ChangePasswordForm';
 

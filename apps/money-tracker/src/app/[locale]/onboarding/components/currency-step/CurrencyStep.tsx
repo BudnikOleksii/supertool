@@ -12,10 +12,10 @@ import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-stat
 import type { ActionState } from '@supertool/next-shared/src/types/action-state';
 import { checkIsCurrencyCode } from '@supertool/shared/constants/currency';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Alert, AlertDescription } from '@supertool/ui/src/components/atoms/alert/Alert';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Combobox } from '@supertool/ui/src/components/molecules/combobox/Combobox';
-import { Field, FieldError, FieldLabel } from '@supertool/ui/src/components/molecules/field/Field';
+import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
+import { Button } from '@supertool/ui/src/button/Button';
+import { Combobox } from '@supertool/ui/src/combobox/Combobox';
+import { Field, FieldError, FieldLabel } from '@supertool/ui/src/field/Field';
 
 import type { CurrencyStepValues } from './currency-step-schema';
 

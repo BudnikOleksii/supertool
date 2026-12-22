@@ -12,9 +12,9 @@ import {
   TRANSACTION_SORT_ORDER,
 } from '@supertool/shared/constants/transaction-sort';
 import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Input } from '@supertool/ui/src/components/atoms/input/Input';
-import { Select } from '@supertool/ui/src/components/atoms/select/Select';
+import { Button } from '@supertool/ui/src/button/Button';
+import { Input } from '@supertool/ui/src/input/Input';
+import { Select } from '@supertool/ui/src/select/Select';
 
 import type { TransactionsSearchParams } from '../../utils/parse-transactions-search-params';
 

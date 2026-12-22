@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
+import { Button } from '@supertool/ui/src/button/Button';
 
 const meta = {
   title: 'Primitives/Button',

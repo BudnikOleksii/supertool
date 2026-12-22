@@ -3,8 +3,8 @@ import type { FC } from 'react';
 import { getTranslations } from 'next-intl/server';
 
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
 import { cn } from '@supertool/ui/src/lib/utils';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import type { OnboardingStep } from '../../constants';
 

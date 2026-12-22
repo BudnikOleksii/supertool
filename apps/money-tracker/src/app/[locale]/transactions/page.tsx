@@ -5,8 +5,8 @@ import { Suspense } from 'react';
 
 import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
+import { Button } from '@supertool/ui/src/button/Button';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchCategoryList } from '../../../actions/fetch-category-list';
 import { MonthNavigator } from '../../../components/month-navigator/MonthNavigator';

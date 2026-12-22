@@ -2,9 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { screen, userEvent, within } from 'storybook/test';
 
-import { Button } from '@supertool/ui/src/components/atoms/button/Button';
-import { toast } from '@supertool/ui/src/components/molecules/toaster/toast';
-import { Toaster } from '@supertool/ui/src/components/molecules/toaster/Toaster';
+import { Button } from '@supertool/ui/src/button/Button';
+import { toast, Toaster } from '@supertool/ui/src/toaster/Toaster';
 
 const meta = {
   title: 'Primitives/Toaster',

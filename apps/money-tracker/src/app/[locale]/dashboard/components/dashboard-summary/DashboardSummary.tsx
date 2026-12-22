@@ -4,9 +4,9 @@ import { getTranslations } from 'next-intl/server';
 
 import { NO_CURRENCY } from '@supertool/shared/constants/currency';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
-import { Typography } from '@supertool/ui/src/components/atoms/typography/Typography';
-import { Card, CardContent } from '@supertool/ui/src/components/molecules/card/Card';
+import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { cn } from '@supertool/ui/src/lib/utils';
+import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchMonthlySummary } from '../../../../../actions/fetch-monthly-summary';
 import { formatAmount } from '../../../../../utils/format-amount';

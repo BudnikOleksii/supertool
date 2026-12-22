@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { Button } from '../components/atoms/button/Button';
+import { Button } from '../button/Button';
 import { checkIsNativeButtonRender } from './check-is-native-button-render';
 
 describe('checkIsNativeButtonRender', () => {
