@@ -18,7 +18,10 @@ You are one `afk` role agent running one tick. The contract is `docs/sdd/spec.md
 | What do I work on | `pnpm afk:queue <role> --agent <agent-id>` |
 | Claim, heartbeat, take over, release, list stale | `pnpm afk:claim claim\|heartbeat\|takeover\|release <n> --agent <agent-id>`, `pnpm afk:claim reap` |
 | Post or edit a comment | `pnpm afk:comment post <n> \| edit <comment-id> --agent <agent-id> --kind <kind> [--set key=value] --body-file <path>` |
-| Post a verdict (reviewer roles; once per head SHA, never edited) | `pnpm afk:comment post <pr> --agent <agent-id> --kind review --set sha=<head sha> --set verdict=pass\|changes --set mustfix=<count> --body-file <path>` |
+| Post a verdict (reviewer roles; once per head SHA, on a story once per head SHA and requirements version, never edited) | `pnpm afk:comment post <pr> --agent <agent-id> --kind review --set sha=<head sha> --set verdict=pass\|changes --set mustfix=<count> --body-file <path>` |
+| Post a verdict on the PR of a story (the script computes it, T-120) | `pnpm afk:comment post <pr> --agent <agent-id> --kind review --set sha=<head sha> --review-file <json> --body-file <path>` |
+| Read the requirements of a story | `pnpm afk:criteria list <pr>`, `pnpm afk:criteria list --issue <n>` |
+| Record a deviation from an item of the story | `pnpm afk:comment post <n> --agent <agent-id> --kind deviation --set item=<B or A id> --body-file <path>` |
 | Move a label | `pnpm afk:labels move <n> <from-key\|none> <to-key\|none>` |
 | Can this PR merge | `pnpm afk:gates <pr>` (reads only) |
 | Unblock dependents | `pnpm afk:unblock` |

@@ -13,7 +13,7 @@ A full CI run takes about 3 minutes, and a slow test cannot make it long again w
 
 ## Context
 - DEP-13 cut the job `test` from 6 to 10 minutes to about 3. After it `test` (181 s) and `e2e` (176 s) set the length of a run (`51167416901`, 4 min 7 s in total).
-- The owner approved the plan below on 2026-12-22, including the two items that make a job check less (1 and 5; T-120).
+- The owner approved the plan below on 2026-12-22, including the two items that make a job check less (1 and 5; T-121).
 
 ## Measurements
 Run `51166797466` on a throw-away branch, two rounds per variant, seconds of the measured step. Runners differ by up to 30 s.
