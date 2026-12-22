@@ -72,7 +72,7 @@ describe('afk.config.json', () => {
       expect.arrayContaining([
         'apps/api/src/database/migrations/**',
         'apps/api/src/auth/**',
-        'packages/**/adapter-auth/**',
+        'packages/adapters/auth/**',
         '**/api-contract/**',
         'packages/shared/src/generated/**',
         '**/openapi.json',
