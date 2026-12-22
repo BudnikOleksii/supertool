@@ -2,9 +2,9 @@
 id: ARCH-07
 title: Feature-slice skill + two reference slices (transactions-export, transaction-delete)
 workstream: WS3
-status: todo
+status: in-progress
 depends_on: [ARCH-05, ARCH-06]
-touches: [.claude/skills/feature-slice/, .claude/skills/slice-migration/, docs/ai/knowledge/slice-migration.md, packages/features/, packages/app-shell/src/server-actions/, docs/specs/import-export/, docs/specs/transactions/, apps/money-tracker/]
+touches: [.claude/skills/feature-slice/, .claude/skills/slice-migration/, docs/ai/knowledge/slice-migration.md, packages/features/, packages/entities/, packages/app-shell/src/server-actions/, packages/shared/core/, docs/specs/import-export/, docs/specs/transactions/, apps/money-tracker/]
 size: M
 human_gate: true
 ---
@@ -50,3 +50,38 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 
 ## Follow-ups
 - **`segment-imports` allow-list (T-72).** With both reference slices merged, decide whether the Allowed column of the §3 external-imports table becomes a complete allow-list for `ui`, `api` and `model`; today `slice-boundaries/segment-imports` enforces only the Forbidden column.
+
+## Outcome of PR 1 (2026-12-23): 07a and 07b
+
+The skills (07c) are PR 2. The card stays open until then.
+
+- **Before the slices:** the six findings of the review of #174 (listed in the ARCH-06 card), the owner's decisions T-116, T-118 and T-119, and the move of `ActionErrorMessage` to `entities/session` (T-117; it fits the contour without a change of a rule).
+- **07a — `transactions-export`:** `ui/ExportMenu`, `api/create-export-transactions-action`, `model/export-filter-query`, `model/export-result`; binding `packages/app-shell/src/server-actions/transactions-export.ts`; namespace `transactionsExport`, which replaces two copies of the same keys; the baseline of the export in `docs/specs/import-export/spec.md`.
+  - DEBT-05 #13: `ExportedFile` of the port carries `isTruncated`. `EXPORT_TRUNCATED_HEADER` moved from `config` to `core`, because an adapter imports `core` only; `apps/api` changes its import and nothing else. The uk text got a full stop at its end, like every other message.
+  - DEBT-05 #12: the object URL lives 40 seconds after the click.
+- **07b — `transaction-delete`:** `ui/TransactionRowActions`, `api/create-delete-transaction-action`; binding `packages/app-shell/src/server-actions/transaction-delete.ts`; namespace `transactionDelete`; the baseline of the delete in `docs/specs/transactions/spec.md`.
+  - The function slot `renderRowActions` works: the page, `TransactionListServer`, `TransactionList` and `TransactionCard` are server components.
+  - DEBT-05 #2: the last page is counted with the type, the category and the text search of the view. The redirect also keeps the text search; before, a delete in a searched list dropped it, so the counted page would belong to another list.
+- Limits: 182 → 176. `packages/features` has no suppression and no limit above zero.
+
+### T-40 verdict: positive
+
+Passing the bound action down as a prop is acceptable. What it costs, counted in the two slices:
+
+| | `transactions-export` | `transaction-delete` |
+|---|---|---|
+| Components the action passes through before the one that uses it | 0 (page → `ExportMenu`) | 0 (page → `TransactionRowActions`, inside the slot) |
+| Components that forward the slot | — | 3 (`TransactionListServer`, `TransactionList`, `TransactionCard`) |
+| Props these components lost in return | — | 6 each in `TransactionList` and `TransactionCard`, down to 1 and 0 of them |
+| Extra files | 2: the binding (10 lines) and its test | 2: the binding (10 lines) and its test |
+| Pages that import the binding | 2 | 1 |
+
+- The slot is not a cost of T-40: the ban on cross-slice imports needs it with any way of getting the ports.
+- In return the component tests mock no module of their slice, and the test of an action needs no mock of the composition root.
+- The deepest case still ahead is the delete of a category in ARCH-08: page → `CategoryListServer` → `CategoryTree` → `DeleteCategoryDialog`, two components that only forward. The surfaces of ARCH-09 add one step to each. Both are bearable; if a slice needs four, use a slot there and do not reopen T-40.
+- A function slot works only between server components. A slice that turns the list or the card into a client component has to take ready elements.
+
+### Found and left
+
+- The export ignores the text search of the list, because the API has no `search` parameter for it. A searched list is exported without the search. It was so before.
+- The `segment-imports` allow-list (follow-up above) is still open.
