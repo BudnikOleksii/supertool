@@ -21,7 +21,7 @@ The API process SHALL keep running when PostgreSQL ends its idle connections, an
 
 ### Requirement: Database failures are logged with their cause and without credentials
 
-The system SHALL log an error with the cause each time the database check of `GET /api/v1/health` fails; the HTTP answer SHALL stay the one defined for an unreachable database. No log line SHALL hold the connection string or the password of the database.
+The system SHALL log an error with the cause each time the database check of `GET /api/v1/health` fails; the HTTP answer SHALL stay the one defined for an unreachable database. No log line SHALL hold the connection string of the database or a password.
 
 #### Scenario: A failed database check is logged
 
@@ -32,6 +32,6 @@ The system SHALL log an error with the cause each time the database check of `GE
 
 #### Scenario: The output holds no credentials
 
-- GIVEN an API process that has lost its idle connections and has failed a database check
+- GIVEN an API process that has served a sign-in, has lost its idle connections and has failed a database check
 - WHEN everything the process has written to its output is read
-- THEN it holds neither the password nor the connection string of the database
+- THEN it holds neither the connection string nor the password of the database, nor the password used to sign in
