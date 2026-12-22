@@ -99,3 +99,29 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 ### Deviation from the sub-task text
 
 - **The log of a translation error changed its form**: the error object with its stack and `{ scope: 'translation' }` instead of one formatted line. Code and description are part of the error.
+
+## Outcome — 05c, part 1 (2026-12-22)
+
+The split of the generated client, the port and the adapter. No consumer is switched: the 27 server actions, the `backendApi` member of `ServerPorts`, the debt items and the deletion of `packages/shared` and `packages/next-shared` are part 2.
+
+- **The split works without a hand edit, so T-16 stands.** `packages/adapters/backend-api/openapi-ts.config.ts` exports two jobs. Job 1 (`@hey-api/typescript`) writes `types.gen.ts` to `packages/shared/core/src/api-contract/`; the file is byte-equal to the legacy one. Job 2 (fetch client and SDK) writes to `src/generated/` of the adapter. Its option `module.resolve` points the imports of `./types.gen` at `@supertool/core/src/api-contract/types.gen`, and its `postProcess` deletes the second `types.gen.ts`; when that file is missing, the run fails.
+- `pnpm generate:client` (new root script, `turbo run generate:client`) builds the API and regenerates everything, the legacy copy included. Two runs in a row leave no diff.
+- `BackendApi` in `packages/shared/core/src/ports/backend-api.ts`: `transactions`, `categories`, `analytics`, `users`.
+- `@supertool/adapter-backend-api`: `createBackendApi({ apiUrl, cookieHeader, errorReporter })`. The error mapping and what is reported are in its `AGENTS.md`.
+- The tests run against a real local HTTP server. They include what `health.client.spec.ts` of `apps/api` checks of the client, so part 2 can turn that spec into plain HTTP.
+- The ignore lists of oxfmt, oxlint, lint-staged, CodeRabbit and the architecture contour cover both generated directories. `scripts/ops/changed-areas.mjs` starts `client-drift` for a change of the adapter.
+- Checked with a temporary route handler in `apps/money-tracker`, removed afterwards: `next build` type-checks and bundles the adapter source, and the standalone server reads a list, a file export, an upload and a 502 through it.
+
+### Deviations from the sketch in §5
+
+- `users.me` resolves with `UserResponseDto`, not `UserResponseDto | null`: the contract has no `null` answer. "Not signed in" is an `AppError` with `UNAUTHORIZED`.
+- `transactions.export` resolves with `{ content: Blob, fileName: string | undefined }`: the action needs the name from `Content-Disposition`. The MIME type is `content.type`.
+- `categories.remove(id, body)` takes the `DeleteCategoryDto`, which the contract requires.
+- `getTopCategories` has its own query type with `limit`, and the DTO names are those of the contract (`TrendResponseDto`, `TransactionImportPreviewResponseDto`, `TransactionImportResponseDto`).
+- `client/` and `core/` of the generated output start with `// @ts-nocheck`: they do not compile with `exactOptionalPropertyTypes`, and the packages that import the adapter source have that option on.
+- The adapter is on the `nest-ts6` catalog, like `packages/shared` before it: the generator does not run on TypeScript 7 (T-61).
+
+### For part 2
+
+- `client-drift` in `.github/workflows/ci.yml` still compares only `packages/shared/src/generated`. It has to compare the two new directories.
+- The CSV export of the API starts with a UTF-8 BOM. The action reads the body as text today, which drops it; `content.text()` drops it too.
