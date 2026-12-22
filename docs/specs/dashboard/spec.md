@@ -79,3 +79,13 @@ The system SHALL accept the `dateFrom` and `dateTo` of the dashboard URL only wh
 - GIVEN a user whose latest transaction is dated 1999-12-31
 - WHEN the user opens the dashboard without a range
 - THEN the dashboard shows the current month
+
+### Requirement: A malformed date of the latest transaction is an error
+
+When the dashboard opens without a range and the API answers with a latest transaction whose date is empty or not a calendar date, the system SHALL fail the page and SHALL NOT show the current month in its place.
+
+#### Scenario: The latest date is malformed
+
+- GIVEN a latest transaction whose date is empty or `03.02.2025`
+- WHEN the default range of the dashboard is resolved
+- THEN the read fails with an error that names the value

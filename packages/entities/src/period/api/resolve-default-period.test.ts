@@ -45,24 +45,6 @@ describe('resolveDefaultPeriod', () => {
     expect(await resolveDefaultPeriod(TRANSACTIONS_API, undefined, LOCALE)).toBe('2025-02');
   });
 
-  it('keeps the current month when the latest transaction is in the current month', async () => {
-    mockLatestTransactionDate('2026-06-01');
-
-    expect(await resolveDefaultPeriod(TRANSACTIONS_API, undefined, LOCALE)).toBe('2026-06');
-  });
-
-  it('falls back to the current month when the user has no transactions', async () => {
-    mockLatestTransactionDate(null);
-
-    expect(await resolveDefaultPeriod(TRANSACTIONS_API, undefined, LOCALE)).toBe('2026-06');
-  });
-
-  it('clamps a future-dated latest transaction back to the current month', async () => {
-    mockLatestTransactionDate('2027-09-20');
-
-    expect(await resolveDefaultPeriod(TRANSACTIONS_API, undefined, LOCALE)).toBe('2026-06');
-  });
-
   it.each(['not-a-period', '1999-12', '2028-01'])(
     'auto-fits to the latest transaction month when the URL period is %s',
     async (rawPeriod) => {
@@ -72,13 +54,29 @@ describe('resolveDefaultPeriod', () => {
     },
   );
 
+  it.each(['', '03.02.2025'])(
+    'fails for the latest date "%s" instead of opening the current month',
+    async (date) => {
+      mockLatestTransactionDate(date);
+
+      await expect(resolveDefaultPeriod(TRANSACTIONS_API, undefined, LOCALE)).rejects.toThrow(
+        `got "${date}"`,
+      );
+    },
+  );
+
   it.each(['2000-01', '2027-12'])('accepts the URL period %s at the bound', async (rawPeriod) => {
     expect(await resolveDefaultPeriod(TRANSACTIONS_API, rawPeriod, LOCALE)).toBe(rawPeriod);
     expect(findAll).not.toHaveBeenCalled();
   });
 
-  it('keeps the current month when the latest transaction is before the bounds', async () => {
-    mockLatestTransactionDate('1999-12-31');
+  it.each([
+    ['is in the current month', '2026-06-01'],
+    ['is in the future', '2027-09-20'],
+    ['is before the bounds', '1999-12-31'],
+    ['does not exist', null],
+  ])('opens the current month when the latest transaction %s', async (_name, date) => {
+    mockLatestTransactionDate(date);
 
     expect(await resolveDefaultPeriod(TRANSACTIONS_API, undefined, LOCALE)).toBe('2026-06');
   });

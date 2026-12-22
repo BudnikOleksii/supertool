@@ -1,3 +1,5 @@
+import { checkIsCalendarDate } from '@supertool/core/src/primitives/date/calendar-date';
+
 export interface PeriodParts {
   year: number;
   month: number;
@@ -71,8 +73,13 @@ export const getMaxPeriod = (): string => {
 export const checkIsSelectablePeriod = (value: string): boolean =>
   checkIsValidPeriod(value) && checkIsPeriodWithinBounds(value, getMaxPeriod());
 
-export const getPeriodFromDate = (date: string): string =>
-  formatPeriod(parsePeriod(date.slice(PERIOD_START_INDEX, PERIOD_LENGTH)));
+export const getPeriodFromDate = (date: string): string => {
+  if (!checkIsCalendarDate(date)) {
+    throw new RangeError(`Expected a YYYY-MM-DD date, got "${date}"`);
+  }
+
+  return date.slice(PERIOD_START_INDEX, PERIOD_LENGTH);
+};
 
 export const getMonthDateRange = ({ year, month }: PeriodParts): MonthDateRange => {
   const lastDay = new Date(year, month, LAST_DAY_PROBE).getDate();

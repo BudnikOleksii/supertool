@@ -82,6 +82,13 @@ describe('getPeriodFromDate', () => {
   it('keeps the year boundary intact for a December date', () => {
     expect(getPeriodFromDate('2021-12-31')).toBe('2021-12');
   });
+
+  it.each(['', 'not-a-date', '2025-02', '2025-13-01', '2025-02-30'])(
+    'throws for "%s" instead of answering with the current month',
+    (date) => {
+      expect(() => getPeriodFromDate(date)).toThrow(`Expected a YYYY-MM-DD date, got "${date}"`);
+    },
+  );
 });
 
 describe('parsePeriod', () => {
