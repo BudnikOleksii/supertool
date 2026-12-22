@@ -8,27 +8,33 @@
     "build": "storybook build",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
-    "type-check": "tsc --noEmit -p tsconfig.json"
+    "type-check": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "devDependencies": {
     "@fontsource/poppins": "5.3.1",
     "@storybook/addon-a11y": "11.0.7",
     "@storybook/addon-docs": "11.0.7",
     "@storybook/addon-themes": "11.0.7",
+    "@storybook/addon-vitest": "11.0.7",
     "@storybook/react-vite": "11.0.7",
     "@supertool/typescript-config": "workspace:*",
     "@supertool/ui": "workspace:*",
     "@supertool/widgets": "workspace:*",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
     "next-intl": "catalog:",
     "next-themes": "catalog:",
     "oxlint": "catalog:",
+    "playwright": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "sass": "catalog:",
     "storybook": "11.0.7",
     "typescript": "catalog:",
-    "vite": "8.4.4"
+    "vite": "8.4.4",
+    "vitest": "catalog:"
   }
 }

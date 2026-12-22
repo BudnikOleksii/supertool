@@ -46,7 +46,7 @@ Each is the newest stable on the registry and at least three days old. `apps/sto
 - There are no shell stories: `apps/storybook` covers `@supertool/ui` (Primitives) and `@supertool/widgets` only. The shell part of the acceptance criterion was checked on the widgets instead.
 
 ## Follow-ups
-- **`@storybook/addon-vitest` (story smoke tests and the a11y gate, DEBT-06 item 12)** was not added: it is a new dependency and needs the owner's approval. Storybook 11 also removed the test runner, so the addon is the only upstream route.
+- **`@storybook/addon-vitest` (story smoke tests and the a11y gate, DEBT-06 item 12)** was not added: it is a new dependency and needs the owner's approval. Storybook 11 also removed the test runner, so the addon is the only upstream route. Closed by DEBT-09.
 - **`"use client"` warnings in the build log.** Rolldown prints 40 `MODULE_LEVEL_DIRECTIVE` warnings for Radix, lucide-react and other packages. They are harmless in a client-only bundle; a `build.rolldownOptions.onwarn` filter in `viteFinal` would silence them.
 - **DEP-07 follow-up still open:** declare `vite` in the catalog for the packages that run vitest. Not needed for correctness now that the workspace has one vite; without it a Dependabot bump of the Storybook `vite` pin also moves the test bundler.
 - **sass peer range.** vite 8.4.4 still declares `sass ^1.70.0`, so the unmet-peer note from DEP-04 stays.

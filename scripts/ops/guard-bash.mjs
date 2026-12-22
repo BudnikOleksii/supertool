@@ -1106,6 +1106,8 @@ const evaluateSegment = ({ wordList, redirectTargetList = [], cwd, context }) =>
   return pickStronger(prefixVerdict, evaluate());
 };
 
+const PUSH_STAMP_PATTERN = /push-verified/iu;
+
 export const evaluateCommand = ({
   command,
   cwd,
@@ -1115,6 +1117,13 @@ export const evaluateCommand = ({
 }) => {
   const context = { getToplevel, getCurrentBranch, home };
   let segmentList;
+
+  if (PUSH_STAMP_PATTERN.test(command)) {
+    return prepareVerdict(
+      DECISION.DENY,
+      'the push stamp is written only by pnpm push; touching it by hand is a --no-verify',
+    );
+  }
 
   try {
     segmentList = parseScript(command);

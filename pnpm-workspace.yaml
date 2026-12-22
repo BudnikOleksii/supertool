@@ -27,6 +27,8 @@ catalog:
   '@types/pg': 8.23.1
   '@types/react': 19.3.4
   '@types/react-dom': 19.3.0
+  # moves with vitest
+  '@vitest/browser-playwright': 5.1.2
   better-auth: 1.7.31
   clsx: 2.1.1
   jsdom: 31.3.0
@@ -36,6 +38,8 @@ catalog:
   next-themes: 0.4.6
   oxlint: 1.98.0
   pg: 8.23.1
+  # moves with @playwright/test
+  playwright: 1.66.1
   react: 19.3.1
   react-dom: 19.3.1
   react-hook-form: 7.94.0

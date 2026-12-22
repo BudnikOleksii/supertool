@@ -49,7 +49,7 @@ pnpm docker:clean --project <name>     # remove the resources of one compose pro
 ```
 
 - One package: `pnpm --filter @supertool/<name> <script>`.
-- Turbo replays cached results. When a gate is the proof of your change, run it with `--force` (`pnpm test --force`).
+- Turbo replays cached results. When a gate is the proof of your change, run it with `--force` (`pnpm test --force`; one package: `pnpm turbo run test --filter=@supertool/<name> --force`, never `pnpm --filter <pkg> test --force`, which vitest rejects).
 
 ## Hard rules (merge-blocking)
 
@@ -71,7 +71,7 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 - **Shared values have one home.** A constant used by more than one app or package lives once in `packages/shared/src/constants/`.
 - **Commits** are conventional commits (commitlint runs in the `commit-msg` hook). Every commit on `main` traces to a modernization card or a GitHub issue.
 - **Branches.** Card and issue work happens on `TOOLS-<id>/<brief-kebab-description>` (for example `TOOLS-AI-03/retire-bmad`). Never commit to `main`: it receives PR merges only, after local code review, CI and CodeRabbit.
-- **Pushing.** The pre-push hook runs the architecture contour for any code change, then the e2e suite when the pushed commits can affect the app, one run at a time per machine. Never push with `--no-verify`.
+- **Pushing.** Push with `pnpm push`: it runs the architecture contour for any code change, then the e2e suite when the commits can affect the app (one run at a time per machine), and only then pushes the current branch, so the connection never idles through the wait. A plain `git push` runs the same checks in the pre-push hook. Never push with `--no-verify`, and never write the push stamp by hand: that is the same as `--no-verify`.
 - **Dependency bots.** Dependabot PRs (`dependabot/*` branches, label `dependencies`, `chore(deps): …` commits) need no card or issue. A major that needs code changes becomes a DEP card.
 - **Docker.** Remove the containers, volumes and images you created before you report; never touch resources you did not create.
 

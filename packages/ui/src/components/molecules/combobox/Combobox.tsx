@@ -127,6 +127,7 @@ export const Combobox: FC<ComboboxProps> = ({
         >
           <PopoverPrimitive.Popup
             data-slot="combobox-content"
+            aria-label={searchLabel}
             className={styles.content}
             initialFocus={comboboxSearch.inputRef}
             finalFocus={() => !isClosedByOutsidePressRef.current}
