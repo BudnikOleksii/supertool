@@ -243,6 +243,12 @@ export type HealthCheckData = {
     url: '/api/v1/health';
 };
 
+export type HealthCheckErrors = {
+    503: HealthResponseDto;
+};
+
+export type HealthCheckError = HealthCheckErrors[keyof HealthCheckErrors];
+
 export type HealthCheckResponses = {
     200: HealthResponseDto;
 };
