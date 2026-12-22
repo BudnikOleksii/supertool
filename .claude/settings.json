@@ -124,6 +124,7 @@
       "Bash(pnpm install * --fix-lockfile*)",
       "Edit(**/.claude/settings*.json)",
       "Edit(**/.env*)",
+      "Edit(**/supertool-push-verified.json)",
       "Read(**/.next/**)",
       "Read(.idea/**)",
       "Read(**/.npmrc)",
