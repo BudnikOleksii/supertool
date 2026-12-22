@@ -17,7 +17,7 @@
 - [ ] Money is strings end-to-end — no `number` amounts, no float math (D1)
 - [ ] All gates green locally (lint, fmt, type-check, stylelint, build, test, i18n parity, client-drift)
 
-### Visual QA — **required for any PR touching `packages/ui`, `packages/shell` UI, app screens, or styles**
+### Visual QA — **required for any PR touching `packages/shared/ui`, `packages/shell` UI, app screens, or styles**
 
 > Green tests + type-check + build + axe is **not** visual verification (the 1.4 / 1.8 / broken-mobile lesson). If this PR renders or restyles UI, this section is mandatory and reviewers must see the evidence.
 
