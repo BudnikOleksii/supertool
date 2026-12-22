@@ -76,6 +76,17 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - The picker trigger is a button with a fixed `aria-label`, so a screen reader is not told the selected value. A select-only combobox would fix it; it changes the selectors of the tests.
 - The period bounds of the transaction lists have no spec file until `docs/specs/transactions/` exists (ARCH-07); e2e covers them.
 
+### Review after the merge (2026-12-22), fixed in ARCH-07 PR 1
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | The test "joins letters typed quickly" could not fail: "c" alone already found "Cafe". The scenario in `docs/specs/categories/spec.md` had the same data | "Cafe" and "Clothes", typed "c", "l", in the test and in the scenario |
+| 2 | The transaction form saved a date outside January 2000 to December of next year, and then no list could show the row | The form rejects it on create and on edit (T-119); requirement in `docs/specs/transactions/spec.md` |
+| 3 | Space inside a typed search of the category picker selected an option: "eating o" picked at the space | Space is a character while a search runs; two scenarios in `docs/specs/categories/spec.md` |
+| 4 | The test of ArrowRight checked only that the focus is in the list, the spec says the first option | It asserts the first option |
+| 5 | The date fields of the dashboard did not show the bounds: a date in 1999 reset both dates without a message | `min` and `max` on both fields, the maximum from the server |
+| 6 | `redirect-to-transaction-month.ts` cut the month out of the date itself | It calls `getPeriodFromDate` |
+
 ### Follow-ups for a PR that needs the owner's approval anyway
 
 - `.claude/rules/i18n.md`: `paths` and the sentence about the namespace constant do not name `packages/entities`.

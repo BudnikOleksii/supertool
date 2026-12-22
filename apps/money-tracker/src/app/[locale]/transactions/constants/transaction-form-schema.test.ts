@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { transactionFormSchema } from './transaction-form-schema';
 
@@ -59,10 +59,39 @@ describe('transactionFormSchema', () => {
     expect(actual.error?.issues[FIRST_ISSUE_INDEX]?.message).toBe('dateInvalid');
   });
 
+  it('reports a malformed date only as invalid', () => {
+    const actual = transactionFormSchema.safeParse({ ...VALID_INPUT, date: '' });
+
+    expect(actual.error?.issues.map((issue) => issue.message)).toEqual(['dateInvalid']);
+  });
+
   it('trims a whitespace-only note to an empty string', () => {
     const actual = transactionFormSchema.safeParse({ ...VALID_INPUT, note: '   ' });
 
     expect(actual.success).toBe(true);
     expect(actual.data?.note).toBe('');
   });
+});
+
+describe('the bounds of the transaction date', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each(['2000-01-01', '2027-12-31'])('accepts %s in 2026', (date) => {
+    vi.useFakeTimers({ now: new Date('2026-06-15T12:00:00.000Z') });
+
+    expect(transactionFormSchema.safeParse({ ...VALID_INPUT, date }).success).toBe(true);
+  });
+
+  it.each(['1999-12-31', '2028-01-01', '2205-03-25'])(
+    'rejects %s in 2026 with the dateOutOfRange message key',
+    (date) => {
+      vi.useFakeTimers({ now: new Date('2026-06-15T12:00:00.000Z') });
+
+      const actual = transactionFormSchema.safeParse({ ...VALID_INPUT, date });
+
+      expect(actual.error?.issues.map((issue) => issue.message)).toEqual(['dateOutOfRange']);
+    },
+  );
 });

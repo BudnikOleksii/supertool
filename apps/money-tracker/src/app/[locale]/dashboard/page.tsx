@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { getMaxSelectableDate } from '@supertool/entities/src/period/model/period';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { parseDashboardSearchParams } from '../../../utils/parse-dashboard-search-params';
@@ -58,7 +59,12 @@ const DashboardPage: FC<Props> = async (props) => {
       <header className={styles.header}>
         <Typography variant="title-l">{translate('title')}</Typography>
       </header>
-      <DashboardFilters dateFrom={dateFrom} dateTo={dateTo} type={type} />
+      <DashboardFilters
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        maxDate={getMaxSelectableDate()}
+        type={type}
+      />
       <Suspense key={`summary-${rangeKey}`} fallback={summaryFallback}>
         <DashboardSummary dateFrom={dateFrom} dateTo={dateTo} locale={locale} />
       </Suspense>

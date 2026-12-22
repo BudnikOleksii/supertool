@@ -87,6 +87,40 @@ describe('TransactionForm', () => {
     expect(createTransaction).not.toHaveBeenCalled();
   });
 
+  it('rejects a new transaction dated after December of next year', async () => {
+    render(
+      <TransactionForm
+        categoryList={CATEGORY_LIST}
+        defaultCurrency={null}
+        copyFrom={EXISTING_TRANSACTION}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText('dateLabel'), { target: { value: '2205-03-25' } });
+    fireEvent.click(screen.getByRole('button', { name: 'submit' }));
+
+    await screen.findByText('dateOutOfRange');
+    expect(createTransaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects an edited transaction dated before January 2000 and keeps the values', async () => {
+    render(
+      <TransactionForm
+        categoryList={CATEGORY_LIST}
+        defaultCurrency={null}
+        transaction={EXISTING_TRANSACTION}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText('dateLabel'), { target: { value: '1999-12-31' } });
+    fireEvent.click(screen.getByRole('button', { name: 'save' }));
+
+    await screen.findByText('dateOutOfRange');
+    expect((screen.getByLabelText('dateLabel') as HTMLInputElement).value).toBe('1999-12-31');
+    expect((screen.getByLabelText('amountLabel') as HTMLInputElement).value).toBe('1234.56');
+    expect(updateTransaction).not.toHaveBeenCalled();
+  });
+
   it('re-scopes the category options to the selected type and clears an invalid selection', async () => {
     render(<TransactionForm categoryList={CATEGORY_LIST} defaultCurrency={null} />);
 

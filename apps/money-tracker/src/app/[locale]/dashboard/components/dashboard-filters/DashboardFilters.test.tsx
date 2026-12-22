@@ -65,7 +65,7 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-const RANGE = { dateFrom: '2025-02-01', dateTo: '2025-02-28' };
+const RANGE = { dateFrom: '2025-02-01', dateTo: '2025-02-28', maxDate: '2026-12-31' };
 
 const setSearchParams = (params: Record<string, string>): void => {
   searchParams.value = new URLSearchParams(params);
@@ -82,6 +82,18 @@ describe('DashboardFilters', () => {
   afterEach(() => {
     vi.clearAllMocks();
     searchParams.value = new URLSearchParams();
+  });
+
+  it('offers only dates within the bounds of the dashboard and in order', () => {
+    render(<DashboardFilters {...RANGE} />);
+
+    const dateFromInput = screen.getByLabelText('dateFrom');
+    const dateToInput = screen.getByLabelText('dateTo');
+
+    expect(dateFromInput.getAttribute('min')).toBe('2000-01-01');
+    expect(dateFromInput.getAttribute('max')).toBe(RANGE.dateTo);
+    expect(dateToInput.getAttribute('min')).toBe(RANGE.dateFrom);
+    expect(dateToInput.getAttribute('max')).toBe(RANGE.maxDate);
   });
 
   it('writes the dateFrom param and resets the page', () => {

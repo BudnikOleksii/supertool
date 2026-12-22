@@ -4,14 +4,16 @@ import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import { getNextCalendarDate } from '@supertool/core/src/primitives/date/get-next-calendar-date';
-import { getMonthDateRange, parsePeriod } from '@supertool/entities/src/period/model/period';
+import {
+  getMonthDateRange,
+  getPeriodFromDate,
+  parsePeriod,
+} from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
 import { fetchTransactions } from '@supertool/entities/src/transaction/api/fetch-transactions';
 import { buildTransactionsRedirectQuery } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
-const PERIOD_START_INDEX = 0;
-const PERIOD_LENGTH = 7;
 const COUNT_PROBE_LIMIT = 1;
 
 interface TransactionMonthParams {
@@ -52,7 +54,7 @@ export const redirectToTransactionMonth = async ({
   date,
   locale,
 }: TransactionMonthParams): Promise<never> => {
-  const period = date.slice(PERIOD_START_INDEX, PERIOD_LENGTH);
+  const period = getPeriodFromDate(date);
   const page = await getTransactionPage({ transactionsApi, date, period, locale });
 
   revalidatePath(ROUTES.transactions);

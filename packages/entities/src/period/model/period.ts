@@ -102,6 +102,14 @@ export const getTrailingMonthsRange = (anchor: PeriodParts, monthCount: number):
   };
 };
 
+export const MIN_SELECTABLE_DATE = `${MIN_PERIOD}-${FIRST_DAY_OF_MONTH}`;
+
+export const getMaxSelectableDate = (): string =>
+  getMonthDateRange(parsePeriod(getMaxPeriod())).dateTo;
+
+export const checkIsSelectableDate = (value: string): boolean =>
+  checkIsCalendarDate(value) && value >= MIN_SELECTABLE_DATE && value <= getMaxSelectableDate();
+
 export const getPreviousPeriod = ({ year, month }: PeriodParts): string => {
   if (month === FIRST_MONTH) {
     return formatPeriod({ year: year - ADJACENT_STEP, month: LAST_MONTH });

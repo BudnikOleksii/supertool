@@ -1,13 +1,11 @@
 import type { TransactionType } from '@supertool/core/src/api-contract/types.gen';
 import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
-import { checkIsCalendarDate } from '@supertool/core/src/primitives/date/calendar-date';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
 import { resolveDefaultPeriod } from '@supertool/entities/src/period/api/resolve-default-period';
 import type { MonthDateRange } from '@supertool/entities/src/period/model/period';
 import {
-  checkIsSelectablePeriod,
+  checkIsSelectableDate,
   getMonthDateRange,
-  getPeriodFromDate,
   parsePeriod,
 } from '@supertool/entities/src/period/model/period';
 import {
@@ -33,15 +31,11 @@ const parseRange = (
     return undefined;
   }
 
-  if (!checkIsCalendarDate(dateFrom) || !checkIsCalendarDate(dateTo)) {
+  if (!checkIsSelectableDate(dateFrom) || !checkIsSelectableDate(dateTo)) {
     return undefined;
   }
 
   if (dateTo < dateFrom) {
-    return undefined;
-  }
-
-  if (![dateFrom, dateTo].map(getPeriodFromDate).every(checkIsSelectablePeriod)) {
     return undefined;
   }
 

@@ -64,6 +64,18 @@ test.describe('transactions: add, edit, delete', () => {
     await expect(page.getByText('Choose a category.')).toBeVisible();
   });
 
+  test('rejects a date that no list can show', async ({ page }) => {
+    await page.goto('/transactions/new');
+    await page.getByLabel('Date').fill('2205-03-25');
+    await page.getByRole('button', { name: 'Add transaction' }).click();
+
+    await expect(
+      page.getByText('Enter a date from January 2000 to December of next year.'),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/transactions\/new$/);
+    await expect(page.getByLabel('Date')).toHaveValue('2205-03-25');
+  });
+
   test('adds a transaction and lands on its month', async ({ page }) => {
     await addExpense(page, {
       amount: '199.99',
