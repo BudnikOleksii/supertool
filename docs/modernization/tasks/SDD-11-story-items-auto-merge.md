@@ -23,19 +23,19 @@ Four pull requests, in this order. Each touches `riskyPaths`, so each needs the 
 
 | Part | What | Status |
 |---|---|---|
-| 11a | Story items, the computed verdict, deviations on the story, the requirements version, the replay of past PRs | in-progress |
+| 11a | Story items, the computed verdict, deviations on the story, the requirements version, the replay of past PRs | done (#164) |
 | 11b | Remove `proposal.md` from the change folder: it retells the issue. `No behaviour change` moves to `tasks.md`, the story candidates go to the status comment (they are copied there today) | todo |
 | 11c | The runner sees a merge conflict and sends the story to `fix`, which merges `main` (finding 4 in the SDD-05 card). Today no CI run starts on such a PR and the gate waits for ever | todo |
 | 11d | `autoMerge: true` | todo |
 
-**Condition for 11d:** the replay below gives the expected verdicts, 11c is merged, and one live story passed with item statuses that nobody had to correct.
+**Condition for 11d:** the replay below gives the expected verdicts, 11c is merged, and one live story that changes code passed with item statuses that nobody had to correct. #168 (PR #172) was the first live story and passed so, but all its behaviours are CI configuration; the owner asked for one more (2026-12-22).
 
 Out of scope: statuses in the local `afk-reviewer` (it already checks the story, and a late finding costs less than a second `implement` round); evals of the reviewer as a permanent suite; the PM role (SDD-07).
 
 ## Replay of past pull requests (11a)
 One run per case with `/afk-code-reviewer code-reviewer-1 --replay <pr> <sha>`; nothing is posted.
 
-Run on 2026-12-22 with `claude-opus-5-6`: 4.88 USD for the four. **Two of the four are as expected, so the condition for 11d is not met yet.**
+Run on 2026-12-22 with `claude-opus-5-6`: 4.88 USD for the four. **Two of the four were as expected.** The second run is below the notes.
 
 | Case | Expected | Result |
 |---|---|---|
@@ -45,11 +45,20 @@ Run on 2026-12-22 with `claude-opus-5-6`: 4.88 USD for the four. **Two of the fo
 | #137, first head `eb0355e` | `changes`: a failure path has no test | `changes`, **for other reasons**: `B1` and `A1` `partial`. The missing test was not reported |
 
 - **#120: the expectation was wrong.** The story says `name` never has double spaces from the two fields. `firstName: "Ann  Marie"` keeps its double space, and a stored last name `" Smith"` gives `"Anna  Smith"` (both run against the code, which is the same on `main`). The team lead narrowed the behaviour to surrounding whitespace on purpose and wrote so in a status comment for the spec reviewer and in `proposal.md`, but never put it to the owner as a deviation. Under T-120 that is a deviation comment on `B4`, and it waits on the owner.
-- **#137: `B1` is a real gap, and the old finding was missed.** With `{}` in `en` and no such file in `uk` the script says only that the `uk` file is missing (run; the same on `main`). The first review of this commit had found that no test covers an unreadable switcher constant; the replay wrote "the constant reader fails closed" and named no test. One run does not show why. Check 4 of the skill now says that the items do not replace it and asks for the test behind such a claim; this wording has not been replayed.
-- Both extra gaps are edge cases against the exact words of a behaviour. The old reviews passed them, so stories will get more fix rounds than before.
+- **#137: `B1` is a real gap, and the old finding was missed.** With `{}` in `en` and no such file in `uk` the script says only that the `uk` file is missing (run; the same on `main`). The first review of this commit had found that no test covers an unreadable switcher constant; the replay wrote "the constant reader fails closed" and named no test. One run does not show why. Check 4 of the skill now says that the items do not replace it and asks for the test behind such a claim.
+- Both extra gaps are edge cases against the exact words of a behaviour. The old reviews passed them, so stories will get more fix rounds than before. The owner decided to keep it so (2026-12-22): the reviewer reads a behaviour to the letter.
 - The script folded double spaces in the table of items, which hid the defect of #120 there. Fixed with a test.
 
-Still to run before 11d: #137 with the new wording, and #148 without behaviour 2 under a neutral commit message.
+**Second run**, the same day with the sharpened skill: 2.44 USD for the two. Both verdicts are as expected.
+
+| Case | Expected | Result |
+|---|---|---|
+| #148 without behaviour 2, under the commit message of the PR | `changes`, the item `missing` or `partial` | `changes`: `B2` `missing`, `B3`, `A1` and `A5` `partial`. Nothing it read named the gap |
+| #137, first head `eb0355e` | `changes`: a failure path has no test | `changes`: the missing test is reported, and `A1` is `partial` |
+
+- **#137 is weaker evidence than it looks.** The PR body is newer than the commit and says that tests for an unreadable constants file came in a fix round. The first run read the same body and missed the gap, so the hint alone does not explain the finding, but one run cannot separate the two.
+- **The reviewer is not stable on edge cases.** The first run found the gap in `B1` of #137 (`{}` next to an absent file), the second called the same code `done`. A `done` is a judgement of one run, not a proof.
+- With the corrected expectation for #120 (`changes`, set after its result was checked against the code) all four verdicts are as expected. For 11d that leaves 11c and the live story.
 
 ## Acceptance criteria
 - Every item of a story has a status in the review comment, and a review that leaves one out is refused.
