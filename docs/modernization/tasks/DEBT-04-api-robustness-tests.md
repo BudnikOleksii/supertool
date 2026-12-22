@@ -61,5 +61,16 @@ The 6-4 PR is #44 and the 7-3 PR is #49. Both have no inline review comments and
 | 7g | Clear-search UI: the render is tested and e2e covers the empty state; the clear link's target query and the variant choice in `TransactionListServer.tsx` are untested. | 6-4 (PR #44) | `apps/money-tracker/src/app/[locale]/transactions/components/transaction-empty-state/`, `transaction-list-server/` | moved → ARCH-08 (`transactions-list`) |
 | 7h | The other four findings (two of 7-3, two of 6-4). | retro 6, retro 7 | — | closed: never recorded; the review ran locally and the PR threads are empty |
 
+## Items from PR reviews (2026-12-22)
+Found by the spec writer and the reviewer of story #123 (PR #133), checked by reading `main` at `38fd237` on 2026-12-22; no request was sent. The first two are story candidates: the owner approves each `gh issue create`.
+
+| # | Item | Where | Status |
+|---|---|---|---|
+| 14 | `PATCH /users/me` accepts `locale: null` and `onboardingCompleted: null`: `@IsOptional()` skips the other validators for `null`, and the repository writes the value to a `NOT NULL` column. The client most likely gets a 500 instead of a 400 `VALIDATION_ERROR`. #133 fixed the same gap for `firstName` with `@ValidateIf`. | `modules/users/dtos/update-user.dto.ts`, `database/schemas/users.ts` | open: story candidate |
+| 15 | A category update accepts `name: null` in the same way, and `name` is `NOT NULL`. `parentId: null` is valid and stays. | `modules/transaction-categories/dtos/update-category.dto.ts`, `transaction-categories.repository.ts` | open: story candidate, one story with item 14 |
+| 16 | The message of the DTO drift spec still says `@IsOptional is …`, but since #133 the value also covers `@ValidateIf`. On a `@ValidateIf` property it points at the decorator that lets `null` through. Name neither decorator, for example "the validators treat it as optional". | `shared/dtos/dto-openapi-drift.spec.ts` | open: with item 14 (same DTO decorators) |
+
+**Open question for the owner: `defaultCurrency: null`.** It also passes `@IsOptional()`, but the column is nullable, so the request clears the stored currency. The API contract does not document that, and the frontend action sends only a currency code. Is clearing the currency allowed (then the contract documents `null`), or is `null` rejected with a 400? Until the owner answers, the story of item 14 leaves `defaultCurrency` as it is.
+
 ## Acceptance criteria
 - Every item is either fixed with a test, or closed with a one-line reason in this card.
