@@ -22,7 +22,7 @@ src/primitives/<topic>/<file>.ts     import @supertool/core/src/primitives/<topi
 
 - `api-contract/`: the types of the API contract, generated from `apps/api/openapi.json` (T-16). Never edit it: run `pnpm generate:client` from the repo root. The generator config is in `packages/adapters/backend-api`. The formatter, the linter and the architecture contour ignore the directory.
 - `app-error/`: `AppError` with `code`, `message`, `statusCode?`, `details?`, `cause?` (T-54), `UNKNOWN_ERROR_CODE`, `convertToAppError`, the API's `ErrorCode` list and `HTTP_STATUS_CODE`.
-- `ports/`: interfaces only, one file per port (`env-config`: `EnvConfig`, `error-reporter`: `ErrorReporter`, `backend-api`: `BackendApi`, typed with `api-contract` types only and not offered by a container yet), and `registry`: `ServerPorts`, the container the server composition root returns. How to get a port: [docs/ai/knowledge/ports.md](../../../docs/ai/knowledge/ports.md).
+- `ports/`: interfaces only, one file per port (`auth-gateway`: `AuthGateway`, `backend-api`: `BackendApi`, typed with `api-contract` types only, `env-config`: `EnvConfig`, `error-reporter`: `ErrorReporter`, `server-session`: `ServerSession`), and `registry`: `ServerPorts`, `ClientPorts` and `ProxyPorts`, one container type per runtime. How to get a port: [docs/ai/knowledge/ports.md](../../../docs/ai/knowledge/ports.md).
 - `primitives/`: `money` (amounts are strings), `date` (`YYYY-MM-DD` strings; `calendar-date` holds the pattern and the checks the API validates with, T-111), `full-name`, `search-params`, `with-cache`, `utility-types`.
 
 A test sits next to its unit as `<file>.test.ts`.

@@ -620,7 +620,7 @@ Other findings:
 | `src/actions/create-transaction.test.ts` | test | @supertool/features | transaction-form | api |  |
 | `src/actions/create-transaction.ts` | ts | @supertool/features | transaction-form | api |  |
 | `src/actions/delete-account.test.ts` | test | @supertool/features | delete-account | api |  |
-| `src/actions/delete-account.ts` | ts | @supertool/features | delete-account | api |  |
+| `src/actions/delete-account.ts` | ts | @supertool/features | delete-account | api | the cookie purge is in `adapter-auth` |
 | `src/actions/delete-category.ts` | ts | @supertool/features | categories-manage | api |  |
 | `src/actions/delete-transaction.test.ts` | test | @supertool/features | transaction-delete | api |  |
 | `src/actions/delete-transaction.ts` | ts | @supertool/features | transaction-delete | api |  |
@@ -902,7 +902,7 @@ Other findings:
 | `src/i18n/constants/localization-messages-file-name-by-namespace.ts` | ts | apps/money-tracker | — | config | stays: namespace → message file map is tool config |
 | `src/i18n/request.ts` | ts | @supertool/app-shell | — | i18n | request-config factory; app keeps a thin entry for the next-intl plugin |
 | `src/i18n/utils/get-messages-by-locale.ts` | ts | @supertool/app-shell | — | i18n | loader factory; the dynamic import of messages stays in the app |
-| `src/proxy.ts` | ts | @supertool/app-shell | — | proxy | factory in app-shell; app keeps a thin proxy.ts entry |
+| `src/proxy.ts` | ts | @supertool/app-shell | — | proxy | factory in app-shell; app keeps a thin proxy.ts entry; the session-cookie check is in `adapter-auth` |
 | `src/types/transaction-export.ts` | ts | @supertool/features | transactions-export | model |  |
 | `src/types/transaction-import.ts` | ts | @supertool/features | transactions-import | model |  |
 | `src/utils/format-amount.test.ts` | test | @supertool/core | — | primitives/money | 9 consumers in 3 slices |
@@ -1013,7 +1013,7 @@ Other findings:
 | --- | --- | --- | --- | --- | --- |
 | `.oxlintrc.json` | json | — | — | package config | legacy package deleted after the auth slice moves |
 | `package.json` | json | — | — | package config | legacy package deleted after the auth slice moves |
-| `src/auth/auth-client.ts` | ts | @supertool/adapter-auth | — | adapter | better-auth client behind AuthGateway |
+| `src/auth/auth-client.ts` | ts | @supertool/adapter-auth | — | adapter | better-auth client behind AuthGateway; now `create-auth-gateway.ts` |
 | `src/auth/get-auth-error-message-key.test.ts` | test | @supertool/features | auth | model |  |
 | `src/auth/get-auth-error-message-key.ts` | ts | @supertool/features | auth | model |  |
 | `src/components/change-password-form/ChangePasswordForm.module.scss` | style | @supertool/features | auth | ui |  |

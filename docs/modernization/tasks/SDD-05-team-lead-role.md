@@ -219,16 +219,17 @@ One tick at a time (`--once`), a dry-run before each, `autoMerge: false`. The su
 
 1. **A push to a PR while a reviewer tick starts can waste the tick.** The role reads the queue itself, after the runner did. A push to #141 at that moment made it pick a head whose pull ref GitHub had not updated yet, and it ended without a verdict (0.58 USD). Rule for the orchestrator session: do not push while a reviewer tick starts.
 2. **The runner logs a reviewer tick under the wrong item in that case.** It logs the item of its own queue read; the lost tick stands under #142, although the role worked on #141. Open: hand the picked item to the role, or log the item the role reports. It changes `scripts/afk/**`, so an owner-reviewed PR takes it.
-3. **The bash guard ended a reviewer tick on a read.** On #146 the code reviewer ran a `grep` whose pattern contained the file name of the push stamp. The guard denies every command that names it, reads included (T-83), so the tick ended without a verdict (0.61 USD). The second tick passed, after a note in the PR body named the cause. Open: let the reviewer skill say so, or let the guard allow plain reads. Both are risky paths.
+3. **The bash guard ended a reviewer tick on a read.** On #146 the code reviewer ran a `grep` whose pattern contained the file name of the push stamp. The guard denies every command that names it, reads included (T-83), so the tick ended without a verdict (0.61 USD). The second tick passed, after a note in the PR body named the cause. Open: let the reviewer skill say so, or let the guard allow plain reads. Both are risky paths, so an owner-reviewed PR takes it.
 
-## Pilot, stories #145 and #149 (2026-12-22)
+## Pilot, stories #145, #149 and #152 (2026-12-22)
 
 | Story | PR | Paid team-lead ticks | Team lead USD | Reviewer USD | Fix rounds | `needs human` |
 |---|---|---|---|---|---|---|
 | #145 reject `null` in optional fields | #148 | 6 | 7.05 | 1.07 (1 tick) | 0 | 0 |
 | #149 API test hardening (size M) | #150 | 6 | 9.42 | 1.13 (1 tick) | 0 | 0 |
+| #152 health answers 503 | #156 | 10 | 10.55 | 1.98 (2 ticks) | 0 | 1 (no capability fitted) |
 
-Every phase of both stories passed the first time. The longest phases of #149 were `review` (18 min) and `implement` (13 min).
+Every phase of #145 and #149 passed the first time. #152 stopped in `spec`, because none of the eight capabilities covered the health endpoint; the owner added `operations` (T-100) and the story went on with a second claim. Its spec review then sent the spec back once, for a false sentence in the docs. The second reviewer tick was the price of the merge conflict (finding 4). The longest phases of #149 were `review` (18 min) and `implement` (13 min).
 
 **Machine load of one full story (the second condition of T-35).** One sample about every 14 s from the claim to the PR of #149 (40 min, 170 samples; 8 cores, 32 GB). A second orchestrator session worked on the same machine in that time, so the numbers are the sum of both and not of the story alone.
 
@@ -239,6 +240,11 @@ Every phase of both stories passed the first time. The longest phases of #149 we
 | Containers | 0 | 2 | 10 |
 
 At least 57 % of the memory stayed free and swap did not grow. Memory allows a second instance; the CPU is overloaded at the peaks (parallel test runs and builds). Advice, not a decision: no second team-lead instance while a second orchestrator session runs. The owner decides before ARCH-08.
+
+### Findings of stories #145 to #152
+
+4. **Nothing in the runner sees a merge conflict.** PR #156 (story #152) conflicted with `main` in `docs/modernization/decisions.md`: a docs PR had changed the last row of the table, and the story added a row right below it. GitHub starts no `pull_request` CI run on such a PR and `gates.mjs` does not read `mergeable`, so the `ci` gate would stay `pending` for ever. The reviewer tick was also spent on a head that had to change. The orchestrator merged `main` by hand. Open: a conflict makes the gate fail, so that `fix` merges `main`; it changes `scripts/afk/**`, so an owner-reviewed PR takes it. Until then: check `gh pr view <pr> --json mergeable` before a reviewer tick.
+5. **Two sessions append to the same table.** Each new decision lands at the end of `decisions.md`, so parallel PRs meet there. Separate number ranges do not help, because the rows are still neighbours.
 
 ## Follow-ups and open questions
 

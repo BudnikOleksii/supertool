@@ -21,8 +21,9 @@ pnpm --filter @supertool/money-tracker type-check
 
 - `src/app/[locale]/` holds route files; each route keeps its own `components/`, `constants/` and `utils/` next to its `page.tsx`.
 - `src/actions/` holds server reads and server actions, `src/components/` the components shared by several routes, `src/i18n/` the next-intl request config and message loading.
-- The route map is `@supertool/config/src/routes/routes`; `src/proxy.ts` is the auth and locale proxy.
+- The route map is `@supertool/config/src/routes/routes`; `src/proxy.ts` is the auth and locale proxy; its session-cookie check comes from `createProxyPorts()`.
 - `next.config.ts` parses `API_URL` itself for the `/api/*` rewrite, with a localhost default (T-48). Code under `src/` never reads `process.env`; see [docs/ai/knowledge/ports.md](../../docs/ai/knowledge/ports.md).
+- Sign-in, sign-up, change-password and sign-out go through `usePorts().auth`; the root layout mounts `PortsProvider`. The app never imports better-auth.
 - `messages/{en,uk}/<namespace>.json` are the message files; the rules are in `.claude/rules/i18n.md`.
 
 ## RSC data fetching

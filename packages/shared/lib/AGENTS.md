@@ -20,11 +20,10 @@ src/<library>/<file>.test.ts   next to it
 What exists today:
 
 - `strict-context/create-strict-context.ts`: `createStrictContext<TValue>(name)` returns `[Context, useValue]`; `useValue` throws `"<name> is read outside its provider…"` when no provider is mounted. It is the only way to create a React context (`strict-context/no-direct-create-context`, T-53, §10); this directory is the only place allowed to call `createContext`.
+- `ports-context/ports-context.ts`: `PortsContext` and `usePorts()`, which returns the `ClientPorts`. Only the declaration: `PortsProvider` of `@supertool/app-shell` builds the value. Only the smallest client component that needs a port calls `usePorts()`; `ui`, `model` and `lib` segments never do (`package-boundaries/shared-subpaths`). A test or a story mounts `PortsContext` with its own fake.
 - `action-state/action-state.ts`: `ActionState`, what a server action returns to the client, and `INITIAL_ACTION_STATE`. `to-action-state.ts`: `toActionState(error)` turns an `AppError` into the error state and rethrows everything else, a framework throw such as `redirect` included (§9). The first migrated slice is its first caller.
 - `i18n-navigation/`: `routing.ts` (locales, default locale, prefix), `navigation.ts` (`Link`, `redirect`, `usePathname`, `useRouter` that keep the locale prefix), `NavigationLink.tsx` (a link that marks the current page). The only directory of this package that may import Next.js or next-intl (T-45).
 - `debounce/use-debounced-callback.ts`: `useDebouncedCallback(callback, delayMs)`.
-
-ARCH-05 adds `ports-context/`, together with the `ClientPorts` type it declares a context for.
 
 ## Facts that are not obvious
 

@@ -30,7 +30,7 @@ Every vendor SDK and global (`process.env`, the API client, the auth client, coo
   - `BackendApi` port (one member per OpenAPI tag, T-41) + `createBackendApi({ apiUrl, cookieHeader, errorReporter })`; every non-2xx and network failure becomes `AppError`.
   - Switch the 27 files of `apps/money-tracker/src/actions/` to `createServerPorts()` / `getServerPorts()` from `app-shell` (a legal `apps → app-shell` edge; they stay in the app until ARCH-08). Delete `create-server-api-client.ts`.
   - CLAUDE.md hard rule 2 is restated as "API only through the `BackendApi` port".
-- **05d — auth**: `AuthGateway` (client) + `ServerSession.clearSessionCookies` (server) + the proxy session-cookie check, all in `@supertool/adapter-auth` (better-auth client from `packages/widgets`, `better-auth/cookies` from `proxy.ts`, the cookie purge from `delete-account.ts`). `PortsProvider` + `usePorts()` (`lib/ports-context` declaration, value in `app-shell`); the three auth forms and the sign-out handler switch to `usePorts().auth`.
+- **05d — auth**: **Done, see "Outcome — 05d".** `AuthGateway` (client) + `ServerSession.clearSessionCookies` (server) + the proxy session-cookie check, all in `@supertool/adapter-auth` (better-auth client from `packages/widgets`, `better-auth/cookies` from `proxy.ts`, the cookie purge from `delete-account.ts`). `PortsProvider` + `usePorts()` (`lib/ports-context` declaration, value in `app-shell`); the three auth forms and the sign-out handler switch to `usePorts().auth`.
 - **05e — port-fakes**: `@supertool/port-fakes` with a typed fake of every port (T-52).
 
 Not created, because the inventory found no use: `adapter-cookies`, `adapter-key-value-store`, a `Notifier`. Their ban rules are active anyway.
@@ -62,8 +62,8 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - `health.client.spec.ts` of `apps/api` (owner, 2026-12-22) — it calls the endpoint over plain HTTP instead of the generated client; the generated client is tested in `@supertool/adapter-backend-api`. The `devDependency` of `apps/api` on the legacy `@supertool/shared` goes away with it. Do this after story #152, which changes the health module, is on `main`.
 
 **05d — auth**
-- DEBT-04 #7c — the cookie clear after account delete does not match `__Secure-` / `__Host-` prefixed names; latent until HTTPS.
-- DEBT-01 #2 — the `AuthGateway` maps a network rejection to a typed error, so the auth forms (ARCH-08 `auth`) can show the localized `generic` message.
+- DEBT-04 #7c — the cookie clear after account delete does not match `__Secure-` / `__Host-` prefixed names; latent until HTTPS. **Done.**
+- DEBT-01 #2 — the `AuthGateway` maps a network rejection to a typed error, so the auth forms (ARCH-08 `auth`) can show the localized `generic` message. **Done**, the forms included.
 
 ## Outcome — 05a (2026-12-22)
 
@@ -99,6 +99,28 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 ### Deviation from the sub-task text
 
 - **The log of a translation error changed its form**: the error object with its stack and `{ scope: 'translation' }` instead of one formatted line. Code and description are part of the error.
+
+## Outcome — 05d (2026-12-22)
+
+- `packages/shared/core/src/ports/` has `auth-gateway` (`AuthGateway`, `AuthResult`, the input types), `server-session` (`ServerSession`), and in `registry` the member `session` of `ServerPorts`, `ClientPorts { auth }` and `ProxyPorts { checkHasSessionCookie }`.
+- `packages/adapters/auth` (`@supertool/adapter-auth`): `createAuthGateway({ errorReporter })`, `createServerSession({ cookieStore })` and `checkHasSessionCookie(request)`, one file per runtime. `apps/money-tracker` and `packages/widgets` no longer depend on better-auth.
+- `packages/shared/lib/src/ports-context/`: `PortsContext` and `usePorts()`. `packages/app-shell`: `PortsProvider`, `createClientPorts()`, `createProxyPorts()`; `createServerPorts()` and `getServerPorts()` are async and give `session` the cookie store of the request.
+- The three forms and the sign-out handler use `usePorts().auth`, `proxy.ts` uses `createProxyPorts()`, `delete-account.ts` is the first caller of `createServerPorts()`.
+- Limits: `adapter-boundaries/auth-sdk` is 0 everywhere (`apps/money-tracker` 1, `packages/widgets` 2 before); with the auth client gone, `slice-public-api` of the app 1 → 0, `no-cross-slice-import` 12 → 9 and `slice-segments` 17 → 16 of `packages/widgets`. Total: 381 → 373.
+- Checked: the e2e suite, and by hand in Chromium against the built app: change password, delete account over HTTP and over HTTPS (better-auth then issues `__Secure-` cookies), sign-in with the API down, a network rejection in the three forms and in sign-out, the rate limit, a protected page without a session with and without `/uk`. The browser bundle holds no server-session or proxy code.
+
+### Behaviour changes
+
+- A network rejection in an auth form shows the `generic` message and enables the button again (DEBT-01 #2), and it is reported to the console.
+- A failed sign-out is reported. The user still goes to the sign-in page, as before.
+- Account delete also deletes the prefixed auth cookies (DEBT-04 #7c). An `API_URL` that is set but is not an http(s) URL now stops the action with the error of `adapter-env` before the API call.
+
+### Deviations
+
+- **`ClientPorts` has no `errorReporter`**: no client component would read it. The sketch in §5 is changed.
+- **`PortsProvider` builds the client ports when its module loads**, not inside the component: the auth client was built that way before. `useState` would build them again on every mount, and twice under Strict Mode; the lint rule `react/hook-use-state` rejects a state without a setter too.
+- **An error answer of sign-in, sign-up and change-password is not reported**, a 5xx included; only a rejected request is. The form shows its message, as before.
+- `packages/widgets/vitest.config.mts` ran only `*.test.tsx`, so `get-auth-error-message-key.test.ts` never ran. It runs now.
 
 ## Outcome — 05c, part 1 (2026-12-22)
 

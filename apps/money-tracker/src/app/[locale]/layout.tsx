@@ -6,6 +6,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { ThemeProvider } from 'next-themes';
 import { Poppins } from 'next/font/google';
 
+import { PortsProvider } from '@supertool/app-shell/src/providers/PortsProvider';
 import { routing } from '@supertool/lib/src/i18n-navigation/routing';
 import '@supertool/ui/src/styles/index.scss';
 
@@ -41,7 +42,9 @@ const LocaleLayout: FC<Props> = async (props) => {
         <div className={styles.root}>
           <NextIntlClientProvider>
             <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
-              <AppShellSection userName={userName}>{children}</AppShellSection>
+              <PortsProvider>
+                <AppShellSection userName={userName}>{children}</AppShellSection>
+              </PortsProvider>
             </ThemeProvider>
           </NextIntlClientProvider>
         </div>

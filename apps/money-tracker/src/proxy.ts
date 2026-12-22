@@ -1,14 +1,15 @@
 import type { NextRequest } from 'next/server';
 
-import { getSessionCookie } from 'better-auth/cookies';
 import createMiddleware from 'next-intl/middleware';
 import { NextResponse } from 'next/server';
 
+import { createProxyPorts } from '@supertool/app-shell/src/composition/create-proxy-ports';
 import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { routing } from '@supertool/lib/src/i18n-navigation/routing';
 
 const handleI18nRouting = createMiddleware(routing);
+const { checkHasSessionCookie } = createProxyPorts();
 
 const PUBLIC_PATH_LIST = [ROUTES.home, ROUTES.signIn, ROUTES.signUp];
 
@@ -29,7 +30,7 @@ const proxy = (request: NextRequest): NextResponse => {
   const { pathname } = request.nextUrl;
   const localePrefix = getLocalePrefix(pathname);
   const isPublicPath = checkIsPublicPath(getPathnameWithoutLocale(pathname));
-  const hasSessionCookie = getSessionCookie(request) !== null;
+  const hasSessionCookie = checkHasSessionCookie(request);
 
   if (!hasSessionCookie && !isPublicPath) {
     return NextResponse.redirect(new URL(`${localePrefix}${ROUTES.signIn}`, request.url));

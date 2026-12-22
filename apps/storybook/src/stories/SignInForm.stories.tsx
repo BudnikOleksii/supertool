@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { ComponentProps } from 'react';
 
 import { NextIntlClientProvider } from 'next-intl';
 
+import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
 import { SignInForm } from '@supertool/widgets/src/components/sign-in-form/SignInForm';
 
 const messages = {
@@ -25,6 +27,15 @@ const messages = {
   },
 };
 
+const PORTS = {
+  auth: {
+    signIn: async () => ({ ok: true }),
+    signUp: async () => ({ ok: true }),
+    changePassword: async () => ({ ok: true }),
+    signOut: async () => undefined,
+  },
+} satisfies ComponentProps<typeof PortsContext>['value'];
+
 const meta = {
   title: 'Widgets/SignInForm',
   component: SignInForm,
@@ -34,9 +45,11 @@ const meta = {
   decorators: [
     (Story) => (
       <NextIntlClientProvider locale="en" messages={messages}>
-        <div style={{ width: 360 }}>
-          <Story />
-        </div>
+        <PortsContext value={PORTS}>
+          <div style={{ width: 360 }}>
+            <Story />
+          </div>
+        </PortsContext>
       </NextIntlClientProvider>
     ),
   ],

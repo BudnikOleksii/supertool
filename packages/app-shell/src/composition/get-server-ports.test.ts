@@ -6,9 +6,13 @@ import { getServerPorts } from './get-server-ports';
 
 vi.mock('server-only', () => ({}));
 
+vi.mock('next/headers', () => ({
+  cookies: () => Promise.resolve({ getAll: () => [], delete: vi.fn() }),
+}));
+
 vi.mock('react', () => ({
-  cache: (create: () => ServerPorts) => {
-    const containerMap = new Map<typeof create, ServerPorts>();
+  cache: (create: () => Promise<ServerPorts>) => {
+    const containerMap = new Map<typeof create, Promise<ServerPorts>>();
 
     return () => {
       const container = containerMap.get(create) ?? create();
@@ -24,12 +28,12 @@ describe('getServerPorts', () => {
     vi.unstubAllEnvs();
   });
 
-  it('returns one container of createServerPorts, memoized with React cache', () => {
+  it('returns one container of createServerPorts, memoized with React cache', async () => {
     vi.stubEnv('API_URL', 'http://api.internal:4000');
 
-    const ports = getServerPorts();
+    const ports = await getServerPorts();
 
     expect(ports.env).toEqual({ apiUrl: 'http://api.internal:4000' });
-    expect(getServerPorts()).toBe(ports);
+    expect(await getServerPorts()).toBe(ports);
   });
 });
