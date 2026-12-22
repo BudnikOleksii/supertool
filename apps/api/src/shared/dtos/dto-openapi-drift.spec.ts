@@ -90,7 +90,7 @@ const getPropertyDriftList = (
     isOptional === isDocumentedOptional
       ? []
       : [
-          `${propertyPath}: @IsOptional is ${String(isOptional)} but @ApiProperty documents it as ${isDocumentedOptional ? 'optional' : 'required'}`,
+          `${propertyPath}: the validators treat it as ${isOptional ? 'optional' : 'required'} but @ApiProperty documents it as ${isDocumentedOptional ? 'optional' : 'required'}`,
         ];
 
   const constraintDriftList = validatorList.flatMap((validator) => {
@@ -200,7 +200,7 @@ describe('DTO validation and OpenAPI constraints', () => {
   it('reports a missing constraint, a different value, a required mismatch and a missing @ApiProperty', () => {
     expect(getDriftList(DriftedFixtureDto)).toEqual([
       'DriftedFixtureDto.name: maxLength expects maxLength=5 but @ApiProperty has maxLength=undefined',
-      'DriftedFixtureDto.amount: @IsOptional is true but @ApiProperty documents it as required',
+      'DriftedFixtureDto.amount: the validators treat it as optional but @ApiProperty documents it as required',
       'DriftedFixtureDto.amount: min expects minimum=1 but @ApiProperty has minimum=2',
       'DriftedFixtureDto.undocumented: validated by class-validator but has no @ApiProperty',
     ]);
@@ -212,7 +212,7 @@ describe('DTO validation and OpenAPI constraints', () => {
 
   it('reports a required mismatch for a @ValidateIf that still validates undefined', () => {
     expect(getDriftList(RequiredValidateIfFixtureDto)).toEqual([
-      'RequiredValidateIfFixtureDto.name: @IsOptional is false but @ApiProperty documents it as optional',
+      'RequiredValidateIfFixtureDto.name: the validators treat it as required but @ApiProperty documents it as optional',
     ]);
   });
 
