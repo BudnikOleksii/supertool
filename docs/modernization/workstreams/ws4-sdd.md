@@ -120,7 +120,7 @@ The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories
 | 4 | CSV formula-injection guard also catches leading whitespace; drop it from `Amount` | DEBT-04 #5 | S | **Done:** #138 (PR #142). |
 | 5 | Trend rejects a `dateFrom` that is not the first day of a month | DEBT-04 #2 | S | Behaviour change (400), T-68. **Done:** #143 (PR #144). |
 | 6 | Test hardening of the API | DEBT-04 #4, #7f, #8–#13 | M | Includes the `bulkDelete` empty-list guard. **Done:** #149 (PR #150). |
-| 7 | Health endpoint answers 503 when the database is down | DEBT-03 #10 | S | — |
+| 7 | Health endpoint answers 503 when the database is down | DEBT-03 #10 | S | **Done:** #152 (PR #156). |
 | 8 | `AUTH_RATE_LIMIT_DISABLED` is refused in production | DEBT-03 #6 | S | **Risky path** (`apps/api/src/auth/**`): needs the `approved` label. |
 | 8a | The better-auth pool survives a lost database; a failed health ping is logged | DEBT-03 #11, #12 | S | Added by the owner on 2026-12-22, between 8 and 9. **Risky path** (`apps/api/src/auth/**`): needs the `approved` label. |
 | 9 | `pnpm/action-setup` → `pnpm/setup` | DEP-08 follow-up | S | **Risky path** (`.github/**`): needs the `approved` label. |

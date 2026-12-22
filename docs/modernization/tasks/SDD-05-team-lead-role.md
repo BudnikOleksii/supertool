@@ -221,14 +221,15 @@ One tick at a time (`--once`), a dry-run before each, `autoMerge: false`. The su
 2. **The runner logs a reviewer tick under the wrong item in that case.** It logs the item of its own queue read; the lost tick stands under #142, although the role worked on #141. Open: hand the picked item to the role, or log the item the role reports. It changes `scripts/afk/**`, so an owner-reviewed PR takes it.
 3. **The bash guard ended a reviewer tick on a read.** On #146 the code reviewer ran a `grep` whose pattern contained the file name of the push stamp. The guard denies every command that names it, reads included (T-83), so the tick ended without a verdict (0.61 USD). The second tick passed, after a note in the PR body named the cause. Open: let the reviewer skill say so, or let the guard allow plain reads. Both are risky paths, so an owner-reviewed PR takes it.
 
-## Pilot, stories #145 and #149 (2026-12-22)
+## Pilot, stories #145, #149 and #152 (2026-12-22)
 
 | Story | PR | Paid team-lead ticks | Team lead USD | Reviewer USD | Fix rounds | `needs human` |
 |---|---|---|---|---|---|---|
 | #145 reject `null` in optional fields | #148 | 6 | 7.05 | 1.07 (1 tick) | 0 | 0 |
 | #149 API test hardening (size M) | #150 | 6 | 9.42 | 1.13 (1 tick) | 0 | 0 |
+| #152 health answers 503 | #156 | 10 | 10.55 | 1.98 (2 ticks) | 0 | 1 (no capability fitted) |
 
-Every phase of both stories passed the first time. The longest phases of #149 were `review` (18 min) and `implement` (13 min).
+Every phase of #145 and #149 passed the first time. #152 stopped in `spec`, because none of the eight capabilities covered the health endpoint; the owner added `operations` (T-100) and the story went on with a second claim. Its spec review then sent the spec back once, for a false sentence in the docs. The second reviewer tick was the price of the merge conflict (finding 4). The longest phases of #149 were `review` (18 min) and `implement` (13 min).
 
 **Machine load of one full story (the second condition of T-35).** One sample about every 14 s from the claim to the PR of #149 (40 min, 170 samples; 8 cores, 32 GB). A second orchestrator session worked on the same machine in that time, so the numbers are the sum of both and not of the story alone.
 
