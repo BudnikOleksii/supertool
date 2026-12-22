@@ -150,6 +150,26 @@ describe('getJobDecision', () => {
       expect(getJobDecision([path]).jobs[JOB.ARCH_CONTOUR]).toEqual({ run: true, reason: path });
     });
 
+    it('runs the code jobs, not e2e, for a change in the lint-config package only', () => {
+      const actual = getJobDecision([
+        'packages/lint-config/rules/registry.mjs',
+        'packages/lint-config/configs/architecture.json',
+      ]);
+
+      expect(getRunningJobList(actual)).toEqual(ANY_CODE_JOB_LIST);
+    });
+
+    it.each([
+      'apps/money-tracker/src/proxy.ts',
+      'packages/stylelint-config/index.js',
+      'packages/lint-config-next/index.mjs',
+      'pnpm-lock.yaml',
+    ])('runs e2e when %s changes together with the lint-config package', (path) => {
+      const actual = getJobDecision(['packages/lint-config/rules/registry.mjs', path]);
+
+      expect(actual.jobs[JOB.E2E]).toEqual({ run: true, reason: path });
+    });
+
     it('skips arch-contour for a docs-only change, also inside the lint-config package', () => {
       const actual = getJobDecision([
         'packages/lint-config/AGENTS.md',

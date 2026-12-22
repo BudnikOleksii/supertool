@@ -86,6 +86,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEP-11](tasks/DEP-11-pre-push-e2e-docker-hygiene.md) | e2e on pre-push (path-aware, one run at a time); Docker containers, volumes and images cleaned up after every use | ARCH-03 | M | done |
 | [DEP-12](tasks/DEP-12-explicit-api-property.md) | Explicit `@ApiProperty` on API DTOs instead of the swagger CLI plugin (removes a TS 7 blocker) | DEP-03 | M | done |
 | [DEP-13](tasks/DEP-13-faster-contour-tests.md) | Run the negative tests of the fixture harness on one check (the CI job `test` took more than 7 minutes) | ARCH-02, DEP-10 | S | done |
+| [DEP-14](tasks/DEP-14-shorter-ci.md) | Shorten CI further: no repeated or unneeded work in `test` and `e2e` | DEP-10, DEP-13 | M | in-progress |
 | **WS3 — Architecture** |||||
 | [ARCH-01](tasks/ARCH-01-target-design.md) | Target architecture for supertool: mapping, package map, decisions | — | M | done |
 | [ARCH-02](tasks/ARCH-02-lint-contour.md) | Wave 0: enforcement contour (oxlint JS plugins, fixtures, suppressions, CI) | ARCH-01, DEP-02 | L | done |
