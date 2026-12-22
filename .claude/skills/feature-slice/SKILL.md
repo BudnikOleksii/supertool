@@ -68,3 +68,12 @@ pnpm i18n:parity
 ```
 
 `lint:arch` must report no change of the counts. A disable comment in `packages/features` is not allowed.
+
+## 6. What no lint rule checks
+
+Read your diff once for these four (§14 of the architecture document leaves them to this skill and to review):
+
+- A business decision lives in `model`, not in a component.
+- A handler that chains two port calls belongs in `api` or `model`.
+- Server data is not copied into client state or a store.
+- The slice reads only its own message namespace; the text of an entity component is the exception.
