@@ -40,11 +40,6 @@
     "package-boundaries/unclassified-package": 1,
     "strict-context/no-direct-create-context": 1
   },
-  "packages/ui": {
-    "code-conventions/component-fc-type": 1,
-    "slice-boundaries/no-barrel-files": 1,
-    "strict-context/no-direct-create-context": 2
-  },
   "packages/widgets": {
     "adapter-boundaries/auth-sdk": 2,
     "adapter-boundaries/ui-vendors": 6,

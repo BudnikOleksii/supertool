@@ -11,7 +11,7 @@ const checkIsAllowed = (file, source) =>
     moduleRuleList: UI_VENDOR_MODULE_RULE_LIST,
   }) === undefined;
 
-const UI_KIT_FILE = 'packages/ui/src/components/atoms/avatar/Avatar.tsx';
+const UI_KIT_FILE = 'packages/shared/ui/src/avatar/Avatar.tsx';
 const FEATURE_UI_FILE = 'packages/features/src/analytics/ui/Chart.tsx';
 const FEATURE_MODEL_FILE = 'packages/features/src/analytics/model/schema.ts';
 const WIDGET_UI_FILE = 'packages/widgets/src/app-frame/ui/ThemeSwitch.tsx';

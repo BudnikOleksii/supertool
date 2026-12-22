@@ -41,8 +41,8 @@ describe('getSliceSegmentProblemList', () => {
     );
   });
 
-  it('ignores files outside the checked packages, the legacy packages/ui included', () => {
-    expect(getSliceSegmentProblemList('packages/ui/src/components/x.ts')).toEqual([]);
+  it('ignores files outside the checked packages', () => {
+    expect(getSliceSegmentProblemList('packages/shell/src/components/x.ts')).toEqual([]);
     expect(getSliceSegmentProblemList('apps/money-tracker/src/components/x.ts')).toEqual([]);
   });
 });

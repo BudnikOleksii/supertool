@@ -132,10 +132,6 @@ const preparePackageLocation = (partList) => {
 
   const innerList = partList.slice(1);
 
-  if (name === 'ui') {
-    return { location: { unit: UNIT.UI_KIT, name }, innerList };
-  }
-
   if (name === 'app-shell') {
     return { location: { unit: UNIT.APP_SHELL, name }, innerList };
   }

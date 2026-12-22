@@ -44,13 +44,8 @@ describe('getFrontendLocation', () => {
     });
   });
 
-  it('treats both homes of @supertool/ui as the ui kit', () => {
-    expect(getFrontendLocation('packages/ui/src/components/atoms/avatar/Avatar.tsx').unit).toBe(
-      UNIT.UI_KIT,
-    );
-    expect(getFrontendLocation('packages/shared/ui/src/components/Avatar.tsx').unit).toBe(
-      UNIT.UI_KIT,
-    );
+  it('treats packages/shared/ui as the ui kit', () => {
+    expect(getFrontendLocation('packages/shared/ui/src/avatar/Avatar.tsx').unit).toBe(UNIT.UI_KIT);
   });
 
   it('keeps the legacy @supertool/shared apart from the shared segment packages', () => {

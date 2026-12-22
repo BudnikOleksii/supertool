@@ -23,7 +23,7 @@ const FEATURE_MODEL = 'packages/features/src/x/model/rules.ts';
 const ENTITY_UI = 'packages/entities/src/x/ui/X.tsx';
 const ENTITY_API = 'packages/entities/src/x/api/fetch-x.ts';
 const SURFACE_UI = 'packages/surfaces/src/x/ui/Screen.tsx';
-const UI_KIT = 'packages/ui/src/components/atoms/link/Link.tsx';
+const UI_KIT = 'packages/shared/ui/src/link/Link.tsx';
 const CORE = 'packages/shared/core/src/primitives/x.ts';
 const ADAPTER = 'packages/adapters/auth/src/x.ts';
 
