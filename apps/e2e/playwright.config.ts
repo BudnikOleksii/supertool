@@ -12,8 +12,7 @@ import {
 } from './src/constants/environment';
 
 const IS_CI = Boolean(process.env.CI);
-const LOCAL_WORKER_COUNT = 4;
-const CI_WORKER_COUNT = 2;
+const WORKER_COUNT = 4;
 const SERVER_START_TIMEOUT_MS = 120_000;
 const TEST_TIMEOUT_MS = 45_000;
 const EXPECT_TIMEOUT_MS = 10_000;
@@ -30,7 +29,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: IS_CI,
   retries: 0,
-  workers: IS_CI ? CI_WORKER_COUNT : LOCAL_WORKER_COUNT,
+  workers: WORKER_COUNT,
   timeout: TEST_TIMEOUT_MS,
   reporter: IS_CI
     ? [['github'], ['list'], ['html', { open: 'never' }]]
