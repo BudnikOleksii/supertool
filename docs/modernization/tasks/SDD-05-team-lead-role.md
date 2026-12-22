@@ -240,6 +240,11 @@ Every phase of both stories passed the first time. The longest phases of #149 we
 
 At least 57 % of the memory stayed free and swap did not grow. Memory allows a second instance; the CPU is overloaded at the peaks (parallel test runs and builds). Advice, not a decision: no second team-lead instance while a second orchestrator session runs. The owner decides before ARCH-08.
 
+### Findings of stories #145 to #152
+
+4. **Nothing in the runner sees a merge conflict.** PR #156 (story #152) conflicted with `main` in `docs/modernization/decisions.md`: a docs PR had changed the last row of the table, and the story added a row right below it. GitHub starts no `pull_request` CI run on such a PR and `gates.mjs` does not read `mergeable`, so the `ci` gate would stay `pending` for ever. The reviewer tick was also spent on a head that had to change. The orchestrator merged `main` by hand. Open: a conflict makes the gate fail, so that `fix` merges `main`; it changes `scripts/afk/**`, so an owner-reviewed PR takes it. Until then: check `gh pr view <pr> --json mergeable` before a reviewer tick.
+5. **Two sessions append to the same table.** Each new decision lands at the end of `decisions.md`, so parallel PRs meet there. Separate number ranges do not help, because the rows are still neighbours.
+
 ## Follow-ups and open questions
 
 - **A resumed `gate` still costs a model tick.** The runner spends a paid model claim tick on an item resumed as `gate` (T-79). Fix: `runTick` claims and runs `runGatePhase` without a model.
