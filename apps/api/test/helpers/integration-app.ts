@@ -15,13 +15,17 @@ export const stopIntegrationApp = async ({
   container,
   poolList = [],
 }: StopIntegrationAppOptions): Promise<void> => {
-  if (app) {
-    await app.close();
+  const appResultList = await Promise.allSettled([app?.close()]);
+  const poolResultList = await Promise.allSettled(poolList.map((pool) => pool?.end()));
+  const containerResultList = await Promise.allSettled([container?.stop()]);
+
+  const firstFailure = [...appResultList, ...poolResultList, ...containerResultList].find(
+    (result) => result.status === 'rejected',
+  );
+
+  if (firstFailure) {
+    throw firstFailure.reason;
   }
-
-  await Promise.all(poolList.map((pool) => pool?.end()));
-
-  await container?.stop();
 };
 
 export const configureTestEnvironment = (databaseUrl: string): void => {
