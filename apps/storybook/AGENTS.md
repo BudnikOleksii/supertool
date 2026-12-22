@@ -7,7 +7,16 @@ Storybook (React + Vite) for the design-system primitives of `packages/ui` and t
 ```bash
 pnpm --filter @supertool/storybook dev      # storybook dev on :6006
 pnpm --filter @supertool/storybook build    # static build into storybook-static/ (git-ignored)
+pnpm turbo run test --filter=@supertool/storybook --force   # every story as a Vitest test in headless Chromium
 ```
+
+## Story tests and the a11y gate
+
+- `@storybook/addon-vitest` turns every story into a Vitest test (`vitest.config.mts`, browser mode with `@vitest/browser-playwright`). A story fails when it throws, when its `play` function fails, or when axe reports a violation: `preview.ts` sets `a11y: { test: 'error' }` for all stories (decision T-87).
+- `pnpm test` runs it. The CI `test` job runs it in its own step after the other packages: in one turbo run with the API integration specs the browser iframes starve on the runner and time out. Locally the Chromium headless shell must be installed once: `pnpm --filter @supertool/storybook exec playwright install --only-shell chromium`.
+- Fix a violation in the component or the story. Turning a rule off is allowed only per story, through `parameters.a11y.config.rules`, for a false positive (see below); never set `a11y.test` to `'todo'` or `'off'` to make the gate pass.
+- The stories run in the `light` theme only.
+- A widget that imports a new `@supertool/shared` sub-path needs it added to `optimizeDeps.include` in `.storybook/main.ts`; otherwise its story fails to import in the browser (the shared package is CommonJS).
 
 ## Stories
 

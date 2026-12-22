@@ -186,3 +186,15 @@ describe('Combobox', () => {
     expect(document.activeElement === trigger).toBe(false);
   });
 });
+
+describe('Combobox popup', () => {
+  it('names the open popup after the search label', () => {
+    render(
+      <Combobox optionList={OPTION_LIST} searchLabel="Search options" onValueChange={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole('combobox'));
+
+    screen.getByRole('dialog', { name: 'Search options' });
+  });
+});
