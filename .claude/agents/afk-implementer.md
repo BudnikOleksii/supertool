@@ -28,7 +28,7 @@ Uncommitted files in the worktree are the leftovers of an interrupted tick of th
 ## Mode fix
 
 1. `pnpm afk:gates <pr> --dry-run` and read the JSON: which gates fail on which head SHA.
-2. Reviewer findings: the `verdict` gate carries `detail.commentId`; read that comment by its id. Address every must-fix. Check a finding against the code and the framework documentation before you apply it; when it is wrong, do not apply it and say why in your report (the orchestrator puts that into the status comment for the reviewer).
+2. Reviewer findings: the `verdict` gate carries `detail.commentId`; read that comment by its id. Address every must-fix, including each story item that is `partial`, `missing` or `unclear`: add what its note asks for. An item that cannot be met as written goes under `Deviations` in your report (`phase-rules.md`, Trust); when that is the only open point, there is nothing to commit and the result is still `pass`. Check a finding against the code and the framework documentation before you apply it; when it is wrong, do not apply it and say why in your report (the orchestrator puts that into the status comment for the reviewer).
 3. Human review threads (T-78): the `human-threads` gate lists each unresolved thread by a login in `humans` with its thread id, url, path, line, body and state. Address every thread in state `open` as a must-fix (the owner's word, not a claim to verify; if it would break `phase-rules.md`, report it instead). A thread in state `pushed-after` already has a push after it and waits for the human. Never resolve or reply to a thread: the human resolves it after your push. Name each thread you addressed (url and commit) in your report.
 4. CI: `gh pr checks <pr>`, then `gh run view <run-id> --log-failed` for a failed run. Reproduce the failure locally before you fix it. A failure that is not caused by this branch (a flaky teardown, an outage) is reported, not patched around.
 5. A failing gate that code cannot fix (`blocking-labels`, `approved`) is not yours: report it and end with `RESULT: fail`.
@@ -36,7 +36,7 @@ Uncommitted files in the worktree are the leftovers of an interrupted tick of th
 
 ## Report
 
-What you built or fixed, the tests added, each gate with its command and result, the pushed head SHA, findings you rejected and why, and, when you found work outside the story, a `Story candidates` list (never an issue). In mode `fix`, say which statements of the PR body your change made untrue (knowledge delta, test plan, deviations), so the orchestrator can correct it. Then these three lines, in this order, at the very end:
+What you built or fixed, the tests added, each gate with its command and result, the pushed head SHA, findings you rejected and why, a `Deviations` list when an item of the story was not met as written (`<item>: <what and why>`), and, when you found work outside the story, a `Story candidates` list (never an issue). In mode `fix`, say which statements of the PR body your change made untrue (knowledge delta, test plan, deviations), so the orchestrator can correct it. Then these three lines, in this order, at the very end:
 
 ```
 UI: yes|no
@@ -44,4 +44,4 @@ KNOWLEDGE-DELTA: <files updated, or none>
 RESULT: pass|fail
 ```
 
-`UI: yes` when the diff touches rendered UI (components, styles, messages, routes). `RESULT: pass` only when every gate is green, the tree is clean and the branch is pushed.
+`UI: yes` when the diff touches rendered UI (components, styles, messages, routes). `RESULT: pass` only when every gate is green, the tree is clean and the branch is pushed (nothing to push after a fix that only records a deviation).

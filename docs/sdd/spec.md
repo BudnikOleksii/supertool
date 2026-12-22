@@ -69,9 +69,11 @@ The role skill is `.claude/skills/afk-team-lead/SKILL.md`; the phase subagents a
 
 **Counters.** The status marker carries the retry counters (section 6). `round` on `spec` and `spec-review` is the spec-review round (limit `retries.specReviewRounds`). `round` on `implement` and `review` is the local review round (limit `retries.fixRounds`); `attempt` on `implement` counts failed implementation ticks (limit `retries.implementAttempts`). The `pr` phase hands over to `gate` without a round; from there `round` is the fix round, counted by the runner (limit `retries.fixRounds`), and the `fix` phase hands it back unchanged.
 
-**Story source (T-63).** A story is any `story` issue. Its requirements are the story file of a PRD when there is one, a modernization card when the issue links one, otherwise the issue body. Nothing in the role assumes a story is an ARCH-08 slice: the slice-migration Inventory and Mapping in `tasks.md`, and the baseline spec as the delta, apply only when the story says it is a slice migration. A story without behaviour change (tooling, lint, CI) has no delta and states `No behaviour change` (section 9.2).
+**Story source (T-63, T-120).** A story is any `story` issue, and the issue is the one place for its requirements: the body and the owner's comments. A card or a PRD the issue links is background, not a second list of requirements. The runner does not start a story that has no list under `## Acceptance criteria`: it comments, adds `needs human` and takes the next one, without a model. Nothing in the role assumes a story is an ARCH-08 slice: the slice-migration Inventory and Mapping in `tasks.md`, and the baseline spec as the delta, apply only when the story says it is a slice migration. A story without behaviour change (tooling, lint, CI) has no delta and states `No behaviour change` (section 9.2).
 
 **Amending a story (T-82).** A story changes in two ways only: a human edits the issue body, or a login in `humans` posts an unmarked comment on the story issue (a human instruction, section 11). Before every phase subagent the team lead lists those comments and passes their ids as `owner comments`; the subagent reads each by id, and where texts conflict the newer one wins. No other comment changes what the story asks for.
+
+**Deviations (T-120).** When an item of the story is not met as written, the team lead records it on the story issue: one `kind=deviation item=<id>` comment per item, with what was done instead and why. A deviation from an acceptance criterion does not stop the story; the code reviewer judges the reason. A deviation from a behaviour goes to the owner (`needs human`) before the next phase. The living spec describes the behaviour as built in either case (section 9.3).
 
 **Story candidates (T-84).** Work a phase finds outside the story is never built in it and never filed by an agent. The spec writer lists it under `## Story candidates` in `proposal.md`, other phase subagents in their report; the team lead copies the items into the status comment of the phase under the heading `Story candidates` and gathers them into the PR body under `## Story candidates`. The human files the issues; in stage 1 the orchestrator session does it for them, as a trial (T-99).
 
@@ -89,11 +91,34 @@ Seven process agreements held for seven epics before the afk framework (the BMAD
 |---|---|---|---|
 | 5 | The diff touches the API contract: a DTO, a controller, `openapi.json` or `packages/shared/src/generated/**`. | The PR body states the drift class of the generated client: `no-op` (`git status --porcelain packages/shared/src/generated` is empty after regeneration), `additive-only` or `regenerated`, and the diff agrees with it. | Missing or contradicted by the diff: nit. A stale client is the `client-drift` CI job, not this check. |
 | 6 | The PR claims visual QA of the running app. | The evidence names the checkout that served `:3000`, says the captures ran on the clean seed, and says the baseline was restored after captures that mutated data. | Missing: nit. |
-| 7 | The change deviates from its card, story or living spec. | Every deviation that needs the human's confirmation is listed in the PR body as a checklist item (`- [ ] …`). | A deviation that is not listed: must-fix (spec mismatch; the concrete case is the changed line set against the text of the card, story or spec it departs from). A listed one: nit that names the item the human has to tick. |
+| 7 | The change deviates from its card, story or living spec. For a story this row covers only what is not an item of section 3.4 (its scope and notes, the living spec). | Every deviation that needs the human's confirmation is listed in the PR body as a checklist item (`- [ ] …`). A story needs no such list: its deviations are recorded on the issue. | A deviation that is not listed: must-fix (spec mismatch; the concrete case is the changed line set against the text of the card, story or spec it departs from). A listed one: nit that names the item the human has to tick. |
 | 8 | The diff changes the behaviour of a sensitive surface: authentication or sessions, a delete of user data (an endpoint, a repository method, a server action), the import. | A dedicated integration test exercises that behaviour through its real boundary (in the API: an HTTP-level spec against the Testcontainers database; in a frontend: an e2e or integration test), added or updated in this PR. | Missing: must-fix (missing test). |
 | 9 | The change relies on a library default: behaviour that depends on an option it does not pass, of a dependency it adds, bumps or newly uses. | A test asserts the observed default of the pinned version, so a bump that changes it fails. | Missing: nit; a must-fix when the default decides security or money handling (missing test). |
-| 10 | The acceptance criteria (card, story or change folder) name specific visual-QA captures; or the PR resumes the work of a crashed or taken-over agent. | Each named capture is in the evidence, or the PR amends the criteria in the record (the card or the change folder) in the same PR. A resumed PR has the full evidence set, not only the part made after the resume. | A named capture that is neither present nor amended: must-fix (spec mismatch; the concrete case is the named capture missing from the evidence). |
+| 10 | The acceptance criteria (card, story or change folder) name specific visual-QA captures; or the PR resumes the work of a crashed or taken-over agent. | Each named capture is in the evidence, or the PR amends the criteria in the record (the card or the change folder) in the same PR. A resumed PR has the full evidence set, not only the part made after the resume. | A named capture that is neither present nor amended: must-fix (spec mismatch; the concrete case is the named capture missing from the evidence). For a story: nit, because the evidence is text outside the repository and the local review is its gate. |
 | 11 | The PR defers an item: a follow-up, "later", "out of scope", a `TODO`. | The item names an owner (a card, an issue, a role, a person) or a trigger that reopens it. | Missing: nit. |
+
+### 3.4 Code reviewer: story items (T-120)
+
+On the PR of a story (head branch `TOOLS-<issue>/*`, issue with the `story` label) the code reviewer gives every requirement a status, and a script computes the verdict. Every other PR keeps the review of T-65 with a verdict the reviewer states.
+
+- **The items come from a script.** `pnpm afk:criteria list <pr>` (or `list --issue <n>`) numbers them by their order in the issue: `B1`… for the list under `## Behaviour`, `A1`… for the list under `## Acceptance criteria`, `C1`… for each unmarked comment of a login in `humans`. Nobody numbers them by hand, and the reviewer cannot skip one: a review without a status for every item is refused.
+- **Statuses.**
+
+  | Status | Meaning | Blocks |
+  |---|---|---|
+  | `done` | met in full, with evidence | no |
+  | `partial`, `missing` | not met, or met in another way that nobody recorded | yes |
+  | `unclear` | the reviewer could not confirm it; the note names the evidence that would settle it | yes |
+  | `deviated` | a recorded deviation whose reason holds | only for a behaviour (`B`) |
+  | `not-a-requirement` | an owner comment that asks for nothing (`C` only) | no |
+
+- **Evidence.** A `done` behaviour names the `path:line` of the code and of a test. A `done` criterion or comment names a `path:line`, or one of `CI` (a job decides it, and the `ci` gate reads the job), `DIFF` (only the whole diff shows it, with a note) and `REPORT` (neither the diff nor CI can show it, such as a visual QA; the reviewer repeats the report unverified). The script checks that each file and line exists at the reviewed commit. It cannot check that a `done` is true: that is the judgement of the model.
+- **The verdict.** `mustfix` is the number of blocking items plus the must-fix findings; `pass` means zero. The script writes the heading, the must-fix list and the table of items into the comment, and a hidden `<!-- afk-data:{…} -->` block with the same data as JSON at its end.
+- **The text of the PR body never blocks a story.** The issue is the source of truth, and an edit of the body gives no new head SHA to review. A missing line or quote there is a nit.
+- **Requirements have a version**, a hash of the issue body (ticked checkboxes aside), the owner's comments and the deviations. A verdict counts for one head SHA and one version, so a change of the story brings the reviewer back to the same head.
+- **A deviation from a behaviour waits on the owner.** When it is the only thing that blocks, the verdict is `changes` with `wait=human`, the gate is pending on the human, and no fix round starts. The owner accepts it with a comment on the story or an edit of the issue.
+- **No criteria, no verdict.** The queue skips the PR of a story without acceptance criteria and its gate waits on the human.
+- **Trying a change of the reviewer.** `/afk-code-reviewer <agent-id> --replay <pr> <sha>` reviews any commit of an open or merged PR, and `pnpm afk:criteria check` computes the verdict without posting it.
 
 ## 4. Labels
 
@@ -198,11 +223,12 @@ Every comment an agent posts starts with one hidden marker line:
 
 - `role`: a role key from config.
 - `agent`: `<role>-<instance>`, for example `team-lead-1`.
-- `kind`: one of `claim`, `takeover`, `status`, `proposal`, `review`, `grill`, `report`, `body` (the first line of a PR body written by `pr-body.mjs`, below).
+- `kind`: one of `claim`, `takeover`, `status`, `proposal`, `review`, `grill`, `report`, `deviation`, `body` (the first line of a PR body written by `pr-body.mjs`, below).
 - Keys by kind:
   - `claim`, `takeover`: `at=<ISO 8601 UTC>` (the last heartbeat), `prev=<comment id>` on a takeover;
   - `status`: `phase=<next phase>`, `round=<n>` where a retry limit applies, `attempt=<n>` on `implement` (section 3.1);
-  - `review`: `sha=<head SHA>`, `verdict=pass|changes`, `mustfix=<count>`;
+  - `review`: `sha=<head SHA>`, `verdict=pass|changes`, `mustfix=<count>`; on the PR of a story also `story=<issue>`, `req=<requirements version>` and, when only the owner can settle it, `wait=human` (section 3.4);
+  - `deviation`: `item=<B or A id of the story>` (section 3.1);
   - `body`: `issue=<story number>`, `at=<ISO 8601 UTC>` (the last edit).
 - Values contain no spaces; unknown keys are ignored by the parser.
 
@@ -214,7 +240,8 @@ Agents post and edit comments only through `comment.mjs`, which adds the marker 
 
 - `sha` is the full head SHA, `verdict` is `pass` or `changes`, `mustfix` is a non-negative integer, and `pass` goes with `mustfix=0` only;
 - the pull request is open, not a draft, opened by a login in `humans` from a branch of this repository, and of the reviewer's type (code reviewer on a non-`PRD` PR, PRD reviewer on a `PRD` PR);
-- `sha` is still the head (otherwise `head-moved`: a push arrived during the review), and that head has no verdict of this role yet (`head-sha-already-reviewed`).
+- `sha` is still the head (otherwise `head-moved`: a push arrived during the review), and that head has no verdict of this role yet (`head-sha-already-reviewed`; for a story, no verdict for the current requirements version);
+- on the PR of a story, `verdict` and `mustfix` are not passed: `--review-file <json>` holds the item statuses and the findings, and the script computes both (section 3.4). It refuses with `requirements-changed` when the story changed during the review.
 
 A `kind=review` comment is never edited (`verdict-is-immutable`): a new push gets a new comment. A reviewer posts no inline comments and no GitHub review, because those cannot carry the marker; findings name `path:line` in the one comment.
 
@@ -222,7 +249,7 @@ A `kind=review` comment is never edited (`verdict-is-immutable`): a new push get
 
 A tick is: detect, claim or resume, work, write back, report.
 
-1. **Detect (script).** The runner calls `queue.mjs <role> --agent <id>`. It returns, oldest first, the item this agent already holds (with its `phase`, `round`, `attempt` and `statusCommentId`), otherwise the next eligible item. For the team lead and the bug fixer a held item also counts when the issue was closed under the claim (`closed: true`, which is how a human merge shows up), and an eligible item that already has a status marker (it came back from `needs human` or `needs input`) carries `resume.phase`. When that last phase was `fix`, `gate` or `merge`, `resume.phase` is `gate` (with the original in `resume.lastPhase`), so the gates are evaluated first and `fix` runs only when they still fail (T-79). It skips live claims of other agents, `needs human` and `needs input` (an answered `needs input` is offered with `inputAnswered: true`, section 4). It skips every item opened by a login outside `humans`; reviewers also skip drafts and fork heads; the code reviewer is the one role that is offered a `needs human` pull request (until its head SHA has a verdict), so that the human is never asked to approve an unreviewed risky-path PR, and it never changes that label; reviewers get `previousReview` (comment id, SHA, verdict, must-fix count) with an item whose earlier head SHA was reviewed; the product manager takes an `approved concept` only when a login in `humans` applied that label. The researcher and the bug hunter get a backpressure answer instead of an item when their limit is reached. For the team lead it runs `unblock.mjs` first. Merged `PRD` PRs with unmaterialized stories are left to SDD-07.
+1. **Detect (script).** The runner calls `queue.mjs <role> --agent <id>`. It returns, oldest first, the item this agent already holds (with its `phase`, `round`, `attempt` and `statusCommentId`), otherwise the next eligible item. For the team lead and the bug fixer a held item also counts when the issue was closed under the claim (`closed: true`, which is how a human merge shows up), and an eligible item that already has a status marker (it came back from `needs human` or `needs input`) carries `resume.phase`. When that last phase was `fix`, `gate` or `merge`, `resume.phase` is `gate` (with the original in `resume.lastPhase`), so the gates are evaluated first and `fix` runs only when they still fail (T-79). It skips live claims of other agents, `needs human` and `needs input` (an answered `needs input` is offered with `inputAnswered: true`, section 4). It skips every item opened by a login outside `humans`; reviewers also skip drafts and fork heads; the code reviewer is the one role that is offered a `needs human` pull request (until its head SHA has a verdict), so that the human is never asked to approve an unreviewed risky-path PR, and it never changes that label; it is not offered the pull request of a story without acceptance criteria (section 3.4); reviewers get `previousReview` (comment id, SHA, verdict, must-fix count) with an item whose earlier head SHA was reviewed; the product manager takes an `approved concept` only when a login in `humans` applied that label. The researcher and the bug hunter get a backpressure answer instead of an item when their limit is reached. For the team lead it runs `unblock.mjs` first. Merged `PRD` PRs with unmaterialized stories are left to SDD-07.
 2. **No work means no model.** If the queue is empty the runner does not start Claude at all; the idle tick costs nothing. The same holds for the `gate` and `merge` phases, which the runner executes itself.
 3. **Claim or resume.** A new item is claimed (section 8). A held item is resumed from its status marker.
 4. **Work.** The role skill runs one phase. Heavy phases run in a subagent with a fresh context. The heartbeat is refreshed at the phase boundary and at least every `heartbeatMinutes` inside a long phase.
@@ -295,7 +322,7 @@ The team lead creates `docs/changes/<issue>-<slug>/` on the story branch:
 | `tasks.md` | the implementation checklist | yes |
 | `specs/<capability>/spec.md` | the delta: `## ADDED Requirements`, `## MODIFIED Requirements`, `## REMOVED Requirements` | yes, or the line `No behaviour change` in `proposal.md` |
 
-The proposal links to the story; it does not restate it. The story file (from the PM) is the source of requirements; the living spec is the source of truth about behaviour; the issue holds status and discussion.
+The proposal links to the story; it does not restate it. The story issue is the source of requirements (T-120); the living spec is the source of truth about behaviour, and every change of behaviour updates it (section 9.3).
 
 ### 9.3 Archive
 
@@ -321,7 +348,7 @@ There is no architecture phase per PRD. Every PRD has a mandatory "Architecture 
 | Gate | Code PR | PRD PR |
 |---|---|---|
 | Required CI checks green on the head SHA | yes | yes |
-| Latest reviewer verdict is `pass` for the head SHA | code reviewer | PRD reviewer |
+| Latest reviewer verdict is `pass` for the head SHA, and for a story also for the current requirements version (section 3.4) | code reviewer | PRD reviewer |
 | `mustfix=0` | yes | yes |
 | `human-threads`: no unresolved review thread opened by the human (a login in `humans`, no `afk:` marker) (T-78) | yes | yes |
 | `approved` label applied at the head SHA | only if a risky path is touched | always (T-30) |

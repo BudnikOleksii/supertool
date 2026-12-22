@@ -4,6 +4,22 @@ import { createFakeGh } from './fake-gh.mjs';
 
 export const OWNER_LOGIN = 'owner-human';
 export const OUTSIDER_LOGIN = 'mallory';
+export const STORY_BODY = [
+  '## What',
+  '',
+  'The export guards formulas.',
+  '',
+  '## Behaviour',
+  '',
+  '1. A field that starts with `=` gets the guard.',
+  '2. The amount is never guarded.',
+  '',
+  '## Acceptance criteria',
+  '',
+  '- [ ] Each behaviour has a test.',
+  '- [ ] `pnpm lint` is green.',
+  '',
+].join('\n');
 export const START_TIME = '2026-12-20T10:00:00.000Z';
 
 const MS_PER_MINUTE = 60_000;
@@ -31,6 +47,7 @@ export const createTestContext = ({ config = createTestConfig(), clock = createC
 
   return {
     gh,
+    git: createFakeGit(),
     config,
     clock,
     now: clock.now,
@@ -38,5 +55,9 @@ export const createTestContext = ({ config = createTestConfig(), clock = createC
     redaction: { envNameList: [], env: {} },
   };
 };
+
+export const createFakeGit = (fileMap = {}) => ({
+  readFile: ({ path }) => fileMap[path] ?? null,
+});
 
 export const withMarker = (marker, text = 'body') => `${formatMarker(marker)}\n${text}`;

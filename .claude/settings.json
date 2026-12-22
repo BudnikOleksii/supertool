@@ -29,6 +29,7 @@
       "Bash(pnpm afk:unblock *)",
       "Bash(pnpm afk:specs *)",
       "Bash(pnpm afk:comment *)",
+      "Bash(pnpm afk:criteria *)",
       "Bash(pnpm docker:clean --dry-run*)",
       "Bash(pnpm docker:clean --project *)",
       "Bash(pnpm afk:bootstrap-labels --dry-run*)",
