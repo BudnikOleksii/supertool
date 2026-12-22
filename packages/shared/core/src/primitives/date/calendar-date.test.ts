@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkIsCalendarDate, checkIsOrderedDateRange } from './transaction-validation';
+import { checkIsCalendarDate, checkIsOrderedDateRange } from './calendar-date';
 
 describe('checkIsCalendarDate', () => {
   it('accepts a real calendar date', () => {

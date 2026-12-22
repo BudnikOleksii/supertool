@@ -19,7 +19,7 @@ src/primitives/<topic>/<file>.ts     import @supertool/core/src/primitives/<topi
 ```
 
 - `app-error/`: `AppError` with `code`, `message`, `statusCode?`, `details?`, `cause?` (T-54), `UNKNOWN_ERROR_CODE`, `convertToAppError`, the API's `ErrorCode` list and `HTTP_STATUS_CODE`.
-- `primitives/`: `money` (amounts are strings), `date` (`YYYY-MM-DD` strings), `full-name`, `search-params`, `with-cache`, `utility-types`.
+- `primitives/`: `money` (amounts are strings), `date` (`YYYY-MM-DD` strings; `calendar-date` holds the pattern and the checks the API validates with, T-111), `full-name`, `search-params`, `with-cache`, `utility-types`.
 
 A test sits next to its unit as `<file>.test.ts`.
 

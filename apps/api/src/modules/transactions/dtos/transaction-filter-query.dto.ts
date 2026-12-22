@@ -11,7 +11,7 @@ import type {
   TransactionSortBy,
   TransactionSortOrder,
 } from '@supertool/config/src/api-limits/transaction-sort';
-import { CALENDAR_DATE_PATTERN } from '@supertool/config/src/api-limits/transaction-validation';
+import { CALENDAR_DATE_PATTERN } from '@supertool/core/src/primitives/date/calendar-date';
 
 import type { TransactionType } from '../../../database/schemas/enums';
 

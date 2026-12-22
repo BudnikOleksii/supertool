@@ -1,4 +1,4 @@
-import { CALENDAR_DATE_PATTERN } from '@supertool/config/src/api-limits/transaction-validation';
+import { CALENDAR_DATE_PATTERN } from '@supertool/core/src/primitives/date/calendar-date';
 
 const MONTH_OFFSET = 1;
 

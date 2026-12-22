@@ -1157,8 +1157,8 @@ Other findings:
 | `src/constants/transaction-import.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
 | `src/constants/transaction-search.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
 | `src/constants/transaction-sort.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
-| `src/constants/transaction-validation.spec.ts` | test | @supertool/config | — | api-limits | shared with apps/api (T-44) |
-| `src/constants/transaction-validation.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
+| `src/constants/transaction-validation.spec.ts` | test | @supertool/core | — | primitives/date | as `calendar-date.test.ts` (T-111) |
+| `src/constants/transaction-validation.ts` | ts | @supertool/config, @supertool/core | — | api-limits, primitives/date | split (T-111): the amount pattern stays in `config`, the calendar-date pattern and functions go to `core` |
 | `src/constants/validation.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
 | `src/generated/client.gen.ts` | ts | @supertool/adapter-backend-api | — | generated | T-16: SDK + fetch client |
 | `src/generated/client/client.gen.ts` | ts | @supertool/adapter-backend-api | — | generated | T-16: SDK + fetch client |

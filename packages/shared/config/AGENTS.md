@@ -17,7 +17,7 @@ pnpm --filter @supertool/config build                    # tsc to dist
 src/<segment>/<file>.ts     import @supertool/config/src/<segment>/<file>
 ```
 
-- `api-limits/`: limits, value lists and input checks that the API validates with and the frontend repeats: `pagination`, `validation`, `transaction-*`, `analytics`, `currency` (with `currency-option-list`, T-110).
+- `api-limits/`: limits, value lists and patterns that the API validates with and the frontend repeats: `pagination`, `validation`, `transaction-*`, `analytics`, `currency` (with `currency-option-list`, T-110).
 - `i18n/`: `locales`, `i18n-namespace`.
 - `routes/`: the paths of Money Tracker and the helpers that build a path from an id.
 - `tools-registry/`: the list of tools the shell shows.

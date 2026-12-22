@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsString, Matches } from 'class-validator';
 
 import { ANALYTICS_MAX_RANGE_DAYS } from '@supertool/config/src/api-limits/analytics';
-import { CALENDAR_DATE_PATTERN } from '@supertool/config/src/api-limits/transaction-validation';
+import { CALENDAR_DATE_PATTERN } from '@supertool/core/src/primitives/date/calendar-date';
 
 import { IsBoundedDateRange } from '../../../shared/validators/is-bounded-date-range.decorator';
 import { IsCalendarDate } from '../../../shared/validators/is-calendar-date.decorator';

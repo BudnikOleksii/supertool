@@ -1,10 +1,8 @@
 import { z } from 'zod';
 
 import { CURRENCY_CODE_LIST } from '@supertool/config/src/api-limits/currency';
-import {
-  checkIsCalendarDate,
-  POSITIVE_AMOUNT_PATTERN,
-} from '@supertool/config/src/api-limits/transaction-validation';
+import { POSITIVE_AMOUNT_PATTERN } from '@supertool/config/src/api-limits/transaction-validation';
+import { checkIsCalendarDate } from '@supertool/core/src/primitives/date/calendar-date';
 import { normalizeAmount } from '@supertool/core/src/primitives/money/normalize-amount';
 
 import { TRANSACTION_TYPE_LIST } from '../../../../constants/transaction';

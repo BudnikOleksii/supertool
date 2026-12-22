@@ -85,9 +85,7 @@ What a dual package needs besides `package.json`:
 - Storybook reads `core` and `config` through aliases; the `optimizeDeps.include` list is gone.
 - The parity check, `changed-areas.mjs` and `scripts/ops/turbo.json` follow `locales.ts` to its new path.
 - Limits: `apps/api` `shared-imports` 49 → 0, `apps/money-tracker` `layer-direction` 309 → 187, `packages/widgets` `layer-direction` 4 → 0 and `declared-dependencies` 1 → 0, `packages/shared` `test-file-suffix` 1 → 0.
-
-### Follow-ups
-- `api-limits/transaction-validation.ts` holds date functions (`checkIsCalendarDate`, `getInclusiveDaySpan`, …) next to its patterns. The inventory maps the whole file to `config`, while §1 of the architecture doc says that `config` holds no logic. The functions fit `core/primitives/date`; moved as it is here, the split is open.
+- `transaction-validation.ts` is split (T-111): `CALENDAR_DATE_PATTERN` and the calendar-date functions are in `@supertool/core/src/primitives/date/calendar-date`, because `config` holds no logic; `POSITIVE_AMOUNT_PATTERN` stays in `config/src/api-limits/transaction-validation`.
 
 ## Outcome — 04b (2026-12-22)
 
