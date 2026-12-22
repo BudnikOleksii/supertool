@@ -4,6 +4,9 @@ import { registerDecorator } from 'class-validator';
 
 import { checkIsCalendarDate } from '@supertool/shared/constants/transaction-validation';
 
+export const checkIsCalendarDateValue = (value: unknown): value is string =>
+  typeof value === 'string' && checkIsCalendarDate(value);
+
 export const IsCalendarDate =
   (validationOptions?: ValidationOptions) =>
   (object: object, propertyName: string): void => {
@@ -13,8 +16,7 @@ export const IsCalendarDate =
       propertyName,
       ...(validationOptions ? { options: validationOptions } : {}),
       validator: {
-        validate: (value: unknown): boolean =>
-          typeof value === 'string' && checkIsCalendarDate(value),
+        validate: checkIsCalendarDateValue,
       },
     });
   };

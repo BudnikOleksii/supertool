@@ -11,8 +11,8 @@ The money-tracker dashboard is not affected: `getTrailingMonthsRange` (`apps/mon
 ## Source
 
 - Story: [issue #143](https://github.com/BudnikOleksii/supertool/issues/143). The behaviours and acceptance criteria are there.
-- Origin: item 2 of [`DEBT-04`](../../modernization/tasks/DEBT-04-api-robustness-tests.md).
-- Pilot story 5 in [`ws4-sdd.md`](../../modernization/workstreams/ws4-sdd.md), "Pilot backlog".
+- Origin: item 2 of [`DEBT-04`](../../../modernization/tasks/DEBT-04-api-robustness-tests.md).
+- Pilot story 5 in [`ws4-sdd.md`](../../../modernization/workstreams/ws4-sdd.md), "Pilot backlog".
 
 ## Out of scope
 
