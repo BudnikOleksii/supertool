@@ -6,6 +6,8 @@ import { formatAmount } from '@supertool/core/src/primitives/money/format-amount
 
 import { TransactionCard } from './TransactionCard';
 
+vi.mock('../../../../../actions/delete-transaction', () => ({ deleteTransaction: vi.fn() }));
+
 vi.mock('next-intl', () => ({
   useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
   useLocale: () => 'en',

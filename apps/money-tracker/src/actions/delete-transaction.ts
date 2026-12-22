@@ -1,11 +1,8 @@
 'use server';
 
-import { cookies } from 'next/headers';
-
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { createServerPorts } from '@supertool/app-shell/src/composition/create-server-ports';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
-import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
+import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
 
 import type { TransactionViewParams } from '../app/[locale]/transactions/utils/build-transactions-redirect-query';
 
@@ -26,16 +23,12 @@ export const deleteTransaction = async ({
   locale,
   view,
 }: DeleteTransactionParams): Promise<ActionState> => {
-  const cookieStore = await cookies();
-  const cookieHeader = cookieStore.toString();
+  try {
+    const { backendApi } = await createServerPorts();
 
-  const { error } = await TransactionsApiService.transactionsRemove({
-    client: createServerApiClient({ cookieHeader }),
-    path: { id },
-  });
-
-  if (error) {
-    return { status: 'error', code: error?.code ?? UNKNOWN_ERROR_CODE, message: error?.message };
+    await backendApi.transactions.remove(id);
+  } catch (error) {
+    return toActionState(error);
   }
 
   return redirectAfterTransactionDelete({ period, page, locale, view });

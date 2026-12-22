@@ -1,24 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES } from '@supertool/config/src/api-limits/transaction-import';
+import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
+import type { BackendApi } from '@supertool/core/src/ports/backend-api';
+import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
 import { previewTransactionImport } from './preview-transaction-import';
 
-const { transactionsImportPreview } = vi.hoisted(() => ({
-  transactionsImportPreview: vi.fn(),
+vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
+  createServerPorts: async () => PORTS,
 }));
 
-vi.mock('next/headers', () => ({
-  cookies: () => Promise.resolve({ toString: () => '' }),
-}));
-
-vi.mock('@supertool/next-shared/src/client/create-server-api-client', () => ({
-  createServerApiClient: () => ({}),
-}));
-
-vi.mock('@supertool/shared/generated/sdk.gen', () => ({
-  TransactionsApiService: { transactionsImportPreview },
-}));
+const importPreview = vi.fn<BackendApi['transactions']['importPreview']>();
+const PORTS = createFakeServerPorts({ backendApi: { transactions: { importPreview } } });
 
 const SINGLE_BYTE = 1;
 
@@ -48,7 +44,7 @@ describe('previewTransactionImport', () => {
     const actual = await previewTransactionImport(new FormData());
 
     expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
-    expect(transactionsImportPreview).not.toHaveBeenCalled();
+    expect(importPreview).not.toHaveBeenCalled();
   });
 
   it('rejects an oversize file before calling the API', async () => {
@@ -60,15 +56,11 @@ describe('previewTransactionImport', () => {
     const actual = await previewTransactionImport(prepareFormDataWithFile(oversizeFile));
 
     expect(actual).toEqual({ status: 'error', code: 'fileTooLarge' });
-    expect(transactionsImportPreview).not.toHaveBeenCalled();
+    expect(importPreview).not.toHaveBeenCalled();
   });
 
   it('returns the preview payload on success', async () => {
-    transactionsImportPreview.mockResolvedValue({
-      data: PREVIEW_RESPONSE,
-      error: undefined,
-      response: new Response(null, { status: 200 }),
-    });
+    importPreview.mockResolvedValue(PREVIEW_RESPONSE);
 
     const actual = await previewTransactionImport(
       prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
@@ -78,16 +70,14 @@ describe('previewTransactionImport', () => {
   });
 
   it('passes rowErrorList through on a validation failure', async () => {
-    transactionsImportPreview.mockResolvedValue({
-      data: undefined,
-      error: {
-        statusCode: 400,
-        code: 'VALIDATION_ERROR',
+    importPreview.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.ValidationError,
         message: 'Import validation failed',
+        statusCode: HTTP_STATUS_CODE.BadRequest,
         details: { rowErrorList: ['Row 1: amount is invalid', 'Row 2: date is invalid'] },
-      },
-      response: new Response(null, { status: 400 }),
-    });
+      }),
+    );
 
     const actual = await previewTransactionImport(
       prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
@@ -101,16 +91,14 @@ describe('previewTransactionImport', () => {
   });
 
   it('ignores a malformed rowErrorList payload', async () => {
-    transactionsImportPreview.mockResolvedValue({
-      data: undefined,
-      error: {
-        statusCode: 400,
-        code: 'VALIDATION_ERROR',
+    importPreview.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.ValidationError,
         message: 'Import validation failed',
+        statusCode: HTTP_STATUS_CODE.BadRequest,
         details: { rowErrorList: [{ row: 1 }] },
-      },
-      response: new Response(null, { status: 400 }),
-    });
+      }),
+    );
 
     const actual = await previewTransactionImport(
       prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
@@ -120,11 +108,13 @@ describe('previewTransactionImport', () => {
   });
 
   it('maps a 413 response to fileTooLarge by status, not by body code', async () => {
-    transactionsImportPreview.mockResolvedValue({
-      data: undefined,
-      error: { statusCode: 413, code: 'INTERNAL_ERROR', message: 'Payload Too Large' },
-      response: new Response(null, { status: 413 }),
-    });
+    importPreview.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.InternalError,
+        message: 'Payload Too Large',
+        statusCode: HTTP_STATUS_CODE.PayloadTooLarge,
+      }),
+    );
 
     const actual = await previewTransactionImport(
       prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
@@ -133,12 +123,10 @@ describe('previewTransactionImport', () => {
     expect(actual).toEqual({ status: 'error', code: 'fileTooLarge' });
   });
 
-  it('falls back to UNKNOWN when the error has no code', async () => {
-    transactionsImportPreview.mockResolvedValue({
-      data: undefined,
-      error: undefined,
-      response: new Response(null, { status: 500 }),
-    });
+  it('returns UNKNOWN for an unexpected failure', async () => {
+    importPreview.mockRejectedValue(
+      new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' }),
+    );
 
     const actual = await previewTransactionImport(
       prepareFormDataWithFile(new File(['[]'], 'transactions.json')),

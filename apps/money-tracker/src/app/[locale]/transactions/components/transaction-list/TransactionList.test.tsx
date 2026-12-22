@@ -14,6 +14,8 @@ vi.mock('next-intl/server', () => ({
   getTranslations: async () => (key: string) => key,
 }));
 
+vi.mock('../../../../../actions/delete-transaction', () => ({ deleteTransaction: vi.fn() }));
+
 vi.mock('next-intl', () => ({
   useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
   useLocale: () => 'en',

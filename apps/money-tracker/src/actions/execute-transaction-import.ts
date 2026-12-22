@@ -1,9 +1,6 @@
 'use server';
 
-import { cookies } from 'next/headers';
-
-import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
+import { createServerPorts } from '@supertool/app-shell/src/composition/create-server-ports';
 
 import type { ExecuteTransactionImportState } from '../types/transaction-import';
 
@@ -20,17 +17,14 @@ export const executeTransactionImport = async (
     return checked.state;
   }
 
-  const cookieStore = await cookies();
-  const { data, error, response } = await TransactionsApiService.transactionsImport({
-    client: createServerApiClient({ cookieHeader: cookieStore.toString() }),
-    body: { file: checked.file },
-  });
+  try {
+    const { backendApi } = await createServerPorts();
+    const report = await backendApi.transactions.importExecute(checked.file);
 
-  if (error || !data) {
-    return prepareImportErrorState(error, response);
+    revalidateImportTargets();
+
+    return { status: 'success', report };
+  } catch (error) {
+    return prepareImportErrorState(error);
   }
-
-  revalidateImportTargets();
-
-  return { status: 'success', report: data };
 };
