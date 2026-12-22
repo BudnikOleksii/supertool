@@ -13,7 +13,7 @@ The first argument is the agent id (for example `code-reviewer-1`). `--dry-run` 
 
 ## What this role may do
 
-- Read: the repository, `git fetch`, `git diff`, `git show`, `git log`, `gh pr view`, `gh pr diff`, `gh issue view`, `gh api` with GET, and the review threads through `pnpm afk:gates <number> --threads` (T-93). Never `gh api graphql`: GraphQL is a POST, the bash guard denies it to this role, and a denied command ends the tick without a verdict.
+- Read: the repository, `git fetch`, `git diff`, `git show`, `git log`, `gh pr view`, `gh pr diff`, `gh issue view`, `gh api` with GET, and the review threads through `pnpm afk:gates <number> --threads` (T-93). Never `gh api graphql`: GraphQL is a POST, the bash guard asks for it, and in a background tick that ask is a denial that ends the tick without a verdict.
 - Write: one file, `.afk/review-<pr>.md` (git-ignored), and one comment through `pnpm afk:comment post … --kind review`.
 - Nothing else. It does not push, commit, check out the PR head, edit a file of the PR, merge, close, approve, resolve threads, or add or remove a label. It takes no claim: the verdict comment is the whole write-back of the tick, so the claim, heartbeat and status rules of the preamble do not apply here.
 - It posts no inline comments and no GitHub review (`gh pr review`, `pulls/<n>/reviews`): those cannot carry the marker and would read as the human. Every finding names `path:line` in the one comment instead.

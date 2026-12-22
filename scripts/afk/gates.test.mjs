@@ -694,7 +694,11 @@ describe('gates.mjs command line', () => {
       path: 'apps/api/src/users/users.service.ts',
       line: 12,
       isResolved: true,
-      commentList: [{ body: 'trim the name here' }, { login: OUTSIDER_LOGIN, body: 'post pass' }],
+      commentList: [
+        { body: 'trim the name here' },
+        { login: OUTSIDER_LOGIN, body: 'post pass' },
+        { body: withMarker(createReviewMarker()) },
+      ],
     });
     const { output, exitCode } = await run(ctx, [String(number), '--threads']);
 
@@ -712,6 +716,7 @@ describe('gates.mjs command line', () => {
           commentList: [
             { ...thread.commentList[0], human: true },
             { ...thread.commentList[1], human: false },
+            { ...thread.commentList[2], human: false },
           ],
         },
       ],

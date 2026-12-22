@@ -727,9 +727,18 @@ const evaluatePush = ({ valueList, gitCwd, getCurrentBranch }) => {
 };
 
 // T-93: a reviewer's scratch worktree (`.afk/scratch/<name>` of the current checkout) is
-// throw-away by definition, so `git worktree remove --force` may drop it. Anything that is not
-// one literal direct child of that directory, with no `..` and no symlink on the way, still asks.
-const checkIsScratchWorktree = ({ subArgList, gitCwd, getToplevel, getRealPath }) => {
+// throw-away by definition, so `git worktree remove --force` may drop it. It must be the only
+// command of the call, one literal direct child of that directory, with no `..` and no symlink
+// on the way, and itself a registered worktree: git matches an unregistered argument against
+// the last path components of the other worktrees, which could pick a live one.
+const checkIsScratchWorktree = ({
+  subArgList,
+  gitCwd,
+  getToplevel,
+  getRealPath,
+  listWorktreePaths,
+  isSoleSegment,
+}) => {
   const optionEnd = subArgList.findIndex((word) => word.value === '--');
   const pathList = subArgList.filter(
     (word, index) =>
@@ -737,7 +746,7 @@ const checkIsScratchWorktree = ({ subArgList, gitCwd, getToplevel, getRealPath }
       ((optionEnd !== -1 && index > optionEnd) || !word.value.startsWith('-')),
   );
 
-  if (pathList.length !== 1 || gitCwd === null) {
+  if (!isSoleSegment || pathList.length !== 1 || gitCwd === null) {
     return false;
   }
 
@@ -766,14 +775,19 @@ const checkIsScratchWorktree = ({ subArgList, gitCwd, getToplevel, getRealPath }
   const realToplevel = getRealPath(toplevel);
   const realTarget = getRealPath(target);
 
-  return (
-    realToplevel !== null &&
-    realTarget !== null &&
-    realTarget === resolve(realToplevel, relative(toplevel, target))
-  );
+  if (
+    realToplevel === null ||
+    realTarget === null ||
+    realTarget !== resolve(realToplevel, relative(toplevel, target))
+  ) {
+    return false;
+  }
+
+  return (listWorktreePaths(gitCwd) ?? []).some((path) => getRealPath(path) === realTarget);
 };
 
-const evaluateGit = ({ argList, cwd, getCurrentBranch, getToplevel, getRealPath }) => {
+const evaluateGit = ({ argList, cwd, context }) => {
+  const { getCurrentBranch } = context;
   const { gitCwd, subcommand, subArgList, verdict } = parseGitInvocation(argList, cwd);
   const valueList = listValue(subArgList);
 
@@ -834,12 +848,7 @@ const evaluateGit = ({ argList, cwd, getCurrentBranch, getToplevel, getRealPath 
         valueList.some((value) => value === '--force' || checkHasShortFlag(value, 'f'));
       const isScratch =
         isForceRemove &&
-        checkIsScratchWorktree({
-          subArgList: subArgList.slice(1),
-          gitCwd,
-          getToplevel,
-          getRealPath,
-        });
+        checkIsScratchWorktree({ ...context, subArgList: subArgList.slice(1), gitCwd });
 
       return isForceRemove && !isScratch
         ? prepareVerdict(DECISION.ASK, 'git worktree remove --force discards uncommitted work')
@@ -1131,13 +1140,7 @@ const evaluateSegment = ({ wordList, redirectTargetList = [], cwd, context }) =>
     }
 
     if (program === 'git') {
-      return evaluateGit({
-        argList,
-        cwd,
-        getCurrentBranch: context.getCurrentBranch,
-        getToplevel: context.getToplevel,
-        getRealPath: context.getRealPath,
-      });
+      return evaluateGit({ argList, cwd, context });
     }
 
     if (program === 'gh') {
@@ -1181,9 +1184,10 @@ export const evaluateCommand = ({
   getToplevel,
   getCurrentBranch,
   getRealPath = readRealPath,
+  listWorktreePaths = listWorktreePathList,
+  isSoleSegment = true,
   home = homedir(),
 }) => {
-  const context = { getToplevel, getCurrentBranch, getRealPath, home };
   let segmentList;
 
   if (PUSH_STAMP_PATTERN.test(command)) {
@@ -1202,6 +1206,14 @@ export const evaluateCommand = ({
     );
   }
 
+  const context = {
+    getToplevel,
+    getCurrentBranch,
+    getRealPath,
+    listWorktreePaths,
+    isSoleSegment: isSoleSegment && segmentList.length === 1,
+    home,
+  };
   let currentCwd = cwd ?? null;
   let verdict = NO_VERDICT;
 
@@ -1241,6 +1253,12 @@ const runGit = (cwd, argList) => {
 };
 
 export const getToplevel = (cwd) => runGit(cwd, ['rev-parse', '--show-toplevel']);
+
+export const listWorktreePathList = (cwd) =>
+  runGit(cwd, ['worktree', 'list', '--porcelain'])
+    ?.split('\n')
+    .filter((line) => line.startsWith('worktree '))
+    .map((line) => line.slice('worktree '.length)) ?? null;
 
 export const readRealPath = (path) => {
   try {

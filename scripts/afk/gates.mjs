@@ -11,7 +11,7 @@ import {
   syncApproved,
   TRANSITION_VIA,
 } from './labels.mjs';
-import { checkIsTrustedLogin, findLatestMarkerComment } from './markers.mjs';
+import { checkIsTrustedLogin, findLatestMarkerComment, parseMarker } from './markers.mjs';
 
 export const GATE_STATUS = {
   PASS: 'pass',
@@ -392,7 +392,8 @@ export const listThreadReport = async ({ gh, config }, { number }) => ({
     outdated: thread.isOutdated,
     commentList: thread.commentList.map((comment) => ({
       ...comment,
-      human: checkIsTrustedLogin(comment.login, config.humans),
+      human:
+        checkIsTrustedLogin(comment.login, config.humans) && parseMarker(comment.body) === null,
     })),
   })),
 });

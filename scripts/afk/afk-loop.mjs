@@ -662,11 +662,18 @@ const runModelTick = async (deps, { role, agent, item, phase }) => {
   const parsed = parseClaudeResult(processResult.stdout);
   // T-94: a tick that ran but reported no cost (a hang, output that is not JSON, a result
   // without total_cost_usd) is charged at its tick budget, the most it may cost, and flagged;
-  // counting it as 0 would let the story and daily caps miss it.
+  // counting it as 0 would let the story and daily caps miss it. A start-up failure (non-zero
+  // exit, no output, no timeout) did no model work: flagged, but charged 0, so an expired
+  // login cannot push a story over its cap before the broken-tick stop.
   const isCostUnknown = typeof parsed?.costUsd !== 'number';
+  const isStartupFailure =
+    processResult.exitCode !== 0 &&
+    !processResult.timedOut &&
+    (processResult.stdout ?? '').trim() === '';
+  const unknownCostUsd = isStartupFailure ? 0 : roleConfig.tickBudgetUsd;
   const fieldMap = {
     model,
-    costUsd: isCostUnknown ? roleConfig.tickBudgetUsd : parsed.costUsd,
+    costUsd: isCostUnknown ? unknownCostUsd : parsed.costUsd,
     ...(isCostUnknown ? { costUnknown: true } : {}),
     durationMs: parsed?.durationMs ?? null,
     exitCode: processResult.exitCode,

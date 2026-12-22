@@ -754,6 +754,17 @@ describe('runLoop: AFK-NEXT', () => {
     );
   });
 
+  it('flags but does not charge a start-up failure with no output (T-94)', async () => {
+    const harness = createHarness({
+      claudeList: [{ exitCode: 1, stdout: '', stderr: 'Invalid API key' }],
+    });
+
+    seedStory(harness.ctx);
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0]).toMatchObject({ costUsd: 0, costUnknown: true });
+  });
+
   it('does not flag a tick whose cost the CLI reported', async () => {
     const harness = createHarness({ claudeList: [{ stdout: createClaudeOutput({ costUsd: 0 }) }] });
 

@@ -1,9 +1,17 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { DECISION, evaluateCommand, formatHookOutput, main, parseScript } from './guard-bash.mjs';
+import {
+  DECISION,
+  evaluateCommand,
+  formatHookOutput,
+  getToplevel,
+  main,
+  parseScript,
+} from './guard-bash.mjs';
 
 const REPO = '/repo';
 const HOME = '/home/agent';
@@ -14,6 +22,11 @@ const prepareContext = ({ branch = 'TOOLS-AI-06/tighten-permissions', cwd = REPO
   getToplevel: (path) => (path === REPO || path.startsWith(`${REPO}/`) ? REPO : null),
   getCurrentBranch: () => branch,
   getRealPath: (path) => path,
+  listWorktreePaths: () => [
+    REPO,
+    `${REPO}/.afk/scratch/old-dto`,
+    `${REPO}/.claude/worktrees/afk-team-lead-1`,
+  ],
 });
 
 const getDecision = (command, options) =>
@@ -180,10 +193,6 @@ describe('evaluateCommand: removing a scratch worktree (T-93)', () => {
     ['a short -f', 'git worktree remove -f .afk/scratch/old-dto'],
     ['an absolute path', 'git worktree remove --force /repo/.afk/scratch/old-dto'],
     ['git -C the checkout', 'git -C /repo worktree remove --force .afk/scratch/old-dto'],
-    [
-      'the cleanup chain of the reviewer',
-      'cd /repo && git worktree remove --force .afk/scratch/old-dto && rm -r .afk/scratch',
-    ],
   ])('allows --force for %s', (_name, command) => {
     expect(getRealPathDecision(command)).toBe(DECISION.NONE);
   });
@@ -201,7 +210,20 @@ describe('evaluateCommand: removing a scratch worktree (T-93)', () => {
     ).toBe(DECISION.NONE);
   });
 
+  it('allows a bare name from inside .afk/scratch only for the registered scratch worktree', () => {
+    const cwd = '/repo/.afk/scratch';
+
+    expect(getRealPathDecision('git worktree remove --force old-dto', { cwd })).toBe(DECISION.NONE);
+    expect(getRealPathDecision('git worktree remove --force afk-team-lead-1', { cwd })).toBe(
+      DECISION.ASK,
+    );
+  });
+
   it.each([
+    [
+      'a plain directory that is no registered worktree',
+      'git worktree remove --force .afk/scratch/plain',
+    ],
     ['a path with ..', 'git worktree remove --force .afk/scratch/../../other'],
     ['a .. that stays inside scratch', 'git worktree remove --force .afk/scratch/x/../old-dto'],
     ['the scratch directory itself', 'git worktree remove --force .afk/scratch'],
@@ -213,31 +235,50 @@ describe('evaluateCommand: removing a scratch worktree (T-93)', () => {
     ['a home path', 'git worktree remove --force ~/.afk/scratch/old-dto'],
     ['two paths', 'git worktree remove --force .afk/scratch/a .afk/scratch/b'],
     ['a scratch outside the checkout', 'cd /tmp && git worktree remove --force .afk/scratch/x'],
+    [
+      'a chain, which could swap the directory first',
+      'cd /repo && git worktree remove --force .afk/scratch/old-dto && rm -r .afk/scratch',
+    ],
+    [
+      'a link made earlier in the same call',
+      'ln -sfn /repo/.claude/worktrees/afk-team-lead-1 .afk/scratch/old-dto; git worktree remove --force .afk/scratch/old-dto',
+    ],
+    [
+      'a chain inside bash -c',
+      `echo hi; bash -c 'git worktree remove --force .afk/scratch/old-dto'`,
+    ],
   ])('asks for --force on %s', (_name, command) => {
     expect(getRealPathDecision(command)).toBe(DECISION.ASK);
   });
 
-  describe('on the file system', () => {
-    let checkout;
+  describe('on a real repository', () => {
+    let root;
 
-    afterEach(() => rmSync(checkout, { recursive: true, force: true }));
+    afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-    it('reads symlinks itself: a real scratch directory passes, a link out of it asks', () => {
-      checkout = realpathSync(mkdtempSync(join(tmpdir(), 'guard-scratch-')));
-      mkdirSync(join(checkout, '.afk/scratch/old-dto'), { recursive: true });
-      mkdirSync(join(checkout, 'other'));
-      symlinkSync(join(checkout, 'other'), join(checkout, '.afk/scratch/link'));
+    it('passes only a registered scratch worktree, never a plain directory or a link', () => {
+      root = realpathSync(mkdtempSync(join(tmpdir(), 'guard-scratch-')));
+      const git = (...argList) =>
+        execFileSync('git', ['-C', root, ...argList], { stdio: 'ignore' });
+
+      git('init', '-q');
+      git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'x');
+      git('worktree', 'add', '-q', '--detach', '.afk/scratch/old-dto');
+      mkdirSync(join(root, '.afk/scratch/plain'));
+      mkdirSync(join(root, 'other'));
+      symlinkSync(join(root, 'other'), join(root, '.afk/scratch/link'));
 
       const decide = (command) =>
         evaluateCommand({
           command,
-          cwd: checkout,
+          cwd: root,
           home: HOME,
-          getToplevel: () => checkout,
+          getToplevel,
           getCurrentBranch: () => 'TOOLS-1/x',
         }).decision;
 
       expect(decide('git worktree remove --force .afk/scratch/old-dto')).toBe(DECISION.NONE);
+      expect(decide('git worktree remove --force .afk/scratch/plain')).toBe(DECISION.ASK);
       expect(decide('git worktree remove --force .afk/scratch/link')).toBe(DECISION.ASK);
       expect(decide('git worktree remove --force .afk/scratch/missing')).toBe(DECISION.ASK);
     });
@@ -252,13 +293,14 @@ describe('evaluateCommand: removing a scratch worktree (T-93)', () => {
     ).toBe(DECISION.DENY);
   });
 
-  it('asks when the real path cannot be read', () => {
+  it('asks when the real path or the worktree list cannot be read', () => {
+    const command = 'git worktree remove --force .afk/scratch/old-dto';
+
     expect(
-      evaluateCommand({
-        ...prepareContext(),
-        getRealPath: () => null,
-        command: 'git worktree remove --force .afk/scratch/old-dto',
-      }).decision,
+      evaluateCommand({ ...prepareContext(), getRealPath: () => null, command }).decision,
+    ).toBe(DECISION.ASK);
+    expect(
+      evaluateCommand({ ...prepareContext(), listWorktreePaths: () => null, command }).decision,
     ).toBe(DECISION.ASK);
   });
 });
