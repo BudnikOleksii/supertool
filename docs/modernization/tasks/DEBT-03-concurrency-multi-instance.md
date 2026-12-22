@@ -22,7 +22,7 @@ Triage is done (2026-12-21): the verdicts are in the tables below. `human_gate` 
 ## Triage (2026-12-21)
 Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md](../decisions.md)): frontend debt is not fixed on its own, it travels with the slice or wave that moves its code and becomes an acceptance item there; an item already fixed on `main` is closed with its evidence; code work happens only in separate stories or cards, never on a whole DEBT card at once. Every item was re-verified against `main` at `5c0a3a7` on 2026-12-21.
 - **This card is a register, not a backlog** (T-66): every item is accepted for the local, single-operator, single-instance runtime and reopens on its trigger.
-- Two items are cheap and useful even locally and become stories of the team-lead pilot: item 6 and item 10. For item 10, the compose healthcheck already reads the response body, so only the HTTP status was wrong (done in #152).
+- Two items are cheap and useful even locally and become stories of the team-lead pilot: item 6 and item 10. For item 10, the compose healthcheck already reads the response body, so only the HTTP status was wrong (done in #152). Items 11 and 12, found later, become one more story (8a in the [pilot backlog](../workstreams/ws4-sdd.md)).
 - Same root cause: items 1, 3, 4 and DEBT-02 #3 (check-then-write races); item 2 and DEBT-02 #10 (boot races); item 5 and DEBT-08 row 3 (single-instance cache and rate-limit storage). Item 5 detail: expired cache entries are evicted only on read.
 
 ## Items

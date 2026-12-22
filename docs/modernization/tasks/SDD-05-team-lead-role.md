@@ -213,7 +213,7 @@ One tick at a time (`--once`), a dry-run before each, `autoMerge: false`. The su
 - **T-93 holds.** On #138 the reviewer added a scratch worktree under `.afk/scratch/`, ran the new tests on the old code and removed it with `--force`, with no denial.
 - **T-94 is not tested in practice yet:** no side step was denied after a passed phase.
 - **Prototype check 1 lacks only visual QA.** The 18 model ticks from the last resume of #135 to the end of #143 ran without a permission stop, a hang or an invalid directive, and cover every model-driven phase, `fix` included. The check also asks for a visual-QA pass, which backlog story 10 brings.
-- **`docs/sdd/pilot-report.md` is not written yet.** It waits for the two branches the pilot has not run: a risky path (backlog stories 8 and 9) and visual QA (story 10).
+- **`docs/sdd/pilot-report.md` is not written yet.** It waits for visual QA (backlog story 10). The other missing branch, a risky path, ran on #152: the PR changed the generated client and was merged with the owner's `approved`. Stories 8a and 9 run it again on `apps/api/src/auth/**` and `.github/**`.
 
 ### Findings
 
@@ -227,7 +227,7 @@ One tick at a time (`--once`), a dry-run before each, `autoMerge: false`. The su
 |---|---|---|---|---|---|---|
 | #145 reject `null` in optional fields | #148 | 6 | 7.05 | 1.07 (1 tick) | 0 | 0 |
 | #149 API test hardening (size M) | #150 | 6 | 9.42 | 1.13 (1 tick) | 0 | 0 |
-| #152 health answers 503 | #156 | 10 | 10.55 | 1.98 (2 ticks) | 0 | 1 (no capability fitted) |
+| #152 health answers 503 | #156 | 10 | 10.54 | 1.98 (2 ticks) | 0 | 1 (no capability fitted) |
 
 Every phase of #145 and #149 passed the first time. #152 stopped in `spec`, because none of the eight capabilities covered the health endpoint; the owner added `operations` (T-100) and the story went on with a second claim. Its spec review then sent the spec back once, for a false sentence in the docs. The second reviewer tick was the price of the merge conflict (finding 4). The longest phases of #149 were `review` (18 min) and `implement` (13 min).
 
@@ -243,8 +243,8 @@ At least 57 % of the memory stayed free and swap did not grow. Memory allows a s
 
 ### Findings of stories #145 to #152
 
-4. **Nothing in the runner sees a merge conflict.** PR #156 (story #152) conflicted with `main` in `docs/modernization/decisions.md`: a docs PR had changed the last row of the table, and the story added a row right below it. GitHub starts no `pull_request` CI run on such a PR and `gates.mjs` does not read `mergeable`, so the `ci` gate would stay `pending` for ever. The reviewer tick was also spent on a head that had to change. The orchestrator merged `main` by hand. Open: a conflict makes the gate fail, so that `fix` merges `main`; it changes `scripts/afk/**`, so an owner-reviewed PR takes it. Until then: check `gh pr view <pr> --json mergeable` before a reviewer tick.
-5. **Two sessions append to the same table.** Each new decision lands at the end of `decisions.md`, so parallel PRs meet there. Separate number ranges do not help, because the rows are still neighbours.
+4. **Nothing in the runner sees a merge conflict.** PR #156 (story #152) conflicted with `main` in `docs/modernization/decisions.md`: a docs PR had changed the T-99 row, and the story added T-100 right below it. GitHub starts no `pull_request` CI run on such a PR and `gates.mjs` does not read `mergeable`, so the `ci` gate would stay `pending` for ever. The reviewer tick was also spent on a head that had to change. The orchestrator merged `main` by hand. Open: a conflict makes the gate fail, so that `fix` merges `main`; it changes `scripts/afk/**`, so an owner-reviewed PR takes it. Until then: check `gh pr view <pr> --json mergeable` before a reviewer tick.
+5. **Neighbouring rows of `decisions.md` conflict.** Git sees a conflict when one PR edits a row and another adds one next to it. A number range per session keeps two sessions apart only while neither of them edits the last row of the other's range, and it does not help inside one range. Rule for the orchestrator session: no docs PR changes the last decision row of the range while a story is open that may take a new number.
 
 ## Follow-ups and open questions
 
