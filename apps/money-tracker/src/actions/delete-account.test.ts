@@ -1,18 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AppError } from '@supertool/core/src/app-error/app-error';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import type { ServerSession } from '@supertool/core/src/ports/server-session';
+import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
 import { deleteAccount } from './delete-account';
 
-const { usersDeleteMe, redirect, getLocale, clearSessionCookies } = vi.hoisted(() => ({
-  usersDeleteMe: vi.fn(),
+const { redirect, getLocale } = vi.hoisted(() => ({
   redirect: vi.fn(),
   getLocale: vi.fn(),
-  clearSessionCookies: vi.fn<ServerSession['clearSessionCookies']>(),
-}));
-
-vi.mock('next/headers', () => ({
-  cookies: () => Promise.resolve({ toString: () => 'better-auth.session_token=abc' }),
 }));
 
 vi.mock('next-intl/server', () => ({
@@ -20,20 +18,19 @@ vi.mock('next-intl/server', () => ({
 }));
 
 vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
-  createServerPorts: () => Promise.resolve({ session: { clearSessionCookies } }),
-}));
-
-vi.mock('@supertool/next-shared/src/client/create-server-api-client', () => ({
-  createServerApiClient: () => ({}),
+  createServerPorts: async () => PORTS,
 }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   redirect,
 }));
 
-vi.mock('@supertool/shared/generated/sdk.gen', () => ({
-  UsersApiService: { usersDeleteMe },
-}));
+const deleteMe = vi.fn<BackendApi['users']['deleteMe']>();
+const clearSessionCookies = vi.fn<ServerSession['clearSessionCookies']>();
+const PORTS = createFakeServerPorts({
+  backendApi: { users: { deleteMe } },
+  session: { clearSessionCookies },
+});
 
 describe('deleteAccount', () => {
   const callOrderList: string[] = [];
@@ -53,24 +50,21 @@ describe('deleteAccount', () => {
   });
 
   it('deletes the account, then clears the session cookies, then redirects to sign-in', async () => {
-    usersDeleteMe.mockImplementation(async () => {
-      callOrderList.push('usersDeleteMe');
-
-      return { data: undefined, error: undefined };
+    deleteMe.mockImplementation(async () => {
+      callOrderList.push('deleteMe');
     });
     getLocale.mockResolvedValue('en');
 
     await deleteAccount();
 
-    expect(callOrderList).toEqual(['usersDeleteMe', 'clearSessionCookies', 'redirect']);
+    expect(callOrderList).toEqual(['deleteMe', 'clearSessionCookies', 'redirect']);
     expect(redirect).toHaveBeenCalledWith({ href: '/sign-in', locale: 'en' });
   });
 
   it('returns an error ActionState and keeps the session when the API fails', async () => {
-    usersDeleteMe.mockResolvedValue({
-      data: undefined,
-      error: { code: 'UNAUTHORIZED', message: 'Session expired' },
-    });
+    deleteMe.mockRejectedValue(
+      new AppError({ code: ErrorCode.Unauthorized, message: 'Session expired' }),
+    );
 
     const actual = await deleteAccount();
 

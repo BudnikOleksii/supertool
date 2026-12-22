@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from '@supertool/ui/src/card/Card';
 import { cn } from '@supertool/ui/src/lib/utils';
+import { SessionExpiredMessage } from '@supertool/widgets/src/action-error/ui/SessionExpiredMessage';
 import { ChangePasswordForm } from '@supertool/widgets/src/components/change-password-form/ChangePasswordForm';
 
 import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
@@ -21,6 +22,8 @@ import styles from './page.module.scss';
 interface Props {
   params: Promise<{ locale: string }>;
 }
+
+const sessionExpiredMessage = <SessionExpiredMessage />;
 
 const SettingsPage: FC<Props> = async (props) => {
   const { locale } = await props.params;
@@ -48,7 +51,7 @@ const SettingsPage: FC<Props> = async (props) => {
           <CardDescription>{translate('changePasswordDescription')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <ChangePasswordForm />
+          <ChangePasswordForm sessionExpiredMessage={sessionExpiredMessage} />
         </CardContent>
       </Card>
       <Card className={cn(styles.card, styles.dangerCard)}>

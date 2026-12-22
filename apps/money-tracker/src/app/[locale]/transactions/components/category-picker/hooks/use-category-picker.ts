@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { CategoryResponseDto, TransactionType } from '@supertool/shared/generated/types.gen';
+import type {
+  CategoryResponseDto,
+  TransactionType,
+} from '@supertool/core/src/api-contract/types.gen';
 
 import { EMPTY_LIST_LENGTH } from '../constants';
 

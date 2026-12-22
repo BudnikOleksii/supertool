@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { ByCategoryNodeDto } from '@supertool/core/src/api-contract/types.gen';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
-import type { ByCategoryNodeDto } from '@supertool/shared/generated/types.gen';
 
 import { fetchTransactionsByCategory } from '../../../../../../actions/fetch-transactions-by-category';
 import { ByCategoryAccordion } from './ByCategoryAccordion';

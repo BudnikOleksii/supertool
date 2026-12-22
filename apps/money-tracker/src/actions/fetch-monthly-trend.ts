@@ -1,9 +1,8 @@
-import { cookies } from 'next/headers';
 import { cache } from 'react';
 
-import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { AnalyticsApiService } from '@supertool/shared/generated/sdk.gen';
-import type { TrendResponseDto } from '@supertool/shared/generated/types.gen';
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { resolveReadFailure } from '@supertool/app-shell/src/guards/resolve-read-failure';
+import type { TrendResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 export interface FetchMonthlyTrendParams {
   dateFrom: string;
@@ -16,18 +15,16 @@ export type FetchMonthlyTrendResult =
 
 export const fetchMonthlyTrend = cache(
   async (params: FetchMonthlyTrendParams): Promise<FetchMonthlyTrendResult> => {
-    const cookieStore = await cookies();
-    const cookieHeader = cookieStore.toString();
+    try {
+      const { backendApi } = await getServerPorts();
+      const trend = await backendApi.analytics.getMonthlyTrend({
+        dateFrom: params.dateFrom,
+        dateTo: params.dateTo,
+      });
 
-    const { data, error } = await AnalyticsApiService.analyticsGetMonthlyTrend({
-      client: createServerApiClient({ cookieHeader }),
-      query: { dateFrom: params.dateFrom, dateTo: params.dateTo },
-    });
-
-    if (error || !data) {
-      return { status: 'error' };
+      return { status: 'success', trend };
+    } catch (error) {
+      return resolveReadFailure(error);
     }
-
-    return { status: 'success', trend: data };
   },
 );

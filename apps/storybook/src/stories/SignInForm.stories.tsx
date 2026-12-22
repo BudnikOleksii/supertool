@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ComponentProps } from 'react';
 
 import { NextIntlClientProvider } from 'next-intl';
 
 import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
+import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 import { SignInForm } from '@supertool/widgets/src/components/sign-in-form/SignInForm';
 
 const messages = {
@@ -27,14 +27,7 @@ const messages = {
   },
 };
 
-const PORTS = {
-  auth: {
-    signIn: async () => ({ ok: true }),
-    signUp: async () => ({ ok: true }),
-    changePassword: async () => ({ ok: true }),
-    signOut: async () => undefined,
-  },
-} satisfies ComponentProps<typeof PortsContext>['value'];
+const PORTS = createFakeClientPorts();
 
 const meta = {
   title: 'Widgets/SignInForm',

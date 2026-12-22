@@ -3,7 +3,7 @@ import type { Mock } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 import { CategoryPicker } from './CategoryPicker';
 

@@ -1,12 +1,12 @@
 import type { FC } from 'react';
 
-import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import type {
   SortOrder,
   TransactionResponseDto,
   TransactionSortBy,
   TransactionType,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 

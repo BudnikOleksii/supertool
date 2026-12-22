@@ -52,7 +52,7 @@ catalog:
   vitest: 5.1.2
   zod: 4.6.7
 catalogs:
-  # apps/api + packages/shared stay on TS 6 until nest build, the swagger CLI plugin
+  # apps/api + packages/adapters/backend-api stay on TS 6 until nest build, the swagger CLI plugin
   # and hey-api run on TS 7 (decision T-61)
   nest-ts6:
     typescript: 6.0.3

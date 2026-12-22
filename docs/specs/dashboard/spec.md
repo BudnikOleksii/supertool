@@ -41,3 +41,19 @@ The system SHALL reject a `GET /api/v1/analytics/trend` request whose `dateFrom`
 - GIVEN a window that starts on the first day of a month
 - WHEN its `dateTo` is before `dateFrom`, or the window is longer than the maximum range
 - THEN the window is rejected with an error on `dateTo` only
+
+### Requirement: A dashboard read with an ended session leads to sign-in
+
+When a read of the dashboard is answered with `UNAUTHORIZED`, the system SHALL redirect the user to sign-in and SHALL NOT show the error card for it. For every other failure the card SHALL show its error message.
+
+#### Scenario: The session has ended
+
+- GIVEN a dashboard read
+- WHEN the API answers it with `UNAUTHORIZED`
+- THEN the user is redirected to the sign-in page in the current language
+
+#### Scenario: The read fails for another reason
+
+- GIVEN a dashboard read
+- WHEN the API is unreachable or answers with a server error
+- THEN the read returns the error state that the card shows

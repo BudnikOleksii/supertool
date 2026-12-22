@@ -27,7 +27,6 @@
     "VALIDATION_ERROR": "Please check your input and try again.",
     "NOT_FOUND": "Your account could not be found. Please sign in again.",
     "CONFLICT": "Some of these categories already exist.",
-    "UNAUTHORIZED": "Your session has expired. Please sign in again.",
     "UNKNOWN": "Something went wrong. Please try again."
   }
 }

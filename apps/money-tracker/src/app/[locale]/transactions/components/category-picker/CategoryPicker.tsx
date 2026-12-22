@@ -5,7 +5,10 @@ import type { FC, KeyboardEvent } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useRef } from 'react';
 
-import type { CategoryResponseDto, TransactionType } from '@supertool/shared/generated/types.gen';
+import type {
+  CategoryResponseDto,
+  TransactionType,
+} from '@supertool/core/src/api-contract/types.gen';
 import { cn } from '@supertool/ui/src/lib/utils';
 
 import styles from './CategoryPicker.module.scss';

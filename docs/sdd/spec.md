@@ -87,7 +87,7 @@ Seven process agreements held for seven epics before the afk framework (the BMAD
 
 | # | Trigger | Check | Finding |
 |---|---|---|---|
-| 5 | The diff touches the API contract: a DTO, a controller, `openapi.json` or `packages/shared/src/generated/**`. | The PR body states the drift class of the generated client: `no-op` (`git status --porcelain packages/shared/src/generated` is empty after regeneration), `additive-only` or `regenerated`, and the diff agrees with it. | Missing or contradicted by the diff: nit. A stale client is the `client-drift` CI job, not this check. |
+| 5 | The diff touches the API contract: a DTO, a controller, `openapi.json`, `packages/shared/core/src/api-contract/**` or `packages/adapters/backend-api/src/generated/**`. | The PR body states the drift class of the generated client: `no-op` (`git status --porcelain -- packages/shared/core/src/api-contract packages/adapters/backend-api/src/generated` is empty after `pnpm generate:client`), `additive-only` or `regenerated`, and the diff agrees with it. | Missing or contradicted by the diff: nit. A stale client is the `client-drift` CI job, not this check. |
 | 6 | The PR claims visual QA of the running app. | The evidence names the checkout that served `:3000`, says the captures ran on the clean seed, and says the baseline was restored after captures that mutated data. | Missing: nit. |
 | 7 | The change deviates from its card, story or living spec. | Every deviation that needs the human's confirmation is listed in the PR body as a checklist item (`- [ ] …`). | A deviation that is not listed: must-fix (spec mismatch; the concrete case is the changed line set against the text of the card, story or spec it departs from). A listed one: nit that names the item the human has to tick. |
 | 8 | The diff changes the behaviour of a sensitive surface: authentication or sessions, a delete of user data (an endpoint, a repository method, a server action), the import. | A dedicated integration test exercises that behaviour through its real boundary (in the API: an HTTP-level spec against the Testcontainers database; in a frontend: an e2e or integration test), added or updated in this PR. | Missing: must-fix (missing test). |
@@ -158,7 +158,7 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
     "apps/api/src/auth/**",
     "packages/adapters/auth/**",
     "**/api-contract/**",
-    "packages/shared/src/generated/**",
+    "packages/adapters/backend-api/src/generated/**",
     "**/openapi.json",
     "scripts/afk/**",
     "afk.config.json",

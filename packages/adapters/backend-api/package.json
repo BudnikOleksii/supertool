@@ -1,0 +1,25 @@
+{
+  "name": "@supertool/adapter-backend-api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "supertool adapter of the BackendApi port — the generated SDK and its fetch client",
+  "scripts": {
+    "generate:client": "openapi-ts",
+    "type-check": "tsc --noEmit -p tsconfig.json",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@supertool/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
+    "@supertool/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "typescript": "catalog:nest-ts6",
+    "vitest": "catalog:"
+  }
+}

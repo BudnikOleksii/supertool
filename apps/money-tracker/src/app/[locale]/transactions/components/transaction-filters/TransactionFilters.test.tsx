@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 import type { TransactionsSearchParams } from '../../utils/parse-transactions-search-params';
 

@@ -5,7 +5,6 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,6 +17,7 @@ import {
 } from '@supertool/ui/src/alert-dialog/AlertDialog';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import type { DialogMessage } from './hooks/use-bulk-delete';
 
@@ -41,20 +41,6 @@ export const BulkDeleteConfirmDialog: FC<Props> = ({
   const translate = useTranslations(`${I18N_NAMESPACE.transactionsPage}.bulkDelete`);
   const translateError = useTranslations(`${I18N_NAMESPACE.transactionsPage}.errors`);
 
-  const resolveMessageText = (): string => {
-    if (message === null) {
-      return '';
-    }
-
-    if (message.kind === 'totalFailure') {
-      return translate('totalFailure', { failed: message.failedCount });
-    }
-
-    return translateError.has(message.code)
-      ? translateError(message.code)
-      : translateError(UNKNOWN_ERROR_CODE);
-  };
-
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent size="sm">
@@ -65,7 +51,13 @@ export const BulkDeleteConfirmDialog: FC<Props> = ({
 
         {message !== null && (
           <Alert variant="destructive">
-            <AlertDescription>{resolveMessageText()}</AlertDescription>
+            <AlertDescription>
+              {message.kind === 'totalFailure' ? (
+                translate('totalFailure', { failed: message.failedCount })
+              ) : (
+                <ActionErrorMessage code={message.code} translateError={translateError} />
+              )}
+            </AlertDescription>
           </Alert>
         )}
 

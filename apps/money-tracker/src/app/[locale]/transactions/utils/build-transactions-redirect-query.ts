@@ -3,7 +3,7 @@ import type {
   SortOrder,
   TransactionSortBy,
   TransactionType,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
 
 import { PAGE_SEARCH_PARAM, PERIOD_SEARCH_PARAM } from '../../../../constants/search-params';
 import {

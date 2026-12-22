@@ -14,13 +14,15 @@ pnpm --filter @supertool/core build                      # tsc to dist
 ## Layout
 
 ```
+src/api-contract/types.gen.ts        import type from @supertool/core/src/api-contract/types.gen
 src/app-error/<file>.ts              import @supertool/core/src/app-error/<file>
 src/ports/<file>.ts                  import type from @supertool/core/src/ports/<file>
 src/primitives/<topic>/<file>.ts     import @supertool/core/src/primitives/<topic>/<file>
 ```
 
+- `api-contract/`: the types of the API contract, generated from `apps/api/openapi.json` (T-16). Never edit it: run `pnpm generate:client` from the repo root. The generator config is in `packages/adapters/backend-api`. The formatter, the linter and the architecture contour ignore the directory.
 - `app-error/`: `AppError` with `code`, `message`, `statusCode?`, `details?`, `cause?` (T-54), `UNKNOWN_ERROR_CODE`, `convertToAppError`, the API's `ErrorCode` list and `HTTP_STATUS_CODE`.
-- `ports/`: interfaces only, one file per port (`auth-gateway`: `AuthGateway`, `env-config`: `EnvConfig`, `error-reporter`: `ErrorReporter`, `server-session`: `ServerSession`), and `registry`: `ServerPorts`, `ClientPorts` and `ProxyPorts`, one container type per runtime. How to get a port: [docs/ai/knowledge/ports.md](../../../docs/ai/knowledge/ports.md).
+- `ports/`: interfaces only, one file per port (`auth-gateway`: `AuthGateway`, `backend-api`: `BackendApi`, typed with `api-contract` types only, `env-config`: `EnvConfig`, `error-reporter`: `ErrorReporter`, `server-session`: `ServerSession`), and `registry`: `ServerPorts`, `ClientPorts` and `ProxyPorts`, one container type per runtime. How to get a port: [docs/ai/knowledge/ports.md](../../../docs/ai/knowledge/ports.md).
 - `primitives/`: `money` (amounts are strings), `date` (`YYYY-MM-DD` strings; `calendar-date` holds the pattern and the checks the API validates with, T-111), `full-name`, `search-params`, `with-cache`, `utility-types`.
 
 A test sits next to its unit as `<file>.test.ts`.
@@ -31,4 +33,3 @@ A test sits next to its unit as `<file>.test.ts`.
 - The build is CommonJS and relative imports have no extension. `apps/api` type-checks the source with TypeScript 6 and the frontend with TypeScript 7, so it has to be valid for both.
 - `docker/api.Dockerfile` copies `dist` into the runtime image. Storybook reads the source through an alias in `apps/storybook/.storybook/main.ts`.
 - `ErrorCode` is part of the API contract: a changed value changes the OpenAPI document and the generated client.
-- This package sits inside the directory of the legacy `@supertool/shared`, which excludes `core/**` from its turbo inputs and its oxlint run (T-91).

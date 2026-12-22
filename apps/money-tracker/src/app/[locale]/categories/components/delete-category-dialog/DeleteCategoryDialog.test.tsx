@@ -1,11 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 import { DeleteCategoryDialog } from './DeleteCategoryDialog';
 
 const { deleteCategory } = vi.hoisted(() => ({ deleteCategory: vi.fn() }));
+
+vi.mock('@supertool/widgets/src/action-error/ui/SessionExpiredMessage', () => ({
+  SessionExpiredMessage: () => 'session expired',
+}));
 
 vi.mock('../../../../../actions/delete-category', () => ({ deleteCategory }));
 

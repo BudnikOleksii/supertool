@@ -28,4 +28,3 @@ What exists today:
 ## Facts that are not obvious
 
 - `@supertool/ui` may import only `src/strict-context` from this package (`package-boundaries/shared-subpaths`).
-- This package sits inside the directory of the legacy `@supertool/shared`, which excludes `lib/**` from its turbo inputs and its oxlint run (T-91).

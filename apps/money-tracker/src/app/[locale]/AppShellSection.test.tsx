@@ -4,8 +4,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthGateway } from '@supertool/core/src/ports/auth-gateway';
-import type { ClientPorts } from '@supertool/core/src/ports/registry';
 import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
+import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 import { AppShellSection } from './AppShellSection';
 
@@ -27,9 +27,7 @@ vi.mock('../../actions/update-locale', () => ({ updateLocale: vi.fn() }));
 
 const signOut = vi.fn<AuthGateway['signOut']>();
 
-const PORTS: ClientPorts = {
-  auth: { signIn: vi.fn(), signUp: vi.fn(), changePassword: vi.fn(), signOut },
-};
+const PORTS = createFakeClientPorts({ auth: { signOut } });
 
 const PortsWrapper: FC<PropsWithChildren> = ({ children }) => (
   <PortsContext value={PORTS}>{children}</PortsContext>

@@ -1,9 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { AppError } from '@supertool/core/src/app-error/app-error';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import type { BackendApi } from '@supertool/core/src/ports/backend-api';
+import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
+
 import { updateTransaction } from './update-transaction';
 
-const { transactionsUpdate, redirect, revalidatePath, fetchTransactions } = vi.hoisted(() => ({
-  transactionsUpdate: vi.fn(),
+const { redirect, revalidatePath, fetchTransactions } = vi.hoisted(() => ({
   redirect: vi.fn(),
   revalidatePath: vi.fn(),
   fetchTransactions: vi.fn(),
@@ -11,21 +16,17 @@ const { transactionsUpdate, redirect, revalidatePath, fetchTransactions } = vi.h
 
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-vi.mock('next/headers', () => ({
-  cookies: () => Promise.resolve({ toString: () => '' }),
-}));
-
-vi.mock('@supertool/next-shared/src/client/create-server-api-client', () => ({
-  createServerApiClient: () => ({}),
-}));
-
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 
-vi.mock('@supertool/shared/generated/sdk.gen', () => ({
-  TransactionsApiService: { transactionsUpdate },
+vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
+  createServerPorts: async () => PORTS,
 }));
 
 vi.mock('./fetch-transactions', () => ({ fetchTransactions }));
+
+const update = vi.fn<BackendApi['transactions']['update']>();
+const PORTS = createFakeServerPorts({ backendApi: { transactions: { update } } });
+const TRANSACTION = { id: 'transaction-1' } as unknown as TransactionResponseDto;
 
 const mockTransactionsBefore = (total: number): void => {
   fetchTransactions.mockResolvedValue({ status: 'success', transactions: { meta: { total } } });
@@ -52,29 +53,24 @@ describe('updateTransaction', () => {
   });
 
   it('forwards the transaction id and body to the update endpoint', async () => {
-    transactionsUpdate.mockResolvedValue({ data: { id: TRANSACTION_ID }, error: undefined });
+    update.mockResolvedValue(TRANSACTION);
     mockTransactionsBefore(NO_TRANSACTIONS_BEFORE);
 
     await updateTransaction(TRANSACTION_ID, VALID_VALUES, LOCALE);
 
-    expect(transactionsUpdate).toHaveBeenCalledWith({
-      client: {},
-      path: { id: TRANSACTION_ID },
-      body: {
-        type: 'expense',
-        amount: '12.50',
-        currency: 'UAH',
-        categoryId: 'category-id',
-        date: '2025-02-03',
-      },
+    expect(update).toHaveBeenCalledWith(TRANSACTION_ID, {
+      type: 'expense',
+      amount: '12.50',
+      currency: 'UAH',
+      categoryId: 'category-id',
+      date: '2025-02-03',
     });
   });
 
   it('maps an API NOT_FOUND error to an error ActionState', async () => {
-    transactionsUpdate.mockResolvedValue({
-      data: undefined,
-      error: { code: 'NOT_FOUND', message: 'Transaction not found' },
-    });
+    update.mockRejectedValue(
+      new AppError({ code: ErrorCode.NotFound, message: 'Transaction not found' }),
+    );
 
     const actual = await updateTransaction(TRANSACTION_ID, VALID_VALUES, LOCALE);
 
@@ -87,10 +83,12 @@ describe('updateTransaction', () => {
   });
 
   it('maps an API UNPROCESSABLE_ENTITY error to an error ActionState', async () => {
-    transactionsUpdate.mockResolvedValue({
-      data: undefined,
-      error: { code: 'UNPROCESSABLE_ENTITY', message: 'Category type does not match' },
-    });
+    update.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.UnprocessableEntity,
+        message: 'Category type does not match',
+      }),
+    );
 
     const actual = await updateTransaction(TRANSACTION_ID, VALID_VALUES, LOCALE);
 
@@ -109,11 +107,11 @@ describe('updateTransaction', () => {
     );
 
     expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
-    expect(transactionsUpdate).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
   });
 
   it('revalidates and redirects to the transaction month on success', async () => {
-    transactionsUpdate.mockResolvedValue({ data: { id: TRANSACTION_ID }, error: undefined });
+    update.mockResolvedValue(TRANSACTION);
     mockTransactionsBefore(NO_TRANSACTIONS_BEFORE);
 
     await updateTransaction(TRANSACTION_ID, VALID_VALUES, LOCALE);

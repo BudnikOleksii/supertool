@@ -4,8 +4,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthGateway, AuthResult } from '@supertool/core/src/ports/auth-gateway';
-import type { ClientPorts } from '@supertool/core/src/ports/registry';
 import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
+import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 import { ChangePasswordForm } from './ChangePasswordForm';
 
@@ -15,9 +15,9 @@ vi.mock('next-intl', () => ({
 
 const changePassword = vi.fn<AuthGateway['changePassword']>();
 
-const PORTS: ClientPorts = {
-  auth: { signIn: vi.fn(), signUp: vi.fn(), changePassword, signOut: vi.fn() },
-};
+const SESSION_EXPIRED_MESSAGE = <a href="/sign-in">session expired</a>;
+
+const PORTS = createFakeClientPorts({ auth: { changePassword } });
 
 const PortsWrapper: FC<PropsWithChildren> = ({ children }) => (
   <PortsContext value={PORTS}>{children}</PortsContext>
@@ -41,7 +41,9 @@ describe('ChangePasswordForm', () => {
   });
 
   it('renders the current, new and confirm password fields and a submit button', () => {
-    render(<ChangePasswordForm />, { wrapper: PortsWrapper });
+    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
+      wrapper: PortsWrapper,
+    });
 
     screen.getByLabelText('currentPassword');
     screen.getByLabelText('newPassword');
@@ -50,7 +52,9 @@ describe('ChangePasswordForm', () => {
   });
 
   it('blocks submission and shows a min-length error for a short new password', async () => {
-    render(<ChangePasswordForm />, { wrapper: PortsWrapper });
+    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
+      wrapper: PortsWrapper,
+    });
 
     fillForm('supersecret123', 'short', 'short');
     fireEvent.click(screen.getByRole('button', { name: SUBMIT_LABEL }));
@@ -60,7 +64,9 @@ describe('ChangePasswordForm', () => {
   });
 
   it('blocks submission and shows a mismatch error when confirm differs from new', async () => {
-    render(<ChangePasswordForm />, { wrapper: PortsWrapper });
+    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
+      wrapper: PortsWrapper,
+    });
 
     fillForm('supersecret123', 'brandnewpass456', 'brandnewpass999');
     fireEvent.click(screen.getByRole('button', { name: SUBMIT_LABEL }));
@@ -71,7 +77,9 @@ describe('ChangePasswordForm', () => {
 
   it('calls the auth port with the current and new password on a valid submit', async () => {
     changePassword.mockResolvedValue({ ok: true });
-    render(<ChangePasswordForm />, { wrapper: PortsWrapper });
+    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
+      wrapper: PortsWrapper,
+    });
 
     fillForm('supersecret123', 'brandnewpass456', 'brandnewpass456');
     fireEvent.click(screen.getByRole('button', { name: SUBMIT_LABEL }));
@@ -86,7 +94,9 @@ describe('ChangePasswordForm', () => {
 
   it('shows the success confirmation and resets the fields after a successful change', async () => {
     changePassword.mockResolvedValue({ ok: true });
-    render(<ChangePasswordForm />, { wrapper: PortsWrapper });
+    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
+      wrapper: PortsWrapper,
+    });
 
     fillForm('supersecret123', 'brandnewpass456', 'brandnewpass456');
     fireEvent.click(screen.getByRole('button', { name: SUBMIT_LABEL }));
@@ -101,12 +111,29 @@ describe('ChangePasswordForm', () => {
 
   it('maps a wrong current password to the localized invalidCurrentPassword message', async () => {
     changePassword.mockResolvedValue({ ok: false, code: 'INVALID_PASSWORD' });
-    render(<ChangePasswordForm />, { wrapper: PortsWrapper });
+    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
+      wrapper: PortsWrapper,
+    });
 
     fillForm('wrongcurrent123', 'brandnewpass456', 'brandnewpass456');
     fireEvent.click(screen.getByRole('button', { name: SUBMIT_LABEL }));
 
     await screen.findByText('invalidCurrentPassword');
+  });
+
+  it('shows the message of an expired session and keeps the typed values', async () => {
+    changePassword.mockResolvedValue({ ok: false, code: 'UNAUTHORIZED' });
+    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
+      wrapper: PortsWrapper,
+    });
+
+    fillForm('supersecret123', 'brandnewpass456', 'brandnewpass456');
+    fireEvent.click(screen.getByRole('button', { name: SUBMIT_LABEL }));
+
+    await screen.findByRole('link', { name: 'session expired' });
+    expect(screen.queryByText('generic')).toBeNull();
+    expect(screen.getByLabelText('currentPassword')).toHaveProperty('value', 'supersecret123');
+    expect(screen.getByLabelText('newPassword')).toHaveProperty('value', 'brandnewpass456');
   });
 
   it('disables the submit button while the request is pending and enables it after a failure', async () => {
@@ -116,7 +143,9 @@ describe('ChangePasswordForm', () => {
         finishRequest.mockImplementation(resolve);
       }),
     );
-    render(<ChangePasswordForm />, { wrapper: PortsWrapper });
+    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
+      wrapper: PortsWrapper,
+    });
 
     fillForm('supersecret123', 'brandnewpass456', 'brandnewpass456');
     const submitButton = screen.getByRole('button', { name: SUBMIT_LABEL });
@@ -135,7 +164,9 @@ describe('ChangePasswordForm', () => {
 
   it('shows the generic message for an unknown failure and enables the button again', async () => {
     changePassword.mockResolvedValue({ ok: false, code: 'UNKNOWN' });
-    render(<ChangePasswordForm />, { wrapper: PortsWrapper });
+    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
+      wrapper: PortsWrapper,
+    });
 
     fillForm('supersecret123', 'brandnewpass456', 'brandnewpass456');
     fireEvent.click(screen.getByRole('button', { name: SUBMIT_LABEL }));

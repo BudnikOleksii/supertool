@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { TransactionImportResponseDto } from '@supertool/shared/generated/types.gen';
+import type { TransactionImportResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 import { ImportResultPanel } from './ImportResultPanel';
 

@@ -8,6 +8,10 @@ const { bulkDeleteTransactions } = vi.hoisted(() => ({
   bulkDeleteTransactions: vi.fn(),
 }));
 
+vi.mock('@supertool/widgets/src/action-error/ui/SessionExpiredMessage', () => ({
+  SessionExpiredMessage: () => 'session expired',
+}));
+
 vi.mock('../../actions/bulk-delete-transactions', () => ({
   bulkDeleteTransactions,
 }));

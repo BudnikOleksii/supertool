@@ -27,5 +27,4 @@ src/styles/                              tokens, mixins, breakpoints: @use "@sup
 
 ## Facts that are not obvious
 
-- This package sits inside the directory of the legacy `@supertool/shared`. That package excludes `ui/**` from its turbo inputs and its oxlint run (`packages/shared/turbo.json`, `packages/shared/.oxlintrc.json`, T-91); keep both lists when you add a sibling package.
 - `apps/money-tracker/next.config.ts` lists `@supertool/ui` and `@supertool/lib` in `transpilePackages`.

@@ -1,8 +1,13 @@
-const GENERATED_CLIENT_DIR = 'packages/shared/src/generated/';
+const GENERATED_DIR_LIST = [
+  'packages/shared/core/src/api-contract/',
+  'packages/adapters/backend-api/src/generated/',
+];
 const EMPTY_LENGTH = 0;
 
 const buildCommandList = (fileList, commandList) => {
-  const targetList = fileList.filter((file) => !file.includes(GENERATED_CLIENT_DIR));
+  const targetList = fileList.filter(
+    (file) => !GENERATED_DIR_LIST.some((generatedDir) => file.includes(generatedDir)),
+  );
   if (targetList.length === EMPTY_LENGTH) {
     return [];
   }

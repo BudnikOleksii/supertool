@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 
 import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import type { TrendMonthDto } from '@supertool/shared/generated/types.gen';
+import type { TrendMonthDto } from '@supertool/core/src/api-contract/types.gen';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 

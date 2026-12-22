@@ -5,8 +5,7 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,6 +20,7 @@ import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
 import { Field, FieldContent, FieldLabel, FieldTitle } from '@supertool/ui/src/field/Field';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import styles from './DeleteCategoryDialog.module.scss';
 import { useDeleteCategory } from './hooks/use-delete-category';
@@ -116,9 +116,7 @@ export const DeleteCategoryDialog: FC<Props> = ({ category, categoryList, onClos
         {errorCode !== null && (
           <Alert variant="destructive">
             <AlertDescription>
-              {translateError.has(errorCode)
-                ? translateError(errorCode)
-                : translateError(UNKNOWN_ERROR_CODE)}
+              <ActionErrorMessage code={errorCode} translateError={translateError} />
             </AlertDescription>
           </Alert>
         )}
