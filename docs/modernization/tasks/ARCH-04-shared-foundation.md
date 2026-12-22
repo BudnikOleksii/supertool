@@ -47,6 +47,35 @@ Create the bottom layer of the target architecture and move the existing shared 
 - `packages/shared/src/utils/noop.ts` has no importer: delete it in 04b instead of moving it.
 - `apps/money-tracker/src/constants/currency-option-list.ts` and `apps/money-tracker/src/app/[locale]/transactions/constants/currency-option-list.ts` are identical: keep one copy in `core/primitives/money` (04b) and drop its `@supertool/ui` type import.
 
+## Outcome — 04-spike (2026-12-22)
+
+**The T-44 mapping works.** Tried on `http-status-code` (a value, a type and a relative import) in a temporary `packages/shared/core`; the code was thrown away, 04b creates the package. `config` (04c) takes the same shape.
+
+```json
+"exports": {
+  "./src/*": {
+    "types": "./src/*.ts",
+    "default": "./dist/*.js"
+  }
+}
+```
+
+- The package has no `"type"` field and is built with `tsc -p tsconfig.build.json` (`base.json`: NodeNext, so CommonJS with extensionless relative imports), like the legacy `@supertool/shared`.
+- `types` names the source, so a type-check needs no build of the package, and the `.d.ts` files in `dist` have no reader. Everything that runs code needs `dist` (turbo: `^build`).
+
+| Consumer | Checked | Result |
+|---|---|---|
+| NestJS (`apps/api`, NodeNext, TS 6) | `tsc --traceResolution`, `nest build`, Node `require` and `import` | types from `src/*.ts`, JavaScript from `dist/*.js`; the source is not emitted into `apps/api/dist` and does not break its `rootDir` |
+| Vitest | one API unit spec, one API integration spec, the `transaction-import` tests of `apps/money-tracker` | pass |
+| Next.js (Turbopack, bundler resolution, TS 7) | `tsc`, `next build` with the module in server code and in a client component | pass; no `transpilePackages` entry |
+| API image | `docker/api.Dockerfile` with one more `COPY` | the compiled filter loads the module in the container |
+
+What a dual package needs besides `package.json`:
+
+- `docker/api.Dockerfile` copies its `dist` into the runtime image, next to `packages/shared/dist`.
+- **Storybook does not work without help.** Vite serves a linked workspace package to the browser as it is, and CommonJS has no named exports there (`does not provide an export named …`). A glob in `optimizeDeps.include` does not help, an entry per module does. Chosen: a `resolve.alias` in `apps/storybook/.storybook/main.ts` that maps `@supertool/{core,config}/src/` to the source, so no list has to be kept.
+- TypeScript 6 and 7 emit the same JavaScript for it, so the package itself is on `catalog:` (TS 7). `apps/api` compiles the source with TS 6, so the source has to be valid for both.
+
 ## Outcome — 04a (2026-12-22)
 
 ### What moved
