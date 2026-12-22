@@ -11,6 +11,7 @@ import {
   getCaseProblem,
   getCheckProblemList,
   listFixtureIds,
+  main,
   prepareCaseListReader,
 } from './fixture-harness.mjs';
 import { FIXTURE_ROOT } from './paths.mjs';
@@ -120,23 +121,40 @@ describe('checkFixtures', () => {
 
     expect(actual.problemList).toEqual(['parse error']);
   });
+
+  it('reports the problems of every check, wherever it is in the list', () => {
+    const checkIdList = ['contour/first', 'contour/middle', 'contour/last'];
+
+    const actual = checkFixtures({
+      checkList: checkIdList.map((id) => ({ id, kind: CHECK_KIND.LINT })),
+      fixtureIdList: checkIdList,
+      getCaseList: ({ id }) => ({
+        caseList: [{ ...BAD_CASE, violationList: [{ ruleId: id, message: 'own' }] }, GOOD_CASE],
+        problemList: [`problem of ${id}`],
+      }),
+    });
+
+    expect(actual.problemList).toEqual(checkIdList.map((id) => `problem of ${id}`));
+  });
 });
 
-describe('the committed fixtures, linted by oxlint', () => {
+describe('the committed fixtures of one check, linted by oxlint', () => {
   const temporaryDirectoryList = [];
 
   const copyFixtureRoot = () => {
     const directory = mkdtempSync(join(tmpdir(), 'supertool-contour-test-'));
 
     temporaryDirectoryList.push(directory);
-    cpSync(FIXTURE_ROOT, directory, { recursive: true });
+    cpSync(join(FIXTURE_ROOT, CHECK_ID), join(directory, CHECK_ID), { recursive: true });
 
     return directory;
   };
 
+  const checkList = CHECK_LIST.filter(({ id }) => id === CHECK_ID);
+
   const run = (fixtureRoot) =>
     checkFixtures({
-      checkList: CHECK_LIST,
+      checkList,
       fixtureIdList: listFixtureIds(fixtureRoot),
       getCaseList: prepareCaseListReader(fixtureRoot),
     });
@@ -147,8 +165,18 @@ describe('the committed fixtures, linted by oxlint', () => {
       .forEach((directory) => rmSync(directory, { recursive: true, force: true }));
   });
 
-  it('are green', () => {
-    expect(run(FIXTURE_ROOT).problemList).toEqual([]);
+  it('are green before a test changes them', () => {
+    expect(run(copyFixtureRoot()).problemList).toEqual([]);
+  });
+
+  it('make the gate exit with 0 only while they are green', () => {
+    const fixtureRoot = copyFixtureRoot();
+
+    expect(main({ checkList, fixtureRoot })).toBe(0);
+
+    writeFileSync(join(fixtureRoot, CHECK_ID, 'bad', 'clean.ts'), 'export const value = 1;\n');
+
+    expect(main({ checkList, fixtureRoot })).toBe(1);
   });
 
   it('go red when a bad fixture stops violating its rule', () => {

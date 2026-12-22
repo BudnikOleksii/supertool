@@ -9,6 +9,7 @@ export const MARKER_KIND_LIST = [
   'grill',
   'report',
   'body',
+  'deviation',
 ];
 
 export const COMMENT_ORIGIN = {

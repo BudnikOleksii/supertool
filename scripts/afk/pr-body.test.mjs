@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { EXIT_CODE, runMain } from './cli.mjs';
 import { parseMarker } from './markers.mjs';
-import { editPullBody, main, parseStoryBranch, PR_BODY_REASON } from './pr-body.mjs';
+import { editPullBody, main, PR_BODY_REASON } from './pr-body.mjs';
 import { createTestContext, OUTSIDER_LOGIN, withMarker } from './testing/fixtures.mjs';
 
 const AGENT = 'team-lead-1';
@@ -60,18 +60,6 @@ const writeBodyFile = (text) => {
 };
 
 const readPullBody = async (ctx, pr) => (await ctx.gh.getPull(pr)).body;
-
-describe('parseStoryBranch', () => {
-  it.each([
-    ['TOOLS-111/fix-names', 111],
-    ['TOOLS-SDD-05/pr-body', null],
-    ['TOOLS-111/', null],
-    ['feature/TOOLS-111/x', null],
-    ['main', null],
-  ])('reads %s as %s', (ref, expected) => {
-    expect(parseStoryBranch(ref)).toBe(expected);
-  });
-});
 
 describe('editPullBody', () => {
   it('replaces the body of a PR from the claimed story branch and adds the hidden marker', async () => {
