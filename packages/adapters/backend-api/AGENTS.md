@@ -17,6 +17,7 @@ pnpm --filter @supertool/adapter-backend-api lint
 - `src/create-backend-api.ts`: `createBackendApi({ apiUrl, cookieHeader, errorReporter }): BackendApi`. One client per call; it sends the given `Cookie` header with every request.
 - `src/create-<member>-api.ts`: one file per member of the port. A method is one SDK call handed to the reader.
 - `src/create-response-reader.ts`: turns an SDK result into data or a thrown `AppError`, and reports the unexpected ones.
+- `src/set-cookie-header.ts`: adds the cookies to each request. Cookies that cannot be sent fail the call, never `createBackendApi`, so a page that tolerates a failed read still renders; the `cause` does not hold their value.
 - `src/convert-to-api-error.ts`: the error mapping.
 - `src/testing/`: the local HTTP server of the tests.
 

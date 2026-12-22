@@ -7,7 +7,6 @@ import type {
   TransactionListResponseDto,
   TransactionResponseDto,
   TrendResponseDto,
-  UserResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
 import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
@@ -20,8 +19,6 @@ import { fetchCategoryList } from './fetch-category-list';
 import { fetchLatestTransactionDate } from './fetch-latest-transaction-date';
 import { fetchMonthlySummary } from './fetch-monthly-summary';
 import { fetchMonthlyTrend } from './fetch-monthly-trend';
-import { fetchProfile } from './fetch-profile';
-import { fetchSignedInLocale } from './fetch-profile-locale';
 import { fetchTransaction } from './fetch-transaction';
 import { fetchTransactions } from './fetch-transactions';
 
@@ -46,7 +43,6 @@ const TRANSACTION = {
   date: '2025-02-03',
 } as unknown as TransactionResponseDto;
 const TRANSACTION_PAGE = { data: [TRANSACTION] } as unknown as TransactionListResponseDto;
-const PROFILE = { id: 'user-1', locale: 'uk' } as unknown as UserResponseDto;
 
 const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' });
 const SIGNED_OUT = new AppError({ code: ErrorCode.Unauthorized, message: 'No session' });
@@ -185,31 +181,5 @@ describe('fetchLatestTransactionDate', () => {
 
     answerWith({ transactions: { findAll: rejectWith(FAILURE) } });
     expect(await fetchLatestTransactionDate()).toBeNull();
-  });
-});
-
-describe('fetchProfile', () => {
-  it('returns the profile, and its locale after a sign-in', async () => {
-    answerWith({ users: { me: async () => PROFILE } });
-
-    expect(await fetchProfile()).toBe(PROFILE);
-    expect(await fetchSignedInLocale()).toBe('uk');
-  });
-
-  it.each([
-    ['nobody is signed in', SIGNED_OUT],
-    ['the API is unreachable', FAILURE],
-  ])('returns null when %s', async (_name, error) => {
-    answerWith({ users: { me: rejectWith(error) } });
-
-    expect(await fetchProfile()).toBeNull();
-    expect(await fetchSignedInLocale()).toBeNull();
-  });
-
-  it('lets an error through that is not an AppError', async () => {
-    const error = new TypeError('bug');
-    answerWith({ users: { me: rejectWith(error) } });
-
-    await expect(fetchProfile()).rejects.toBe(error);
   });
 });

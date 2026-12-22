@@ -8,6 +8,8 @@ import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-ser
 
 import { fetchTopCategories } from './fetch-top-categories';
 
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }));
+
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect: vi.fn() }));
 
 vi.mock('@supertool/app-shell/src/composition/get-server-ports', () => ({

@@ -11,7 +11,14 @@ const { fetchProfile, redirect } = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock('../actions/fetch-profile', () => ({ fetchProfile }));
+vi.mock('@supertool/app-shell/src/composition/get-server-ports', async () => {
+  const { createFakeServerPorts } =
+    await import('@supertool/port-fakes/src/create-fake-server-ports');
+
+  return { getServerPorts: async () => createFakeServerPorts() };
+});
+
+vi.mock('@supertool/entities/src/session/api/fetch-profile', () => ({ fetchProfile }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 

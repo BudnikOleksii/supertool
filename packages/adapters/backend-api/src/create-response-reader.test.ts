@@ -225,6 +225,22 @@ describe('a request without an answer', () => {
   });
 });
 
+describe('a cookie that cannot be sent', () => {
+  it('fails the call, not the creation of the client, and is reported without its value', async () => {
+    const api = createBackendApi({
+      apiUrl: server.origin,
+      cookieHeader: 'session=private-cookie\nnext=1',
+      errorReporter: { report },
+    });
+
+    const error = await catchAppError(api.users.me());
+
+    expect(error.code).toBe(UNKNOWN_ERROR_CODE);
+    expect(report).toHaveBeenCalledOnce();
+    expect(inspect(report.mock.calls, { depth: null, showHidden: true })).not.toContain('private-');
+  });
+});
+
 describe('the report', () => {
   it('never holds the cookie, the query or the request body', async () => {
     const offlineApi = createApi(closedServer.origin);

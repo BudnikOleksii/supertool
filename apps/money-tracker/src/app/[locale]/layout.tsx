@@ -6,11 +6,12 @@ import { setRequestLocale } from 'next-intl/server';
 import { ThemeProvider } from 'next-themes';
 import { Poppins } from 'next/font/google';
 
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { PortsProvider } from '@supertool/app-shell/src/providers/PortsProvider';
+import { fetchProfile } from '@supertool/entities/src/session/api/fetch-profile';
 import { routing } from '@supertool/lib/src/i18n-navigation/routing';
 import '@supertool/ui/src/styles/index.scss';
 
-import { fetchProfile } from '../../actions/fetch-profile';
 import { AppShellSection } from './AppShellSection';
 import styles from './layout.module.scss';
 
@@ -33,7 +34,8 @@ const LocaleLayout: FC<Props> = async (props) => {
 
   setRequestLocale(params.locale);
 
-  const profile = await fetchProfile();
+  const { backendApi } = await getServerPorts();
+  const profile = await fetchProfile(backendApi.users);
   const userName = profile !== null && profile.onboardingCompleted ? profile.name : undefined;
 
   return (
