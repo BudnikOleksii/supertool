@@ -1,0 +1,63 @@
+.option {
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+
+  width: 100%;
+  min-width: 0;
+
+  padding: var(--spacing-3);
+
+  font-family: var(--default-font-family);
+  font-size: var(--font-body-m-size);
+  font-weight: var(--font-weight-regular);
+  text-align: left;
+  color: var(--on-surface);
+
+  cursor: pointer;
+
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--outline-variant);
+
+  transition: background-color 0.1s ease;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background-color: var(--surface-container);
+  }
+}
+
+.active {
+  background-color: var(--surface-container);
+}
+
+.selected {
+  color: var(--primary);
+
+  background-color: var(--primary-container);
+
+  &:hover {
+    background-color: var(--primary-container);
+  }
+}
+
+.name {
+  min-width: 0;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+}
+
+.chevron {
+  flex-shrink: 0;
+
+  color: var(--on-surface-variant);
+}

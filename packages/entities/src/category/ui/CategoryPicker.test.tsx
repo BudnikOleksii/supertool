@@ -1,6 +1,7 @@
 import type { Mock } from 'vitest';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
@@ -8,9 +9,16 @@ import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types
 import { CategoryPicker } from './CategoryPicker';
 
 const TIMESTAMP = '2025-02-03T00:00:00.000Z';
-const PLACEHOLDER = 'Select a category';
 const ARIA_LABEL = 'Category';
-const ALL_CATEGORIES_LABEL = 'All categories';
+const MESSAGES = {
+  category: {
+    picker: {
+      placeholder: 'Select a category',
+      allCategories: 'All categories',
+      allInCategory: 'All {category}',
+    },
+  },
+};
 
 const CATEGORY_LIST: CategoryResponseDto[] = [
   {
@@ -59,17 +67,16 @@ const renderPicker = ({
   onValueChange = vi.fn(),
 }: RenderOptions = {}): { onValueChange: Mock } => {
   render(
-    <CategoryPicker
-      categoryList={CATEGORY_LIST}
-      transactionType=""
-      value={value}
-      onValueChange={onValueChange}
-      placeholder={PLACEHOLDER}
-      ariaLabel={ARIA_LABEL}
-      getParentOptionLabel={(parentName) => `All ${parentName}`}
-      showAllOption={showAllOption}
-      allCategoriesLabel={ALL_CATEGORIES_LABEL}
-    />,
+    <NextIntlClientProvider locale="en" messages={MESSAGES}>
+      <CategoryPicker
+        categoryList={CATEGORY_LIST}
+        transactionType=""
+        value={value}
+        onValueChange={onValueChange}
+        ariaLabel={ARIA_LABEL}
+        showAllOption={showAllOption}
+      />
+    </NextIntlClientProvider>,
   );
 
   return { onValueChange };
@@ -83,14 +90,16 @@ describe('CategoryPicker', () => {
   it('shows the placeholder when nothing is selected and no all-option', () => {
     renderPicker({ value: '' });
 
-    expect(screen.getByRole('button', { name: ARIA_LABEL }).textContent).toContain(PLACEHOLDER);
+    expect(screen.getByRole('button', { name: ARIA_LABEL }).textContent).toContain(
+      'Select a category',
+    );
   });
 
   it('shows the all-categories label when the all-option is enabled and nothing is selected', () => {
     renderPicker({ value: '', showAllOption: true });
 
     expect(screen.getByRole('button', { name: ARIA_LABEL }).textContent).toContain(
-      ALL_CATEGORIES_LABEL,
+      'All categories',
     );
   });
 
@@ -123,8 +132,20 @@ describe('CategoryPicker', () => {
     expect(onValueChange).toHaveBeenCalledWith('groceries');
   });
 
-  it('selects the parent itself via the parent option', () => {
+  it('selects the parent itself via the option with its name', () => {
     const { onValueChange } = renderPicker();
+
+    openPicker();
+    fireEvent.click(screen.getByRole('option', { name: 'Food' }));
+    fireEvent.click(
+      within(screen.getByRole('listbox', { name: 'Food' })).getByRole('option', { name: 'Food' }),
+    );
+
+    expect(onValueChange).toHaveBeenCalledWith('food');
+  });
+
+  it('names the parent option after the whole group when all categories can be picked', () => {
+    const { onValueChange } = renderPicker({ showAllOption: true });
 
     openPicker();
     fireEvent.click(screen.getByRole('option', { name: 'Food' }));

@@ -170,9 +170,7 @@ export const TransactionForm: FC<Props> = ({
                     onValueChange={(value) => {
                       field.onChange(value);
                     }}
-                    placeholder={translate('categoryPlaceholder')}
                     ariaLabel={translate('categoryLabel')}
-                    getParentOptionLabel={(parentName) => parentName}
                     error={Boolean(errors.categoryId)}
                   />
                 )}

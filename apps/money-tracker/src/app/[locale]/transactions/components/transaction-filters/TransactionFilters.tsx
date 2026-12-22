@@ -126,13 +126,8 @@ export const TransactionFilters: FC<Props> = ({ categoryList, params }) => {
           transactionType={params.type ?? ''}
           value={params.categoryId ?? ''}
           onValueChange={handleCategoryChange}
-          placeholder={translate('categoryPlaceholder')}
           ariaLabel={translate('categoryAll')}
-          getParentOptionLabel={(parentName) =>
-            translate('categoryAllInParent', { category: parentName })
-          }
           showAllOption
-          allCategoriesLabel={translate('categoryAll')}
         />
       </div>
       <div className={styles.control}>

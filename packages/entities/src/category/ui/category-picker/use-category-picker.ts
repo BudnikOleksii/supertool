@@ -5,92 +5,55 @@ import type {
   TransactionType,
 } from '@supertool/core/src/api-contract/types.gen';
 
-import { EMPTY_LIST_LENGTH } from './constants';
-
-interface UseCategoryPickerParams {
-  categoryList: CategoryResponseDto[];
-  transactionType: TransactionType | '';
-  value: string;
-  showAllOption: boolean;
-  allCategoriesLabel: string;
-  onValueChange: (categoryId: string) => void;
-}
+import { buildCategoryHierarchy } from '../../model/category-hierarchy';
+import { getCategoryLabel } from '../../model/get-category-label';
 
 interface UseCategoryDataParams {
   categoryList: CategoryResponseDto[];
   transactionType: TransactionType | '';
   value: string;
-  showAllOption: boolean;
-  allCategoriesLabel: string;
 }
 
-const useCategoryData = ({
-  categoryList,
-  transactionType,
-  value,
-  showAllOption,
-  allCategoriesLabel,
-}: UseCategoryDataParams) => {
-  const checkMatchesType = useCallback(
-    (category: CategoryResponseDto) => transactionType === '' || category.type === transactionType,
-    [transactionType],
-  );
+interface UseCategoryPickerParams extends UseCategoryDataParams {
+  onValueChange: (categoryId: string) => void;
+}
 
-  const mainCategoryList = useMemo(
-    () =>
-      categoryList.filter((category) => category.parentId === null && checkMatchesType(category)),
-    [categoryList, checkMatchesType],
-  );
+const getSelectedDisplayName = (
+  selectedCategory: CategoryResponseDto | undefined,
+  categoryList: CategoryResponseDto[],
+): string => {
+  if (selectedCategory === undefined) {
+    return '';
+  }
 
-  const subcategoryMap = useMemo(() => {
-    const map = new Map<string, CategoryResponseDto[]>();
+  const parent = categoryList.find((category) => category.id === selectedCategory.parentId);
 
-    for (const category of categoryList) {
-      if (category.parentId !== null && checkMatchesType(category)) {
-        const existing = map.get(category.parentId) ?? [];
-        existing.push(category);
-        map.set(category.parentId, existing);
-      }
-    }
-
-    return map;
-  }, [categoryList, checkMatchesType]);
-
-  const selectedCategory = useMemo(
-    () =>
-      categoryList.find((category) => category.id === value && checkMatchesType(category)) ?? null,
-    [categoryList, value, checkMatchesType],
-  );
-
-  const selectedDisplayName = useMemo(() => {
-    if (value === '') {
-      return showAllOption ? allCategoriesLabel : '';
-    }
-
-    if (selectedCategory === null) {
-      return '';
-    }
-
-    if (selectedCategory.parentId !== null) {
-      const parent = categoryList.find((category) => category.id === selectedCategory.parentId);
-
-      return parent ? `${parent.name} / ${selectedCategory.name}` : selectedCategory.name;
-    }
-
-    return selectedCategory.name;
-  }, [selectedCategory, categoryList, value, showAllOption, allCategoriesLabel]);
-
-  const selectedMainCategoryId = selectedCategory?.parentId ?? selectedCategory?.id ?? null;
-
-  return { mainCategoryList, subcategoryMap, selectedDisplayName, selectedMainCategoryId };
+  return getCategoryLabel({
+    categoryName: selectedCategory.name,
+    categoryParentName: parent?.name ?? null,
+  });
 };
+
+const useCategoryData = ({ categoryList, transactionType, value }: UseCategoryDataParams) =>
+  useMemo(() => {
+    const matchingCategoryList = categoryList.filter(
+      (category) => transactionType === '' || category.type === transactionType,
+    );
+    const { topLevelList, childrenByParentId } = buildCategoryHierarchy(matchingCategoryList);
+    const selectedCategory = matchingCategoryList.find((category) => category.id === value);
+
+    return {
+      mainCategoryList: topLevelList,
+      subcategoryMap: childrenByParentId,
+      selectedDisplayName: getSelectedDisplayName(selectedCategory, categoryList),
+      selectedMainCategoryId: selectedCategory?.parentId ?? selectedCategory?.id ?? null,
+    };
+  }, [categoryList, transactionType, value]);
 
 export const useCategoryPicker = ({
   categoryList,
   transactionType,
   value,
-  showAllOption,
-  allCategoriesLabel,
   onValueChange,
 }: UseCategoryPickerParams) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -98,7 +61,7 @@ export const useCategoryPicker = ({
   const rootRef = useRef<HTMLDivElement>(null);
 
   const { mainCategoryList, subcategoryMap, selectedDisplayName, selectedMainCategoryId } =
-    useCategoryData({ categoryList, transactionType, value, showAllOption, allCategoriesLabel });
+    useCategoryData({ categoryList, transactionType, value });
 
   const activeSubcategoryList = useMemo(
     () => (activeCategoryId === null ? [] : (subcategoryMap.get(activeCategoryId) ?? [])),
@@ -158,14 +121,12 @@ export const useCategoryPicker = ({
     mainCategoryList,
     subcategoryMap,
     activeSubcategoryList,
-    hasActiveSubcategories: activeSubcategoryList.length > EMPTY_LIST_LENGTH,
     activeCategoryId,
     selectedDisplayName,
     selectedMainCategoryId,
     handleToggle,
     handleMainCategoryClick,
-    handleSubcategoryClick: handleSelectAndClose,
-    handleAllCategoriesClick: handleSelectAndClose,
+    handleSelect: handleSelectAndClose,
     handleActivateCategory: setActiveCategoryId,
   };
 };
