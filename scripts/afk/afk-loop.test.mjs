@@ -21,8 +21,14 @@ import {
 } from './afk-loop.mjs';
 import { EXIT_CODE, runMain } from './cli.mjs';
 import { parseMarker } from './markers.mjs';
+import { buildRequirements } from './requirements.mjs';
 import { appendLogEntry, readLogEntryList } from './run-log.mjs';
-import { createTestConfig, createTestContext, withMarker } from './testing/fixtures.mjs';
+import {
+  createTestConfig,
+  createTestContext,
+  STORY_BODY,
+  withMarker,
+} from './testing/fixtures.mjs';
 
 const MS_PER_MINUTE = 60_000;
 const HEAD_SHA = 'e'.repeat(40);
@@ -147,7 +153,11 @@ const createHarness = ({
 };
 
 const seedStory = (ctx, fieldMap = {}) => {
-  const number = ctx.gh.seedIssue({ labelList: STORY_LABEL_LIST, ...fieldMap });
+  const number = ctx.gh.seedIssue({
+    labelList: STORY_LABEL_LIST,
+    body: STORY_BODY,
+    ...fieldMap,
+  });
 
   ctx.clock.advanceMinutes(1);
 
@@ -185,6 +195,13 @@ const seedHeldStory = (ctx, { agent = 'team-lead-1', phase, round, statusText } 
   return number;
 };
 
+const getRequirementVersion = (ctx, story) =>
+  buildRequirements({
+    issue: ctx.gh.store.issueMap.get(story),
+    commentList: ctx.gh.listStoredComments(story),
+    humanList: ctx.config.humans,
+  }).version;
+
 const seedStoryPull = (ctx, story, { green = true, verdict = 'pass', mustfix = 0 } = {}) => {
   const pr = ctx.gh.seedPull({
     headSha: HEAD_SHA,
@@ -214,6 +231,7 @@ const seedStoryPull = (ctx, story, { green = true, verdict = 'pass', mustfix = 0
         sha: HEAD_SHA,
         verdict,
         mustfix,
+        req: getRequirementVersion(ctx, story),
       }),
     });
   }
@@ -897,6 +915,50 @@ describe('runLoop: kill switch and budgets', () => {
       /^AFK-NEXT: human #\d+: logged cost 150\.00 USD/,
     );
     expect(harness.deps.notify).toHaveBeenCalledOnce();
+  });
+});
+
+describe('runLoop: a story without acceptance criteria', () => {
+  const BODY_WITHOUT_CRITERIA = '## Behaviour\n\n1. The amount is never guarded.';
+
+  it('asks the human before the first paid tick, then takes the next story', async () => {
+    const harness = createHarness();
+    const story = seedStory(harness.ctx, { body: BODY_WITHOUT_CRITERIA });
+    const next = seedStory(harness.ctx);
+
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toEqual([]);
+    expect(harness.ctx.gh.getLabelNameList(story)).toContain('needs human');
+    expect(harness.logList().at(-1)).toMatchObject({ item: story, costUsd: 0 });
+    expect(harness.logList().at(-1).directive).toMatch(/^AFK-NEXT: human .*Acceptance criteria/);
+    expect(parseMarker(harness.ctx.gh.listStoredComments(story).at(-1).body)).toMatchObject({
+      kind: 'report',
+    });
+
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toHaveLength(1);
+    expect(harness.logList().at(-1).item).toBe(next);
+  });
+
+  it('writes nothing in a dry run', async () => {
+    const harness = createHarness({ dryRun: true });
+
+    seedStory(harness.ctx, { body: BODY_WITHOUT_CRITERIA });
+    await harness.run({ once: true });
+
+    expect(harness.ctx.gh.store.writeList).toEqual([]);
+    expect(harness.claudeCallList()).toEqual([]);
+  });
+
+  it('does not ask for criteria on a bug', async () => {
+    const harness = createHarness({ role: 'bug-fixer' });
+
+    harness.ctx.gh.seedIssue({ labelList: ['bug'] });
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toHaveLength(1);
   });
 });
 

@@ -120,26 +120,50 @@ describe('checkFixtures', () => {
 
     expect(actual.problemList).toEqual(['parse error']);
   });
+
+  it('reports the problems of every check, wherever it is in the list', () => {
+    const checkIdList = ['contour/first', 'contour/middle', 'contour/last'];
+
+    const actual = checkFixtures({
+      checkList: checkIdList.map((id) => ({ id, kind: CHECK_KIND.LINT })),
+      fixtureIdList: checkIdList,
+      getCaseList: ({ id }) => ({
+        caseList: [{ ...BAD_CASE, violationList: [{ ruleId: id, message: 'own' }] }, GOOD_CASE],
+        problemList: [`problem of ${id}`],
+      }),
+    });
+
+    expect(actual.problemList).toEqual(checkIdList.map((id) => `problem of ${id}`));
+  });
 });
 
+const runChecks = ({ fixtureRoot, checkList }) =>
+  checkFixtures({
+    checkList,
+    fixtureIdList: listFixtureIds(fixtureRoot),
+    getCaseList: prepareCaseListReader(fixtureRoot),
+  });
+
 describe('the committed fixtures, linted by oxlint', () => {
+  it('are green', () => {
+    expect(runChecks({ fixtureRoot: FIXTURE_ROOT, checkList: CHECK_LIST }).problemList).toEqual([]);
+  });
+});
+
+describe('the committed fixtures of one check, linted by oxlint', () => {
   const temporaryDirectoryList = [];
 
   const copyFixtureRoot = () => {
     const directory = mkdtempSync(join(tmpdir(), 'supertool-contour-test-'));
 
     temporaryDirectoryList.push(directory);
-    cpSync(FIXTURE_ROOT, directory, { recursive: true });
+    cpSync(join(FIXTURE_ROOT, CHECK_ID), join(directory, CHECK_ID), { recursive: true });
 
     return directory;
   };
 
   const run = (fixtureRoot) =>
-    checkFixtures({
-      checkList: CHECK_LIST,
-      fixtureIdList: listFixtureIds(fixtureRoot),
-      getCaseList: prepareCaseListReader(fixtureRoot),
-    });
+    runChecks({ fixtureRoot, checkList: CHECK_LIST.filter(({ id }) => id === CHECK_ID) });
 
   afterEach(() => {
     temporaryDirectoryList
@@ -147,8 +171,8 @@ describe('the committed fixtures, linted by oxlint', () => {
       .forEach((directory) => rmSync(directory, { recursive: true, force: true }));
   });
 
-  it('are green', () => {
-    expect(run(FIXTURE_ROOT).problemList).toEqual([]);
+  it('are green before a test changes them', () => {
+    expect(run(copyFixtureRoot()).problemList).toEqual([]);
   });
 
   it('go red when a bad fixture stops violating its rule', () => {

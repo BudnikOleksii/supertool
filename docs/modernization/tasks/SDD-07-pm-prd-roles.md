@@ -29,6 +29,8 @@ Take an approved concept to a merged PRD and `story` issues that the team lead c
 - **Approval and merge (T-30).** Reviewer `pass` for the head SHA plus the human's `approved` label; the PM merges and materializes the stories.
 - **Open for this card.** Whether the PM writes spec deltas (`docs/changes/…`) in the PRD PR or only story files (spec §15).
 
+- **The issue is the one source of a story's requirements (T-120).** The issue the PM creates holds the lists `## Behaviour` and `## Acceptance criteria` in full, not a link to the story file; `pnpm afk:criteria list --issue <n>` must print them. Until this role exists, a story without criteria stops at `needs human`; then sending it back to the PM replaces that stop.
+
 ## Human gate
 The first PRD goes through end to end with the human.
 

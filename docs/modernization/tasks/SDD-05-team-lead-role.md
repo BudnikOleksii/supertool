@@ -211,9 +211,9 @@ One tick at a time (`--once`), a dry-run before each, `autoMerge: false`. The su
 
 - **#138 is the first story in which every phase passed the first time.** On #143 the spec review sent the spec back once (1.80 USD for the second round). It was worth it: the first spec would have added a 63rd import of `@supertool/shared` in `apps/api` against a limit of 62, and `pnpm lint:arch` would have failed in `implement`. The limit is still full (62 of 62), so the issue of an API story that may need a new import says so.
 - **T-93 holds.** On #138 the reviewer added a scratch worktree under `.afk/scratch/`, ran the new tests on the old code and removed it with `--force`, with no denial.
-- **T-94 is not tested in practice yet:** no side step was denied after a passed phase.
+- **T-94 was not tested in these stories:** no side step was denied after a passed phase. It worked twice on #162: a denied side step after a passed `spec` and after a passed `review` did not repeat the phase. Each stop still cost another claim tick (0.24 and 0.39 USD) and a human to clear the label.
 - **Prototype check 1 lacks only visual QA.** The 18 model ticks from the last resume of #135 to the end of #143 ran without a permission stop, a hang or an invalid directive, and cover every model-driven phase, `fix` included. The check also asks for a visual-QA pass, which backlog story 10 brings.
-- **`docs/sdd/pilot-report.md` is not written yet.** It waits for the two branches the pilot has not run: a risky path (backlog stories 8 and 9) and visual QA (story 10).
+- **`docs/sdd/pilot-report.md` is not written yet.** It waits for visual QA (backlog story 10). The other missing branch, a risky path, ran on #152: the PR changed the generated client and was merged with the owner's `approved`. Stories 8a and 9 run it again on `apps/api/src/auth/**` and `.github/**`.
 
 ### Findings
 
@@ -221,15 +221,17 @@ One tick at a time (`--once`), a dry-run before each, `autoMerge: false`. The su
 2. **The runner logs a reviewer tick under the wrong item in that case.** It logs the item of its own queue read; the lost tick stands under #142, although the role worked on #141. Open: hand the picked item to the role, or log the item the role reports. It changes `scripts/afk/**`, so an owner-reviewed PR takes it.
 3. **The bash guard ended a reviewer tick on a read.** On #146 the code reviewer ran a `grep` whose pattern contained the file name of the push stamp. The guard denies every command that names it, reads included (T-83), so the tick ended without a verdict (0.61 USD). The second tick passed, after a note in the PR body named the cause. Open: let the reviewer skill say so, or let the guard allow plain reads. Both are risky paths, so an owner-reviewed PR takes it.
 
-## Pilot, stories #145, #149 and #152 (2026-12-22)
+## Pilot, stories #145 to #162 (2026-12-22)
 
 | Story | PR | Paid team-lead ticks | Team lead USD | Reviewer USD | Fix rounds | `needs human` |
 |---|---|---|---|---|---|---|
 | #145 reject `null` in optional fields | #148 | 6 | 7.05 | 1.07 (1 tick) | 0 | 0 |
 | #149 API test hardening (size M) | #150 | 6 | 9.42 | 1.13 (1 tick) | 0 | 0 |
-| #152 health answers 503 | #156 | 10 | 10.55 | 1.98 (2 ticks) | 0 | 1 (no capability fitted) |
+| #152 health answers 503 | #156 | 10 | 10.54 | 1.98 (2 ticks) | 0 | 1 (no capability fitted) |
+| #157 `AUTH_RATE_LIMIT_DISABLED` refused in production | #161 | 7 | 7.55 | 1.55 (2 ticks) | 1 | 0 |
+| #162 the better-auth pool survives a lost database | #166 | 11 | 11.05 | 1.12 (1 tick) | 0 | 3 (guard denials) |
 
-Every phase of #145 and #149 passed the first time. #152 stopped in `spec`, because none of the eight capabilities covered the health endpoint; the owner added `operations` (T-100) and the story went on with a second claim. Its spec review then sent the spec back once, for a false sentence in the docs. The second reviewer tick was the price of the merge conflict (finding 4). The longest phases of #149 were `review` (18 min) and `implement` (13 min).
+Every phase of #145 and #149 passed the first time. #152 stopped in `spec`, because none of the eight capabilities covered the health endpoint; the owner added `operations` (T-100) and the story went on with a second claim. Its spec review then sent the spec back once, for a false sentence in the docs. The second reviewer tick was the price of the merge conflict (finding 4). #157 passed every phase up to the PR; the code reviewer then asked for one change (a test repeated the values of an enum), which the local review had missed. #162 is a planned risky path (`apps/api/src/auth/**`) and was merged with the owner's `approved`. Its spec review found two races in the test plan by measuring them. All three stops came from denied commands and none from the code: `docker rm` (finding 6), a compound command that held a test rerun after the `57P01` flake, and calls that named `.turbo`. The longest phases of #149 were `review` (18 min) and `implement` (13 min).
 
 **Machine load of one full story (the second condition of T-35).** One sample about every 14 s from the claim to the PR of #149 (40 min, 170 samples; 8 cores, 32 GB). A second orchestrator session worked on the same machine in that time, so the numbers are the sum of both and not of the story alone.
 
@@ -241,10 +243,12 @@ Every phase of #145 and #149 passed the first time. #152 stopped in `spec`, beca
 
 At least 57 % of the memory stayed free and swap did not grow. Memory allows a second instance; the CPU is overloaded at the peaks (parallel test runs and builds). Advice, not a decision: no second team-lead instance while a second orchestrator session runs. The owner decides before ARCH-08.
 
-### Findings of stories #145 to #152
+### Findings of stories #145 to #162
 
-4. **Nothing in the runner sees a merge conflict.** PR #156 (story #152) conflicted with `main` in `docs/modernization/decisions.md`: a docs PR had changed the last row of the table, and the story added a row right below it. GitHub starts no `pull_request` CI run on such a PR and `gates.mjs` does not read `mergeable`, so the `ci` gate would stay `pending` for ever. The reviewer tick was also spent on a head that had to change. The orchestrator merged `main` by hand. Open: a conflict makes the gate fail, so that `fix` merges `main`; it changes `scripts/afk/**`, so an owner-reviewed PR takes it. Until then: check `gh pr view <pr> --json mergeable` before a reviewer tick.
-5. **Two sessions append to the same table.** Each new decision lands at the end of `decisions.md`, so parallel PRs meet there. Separate number ranges do not help, because the rows are still neighbours.
+4. **Nothing in the runner sees a merge conflict.** PR #156 (story #152) conflicted with `main` in `docs/modernization/decisions.md`: a docs PR had changed the T-99 row, and the story added T-100 right below it. GitHub starts no `pull_request` CI run on such a PR and `gates.mjs` does not read `mergeable`, so the `ci` gate would stay `pending` for ever. The reviewer tick was also spent on a head that had to change. The orchestrator merged `main` by hand. Open: a conflict makes the gate fail, so that `fix` merges `main`; it changes `scripts/afk/**`, so an owner-reviewed PR takes it. Until then: check `gh pr view <pr> --json mergeable` before a reviewer tick.
+5. **Neighbouring rows of `decisions.md` conflict.** Git sees a conflict when one PR edits a row and another adds one next to it. A number range per session keeps two sessions apart only while neither of them edits the last row of the other's range, and it does not help inside one range. Rule for the orchestrator session: no docs PR changes the last decision row of the range while a story is open that may take a new number.
+6. **A worker cannot remove a container that it started with plain `docker run`.** The spec writer of #162 did so to reproduce a crash; the guard refused `docker rm`, and the story stopped with `needs human` although the phase had passed. The orchestrator removed the container. Rule for a story that needs a scratch database: Testcontainers or a named compose project.
+7. **A worktree inside the repository hides a missing dependency.** Module lookup goes up from `.claude/worktrees/<name>` to the `node_modules` of the main checkout. On PR #163 a package without `@types/node` passed `type-check` in its worktree and failed in CI. Until a worktree lives outside the repository: a change that adds a package or a dependency trusts the CI result, not the local one.
 
 ## Follow-ups and open questions
 
