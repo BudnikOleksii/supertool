@@ -17,6 +17,10 @@ const {
   replace: vi.fn(),
 }));
 
+vi.mock('@supertool/widgets/src/action-error/ui/SessionExpiredMessage', () => ({
+  SessionExpiredMessage: () => 'session expired',
+}));
+
 vi.mock('../../../../../actions/assign-default-categories', () => ({ assignDefaultCategories }));
 vi.mock('../../../../../actions/complete-onboarding', () => ({ completeOnboarding }));
 vi.mock('../../../../../actions/preview-transaction-import', () => ({
@@ -117,7 +121,7 @@ describe('CategoriesStep', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'useDefaultsButton' }));
 
-    await screen.findByText('UNAUTHORIZED');
+    await screen.findByText('session expired');
     expect(screen.queryByText('defaultsResultTitle')).toBeNull();
   });
 

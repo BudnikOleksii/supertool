@@ -1,0 +1,79 @@
+import type {
+  AnalyticsGetMonthlySummaryData,
+  AnalyticsGetTopCategoriesData,
+  BulkDeleteResponseDto,
+  BulkDeleteTransactionsDto,
+  ByCategoryResponseDto,
+  CategoryBreakdownResponseDto,
+  CategoryResponseDto,
+  CreateCategoryDto,
+  CreateTransactionDto,
+  DailySpendingResponseDto,
+  DefaultCategoriesResponseDto,
+  DeleteCategoryDto,
+  MonthlySummaryResponseDto,
+  TopCategoriesResponseDto,
+  TransactionImportPreviewResponseDto,
+  TransactionImportResponseDto,
+  TransactionListResponseDto,
+  TransactionResponseDto,
+  TransactionsExportData,
+  TransactionsFindAllData,
+  TrendResponseDto,
+  UpdateCategoryDto,
+  UpdateTransactionDto,
+  UpdateUserDto,
+  UserResponseDto,
+} from '../api-contract/types.gen';
+
+export type TransactionListQuery = NonNullable<TransactionsFindAllData['query']>;
+export type TransactionExportQuery = TransactionsExportData['query'];
+export type DateRangeQuery = AnalyticsGetMonthlySummaryData['query'];
+export type TopCategoriesQuery = AnalyticsGetTopCategoriesData['query'];
+
+export interface ExportedFile {
+  content: Blob;
+  fileName: string | undefined;
+}
+
+export interface TransactionsApi {
+  findAll: (query: TransactionListQuery) => Promise<TransactionListResponseDto>;
+  findOne: (id: string) => Promise<TransactionResponseDto>;
+  create: (body: CreateTransactionDto) => Promise<TransactionResponseDto>;
+  update: (id: string, body: UpdateTransactionDto) => Promise<TransactionResponseDto>;
+  remove: (id: string) => Promise<void>;
+  bulkDelete: (body: BulkDeleteTransactionsDto) => Promise<BulkDeleteResponseDto>;
+  importPreview: (file: File) => Promise<TransactionImportPreviewResponseDto>;
+  importExecute: (file: File) => Promise<TransactionImportResponseDto>;
+  export: (query: TransactionExportQuery) => Promise<ExportedFile>;
+}
+
+export interface CategoriesApi {
+  findAll: () => Promise<CategoryResponseDto[]>;
+  create: (body: CreateCategoryDto) => Promise<CategoryResponseDto>;
+  createDefaults: () => Promise<DefaultCategoriesResponseDto>;
+  update: (id: string, body: UpdateCategoryDto) => Promise<CategoryResponseDto>;
+  remove: (id: string, body: DeleteCategoryDto) => Promise<void>;
+}
+
+export interface AnalyticsApi {
+  getMonthlySummary: (query: DateRangeQuery) => Promise<MonthlySummaryResponseDto>;
+  getCategoryBreakdown: (query: DateRangeQuery) => Promise<CategoryBreakdownResponseDto>;
+  getMonthlyTrend: (query: DateRangeQuery) => Promise<TrendResponseDto>;
+  getTopCategories: (query: TopCategoriesQuery) => Promise<TopCategoriesResponseDto>;
+  getDailySpending: (query: DateRangeQuery) => Promise<DailySpendingResponseDto>;
+  getByCategory: (query: DateRangeQuery) => Promise<ByCategoryResponseDto>;
+}
+
+export interface UsersApi {
+  me: () => Promise<UserResponseDto>;
+  updateMe: (body: UpdateUserDto) => Promise<UserResponseDto>;
+  deleteMe: () => Promise<void>;
+}
+
+export interface BackendApi {
+  transactions: TransactionsApi;
+  categories: CategoriesApi;
+  analytics: AnalyticsApi;
+  users: UsersApi;
+}

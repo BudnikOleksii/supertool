@@ -1,4 +1,4 @@
-import type { TransactionResponseDto } from '@supertool/shared/generated/types.gen';
+import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 export const getCategoryLabel = (transaction: TransactionResponseDto): string => {
   const parentName = transaction.categoryParentName;

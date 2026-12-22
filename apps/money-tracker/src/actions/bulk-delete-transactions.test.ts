@@ -1,27 +1,25 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transaction-bulk';
+import { AppError } from '@supertool/core/src/app-error/app-error';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import type { BackendApi } from '@supertool/core/src/ports/backend-api';
+import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
 import { bulkDeleteTransactions } from './bulk-delete-transactions';
 
-const { transactionsBulkDelete, revalidatePath } = vi.hoisted(() => ({
-  transactionsBulkDelete: vi.fn(),
+const { revalidatePath } = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }));
 
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-vi.mock('next/headers', () => ({
-  cookies: () => Promise.resolve({ toString: () => '' }),
+vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
+  createServerPorts: async () => PORTS,
 }));
 
-vi.mock('@supertool/next-shared/src/client/create-server-api-client', () => ({
-  createServerApiClient: () => ({}),
-}));
-
-vi.mock('@supertool/shared/generated/sdk.gen', () => ({
-  TransactionsApiService: { transactionsBulkDelete },
-}));
+const bulkDelete = vi.fn<BackendApi['transactions']['bulkDelete']>();
+const PORTS = createFakeServerPorts({ backendApi: { transactions: { bulkDelete } } });
 
 const OVER_CAP_EXTRA = 1;
 
@@ -34,26 +32,17 @@ describe('bulkDeleteTransactions', () => {
   });
 
   it('deletes and revalidates the by-date route on success', async () => {
-    transactionsBulkDelete.mockResolvedValue({
-      data: { deletedCount: 2, failedList: [] },
-      error: undefined,
-    });
+    bulkDelete.mockResolvedValue({ deletedCount: 2, failedList: [] });
 
     const result = await bulkDeleteTransactions({ idList: ['a', 'b'], view: { kind: 'byDate' } });
 
     expect(result).toEqual({ status: 'success', deletedCount: 2, failedList: [] });
-    expect(transactionsBulkDelete).toHaveBeenCalledWith({
-      client: {},
-      body: { idList: ['a', 'b'] },
-    });
+    expect(bulkDelete).toHaveBeenCalledWith({ idList: ['a', 'b'] });
     expect(revalidatePath).toHaveBeenCalledWith('/transactions');
   });
 
   it('revalidates the by-category detail route on success', async () => {
-    transactionsBulkDelete.mockResolvedValue({
-      data: { deletedCount: 1, failedList: [] },
-      error: undefined,
-    });
+    bulkDelete.mockResolvedValue({ deletedCount: 1, failedList: [] });
 
     await bulkDeleteTransactions({
       idList: ['a'],
@@ -64,9 +53,9 @@ describe('bulkDeleteTransactions', () => {
   });
 
   it('returns the failed list on a partial result and still revalidates', async () => {
-    transactionsBulkDelete.mockResolvedValue({
-      data: { deletedCount: 1, failedList: [{ id: 'b', reason: 'NOT_FOUND' }] },
-      error: undefined,
+    bulkDelete.mockResolvedValue({
+      deletedCount: 1,
+      failedList: [{ id: 'b', reason: 'NOT_FOUND' }],
     });
 
     const result = await bulkDeleteTransactions({ idList: ['a', 'b'], view: { kind: 'byDate' } });
@@ -80,9 +69,9 @@ describe('bulkDeleteTransactions', () => {
   });
 
   it('does not revalidate when nothing was deleted', async () => {
-    transactionsBulkDelete.mockResolvedValue({
-      data: { deletedCount: 0, failedList: [{ id: 'a', reason: 'NOT_FOUND' }] },
-      error: undefined,
+    bulkDelete.mockResolvedValue({
+      deletedCount: 0,
+      failedList: [{ id: 'a', reason: 'NOT_FOUND' }],
     });
 
     await bulkDeleteTransactions({ idList: ['a'], view: { kind: 'byDate' } });
@@ -91,10 +80,9 @@ describe('bulkDeleteTransactions', () => {
   });
 
   it('maps an API error to an error result without calling revalidate', async () => {
-    transactionsBulkDelete.mockResolvedValue({
-      data: undefined,
-      error: { code: 'UNAUTHORIZED', message: 'Session expired' },
-    });
+    bulkDelete.mockRejectedValue(
+      new AppError({ code: ErrorCode.Unauthorized, message: 'Session expired' }),
+    );
 
     const result = await bulkDeleteTransactions({ idList: ['a'], view: { kind: 'byDate' } });
 
@@ -109,13 +97,13 @@ describe('bulkDeleteTransactions', () => {
     });
 
     expect(result).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
-    expect(transactionsBulkDelete).not.toHaveBeenCalled();
+    expect(bulkDelete).not.toHaveBeenCalled();
   });
 
   it('rejects an empty list before calling the API', async () => {
     const result = await bulkDeleteTransactions({ idList: [], view: { kind: 'byDate' } });
 
     expect(result).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
-    expect(transactionsBulkDelete).not.toHaveBeenCalled();
+    expect(bulkDelete).not.toHaveBeenCalled();
   });
 });

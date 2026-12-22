@@ -10,6 +10,10 @@ const { updateDefaultCurrency, replace } = vi.hoisted(() => ({
   replace: vi.fn(),
 }));
 
+vi.mock('@supertool/widgets/src/action-error/ui/SessionExpiredMessage', () => ({
+  SessionExpiredMessage: () => 'session expired',
+}));
+
 vi.mock('../../../../../actions/update-default-currency', () => ({ updateDefaultCurrency }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
@@ -86,7 +90,7 @@ describe('CurrencyStep', () => {
     fireEvent.change(screen.getByLabelText('currency'), { target: { value: 'USD' } });
     fireEvent.click(screen.getByRole('button', { name: 'continueButton' }));
 
-    await screen.findByText('UNAUTHORIZED');
+    await screen.findByText('session expired');
     expect(replace).not.toHaveBeenCalled();
   });
 

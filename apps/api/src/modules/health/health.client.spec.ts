@@ -2,12 +2,9 @@ import type { INestApplication } from '@nestjs/common';
 import type { OpenAPIObject } from '@nestjs/swagger';
 
 import { Test } from '@nestjs/testing';
-import { afterAll, beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
-import { createClient, createConfig } from '@supertool/shared/generated/client/index';
-import { HealthApiService } from '@supertool/shared/generated/sdk.gen';
-import type { HealthResponseDto } from '@supertool/shared/generated/types.gen';
 
 import { AppModule } from '../../app/app.module';
 import { configureAppRouting } from '../../app/configure-app-routing';
@@ -25,11 +22,12 @@ let openApiDocument: OpenAPIObject | undefined = undefined;
 let baseUrl = '';
 
 const fetchHealthReport = async () => {
-  const client = createClient(createConfig({ baseUrl }));
-  return HealthApiService.healthCheck({ client });
+  const response = await fetch(`${baseUrl}/api/v1/health`);
+
+  return { status: response.status, report: await response.json() };
 };
 
-describe('health endpoint through the generated client', () => {
+describe('health endpoint over HTTP', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(HealthRepository)
@@ -46,32 +44,24 @@ describe('health endpoint through the generated client', () => {
     await app?.close();
   });
 
-  it('returns the typed ok report as data when the database is reachable', async () => {
+  it('answers 200 with the ok report when the database is reachable', async () => {
     ping.mockResolvedValue(undefined);
 
-    const { data, error, response } = await fetchHealthReport();
-
-    expectTypeOf(data).toEqualTypeOf<HealthResponseDto | undefined>();
-    expectTypeOf(data?.status).toEqualTypeOf<'ok' | 'degraded' | undefined>();
-    expectTypeOf(data?.database).toEqualTypeOf<'up' | 'down' | undefined>();
-    expect(response?.status).toBe(HTTP_STATUS_CODE.Ok);
-    expect(data).toEqual({ status: 'ok', database: 'up' });
-    expect(error).toBeUndefined();
+    await expect(fetchHealthReport()).resolves.toEqual({
+      status: HTTP_STATUS_CODE.Ok,
+      report: { status: 'ok', database: 'up' },
+    });
   });
 
-  it('returns the typed degraded report as error without the database error', async () => {
+  it('answers 503 with the degraded report and without the database error', async () => {
     ping.mockRejectedValue(
       new Error('connect ECONNREFUSED db.internal:5432 for user "supertool_admin"'),
     );
 
-    const { data, error, response } = await fetchHealthReport();
-
-    expectTypeOf(error).toEqualTypeOf<HealthResponseDto | undefined>();
-    expectTypeOf(error?.status).toEqualTypeOf<'ok' | 'degraded' | undefined>();
-    expectTypeOf(error?.database).toEqualTypeOf<'up' | 'down' | undefined>();
-    expect(response?.status).toBe(HTTP_STATUS_CODE.ServiceUnavailable);
-    expect(error).toEqual({ status: 'degraded', database: 'down' });
-    expect(data).toBeUndefined();
+    await expect(fetchHealthReport()).resolves.toEqual({
+      status: HTTP_STATUS_CODE.ServiceUnavailable,
+      report: { status: 'degraded', database: 'down' },
+    });
   });
 
   it('documents the 200 and the 503 answer with the same schema', () => {

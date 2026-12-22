@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { FC, ReactElement } from 'react';
 
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
@@ -11,6 +11,7 @@ import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchCategoryList } from '../../../../actions/fetch-category-list';
 import { fetchTransaction } from '../../../../actions/fetch-transaction';
+import { ReadFailureAlert } from '../../../../components/read-failure-alert/ReadFailureAlert';
 import { resolveOnboardedProfile } from '../../../../utils/resolve-onboarded-profile';
 import { TransactionForm } from '../components/transaction-form/TransactionForm';
 import styles from './page.module.scss';
@@ -32,11 +33,38 @@ const NewTransactionPage: FC<Props> = async (props) => {
   const copyFromValue = searchParams[COPY_FROM_SEARCH_PARAM];
   const copyFromId =
     typeof copyFromValue === 'string' && copyFromValue.trim() !== '' ? copyFromValue : null;
-  const [translate, categoryList, copyFrom] = await Promise.all([
+  const [translate, categoryListResult, copyFromResult] = await Promise.all([
     getTranslations(I18N_NAMESPACE.transactionForm),
     fetchCategoryList(),
     copyFromId === null ? Promise.resolve(null) : fetchTransaction(copyFromId),
   ]);
+
+  const renderContent = (): ReactElement => {
+    if (categoryListResult.status === 'error' || copyFromResult?.status === 'error') {
+      return <ReadFailureAlert message={translate('errors.UNKNOWN')} />;
+    }
+
+    const { categoryList } = categoryListResult;
+
+    if (categoryList.length === EMPTY_CATEGORY_COUNT) {
+      return (
+        <div className={styles.emptyState}>
+          <Typography variant="body-m">{translate('emptyCategoriesNote')}</Typography>
+          <Button component={Link} href={ROUTES.categoriesNew}>
+            {translate('emptyCategoriesLink')}
+          </Button>
+        </div>
+      );
+    }
+
+    return (
+      <TransactionForm
+        categoryList={categoryList}
+        defaultCurrency={profile.defaultCurrency ?? null}
+        copyFrom={copyFromResult?.status === 'success' ? copyFromResult.transaction : undefined}
+      />
+    );
+  };
 
   return (
     <div className={styles.container}>
@@ -44,22 +72,7 @@ const NewTransactionPage: FC<Props> = async (props) => {
         <CardHeader>
           <CardTitle>{translate('title')}</CardTitle>
         </CardHeader>
-        <CardContent>
-          {categoryList.length === EMPTY_CATEGORY_COUNT ? (
-            <div className={styles.emptyState}>
-              <Typography variant="body-m">{translate('emptyCategoriesNote')}</Typography>
-              <Button component={Link} href={ROUTES.categoriesNew}>
-                {translate('emptyCategoriesLink')}
-              </Button>
-            </div>
-          ) : (
-            <TransactionForm
-              categoryList={categoryList}
-              defaultCurrency={profile.defaultCurrency ?? null}
-              copyFrom={copyFrom ?? undefined}
-            />
-          )}
-        </CardContent>
+        <CardContent>{renderContent()}</CardContent>
       </Card>
     </div>
   );

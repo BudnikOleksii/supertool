@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { NextIntlClientProvider } from 'next-intl';
 
+import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
+import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 import { SignUpForm } from '@supertool/widgets/src/components/sign-up-form/SignUpForm';
 
 const messages = {
@@ -25,6 +27,8 @@ const messages = {
   },
 };
 
+const PORTS = createFakeClientPorts();
+
 const meta = {
   title: 'Widgets/SignUpForm',
   component: SignUpForm,
@@ -34,9 +38,11 @@ const meta = {
   decorators: [
     (Story) => (
       <NextIntlClientProvider locale="en" messages={messages}>
-        <div style={{ width: 360 }}>
-          <Story />
-        </div>
+        <PortsContext value={PORTS}>
+          <div style={{ width: 360 }}>
+            <Story />
+          </div>
+        </PortsContext>
       </NextIntlClientProvider>
     ),
   ],

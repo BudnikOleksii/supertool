@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
@@ -8,6 +8,8 @@ import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { usePorts } from '@supertool/lib/src/ports-context/ports-context';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import {
@@ -23,16 +25,20 @@ import { Input } from '@supertool/ui/src/input/Input';
 
 import type { ChangePasswordFormValues } from '../../constants/auth-form-schema';
 
-import { authClient } from '../../auth/auth-client';
 import { getAuthErrorMessageKey } from '../../auth/get-auth-error-message-key';
 import { changePasswordFormSchema } from '../../constants/auth-form-schema';
 import styles from './ChangePasswordForm.module.scss';
 
-export const ChangePasswordForm: FC = () => {
+interface Props {
+  sessionExpiredMessage: ReactNode;
+}
+
+export const ChangePasswordForm: FC<Props> = ({ sessionExpiredMessage }) => {
   const translate = useTranslations(I18N_NAMESPACE.authShared);
   const translateError = useTranslations(`${I18N_NAMESPACE.authShared}.errors`);
+  const { auth } = usePorts();
   const [isPending, startTransition] = useTransition();
-  const [formErrorKey, setFormErrorKey] = useState<string | null>(null);
+  const [formErrorCode, setFormErrorCode] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
 
   const {
@@ -47,16 +53,16 @@ export const ChangePasswordForm: FC = () => {
   });
 
   const submit = handleSubmit((values) => {
-    setFormErrorKey(null);
+    setFormErrorCode(null);
     setIsSuccess(false);
     startTransition(async () => {
-      const { error } = await authClient.changePassword({
+      const result = await auth.changePassword({
         currentPassword: values.currentPassword,
         newPassword: values.newPassword,
       });
 
-      if (error) {
-        setFormErrorKey(getAuthErrorMessageKey(error));
+      if (!result.ok) {
+        setFormErrorCode(result.code);
         return;
       }
 
@@ -133,7 +139,13 @@ export const ChangePasswordForm: FC = () => {
           <AlertDescription>{translate('passwordChangeSuccess')}</AlertDescription>
         </Alert>
       )}
-      {formErrorKey && <FieldError errors={[{ message: translateError(formErrorKey) }]} />}
+      {formErrorCode !== null && (
+        <FieldError>
+          {formErrorCode === ErrorCode.Unauthorized
+            ? sessionExpiredMessage
+            : translateError(getAuthErrorMessageKey(formErrorCode))}
+        </FieldError>
+      )}
       <Button type="submit" className={styles.submit} disabled={isPending}>
         {translate('changePasswordSubmit')}
       </Button>

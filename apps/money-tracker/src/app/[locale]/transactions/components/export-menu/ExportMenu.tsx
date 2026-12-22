@@ -7,7 +7,6 @@ import { useTranslations } from 'next-intl';
 
 import { TRANSACTION_EXPORT_FORMAT_LIST } from '@supertool/config/src/api-limits/transaction-export';
 import type { TransactionExportFormat } from '@supertool/config/src/api-limits/transaction-export';
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import {
@@ -17,8 +16,8 @@ import {
   DropdownMenuTrigger,
 } from '@supertool/ui/src/dropdown-menu/DropdownMenu';
 import { Typography } from '@supertool/ui/src/typography/Typography';
+import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
-import type { ExportErrorKey } from '../../../../../types/transaction-export';
 import type { ExportMenuProps } from './types';
 
 import styles from './ExportMenu.module.scss';
@@ -30,9 +29,6 @@ export const ExportMenu: FC<ExportMenuProps> = ({ filters, namespace }) => {
   const translate = useTranslations(`${namespace}.export`);
   const translateError = useTranslations(`${namespace}.exportErrors`);
   const { isPending, errorCode, runExport } = useExportMenu(filters);
-
-  const resolveErrorMessage = (code: ExportErrorKey): string =>
-    translateError.has(code) ? translateError(code) : translateError(UNKNOWN_ERROR_CODE);
 
   const handleSelect = (format: TransactionExportFormat) => () => {
     runExport(format);
@@ -61,7 +57,9 @@ export const ExportMenu: FC<ExportMenuProps> = ({ filters, namespace }) => {
       </DropdownMenu>
       {errorCode !== null && (
         <Alert variant="destructive" className={styles.error}>
-          <AlertDescription>{resolveErrorMessage(errorCode)}</AlertDescription>
+          <AlertDescription>
+            <ActionErrorMessage code={errorCode} translateError={translateError} />
+          </AlertDescription>
         </Alert>
       )}
     </div>

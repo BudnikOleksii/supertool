@@ -1,11 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { UserResponseDto } from '@supertool/shared/generated/types.gen';
+import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 import { ProfileForm } from './ProfileForm';
 
 const { updateProfile } = vi.hoisted(() => ({ updateProfile: vi.fn() }));
+
+vi.mock('@supertool/widgets/src/action-error/ui/SessionExpiredMessage', () => ({
+  SessionExpiredMessage: () => 'session expired',
+}));
 
 vi.mock('../../../../../actions/update-profile', () => ({ updateProfile }));
 

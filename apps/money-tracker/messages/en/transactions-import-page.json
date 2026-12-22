@@ -33,7 +33,6 @@
     "fileEmpty": "The file is empty.",
     "fileTooLarge": "The file is larger than {maxSizeMegabytes} MB. Choose a smaller file.",
     "VALIDATION_ERROR": "The file could not be imported. Review the issues below, fix the file, and try again.",
-    "UNAUTHORIZED": "Your session has expired. Please sign in again.",
     "UNKNOWN": "Something went wrong. Please try again."
   }
 }

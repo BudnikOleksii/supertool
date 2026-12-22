@@ -31,7 +31,6 @@
     "VALIDATION_ERROR": "Please check the form and try again.",
     "NOT_FOUND": "The transaction or category could not be found.",
     "UNPROCESSABLE_ENTITY": "The category type does not match the transaction type.",
-    "UNAUTHORIZED": "Your session has expired. Please sign in again.",
     "UNKNOWN": "Something went wrong. Please try again."
   }
 }

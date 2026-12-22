@@ -5,12 +5,11 @@ import { DeleteAccountSection } from './DeleteAccountSection';
 
 const { deleteAccount } = vi.hoisted(() => ({ deleteAccount: vi.fn() }));
 
-const KNOWN_ERROR_KEY_SET = new Set([
-  'emailMismatch',
-  'deleteAccountFailed',
-  'UNAUTHORIZED',
-  'UNKNOWN',
-]);
+const KNOWN_ERROR_KEY_SET = new Set(['emailMismatch', 'deleteAccountFailed', 'UNKNOWN']);
+
+vi.mock('@supertool/widgets/src/action-error/ui/SessionExpiredMessage', () => ({
+  SessionExpiredMessage: () => 'session expired',
+}));
 
 vi.mock('next-intl', () => ({
   useTranslations: () =>
@@ -106,7 +105,7 @@ describe('DeleteAccountSection', () => {
     fireEvent.click(getConfirmButton());
 
     await waitFor(() => {
-      expect(screen.getByText('UNAUTHORIZED')).toBeDefined();
+      expect(screen.getByText('session expired')).toBeDefined();
     });
     expect(screen.getByText('deleteAccountTitle')).toBeDefined();
   });

@@ -55,7 +55,7 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 20 | Filter bar: clearing one date input resets both bounds to the auto-fit default. | 5-5 (retro 5) | dashboard filter bar | moved → ARCH-08 (`analytics`) |
 | 21 | Trend `Suspense` is over-keyed on `dateFrom`; recent-transactions has no `NO_CURRENCY` guard; `overflow: hidden` on the chart may clip edge tooltips at 390px; `DashboardSummary` decides emptiness through `Number()` coercion of string amounts. | 5-5 (retro 5), 3-1 | `dashboard/components/` | moved → ARCH-08 (`analytics`) |
 | 22 | `getPeriodFromDate` silently turns a malformed/empty API date into the current month, and that branch is untested. | 4-3 | `utils/period.ts` | moved → ARCH-06 (06b, period) |
-| 23 | The latest-transaction lookup borrows `DEFAULT_SORT_BY` / `DEFAULT_SORT_ORDER`; changing the default list sort would silently break "latest date". Use dedicated constants. | 4-3 | `actions/fetch-latest-transaction-date.ts` | moved → ARCH-05 (05c, backend-api port) |
+| 23 | The latest-transaction lookup borrows `DEFAULT_SORT_BY` / `DEFAULT_SORT_ORDER`; changing the default list sort would silently break "latest date". Use dedicated constants. | 4-3 | `actions/fetch-latest-transaction-date.ts` | done in ARCH-05 (05c): the lookup has its own sort constants; test in `actions/fetch-actions.test.ts` |
 
 ## Items — navigation, shell, landing
 | # | Item | Origin | Where | Verdict |

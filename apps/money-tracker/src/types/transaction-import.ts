@@ -1,9 +1,9 @@
-import type { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import type { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type {
   TransactionImportPreviewResponseDto,
   TransactionImportResponseDto,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
+import type { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import type { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 import type { ImportFileCheckErrorKey } from '../utils/transaction-import/check-import-file';
 

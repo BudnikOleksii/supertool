@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
 import type {
   CategoryResponseDto,
   TransactionResponseDto,
-} from '@supertool/shared/generated/types.gen';
+} from '@supertool/core/src/api-contract/types.gen';
+import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
 
 import { TransactionForm } from './TransactionForm';
 

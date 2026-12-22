@@ -1,4 +1,4 @@
-import type { CategoryResponseDto } from '@supertool/shared/generated/types.gen';
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 export interface HierarchyNode {
   id: string;
