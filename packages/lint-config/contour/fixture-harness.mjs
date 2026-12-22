@@ -243,11 +243,11 @@ export const formatFixtureResult = ({ reportList, problemList }) => {
   return [...lineList, ...problemList.map((problem) => `  - ${problem}`), summary].join('\n');
 };
 
-export const main = () => {
+export const main = ({ checkList = CHECK_LIST, fixtureRoot = FIXTURE_ROOT } = {}) => {
   const result = checkFixtures({
-    checkList: CHECK_LIST,
-    fixtureIdList: listFixtureIds(),
-    getCaseList: prepareCaseListReader(),
+    checkList,
+    fixtureIdList: listFixtureIds(fixtureRoot),
+    getCaseList: prepareCaseListReader(fixtureRoot),
   });
 
   stdout.write(`${formatFixtureResult(result)}\n`);
