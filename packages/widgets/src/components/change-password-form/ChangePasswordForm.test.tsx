@@ -4,8 +4,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthGateway, AuthResult } from '@supertool/core/src/ports/auth-gateway';
-import type { ClientPorts } from '@supertool/core/src/ports/registry';
 import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
+import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 import { ChangePasswordForm } from './ChangePasswordForm';
 
@@ -15,9 +15,7 @@ vi.mock('next-intl', () => ({
 
 const changePassword = vi.fn<AuthGateway['changePassword']>();
 
-const PORTS: ClientPorts = {
-  auth: { signIn: vi.fn(), signUp: vi.fn(), changePassword, signOut: vi.fn() },
-};
+const PORTS = createFakeClientPorts({ auth: { changePassword } });
 
 const PortsWrapper: FC<PropsWithChildren> = ({ children }) => (
   <PortsContext value={PORTS}>{children}</PortsContext>

@@ -1,0 +1,22 @@
+{
+  "name": "@supertool/port-fakes",
+  "version": "0.0.0",
+  "private": true,
+  "description": "supertool typed fakes of every port, for tests and stories only",
+  "scripts": {
+    "type-check": "tsc --noEmit -p tsconfig.json",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@supertool/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@supertool/typescript-config": "workspace:*",
+    "oxlint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

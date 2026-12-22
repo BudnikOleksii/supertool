@@ -533,6 +533,9 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
+      '@supertool/port-fakes':
+        specifier: workspace:*
+        version: link:../../packages/port-fakes
       '@supertool/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
@@ -590,6 +593,9 @@ importers:
       '@supertool/lib':
         specifier: workspace:*
         version: link:../../packages/shared/lib
+      '@supertool/port-fakes':
+        specifier: workspace:*
+        version: link:../../packages/port-fakes
       '@supertool/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
@@ -836,6 +842,25 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.2.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.0))
+
+  packages/port-fakes:
+    dependencies:
+      '@supertool/core':
+        specifier: workspace:*
+        version: link:../shared/core
+    devDependencies:
+      '@supertool/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.98.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.2.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.1))
 
   packages/shared:
     devDependencies:
@@ -1107,6 +1132,9 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
+      '@supertool/port-fakes':
+        specifier: workspace:*
+        version: link:../port-fakes
       '@supertool/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
