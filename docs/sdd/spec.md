@@ -137,15 +137,15 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
       "instances": 1,
       "model": "claude-sonnet-5-5",
       "phaseModels": {
-        "spec": "claude-fable-5-2",
-        "spec-review": "claude-opus-5-5",
-        "implement": "claude-fable-5-2",
-        "review": "claude-opus-5-5",
-        "fix": "claude-fable-5-2"
+        "spec": "claude-opus-5-6",
+        "spec-review": "claude-opus-5-6",
+        "implement": "claude-opus-5-6",
+        "review": "claude-opus-5-6",
+        "fix": "claude-opus-5-6"
       },
       "tickBudgetUsd": 30
     },
-    "code-reviewer": { "instances": 1, "model": "claude-opus-5-5", "tickBudgetUsd": 5 }
+    "code-reviewer": { "instances": 1, "model": "claude-opus-5-6", "tickBudgetUsd": 5 }
   },
   "autoMerge": false,
   "budgets": { "dailyUsd": 150, "storyUsd": 60 },
@@ -175,15 +175,14 @@ The numbers are starting values. Budgets and backpressure limits are recalibrate
 - **`autoMerge`** (required, boolean) is the switch of the two-stage merge policy (section 10). `false`: the runner never calls `gh pr merge`; it stops at a passed gate and the human merges. `true`: the runner merges PRs of `story` issues; every other PR is still merged by the human. The file is a risky path, so the switch itself can only change through a PR the human approved.
 
 - **`labelDetails`** holds the colour and description of each label, keyed like `labels`, so `labels` keeps its `key: name` shape. `pnpm afk:bootstrap-labels` creates or updates the labels from both maps.
-- **`tickBudgetUsd` is optional in the schema, required to run.** Only `team-lead` (30) and `code-reviewer` (5) have a decided value (T-37); the other roles are in the config with their T-33 model and no budget. The runner refuses to start a role without `tickBudgetUsd`. Each role's card (SDD-07 to SDD-09) decides its number.
+- **`tickBudgetUsd` is optional in the schema, required to run.** Only `team-lead` (30) and `code-reviewer` (5) have a decided value (T-37); the other roles are in the config with their T-33 / T-89 model and no budget. The runner refuses to start a role without `tickBudgetUsd`. Each role's card (SDD-07 to SDD-09) decides its number.
 - **`riskyPaths`** includes `**/openapi.json` for "the OpenAPI output" of T-22. `apps/api/openapi.json` is git-ignored today, so the entry matters only if that changes.
 
-### 5.1 Model per role (T-33)
+### 5.1 Model per role (T-33, T-89)
 
 | Tier | Model | Roles and phases |
 |---|---|---|
-| Strongest | `claude-fable-5-2` | product manager, spec writer, implementer, bug fixer |
-| Review | `claude-opus-5-5` | spec reviewer, PRD reviewer, concept reviewer, code reviewer |
+| Strongest | `claude-opus-5-6` | product manager, spec writer, implementer, bug fixer; spec reviewer, PRD reviewer, concept reviewer, code reviewer |
 | Light | `claude-sonnet-5-5` | researcher, bug hunter, the per-tick orchestrator of the team lead |
 | None | scripts | queue polling, claim, labels, gates, merge, unblock, notifications |
 
