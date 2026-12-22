@@ -2,7 +2,7 @@
   "apps/api": {
     "api-boundaries/layer-direction": 8,
     "api-boundaries/module-isolation": 2,
-    "api-boundaries/shared-imports": 62,
+    "api-boundaries/shared-imports": 49,
     "package-boundaries/declared-dependencies": 1
   },
   "apps/money-tracker": {
@@ -15,7 +15,7 @@
     "next-boundaries/allowed-modules": 64,
     "next-boundaries/use-server-placement": 17,
     "package-boundaries/declared-dependencies": 3,
-    "package-boundaries/layer-direction": 358,
+    "package-boundaries/layer-direction": 309,
     "slice-boundaries/slice-public-api": 1,
     "strict-context/no-direct-create-context": 1
   },
@@ -31,7 +31,7 @@
     "package-boundaries/unclassified-package": 1
   },
   "packages/shared": {
-    "code-conventions/test-file-suffix": 2,
+    "code-conventions/test-file-suffix": 1,
     "package-boundaries/unclassified-package": 1
   },
   "packages/shell": {
@@ -45,7 +45,7 @@
     "adapter-boundaries/ui-vendors": 6,
     "next-boundaries/allowed-modules": 3,
     "package-boundaries/declared-dependencies": 1,
-    "package-boundaries/layer-direction": 5,
+    "package-boundaries/layer-direction": 4,
     "slice-boundaries/no-cross-slice-import": 12,
     "slice-boundaries/slice-segments": 17
   }

@@ -2,8 +2,8 @@
 
 import { cookies } from 'next/headers';
 
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
-import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
 import type { TransactionExportFormat } from '@supertool/shared/constants/transaction-export';
 import { TransactionsApiService } from '@supertool/shared/generated/sdk.gen';
 import type {

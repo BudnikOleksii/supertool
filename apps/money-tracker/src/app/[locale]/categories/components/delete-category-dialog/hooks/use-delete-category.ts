@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 
-import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import type { CategoryResponseDto, DeleteCategoryDto } from '@supertool/shared/generated/types.gen';
 import type { ComboboxOption } from '@supertool/ui/src/combobox/Combobox';
 

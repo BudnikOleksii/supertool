@@ -5,7 +5,7 @@ import type { FC } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { TRANSACTION_EXPORT_FORMAT_LIST } from '@supertool/shared/constants/transaction-export';
 import type { TransactionExportFormat } from '@supertool/shared/constants/transaction-export';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';

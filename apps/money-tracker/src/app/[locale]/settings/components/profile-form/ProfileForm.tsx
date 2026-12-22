@@ -5,7 +5,7 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { Controller } from 'react-hook-form';
 
-import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import { LOCALE_CODE_LIST } from '@supertool/shared/constants/locales';
 import type { UserResponseDto } from '@supertool/shared/generated/types.gen';

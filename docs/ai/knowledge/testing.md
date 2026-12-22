@@ -68,7 +68,7 @@ afterAll(async () => {
 ```
 
 - Each test registers its own user with `buildTestUser('<unique-suffix>')`, so tests in one file do not share data.
-- Go through HTTP with the session cookie. Assert on the status code constants and error codes from `packages/shared/src/constants/`.
+- Go through HTTP with the session cookie. Assert on the status code constants and error codes from `@supertool/core/src/app-error/`.
 - Money assertions compare strings or use the `decimal.js` helpers (hard rule 1).
 - The container is stopped in `afterAll`; pass any extra `pg` pools you opened as `poolList` so they are closed first.
 - Known CI flake: the api `test` job exits 1 while every spec file passes, with an unhandled Postgres error `57P01` (`admin_shutdown`, `ProcessInterrupts`) from a pool still connected at container stop. Re-run the failed job (`gh run rerun <run-id> --failed`); it is not caused by the diff.

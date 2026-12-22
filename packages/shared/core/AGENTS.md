@@ -1,0 +1,32 @@
+# packages/shared/core — `@supertool/core`
+
+The bottom layer (architecture doc §1, §9): the error model and pure primitives. It imports nothing: no workspace package, no dependency, no React, no Next.js. `apps/api` uses it too (T-44).
+
+## Commands
+
+```bash
+pnpm turbo run test --filter=@supertool/core --force
+pnpm --filter @supertool/core type-check
+pnpm --filter @supertool/core lint
+pnpm --filter @supertool/core build                      # tsc to dist
+```
+
+## Layout
+
+```
+src/app-error/<file>.ts              import @supertool/core/src/app-error/<file>
+src/primitives/<topic>/<file>.ts     import @supertool/core/src/primitives/<topic>/<file>
+```
+
+- `app-error/`: `AppError` with `code`, `message`, `statusCode?`, `details?`, `cause?` (T-54), `UNKNOWN_ERROR_CODE`, `convertToAppError`, the API's `ErrorCode` list and `HTTP_STATUS_CODE`.
+- `primitives/`: `money` (amounts are strings), `date` (`YYYY-MM-DD` strings), `full-name`, `search-params`, `with-cache`, `utility-types`.
+
+A test sits next to its unit as `<file>.test.ts`.
+
+## Facts that are not obvious
+
+- **Dual package.** The `exports` map gives source types and built JavaScript for the same import path (T-110). A type-check needs no build; everything that runs code needs `dist`, which turbo builds first (`^build`). After an edit under a running `pnpm dev`, build this package again.
+- The build is CommonJS and relative imports have no extension. `apps/api` type-checks the source with TypeScript 6 and the frontend with TypeScript 7, so it has to be valid for both.
+- `docker/api.Dockerfile` copies `dist` into the runtime image. Storybook reads the source through an alias in `apps/storybook/.storybook/main.ts`.
+- `ErrorCode` is part of the API contract: a changed value changes the OpenAPI document and the generated client.
+- This package sits inside the directory of the legacy `@supertool/shared`, which excludes `core/**` from its turbo inputs and its oxlint run (T-91).

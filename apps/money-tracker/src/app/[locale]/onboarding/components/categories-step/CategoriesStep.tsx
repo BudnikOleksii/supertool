@@ -4,7 +4,7 @@ import type { FC } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';

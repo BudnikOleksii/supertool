@@ -44,8 +44,8 @@ Create the bottom layer of the target architecture and move the existing shared 
 - 04a switches the two direct `createContext` calls of `packages/ui` (`AlertDialog.tsx` `CancelRefContext`, `DropdownMenu.tsx` `ClosedByOutsidePressContext`) to `createStrictContext` during the move, so `strict-context/no-direct-create-context` passes for `packages/shared/ui` with no limit. 04a creates `packages/shared/lib` with `strict-context/` (`createStrictContext` and its tests) before it moves the two contexts; 04d then adds the rest of `@supertool/lib` (owner, 2026-12-21: the factory moves forward, the order of 04a and 04d stays).
 
 ## Follow-ups (found by ARCH-01; handle inside the sub-task named)
-- `packages/shared/src/utils/noop.ts` has no importer: delete it in 04b instead of moving it.
-- `apps/money-tracker/src/constants/currency-option-list.ts` and `apps/money-tracker/src/app/[locale]/transactions/constants/currency-option-list.ts` are identical: keep one copy in `core/primitives/money` (04b) and drop its `@supertool/ui` type import.
+- `packages/shared/src/utils/noop.ts` has no importer: delete it in 04b instead of moving it. **Done** (it had three, see "Outcome — 04b").
+- `apps/money-tracker/src/constants/currency-option-list.ts` and `apps/money-tracker/src/app/[locale]/transactions/constants/currency-option-list.ts` are identical: keep one copy in `core/primitives/money` (04b) and drop its `@supertool/ui` type import. **Changed:** one copy since 04b; it goes to `config` in 04c (T-110).
 
 ## Outcome — 04-spike (2026-12-22)
 
@@ -73,8 +73,21 @@ Create the bottom layer of the target architecture and move the existing shared 
 What a dual package needs besides `package.json`:
 
 - `docker/api.Dockerfile` copies its `dist` into the runtime image, next to `packages/shared/dist`.
-- **Storybook does not work without help.** Vite serves a linked workspace package to the browser as it is, and CommonJS has no named exports there (`does not provide an export named …`). A glob in `optimizeDeps.include` does not help, an entry per module does. Chosen: a `resolve.alias` in `apps/storybook/.storybook/main.ts` that maps `@supertool/{core,config}/src/` to the source, so no list has to be kept.
+- **Storybook does not work without help.** Vite serves a linked workspace package to the browser as it is, and CommonJS has no named exports there (`does not provide an export named …`). A glob in `optimizeDeps.include` does not help, an entry per module does. Chosen: a `resolve.alias` in `apps/storybook/.storybook/main.ts` that maps `@supertool/core/src/` to the source (04c adds `config`), so no list has to be kept.
 - TypeScript 6 and 7 emit the same JavaScript for it, so the package itself is on `catalog:` (TS 7). `apps/api` compiles the source with TS 6, so the source has to be valid for both.
+
+## Outcome — 04b (2026-12-22)
+
+- `packages/shared/core` (`@supertool/core`) exists: `app-error/` (`AppError`, `convertToAppError`, `UNKNOWN_ERROR_CODE`, `error-codes`, `http-status-code`) and `primitives/{money,date,full-name,search-params,with-cache,utility-types}`. The modules came with `git mv` from `packages/shared/src` and `apps/money-tracker`; every consumer imports the new path, `apps/api` included.
+- `UNKNOWN_ERROR_CODE` moved from `packages/next-shared/src/types/action-state.ts` to `app-error/app-error.ts` (T-54); `ActionState` uses `AppErrorCode`. `AppError` and `convertToAppError` have no caller until ARCH-05.
+- `ports/` is not there: git keeps no empty directory. ARCH-05 creates it with its first port.
+- `CURRENCY_OPTION_LIST`: the duplicate is deleted, the one copy stays in `apps/money-tracker/src/constants/` and goes to `config` in 04c, not to `core` (T-110).
+- `noop.ts` had three importers after all (tests of `packages/shell`). They use `vi.fn()` now and the file is deleted.
+- Four constants files that still sit in the legacy package take `ObjectValuesUnion` from `@supertool/core` (type only) until 04c moves them.
+- Limits: `apps/api` `shared-imports` 62 → 49, `apps/money-tracker` `layer-direction` 358 → 309, `packages/widgets` `layer-direction` 5 → 4, `packages/shared` `test-file-suffix` 2 → 1.
+
+### Follow-ups
+- `.claude/rules/typescript.md` still names `packages/shared/src/types/object-values-union.ts` (now `@supertool/core/src/primitives/utility-types/object-values-union`). `.claude/**` is a risky path; one PR after 04c updates it together with the constants paths in `.claude/rules/{javascript,i18n}.md`.
 
 ## Outcome — 04a (2026-12-22)
 

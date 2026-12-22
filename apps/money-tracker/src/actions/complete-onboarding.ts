@@ -3,9 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { createServerApiClient } from '@supertool/next-shared/src/client/create-server-api-client';
 import type { ActionState } from '@supertool/next-shared/src/types/action-state';
-import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
 import { UsersApiService } from '@supertool/shared/generated/sdk.gen';
 
 import { ROUTES } from '../constants/routes';

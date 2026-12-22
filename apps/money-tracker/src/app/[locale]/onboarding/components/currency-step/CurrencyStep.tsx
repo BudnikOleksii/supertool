@@ -7,8 +7,8 @@ import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { useRouter } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
 import type { ActionState } from '@supertool/next-shared/src/types/action-state';
 import { checkIsCurrencyCode } from '@supertool/shared/constants/currency';
 import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
