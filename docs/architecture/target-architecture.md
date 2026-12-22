@@ -715,7 +715,7 @@ Not machine-checked, held by review and by the `feature-slice` skill: "a busines
 
 ## 15. Capabilities and behaviour specs
 
-The current behaviour of the product is written down per **capability** in `docs/specs/<capability>/spec.md` (T-56): requirements in SHALL wording, scenarios in GIVEN / WHEN / THEN, every scenario backed by a test. A capability is a user-facing area, not a slice: several slices and one or more surface entries serve one capability. The format of a spec and the change and archive workflow are defined in `docs/sdd/spec.md` §9 (T-39); this section only fixes which code belongs to which capability.
+The current behaviour of the product is written down per **capability** in `docs/specs/<capability>/spec.md` (T-56): requirements in SHALL wording, scenarios in GIVEN / WHEN / THEN, every scenario backed by a test. A capability is a user-facing area, not a slice: several slices and one or more surface entries serve one capability. The one exception is `operations` (T-100, see the notes). The format of a spec and the change and archive workflow are defined in `docs/sdd/spec.md` §9 (T-39); this section only fixes which code belongs to which capability.
 
 | Capability | Feature slices | Surface entries |
 | --- | --- | --- |
@@ -727,6 +727,7 @@ The current behaviour of the product is written down per **capability** in `docs
 | `categories` | `categories-manage` | `categories`: `CategoriesScreen`, `CategoryNewScreen`, `CategoryEditScreen` |
 | `settings` | `profile`, `delete-account`, `auth` (the change-password entry only) | `settings`: `SettingsScreen` |
 | `navigation` | — (widget `app-frame`: sidebar and mobile drawer navigation, theme switch, locale switch, user menu) | every authenticated screen, through the frame |
+| `operations` | — (code in `apps/api`: the health endpoint) | — |
 | — (no spec while it is a static page) | — | `landing`: `LandingScreen` |
 
 Notes on the mapping:
@@ -735,6 +736,7 @@ Notes on the mapping:
 - `period-select` (the month navigator) is listed under `transactions` because the three transaction list screens are its only consumers; the dashboard's own period selection is part of `analytics`. First-run auto-fit (`entities/period`) is specified where the user observes it.
 - Entities have no spec of their own: their rules show up as scenarios of the capabilities that use them.
 - `navigation` (T-57) covers the widget `app-frame`, which is not a feature slice: the frame is present on every authenticated screen, so its behaviour does not belong to `settings` or to any single screen's capability. ARCH-09 `09a` writes its baseline spec.
+- `operations` (T-100) is not a user-facing area: it covers the behaviour of the API that starting and monitoring it depends on, which no screen shows and which therefore fits no other capability. It holds the health endpoint now, and the checks of the configuration at start-up later. No slice migration writes a baseline for it; the stories that change this behaviour add its requirements.
 
 **Baseline specs come from the migration.** Each slice PR of ARCH-07 and ARCH-08 writes the baseline spec for the behaviour it migrates into the matching capability file: behaviour unchanged, only documented, each scenario pointing at a test that exists after the PR. The first slice PR of a capability creates the file; later ones append to it.
 

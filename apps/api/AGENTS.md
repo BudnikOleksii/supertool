@@ -37,6 +37,7 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 
 - Routes are `/api/v1/...`; JSON is camelCase.
 - Errors have the shape `{ statusCode, code, message, details? }` (`src/shared/dtos/error-response.dto.ts`, produced by `src/shared/filters/global-exception.filter.ts`).
+- The 503 of `GET /api/v1/health` (the database is down) is not that error envelope: its body is `HealthResponseDto`, the same schema as the 200.
 - Lists use offset pagination and return `{ data, meta }` (`src/shared/dtos/pagination-query.dto.ts`, `pagination-meta.dto.ts`).
 - `DELETE` returns 204.
 
