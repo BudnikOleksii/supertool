@@ -24,10 +24,12 @@ Mostly what lint does not check; where a rule exists, the line names it. Data fe
 
 ## Component Structure
 
-One flat directory per component (T-90). A hook, helper or child component used only by this component sits next to it as a file; there are no `components/`, `hooks/`, `types/`, `utils/`, `helpers/` or `constants/` directories (`slice-boundaries/slice-segments`, T-72). A helper shared by several design-system components goes to `packages/shared/ui/src/lib/`.
+- **`packages/shared/ui` (`@supertool/ui`, T-90):** one flat directory per component. A hook or helper used only by that component sits next to it as a file; a helper shared by several design-system components goes to `packages/shared/ui/src/lib/`. The tree below shows this layout.
+- **The `shared/*` packages and the layer packages (`features`, `entities`, `widgets`, `surfaces`, `app-shell`; T-72):** no `components/`, `hooks/`, `types/`, `utils/`, `helpers/` or `constants/` directory at any depth (`slice-boundaries/slice-segments`).
+- **`apps/money-tracker`** keeps the layout of `apps/money-tracker/AGENTS.md` (routes and components with their own `components/`, `constants/`, `utils/` and `hooks/`) until its code is migrated.
 
 ```text
-my-component/
+packages/shared/ui/src/my-component/
 ├── MyComponent.tsx            # component file exporting `MyComponent`
 ├── MyComponent.module.scss
 ├── MyComponent.test.tsx

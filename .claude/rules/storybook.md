@@ -1,6 +1,6 @@
 ---
 paths:
-  - packages/shared/ui/src/**
+  - packages/shared/ui/src/**/*.tsx
 ---
 
 # Storybook
