@@ -70,7 +70,7 @@ describe('risky paths', () => {
     ['apps/api/src/database/migrations/meta/_journal.json', true],
     ['apps/api/src/auth/auth.module.ts', true],
     ['apps/api/src/auth/guards/session.guard.ts', true],
-    ['packages/adapters/adapter-auth/src/index.ts', true],
+    ['packages/adapters/auth/src/index.ts', true],
     ['packages/shared/core/src/api-contract/types.gen.ts', true],
     ['packages/shared/src/generated/sdk.gen.ts', true],
     ['apps/api/openapi.json', true],

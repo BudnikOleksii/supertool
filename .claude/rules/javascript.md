@@ -19,7 +19,7 @@ Mostly what lint does not check; where a rule exists, the line names it. File na
 - Array variables MUST include `list` suffix (not plural form). Example `userList`
 - Named constants must be in `UPPER_SNAKE_CASE`
 - Place constants at top of file or in `constants.ts` for component-specific constants
-- Shared constants go in `packages/shared/src/constants` or common parent directory
+- Shared constants go in `@supertool/config` (`packages/shared/config/src/`) or common parent directory
 
 ## Functions
 
