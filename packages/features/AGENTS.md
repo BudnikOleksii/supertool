@@ -1,0 +1,35 @@
+# packages/features — `@supertool/features`
+
+The user scenarios: one slice per thing a user does (architecture doc §4). A slice holds the whole scenario, from the button to the call of the port. Source package: no build, no `exports` map, no barrel file. The scenarios move here from `apps/money-tracker` slice by slice (ARCH-07, ARCH-08).
+
+## Commands
+
+```bash
+pnpm turbo run test --filter=@supertool/features --force    # vitest + jsdom
+pnpm --filter @supertool/features type-check
+pnpm --filter @supertool/features lint
+```
+
+## Layout
+
+`src/<slice>/<segment>/<file>`, segments `ui`, `api`, `model`, `lib` with the import direction `ui → api → model → lib` (T-47); create only the segments the slice needs. Import exactly `@supertool/features/src/<slice>/<segment>/<file>`. A directory inside a segment is private to the public file with the same name in kebab-case: `ui/export-menu/` belongs to `ui/ExportMenu.tsx`.
+
+- `transactions-export/`: `ui/ExportMenu` (the menu, the download and its messages), `api/create-export-transactions-action`, `model/export-filter-query`, `model/export-result`. Spec: `docs/specs/import-export/spec.md`.
+
+## Rules
+
+- A feature never imports another feature, in no form (T-43, `slice-boundaries/no-cross-slice-import`). A slice that needs a part of another one exposes a slot, and the page fills it.
+- **A mutation** is an action factory in `api/`: `create<Name>Action = (ports) => async (input) => result`. The file starts with `import 'server-only'` and takes only the ports it calls. It also exports the type of the action, `ReturnType` of the factory.
+- **The binding** is one function in `packages/app-shell/src/server-actions/<slice>.ts`, the only place for `'use server'` (T-40). The page imports it and passes it down as a prop named `<verb>Action`; the component imports only the type.
+- **Messages.** One namespace per slice, named after it, in both locales of the app (T-49). `ActionErrorMessage` of `entities/session` shows an error code (T-117).
+- **Tests.** `api/` calls the factory with `createFakeServerPorts` and mocks `server-only` (and `next/cache`). `ui/` renders with real message shapes through `NextIntlClientProvider` and passes the action as a prop; it mocks no module of its own slice.
+- `Link`, `redirect`, `usePathname` and `useRouter` come from `@supertool/lib/src/i18n-navigation/navigation`; the lint config rejects the ones of `next/navigation`.
+- No suppression and no architecture limit above zero in this package.
+
+## Debt by slice
+
+What a slice still reads from a place that is not migrated, or leaves for a later card.
+
+| Slice                 | Debt | Goes away with |
+| --------------------- | ---- | -------------- |
+| `transactions-export` | none | —              |

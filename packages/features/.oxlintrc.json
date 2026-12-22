@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+  "extends": ["../../packages/lint-config/configs/library.json"],
+  "env": {
+    "browser": true
+  },
+  "rules": {
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["server-only"]
+      }
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "next/navigation",
+            "importNames": ["redirect", "usePathname", "useRouter"],
+            "message": "Use the locale-aware redirect, usePathname and useRouter from @supertool/lib/src/i18n-navigation/navigation."
+          }
+        ]
+      }
+    ]
+  }
+}

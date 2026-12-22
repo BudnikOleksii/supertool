@@ -26,6 +26,7 @@ packages/
   app-shell/       @supertool/app-shell: composition roots that build the port containers, PortsProvider → packages/app-shell/AGENTS.md
   port-fakes/      @supertool/port-fakes: typed fakes of every port, for tests and stories → packages/port-fakes/AGENTS.md
   entities/        @supertool/entities: domain types, rules, shared reads and UI atoms used by two or more slices → packages/entities/AGENTS.md
+  features/        @supertool/features: user scenarios, one slice each, moved here from the app one by one → packages/features/AGENTS.md
   widgets/         cross-app composed widgets (auth forms, action errors)
   shell/           platform shell: tool nav, sidebar, user menu, locale switcher
   lint-config/     oxlint configs + the architecture contour             → packages/lint-config/AGENTS.md
@@ -35,7 +36,7 @@ scripts/           ops (pre-push, e2e runner, machine lock, docker clean), afk, 
 docker/            compose file and Dockerfiles of the local runtime
 ```
 
-Dependency direction: `core` → `config` → `lib` → `ui` → `entities` → `widgets` / `shell` → apps; `ui` imports only `lib/src/strict-context` from `lib`. `adapters/*` import only `core`; `app-shell` imports `core`, `config`, `lib` and `entities` and is the only package that imports adapters; the app gets every port container from it. `port-fakes` imports only `core` and is a `devDependency` of its users. `core`, `config` and `ui` never import Next.js; `lib` does it only in `src/i18n-navigation/` (T-45). The directories under `packages/shared/` are workspace packages of their own. The shell never imports from a tool app. `apps/api` imports `core` and `config` only.
+Dependency direction: `core` → `config` → `lib` → `ui` → `entities` → `features` → `widgets` / `shell` → apps; `ui` imports only `lib/src/strict-context` from `lib`. `adapters/*` import only `core`; `app-shell` imports `core`, `config`, `lib`, `entities` and `features` and is the only package that imports adapters; the app gets every port container from it. `port-fakes` imports only `core` and is a `devDependency` of its users. `core`, `config` and `ui` never import Next.js; `lib` does it only in `src/i18n-navigation/` (T-45). The directories under `packages/shared/` are workspace packages of their own. The shell never imports from a tool app. `apps/api` imports `core` and `config` only.
 
 ## Commands
 
