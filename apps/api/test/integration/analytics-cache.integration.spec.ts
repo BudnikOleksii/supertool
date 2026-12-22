@@ -4,6 +4,7 @@ import type { StartedTestContainer } from 'testcontainers';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { ErrorCode } from '@supertool/shared/constants/error-codes';
 import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
 
 import { buildTestUser, createAuthClient } from '../helpers/auth-client.js';
@@ -27,6 +28,8 @@ const SUMMARY_PATH = `/api/v1/analytics/summary?dateFrom=${WINDOW.dateFrom}&date
 const TOP_CATEGORIES_PATH = `/api/v1/analytics/top-categories?dateFrom=${WINDOW.dateFrom}&dateTo=${WINDOW.dateTo}`;
 const BY_CATEGORY_PATH = `/api/v1/analytics/by-category?dateFrom=${WINDOW.dateFrom}&dateTo=${WINDOW.dateTo}`;
 const OVER_RANGE_SUMMARY_PATH = '/api/v1/analytics/summary?dateFrom=2020-01-01&dateTo=2025-06-01';
+const TREND_PATH = '/api/v1/analytics/trend?dateFrom=2040-01-01&dateTo=2040-02-29';
+const MID_MONTH_TREND_PATH = '/api/v1/analytics/trend?dateFrom=2040-01-15&dateTo=2040-02-29';
 const CATEGORIES_PATH = '/api/v1/transaction-categories';
 const DEFAULTS_PATH = '/api/v1/transaction-categories/defaults';
 const TRANSACTIONS_PATH = '/api/v1/transactions';
@@ -49,6 +52,16 @@ interface TopCategoriesBody {
 interface ByCategoryBody {
   categories: { categoryId: string; categoryName: string }[];
   currency: string;
+}
+
+interface TrendBody {
+  trend: { month: string; income: string; expense: string }[];
+  currency: string;
+}
+
+interface ValidationErrorBody {
+  code: string;
+  details?: { messages?: string[] };
 }
 
 interface CategoryBody {
@@ -353,5 +366,32 @@ describe('analytics cache isolation, ordering, and range clamp (Testcontainers P
 
     expect(overRange.status).toBe(HTTP_STATUS_CODE.BadRequest);
     expect(withinRange.status).toBe(HTTP_STATUS_CODE.Ok);
+  });
+});
+
+describe('trend window (Testcontainers Postgres, HTTP)', () => {
+  it('rejects a dateFrom inside a month with 400 and names dateFrom', async () => {
+    const cookie = await registerCurrencyUser('trend-mid-month');
+
+    const response = await getJson(MID_MONTH_TREND_PATH, cookie);
+    const body = await readJson<ValidationErrorBody>(response);
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
+    expect(body.code).toBe(ErrorCode.ValidationError);
+    expect(body.details?.messages).toEqual([expect.stringContaining('dateFrom')]);
+  });
+
+  it('accepts a dateFrom on the first day of a month and returns whole-month buckets', async () => {
+    const cookie = await registerCurrencyUser('trend-first-day');
+    await seedExpense(cookie, 'Food', '100.00');
+
+    const response = await getJson(TREND_PATH, cookie);
+    const body = await readJson<TrendBody>(response);
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(body.trend).toEqual([
+      { month: '2040-01', income: '0.00', expense: '100.00' },
+      { month: '2040-02', income: '0.00', expense: '0.00' },
+    ]);
   });
 });
