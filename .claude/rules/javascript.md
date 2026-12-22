@@ -6,17 +6,16 @@ paths:
 
 # JavaScript/TypeScript Conventions
 
-Only what oxlint does not check. File naming is in the root `AGENTS.md` → Conventions.
+Mostly what lint does not check; where a rule exists, the line names it. File naming is in the root `AGENTS.md` → Conventions.
 
 ## General
 
-- Never re-export variables, types or functions, and do not create barrel files — import from the defining file.
+- Never re-export variables, types or functions — import from the defining file (barrel files are linted).
 - Do NOT leave comments. Write self-documenting code with clear variable and function names — if a block needs explaining, extract it into a well-named function instead.
-- Follow-up work belongs in modernization cards (`docs/modernization/tasks/`) or GitHub issues, never in TODO comments.
+- Follow-up work belongs in modernization cards (`docs/modernization/tasks/`) or GitHub issues; `no-warning-comments` rejects TODO and FIXME comments.
 
 ## Variables
 
-- Use named exports. Default exports only where a framework or tool requires one (Next.js `page.tsx`/`layout.tsx`/`proxy.ts`, next-intl `request.ts`, Storybook meta and `preview.ts`, `*.config.ts`).
 - Array variables MUST include `list` suffix (not plural form). Example `userList`
 - Named constants must be in `UPPER_SNAKE_CASE`
 - Place constants at top of file or in `constants.ts` for component-specific constants
@@ -24,8 +23,7 @@ Only what oxlint does not check. File naming is in the root `AGENTS.md` → Conv
 
 ## Functions
 
-- Use arrow functions
-- Use these prefixes consistently:
+Use these prefixes consistently:
 
 | Prefix      | Use Case                                 | Example                                |
 | ----------- | ---------------------------------------- | -------------------------------------- |
