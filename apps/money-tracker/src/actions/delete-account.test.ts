@@ -1,24 +1,26 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { ServerSession } from '@supertool/core/src/ports/server-session';
 
 import { deleteAccount } from './delete-account';
 
-const { usersDeleteMe, redirect, getLocale, cookieStore } = vi.hoisted(() => ({
+const { usersDeleteMe, redirect, getLocale, clearSessionCookies } = vi.hoisted(() => ({
   usersDeleteMe: vi.fn(),
   redirect: vi.fn(),
   getLocale: vi.fn(),
-  cookieStore: {
-    toString: vi.fn(() => 'better-auth.session_token=abc'),
-    getAll: vi.fn(() => [{ name: 'better-auth.session_token' }, { name: 'other' }]),
-    delete: vi.fn(),
-  },
+  clearSessionCookies: vi.fn<ServerSession['clearSessionCookies']>(),
 }));
 
 vi.mock('next/headers', () => ({
-  cookies: () => Promise.resolve(cookieStore),
+  cookies: () => Promise.resolve({ toString: () => 'better-auth.session_token=abc' }),
 }));
 
 vi.mock('next-intl/server', () => ({
   getLocale,
+}));
+
+vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
+  createServerPorts: () => Promise.resolve({ session: { clearSessionCookies } }),
 }));
 
 vi.mock('@supertool/next-shared/src/client/create-server-api-client', () => ({
@@ -34,23 +36,37 @@ vi.mock('@supertool/shared/generated/sdk.gen', () => ({
 }));
 
 describe('deleteAccount', () => {
+  const callOrderList: string[] = [];
+
+  beforeEach(() => {
+    callOrderList.length = 0;
+    clearSessionCookies.mockImplementation(async () => {
+      callOrderList.push('clearSessionCookies');
+    });
+    redirect.mockImplementation(() => {
+      callOrderList.push('redirect');
+    });
+  });
+
   afterEach(() => {
     vi.clearAllMocks();
   });
 
-  it('deletes the account, clears the better-auth cookie, and redirects to sign-in on success', async () => {
-    usersDeleteMe.mockResolvedValue({ data: undefined, error: undefined });
+  it('deletes the account, then clears the session cookies, then redirects to sign-in', async () => {
+    usersDeleteMe.mockImplementation(async () => {
+      callOrderList.push('usersDeleteMe');
+
+      return { data: undefined, error: undefined };
+    });
     getLocale.mockResolvedValue('en');
 
     await deleteAccount();
 
-    expect(usersDeleteMe).toHaveBeenCalledOnce();
-    expect(cookieStore.delete).toHaveBeenCalledWith('better-auth.session_token');
-    expect(cookieStore.delete).not.toHaveBeenCalledWith('other');
+    expect(callOrderList).toEqual(['usersDeleteMe', 'clearSessionCookies', 'redirect']);
     expect(redirect).toHaveBeenCalledWith({ href: '/sign-in', locale: 'en' });
   });
 
-  it('returns an error ActionState and does not redirect when the API fails', async () => {
+  it('returns an error ActionState and keeps the session when the API fails', async () => {
     usersDeleteMe.mockResolvedValue({
       data: undefined,
       error: { code: 'UNAUTHORIZED', message: 'Session expired' },
@@ -59,7 +75,6 @@ describe('deleteAccount', () => {
     const actual = await deleteAccount();
 
     expect(actual).toEqual({ status: 'error', code: 'UNAUTHORIZED', message: 'Session expired' });
-    expect(redirect).not.toHaveBeenCalled();
-    expect(cookieStore.delete).not.toHaveBeenCalled();
+    expect(callOrderList).toEqual([]);
   });
 });

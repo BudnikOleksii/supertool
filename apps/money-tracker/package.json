@@ -24,7 +24,6 @@
     "@supertool/shell": "workspace:*",
     "@supertool/ui": "workspace:*",
     "@supertool/widgets": "workspace:*",
-    "better-auth": "catalog:",
     "deepmerge": "4.3.1",
     "lucide-react": "catalog:",
     "next": "catalog:",
