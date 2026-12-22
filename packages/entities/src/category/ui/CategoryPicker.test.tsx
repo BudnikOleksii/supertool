@@ -12,6 +12,7 @@ import { CategoryPicker } from './CategoryPicker';
 const TIMESTAMP = '2025-02-03T00:00:00.000Z';
 const ARIA_LABEL = 'Category';
 const TYPEAHEAD_PAUSE_MS = 500;
+const VIEWPORT_WIDTH = 1024;
 const MESSAGES = {
   category: {
     picker: {
@@ -230,6 +231,28 @@ describe('CategoryPicker panel', () => {
     fireEvent.mouseDown(document.body);
     expect(getTrigger().getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByRole('listbox')).toBeNull();
+  });
+});
+
+describe('CategoryPicker panel alignment', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    { name: 'the left edge of the trigger when it fits', right: 800, align: 'start' },
+    { name: 'the right edge of the trigger when it does not fit', right: 1100, align: 'end' },
+  ])('aligns with $name', ({ right, align }) => {
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(VIEWPORT_WIDTH);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ width: right }),
+    );
+    renderPicker();
+
+    openPicker();
+
+    const panel = screen.getByRole('listbox', { name: ARIA_LABEL }).parentElement;
+    expect(panel?.dataset['align']).toBe(align);
   });
 });
 

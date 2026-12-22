@@ -14,6 +14,7 @@ import { cn } from '@supertool/ui/src/lib/utils';
 
 import { CategoryOption } from './category-picker/CategoryOption';
 import { useCategoryPicker } from './category-picker/use-category-picker';
+import { usePanelAlignment } from './category-picker/use-panel-alignment';
 import { usePickerFocus } from './category-picker/use-picker-focus';
 import styles from './CategoryPicker.module.scss';
 
@@ -62,6 +63,8 @@ export const CategoryPicker: FC<Props> = ({
     onActivateCategory: handleActivateCategory,
   });
 
+  usePanelAlignment(isOpen, panelRef);
+
   const emptyValueLabel = translate(showAllOption ? 'allCategories' : 'placeholder');
   const activeCategoryName = mainCategoryList.find(
     (category) => category.id === activeCategoryId,
@@ -79,7 +82,12 @@ export const CategoryPicker: FC<Props> = ({
         aria-expanded={isOpen}
         aria-label={ariaLabel}
       >
-        <span className={cn(selectedDisplayName === '' && !showAllOption && styles.placeholder)}>
+        <span
+          className={cn(
+            styles.triggerText,
+            selectedDisplayName === '' && !showAllOption && styles.placeholder,
+          )}
+        >
           {selectedDisplayName === '' ? emptyValueLabel : selectedDisplayName}
         </span>
         <ChevronRight

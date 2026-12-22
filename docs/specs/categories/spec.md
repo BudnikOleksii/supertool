@@ -122,3 +122,13 @@ The category picker of the transaction form and of the transaction filters SHALL
 - GIVEN the picker is open
 - WHEN the user presses Escape
 - THEN the picker is closed, the focus is on the trigger and the selected category is unchanged
+
+### Requirement: The open category picker stays on the screen
+
+The open category picker SHALL be aligned with the left edge of its trigger, and with the right edge when it would otherwise reach past the right edge of the screen.
+
+#### Scenario: The picker does not fit to the right of the trigger
+
+- GIVEN a trigger so close to the right edge of the screen that the open picker does not fit
+- WHEN the user opens the picker
+- THEN the picker is aligned with the right edge of the trigger
