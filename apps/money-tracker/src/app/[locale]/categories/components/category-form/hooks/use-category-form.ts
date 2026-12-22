@@ -4,6 +4,7 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { getDescendantIdSet } from '@supertool/entities/src/category/model/category-hierarchy';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
 import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
@@ -14,7 +15,6 @@ import { createCategory } from '../../../../../../actions/create-category';
 import { updateCategory } from '../../../../../../actions/update-category';
 import { TRANSACTION_TYPE } from '../../../../../../constants/transaction';
 import { categoryFormSchema } from '../../../constants/category-form-schema';
-import { getDescendantIdSet } from '../../../utils/category-hierarchy';
 
 interface UseCategoryFormParams {
   category: CategoryResponseDto | null;

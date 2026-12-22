@@ -99,7 +99,7 @@ describe('TransactionForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'typeIncome' }));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'categoryLabel' }).textContent).toContain(
-        'categoryPlaceholder',
+        'placeholder',
       );
     });
 

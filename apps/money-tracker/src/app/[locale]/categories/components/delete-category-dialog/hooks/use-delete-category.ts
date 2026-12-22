@@ -5,10 +5,10 @@ import type {
   DeleteCategoryDto,
 } from '@supertool/core/src/api-contract/types.gen';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { getDescendantIdSet } from '@supertool/entities/src/category/model/category-hierarchy';
 import type { ComboboxOption } from '@supertool/ui/src/combobox/Combobox';
 
 import { deleteCategory } from '../../../../../../actions/delete-category';
-import { getDescendantIdSet } from '../../../utils/category-hierarchy';
 
 export const TOP_LEVEL_VALUE = '__top_level__';
 

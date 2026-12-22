@@ -10,7 +10,7 @@ This file is the map every session starts with. It says what is where and which 
 apps/
   money-tracker/   Next.js 16 tool app                                  → apps/money-tracker/AGENTS.md
   api/             NestJS API, better-auth host, owns PostgreSQL        → apps/api/AGENTS.md
-  storybook/       component playground for shared/ui and widgets       → apps/storybook/AGENTS.md
+  storybook/       component playground for shared/ui, entities, widgets → apps/storybook/AGENTS.md
   e2e/             Playwright e2e suite + visual baselines              → apps/e2e/AGENTS.md
 packages/
   shared/          the shared layer: one package per segment, no package of its own

@@ -1,6 +1,6 @@
 # apps/storybook — component playground
 
-Storybook (React + Vite) for the design-system primitives of `packages/shared/ui` and the composed widgets of `packages/widgets`. It holds stories only: no component lives here.
+Storybook (React + Vite) for the design-system primitives of `packages/shared/ui`, the UI atoms of `packages/entities` and the composed widgets of `packages/widgets`. It holds stories only: no component lives here.
 
 ## Commands
 
@@ -22,11 +22,12 @@ pnpm turbo run test --filter=@supertool/storybook --force   # every story as a V
 
 - When a component is added to `packages/shared/ui`, add its story in the same change.
 - One file per component in `src/stories/`, named `<Component>.stories.tsx` (the glob in `.storybook/main.ts` picks up nothing else).
-- Titles are `Primitives/<Component>` for `packages/shared/ui` and `Widgets/<Component>` for `packages/widgets`.
+- Titles are `Primitives/<Component>` for `packages/shared/ui`, `Entities/<Component>` for `packages/entities` and `Widgets/<Component>` for `packages/widgets`.
 - CSF3: a `meta` object with `component`, `tags: ['autodocs']` and `parameters: { layout: 'centered' }`, checked with `satisfies Meta<typeof Component>` and exported as default; stories are `StoryObj<typeof meta>`. `Button.stories.tsx` is the example to follow.
 - A component with required props needs `args` on `meta`, even when every story has its own `render`; otherwise `StoryObj<typeof meta>` fails to type-check.
 - When an open popup legitimately trips axe `aria-hidden-focus` (the trigger is hidden while focus is in the portal), turn off only that rule on that story through `parameters.a11y.config.rules`.
 - A component that calls `usePorts()` needs a decorator with `PortsContext` (`@supertool/lib/src/ports-context/ports-context`) and a fake of the ports; `SignInForm.stories.tsx` is the example. Storybook may not import `@supertool/core`, so the fake is typed through the context.
+- A component that reads messages needs `NextIntlClientProvider` with the messages in the story, because the message files belong to the apps; `CategoryPicker.stories.tsx` is the example.
 - An interactive story wraps the component in a small `useState` component that keeps the controlled value (see `Select.stories.tsx`).
 - Import components from their defining file (`@supertool/ui/src/<component>/<Component>`); there are no barrel files.
 

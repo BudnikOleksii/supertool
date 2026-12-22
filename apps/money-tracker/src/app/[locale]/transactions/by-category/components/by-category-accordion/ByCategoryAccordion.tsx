@@ -8,6 +8,7 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { getTransactionsByCategoryDetailPath } from '@supertool/config/src/routes/routes';
 import type { ByCategoryNodeDto } from '@supertool/core/src/api-contract/types.gen';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
+import { buildCategoryHierarchy } from '@supertool/entities/src/category/model/category-hierarchy';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import {
   Accordion,
@@ -20,7 +21,6 @@ import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchTransactionsByCategory } from '../../../../../../actions/fetch-transactions-by-category';
 import { PERIOD_SEARCH_PARAM } from '../../../../../../constants/search-params';
-import { buildCategoryHierarchy } from '../../../../categories/utils/category-hierarchy';
 import styles from './ByCategoryAccordion.module.scss';
 
 interface Props {

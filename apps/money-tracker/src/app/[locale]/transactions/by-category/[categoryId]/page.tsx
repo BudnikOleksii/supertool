@@ -4,14 +4,15 @@ import { ChevronLeft } from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { FIRST_PAGE, MAX_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
+import { fetchCategoryList } from '@supertool/entities/src/category/api/fetch-category-list';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { fetchCategoryList } from '../../../../../actions/fetch-category-list';
 import { MonthNavigator } from '../../../../../components/month-navigator/MonthNavigator';
 import { PAGE_SEARCH_PARAM, PERIOD_SEARCH_PARAM } from '../../../../../constants/search-params';
 import { getMonthDateRange, parsePeriod } from '../../../../../utils/period';
@@ -41,9 +42,10 @@ const parsePage = (value: string | undefined): number => {
 };
 
 const TransactionsByCategoryDetailPage: FC<Props> = async (props) => {
-  const [{ locale, categoryId }, searchParams] = await Promise.all([
+  const [{ locale, categoryId }, searchParams, { backendApi }] = await Promise.all([
     props.params,
     props.searchParams,
+    getServerPorts(),
   ]);
 
   setRequestLocale(locale);
@@ -57,7 +59,7 @@ const TransactionsByCategoryDetailPage: FC<Props> = async (props) => {
   const page = parsePage(normalizeSearchParam(searchParams[PAGE_SEARCH_PARAM]));
   const { dateFrom, dateTo } = getMonthDateRange(parsePeriod(period));
 
-  const categoryListResult = await fetchCategoryList();
+  const categoryListResult = await fetchCategoryList(backendApi.categories, locale);
   const category =
     categoryListResult.status === 'success'
       ? categoryListResult.categoryList.find((entry) => entry.id === categoryId)
