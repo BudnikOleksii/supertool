@@ -20,4 +20,4 @@ This is a behaviour change of the API. The delta is in [`specs/settings/spec.md`
 
 - `null` for `locale` and `onboardingCompleted` also passes `@IsOptional()` (`apps/api/src/modules/users/dtos/update-user.dto.ts:29` and `:39`) and reaches `NOT NULL` columns (`apps/api/src/database/schemas/users.ts:14` and `:16`). From reading the code, the client gets a 500 instead of a 400 `VALIDATION_ERROR`.
 - `defaultCurrency: null` passes the same way (`apps/api/src/modules/users/dtos/update-user.dto.ts:34`) and clears the stored currency, which the contract does not document. Someone has to decide whether clearing is allowed.
-- `name: null` on a category update passes `@IsOptional()` (`apps/api/src/modules/transaction-categories/dtos/update-category.dto.ts:11`) and is silently ignored (`dto.name ?? existing.name`, `transaction-categories.service.ts:113`): the client gets a success for an invalid value.
+- `name: null` on a category update passes `@IsOptional()` (`apps/api/src/modules/transaction-categories/dtos/update-category.dto.ts:11`) and the repository writes it to a `NOT NULL` column, so the client most likely gets a 500 instead of a 400 `VALIDATION_ERROR`.
