@@ -20,8 +20,13 @@ runs:
           exit 1
         fi
 
+    # Pinned by commit SHA (T-60). This step only installs pnpm: Node.js comes from init-env
+    # through setup-node, which also caches the store, and the last step installs dependencies.
     - name: Set up pnpm
-      uses: pnpm/action-setup@v6
+      uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      with:
+        install: false
+        node-version-file: false
 
     - name: Set up Node.js
       uses: actions/setup-node@v7

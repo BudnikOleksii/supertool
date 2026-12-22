@@ -9,7 +9,7 @@ No behaviour change
 ## Source
 
 - Story: [issue #168](https://github.com/BudnikOleksii/supertool/issues/168). The scope, the required behaviour and the acceptance criteria are there.
-- Origin: the first follow-up of [`DEP-08`](../../modernization/tasks/DEP-08-automated-updates.md), and story 9 of the pilot backlog in [`ws4-sdd.md`](../../modernization/workstreams/ws4-sdd.md).
+- Origin: the first follow-up of [`DEP-08`](../../../modernization/tasks/DEP-08-automated-updates.md), and story 9 of the pilot backlog in [`ws4-sdd.md`](../../../modernization/workstreams/ws4-sdd.md).
 
 ## Out of scope
 
