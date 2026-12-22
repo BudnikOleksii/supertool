@@ -1,10 +1,27 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { exit, stderr, stdout } from 'node:process';
+import { URL } from 'node:url';
+
+import { parseConstantValueList } from './ops/constant-list.mjs';
 
 const WORKSPACE_ROOT_LIST = ['apps', 'packages'];
 const REFERENCE_LOCALE = 'en';
 const REQUIRED_LOCALE_LIST = ['en', 'uk'];
+const NAVIGATION_NAMESPACE = 'navigation';
+const REPO_ROOT_URL = new URL('../', import.meta.url);
+const SWITCHER_LIST = [
+  {
+    constantName: 'THEME_OPTION_LIST',
+    constantPath: 'packages/shell/src/components/theme-switcher/constants.ts',
+    switcher: 'themeSwitcher',
+  },
+  {
+    constantName: 'LOCALE_CODE_LIST',
+    constantPath: 'packages/shared/src/constants/locales.ts',
+    switcher: 'localeSwitcher',
+  },
+];
 const EMPTY_LENGTH = 0;
 const FAILURE_EXIT_CODE = 1;
 
@@ -33,56 +50,134 @@ const flattenKeyList = (value, prefix) => {
   });
 };
 
-const readKeySet = (filePath) => {
+const formatErrorMessage = (error) => error.message.replaceAll(/\s+/gu, ' ').trim();
+
+const readSwitcher = ({ constantName, constantPath, switcher }) => {
+  try {
+    const source = readFileSync(new URL(constantPath, REPO_ROOT_URL), 'utf8');
+    const valueList = parseConstantValueList({ source, constantName });
+
+    return {
+      keyList: valueList.map((value) => ({
+        constantName,
+        value,
+        namespaceKey: `${switcher}.${value}`,
+      })),
+      problemList: [],
+    };
+  } catch (error) {
+    return { keyList: [], problemList: [`${constantPath}: ${formatErrorMessage(error)}`] };
+  }
+};
+
+const switcherList = SWITCHER_LIST.map((switcher) => readSwitcher(switcher));
+const switcherKeyList = switcherList.flatMap(({ keyList }) => keyList);
+
+const parseMessages = (filePath) => {
   const parsed = JSON.parse(readFileSync(filePath, 'utf8'));
 
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error(`${filePath}: locale files must contain a top-level JSON object`);
+    throw new Error('locale files must contain a top-level JSON object');
   }
 
-  return new Set(flattenKeyList(parsed, ''));
+  return parsed;
+};
+
+const readMessageFile = (path) => {
+  if (!existsSync(path)) {
+    return { path, isPresent: false, isReadable: false, problemList: [] };
+  }
+
+  try {
+    const messages = parseMessages(path);
+
+    return {
+      path,
+      isPresent: true,
+      isReadable: true,
+      isEmpty: Object.keys(messages).length === EMPTY_LENGTH,
+      keySet: new Set(flattenKeyList(messages, '')),
+      problemList: [],
+    };
+  } catch (error) {
+    return {
+      path,
+      isPresent: true,
+      isReadable: false,
+      problemList: [`${path}: ${formatErrorMessage(error)}`],
+    };
+  }
 };
 
 const listJsonFileNameList = (dirPath) =>
   readdirSync(dirPath).filter((fileName) => fileName.endsWith('.json'));
 
-const compareKeySetList = (referencePath, localePath) => {
-  const problemList = [];
-  const referenceKeySet = readKeySet(referencePath);
-  const localeKeySet = readKeySet(localePath);
-  const missingKeyList = [...referenceKeySet].filter((key) => !localeKeySet.has(key));
-  const extraKeyList = [...localeKeySet].filter((key) => !referenceKeySet.has(key));
+const compareKeySetList = (referenceFile, localeFile) => {
+  const missingKeyList = [...referenceFile.keySet].filter((key) => !localeFile.keySet.has(key));
+  const extraKeyList = [...localeFile.keySet].filter((key) => !referenceFile.keySet.has(key));
 
-  for (const key of missingKeyList) {
-    problemList.push(`${localePath}: missing key "${key}" (present in ${referencePath})`);
-  }
-
-  for (const key of extraKeyList) {
-    problemList.push(`${localePath}: extra key "${key}" (absent from ${referencePath})`);
-  }
-
-  return problemList;
+  return [
+    ...missingKeyList.map(
+      (key) => `${localeFile.path}: missing key "${key}" (present in ${referenceFile.path})`,
+    ),
+    ...extraKeyList.map(
+      (key) => `${localeFile.path}: extra key "${key}" (absent from ${referenceFile.path})`,
+    ),
+  ];
 };
 
-const collectLocaleDirList = (messagesDir) => {
-  const presentLocaleList = readdirSync(messagesDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name);
+const checkEmptyFileList = (fileList) => {
+  const readableFileList = fileList.filter((file) => file.isReadable);
 
-  return [...new Set([...presentLocaleList, ...REQUIRED_LOCALE_LIST])];
-};
-
-const checkLocaleFile = ({ referenceDir, localeDir, fileName }) => {
-  const localePath = join(localeDir, fileName);
-
-  if (!existsSync(localePath)) {
-    return [`${localeDir}: file ${fileName} is missing (present in ${REFERENCE_LOCALE}/)`];
+  if (readableFileList.every((file) => file.isEmpty)) {
+    return [];
   }
 
-  return compareKeySetList(join(referenceDir, fileName), localePath);
+  return readableFileList
+    .filter((file) => file.isEmpty)
+    .map((file) => `${file.path}: file is empty (another locale has keys in it)`);
 };
 
-const checkLocaleDir = ({ messagesDir, referenceDir, referenceFileNameList, locale }) => {
+const checkHasComparableKeys = (file) => file.isReadable && !file.isEmpty;
+
+const checkFileGroup = ({ referenceFile, localeFileList }) => {
+  const fileList = [referenceFile, ...localeFileList];
+  const comparableFileList = checkHasComparableKeys(referenceFile)
+    ? localeFileList.filter((file) => checkHasComparableKeys(file))
+    : [];
+
+  return [
+    ...fileList.flatMap((file) => file.problemList),
+    ...checkEmptyFileList(fileList),
+    ...comparableFileList.flatMap((file) => compareKeySetList(referenceFile, file)),
+  ];
+};
+
+const checkSwitcherKeyList = ({ file, keyPrefix }) => {
+  if (file.isPresent && !file.isReadable) {
+    return [];
+  }
+
+  return switcherKeyList
+    .filter(({ namespaceKey }) => !file.keySet?.has(`${keyPrefix}${namespaceKey}`))
+    .map(
+      ({ constantName, value, namespaceKey }) =>
+        `${file.path}: ${constantName} value "${value}" has no message key "${NAVIGATION_NAMESPACE}.${namespaceKey}"`,
+    );
+};
+
+const collectLocaleList = (presentLocaleList) => [
+  ...new Set([REFERENCE_LOCALE, ...presentLocaleList, ...REQUIRED_LOCALE_LIST]),
+];
+
+const collectLocaleDirList = (messagesDir) =>
+  collectLocaleList(
+    readdirSync(messagesDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name),
+  );
+
+const checkLocaleDirFileList = ({ messagesDir, referenceFileNameList, locale }) => {
   const localeDir = join(messagesDir, locale);
 
   if (!existsSync(localeDir)) {
@@ -90,45 +185,65 @@ const checkLocaleDir = ({ messagesDir, referenceDir, referenceFileNameList, loca
   }
 
   const localeFileNameList = listJsonFileNameList(localeDir);
-  const fileProblemList = referenceFileNameList.flatMap((fileName) =>
-    checkLocaleFile({ referenceDir, localeDir, fileName }),
+  const missingFileNameList = referenceFileNameList.filter(
+    (fileName) => !localeFileNameList.includes(fileName),
   );
-  const extraFileProblemList = localeFileNameList
-    .filter((fileName) => !referenceFileNameList.includes(fileName))
-    .map((fileName) => `${localeDir}: extra file ${fileName} (absent from ${REFERENCE_LOCALE}/)`);
+  const extraFileNameList = localeFileNameList.filter(
+    (fileName) => !referenceFileNameList.includes(fileName),
+  );
 
-  return [...fileProblemList, ...extraFileProblemList];
+  return [
+    ...missingFileNameList.map(
+      (fileName) => `${localeDir}: file ${fileName} is missing (present in ${REFERENCE_LOCALE}/)`,
+    ),
+    ...extraFileNameList.map(
+      (fileName) => `${localeDir}: extra file ${fileName} (absent from ${REFERENCE_LOCALE}/)`,
+    ),
+  ];
+};
+
+const collectFileNameList = (messagesDir, localeList) => {
+  const presentFileNameList = localeList
+    .map((locale) => join(messagesDir, locale))
+    .filter((localeDir) => existsSync(localeDir))
+    .flatMap((localeDir) => listJsonFileNameList(localeDir));
+
+  return [...new Set([...presentFileNameList, `${NAVIGATION_NAMESPACE}.json`])];
+};
+
+const checkNamespace = ({ messagesDir, localeList, fileName }) => {
+  const fileList = localeList.map((locale) => readMessageFile(join(messagesDir, locale, fileName)));
+  const [referenceFile, ...localeFileList] = fileList;
+  const groupProblemList = checkFileGroup({ referenceFile, localeFileList });
+
+  if (fileName !== `${NAVIGATION_NAMESPACE}.json`) {
+    return groupProblemList;
+  }
+
+  return [
+    ...groupProblemList,
+    ...fileList.flatMap((file) => checkSwitcherKeyList({ file, keyPrefix: '' })),
+  ];
 };
 
 const checkLocaleDirLayout = (messagesDir) => {
-  const referenceDir = join(messagesDir, REFERENCE_LOCALE);
-  const referenceFileNameList = listJsonFileNameList(referenceDir);
-  const localeList = collectLocaleDirList(messagesDir).filter(
-    (locale) => locale !== REFERENCE_LOCALE,
-  );
+  const localeList = collectLocaleDirList(messagesDir);
+  const referenceFileNameList = listJsonFileNameList(join(messagesDir, REFERENCE_LOCALE));
 
-  return localeList.flatMap((locale) =>
-    checkLocaleDir({ messagesDir, referenceDir, referenceFileNameList, locale }),
-  );
+  return [
+    ...localeList.flatMap((locale) =>
+      checkLocaleDirFileList({ messagesDir, referenceFileNameList, locale }),
+    ),
+    ...collectFileNameList(messagesDir, localeList).flatMap((fileName) =>
+      checkNamespace({ messagesDir, localeList, fileName }),
+    ),
+  ];
 };
 
-const collectFlatLocaleList = (messagesDir) => {
-  const presentLocaleList = listJsonFileNameList(messagesDir).map((fileName) =>
-    fileName.replace(/\.json$/, ''),
+const collectFlatLocaleList = (messagesDir) =>
+  collectLocaleList(
+    listJsonFileNameList(messagesDir).map((fileName) => fileName.replace(/\.json$/, '')),
   );
-
-  return [...new Set([...presentLocaleList, ...REQUIRED_LOCALE_LIST])];
-};
-
-const checkFlatLocale = ({ messagesDir, referencePath, locale }) => {
-  const localePath = join(messagesDir, `${locale}.json`);
-
-  if (!existsSync(localePath)) {
-    return [`${messagesDir}: locale file ${locale}.json is missing entirely`];
-  }
-
-  return compareKeySetList(referencePath, localePath);
-};
 
 const checkFlatLayout = (messagesDir) => {
   const referencePath = join(messagesDir, `${REFERENCE_LOCALE}.json`);
@@ -137,11 +252,19 @@ const checkFlatLayout = (messagesDir) => {
     return [`${messagesDir}: reference locale file ${REFERENCE_LOCALE}.json is missing`];
   }
 
-  const localeList = collectFlatLocaleList(messagesDir).filter(
-    (locale) => locale !== REFERENCE_LOCALE,
-  );
+  const localeList = collectFlatLocaleList(messagesDir);
+  const fileList = localeList.map((locale) => readMessageFile(join(messagesDir, `${locale}.json`)));
+  const [referenceFile, ...localeFileList] = fileList;
 
-  return localeList.flatMap((locale) => checkFlatLocale({ messagesDir, referencePath, locale }));
+  return [
+    ...localeList
+      .filter((_locale, index) => !fileList[index].isPresent)
+      .map((locale) => `${messagesDir}: locale file ${locale}.json is missing entirely`),
+    ...checkFileGroup({ referenceFile, localeFileList }),
+    ...fileList.flatMap((file) =>
+      checkSwitcherKeyList({ file, keyPrefix: `${NAVIGATION_NAMESPACE}.` }),
+    ),
+  ];
 };
 
 const checkMessagesDir = (messagesDir) => {
@@ -155,7 +278,10 @@ const checkMessagesDir = (messagesDir) => {
 };
 
 const messagesDirList = findMessagesDirList();
-const problemList = messagesDirList.flatMap((messagesDir) => checkMessagesDir(messagesDir));
+const problemList = [
+  ...switcherList.flatMap((switcher) => switcher.problemList),
+  ...messagesDirList.flatMap((messagesDir) => checkMessagesDir(messagesDir)),
+];
 
 if (problemList.length > EMPTY_LENGTH) {
   stderr.write('i18n key parity check failed:\n');

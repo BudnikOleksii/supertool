@@ -1,0 +1,15 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/check-i18n-parity.mjs",
+        "$TURBO_ROOT$/scripts/check-i18n-parity.test.mjs",
+        "$TURBO_ROOT$/packages/shell/src/components/theme-switcher/constants.ts",
+        "$TURBO_ROOT$/packages/shared/src/constants/locales.ts"
+      ]
+    }
+  }
+}

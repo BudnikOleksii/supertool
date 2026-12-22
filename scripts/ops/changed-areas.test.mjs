@@ -97,6 +97,15 @@ describe('getJobDecision', () => {
     });
   });
 
+  describe('switcher constants the parity script reads', () => {
+    it.each([
+      'packages/shell/src/components/theme-switcher/constants.ts',
+      'packages/shared/src/constants/locales.ts',
+    ])('adds i18n-parity when the switcher constants in %s change', (path) => {
+      expect(getJobDecision([path]).jobs[JOB.I18N_PARITY]).toEqual({ run: true, reason: path });
+    });
+  });
+
   describe('run-everything paths, afk inputs and the architecture contour', () => {
     it.each([
       'pnpm-lock.yaml',

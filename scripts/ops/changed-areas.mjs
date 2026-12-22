@@ -87,7 +87,12 @@ const JOB_PATTERN_LIST_MAP = {
     'packages/stylelint-config/**',
     '**/package.json',
   ],
-  [JOB.I18N_PARITY]: ['**/messages/**', 'scripts/check-i18n-parity.mjs'],
+  [JOB.I18N_PARITY]: [
+    '**/messages/**',
+    'scripts/check-i18n-parity.mjs',
+    'packages/shell/src/components/theme-switcher/constants.ts',
+    'packages/shared/src/constants/locales.ts',
+  ],
   [JOB.CLIENT_DRIFT]: ['apps/api/**', 'packages/shared/**', 'packages/typescript-config/**'],
   [JOB.E2E]: ['apps/**', 'packages/**', 'docker/**', '.dockerignore'],
 };

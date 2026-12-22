@@ -10,7 +10,7 @@ Long-form companion of the root `AGENTS.md` (hard rule 5: tests ship in the same
 | API integration specs | `apps/api/test/integration/<feature>.integration.spec.ts` | Vitest + Testcontainers (Postgres 16) | same command; needs Docker |
 | Frontend unit and component tests | `src/**/*.test.ts(x)` in `apps/money-tracker` and `packages/{ui,widgets,shell,shared,next-shared}` | Vitest + jsdom + Testing Library | `pnpm --filter @supertool/<name> test` |
 | Story tests and the a11y gate | every story in `apps/storybook/src/stories/` | Vitest browser mode (headless Chromium) via `@storybook/addon-vitest`; axe violations fail | `pnpm turbo run test --filter=@supertool/storybook --force`; see `apps/storybook/AGENTS.md` |
-| Ops script tests | `scripts/ops/*.test.mjs` | Vitest | `pnpm --filter @supertool/ops-scripts test` |
+| Ops script tests | `scripts/ops/*.test.mjs`, `scripts/check-i18n-parity.test.mjs` | Vitest | `pnpm --filter @supertool/ops-scripts test` |
 | Browser flows and visual baselines | `apps/e2e/src/specs/` | Playwright in a pinned container | the pre-push hook; see `apps/e2e/AGENTS.md` |
 
 `pnpm test` at the root runs every `test` task through turbo.
@@ -84,4 +84,4 @@ afterAll(async () => {
 
 ## Before you call it done
 
-`pnpm lint`, `pnpm fmt:check`, `pnpm type-check`, `pnpm stylelint`, `pnpm test`, `pnpm build`, and `pnpm i18n:parity` when messages changed. CI runs the same gates plus `client-drift` and the e2e suite (`.github/workflows/ci.yml`).
+`pnpm lint`, `pnpm fmt:check`, `pnpm type-check`, `pnpm stylelint`, `pnpm test`, `pnpm build`, and `pnpm i18n:parity` when messages or a switcher constant (`THEME_OPTION_LIST`, `LOCALE_CODE_LIST`) changed. CI runs the same gates plus `client-drift` and the e2e suite (`.github/workflows/ci.yml`).
