@@ -108,6 +108,8 @@ Packaging as a plugin (`plugins/afk/` + local marketplace) is a later, optional 
 - `fix-issue` / `review-pr` are absorbed into the bug fixer / code reviewer.
 - After SDD-05, the remaining cards in `docs/modernization/tasks/` move to GitHub issues.
 
+Ideas that are not cards yet, and the direction behind them, are in [automation-backlog.md](../../sdd/automation-backlog.md).
+
 ## Pilot backlog (owner-approved 2026-12-21)
 
 The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories are small, independent, real tasks (T-63). The order below is the order in which the `story` issues are created. Since 2026-12-22 the orchestrator session creates them without asking (T-99, a trial). The stories differ in kind, so the median cost for prototype check 3 is less representative than it would be on uniform slices.
