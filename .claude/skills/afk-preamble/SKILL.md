@@ -20,7 +20,7 @@ You are one `afk` role agent running one tick. The contract is `docs/sdd/spec.md
 | Post or edit a comment | `pnpm afk:comment post <n> \| edit <comment-id> --agent <agent-id> --kind <kind> [--set key=value] --body-file <path>` |
 | Post a verdict (reviewer roles; once per head SHA, never edited) | `pnpm afk:comment post <pr> --agent <agent-id> --kind review --set sha=<head sha> --set verdict=pass\|changes --set mustfix=<count> --body-file <path>` |
 | Move a label | `pnpm afk:labels move <n> <from-key\|none> <to-key\|none>` |
-| Can this PR merge | `pnpm afk:gates <pr>` |
+| Can this PR merge (read only) | `pnpm afk:gates <pr> --dry-run`; without the flag the command also writes labels, see "Comments and labels" |
 | Unblock dependents | `pnpm afk:unblock` |
 | Check spec syntax | `pnpm afk:specs check` |
 
@@ -37,6 +37,7 @@ Exit codes: `0` ok, `1` failure, `2` usage or config error, `3` refused or negat
 
 - Post and edit only through `pnpm afk:comment`. It adds the hidden marker and redacts secrets. A raw `gh issue comment`, `gh pr comment` or `gh api` write is a defect: an unmarked comment reads as the human.
 - Labels change only through `afk:labels`, `afk:claim`, `afk:unblock` and `afk:gates`.
+- **Plain `pnpm afk:gates <pr>` writes labels.** It removes a stale `approved` and adds or removes `needs human`. The runner makes that sync itself when it evaluates the gates, so a role never runs the plain command: read the gates with `--dry-run` and the review threads with `--threads`; both write nothing.
 - **No issue outside your role's output.** An agent opens an issue only when that is its role's output (the researcher's proposals, the bug hunter's bugs, the product manager's stories). Work found outside the current item is a story candidate: list it where your role says (the team lead: under the heading `Story candidates`, T-84) and let the human file it.
 - Keep the claim honest: heartbeat at every phase boundary and at least every `claim.heartbeatMinutes`. End the tick either with a `kind=status` comment that names the next phase, or with a release and a comment that says what blocks the item. A claim with no newer status marker is forbidden. If a heartbeat answers `superseded`, another instance took over: stop.
 
