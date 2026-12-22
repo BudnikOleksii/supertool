@@ -18,7 +18,7 @@ const renderSignInLink = (label: ReactNode): ReactNode => (
 );
 
 export const SessionExpiredMessage: FC = () => {
-  const translateError = useTranslations(`${I18N_NAMESPACE.authShared}.errors`);
+  const translate = useTranslations(I18N_NAMESPACE.session);
 
-  return translateError.rich('sessionExpired', { link: renderSignInLink });
+  return translate.rich('expired', { link: renderSignInLink });
 };

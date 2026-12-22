@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 
 import { TRANSACTION_EXPORT_FORMAT_LIST } from '@supertool/config/src/api-limits/transaction-export';
 import type { TransactionExportFormat } from '@supertool/config/src/api-limits/transaction-export';
+import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import {
@@ -16,7 +17,6 @@ import {
   DropdownMenuTrigger,
 } from '@supertool/ui/src/dropdown-menu/DropdownMenu';
 import { Typography } from '@supertool/ui/src/typography/Typography';
-import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import type { ExportMenuProps } from './types';
 

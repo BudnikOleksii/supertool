@@ -25,7 +25,6 @@
     "invalidCredentials": "Invalid email or password",
     "userExists": "An account with this email already exists",
     "rateLimited": "Too many attempts. Please try again later.",
-    "generic": "Something went wrong. Please try again.",
-    "sessionExpired": "Your session has expired. <link>Sign in</link> again to continue."
+    "generic": "Something went wrong. Please try again."
   }
 }

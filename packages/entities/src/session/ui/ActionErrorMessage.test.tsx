@@ -12,9 +12,7 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 
-const AUTH_SHARED = {
-  errors: { sessionExpired: 'The session is over. <link>Sign in</link> again.' },
-};
+const SESSION_MESSAGES = { expired: 'The session is over. <link>Sign in</link> again.' };
 const ERROR_MESSAGES = {
   CONFLICT: 'Taken already.',
   fileTooLarge: 'More than {limit} MB.',
@@ -38,7 +36,7 @@ const renderMessage = (props: Props): string | null => {
   render(
     <NextIntlClientProvider
       locale="en"
-      messages={{ authShared: AUTH_SHARED, settingsPage: { errors: ERROR_MESSAGES } }}
+      messages={{ session: SESSION_MESSAGES, settingsPage: { errors: ERROR_MESSAGES } }}
     >
       <Surface {...props} />
     </NextIntlClientProvider>,

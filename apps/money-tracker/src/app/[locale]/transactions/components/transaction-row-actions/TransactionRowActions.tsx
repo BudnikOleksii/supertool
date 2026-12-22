@@ -15,6 +15,7 @@ import type {
   TransactionSortBy,
   TransactionType,
 } from '@supertool/core/src/api-contract/types.gen';
+import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import {
   AlertDialog,
@@ -29,7 +30,6 @@ import {
 } from '@supertool/ui/src/alert-dialog/AlertDialog';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
-import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import { useDeleteTransaction } from './hooks/use-delete-transaction';
 import styles from './TransactionRowActions.module.scss';

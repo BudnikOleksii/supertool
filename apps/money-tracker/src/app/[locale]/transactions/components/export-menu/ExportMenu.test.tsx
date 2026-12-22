@@ -13,7 +13,7 @@ const { exportTransactions, downloadBlob, translate } = vi.hoisted(() => ({
   translate: Object.assign((key: string): string => key, { has: (): boolean => true }),
 }));
 
-vi.mock('@supertool/widgets/src/action-error/ui/SessionExpiredMessage', () => ({
+vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
   SessionExpiredMessage: () => 'session expired',
 }));
 

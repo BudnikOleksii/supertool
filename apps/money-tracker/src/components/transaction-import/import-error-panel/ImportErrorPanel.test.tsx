@@ -11,7 +11,7 @@ const KNOWN_ERROR_KEY_SET = new Set([
   'UNKNOWN',
 ]);
 
-vi.mock('@supertool/widgets/src/action-error/ui/SessionExpiredMessage', () => ({
+vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
   SessionExpiredMessage: () => 'session expired',
 }));
 
