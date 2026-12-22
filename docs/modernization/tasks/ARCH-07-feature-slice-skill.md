@@ -62,7 +62,7 @@ The skills (07c) are PR 2. The card stays open until then.
 - **07b — `transaction-delete`:** `ui/TransactionRowActions`, `api/create-delete-transaction-action`; binding `packages/app-shell/src/server-actions/transaction-delete.ts`; namespace `transactionDelete`; the baseline of the delete in `docs/specs/transactions/spec.md`.
   - The function slot `renderRowActions` works: the page, `TransactionListServer`, `TransactionList` and `TransactionCard` are server components.
   - DEBT-05 #2: the last page is counted with the type, the category and the text search of the view. The redirect also keeps the text search; before, a delete in a searched list dropped it, so the counted page would belong to another list.
-- Limits: 182 → 176. `packages/features` has no suppression and no limit above zero.
+- Limits: 182 → 175. `packages/features` has no suppression and no limit above zero.
 
 ### T-40 verdict: positive
 
@@ -72,7 +72,7 @@ Passing the bound action down as a prop is acceptable. What it costs, counted in
 |---|---|---|
 | Components the action passes through before the one that uses it | 0 (page → `ExportMenu`) | 0 (page → `TransactionRowActions`, inside the slot) |
 | Components that forward the slot | — | 3 (`TransactionListServer`, `TransactionList`, `TransactionCard`) |
-| Props these components lost in return | — | 6 each in `TransactionList` and `TransactionCard`, down to 1 and 0 of them |
+| Props these components lost in return | — | 5 in `TransactionList`, 6 in `TransactionCard` |
 | Extra files | 2: the binding (10 lines) and its test | 2: the binding (10 lines) and its test |
 | Pages that import the binding | 2 | 1 |
 
