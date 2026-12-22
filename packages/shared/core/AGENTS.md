@@ -33,4 +33,3 @@ A test sits next to its unit as `<file>.test.ts`.
 - The build is CommonJS and relative imports have no extension. `apps/api` type-checks the source with TypeScript 6 and the frontend with TypeScript 7, so it has to be valid for both.
 - `docker/api.Dockerfile` copies `dist` into the runtime image. Storybook reads the source through an alias in `apps/storybook/.storybook/main.ts`.
 - `ErrorCode` is part of the API contract: a changed value changes the OpenAPI document and the generated client.
-- This package sits inside the directory of the legacy `@supertool/shared`, which excludes `core/**` from its turbo inputs and its oxlint run (T-91).

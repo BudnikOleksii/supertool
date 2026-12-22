@@ -13,19 +13,20 @@ apps/
   storybook/       component playground for shared/ui and widgets       → apps/storybook/AGENTS.md
   e2e/             Playwright e2e suite + visual baselines              → apps/e2e/AGENTS.md
 packages/
-  shared/          legacy @supertool/shared: only the generated API client (src/generated/), until ARCH-05
-    core/          @supertool/core: error model, port interfaces and pure primitives, also used by the API  → packages/shared/core/AGENTS.md
+  shared/          the shared layer: one package per segment, no package of its own
+    core/          @supertool/core: error model, port interfaces, API contract types and pure primitives, also used by the API  → packages/shared/core/AGENTS.md
     config/        @supertool/config: routes, locales, tools registry, limits shared with the API  → packages/shared/config/AGENTS.md
     ui/            @supertool/ui: framework-pure design-system primitives and SCSS tokens → packages/shared/ui/AGENTS.md
     lib/           @supertool/lib: small React/Next libraries (strict context, ports context, locale-aware navigation, action state) → packages/shared/lib/AGENTS.md
   adapters/        one package per vendor behind a port (architecture doc §5)
     auth/          @supertool/adapter-auth: the auth ports, the only frontend user of better-auth → packages/adapters/auth/AGENTS.md
-    env/           @supertool/adapter-env: the EnvConfig port, the only reader of process.env except next-shared until 05c → packages/adapters/env/AGENTS.md
+    backend-api/   @supertool/adapter-backend-api: the BackendApi port, the generated API client and its config → packages/adapters/backend-api/AGENTS.md
+    env/           @supertool/adapter-env: the EnvConfig port, the only reader of process.env → packages/adapters/env/AGENTS.md
     error-reporter/  @supertool/adapter-error-reporter: the ErrorReporter port, the only user of console → packages/adapters/error-reporter/AGENTS.md
   app-shell/       @supertool/app-shell: composition roots that build the port containers, PortsProvider → packages/app-shell/AGENTS.md
-  widgets/         cross-app composed widgets (auth forms)
+  port-fakes/      @supertool/port-fakes: typed fakes of every port, for tests and stories → packages/port-fakes/AGENTS.md
+  widgets/         cross-app composed widgets (auth forms, action errors)
   shell/           platform shell: tool nav, sidebar, user menu, locale switcher
-  next-shared/     legacy: only the server API client factory, until ARCH-05
   lint-config/     oxlint configs + the architecture contour             → packages/lint-config/AGENTS.md
   stylelint-config/  typescript-config/                  config packages
 docs/              architecture, modernization cards, SDD spec, AI knowledge, BMAD archive (read-only)
@@ -33,7 +34,7 @@ scripts/           ops (pre-push, e2e runner, machine lock, docker clean), afk, 
 docker/            compose file and Dockerfiles of the local runtime
 ```
 
-Dependency direction: `core` → `config` → `lib` → `ui` → `widgets` / `shell` → apps; `ui` imports only `lib/src/strict-context` from `lib`. `adapters/*` import only `core`; `app-shell` imports `core` and `lib` and is the only package that imports adapters; the app gets every port container from it. The legacy `shared` imports nothing. `next-shared` depends on `shared` only and is used by the app. `core`, `config`, `shared` and `ui` never import Next.js; `lib` does it only in `src/i18n-navigation/` (T-45). The directories under `packages/shared/` are workspace packages of their own, nested in the legacy package until it empties (T-91). The shell never imports from a tool app. `apps/api` imports `core` and `config` only (its tests also the generated client).
+Dependency direction: `core` → `config` → `lib` → `ui` → `widgets` / `shell` → apps; `ui` imports only `lib/src/strict-context` from `lib`. `adapters/*` import only `core`; `app-shell` imports `core`, `config` and `lib` and is the only package that imports adapters; the app gets every port container from it. `port-fakes` imports only `core` and is a `devDependency` of its users. `core`, `config` and `ui` never import Next.js; `lib` does it only in `src/i18n-navigation/` (T-45). The directories under `packages/shared/` are workspace packages of their own. The shell never imports from a tool app. `apps/api` imports `core` and `config` only.
 
 ## Commands
 
@@ -50,6 +51,7 @@ pnpm fmt:check          # oxfmt                                           (pnpm 
 pnpm stylelint          # stylelint over SCSS/CSS                         (pnpm stylelint:fix)
 pnpm type-check         # tsc (root config) + per-package type-check tasks
 pnpm i18n:parity        # en/uk message key parity
+pnpm generate:client    # build the API, then regenerate the contract types and the API client
 pnpm test:e2e           # Playwright suite; normally run by the pre-push hook, see apps/e2e/AGENTS.md
 pnpm compose:up         # full local runtime in Docker (pnpm compose:down)
 pnpm docker:clean --dry-run            # list stale Docker resources this repo created
@@ -64,7 +66,7 @@ pnpm docker:clean --project <name>     # remove the resources of one compose pro
 The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/ci.yml`, `[review]` means only the reviewer does.
 
 1. **Money is strings end-to-end.** Postgres `numeric(14,2)`, string amounts in every DTO and in JS. An amount typed as `number`, or float arithmetic on money, is a defect. `[review]`
-2. **API access only through the generated client** (`packages/shared/src/generated/`). A hand-written `fetch` to `/api/*` is a defect. `[review]`; a stale client fails `[ci: client-drift]`
+2. **API access only through the `BackendApi` port** ([docs/ai/knowledge/ports.md](docs/ai/knowledge/ports.md)). The generated client stays inside its adapter, and a hand-written `fetch` to `/api/*` is a defect. `[ci: arch-contour]`; a stale client fails `[ci: client-drift]`
 3. **Repositories are the only DB-touching layer** in the API: controllers → services → repositories, no layer skipping. `[review]`
 4. **Every user-facing string lands in both locales in the same commit**: `messages/en/<namespace>.json` and `messages/uk/<namespace>.json`. `[ci: i18n-parity]`
 5. **Tests ship in the same change as the feature.** `[review]`

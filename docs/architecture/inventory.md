@@ -1,6 +1,6 @@
 # Appendix — frontend inventory (ARCH-01)
 
-Snapshot of `main` at `fc075f3` (2026-12-20). Companion to [target-architecture.md](target-architecture.md).
+Snapshot of `main` at `fc075f3` (2026-12-20). Companion to [target-architecture.md](target-architecture.md). It is not updated after a move: `packages/shared/src`, `packages/next-shared` and `packages/ui`, which it names, are gone since ARCH-04 and ARCH-05.
 
 The file tables are generated: a throwaway script walks `git ls-files` for the seven frontend roots and applies an ordered list of path rules (first match wins); it fails on any file that no rule classifies. Tests, stories and `.module.scss` files follow the file they sit next to. The vendor tables are `git grep` results over the same roots, excluding `packages/shared/src/generated/**`, `*.json` and `*.md`.
 

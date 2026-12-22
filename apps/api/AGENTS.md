@@ -1,6 +1,6 @@
 # apps/api — NestJS API
 
-The only backend: hosts better-auth, owns PostgreSQL through Drizzle, and emits the OpenAPI document that the generated client in `packages/shared/src/generated/` is built from. Hard rules 1–3 of the root `AGENTS.md` (string money, generated client, repositories own the DB) bind every change here.
+The only backend: hosts better-auth, owns PostgreSQL through Drizzle, and emits the OpenAPI document from which the contract types in `packages/shared/core/src/api-contract/` and the client in `packages/adapters/backend-api/src/generated/` are built. Hard rules 1–3 of the root `AGENTS.md` (string money, the `BackendApi` port, repositories own the DB) bind every change here.
 
 ## Commands
 
@@ -11,7 +11,7 @@ pnpm --filter @supertool/api test           # unit specs + Testcontainers integr
 pnpm --filter @supertool/api db:generate    # drizzle-kit: write a migration from the schema files
 pnpm --filter @supertool/api db:migrate     # apply migrations to DATABASE_URL
 pnpm --filter @supertool/api db:seed        # build, then run the seed
-pnpm --filter @supertool/shared generate:client   # regenerate the client from openapi.json
+pnpm generate:client                        # from the repo root: build the API, then regenerate the client
 ```
 
 ## Structure
@@ -29,7 +29,7 @@ The layering and DI conventions below are machine-checked by the `api-boundaries
 - `module-isolation`: `modules/<a>` imports from `modules/<b>` only its `*.module.ts` or a `*.service.ts` at the module root.
 - `explicit-inject`: every constructor parameter of an `@Injectable` / `@Controller` has `@Inject(X)`, and an injected class is never an `import type` (see "Dependency injection").
 - `money-string`: a money-named DTO property is never a number (a count named like money goes into the rule's `countPropertyList`).
-- `shared-imports`: no `@supertool/*` import except `@supertool/core` and `@supertool/config` (T-44). A test file (`test/**`, `*.spec.ts`) may also import `@supertool/shared`, today only for the generated client in `health.client.spec.ts` (T-76). In a test, import a constant such as `NAME_MAX_LENGTH` from `@supertool/config` instead of reading it back from Swagger metadata.
+- `shared-imports`: no `@supertool/*` import except `@supertool/core` and `@supertool/config` (T-44). Tests are not exempt. In a test, import a constant such as `NAME_MAX_LENGTH` from `@supertool/config` instead of reading it back from Swagger metadata.
 
 Existing violations are held by descending limits in `packages/lint-config/architecture-limits.json` (`apps/api`): `analytics.service.ts` reaching into `users.repository`, the seed helpers that `transactions-import.service.ts` imports from `src/database/seeds/`, the `DatabaseExecutor` type in `transaction-categories.service.ts`, and the Drizzle client in `src/auth/auth.ts`. A fix lowers the limit with `pnpm lint:arch:lower-limits`; nothing raises it.
 
@@ -62,7 +62,7 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 - Use the SAME `enumName` for the same concept on the request DTO and on the response DTO (for example `UpdateUserDto.locale` and `UserResponseDto.locale`). A field typed as an enum on input but as a bare `string` on output is a defect.
 - `enumName` values come from the `OPENAPI_ENUM_NAME` map (`src/shared/constants/openapi-enum-name.ts`). Never write the string literal at the decorator; add an entry there for a new named schema.
 - Enum VALUES have one source: the shared value list (`LOCALE_CODE_LIST`, `CURRENCY_CODE_LIST` in `@supertool/config`) or, for DB-backed enums, the Drizzle `pgEnum` in `src/database/schemas/enums.ts`. Pass that list to `@IsIn(...)` and to `enum:`. Derive the TS union with `(typeof roleEnum.enumValues)[number]`, spread where a list is needed (`[...roleEnum.enumValues]`), and export a named default (`DEFAULT_ROLE`) instead of repeating the literal in schemas, DTOs or auth config.
-- After changing a DTO or a shared value list, regenerate: build the API, then run `generate:client` (both commands are above). CI fails on a stale client (`client-drift` job).
+- After changing a DTO or a shared value list, run `pnpm generate:client` and commit the result. CI fails on a stale client (`client-drift` job).
 - The generated `LocaleCode` and `CurrencyCode` are hey-api-owned types. They have the same names as the types of the `@supertool/config` constants but are distinct, structurally compatible declarations; at call sites prefer importing them from the generated module.
 
 ## Dependency injection
