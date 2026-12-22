@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-import { ErrorCode } from '@supertool/shared/constants/error-codes';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 export class ErrorResponseDto {
   @ApiProperty({ example: 404 })

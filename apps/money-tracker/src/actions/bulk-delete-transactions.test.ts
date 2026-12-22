@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { MAX_BULK_DELETE_IDS } from '@supertool/shared/constants/transaction-bulk';
+import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transaction-bulk';
 
 import { bulkDeleteTransactions } from './bulk-delete-transactions';
 

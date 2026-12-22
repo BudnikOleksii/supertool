@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
 import { createRawHttpClient } from './raw-http-client.js';
 

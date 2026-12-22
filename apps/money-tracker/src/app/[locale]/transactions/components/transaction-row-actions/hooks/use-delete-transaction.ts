@@ -1,6 +1,6 @@
 import { useCallback, useState, useTransition } from 'react';
 
-import { UNKNOWN_ERROR_CODE } from '@supertool/next-shared/src/types/action-state';
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 
 import type { TransactionViewParams } from '../../../utils/build-transactions-redirect-query';
 

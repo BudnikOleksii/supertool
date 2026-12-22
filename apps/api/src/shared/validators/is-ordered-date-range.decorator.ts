@@ -2,7 +2,7 @@ import type { ValidationArguments, ValidationOptions } from 'class-validator';
 
 import { registerDecorator } from 'class-validator';
 
-import { checkIsOrderedDateRange } from '@supertool/shared/constants/transaction-validation';
+import { checkIsOrderedDateRange } from '@supertool/core/src/primitives/date/calendar-date';
 
 type ClassConstructor = new (...argList: never[]) => object;
 

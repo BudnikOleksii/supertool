@@ -2,7 +2,7 @@ import type { ValidationArguments } from 'class-validator';
 
 import { registerDecorator } from 'class-validator';
 
-import { checkIsBoundedDateRange } from '@supertool/shared/constants/transaction-validation';
+import { checkIsBoundedDateRange } from '@supertool/core/src/primitives/date/calendar-date';
 
 type ClassConstructor = new (...argList: never[]) => object;
 

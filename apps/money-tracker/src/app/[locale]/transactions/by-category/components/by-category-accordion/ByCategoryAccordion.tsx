@@ -3,9 +3,11 @@ import type { FC } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
-import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { NO_CURRENCY } from '@supertool/shared/constants/currency';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
+import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { getTransactionsByCategoryDetailPath } from '@supertool/config/src/routes/routes';
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import type { ByCategoryNodeDto } from '@supertool/shared/generated/types.gen';
 import {
   Accordion,
@@ -17,9 +19,7 @@ import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchTransactionsByCategory } from '../../../../../../actions/fetch-transactions-by-category';
-import { getTransactionsByCategoryDetailPath } from '../../../../../../constants/routes';
 import { PERIOD_SEARCH_PARAM } from '../../../../../../constants/search-params';
-import { formatAmount } from '../../../../../../utils/format-amount';
 import { buildCategoryHierarchy } from '../../../../categories/utils/category-hierarchy';
 import styles from './ByCategoryAccordion.module.scss';
 

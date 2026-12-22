@@ -503,7 +503,7 @@ Where a mapping rests on a decision of the ARCH-01 interview, the note names it 
 Other findings:
 
 - `packages/next-shared/src/client/create-browser-api-client.ts` has no importer except its own test: the browser never calls the generated client. All API traffic from the browser goes through server actions, or through the better-auth client via the `/api/*` rewrite. It is deleted, not migrated.
-- `packages/shared/src/utils/noop.ts` has no importer.
+- `packages/shared/src/utils/noop.ts` had three importers, all tests of `packages/shell`; 04b deleted it.
 - `apps/money-tracker/src/constants/currency-option-list.ts` and `app/[locale]/transactions/constants/currency-option-list.ts` are byte-identical duplicates.
 - There are no toasts in the app: `sonner` is imported only inside `packages/ui`, and `Toaster` is mounted nowhere in `apps/money-tracker`. No `Notifier` port is needed.
 - Two contexts are created with a bare `createContext`: `BulkDeleteContext.ts` and `SidebarProvider.tsx`.
@@ -827,8 +827,8 @@ Other findings:
 | `src/app/[locale]/transactions/components/transaction-row-actions/TransactionRowActions.tsx` | tsx | @supertool/features | transaction-delete | ui |  |
 | `src/app/[locale]/transactions/components/transaction-row-actions/hooks/use-delete-transaction.ts` | ts | @supertool/features | transaction-delete | ui |  |
 | `src/app/[locale]/transactions/constants.ts` | ts | @supertool/entities | transaction | model | list URL contract; 5 consumers in 3 slices |
-| `src/app/[locale]/transactions/constants/currency-option-list.test.ts` | test | @supertool/core | — | primitives/money | duplicate; keep one |
-| `src/app/[locale]/transactions/constants/currency-option-list.ts` | ts | @supertool/core | — | primitives/money | duplicate; keep one |
+| `src/app/[locale]/transactions/constants/currency-option-list.test.ts` | test | @supertool/config | — | api-limits | moved next to the kept copy in 04b (T-110) |
+| `src/app/[locale]/transactions/constants/currency-option-list.ts` | ts | — | — | deleted | duplicate, deleted in 04b |
 | `src/app/[locale]/transactions/constants/transaction-form-schema.test.ts` | test | @supertool/features | transaction-form | model |  |
 | `src/app/[locale]/transactions/constants/transaction-form-schema.ts` | ts | @supertool/features | transaction-form | model |  |
 | `src/app/[locale]/transactions/import/components/import-page-content/ImportPageContent.module.scss` | style | @supertool/features | transactions-import | ui |  |
@@ -892,7 +892,7 @@ Other findings:
 | `src/components/transaction-import/import-preview-panel/ImportPreviewPanel.tsx` | tsx | @supertool/features | transactions-import | ui |  |
 | `src/components/transaction-import/near-duplicate-alert/NearDuplicateAlert.module.scss` | style | @supertool/features | transactions-import | ui |  |
 | `src/components/transaction-import/near-duplicate-alert/NearDuplicateAlert.tsx` | tsx | @supertool/features | transactions-import | ui |  |
-| `src/constants/currency-option-list.ts` | ts | @supertool/core | — | primitives/money | duplicate of transactions/constants copy; drop the ui type import |
+| `src/constants/currency-option-list.ts` | ts | @supertool/config | — | api-limits | next to `CURRENCY_CODE_LIST` (T-110); the duplicate is gone; drop the ui type import |
 | `src/constants/routes.ts` | ts | @supertool/config | — | routes |  |
 | `src/constants/search-params.ts` | ts | @supertool/entities | period | model | split: period/date params here, page/type params → entities/transaction/model |
 | `src/constants/transaction.ts` | ts | @supertool/entities | transaction | model |  |
@@ -1157,8 +1157,8 @@ Other findings:
 | `src/constants/transaction-import.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
 | `src/constants/transaction-search.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
 | `src/constants/transaction-sort.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
-| `src/constants/transaction-validation.spec.ts` | test | @supertool/config | — | api-limits | shared with apps/api (T-44) |
-| `src/constants/transaction-validation.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
+| `src/constants/transaction-validation.spec.ts` | test | @supertool/core | — | primitives/date | as `calendar-date.test.ts` (T-111) |
+| `src/constants/transaction-validation.ts` | ts | @supertool/config, @supertool/core | — | api-limits, primitives/date | split (T-111): the amount pattern stays in `config`, the calendar-date pattern and functions go to `core` |
 | `src/constants/validation.ts` | ts | @supertool/config | — | api-limits | shared with apps/api (T-44) |
 | `src/generated/client.gen.ts` | ts | @supertool/adapter-backend-api | — | generated | T-16: SDK + fetch client |
 | `src/generated/client/client.gen.ts` | ts | @supertool/adapter-backend-api | — | generated | T-16: SDK + fetch client |
@@ -1180,7 +1180,7 @@ Other findings:
 | `src/types/object-values-union.ts` | ts | @supertool/core | — | primitives/utility-types |  |
 | `src/utils/full-name.spec.ts` | test | @supertool/core | — | primitives/full-name | also imported by apps/api |
 | `src/utils/full-name.ts` | ts | @supertool/core | — | primitives/full-name | also imported by apps/api |
-| `src/utils/noop.ts` | ts | — | — | deleted | no importer found |
+| `src/utils/noop.ts` | ts | — | — | deleted | used by three shell tests only |
 | `src/utils/with-cache.ts` | ts | @supertool/core | — | primitives/with-cache | one consumer: the messages loader |
 | `tsconfig.build.json` | json | — | — | package config | package split into shared/{core,config,lib} |
 | `tsconfig.generated.json` | json | — | — | package config | package split into shared/{core,config,lib} |

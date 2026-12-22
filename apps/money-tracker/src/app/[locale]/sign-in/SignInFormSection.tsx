@@ -2,11 +2,11 @@
 
 import type { FC } from 'react';
 
-import { checkIsLocaleCode, DEFAULT_LOCALE } from '@supertool/shared/constants/locales';
+import { checkIsLocaleCode, DEFAULT_LOCALE } from '@supertool/config/src/i18n/locales';
+import { ROUTES } from '@supertool/config/src/routes/routes';
 import { SignInForm } from '@supertool/widgets/src/components/sign-in-form/SignInForm';
 
 import { fetchSignedInLocale } from '../../../actions/fetch-profile-locale';
-import { ROUTES } from '../../../constants/routes';
 
 interface Props {
   submitLabel: string;

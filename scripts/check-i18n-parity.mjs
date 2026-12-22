@@ -18,7 +18,7 @@ const SWITCHER_LIST = [
   },
   {
     constantName: 'LOCALE_CODE_LIST',
-    constantPath: 'packages/shared/src/constants/locales.ts',
+    constantPath: 'packages/shared/config/src/i18n/locales.ts',
     switcher: 'localeSwitcher',
   },
 ];

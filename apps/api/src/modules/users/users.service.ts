@@ -1,6 +1,6 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 
-import { composeFullName } from '@supertool/shared/utils/full-name';
+import { composeFullName } from '@supertool/core/src/primitives/full-name/full-name';
 
 import type { UpdateUserDto } from './dtos/update-user.dto';
 import type { UserResponseDto } from './dtos/user-response.dto';

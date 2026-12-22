@@ -2,12 +2,12 @@ import type { FC } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { ROUTES } from '@supertool/config/src/routes/routes';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { ROUTES } from '../../../../../constants/routes';
 import styles from './HeroSection.module.scss';
 
 const HERO_TITLE_ID = 'hero-title';

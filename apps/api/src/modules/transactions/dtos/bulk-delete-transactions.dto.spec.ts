@@ -2,7 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 
-import { MAX_BULK_DELETE_IDS } from '@supertool/shared/constants/transaction-bulk';
+import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transaction-bulk';
 
 import { BulkDeleteTransactionsDto } from './bulk-delete-transactions.dto';
 

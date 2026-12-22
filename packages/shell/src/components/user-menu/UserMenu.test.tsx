@@ -2,8 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { noop } from '@supertool/shared/utils/noop';
-
 import { UserMenu } from './UserMenu';
 
 const mockSetTheme = vi.fn();
@@ -13,7 +11,7 @@ vi.mock('next-themes', () => ({
   useTheme: () => ({ theme: 'system', setTheme: mockSetTheme }),
 }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   usePathname: () => '/',
   useRouter: () => ({ replace: mockReplace }),
 }));
@@ -26,7 +24,7 @@ const TEST_MESSAGES = {
   },
 };
 
-const renderUserMenu = (onLocaleChange = noop, onOpenSettings = noop, onSignOut = noop) =>
+const renderUserMenu = (onLocaleChange = vi.fn(), onOpenSettings = vi.fn(), onSignOut = vi.fn()) =>
   render(
     <NextIntlClientProvider locale="en" messages={TEST_MESSAGES}>
       <UserMenu
@@ -58,7 +56,7 @@ describe('UserMenu', () => {
   it('invokes settings and sign-out callbacks from the menu', () => {
     const onOpenSettings = vi.fn();
     const onSignOut = vi.fn();
-    renderUserMenu(noop, onOpenSettings, onSignOut);
+    renderUserMenu(vi.fn(), onOpenSettings, onSignOut);
 
     openMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Settings' }));

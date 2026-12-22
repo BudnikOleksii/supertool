@@ -7,11 +7,11 @@ import { gunzipSync } from 'node:zlib';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
 import {
   EXPORT_TRUNCATED_HEADER,
   MAX_EXPORT_ROWS,
-} from '@supertool/shared/constants/transaction-export';
+} from '@supertool/config/src/api-limits/transaction-export';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
 import { generateId } from '../../src/database/generate-id.js';
 import { transactionCategories } from '../../src/database/schemas/transaction-categories.js';

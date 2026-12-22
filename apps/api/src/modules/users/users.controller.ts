@@ -11,7 +11,7 @@ import {
 } from '@nestjs/swagger';
 import { Session } from '@thallesp/nestjs-better-auth';
 
-import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
 import type { auth } from '../../auth/auth';
 

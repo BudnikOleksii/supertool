@@ -6,7 +6,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { NO_CURRENCY } from '@supertool/shared/constants/currency';
+import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
 
 import { parseEnv } from '../../src/app/env.schema.js';
 import { generateId } from '../../src/database/generate-id.js';

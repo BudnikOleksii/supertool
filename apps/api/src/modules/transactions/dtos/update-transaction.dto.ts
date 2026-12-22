@@ -1,11 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsNotEmpty, IsOptional, IsString, Matches } from 'class-validator';
 
-import { CURRENCY_CODE_LIST } from '@supertool/shared/constants/currency';
-import {
-  CALENDAR_DATE_PATTERN,
-  POSITIVE_AMOUNT_PATTERN,
-} from '@supertool/shared/constants/transaction-validation';
+import { CURRENCY_CODE_LIST } from '@supertool/config/src/api-limits/currency';
+import { POSITIVE_AMOUNT_PATTERN } from '@supertool/config/src/api-limits/transaction-validation';
+import { CALENDAR_DATE_PATTERN } from '@supertool/core/src/primitives/date/calendar-date';
 
 import type { TransactionType } from '../../../database/schemas/enums';
 

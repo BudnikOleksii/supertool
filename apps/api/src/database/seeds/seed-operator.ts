@@ -2,7 +2,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { eq } from 'drizzle-orm';
 
-import { splitFullName } from '@supertool/shared/utils/full-name';
+import { splitFullName } from '@supertool/core/src/primitives/full-name/full-name';
 
 import type { Env } from '../../app/env.schema';
 

@@ -2,15 +2,15 @@ import type { FC } from 'react';
 
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
-import { Link } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import { I18N_NAMESPACE } from '@supertool/shared/constants/i18n-namespace';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { COPY_FROM_SEARCH_PARAM, ROUTES } from '@supertool/config/src/routes/routes';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchCategoryList } from '../../../../actions/fetch-category-list';
 import { fetchTransaction } from '../../../../actions/fetch-transaction';
-import { COPY_FROM_SEARCH_PARAM, ROUTES } from '../../../../constants/routes';
 import { resolveOnboardedProfile } from '../../../../utils/resolve-onboarded-profile';
 import { TransactionForm } from '../components/transaction-form/TransactionForm';
 import styles from './page.module.scss';

@@ -3,8 +3,8 @@ import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import { Catch, HttpException, Inject } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 
-import { ErrorCode } from '@supertool/shared/constants/error-codes';
-import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
 const STATUS_CODE_MAP: Readonly<Record<number, ErrorCode>> = {
   [HTTP_STATUS_CODE.BadRequest]: ErrorCode.ValidationError,

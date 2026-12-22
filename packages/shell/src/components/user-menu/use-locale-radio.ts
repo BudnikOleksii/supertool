@@ -2,9 +2,9 @@
 
 import { useLocale } from 'next-intl';
 
-import { usePathname, useRouter } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import type { LocaleCode } from '@supertool/shared/constants/locales';
-import { checkIsLocaleCode } from '@supertool/shared/constants/locales';
+import type { LocaleCode } from '@supertool/config/src/i18n/locales';
+import { checkIsLocaleCode } from '@supertool/config/src/i18n/locales';
+import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 
 interface LocaleRadio {
   selectedLocale: string;

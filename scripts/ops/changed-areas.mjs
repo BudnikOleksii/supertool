@@ -91,7 +91,7 @@ const JOB_PATTERN_LIST_MAP = {
     '**/messages/**',
     'scripts/check-i18n-parity.mjs',
     'packages/shell/src/components/theme-switcher/constants.ts',
-    'packages/shared/src/constants/locales.ts',
+    'packages/shared/config/src/i18n/locales.ts',
   ],
   [JOB.CLIENT_DRIFT]: ['apps/api/**', 'packages/shared/**', 'packages/typescript-config/**'],
   [JOB.E2E]: ['apps/**', 'packages/**', 'docker/**', '.dockerignore'],

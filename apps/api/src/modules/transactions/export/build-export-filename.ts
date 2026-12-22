@@ -1,4 +1,4 @@
-import type { TransactionExportFormat } from '@supertool/shared/constants/transaction-export';
+import type { TransactionExportFormat } from '@supertool/config/src/api-limits/transaction-export';
 
 const ISO_DATE_END_INDEX = 10;
 

@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
+
 import { fetchMonthlySummary } from '../../../../../actions/fetch-monthly-summary';
-import { formatAmount } from '../../../../../utils/format-amount';
 import { DashboardSummary } from './DashboardSummary';
 
 vi.mock('next-intl/server', () => ({

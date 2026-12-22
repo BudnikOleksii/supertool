@@ -5,7 +5,7 @@ import { Circle } from 'lucide-react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { ToolRegistryEntry } from '@supertool/shared/constants/tools';
+import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
 
 import type { NavItem } from '../app-shell/types';
 
@@ -14,7 +14,7 @@ import { AppSidebar } from './AppSidebar';
 
 let mockPathname = '/';
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} />,
   usePathname: () => mockPathname,
 }));

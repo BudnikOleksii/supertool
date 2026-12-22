@@ -18,11 +18,11 @@ import {
 } from 'drizzle-orm';
 import { PinoLogger } from 'nestjs-pino';
 
-import { MAX_EXPORT_ROWS } from '@supertool/shared/constants/transaction-export';
+import { MAX_EXPORT_ROWS } from '@supertool/config/src/api-limits/transaction-export';
 import type {
   TransactionSortBy,
   TransactionSortOrder,
-} from '@supertool/shared/constants/transaction-sort';
+} from '@supertool/config/src/api-limits/transaction-sort';
 
 import type { Database } from '../../database/database.types';
 import type { TransactionType } from '../../database/schemas/enums';

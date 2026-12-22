@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
 import type {
   CategoryResponseDto,
   TransactionResponseDto,
 } from '@supertool/shared/generated/types.gen';
 
-import { getTodayDate } from '../../utils/get-today-date';
 import { TransactionForm } from './TransactionForm';
 
 const { createTransaction, updateTransaction } = vi.hoisted(() => ({
@@ -23,7 +23,7 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'en',
 }));
 
-vi.mock('@supertool/next-shared/src/i18n/navigation/navigation', () => ({
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a href="#test">{children}</a>,
   redirect: vi.fn(),
 }));

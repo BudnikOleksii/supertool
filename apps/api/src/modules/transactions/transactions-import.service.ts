@@ -2,13 +2,11 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { parse } from 'csv-parse/sync';
 import { extname } from 'node:path';
 
-import { checkIsCurrencyCode } from '@supertool/shared/constants/currency';
-import { ErrorCode } from '@supertool/shared/constants/error-codes';
-import { TRANSACTION_IMPORT_MAX_ROWS } from '@supertool/shared/constants/transaction-import';
-import {
-  checkIsCalendarDate,
-  POSITIVE_AMOUNT_PATTERN,
-} from '@supertool/shared/constants/transaction-validation';
+import { checkIsCurrencyCode } from '@supertool/config/src/api-limits/currency';
+import { TRANSACTION_IMPORT_MAX_ROWS } from '@supertool/config/src/api-limits/transaction-import';
+import { POSITIVE_AMOUNT_PATTERN } from '@supertool/config/src/api-limits/transaction-validation';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { checkIsCalendarDate } from '@supertool/core/src/primitives/date/calendar-date';
 
 import type { SeedSourceRecord } from '../../database/seeds/seed.types';
 import type { TransactionImportPreviewResponseDto } from './dtos/transaction-import-preview-response.dto';

@@ -13,15 +13,15 @@ import {
   Tags,
 } from 'lucide-react';
 
-import { useRouter } from '@supertool/next-shared/src/i18n/navigation/navigation';
-import type { LocaleCode } from '@supertool/shared/constants/locales';
-import { TOOL_LIST } from '@supertool/shared/constants/tools';
+import type { LocaleCode } from '@supertool/config/src/i18n/locales';
+import { ROUTES } from '@supertool/config/src/routes/routes';
+import { TOOL_LIST } from '@supertool/config/src/tools-registry/tools';
+import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { AppShell } from '@supertool/shell/src/components/app-shell/AppShell';
 import type { NavItem } from '@supertool/shell/src/components/app-shell/types';
 import { authClient } from '@supertool/widgets/src/auth/auth-client';
 
 import { updateLocale } from '../../actions/update-locale';
-import { ROUTES } from '../../constants/routes';
 
 const NAV_ITEM_LIST: NavItem[] = [
   { href: ROUTES.dashboard, labelKey: 'dashboard', Icon: LayoutDashboard },

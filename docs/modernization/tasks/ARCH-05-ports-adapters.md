@@ -57,6 +57,7 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-01 #4 — `fetch-category-list` drops the error and returns `[]`, so an API failure renders the empty state.
 - DEBT-01 #5 — read actions return `null` for every error (`fetch-transaction`, `fetch-profile`, `fetch-profile-locale`, `fetch-latest-transaction-date`), so a 401 or 500 looks like "not found".
 - DEBT-01 #6 — `UNAUTHORIZED` is a dead end on mutation surfaces: one cross-cutting pattern (sign-in link or redirect) in the `toActionState` helper.
+- ARCH-04 review (PR #151) — `convertToAppError` keeps the message of an unexpected error and `toActionState` copies it into the state sent to the browser: leave `message` out for `UNKNOWN`, with a test, before the first caller lands.
 - DEBT-05 #23 — the latest-transaction lookup borrows the list's default sort constants; give it dedicated ones.
 
 **05d — auth**

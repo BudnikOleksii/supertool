@@ -1,9 +1,9 @@
 import { getRequestConfig } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { checkIsLocaleCode } from '@supertool/config/src/i18n/locales';
 import { getTranslationMessageFallback } from '@supertool/next-shared/src/i18n/utils/get-translation-message-fallback';
 import { onTranslateError } from '@supertool/next-shared/src/i18n/utils/on-translate-error';
-import { checkIsLocaleCode } from '@supertool/shared/constants/locales';
 
 import { getMessagesByLocale } from './utils/get-messages-by-locale';
 

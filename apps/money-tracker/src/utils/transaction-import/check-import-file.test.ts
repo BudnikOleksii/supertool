@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES } from '@supertool/shared/constants/transaction-import';
+import { TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES } from '@supertool/config/src/api-limits/transaction-import';
 
 import { checkImportFile } from './check-import-file';
 

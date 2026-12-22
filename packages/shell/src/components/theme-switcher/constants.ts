@@ -1,4 +1,4 @@
-import type { ObjectValuesUnion } from '@supertool/shared/types/object-values-union';
+import type { ObjectValuesUnion } from '@supertool/core/src/primitives/utility-types/object-values-union';
 
 export const THEME_OPTION = {
   Light: 'light',
