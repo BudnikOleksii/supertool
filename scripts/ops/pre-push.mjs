@@ -11,6 +11,7 @@ import {
   mergeJobDecisionList,
   prepareFullRunDecision,
 } from './changed-areas.mjs';
+import { checkIsVerifiedPush, getStampPath, readStamp, removeStamp } from './push-stamp.mjs';
 
 const MAIN_BRANCH = 'main';
 const DEFAULT_REMOTE = 'origin';
@@ -128,12 +129,31 @@ export const runPushChecks = async ({
   return runE2eCheck({ e2e, runE2eStep, write });
 };
 
-export const main = ({ argumentList, input }) => {
-  const [remote = DEFAULT_REMOTE] = argumentList;
+const stampStore = {
+  read: () => readStamp(getStampPath(REPO_ROOT)),
+  consume: () => removeStamp(getStampPath(REPO_ROOT)),
+};
 
-  return runPushChecks({
-    decision: getPushDecision({ pushedRefList: parsePushedRefList(input), remote }),
-  });
+export const main = async ({
+  argumentList,
+  input,
+  stamps = stampStore,
+  decide = getPushDecision,
+  runChecks = runPushChecks,
+  write = log,
+}) => {
+  const [remote = DEFAULT_REMOTE] = argumentList;
+  const pushedRefList = parsePushedRefList(input);
+  const stamp = stamps.read();
+
+  if (checkIsVerifiedPush({ pushedRefList, stamp })) {
+    stamps.consume();
+    write(`pre-push: ${stamp.sha} was verified by pnpm push; contour and e2e not run again`);
+
+    return EXIT_CODE.OK;
+  }
+
+  return runChecks({ decision: decide({ pushedRefList, remote }) });
 };
 
 const [, scriptPath, ...scriptArgumentList] = argv;

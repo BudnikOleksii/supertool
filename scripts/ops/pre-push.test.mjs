@@ -13,6 +13,7 @@ import {
 import {
   CONTOUR_SCRIPT_LIST,
   getPushDecision,
+  main,
   parsePushedRefList,
   runArchitectureContour,
   runPushChecks,
@@ -251,5 +252,81 @@ describe('e2e run options', () => {
       'e2e: port 3000 is in use by another process (see: lsof -nP -iTCP:3000 -sTCP:LISTEN); stop it first. By hand: pnpm test:e2e',
     );
     expect(formatBusyPortReason([3000, 3001])).toContain('ports 3000, 3001 are in use');
+  });
+});
+
+const STAMPED_BRANCH = 'TOOLS-X/branch';
+const OTHER_BRANCH_REF = 'refs/heads/TOOLS-X/other';
+const PUSH_LINE = `${BRANCH_REF} ${LOCAL_SHA} ${BRANCH_REF} ${ZERO_SHA}\n`;
+
+const prepareMain = (stamp) => {
+  const callList = [];
+
+  return {
+    callList,
+    run: (input) =>
+      main({
+        argumentList: ['origin'],
+        input,
+        stamps: {
+          read: () => stamp,
+          consume: () => callList.push('consume'),
+        },
+        decide: () => {
+          callList.push('decide');
+
+          return { jobs: {} };
+        },
+        runChecks: async () => {
+          callList.push('checks');
+
+          return 0;
+        },
+        write: () => {},
+      }),
+  };
+};
+
+const prepareFreshStamp = (override = {}) => ({
+  sha: LOCAL_SHA,
+  branch: STAMPED_BRANCH,
+  verifiedAt: new Date().toISOString(),
+  ...override,
+});
+
+describe('main and the verified-SHA stamp of pnpm push', () => {
+  it('skips the checks once for a fresh stamp of the pushed SHA and branch, then consumes it', async () => {
+    const { callList, run } = prepareMain(prepareFreshStamp());
+
+    expect(await run(PUSH_LINE)).toBe(0);
+    expect(callList).toEqual(['consume']);
+  });
+
+  it.each([
+    ['another SHA', { sha: OTHER_SHA }],
+    ['another branch', { branch: 'TOOLS-X/other' }],
+    ['a stamp older than 30 minutes', { verifiedAt: '2000-01-01T00:00:00.000Z' }],
+    ['a stamp from the future', { verifiedAt: '2999-01-01T00:00:00.000Z' }],
+  ])('runs the checks in full for %s', async (_name, override) => {
+    const { callList, run } = prepareMain(prepareFreshStamp(override));
+
+    expect(await run(PUSH_LINE)).toBe(0);
+    expect(callList).toEqual(['decide', 'checks']);
+  });
+
+  it('runs the checks in full when the stamped SHA goes to another remote branch', async () => {
+    const { callList, run } = prepareMain(prepareFreshStamp());
+
+    await run(`${BRANCH_REF} ${LOCAL_SHA} ${OTHER_BRANCH_REF} ${ZERO_SHA}\n`);
+
+    expect(callList).toEqual(['decide', 'checks']);
+  });
+
+  it('runs the checks in full when there is no stamp', async () => {
+    const { callList, run } = prepareMain(undefined);
+
+    await run(PUSH_LINE);
+
+    expect(callList).toEqual(['decide', 'checks']);
   });
 });

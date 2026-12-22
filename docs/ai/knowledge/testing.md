@@ -22,8 +22,9 @@ Long-form companion of the root `AGENTS.md` (hard rule 5: tests ship in the same
 - Watch mode: `pnpm --filter @supertool/<name> test:watch`.
 - Run tools through the pnpm scripts, not through `node_modules/.bin`.
 - Turbo caches `test`. When the run is your proof, add `--force` (`pnpm test --force`); a replayed log proves nothing about the current tree.
+- One package as proof: `pnpm turbo run test --filter=@supertool/<name> --force`. Never `pnpm --filter @supertool/<name> test --force`: that form skips turbo, so `--force` reaches vitest, which rejects it. Acceptance criteria, `tasks.md` gates and story files name the turbo form.
 - A pnpm crash with `H.replace is not a function` is transient: run the same command again.
-- Do not run `pnpm test:e2e` as an extra verification step. The pre-push hook runs the suite when the pushed commits can affect the app.
+- Do not run `pnpm test:e2e` as an extra verification step. The pre-push checks run the suite when the pushed commits can affect the app: `pnpm push` runs them before it pushes (T-83), and the pre-push hook runs them for a plain `git push`.
 
 ## API unit spec
 

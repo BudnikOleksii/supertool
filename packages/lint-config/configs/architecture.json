@@ -9,7 +9,8 @@
     "../plugins/slice-boundaries.mjs",
     "../plugins/surfaces-boundaries.mjs",
     "../plugins/state-boundaries.mjs",
-    "../plugins/strict-context.mjs"
+    "../plugins/strict-context.mjs",
+    "../plugins/code-conventions.mjs"
   ],
   "plugins": [],
   "categories": {
@@ -62,6 +63,12 @@
     "surfaces-boundaries/no-state-no-transport": "error",
     "state-boundaries/no-effector": "error",
     "state-boundaries/segment-store": "error",
-    "strict-context/no-direct-create-context": "error"
+    "strict-context/no-direct-create-context": "error",
+    "code-conventions/component-fc-type": "error",
+    "code-conventions/no-enum": "error",
+    "code-conventions/translations-namespace": "error",
+    "code-conventions/directory-case": "error",
+    "code-conventions/pascal-case-file": "error",
+    "code-conventions/test-file-suffix": "error"
   }
 }

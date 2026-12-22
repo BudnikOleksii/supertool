@@ -21,6 +21,24 @@ import {
 } from './api-boundaries/module-isolation.mjs';
 import { moneyString, RULE_ID as MONEY_STRING_ID } from './api-boundaries/money-string.mjs';
 import { RULE_ID as SHARED_IMPORTS_ID, sharedImports } from './api-boundaries/shared-imports.mjs';
+import {
+  componentFcType,
+  RULE_ID as COMPONENT_FC_TYPE_ID,
+} from './code-conventions/component-fc-type.mjs';
+import { directoryCase, RULE_ID as DIRECTORY_CASE_ID } from './code-conventions/directory-case.mjs';
+import { noEnum, RULE_ID as NO_ENUM_ID } from './code-conventions/no-enum.mjs';
+import {
+  pascalCaseFile,
+  RULE_ID as PASCAL_CASE_FILE_ID,
+} from './code-conventions/pascal-case-file.mjs';
+import {
+  RULE_ID as TEST_FILE_SUFFIX_ID,
+  testFileSuffix,
+} from './code-conventions/test-file-suffix.mjs';
+import {
+  RULE_ID as TRANSLATIONS_NAMESPACE_ID,
+  translationsNamespace,
+} from './code-conventions/translations-namespace.mjs';
 import { noUnsanctionedDisable, RULE_ID } from './contour/no-unsanctioned-disable.mjs';
 import {
   allowedModules,
@@ -141,6 +159,12 @@ export const CHECK_LIST = [
   { id: EXPLICIT_INJECT_ID, kind: CHECK_KIND.LINT, rule: explicitInject },
   { id: MONEY_STRING_ID, kind: CHECK_KIND.LINT, rule: moneyString },
   { id: SHARED_IMPORTS_ID, kind: CHECK_KIND.LINT, rule: sharedImports },
+  { id: COMPONENT_FC_TYPE_ID, kind: CHECK_KIND.LINT, rule: componentFcType },
+  { id: NO_ENUM_ID, kind: CHECK_KIND.LINT, rule: noEnum },
+  { id: TRANSLATIONS_NAMESPACE_ID, kind: CHECK_KIND.LINT, rule: translationsNamespace },
+  { id: DIRECTORY_CASE_ID, kind: CHECK_KIND.LINT, rule: directoryCase },
+  { id: PASCAL_CASE_FILE_ID, kind: CHECK_KIND.LINT, rule: pascalCaseFile },
+  { id: TEST_FILE_SUFFIX_ID, kind: CHECK_KIND.LINT, rule: testFileSuffix },
 ];
 
 export const getLintRuleIdList = (checkList = CHECK_LIST) =>

@@ -44,6 +44,7 @@ export class AnalyticsCacheService {
     const liveEntry = this.readLiveEntry(userId, key);
 
     if (liveEntry !== undefined) {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- an entry is written only by getOrCompute<T> under a key that fixes T
       return structuredClone(liveEntry.value as T);
     }
 
