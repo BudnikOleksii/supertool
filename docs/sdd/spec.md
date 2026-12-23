@@ -325,7 +325,7 @@ The system SHALL <behaviour>.
 
 Every scenario has at least one test that exercises it. `specs.mjs check` validates the syntax only; the code reviewer verifies that scenarios and tests correspond and that the spec matches the code.
 
-Every capability has its baseline file since ARCH-08 (2026-12-23). Stories started some of them, and the slice migrations added the behaviour they moved.
+Every capability except `navigation` has its baseline file since ARCH-08 (2026-12-23); ARCH-09 (`09a`) writes that one. Stories started some of them, and the slice migrations added the behaviour they moved.
 
 ### 9.2 Changes
 
