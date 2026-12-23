@@ -13,6 +13,10 @@
       "source": "homegrown (converted from the legacy create-pr command)",
       "sourceType": "local"
     },
+    "feature-slice": {
+      "source": "homegrown (scaffold and decisions of a feature slice, ARCH-07)",
+      "sourceType": "local"
+    },
     "grill-me": {
       "source": "mattpocock/skills",
       "sourceType": "github",
@@ -39,6 +43,10 @@
     },
     "review-comments": {
       "source": "example/track-my-life (carried config, ED3)",
+      "sourceType": "local"
+    },
+    "slice-migration": {
+      "source": "homegrown (migration of a scenario into a feature slice, ARCH-07)",
       "sourceType": "local"
     },
     "story-cycle": {
