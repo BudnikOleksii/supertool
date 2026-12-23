@@ -170,12 +170,12 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
         "review": "claude-opus-5-6",
         "fix": "claude-opus-5-6"
       },
-      "tickBudgetUsd": 30
+      "tickBudgetUsd": 15
     },
     "code-reviewer": { "instances": 1, "model": "claude-opus-5-6", "tickBudgetUsd": 5 }
   },
   "autoMerge": true,
-  "budgets": { "dailyUsd": 150, "storyUsd": 60 },
+  "budgets": { "dailyUsd": 150, "storyUsd": 30 },
   "claim": { "ttlMinutes": 90, "heartbeatMinutes": 30, "rereadSeconds": 5 },
   "retries": { "specReviewRounds": 2, "implementAttempts": 2, "fixRounds": 3 },
   "backoffMinutes": [5, 10, 20, 30],
@@ -203,12 +203,12 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
 }
 ```
 
-The numbers are starting values. Budgets and backpressure limits are recalibrated from the prototype checks and the pilot report; `storyUsd` in particular has no measurement behind it yet. It is 60 for the pilot (T-64): small heterogeneous stories should stay well below it, and a story that reaches it stops with `needs human` before it gets expensive.
+The numbers are starting values, recalibrated from the prototype checks and the pilot report. `storyUsd` (30) and the `tickBudgetUsd` of the team lead (15) come from the pilot (T-64): its most expensive story cost 18.50 USD, review included, and its most expensive tick 11.48 USD. A story that reaches the cap stops with `needs human` before it gets expensive. The tick budget stays at half of the story cap or less, because a tick with an unknown cost is logged at that budget (section 13), and one such tick must not stop a story.
 
 - **`autoMerge`** (required, boolean) is the switch of the two-stage merge policy (section 10). `true` (the setting now): the runner merges PRs of `story` issues; every other PR is still merged by the human, or by the orchestrator session for them (T-99). `false`: the runner never calls `gh pr merge` and stops at a passed gate. The file is a risky path, so the switch itself can only change through a PR the human approved.
 
 - **`labelDetails`** holds the colour and description of each label, keyed like `labels`, so `labels` keeps its `key: name` shape. `pnpm afk:bootstrap-labels` creates or updates the labels from both maps.
-- **`tickBudgetUsd` is optional in the schema, required to run.** Only `team-lead` (30) and `code-reviewer` (5) have a decided value (T-37); the other roles are in the config with their T-33 / T-89 / T-92 model and no budget. The runner refuses to start a role without `tickBudgetUsd`. Each role's card (SDD-07 to SDD-09) decides its number.
+- **`tickBudgetUsd` is optional in the schema, required to run.** Only `team-lead` (15) and `code-reviewer` (5) have a decided value (T-37); the other roles are in the config with their T-33 / T-89 / T-92 model and no budget. The runner refuses to start a role without `tickBudgetUsd`. Each role's card (SDD-07 to SDD-09) decides its number.
 - **`riskyPaths`** includes `**/openapi.json` for "the OpenAPI output" of T-22. `apps/api/openapi.json` is git-ignored today, so the entry matters only if that changes.
 
 ### 5.1 Model per role (T-33, T-89, T-92)
@@ -411,7 +411,7 @@ The repository is public: anyone can open an issue, comment, or open a pull requ
 Per tick:
 
 1. If `.afk/STOP` exists, exit.
-2. If today's logged cost is at or above `budgets.dailyUsd`, notify and exit.
+2. If today's logged cost is at or above `budgets.dailyUsd`, append a log line whose directive names the cap (`AFK-NEXT: stop today's cost … reached budgets.dailyUsd …`), notify and exit.
 3. Ensure the instance worktree `.claude/worktrees/afk-<role>-<N>` exists and has its dependencies: a new worktree is added detached at `origin/main` and gets `pnpm install --frozen-lockfile` (T-81); an existing one without `node_modules` gets only the install, so a failed install (a broken tick) is retried on the next tick. `--dry-run` lists these commands and runs none.
 4. Run `queue.mjs`. Empty queue: back off, no model. Phase `gate` or `merge`, or a held item that was closed: run the script, no model. The `merge` phase merges the PR of a story; with `autoMerge: false`, or for an item without the `story` label, it is evaluated like `gate` and never merges (section 10).
 5. Otherwise run `claude -p "/afk-<role> <agent-id>"` in the worktree with the phase's model, JSON output, auto permission mode and the role's `tickBudgetUsd`. SDD-03 verifies the current CLI flag names against the Claude Code documentation before relying on them.

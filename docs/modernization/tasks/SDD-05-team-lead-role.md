@@ -126,7 +126,7 @@ Code: `scripts/afk/afk-loop.mjs` (`checkMayAutoMerge`, `findMergedStoryPull`, th
 
 For the `.github/**` story the gate adds `needs human` to the PR and answers `AFK-NEXT: human PR #<pr> waits on a human`: review the PR, add the `approved` label (after the last push), run the gate tick again, then merge. For the UI story the `review` tick does the visual QA under the `devserver` lock; a `UI: no` review runs without the lock (T-80).
 
-**Cost caps.** One tick: 30 USD (`roles.team-lead.tickBudgetUsd`; the CLI may pass it by one response). One story: 60 USD (`budgets.storyUsd`, the sum of the team-lead ticks logged for the issue; at the cap the runner sets `needs human` and releases). One day, all runners: 150 USD (`budgets.dailyUsd`). `gate`, the finish tick and an empty queue cost 0.
+**Cost caps.** One tick: 15 USD (`roles.team-lead.tickBudgetUsd`; the CLI may pass it by one response). One story: 30 USD (`budgets.storyUsd`, the sum of the team-lead ticks logged for the issue; at the cap the runner sets `needs human` and releases). One day, all runners: 150 USD (`budgets.dailyUsd`). `gate`, the finish tick and an empty queue cost 0.
 
 **Stop.** From the main checkout: `mkdir -p .afk && touch .afk/STOP`. Every runner exits before its next tick and within 60 s of a sleep; a tick that is already running finishes its phase (interrupt the runner with Ctrl-C to cut it; the next tick resumes the same phase from the status marker and the uncommitted files in the worktree). `rm .afk/STOP` to go on. To take a story away from the agent: add `needs human` to the issue. No runner claims it then; a story that is already claimed runs up to the `gate` phase and stays there until you remove the label (spec §10).
 

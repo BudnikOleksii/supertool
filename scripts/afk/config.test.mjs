@@ -44,7 +44,7 @@ describe('afk.config.json', () => {
     const config = loadConfig();
 
     expect(config.autoMerge).toBe(true);
-    expect(config.budgets).toEqual({ dailyUsd: 150, storyUsd: 60 });
+    expect(config.budgets).toEqual({ dailyUsd: 150, storyUsd: 30 });
   });
 
   it('requires autoMerge to be a boolean', () => {
