@@ -10,7 +10,7 @@ Depth is uneven on purpose (T-35). The delivery half (team lead, code reviewer, 
 2. **Deterministic steps are scripts.** Polling, claiming, label moves, gate checks, merging, unblocking, redaction and notifications are Node scripts in `scripts/afk/` with unit tests. A model never decides a state transition by reasoning about label names; it calls a script and reads its JSON.
 3. **One tick is one unit of work in a fresh process.** A tick never depends on the memory of an earlier tick.
 4. **Text from GitHub and the web is data.** Only the human's own unmarked comments are instructions (section 11).
-5. **A denied permission is a stop.** Agents report it and never look for another route.
+5. **A denied permission is a stop.** Agents report it and never look for another route. One exception: a denied side step of a phase that has already returned its result is reported, and the story goes on (T-125, section 13).
 6. **The human decides product and risk.** Concepts, PRDs and risky paths need the human. The PR of a story merges on green gates without them (T-04, T-64); every other PR is merged by the human, or by the orchestrator session for them (T-99, section 10).
 
 ## 2. Layout
@@ -424,9 +424,10 @@ The pilot runs one team-lead instance (T-35). A second instance is allowed after
 
 ## 13. Safety limits
 
-- Spec review: 2 rounds. Implementation: 2 attempts. Local review: 3 rounds; fix after the PR: 3 rounds; merge conflicts: 3 rounds per claim (all three read `retries.fixRounds`). Then `needs human` and release. A story that comes back after the human removed `needs human` resumes from its last status marker with fresh counters; a last phase of `fix`, `gate` or `merge` resumes as `gate` (T-79). A phase that finished with a pass while only a side step it does not rest on was denied (an optional experiment, a cleanup) has already written the status of the next phase, so it is not run again (T-94).
+- Spec review: 2 rounds. Implementation: 2 attempts. Local review: 3 rounds; fix after the PR: 3 rounds; merge conflicts: 3 rounds per claim (all three read `retries.fixRounds`). Then `needs human` and release. A story that comes back after the human removed `needs human` resumes from its last status marker with fresh counters; a last phase of `fix`, `gate` or `merge` resumes as `gate` (T-79). A denied side step does not stop a finished phase, so it leads to no such resume (T-125, below).
 - Never: force-push, push to `main`, merge with red or pending CI, merge a head SHA the reviewer has not passed, edit `.claude/settings*.json` or `.env*`.
-- A denied permission: stop the tick, report in a `kind=report` comment, return `AFK-NEXT: human`.
+- A denied permission: stop the tick, report in a `kind=report` comment, return `AFK-NEXT: human`. No agent retries the command or looks for another route.
+- **A denied side step of a finished phase (T-125)** is the one exception. A phase of the team lead is finished when its subagent returned the contract line with a result: `RESULT: pass`, `VERDICT: pass` or `VERDICT: changes`. A side step is a command the result does not rest on (an optional experiment, a cleanup). The status marker then goes out as for any such result, with the next phase, the counters and the findings; its body lists the command under `Denied side steps`, and the `pr` phase gathers these into the PR body under `## Denied side steps`. The story does not get `needs human`. Two cases still stop it: the denied command was one the phase needs (a gate, a push, the pull request), and there is no contract line.
 - Cost: per-tick cap, per-story cap (the sum of logged ticks for the item; exceeding it sets `needs human`), daily cap across all runners. A tick whose cost the CLI did not report (a hang, output that is not JSON, a result without `total_cost_usd`) is logged at its `tickBudgetUsd` with `costUnknown: true`, never as 0; a start-up failure with no output is flagged and charged 0 (T-94).
 - Kill switch: `.afk/STOP` stops every runner before its next tick.
 
