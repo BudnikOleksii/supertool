@@ -8,7 +8,7 @@ import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { getDescendantIdSet } from '@supertool/entities/src/category/model/category-hierarchy';
 import type { ComboboxOption } from '@supertool/ui/src/combobox/Combobox';
 
-import { deleteCategory } from '../../../../../../actions/delete-category';
+import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
 
 export const TOP_LEVEL_VALUE = '__top_level__';
 
@@ -17,6 +17,7 @@ type DeleteMode = 'confirm' | 'reassign';
 interface UseDeleteCategoryParams {
   category: CategoryResponseDto | null;
   categoryList: CategoryResponseDto[];
+  deleteAction: DeleteCategoryAction;
   topLevelLabel: string;
   onClose: () => void;
 }
@@ -190,6 +191,7 @@ const useDialogState = (
 export const useDeleteCategory = ({
   category,
   categoryList,
+  deleteAction,
   topLevelLabel,
   onClose,
 }: UseDeleteCategoryParams) => {
@@ -221,7 +223,7 @@ export const useDeleteCategory = ({
   const runDelete = useCallback(
     (targetId: string, reassignment: DeleteCategoryDto) => {
       startTransition(async () => {
-        const result = await deleteCategory(targetId, reassignment);
+        const result = await deleteAction({ id: targetId, reassignment });
 
         if (result.status === 'success') {
           onClose();
@@ -237,7 +239,7 @@ export const useDeleteCategory = ({
         }
       });
     },
-    [onClose, updateDialogState],
+    [deleteAction, onClose, updateDialogState],
   );
 
   const handleConfirm = useCallback(() => {

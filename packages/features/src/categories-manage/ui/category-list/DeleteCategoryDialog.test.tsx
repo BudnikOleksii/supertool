@@ -1,36 +1,19 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
-import { DeleteCategoryDialog } from './DeleteCategoryDialog';
+import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
 
-const { deleteCategory } = vi.hoisted(() => ({ deleteCategory: vi.fn() }));
+import { buildCategory } from '../test-support/build-category';
+import { renderWithMessages } from '../test-support/render-with-messages';
+import { DeleteCategoryDialog } from './DeleteCategoryDialog';
 
 vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
   SessionExpiredMessage: () => 'session expired',
 }));
 
-vi.mock('../../../../../actions/delete-category', () => ({ deleteCategory }));
-
-vi.mock('next-intl', () => ({
-  useTranslations: () =>
-    Object.assign(
-      (key: string, values?: { name: string }) =>
-        values === undefined ? key : `${key} ${values.name}`,
-      { has: () => true },
-    ),
-}));
-
-const buildCategory = (over: Partial<CategoryResponseDto>): CategoryResponseDto => ({
-  id: 'id',
-  name: 'Name',
-  type: 'expense',
-  parentId: null,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
-  ...over,
-});
+const deleteAction = vi.fn<DeleteCategoryAction>();
 
 const PARENT = buildCategory({ id: 'p1', name: 'Bills', parentId: null });
 const CHILD = buildCategory({ id: 'c1', name: 'Water', parentId: 'p1' });
@@ -41,7 +24,7 @@ const OTHER_CHILD = buildCategory({ id: 'c2', name: 'Hotels', parentId: 'p2' });
 const CATEGORY_LIST = [PARENT, CHILD, LEAF, OTHER_PARENT, OTHER_CHILD];
 const TRANSACTION_TARGET_INDEX = 0;
 const CHILDREN_TARGET_INDEX = 1;
-const TARGET_PLACEHOLDER = 'delete.reassignTransactionsPlaceholder';
+const TARGET_PLACEHOLDER = 'Select a category';
 
 interface DialogProps {
   category: CategoryResponseDto | null;
@@ -51,9 +34,14 @@ interface DialogProps {
 const renderDialog = (initialProps: DialogProps) => {
   const onClose = vi.fn();
   const buildDialog = ({ category, categoryList = CATEGORY_LIST }: DialogProps) => (
-    <DeleteCategoryDialog category={category} categoryList={categoryList} onClose={onClose} />
+    <DeleteCategoryDialog
+      category={category}
+      categoryList={categoryList}
+      deleteAction={deleteAction}
+      onClose={onClose}
+    />
   );
-  const { rerender } = render(buildDialog(initialProps));
+  const { rerender } = renderWithMessages(buildDialog(initialProps));
 
   return {
     onClose,
@@ -64,7 +52,7 @@ const renderDialog = (initialProps: DialogProps) => {
 };
 
 const clickConfirm = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'delete.confirm' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 };
 
 const chooseTarget = (fieldIndex: number, optionName: string) => {
@@ -93,7 +81,7 @@ const getTargetTextList = () =>
 const closeDialog = async (showDialog: (props: DialogProps) => void) => {
   showDialog({ category: null });
   await waitFor(() => {
-    expect(screen.queryByText('delete.title')).toBeNull();
+    expect(screen.queryByText('Delete category')).toBeNull();
   });
 };
 
@@ -105,10 +93,10 @@ const holdPopupMounted = () => {
 };
 
 const expectConfirmMode = (categoryName: string) => {
-  screen.getByText(`delete.description ${categoryName}`);
-  expect(screen.queryByText('delete.reassignTransactionsLabel')).toBeNull();
-  expect(screen.queryByText('delete.reassignChildrenLabel')).toBeNull();
-  expect(screen.queryByText('reassignChildrenRequired')).toBeNull();
+  screen.getByText(`Delete “${categoryName}”? This action cannot be undone.`);
+  expect(screen.queryByText('Move transactions to')).toBeNull();
+  expect(screen.queryByText('Move subcategories to')).toBeNull();
+  expect(screen.queryByText('Choose where to move the subcategories.')).toBeNull();
 };
 
 const expectFreshDialog = (categoryName: string) => {
@@ -119,59 +107,55 @@ const expectFreshDialog = (categoryName: string) => {
 
 describe('DeleteCategoryDialog', () => {
   afterEach(() => {
-    vi.clearAllMocks();
+    deleteAction.mockReset();
   });
 
   it('switches to the reassignment variant when the category has children', () => {
-    render(
-      <DeleteCategoryDialog category={PARENT} categoryList={[PARENT, CHILD]} onClose={vi.fn()} />,
-    );
+    renderDialog({ category: PARENT, categoryList: [PARENT, CHILD] });
 
-    fireEvent.click(screen.getByRole('button', { name: 'delete.confirm' }));
+    clickConfirm();
 
-    screen.getByText('delete.reassignTransactionsLabel');
-    screen.getByText('delete.reassignChildrenLabel');
-    expect(deleteCategory).not.toHaveBeenCalled();
+    screen.getByText('Move transactions to');
+    screen.getByText('Move subcategories to');
+    expect(deleteAction).not.toHaveBeenCalled();
   });
 
   it('deletes directly when the category has no children', async () => {
-    deleteCategory.mockResolvedValue({ status: 'success' });
-    render(<DeleteCategoryDialog category={LEAF} categoryList={[LEAF]} onClose={vi.fn()} />);
+    deleteAction.mockResolvedValue({ status: 'success' });
+    renderDialog({ category: LEAF, categoryList: [LEAF] });
 
-    fireEvent.click(screen.getByRole('button', { name: 'delete.confirm' }));
+    clickConfirm();
 
     await waitFor(() => {
-      expect(deleteCategory).toHaveBeenCalledWith('l1', {});
+      expect(deleteAction).toHaveBeenCalledWith({ id: 'l1', reassignment: {} });
     });
   });
 
   it('blocks deletion until a subcategory target is chosen instead of defaulting to top level', async () => {
-    render(
-      <DeleteCategoryDialog category={PARENT} categoryList={[PARENT, CHILD]} onClose={vi.fn()} />,
-    );
+    renderDialog({ category: PARENT, categoryList: [PARENT, CHILD] });
 
-    fireEvent.click(screen.getByRole('button', { name: 'delete.confirm' }));
-    fireEvent.click(screen.getByRole('button', { name: 'delete.confirm' }));
+    clickConfirm();
+    clickConfirm();
 
-    await screen.findByText('reassignChildrenRequired');
-    expect(deleteCategory).not.toHaveBeenCalled();
+    await screen.findByText('Choose where to move the subcategories.');
+    expect(deleteAction).not.toHaveBeenCalled();
   });
 
   it('requires a transaction target after a 422 instead of resubmitting an empty body', async () => {
-    deleteCategory.mockResolvedValue({ status: 'error', code: 'UNPROCESSABLE_ENTITY' });
-    render(<DeleteCategoryDialog category={LEAF} categoryList={[LEAF]} onClose={vi.fn()} />);
+    deleteAction.mockResolvedValue({ status: 'error', code: 'UNPROCESSABLE_ENTITY' });
+    renderDialog({ category: LEAF, categoryList: [LEAF] });
 
-    fireEvent.click(screen.getByRole('button', { name: 'delete.confirm' }));
+    clickConfirm();
 
     await waitFor(() => {
-      expect(deleteCategory).toHaveBeenCalledWith('l1', {});
+      expect(deleteAction).toHaveBeenCalledWith({ id: 'l1', reassignment: {} });
     });
 
     await waitFor(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'delete.confirm' }));
-      screen.getByText('reassignTransactionsRequired');
+      clickConfirm();
+      screen.getByText('Choose where to move the transactions.');
     });
-    expect(deleteCategory).toHaveBeenCalledOnce();
+    expect(deleteAction).toHaveBeenCalledOnce();
   });
 });
 
@@ -183,7 +167,7 @@ describe('DeleteCategoryDialog reset', () => {
   });
 
   afterEach(() => {
-    vi.clearAllMocks();
+    deleteAction.mockReset();
     Reflect.deleteProperty(globalThis.HTMLElement.prototype, 'getAnimations');
   });
 
@@ -195,10 +179,10 @@ describe('DeleteCategoryDialog reset', () => {
 
     showDialog({ category: null, categoryList: [LEAF, OTHER_PARENT, OTHER_CHILD] });
 
-    screen.getByText('delete.reassignDescription Bills');
-    screen.getByText('delete.reassignTransactionsLabel');
-    screen.getByText('delete.reassignChildrenLabel');
-    screen.getByText('reassignChildrenRequired');
+    screen.getByText('“Bills” still has linked items.');
+    screen.getByText('Move transactions to');
+    screen.getByText('Move subcategories to');
+    screen.getByText('Choose where to move the subcategories.');
   });
 
   it('starts over when the same category is reopened before the popup unmounts', () => {
@@ -207,7 +191,7 @@ describe('DeleteCategoryDialog reset', () => {
     clickConfirm();
     clickConfirm();
     showDialog({ category: null });
-    screen.getByText('delete.title');
+    screen.getByText('Delete category');
 
     showDialog({ category: PARENT });
 
@@ -219,7 +203,7 @@ describe('DeleteCategoryDialog reset', () => {
     clickConfirm();
     chooseTarget(TRANSACTION_TARGET_INDEX, 'Coffee');
     clickConfirm();
-    screen.getByText('reassignChildrenRequired');
+    screen.getByText('Choose where to move the subcategories.');
     expect(getTargetTextList()).toEqual(['Coffee', TARGET_PLACEHOLDER]);
     await closeDialog(showDialog);
 
@@ -229,15 +213,15 @@ describe('DeleteCategoryDialog reset', () => {
   });
 
   it('starts over when the same category is opened again after a successful delete', async () => {
-    deleteCategory.mockResolvedValue({ status: 'success' });
+    deleteAction.mockResolvedValue({ status: 'success' });
     const { onClose, showDialog } = renderDialog({ category: PARENT });
     confirmWithBothTargets('Coffee', 'Travel');
     await waitFor(() => {
       expect(onClose).toHaveBeenCalledOnce();
     });
-    expect(deleteCategory).toHaveBeenCalledWith('p1', {
-      reassignTransactionsToCategoryId: 'l1',
-      reassignChildrenToParentId: 'p2',
+    expect(deleteAction).toHaveBeenCalledWith({
+      id: 'p1',
+      reassignment: { reassignTransactionsToCategoryId: 'l1', reassignChildrenToParentId: 'p2' },
     });
     await closeDialog(showDialog);
 
@@ -251,7 +235,7 @@ describe('DeleteCategoryDialog reset', () => {
     clickConfirm();
     chooseTarget(TRANSACTION_TARGET_INDEX, 'Coffee');
     clickConfirm();
-    screen.getByText('reassignChildrenRequired');
+    screen.getByText('Choose where to move the subcategories.');
 
     showDialog({ category: OTHER_PARENT });
 
@@ -259,14 +243,14 @@ describe('DeleteCategoryDialog reset', () => {
   });
 
   it('keeps the error of a failed delete when the category object is refreshed', async () => {
-    deleteCategory.mockResolvedValue({ status: 'error', code: 'INTERNAL_ERROR' });
+    deleteAction.mockResolvedValue({ status: 'error', code: 'INTERNAL_ERROR' });
     const { onClose, showDialog } = renderDialog({ category: LEAF });
     clickConfirm();
-    await screen.findByText('INTERNAL_ERROR');
+    await screen.findByText('Something went wrong.');
 
     showDialog({ category: { ...LEAF } });
 
-    screen.getByText('INTERNAL_ERROR');
+    screen.getByText('Something went wrong.');
     expect(onClose).not.toHaveBeenCalled();
   });
 });

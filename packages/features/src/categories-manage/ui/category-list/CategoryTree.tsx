@@ -20,11 +20,14 @@ import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { DeleteCategoryDialog } from '../delete-category-dialog/DeleteCategoryDialog';
+import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
+
 import styles from './CategoryTree.module.scss';
+import { DeleteCategoryDialog } from './DeleteCategoryDialog';
 
 interface Props {
   categoryList: CategoryResponseDto[];
+  deleteAction: DeleteCategoryAction;
 }
 
 const getTypeLabelKey = (type: CategoryResponseDto['type']): 'incomeType' | 'expenseType' =>
@@ -33,8 +36,8 @@ const getTypeLabelKey = (type: CategoryResponseDto['type']): 'incomeType' | 'exp
 const getTypeBadgeVariant = (type: CategoryResponseDto['type']): 'success' | 'warning' =>
   type === 'income' ? 'success' : 'warning';
 
-export const CategoryTree: FC<Props> = ({ categoryList }) => {
-  const translate = useTranslations(I18N_NAMESPACE.categoriesPage);
+export const CategoryTree: FC<Props> = ({ categoryList, deleteAction }) => {
+  const translate = useTranslations(I18N_NAMESPACE.categoriesManage);
   const [categoryToDelete, setCategoryToDelete] = useState<CategoryResponseDto | null>(null);
 
   const { topLevelList, childrenByParentId } = useMemo(
@@ -114,6 +117,7 @@ export const CategoryTree: FC<Props> = ({ categoryList }) => {
       <DeleteCategoryDialog
         category={categoryToDelete}
         categoryList={categoryList}
+        deleteAction={deleteAction}
         onClose={() => {
           setCategoryToDelete(null);
         }}

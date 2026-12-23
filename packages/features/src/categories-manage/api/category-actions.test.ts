@@ -6,23 +6,25 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { createCategory } from './create-category';
-import { deleteCategory } from './delete-category';
-import { updateCategory } from './update-category';
+import { createCreateCategoryAction } from './create-create-category-action';
+import { createDeleteCategoryAction } from './create-delete-category-action';
+import { createUpdateCategoryAction } from './create-update-category-action';
 
 const { revalidatePath } = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
 
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
-  createServerPorts: async () => PORTS,
-}));
+vi.mock('server-only', () => ({}));
 
 const CATEGORY = { id: 'category-1' } as unknown as CategoryResponseDto;
 const create = vi.fn<BackendApi['categories']['create']>().mockResolvedValue(CATEGORY);
 const update = vi.fn<BackendApi['categories']['update']>().mockResolvedValue(CATEGORY);
 const remove = vi.fn<BackendApi['categories']['remove']>().mockResolvedValue(undefined);
 const PORTS = createFakeServerPorts({ backendApi: { categories: { create, update, remove } } });
+
+const createCategory = createCreateCategoryAction(PORTS);
+const updateCategory = createUpdateCategoryAction(PORTS);
+const deleteCategory = createDeleteCategoryAction(PORTS);
 
 const VALUES = { name: 'Їжа', type: 'expense', parentId: '' } as const;
 const CONFLICT = new AppError({ code: ErrorCode.Conflict, message: 'Already exists' });
@@ -40,7 +42,9 @@ describe('category actions', () => {
   });
 
   it('updates the name and clears an empty parent', async () => {
-    expect(await updateCategory('category-1', VALUES)).toEqual({ status: 'success' });
+    expect(await updateCategory({ id: 'category-1', values: VALUES })).toEqual({
+      status: 'success',
+    });
     expect(update).toHaveBeenCalledExactlyOnceWith('category-1', { name: 'Їжа', parentId: null });
     expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/categories');
   });
@@ -48,8 +52,10 @@ describe('category actions', () => {
   it('deletes a category, with a reassignment when there is one', async () => {
     const reassignment = { reassignTransactionsToCategoryId: 'category-2' };
 
-    expect(await deleteCategory('category-1')).toEqual({ status: 'success' });
-    await deleteCategory('category-1', reassignment);
+    expect(await deleteCategory({ id: 'category-1', reassignment: {} })).toEqual({
+      status: 'success',
+    });
+    await deleteCategory({ id: 'category-1', reassignment });
 
     expect(remove.mock.calls).toEqual([
       ['category-1', {}],
@@ -61,7 +67,7 @@ describe('category actions', () => {
     const values = { ...VALUES, name: '' };
 
     expect(await createCategory(values)).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
-    expect(await updateCategory('category-1', values)).toEqual({
+    expect(await updateCategory({ id: 'category-1', values })).toEqual({
       status: 'error',
       code: 'VALIDATION_ERROR',
     });
@@ -75,8 +81,8 @@ describe('category actions', () => {
     remove.mockRejectedValueOnce(CONFLICT);
 
     expect(await createCategory(VALUES)).toEqual(CONFLICT_STATE);
-    expect(await updateCategory('category-1', VALUES)).toEqual(CONFLICT_STATE);
-    expect(await deleteCategory('category-1')).toEqual(CONFLICT_STATE);
+    expect(await updateCategory({ id: 'category-1', values: VALUES })).toEqual(CONFLICT_STATE);
+    expect(await deleteCategory({ id: 'category-1', reassignment: {} })).toEqual(CONFLICT_STATE);
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

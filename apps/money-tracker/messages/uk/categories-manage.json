@@ -1,0 +1,50 @@
+{
+  "editButton": "Редагувати",
+  "deleteButton": "Видалити",
+  "incomeType": "Дохід",
+  "expenseType": "Витрати",
+  "emptyTitle": "Ще немає категорій",
+  "emptyDescription": "Створіть першу категорію, щоб почати впорядковувати свої гроші.",
+  "noSubcategories": "Немає підкатегорій",
+  "readError": "Щось пішло не так. Спробуйте ще раз.",
+  "form": {
+    "nameLabel": "Назва",
+    "namePlaceholder": "напр. Продукти",
+    "typeLabel": "Тип",
+    "parentLabel": "Батьківська категорія",
+    "parentPlaceholder": "Оберіть батьківську категорію",
+    "parentSearchLabel": "Пошук категорій",
+    "parentEmptyMessage": "Немає відповідних категорій",
+    "submitCreate": "Створити категорію",
+    "submitSave": "Зберегти зміни",
+    "cancel": "Скасувати",
+    "errors": {
+      "nameRequired": "Введіть назву категорії.",
+      "typeRequired": "Оберіть тип.",
+      "VALIDATION_ERROR": "Деякі дані некоректні. Перевірте поля та спробуйте ще раз.",
+      "CONFLICT": "Категорія з такою назвою вже існує в цьому місці.",
+      "UNPROCESSABLE_ENTITY": "Ця категорія має пов’язані елементи. Спершу оберіть, куди їх перемістити.",
+      "NOT_FOUND": "Цієї категорії більше не існує.",
+      "UNKNOWN": "Щось пішло не так. Спробуйте ще раз."
+    }
+  },
+  "delete": {
+    "title": "Видалити категорію",
+    "description": "Видалити «{name}»? Цю дію не можна скасувати.",
+    "reassignDescription": "«{name}» усе ще має пов’язані елементи. Оберіть, куди їх перемістити перед видаленням.",
+    "reassignTransactionsLabel": "Перемістити транзакції до",
+    "reassignTransactionsPlaceholder": "Оберіть категорію",
+    "reassignChildrenLabel": "Перемістити підкатегорії до",
+    "reassignChildrenTopLevel": "Верхній рівень (без батьківської)",
+    "confirm": "Видалити",
+    "cancel": "Скасувати",
+    "errors": {
+      "reassignTransactionsRequired": "Оберіть, куди перемістити транзакції.",
+      "reassignChildrenRequired": "Оберіть, куди перемістити підкатегорії.",
+      "VALIDATION_ERROR": "Деякі дані некоректні. Перевірте поля та спробуйте ще раз.",
+      "UNPROCESSABLE_ENTITY": "Ця категорія має пов’язані елементи. Спершу оберіть, куди їх перемістити.",
+      "NOT_FOUND": "Цієї категорії більше не існує.",
+      "UNKNOWN": "Щось пішло не так. Спробуйте ще раз."
+    }
+  }
+}

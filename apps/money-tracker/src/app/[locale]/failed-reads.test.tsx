@@ -11,7 +11,6 @@ import type { FetchCategoryListResult } from '@supertool/entities/src/category/a
 import type { FetchTransactionResult } from '@supertool/features/src/transaction-form/api/fetch-transaction';
 
 import editCategoryPage from './categories/[id]/edit/page';
-import { CategoryListServer as categoryListServer } from './categories/components/category-list-server/CategoryListServer';
 import newCategoryPage from './categories/new/page';
 import editTransactionPage from './transactions/[id]/edit/page';
 import newTransactionPage from './transactions/new/page';
@@ -49,10 +48,7 @@ vi.mock('../../utils/resolve-onboarded-profile', () => ({
   resolveOnboardedProfile: async () => ({ defaultCurrency: 'UAH' }),
 }));
 
-vi.mock('./categories/components/category-tree/CategoryTree', () => ({
-  CategoryTree: () => <div>category tree</div>,
-}));
-vi.mock('./categories/components/category-form/CategoryForm', () => ({
+vi.mock('@supertool/features/src/categories-manage/ui/CategoryForm', () => ({
   CategoryForm: () => <div>category form</div>,
 }));
 vi.mock('@supertool/features/src/transaction-form/ui/TransactionForm', () => ({
@@ -70,11 +66,6 @@ const FAILED_READ = { status: 'error' } as const;
 const NO_SEARCH_PARAMS = Promise.resolve({});
 const COPY_SEARCH_PARAMS = Promise.resolve({ copyFrom: 'transaction-1' });
 
-const renderCategoryList = async () =>
-  categoryListServer({
-    locale: 'en',
-    failureMessage: 'categoriesPage.errors.UNKNOWN',
-  }) as Promise<ReactElement>;
 const renderNewCategory = async () =>
   newCategoryPage({ params: Promise.resolve({ locale: 'en' }) }) as Promise<ReactElement>;
 const renderEditCategory = async (id = 'category-1') =>
@@ -101,7 +92,6 @@ describe('screens after a failed read', () => {
   });
 
   it.each([
-    ['the category list', renderCategoryList, 'category tree'],
     ['a new category', renderNewCategory, 'category form'],
     ['a category', renderEditCategory, 'category form'],
     ['a new transaction', renderNewTransaction, 'transaction form'],

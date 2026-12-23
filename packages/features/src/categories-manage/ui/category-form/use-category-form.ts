@@ -2,23 +2,33 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useActionState, useCallback, useEffect, useMemo, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
-import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { getDescendantIdSet } from '@supertool/entities/src/category/model/category-hierarchy';
 import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
-import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 
-import type { CategoryFormValues } from '../../../constants/category-form-schema';
+import type { CreateCategoryAction } from '../../api/create-create-category-action';
+import type { UpdateCategoryAction } from '../../api/create-update-category-action';
+import type { CategoryFormValues } from '../../model/category-form-schema';
 
-import { createCategory } from '../../../../../../actions/create-category';
-import { updateCategory } from '../../../../../../actions/update-category';
-import { categoryFormSchema } from '../../../constants/category-form-schema';
+import { categoryFormSchema } from '../../model/category-form-schema';
+
+interface CreateTarget {
+  createAction: CreateCategoryAction;
+}
+
+interface UpdateTarget {
+  updateAction: UpdateCategoryAction;
+  category: CategoryResponseDto;
+}
+
+export type CategoryFormTarget = CreateTarget | UpdateTarget;
 
 interface UseCategoryFormParams {
-  category: CategoryResponseDto | null;
   categoryList: CategoryResponseDto[];
+  target: CategoryFormTarget;
+  onSuccess: () => void;
 }
 
 const getDefaultValues = (category: CategoryResponseDto | null): CategoryFormValues =>
@@ -26,9 +36,8 @@ const getDefaultValues = (category: CategoryResponseDto | null): CategoryFormVal
     ? { name: '', type: TRANSACTION_TYPE.expense, parentId: '' }
     : { name: category.name, type: category.type, parentId: category.parentId ?? '' };
 
-export const useCategoryForm = ({ category, categoryList }: UseCategoryFormParams) => {
-  const router = useRouter();
-  const isEditing = category !== null;
+export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategoryFormParams) => {
+  const category = 'category' in target ? target.category : null;
 
   const {
     register,
@@ -58,7 +67,9 @@ export const useCategoryForm = ({ category, categoryList }: UseCategoryFormParam
 
   const [state, submitAction] = useActionState(
     async (_previousState: ActionState, values: CategoryFormValues): Promise<ActionState> =>
-      isEditing ? updateCategory(category.id, values) : createCategory(values),
+      'category' in target
+        ? target.updateAction({ id: target.category.id, values })
+        : target.createAction(values),
     INITIAL_ACTION_STATE,
   );
 
@@ -75,17 +86,16 @@ export const useCategoryForm = ({ category, categoryList }: UseCategoryFormParam
 
   useEffect(() => {
     if (state.status === 'success') {
-      router.push(ROUTES.categories);
-      router.refresh();
+      onSuccess();
     }
-  }, [state.status, router]);
+  }, [state.status, onSuccess]);
 
   return {
     register,
     handleSubmit,
     control,
     errors,
-    isEditing,
+    isEditing: category !== null,
     isPending,
     state,
     parentOptionList,

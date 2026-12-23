@@ -1,63 +1,95 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import type { CreateCategoryAction } from '../api/create-create-category-action';
+import type { UpdateCategoryAction } from '../api/create-update-category-action';
 
 import { CategoryForm } from './CategoryForm';
+import { buildCategory } from './test-support/build-category';
+import { renderWithMessages } from './test-support/render-with-messages';
 
-const { createCategory, updateCategory } = vi.hoisted(() => ({
-  createCategory: vi.fn(),
-  updateCategory: vi.fn(),
-}));
-
-vi.mock('../../../../../actions/create-category', () => ({ createCategory }));
-vi.mock('../../../../../actions/update-category', () => ({ updateCategory }));
-
-vi.mock('next-intl', () => ({
-  useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
-}));
+const { router } = vi.hoisted(() => ({ router: { push: vi.fn(), refresh: vi.fn() } }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  Link: ({ children }: { children: React.ReactNode }) => <a href="#test">{children}</a>,
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
-  redirect: vi.fn(),
+  Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
+  useRouter: () => router,
 }));
 
-const CATEGORY_LIST: CategoryResponseDto[] = [];
+const FOOD = buildCategory({ id: 'food', name: 'Food' });
+const CATEGORY_LIST = [FOOD];
+
+const createAction = vi.fn<CreateCategoryAction>();
+const updateAction = vi.fn<UpdateCategoryAction>();
+
+const renderCreateForm = (): void => {
+  renderWithMessages(<CategoryForm createAction={createAction} categoryList={CATEGORY_LIST} />);
+};
+
+const typeName = (value: string): void => {
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value } });
+};
+
+const clickButton = (name: string): void => {
+  fireEvent.click(screen.getByRole('button', { name }));
+};
+
+afterEach(() => {
+  vi.resetAllMocks();
+});
 
 describe('CategoryForm', () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('renders the name field and the create submit button', () => {
-    render(<CategoryForm category={null} categoryList={CATEGORY_LIST} />);
-
-    screen.getByLabelText('form.nameLabel');
-    screen.getByRole('button', { name: 'form.submitCreate' });
-  });
-
   it('shows a validation error and does not submit when the name is empty', async () => {
-    createCategory.mockResolvedValue({ status: 'success' });
-    render(<CategoryForm category={null} categoryList={CATEGORY_LIST} />);
+    renderCreateForm();
+    clickButton('Create category');
 
-    fireEvent.click(screen.getByRole('button', { name: 'form.submitCreate' }));
-
-    await screen.findByText('nameRequired');
-    expect(createCategory).not.toHaveBeenCalled();
+    await screen.findByText('Enter a category name.');
+    expect(createAction).not.toHaveBeenCalled();
   });
 
-  it('calls the create action with the entered values on a valid submit', async () => {
-    createCategory.mockResolvedValue({ status: 'success' });
-    render(<CategoryForm category={null} categoryList={CATEGORY_LIST} />);
-
-    fireEvent.change(screen.getByLabelText('form.nameLabel'), { target: { value: 'Groceries' } });
-    fireEvent.click(screen.getByRole('button', { name: 'form.submitCreate' }));
+  it('creates the category and opens the list', async () => {
+    createAction.mockResolvedValue({ status: 'success' });
+    renderCreateForm();
+    typeName('Groceries');
+    clickButton('Create category');
 
     await waitFor(() => {
-      expect(createCategory).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'Groceries', type: 'expense' }),
-      );
+      expect(router.push).toHaveBeenCalledExactlyOnceWith('/categories');
     });
+    expect(createAction).toHaveBeenCalledExactlyOnceWith({
+      name: 'Groceries',
+      type: 'expense',
+      parentId: '',
+    });
+    expect(router.refresh).toHaveBeenCalledOnce();
+  });
+
+  it('saves an existing category with its id', async () => {
+    updateAction.mockResolvedValue({ status: 'success' });
+    renderWithMessages(
+      <CategoryForm updateAction={updateAction} category={FOOD} categoryList={CATEGORY_LIST} />,
+    );
+    typeName('Meals');
+    clickButton('Save changes');
+
+    await waitFor(() => {
+      expect(updateAction).toHaveBeenCalledExactlyOnceWith({
+        id: 'food',
+        values: { name: 'Meals', type: 'expense', parentId: '' },
+      });
+    });
+  });
+
+  it('shows the message of a rejected save and stays on the form', async () => {
+    createAction.mockResolvedValue({ status: 'error', code: 'CONFLICT' });
+    renderCreateForm();
+    typeName('Food');
+    clickButton('Create category');
+
+    const alert = await screen.findByText('The name is taken.');
+    expect(alert).toBeTruthy();
+    expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Food');
+    expect(router.push).not.toHaveBeenCalled();
   });
 });

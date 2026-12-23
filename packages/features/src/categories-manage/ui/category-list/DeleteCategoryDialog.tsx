@@ -22,18 +22,26 @@ import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
 import { Field, FieldContent, FieldLabel, FieldTitle } from '@supertool/ui/src/field/Field';
 
+import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
+
 import styles from './DeleteCategoryDialog.module.scss';
-import { useDeleteCategory } from './hooks/use-delete-category';
+import { useDeleteCategory } from './use-delete-category';
 
 interface Props {
   category: CategoryResponseDto | null;
   categoryList: CategoryResponseDto[];
+  deleteAction: DeleteCategoryAction;
   onClose: () => void;
 }
 
-export const DeleteCategoryDialog: FC<Props> = ({ category, categoryList, onClose }) => {
-  const translate = useTranslations(I18N_NAMESPACE.categoriesPage);
-  const translateError = useTranslations(`${I18N_NAMESPACE.categoriesPage}.errors`);
+export const DeleteCategoryDialog: FC<Props> = ({
+  category,
+  categoryList,
+  deleteAction,
+  onClose,
+}) => {
+  const translate = useTranslations(I18N_NAMESPACE.categoriesManage);
+  const translateError = useTranslations(`${I18N_NAMESPACE.categoriesManage}.delete.errors`);
   const {
     categoryName,
     mode,
@@ -50,6 +58,7 @@ export const DeleteCategoryDialog: FC<Props> = ({ category, categoryList, onClos
   } = useDeleteCategory({
     category,
     categoryList,
+    deleteAction,
     topLevelLabel: translate('delete.reassignChildrenTopLevel'),
     onClose,
   });

@@ -3,6 +3,7 @@
 import type { FC } from 'react';
 
 import { useTranslations } from 'next-intl';
+import { useCallback } from 'react';
 import { Controller } from 'react-hook-form';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
@@ -10,7 +11,7 @@ import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
 import { TRANSACTION_TYPE_LIST } from '@supertool/entities/src/transaction/model/transaction-type';
-import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
+import { Link, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
@@ -26,17 +27,23 @@ import {
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
 
+import type { CategoryFormTarget } from './category-form/use-category-form';
+
+import { useCategoryForm } from './category-form/use-category-form';
 import styles from './CategoryForm.module.scss';
-import { useCategoryForm } from './hooks/use-category-form';
 
-interface Props {
-  category: CategoryResponseDto | null;
+type Props = CategoryFormTarget & {
   categoryList: CategoryResponseDto[];
-}
+};
 
-export const CategoryForm: FC<Props> = ({ category, categoryList }) => {
-  const translate = useTranslations(I18N_NAMESPACE.categoriesPage);
-  const translateError = useTranslations(`${I18N_NAMESPACE.categoriesPage}.errors`);
+export const CategoryForm: FC<Props> = ({ categoryList, ...target }) => {
+  const router = useRouter();
+  const translate = useTranslations(I18N_NAMESPACE.categoriesManage);
+  const translateError = useTranslations(`${I18N_NAMESPACE.categoriesManage}.form.errors`);
+  const handleSuccess = useCallback(() => {
+    router.push(ROUTES.categories);
+    router.refresh();
+  }, [router]);
   const {
     register,
     handleSubmit,
@@ -47,7 +54,7 @@ export const CategoryForm: FC<Props> = ({ category, categoryList }) => {
     state,
     parentOptionList,
     handleFormSubmit,
-  } = useCategoryForm({ category, categoryList });
+  } = useCategoryForm({ categoryList, target, onSuccess: handleSuccess });
 
   const typeOptionList = TRANSACTION_TYPE_LIST.map((type) => ({
     value: type,
