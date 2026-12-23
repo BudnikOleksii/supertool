@@ -81,13 +81,14 @@ The next stories of the backlog, all on 2026-12-23. The tables and medians above
 | #198 no double spaces in `name` | #204 | 10 | 8.58 | 1.04 | 9.62 | 0 | 1 |
 | #206 gaps of the i18n parity check | #211 | 13 | 9.80 | 0.86 | 10.66 | 0 | 3 |
 | #207 a pool error without the client | #210 | 7 | 5.68 | 1.01 | 6.69 | 0 | 1 |
+| #213 AI setup check in CI | #214 | 8 | 9.46 | 4.24 | 13.70 | 1 | 1 |
 
 - **The local review caught a defect of behaviour that every gate had passed.** In #198 the first implementation changed how a stored full name is split, which the story did not ask for. The second `implement` round took it back.
 - **#198 stopped because `main` was red.** The orchestrator session had merged four pull requests in a row without a check of the tree they make together. It now runs the gates on that tree before a merge.
 - #193 and #207 stopped on the cleanup of scratch files, after the phase had passed.
 - **#206 (i18n parity) stopped three times in its specification.** The first stop was a real question: the spec writer asked for an exception to a behaviour of the story. The orchestrator session gave no exception, because only the owner may loosen a story, and edited the issue to say the agreed behaviour in words. The other two were one denied side step, a `gh api graphql` query for the edit history of the issue. The review had reached `changes` both times, and T-94 records only a passing result, so its findings were lost and the review was paid for twice (1.96 USD). A hint in a comment of the orchestrator session does not reach a subagent. The rule is now in `phase-rules.md` (#208), and after it the story went from the spec review to its pull request without a stop.
 - **#211 is the first pull request that the runner merged by itself** (`autoMerge`, #202): CI, the review, the gates and the merge took six minutes. The orchestrator session only started the ticks.
-- **#213 (the AI setup check, PR #214) waits for the owner.** The code reviewer found that some dead paths passed in silence, which the local review had accepted. The runner started the `fix` phase, and it closed most of the gap. The rest cannot be told from the name of a branch or a lint rule, so it is recorded as a deviation from the story, and only the owner can accept it. So far: 7 paid team-lead ticks for 9.20 USD and two reviews for 2.84 USD.
+- **#213 (the AI setup check, PR #214) stopped for a decision of the owner, as designed.** The code reviewer found that some dead paths passed in silence, which the local review had accepted. The `fix` phase closed most of the gap. The rest cannot be told from the name of a branch or a lint rule, so it was recorded as a deviation from the story. The owner accepted it in one comment, the next review gave `pass` with 15 of 15 items `done`, and the runner merged the pull request.
 
 ## Prototype checks
 
@@ -99,7 +100,7 @@ The next stories of the backlog, all on 2026-12-23. The tables and medians above
 
 ## Proposals
 
-None of them is decided. The first five and the last one change `scripts/afk/**`, `.claude/**` or `afk.config.json`, so each needs a pull request that the owner approves.
+The owner finds them valid (2026-12-23). The order of work is in [SDD-12](../modernization/tasks/SDD-12-fewer-team-lead-stops.md). The first five and the last one change `scripts/afk/**`, `.claude/**` or `afk.config.json`, so each needs a pull request that the owner approves.
 
 1. **A script that runs the gates with the placeholder environment**, so that no agent has to build that command. It removes the cause that stopped two stories.
 2. **A denied side step after a passed phase is reported and does not stop the story**, when the phase result does not rest on it. It would have saved nine of the 13 stops. The denial itself stays, and the guard is not loosened.

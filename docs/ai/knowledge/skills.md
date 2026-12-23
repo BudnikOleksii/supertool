@@ -15,7 +15,7 @@ Every directory in `.claude/skills/` has exactly one entry in `skills-lock.json`
 | `create-pr` | local | The only sanctioned way to open a PR (CLAUDE.md). | If an afk role (SDD) takes over opening PRs. |
 | `review-comments` | local (carried config from the former reference repo, ED3) | Works through CodeRabbit and reviewer comments on a PR. | If an afk role (SDD) takes over review replies. |
 | `afk-preamble` | local | Shared rules loaded by every `afk-<role>` skill (T-17, T-26). | With the afk framework. |
-| `afk-code-reviewer` | local | The afk code-reviewer role; a stub until SDD-06. | SDD-06. |
+| `afk-code-reviewer` | local | The afk code-reviewer role: one tick reviews one pull request and posts a verdict for its head SHA (SDD-06). | With the afk framework. |
 | `afk-team-lead` | local | The afk team-lead role: one tick moves one story through one phase (SDD-05). | With the afk framework. |
 | `feature-slice` | local | Decisions and scaffold of a new slice in `packages/features`, with templates that lint clean (ARCH-07). | When the shape of a slice changes: the templates change in the same PR. |
 | `slice-migration` | local | The order of work for moving a scenario into a slice; every slice of ARCH-08 uses it (T-118). | After ARCH-09, when nothing is left to migrate. |

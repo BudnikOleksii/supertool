@@ -49,6 +49,12 @@ Acceptance (met, 2026-12-20): Dependabot started on the merge of PR #76 and open
 - `check:pinned-versions` ran in `fmt-check` on every one of these PRs.
 - Majors arrive one PR per package (#86 vite, #87 `@storybook/addon-docs`, #90 `storybook`); a lock-step family cannot go green that way and is handled by its card (DEP-05). The owner decided on 2026-12-21 not to add major groups for such families for now.
 
+## When it runs (checked on 2026-12-23)
+
+- The first weekly run is on Saturday, 2026-12-26: the config is on `main` since Sunday, 2026-12-20.
+- Every full run so far started within a minute of a merge that changed `.github/dependabot.yml` (#76, #89, #117, #163). A pull request on another day is therefore expected after such a merge.
+- The branches of #86 (vite) and #87 (`@storybook/addon-docs`) stayed after these pull requests were closed by hand as superseded by #95. Dependabot deleted the branch of #90, closed in the same minute.
+
 ## Follow-ups
 
 - **Done in #168:** CI installs pnpm with `pnpm/setup`, pinned by commit SHA, so the next pnpm major is not blocked by the setup action.

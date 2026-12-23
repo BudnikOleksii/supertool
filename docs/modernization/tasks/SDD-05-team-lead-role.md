@@ -134,10 +134,12 @@ For the `.github/**` story the gate adds `needs human` to the PR and answers `AF
 
 ## What is left
 
-- **Owner:** review and merge this PR (it touches risky paths: `scripts/afk/**`, `afk.config.json`, `.claude/**`); create the pilot issues (T-63); run the first story tick by tick as above.
-- **Pilot:** prototype check 1 (10 clean ticks covering every model-driven phase) and the CI-wait and story rows of check 3; 3–5 stories; then `docs/sdd/pilot-report.md` (cost per story, fix rounds, how often `needs human` happens).
-- **After the pilot passes:** delete `.claude/skills/story-cycle/`; move the remaining cards to issues (README → "After SDD-05 lands"); set this card to `done`.
-- **Stage 2:** a separate owner-approved PR that sets `autoMerge: true`.
+The pilot, its report and stage 2 (`autoMerge: true`, #202) are done; the last pilot story was #213 (2026-12-23). Two items of the scope keep this card open:
+
+- Delete `.claude/skills/story-cycle/` with its rows in `docs/ai/knowledge/skills.md` and `skills-lock.json`. It is a risky path, so the owner approves it.
+- Move the remaining cards to issues (README → "After SDD-05 lands"), then set this card to `done`.
+
+Prototype check 1 is not passed in full (see the pilot report); SDD-12 removes the cause.
 
 ## Pilot, first two stories (2026-12-21)
 
