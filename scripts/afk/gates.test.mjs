@@ -14,6 +14,7 @@ import {
   WAITING_ON,
 } from './gates.mjs';
 import { GhError } from './gh.mjs';
+import { MERGE_BASE_SHA } from './testing/fake-gh.mjs';
 import {
   createTestConfig,
   createTestContext,
@@ -863,6 +864,92 @@ describe('evaluateGates on risky paths', () => {
     expect(result.result).toBe(GATE_STATUS.PENDING);
     expect(result.actionList).toEqual(['removed-stale-approved', 'added-needs-human']);
     expect(ctx.gh.getLabelNameList(number)).toEqual(['needs human']);
+  });
+});
+
+describe('evaluateGates on the root package.json', () => {
+  const MANIFEST = { scripts: { lint: 'oxlint', dev: 'turbo run dev' }, devDependencies: {} };
+
+  const seedManifestPull = (ctx, { base = MANIFEST, head, headText = JSON.stringify(head) }) => {
+    const number = seedGreenPull(ctx, { fileNameList: ['package.json', 'pnpm-lock.yaml'] });
+    const { fileTextMap } = ctx.gh.store;
+
+    fileTextMap.set(`${MERGE_BASE_SHA}:package.json`, JSON.stringify(base));
+
+    if (headText !== undefined) {
+      fileTextMap.set(`${HEAD_SHA}:package.json`, headText);
+    }
+
+    seedPassingReview(ctx, number);
+
+    return number;
+  };
+
+  it.each([
+    ['a dependency', { ...MANIFEST, devDependencies: { turbo: '3.0.0' } }],
+    ['a script that CI does not run', { scripts: { ...MANIFEST.scripts, dev: 'next dev' } }],
+  ])('needs no approval when only %s changes', async (_name, head) => {
+    const ctx = createTestContext();
+    const number = seedManifestPull(ctx, { head });
+
+    expect(await evaluateGates(ctx, { number })).toMatchObject({
+      risky: false,
+      riskyFileList: [],
+      changedCiScriptList: [],
+      result: GATE_STATUS.PASS,
+    });
+  });
+
+  it.each([
+    ['is weakened', { lint: 'oxlint || true' }, ['lint']],
+    ['is deleted', { lint: undefined }, ['lint']],
+    ['gets a hook that pnpm runs before it', { prelint: 'rm -rf apps' }, ['prelint']],
+    ['is preceded by an install hook', { postinstall: 'node x.mjs' }, ['postinstall']],
+  ])('waits for approved when a script of CI %s', async (_name, scriptMap, changedCiScriptList) => {
+    const ctx = createTestContext();
+    const number = seedManifestPull(ctx, {
+      head: { ...MANIFEST, scripts: { ...MANIFEST.scripts, ...scriptMap } },
+    });
+    const waiting = await evaluateGates(ctx, { number });
+
+    expect(waiting).toMatchObject({
+      risky: true,
+      riskyFileList: ['package.json'],
+      changedCiScriptList,
+      result: GATE_STATUS.PENDING,
+      actionList: ['added-needs-human'],
+    });
+
+    ctx.clock.advanceMinutes(5);
+    ctx.gh.seedLabel({ number, labelName: 'approved' });
+
+    expect((await evaluateGates(ctx, { number })).result).toBe(GATE_STATUS.PASS);
+  });
+
+  it.each([
+    ['is gone from the head', undefined],
+    ['is not JSON', '{ "scripts": '],
+  ])('waits for approved when the file %s', async (_name, headText) => {
+    const ctx = createTestContext();
+    const number = seedManifestPull(ctx, { headText });
+
+    expect(await evaluateGates(ctx, { number })).toMatchObject({
+      risky: true,
+      riskyFileList: ['package.json'],
+      changedCiScriptList: null,
+      result: GATE_STATUS.PENDING,
+    });
+  });
+
+  it('gives no answer when GitHub does not give the file', async () => {
+    const ctx = createTestContext();
+    const number = seedManifestPull(ctx, { head: MANIFEST });
+
+    ctx.gh.getFileText = async () => {
+      throw new GhError({ argList: ['api'], exitCode: 1, stderr: 'HTTP 502' });
+    };
+
+    await expect(evaluateGates(ctx, { number })).rejects.toThrow('HTTP 502');
   });
 });
 
