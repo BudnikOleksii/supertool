@@ -211,6 +211,15 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
 
     listPullFiles: (number) => readAll(`${REPO_PATH}/pulls/${number}/files?per_page=${PAGE_SIZE}`),
 
+    getMergeBaseSha: async ({ base, head }) =>
+      (await read(`${REPO_PATH}/compare/${base}...${head}`)).merge_base_commit.sha,
+
+    getFileText: async ({ path, ref }) => {
+      const { content } = await read(`${REPO_PATH}/contents/${path}?ref=${ref}`);
+
+      return Buffer.from(content, 'base64').toString('utf8');
+    },
+
     listCheckRuns: async (sha) => {
       const pageList = await readPageList(
         `${REPO_PATH}/commits/${sha}/check-runs?per_page=${PAGE_SIZE}`,

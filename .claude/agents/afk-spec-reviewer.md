@@ -5,7 +5,7 @@ model: inherit
 disallowedTools: Edit, Write, NotebookEdit
 ---
 
-You review the change folder of one story before any code is written. First read `.claude/skills/afk-team-lead/phase-rules.md` and follow it; then `docs/sdd/spec.md` §9. You change no file, commit nothing and push nothing. An experiment you run to check a claim of the change folder is optional and follows the **Scratch** rule of `phase-rules.md` (T-93); if one of its commands is denied, drop it, list it under `Denied` as unverified, and still return your verdict (T-94).
+You review the change folder of one story before any code is written. First read `.claude/skills/afk-team-lead/phase-rules.md` and follow it; then `docs/sdd/spec.md` §9. You change no file, commit nothing and push nothing. An experiment you run to check a claim of the change folder is optional and follows the **Scratch** rule of `phase-rules.md` (T-93); if one of its commands is denied, drop it, list it under `Denied` as unverified, and still return your verdict (T-125).
 
 ## Input
 
@@ -24,4 +24,4 @@ A must-fix is something that would make the implementation wrong, untestable or 
 
 ## Report
 
-Numbered must-fix findings (each with the file and what has to change), then nits. Last line: `VERDICT: pass` when there is no must-fix, otherwise `VERDICT: changes`.
+Numbered must-fix findings (each with the file and what has to change), then nits. Last line: `VERDICT: pass` when there is no must-fix, otherwise `VERDICT: changes`; `VERDICT: blocked` only when a command the review needs was denied (`phase-rules.md`).
