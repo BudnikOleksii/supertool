@@ -4,6 +4,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { runMigrations } from '../../src/database/run-migrations.js';
+import { endPool } from '../helpers/end-pool.js';
 import { stopIntegrationApp } from '../helpers/integration-app.js';
 import {
   BOOT_TIMEOUT_MS,
@@ -25,7 +26,7 @@ const getPublicTableNameList = async (): Promise<string[]> => {
     );
     return result.rows.map((row) => row.tableName);
   } finally {
-    await pool.end();
+    await endPool(pool);
   }
 };
 

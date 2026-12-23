@@ -11,7 +11,7 @@ No behaviour change
 ## Source
 
 - Story: [issue #184](https://github.com/BudnikOleksii/supertool/issues/184). The behaviours, the scope and the acceptance criteria are there.
-- Origin: item 14 of [`DEBT-03`](../../modernization/tasks/DEBT-03-concurrency-multi-instance.md), and story 9b of the pilot backlog in [`ws4-sdd.md`](../../modernization/workstreams/ws4-sdd.md).
+- Origin: item 14 of [`DEBT-03`](../../../modernization/tasks/DEBT-03-concurrency-multi-instance.md), and story 9b of the pilot backlog in [`ws4-sdd.md`](../../../modernization/workstreams/ws4-sdd.md).
 
 ## Out of scope
 

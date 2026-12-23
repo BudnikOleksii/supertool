@@ -34,12 +34,13 @@ Long-form companion of the root `AGENTS.md` (hard rule 5: tests ship in the same
 
 ## API integration spec
 
-Each spec file, except `build-output.integration.spec.ts`, `database-outage.integration.spec.ts` and `request-log.integration.spec.ts` (all below), starts its own Postgres container, applies the real migrations and boots the real `AppModule`. The helpers are in `apps/api/test/helpers/`:
+Each spec file, except `build-output.integration.spec.ts`, `database-outage.integration.spec.ts`, `request-log.integration.spec.ts` and `pool-teardown.integration.spec.ts` (all below), starts its own Postgres container, applies the real migrations and boots the real `AppModule`. The helpers are in `apps/api/test/helpers/`:
 
 | Helper | Gives you |
 |---|---|
 | `postgres-container.ts` | `startPostgresContainer`, `buildDatabaseUrl`, `runMigrations`, `BOOT_TIMEOUT_MS` |
 | `integration-app.ts` | `configureTestEnvironment`, `bootIntegrationApp`, `stopIntegrationApp` |
+| `end-pool.ts` | `endPool(pool)`: ends a `pg` pool and waits until its connections are closed; rejects when one is still open after `POOL_CLOSE_TIMEOUT_MS` |
 | `build-api.ts` | `buildApi()`: builds the API into a temporary directory and returns `outputDirectory` and `remove` |
 | `api-process.ts` | `startApiProcess(options)`: runs the built `main.js` as a child process with the given `NODE_ENV` and returns its output, its parsed log lines, `waitUntil`, `waitUntilHealthy`, `signInAsOperator` and `stop` |
 | `http-client.ts` | `createHttpClient(() => baseUrl)` with JSON request helpers |
@@ -73,10 +74,10 @@ afterAll(async () => {
 - Each test registers its own user with `buildTestUser('<unique-suffix>')`, so tests in one file do not share data.
 - Go through HTTP with the session cookie. Assert on the status code constants and error codes from `@supertool/core/src/app-error/`.
 - Money assertions compare strings or use the `decimal.js` helpers (hard rule 1).
-- The container is stopped in `afterAll`; pass any extra `pg` pools you opened as `poolList` so they are closed first. `stopIntegrationApp` always stops the container, even when closing the app or a pool fails, and then rethrows the first error.
+- The container is stopped in `afterAll`; pass any extra `pg` pools you opened as `poolList` so they are closed first. The helper waits until their connections are closed: `pool.end()` alone resolves earlier, and Postgres then ends the open connections with an unhandled `57P01`. End a pool that a spec closes itself with `endPool`, never with `pool.end()`. `stopIntegrationApp` always stops the container, even when closing the app or a pool fails, and then rethrows the first error.
 - `build-output.integration.spec.ts` needs no Docker: it builds the API into a temporary directory under `apps/api/node_modules/.tmp/` and checks that the build holds every migration and that the built process refuses `AUTH_RATE_LIMIT_DISABLED=true` in production.
 - `database-outage.integration.spec.ts` and `request-log.integration.spec.ts` start their own Postgres container but run the built `main.js` as a child process (`api-process.ts`) instead of `AppModule`, and let it apply the migrations and seed the operator. Use this form when the claim is about the process or its output (it stays up, a log line holds no secret).
-- Known CI flake: the api `test` job exits 1 while every spec file passes, with an unhandled Postgres error `57P01` (`admin_shutdown`, `ProcessInterrupts`) from a pool still connected at container stop. Re-run the failed job (`gh run rerun <run-id> --failed`); it is not caused by the diff.
+- `pool-teardown.integration.spec.ts` starts a Postgres container without migrations or `AppModule`: it checks that `stopIntegrationApp` closes the pools before it stops the container, and that a query still rejects when Postgres ends its connection.
 
 ## Frontend tests
 
