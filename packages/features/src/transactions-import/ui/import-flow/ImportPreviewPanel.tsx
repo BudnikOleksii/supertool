@@ -19,6 +19,7 @@ const NO_NEW_ROWS = 0;
 interface Props {
   preview: TransactionImportPreviewResponseDto;
   isPending: boolean;
+  disabled: boolean;
   onExecute: () => void;
 }
 
@@ -48,8 +49,8 @@ const CategoryListBlock: FC<CategoryListBlockProps> = ({ title, nameList }) => {
   );
 };
 
-export const ImportPreviewPanel: FC<Props> = ({ preview, isPending, onExecute }) => {
-  const translate = useTranslations(I18N_NAMESPACE.transactionsImportPage);
+export const ImportPreviewPanel: FC<Props> = ({ preview, isPending, disabled, onExecute }) => {
+  const translate = useTranslations(I18N_NAMESPACE.transactionsImport);
 
   return (
     <section className={styles.panel} aria-label={translate('previewTitle')}>
@@ -76,7 +77,7 @@ export const ImportPreviewPanel: FC<Props> = ({ preview, isPending, onExecute })
         {translate('previewHint')}
       </Typography>
       <div className={styles.actions}>
-        <Button onClick={onExecute} disabled={isPending || preview.newRows === NO_NEW_ROWS}>
+        <Button onClick={onExecute} disabled={disabled || preview.newRows === NO_NEW_ROWS}>
           {isPending
             ? translate('importing')
             : translate('executeButton', { count: preview.newRows })}

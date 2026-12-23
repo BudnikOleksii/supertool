@@ -1,15 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { TransactionImportPreviewResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
+import { renderWithMessages } from '../test-support/render-with-messages';
 import { ImportPreviewPanel } from './ImportPreviewPanel';
-
-vi.mock('next-intl', () => ({
-  useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
-}));
-
-const noop = () => undefined;
 
 const PREVIEW: TransactionImportPreviewResponseDto = {
   totalRows: 10,
@@ -18,76 +15,80 @@ const PREVIEW: TransactionImportPreviewResponseDto = {
   topLevelCategoriesToCreateList: ['Food', 'Travel'],
   childCategoriesToCreateList: ['Groceries'],
   nearDuplicateClusterList: [
-    { normalizedKey: 'food', rawNameList: ['Food', 'food '], hasMixedScript: false },
+    { normalizedKey: 'food', rawNameList: ['Food', 'food'], hasMixedScript: false },
   ],
 };
 
+const onExecute = vi.fn<() => void>();
+
+const renderPanel = (props: Partial<ComponentProps<typeof ImportPreviewPanel>> = {}): void => {
+  renderWithMessages(
+    <ImportPreviewPanel
+      preview={PREVIEW}
+      isPending={false}
+      disabled={false}
+      onExecute={onExecute}
+      {...props}
+    />,
+  );
+};
+
 describe('ImportPreviewPanel', () => {
-  it('renders counts, category lists, near-duplicate warning, and the hint', () => {
-    const expectedTextList = [
-      'totalRows',
-      'newRows',
-      'duplicateRows',
-      'topLevelCategoriesToCreate',
-      'childCategoriesToCreate',
+  it('shows the counts, the new categories, the similar names and the hint', () => {
+    renderPanel();
+
+    [
+      'Total rows: 10',
+      'New rows: 8',
+      'Duplicate rows: 2',
+      'Categories to create',
       'Food',
       'Travel',
+      'Subcategories to create',
       'Groceries',
-      'nearDuplicateWarningTitle',
+      'Similar category names found',
       'Food, food',
-      'previewHint',
-    ];
-
-    render(<ImportPreviewPanel preview={PREVIEW} isPending={false} onExecute={noop} />);
-
-    expectedTextList.forEach((expectedText) => {
-      screen.getByText(expectedText);
+      'Duplicate detection applies to unmodified re-uploads of the same file.',
+    ].forEach((text) => {
+      screen.getByText(text);
     });
   });
 
-  it('calls onExecute when the execute button is pressed', () => {
-    const onExecute = vi.fn();
-    render(<ImportPreviewPanel preview={PREVIEW} isPending={false} onExecute={onExecute} />);
+  it('leaves the empty blocks out', () => {
+    renderPanel({
+      preview: {
+        ...PREVIEW,
+        topLevelCategoriesToCreateList: [],
+        childCategoriesToCreateList: [],
+        nearDuplicateClusterList: [],
+      },
+    });
 
-    fireEvent.click(screen.getByRole('button', { name: 'executeButton' }));
-
-    expect(onExecute).toHaveBeenCalled();
+    expect(screen.queryByText('Categories to create')).toBeNull();
+    expect(screen.queryByText('Subcategories to create')).toBeNull();
+    expect(screen.queryByText('Similar category names found')).toBeNull();
   });
 
-  it('disables the execute button while pending', () => {
-    render(<ImportPreviewPanel preview={PREVIEW} isPending onExecute={noop} />);
+  it('starts the import', () => {
+    renderPanel();
 
-    expect(screen.getByRole('button', { name: 'importing' })).toHaveProperty('disabled', true);
+    fireEvent.click(screen.getByRole('button', { name: 'Import 8 transactions' }));
+
+    expect(onExecute).toHaveBeenCalledOnce();
   });
 
-  it('disables the execute button when there are no new rows', () => {
-    render(
-      <ImportPreviewPanel
-        preview={{ ...PREVIEW, newRows: 0 }}
-        isPending={false}
-        onExecute={noop}
-      />,
+  it('cannot start the import while it is locked', () => {
+    renderPanel({ isPending: true, disabled: true });
+
+    expect(screen.getByRole('button', { name: 'Importing…' })).toHaveProperty('disabled', true);
+  });
+
+  it('cannot start an import without new rows', () => {
+    renderPanel({ preview: { ...PREVIEW, newRows: 0 } });
+
+    expect(screen.getByRole('button', { name: 'Import 0 transactions' })).toHaveProperty(
+      'disabled',
+      true,
     );
-
-    expect(screen.getByRole('button', { name: 'executeButton' })).toHaveProperty('disabled', true);
-  });
-
-  it('omits empty category blocks', () => {
-    render(
-      <ImportPreviewPanel
-        preview={{
-          ...PREVIEW,
-          topLevelCategoriesToCreateList: [],
-          childCategoriesToCreateList: [],
-          nearDuplicateClusterList: [],
-        }}
-        isPending={false}
-        onExecute={noop}
-      />,
-    );
-
-    expect(screen.queryByText('topLevelCategoriesToCreate')).toBeNull();
-    expect(screen.queryByText('childCategoriesToCreate')).toBeNull();
-    expect(screen.queryByText('nearDuplicateWarningTitle')).toBeNull();
   });
 });

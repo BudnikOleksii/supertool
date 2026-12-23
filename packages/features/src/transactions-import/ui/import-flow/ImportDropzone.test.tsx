@@ -1,147 +1,99 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+
+import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { renderWithMessages } from '../test-support/render-with-messages';
 import { ImportDropzone } from './ImportDropzone';
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
-  useLocale: () => 'en',
-}));
+const FILE = new File(['[]'], 'transactions.json');
 
-const noop = () => undefined;
+const onFileSelect = vi.fn<(file: File) => void>();
+const onClear = vi.fn<() => void>();
 
-const getDropzoneElement = (container: HTMLElement): Element => {
-  const dropzone = container.querySelector('[data-drag-over]');
-
-  if (!dropzone) {
-    throw new Error('dropzone element not found');
-  }
-
-  return dropzone;
+const renderDropzone = (props: Partial<ComponentProps<typeof ImportDropzone>> = {}): void => {
+  renderWithMessages(
+    <ImportDropzone
+      file={null}
+      checkErrorKey={null}
+      disabled={false}
+      onFileSelect={onFileSelect}
+      onClear={onClear}
+      {...props}
+    />,
+  );
 };
 
-describe('ImportDropzone', () => {
-  afterEach(() => {
-    vi.clearAllMocks();
+const getZone = (): HTMLElement => {
+  const zone = screen
+    .getByText('Drag and drop your file here')
+    .closest<HTMLElement>('[data-drag-over]');
+
+  if (!zone) {
+    throw new Error('The dropzone is not on the page');
+  }
+
+  return zone;
+};
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('ImportDropzone: choosing a file', () => {
+  it('offers a drop area, a browse button and a hint', () => {
+    renderDropzone();
+
+    screen.getByText('Drag and drop your file here');
+    screen.getByRole('button', { name: 'Browse files' });
+    screen.getByText('Accepted formats: .json, .csv — up to 5 MB');
   });
 
-  it('renders the idle dropzone with instruction, browse control, and hint', () => {
-    render(
-      <ImportDropzone
-        file={null}
-        checkErrorKey={null}
-        disabled={false}
-        onFileSelect={noop}
-        onClear={noop}
-      />,
-    );
+  it('takes a file from the file dialog', () => {
+    renderDropzone();
 
-    screen.getByText('dropzoneInstruction');
-    screen.getByRole('button', { name: 'dropzoneBrowse' });
-    screen.getByText('dropzoneHint');
+    fireEvent.change(screen.getByLabelText('Upload file'), { target: { files: [FILE] } });
+
+    expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(FILE);
   });
 
-  it('marks the dropzone on drag-over and clears it on drag-leave', () => {
-    const { container } = render(
-      <ImportDropzone
-        file={null}
-        checkErrorKey={null}
-        disabled={false}
-        onFileSelect={noop}
-        onClear={noop}
-      />,
+  it('shows the message of a rejected file', () => {
+    renderDropzone({ checkErrorKey: 'fileTooLarge' });
+
+    expect(screen.getByRole('alert').textContent).toBe(
+      'The file is larger than 5 MB. Choose a smaller file.',
     );
-
-    const dropzone = getDropzoneElement(container);
-
-    fireEvent.dragOver(dropzone);
-    expect(dropzone.getAttribute('data-drag-over')).toBe('true');
-
-    fireEvent.dragLeave(dropzone);
-    expect(dropzone.getAttribute('data-drag-over')).toBe('false');
   });
 
-  it('calls onFileSelect with the dropped file', () => {
-    const onFileSelect = vi.fn();
-    const file = new File(['[]'], 'transactions.json');
-    const { container } = render(
-      <ImportDropzone
-        file={null}
-        checkErrorKey={null}
-        disabled={false}
-        onFileSelect={onFileSelect}
-        onClear={noop}
-      />,
-    );
-
-    fireEvent.drop(getDropzoneElement(container), { dataTransfer: { files: [file] } });
-
-    expect(onFileSelect).toHaveBeenCalledWith(file);
-  });
-
-  it('calls onFileSelect when a file is picked via the input', () => {
-    const onFileSelect = vi.fn();
-    const file = new File(['[]'], 'transactions.json');
-    render(
-      <ImportDropzone
-        file={null}
-        checkErrorKey={null}
-        disabled={false}
-        onFileSelect={onFileSelect}
-        onClear={noop}
-      />,
-    );
-
-    fireEvent.change(screen.getByLabelText('dropzoneLabel'), { target: { files: [file] } });
-
-    expect(onFileSelect).toHaveBeenCalledWith(file);
-  });
-
-  it('renders the selected file card with name, size, and replace/clear controls', () => {
-    render(
-      <ImportDropzone
-        file={new File(['[]'], 'transactions.json')}
-        checkErrorKey={null}
-        disabled={false}
-        onFileSelect={noop}
-        onClear={noop}
-      />,
-    );
+  it('shows the chosen file, which can be replaced or removed', () => {
+    renderDropzone({ file: FILE });
 
     screen.getByText('transactions.json');
-    screen.getByRole('button', { name: 'replaceFile' });
-    screen.getByRole('button', { name: 'clearFile' });
-    expect(screen.queryByText('dropzoneInstruction')).toBeNull();
+    screen.getByText('2 bytes');
+    screen.getByRole('button', { name: 'Replace file' });
+    expect(screen.queryByText('Drag and drop your file here')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove file' }));
+    expect(onClear).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ImportDropzone: dragging a file', () => {
+  it('is highlighted while a file is over it', () => {
+    renderDropzone();
+
+    fireEvent.dragOver(getZone());
+    expect(getZone().getAttribute('data-drag-over')).toBe('true');
+
+    fireEvent.dragLeave(getZone());
+    expect(getZone().getAttribute('data-drag-over')).toBe('false');
   });
 
-  it('calls onClear when the clear control is pressed', () => {
-    const onClear = vi.fn();
-    render(
-      <ImportDropzone
-        file={new File(['[]'], 'transactions.json')}
-        checkErrorKey={null}
-        disabled={false}
-        onFileSelect={noop}
-        onClear={onClear}
-      />,
-    );
+  it('takes a dropped file', () => {
+    renderDropzone();
 
-    fireEvent.click(screen.getByRole('button', { name: 'clearFile' }));
+    fireEvent.drop(getZone(), { dataTransfer: { files: [FILE] } });
 
-    expect(onClear).toHaveBeenCalled();
-  });
-
-  it('renders the localized pre-check error', () => {
-    render(
-      <ImportDropzone
-        file={null}
-        checkErrorKey="fileTooLarge"
-        disabled={false}
-        onFileSelect={noop}
-        onClear={noop}
-      />,
-    );
-
-    screen.getByText('fileTooLarge');
+    expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(FILE);
   });
 });

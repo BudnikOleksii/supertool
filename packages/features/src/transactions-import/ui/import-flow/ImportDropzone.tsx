@@ -34,8 +34,8 @@ export const ImportDropzone: FC<Props> = ({
   onFileSelect,
   onClear,
 }) => {
-  const translate = useTranslations(I18N_NAMESPACE.transactionsImportPage);
-  const translateError = useTranslations(`${I18N_NAMESPACE.transactionsImportPage}.errors`);
+  const translate = useTranslations(I18N_NAMESPACE.transactionsImport);
+  const translateError = useTranslations(`${I18N_NAMESPACE.transactionsImport}.errors`);
   const locale = useLocale();
   const {
     inputRef,

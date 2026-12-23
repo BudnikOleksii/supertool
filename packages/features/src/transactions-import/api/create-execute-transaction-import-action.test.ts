@@ -7,7 +7,7 @@ import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code
 import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { executeTransactionImport } from './execute-transaction-import';
+import { createExecuteTransactionImportAction } from './create-execute-transaction-import-action';
 
 const { revalidatePath } = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
@@ -15,12 +15,12 @@ const { revalidatePath } = vi.hoisted(() => ({
 
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
-  createServerPorts: async () => PORTS,
-}));
+vi.mock('server-only', () => ({}));
 
 const importExecute = vi.fn<BackendApi['transactions']['importExecute']>();
-const PORTS = createFakeServerPorts({ backendApi: { transactions: { importExecute } } });
+const executeTransactionImport = createExecuteTransactionImportAction(
+  createFakeServerPorts({ backendApi: { transactions: { importExecute } } }),
+);
 
 const SINGLE_BYTE = 1;
 
@@ -40,7 +40,7 @@ const IMPORT_REPORT = {
   nearDuplicateClusterList: [],
 };
 
-describe('executeTransactionImport', () => {
+describe('createExecuteTransactionImportAction', () => {
   afterEach(() => {
     vi.clearAllMocks();
   });

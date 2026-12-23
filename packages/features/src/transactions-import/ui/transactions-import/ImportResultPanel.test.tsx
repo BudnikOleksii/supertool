@@ -1,20 +1,15 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { TransactionImportResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
+import { renderWithMessages } from '../test-support/render-with-messages';
 import { ImportResultPanel } from './ImportResultPanel';
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
-}));
-
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  Link: ({ children, href }: { children: ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
-  ),
+  Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 
 const REPORT: TransactionImportResponseDto = {
@@ -26,29 +21,32 @@ const REPORT: TransactionImportResponseDto = {
 };
 
 describe('ImportResultPanel', () => {
-  it('renders the report counts', () => {
-    render(<ImportResultPanel report={REPORT} />);
+  it('shows what the import did', () => {
+    renderWithMessages(<ImportResultPanel report={REPORT} />);
 
-    screen.getByText('resultTitle');
-    screen.getByText('resultInserted');
-    screen.getByText('resultSkippedDuplicates');
-    screen.getByText('resultTopLevelCategoriesCreated');
-    screen.getByText('resultChildCategoriesCreated');
+    [
+      'Import complete',
+      'Transactions imported: 12',
+      'Duplicates skipped: 3',
+      'Categories created: 2',
+      'Subcategories created: 4',
+    ].forEach((text) => {
+      screen.getByText(text);
+    });
+    expect(screen.queryByText('Similar category names found')).toBeNull();
   });
 
-  it('links to the transactions list and the dashboard', () => {
-    render(<ImportResultPanel report={REPORT} />);
+  it.each([
+    ['View transactions', '/transactions'],
+    ['Open dashboard', '/dashboard'],
+  ])('links to the screen of "%s"', (name, href) => {
+    renderWithMessages(<ImportResultPanel report={REPORT} />);
 
-    expect(screen.getByRole('link', { name: 'goToTransactions' }).getAttribute('href')).toBe(
-      '/transactions',
-    );
-    expect(screen.getByRole('link', { name: 'goToDashboard' }).getAttribute('href')).toBe(
-      '/dashboard',
-    );
+    expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(href);
   });
 
-  it('renders near-duplicate warnings from the report', () => {
-    render(
+  it('names the similar categories of the report', () => {
+    renderWithMessages(
       <ImportResultPanel
         report={{
           ...REPORT,
@@ -59,7 +57,7 @@ describe('ImportResultPanel', () => {
       />,
     );
 
-    screen.getByText('nearDuplicateWarningTitle');
+    screen.getByText('Similar category names found');
     screen.getByText('Cafe, Café');
   });
 });

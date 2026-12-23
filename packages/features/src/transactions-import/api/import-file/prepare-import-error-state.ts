@@ -1,7 +1,8 @@
+import 'server-only';
 import { AppError } from '@supertool/core/src/app-error/app-error';
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
-import type { ImportActionError } from '../model/import-result';
+import type { ImportActionError } from '../../model/import-result';
 
 const checkIsStringList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');

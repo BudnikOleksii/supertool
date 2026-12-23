@@ -17,6 +17,7 @@ export const LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE: Record<I18Namespace, 
   [I18N_NAMESPACE.transactionForm]: 'transaction-form',
   [I18N_NAMESPACE.transactionsByCategoryPage]: 'transactions-by-category-page',
   [I18N_NAMESPACE.transactionsExport]: 'transactions-export',
+  [I18N_NAMESPACE.transactionsImport]: 'transactions-import',
   [I18N_NAMESPACE.transactionsImportPage]: 'transactions-import-page',
   [I18N_NAMESPACE.transactionsPage]: 'transactions-page',
 };

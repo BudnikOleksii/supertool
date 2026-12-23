@@ -7,14 +7,14 @@ import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code
 import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { previewTransactionImport } from './preview-transaction-import';
+import { createPreviewTransactionImportAction } from './create-preview-transaction-import-action';
 
-vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
-  createServerPorts: async () => PORTS,
-}));
+vi.mock('server-only', () => ({}));
 
 const importPreview = vi.fn<BackendApi['transactions']['importPreview']>();
-const PORTS = createFakeServerPorts({ backendApi: { transactions: { importPreview } } });
+const previewTransactionImport = createPreviewTransactionImportAction(
+  createFakeServerPorts({ backendApi: { transactions: { importPreview } } }),
+);
 
 const SINGLE_BYTE = 1;
 
@@ -35,7 +35,7 @@ const PREVIEW_RESPONSE = {
   nearDuplicateClusterList: [],
 };
 
-describe('previewTransactionImport', () => {
+describe('createPreviewTransactionImportAction', () => {
   afterEach(() => {
     vi.clearAllMocks();
   });

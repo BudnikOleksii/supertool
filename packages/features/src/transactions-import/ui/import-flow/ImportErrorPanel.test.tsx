@@ -1,49 +1,29 @@
-import { render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { renderWithMessages } from '../test-support/render-with-messages';
 import { ImportErrorPanel } from './ImportErrorPanel';
 
-const KNOWN_ERROR_KEY_SET = new Set([
-  'unsupportedFileType',
-  'fileEmpty',
-  'fileTooLarge',
-  'VALIDATION_ERROR',
-  'UNKNOWN',
-]);
-
-vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
-  SessionExpiredMessage: () => 'session expired',
-}));
-
-vi.mock('next-intl', () => ({
-  useTranslations: () =>
-    Object.assign((key: string) => key, {
-      has: (key: string) => KNOWN_ERROR_KEY_SET.has(key),
-    }),
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
+  Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 
 describe('ImportErrorPanel', () => {
-  it('renders the localized message for a known error code', () => {
-    render(<ImportErrorPanel error={{ status: 'error', code: 'VALIDATION_ERROR' }} />);
+  it.each([
+    ['VALIDATION_ERROR', 'The file could not be imported.'],
+    ['fileTooLarge', 'The file is larger than 5 MB. Choose a smaller file.'],
+    ['CONFLICT', 'Something went wrong. Please try again.'],
+  ] as const)('shows the message of %s', (code, text) => {
+    renderWithMessages(<ImportErrorPanel error={{ status: 'error', code }} />);
 
-    screen.getByText('VALIDATION_ERROR');
+    expect(screen.getByRole('alert').textContent).toBe(text);
+    expect(screen.queryByText('Row errors')).toBeNull();
   });
 
-  it('renders the localized fileTooLarge message for the 413 mapping', () => {
-    render(<ImportErrorPanel error={{ status: 'error', code: 'fileTooLarge' }} />);
-
-    screen.getByText('fileTooLarge');
-  });
-
-  it('falls back to UNKNOWN for an unmapped error code', () => {
-    render(<ImportErrorPanel error={{ status: 'error', code: 'CONFLICT' }} />);
-
-    screen.getByText('UNKNOWN');
-    expect(screen.queryByText('CONFLICT')).toBeNull();
-  });
-
-  it('renders row errors verbatim under the localized heading', () => {
-    render(
+  it('lists the errors of the rows word for word under a heading', () => {
+    renderWithMessages(
       <ImportErrorPanel
         error={{
           status: 'error',
@@ -53,14 +33,10 @@ describe('ImportErrorPanel', () => {
       />,
     );
 
-    screen.getByText('rowErrorsTitle');
-    screen.getByText('Row 1: amount is invalid');
-    screen.getByText('Row 7: unknown category');
-  });
-
-  it('renders no row-error block when the list is absent', () => {
-    render(<ImportErrorPanel error={{ status: 'error', code: 'VALIDATION_ERROR' }} />);
-
-    expect(screen.queryByText('rowErrorsTitle')).toBeNull();
+    screen.getByText('Row errors');
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Row 1: amount is invalid',
+      'Row 7: unknown category',
+    ]);
   });
 });

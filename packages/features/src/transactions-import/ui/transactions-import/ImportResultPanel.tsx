@@ -19,7 +19,7 @@ interface Props {
 }
 
 export const ImportResultPanel: FC<Props> = ({ report }) => {
-  const translate = useTranslations(I18N_NAMESPACE.transactionsImportPage);
+  const translate = useTranslations(I18N_NAMESPACE.transactionsImport);
 
   return (
     <section className={styles.panel} aria-label={translate('resultTitle')}>
