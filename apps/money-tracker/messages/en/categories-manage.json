@@ -43,6 +43,7 @@
     "errors": {
       "reassignTransactionsRequired": "Choose where to move the transactions.",
       "reassignChildrenRequired": "Choose where to move the subcategories.",
+      "reassignTargetRejected": "The items cannot be moved this way. Fill in every field, or reload the page and choose again.",
       "VALIDATION_ERROR": "Some details are invalid. Check the fields and try again.",
       "UNPROCESSABLE_ENTITY": "This category has linked items. Choose where to move them first.",
       "NOT_FOUND": "This category no longer exists.",

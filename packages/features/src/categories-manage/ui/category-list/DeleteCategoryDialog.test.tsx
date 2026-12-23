@@ -158,15 +158,25 @@ describe('DeleteCategoryDialog', () => {
 
     clickConfirm();
 
-    await waitFor(() => {
-      expect(deleteAction).toHaveBeenCalledWith({ id: 'l1', reassignment: {} });
-    });
+    await screen.findByText('This category has linked items.');
+    expect(deleteAction).toHaveBeenCalledWith({ id: 'l1', reassignment: {} });
 
     await waitFor(() => {
       clickConfirm();
       screen.getByText('Choose where to move the transactions.');
     });
     expect(deleteAction).toHaveBeenCalledOnce();
+  });
+
+  it('says that the chosen targets were rejected and keeps them after a 422', async () => {
+    deleteAction.mockResolvedValue({ status: 'error', code: 'UNPROCESSABLE_ENTITY' });
+    renderDialog({ category: PARENT });
+
+    confirmWithBothTargets('Coffee', 'Travel');
+
+    await screen.findByText('The items cannot be moved this way.');
+    expect(screen.queryByText('This category has linked items.')).toBeNull();
+    expect(getTargetTextList()).toEqual(['Coffee', 'Travel']);
   });
 });
 

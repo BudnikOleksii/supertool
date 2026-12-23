@@ -6,6 +6,7 @@ import type {
 } from '@supertool/core/src/api-contract/types.gen';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import type { ComboboxOption } from '@supertool/ui/src/combobox/Combobox';
 
 import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
@@ -13,6 +14,8 @@ import type { DeleteCategoryAction } from '../../api/create-delete-category-acti
 import { getChildrenTargetList } from '../../model/category-parents';
 
 export const TOP_LEVEL_VALUE = '__top_level__';
+
+const TARGET_REJECTED_CODE = 'reassignTargetRejected';
 
 type DeleteMode = 'confirm' | 'reassign';
 
@@ -148,6 +151,19 @@ interface DialogState {
   errorCode: string | null;
 }
 
+const getFailureChanges = (result: ActionState, mode: DeleteMode): Partial<DialogState> => {
+  const failureCode = result.status === 'error' ? result.code : UNKNOWN_ERROR_CODE;
+
+  if (failureCode !== ErrorCode.UnprocessableEntity) {
+    return { errorCode: failureCode };
+  }
+
+  return {
+    mode: 'reassign',
+    errorCode: mode === 'reassign' ? TARGET_REJECTED_CODE : failureCode,
+  };
+};
+
 const prepareDialogState = (
   category: CategoryResponseDto | null,
   categoryList: CategoryResponseDto[],
@@ -225,15 +241,10 @@ export const useDeleteCategory = ({
           return;
         }
 
-        const failureCode = result.status === 'error' ? result.code : UNKNOWN_ERROR_CODE;
-
-        updateDialogState({
-          errorCode: failureCode,
-          ...(failureCode === ErrorCode.UnprocessableEntity && { mode: 'reassign' }),
-        });
+        updateDialogState(getFailureChanges(result, mode));
       });
     },
-    [deleteAction, onClose, updateDialogState],
+    [deleteAction, mode, onClose, updateDialogState],
   );
 
   const handleConfirm = useCallback(() => {

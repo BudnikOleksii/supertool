@@ -44,6 +44,7 @@ const MESSAGES = {
       errors: {
         reassignTransactionsRequired: 'Choose where to move the transactions.',
         reassignChildrenRequired: 'Choose where to move the subcategories.',
+        reassignTargetRejected: 'The items cannot be moved this way.',
         UNPROCESSABLE_ENTITY: 'This category has linked items.',
         UNKNOWN: 'Something went wrong.',
       },

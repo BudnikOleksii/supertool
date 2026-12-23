@@ -137,6 +137,13 @@ The system SHALL ask for a confirmation before it deletes a category. When the c
 - WHEN the user confirms its delete and the server answers that it has linked items
 - THEN the dialog asks where to move the transactions and deletes nothing until a target is chosen
 
+#### Scenario: The server rejects the chosen targets
+
+- GIVEN the delete dialog with a chosen target
+- WHEN the user confirms and the server answers with the code `UNPROCESSABLE_ENTITY`
+- THEN the dialog shows "The items cannot be moved this way. Fill in every field, or reload the page and choose again."
+- AND it keeps the chosen targets, and nothing is moved or deleted
+
 #### Scenario: A target would make a third level
 
 - GIVEN a main category whose subcategories should move under a subcategory, or whose subcategory has a subcategory and should move under another category
