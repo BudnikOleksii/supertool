@@ -116,6 +116,15 @@ Error codes are shown by `ActionErrorMessage` of `entities/session` (T-117); the
 - **Every scenario has a test**, and the plan names it: a pure rule in `model`, a server outcome in `api`, an interaction in `ui`, a whole flow in e2e. A scenario without a test gets a test, not a softer scenario.
 - See each new test fail once, against the old code or with a temporary mutation, and say in the PR body how.
 
+## What the reviewer asks for
+
+The process agreements of `docs/sdd/spec.md` §3.3 apply to a migration too. These came up in the first review of the two reference slices:
+
+- **A changed delete of user data, session or import has an e2e or integration test** through its real boundary, in the same PR. Unit tests with a hand-written input do not count: nothing would notice that the page stopped passing one filter. See "transactions: delete inside a view of the list" in `apps/e2e/src/specs/transactions.spec.ts`.
+- **An item you leave has an owner and a trigger**: a row in a DEBT card or in "Debt by slice", not only a line in the PR body.
+- **A PR that touches a controller or a DTO** states the drift class of the generated client (`no-op`, `additive-only`, `regenerated`), checked with `pnpm generate:client`.
+- **Visual QA names its source**: the checkout that served `:3000`, the data it ran on, and that changed data was restored or thrown away.
+
 ## Debt
 
 One row per item in "Debt by slice" of `packages/features/AGENTS.md`: what is left and which card or PR removes it. A row without an owner is not allowed. When your slice removes the reason of another slice's row, delete that row.
@@ -148,6 +157,8 @@ The slices of ARCH-08 run in parallel and meet in a few files. Keep your change 
 | The commit hook rejected tests and pages: `max-statements` allows 10, and each `it` in a `describe` counts | Split the `describe` by topic; move helpers to module level, like `prepareRenderRowActions` in the transactions page |
 | An adapter needed a constant that lived in `config`, but adapters import only `core` | Move the constant to `core/src/primitives`. If `apps/api` imports it, say so in the PR body: it needs coordination |
 | A component test failed with `Cannot find module 'next/navigation'`: `ActionErrorMessage` and every `Link` load `next-intl/navigation`, which Vitest cannot resolve | Mock `@supertool/lib/src/i18n-navigation/navigation` in the test, as both references do |
+| An e2e case for page 2 of a search was not practical: an import drops the notes, and one page holds 50 rows | Use a type or category filter for paging cases, and imported rows |
+| An e2e case stayed green with a wrong page count, because the list corrects a page that is out of range | Try the mutation before you claim what a test guards; keep the count in the unit test of the action |
 | Tests did not see a new namespace | Rebuild `core` and `config` first |
 | The `errors` keys looked like keys of the delete, but the bulk delete reads them too | Grep every key before you move it; copy the shared ones and record the debt |
 | The old redirect counted the pages of the unfiltered month, and lost the text search | List the URL parameters of the view in the plan, and test that each one survives the action |
