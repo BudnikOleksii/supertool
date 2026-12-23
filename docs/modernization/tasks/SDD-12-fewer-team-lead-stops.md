@@ -43,6 +43,9 @@ Proposals 6 (`dailyUsd` stays at 150) and 7 (one team-lead instance) keep what i
 
 ## Outcome
 
+### 12b (2026-12-23, T-64)
+A runner that the daily cap stops appends one log line, for example `AFK-NEXT: stop today's cost 150.00 USD reached budgets.dailyUsd 150`, with cost 0 and no item. Before, the log ended with the last real tick. `storyUsd` is 30 and the `tickBudgetUsd` of the team lead is 15. By the logs, the team-lead ticks of the most expensive story cost 17.49 USD, and the most expensive tick 11.48.
+
 ### 12a (2026-12-23, T-125)
 The rule is section 13 of `.claude/skills/afk-team-lead/SKILL.md`, with its counterpart for the subagents in `phase-rules.md`.
 
