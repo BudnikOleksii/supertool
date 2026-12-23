@@ -43,6 +43,7 @@ const EXPORTED_FILE: ExportResult = {
 
 const exportAction = vi.fn<ExportTransactionsAction>();
 const downloadedNameList: string[] = [];
+const createObjectURL = vi.fn<(file: Blob) => string>();
 
 const renderMenu = (): void => {
   render(
@@ -69,7 +70,8 @@ describe('ExportMenu', () => {
     ) {
       downloadedNameList.push(this.download);
     });
-    URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+    createObjectURL.mockReset().mockReturnValue('blob:mock-url');
+    URL.createObjectURL = createObjectURL;
     URL.revokeObjectURL = vi.fn();
   });
 
@@ -101,6 +103,17 @@ describe('ExportMenu', () => {
     expect(exportAction).toHaveBeenCalledExactlyOnceWith({ ...FILTERS, format });
     expect(downloadedNameList).toEqual(['transactions.csv']);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('puts the exported content and its type into the downloaded file', async () => {
+    exportAction.mockResolvedValue(EXPORTED_FILE);
+    renderMenu();
+
+    await runExport('As CSV');
+
+    const [file] = createObjectURL.mock.lastCall ?? [];
+    await expect(file?.text()).resolves.toBe('csv-body');
+    expect(file?.type).toBe('text/csv');
   });
 
   it('downloads a cut file and says that only its first part was exported', async () => {
