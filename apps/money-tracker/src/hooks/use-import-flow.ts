@@ -1,17 +1,16 @@
 import { useCallback, useState, useTransition } from 'react';
 
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-
+import type { ImportFileCheckErrorKey } from '@supertool/features/src/transactions-import/model/check-import-file';
+import { checkImportFile } from '@supertool/features/src/transactions-import/model/check-import-file';
 import type {
   ExecuteTransactionImportState,
   ImportActionError,
   PreviewTransactionImportState,
-} from '../types/transaction-import';
-import type { ImportFileCheckErrorKey } from '../utils/transaction-import/check-import-file';
+} from '@supertool/features/src/transactions-import/model/import-result';
 
 import { executeTransactionImport } from '../actions/execute-transaction-import';
 import { previewTransactionImport } from '../actions/preview-transaction-import';
-import { checkImportFile } from '../utils/transaction-import/check-import-file';
 
 const prepareImportFormData = (file: File): FormData => {
   const formData = new FormData();

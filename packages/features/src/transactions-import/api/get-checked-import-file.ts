@@ -1,8 +1,8 @@
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
-import type { ImportActionError } from '../../types/transaction-import';
+import type { ImportActionError } from '../model/import-result';
 
-import { checkImportFile } from './check-import-file';
+import { checkImportFile } from '../model/check-import-file';
 import { getImportFile } from './get-import-file';
 
 export type CheckedImportFileResult =

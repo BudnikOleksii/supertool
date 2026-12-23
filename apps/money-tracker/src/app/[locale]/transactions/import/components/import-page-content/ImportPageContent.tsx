@@ -5,13 +5,13 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { ImportDropzone } from '@supertool/features/src/transactions-import/ui/import-flow/ImportDropzone';
+import { ImportErrorPanel } from '@supertool/features/src/transactions-import/ui/import-flow/ImportErrorPanel';
+import { ImportPreviewPanel } from '@supertool/features/src/transactions-import/ui/import-flow/ImportPreviewPanel';
+import { ImportResultPanel } from '@supertool/features/src/transactions-import/ui/transactions-import/ImportResultPanel';
 import { Button } from '@supertool/ui/src/button/Button';
 
-import { ImportDropzone } from '../../../../../../components/transaction-import/import-dropzone/ImportDropzone';
-import { ImportErrorPanel } from '../../../../../../components/transaction-import/import-error-panel/ImportErrorPanel';
-import { ImportPreviewPanel } from '../../../../../../components/transaction-import/import-preview-panel/ImportPreviewPanel';
 import { useImportFlow } from '../../../../../../hooks/use-import-flow';
-import { ImportResultPanel } from '../import-result-panel/ImportResultPanel';
 import styles from './ImportPageContent.module.scss';
 
 export const ImportPageContent: FC = () => {

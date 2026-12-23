@@ -1,11 +1,9 @@
 'use server';
 
 import { createServerPorts } from '@supertool/app-shell/src/composition/create-server-ports';
-
-import type { PreviewTransactionImportState } from '../types/transaction-import';
-
-import { getCheckedImportFile } from '../utils/transaction-import/get-checked-import-file';
-import { prepareImportErrorState } from '../utils/transaction-import/prepare-import-error-state';
+import { getCheckedImportFile } from '@supertool/features/src/transactions-import/api/get-checked-import-file';
+import { prepareImportErrorState } from '@supertool/features/src/transactions-import/api/prepare-import-error-state';
+import type { PreviewTransactionImportState } from '@supertool/features/src/transactions-import/model/import-result';
 
 export const previewTransactionImport = async (
   formData: FormData,

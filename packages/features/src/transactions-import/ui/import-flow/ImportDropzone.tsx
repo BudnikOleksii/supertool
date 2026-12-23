@@ -13,11 +13,11 @@ import { Field, FieldDescription, FieldLabel } from '@supertool/ui/src/field/Fie
 import { cn } from '@supertool/ui/src/lib/utils';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import type { ImportFileCheckErrorKey } from '../../../utils/transaction-import/check-import-file';
+import type { ImportFileCheckErrorKey } from '../../model/check-import-file';
 
-import { formatFileSize } from '../../../utils/transaction-import/format-file-size';
-import { useImportDropzone } from './hooks/use-import-dropzone';
+import { formatFileSize } from './format-file-size';
 import styles from './ImportDropzone.module.scss';
+import { useImportDropzone } from './use-import-dropzone';
 
 interface Props {
   file: File | null;

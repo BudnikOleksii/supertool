@@ -5,7 +5,7 @@ import type {
 import type { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import type { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
-import type { ImportFileCheckErrorKey } from '../utils/transaction-import/check-import-file';
+import type { ImportFileCheckErrorKey } from './check-import-file';
 
 export type ImportErrorKey = ErrorCode | typeof UNKNOWN_ERROR_CODE | ImportFileCheckErrorKey;
 

@@ -10,7 +10,7 @@ import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErr
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import type { ImportActionError } from '../../../types/transaction-import';
+import type { ImportActionError } from '../../model/import-result';
 
 import styles from './ImportErrorPanel.module.scss';
 

@@ -11,7 +11,7 @@ import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { NearDuplicateAlert } from '../../../../../../components/transaction-import/near-duplicate-alert/NearDuplicateAlert';
+import { NearDuplicateAlert } from '../near-duplicate-alert/NearDuplicateAlert';
 import styles from './ImportResultPanel.module.scss';
 
 interface Props {
