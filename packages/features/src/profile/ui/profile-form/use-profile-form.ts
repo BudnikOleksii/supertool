@@ -8,13 +8,14 @@ import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
 
-import type { ProfileFormValues } from '../../../constants/profile-form-schema';
+import type { UpdateProfileAction } from '../../api/create-update-profile-action';
+import type { ProfileFormValues } from '../../model/profile-form-schema';
 
-import { updateProfile } from '../../../../../../actions/update-profile';
-import { profileFormSchema } from '../../../constants/profile-form-schema';
+import { profileFormSchema } from '../../model/profile-form-schema';
 
 interface UseProfileFormParams {
   profile: UserResponseDto;
+  updateAction: UpdateProfileAction;
 }
 
 const getDefaultValues = (profile: UserResponseDto): ProfileFormValues => ({
@@ -27,7 +28,7 @@ const getDefaultValues = (profile: UserResponseDto): ProfileFormValues => ({
       : undefined,
 });
 
-export const useProfileForm = ({ profile }: UseProfileFormParams) => {
+export const useProfileForm = ({ profile, updateAction }: UseProfileFormParams) => {
   const {
     register,
     handleSubmit,
@@ -42,7 +43,7 @@ export const useProfileForm = ({ profile }: UseProfileFormParams) => {
   const [isPending, startTransition] = useTransition();
   const [state, submitAction] = useActionState(
     async (_previousState: ActionState, values: ProfileFormValues): Promise<ActionState> =>
-      updateProfile(values),
+      updateAction(values),
     INITIAL_ACTION_STATE,
   );
 

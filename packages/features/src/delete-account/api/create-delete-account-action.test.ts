@@ -6,20 +6,11 @@ import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import type { ServerSession } from '@supertool/core/src/ports/server-session';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { deleteAccount } from './delete-account';
+import { createDeleteAccountAction } from './create-delete-account-action';
 
-const { redirect, getLocale } = vi.hoisted(() => ({
-  redirect: vi.fn(),
-  getLocale: vi.fn(),
-}));
+const { redirect } = vi.hoisted(() => ({ redirect: vi.fn() }));
 
-vi.mock('next-intl/server', () => ({
-  getLocale,
-}));
-
-vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
-  createServerPorts: async () => PORTS,
-}));
+vi.mock('server-only', () => ({}));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   redirect,
@@ -32,7 +23,9 @@ const PORTS = createFakeServerPorts({
   session: { clearSessionCookies },
 });
 
-describe('deleteAccount', () => {
+const deleteAccount = createDeleteAccountAction(PORTS);
+
+describe('createDeleteAccountAction', () => {
   const callOrderList: string[] = [];
 
   beforeEach(() => {
@@ -53,12 +46,11 @@ describe('deleteAccount', () => {
     deleteMe.mockImplementation(async () => {
       callOrderList.push('deleteMe');
     });
-    getLocale.mockResolvedValue('en');
 
-    await deleteAccount();
+    await deleteAccount({ locale: 'uk' });
 
     expect(callOrderList).toEqual(['deleteMe', 'clearSessionCookies', 'redirect']);
-    expect(redirect).toHaveBeenCalledWith({ href: '/sign-in', locale: 'en' });
+    expect(redirect).toHaveBeenCalledWith({ href: '/sign-in', locale: 'uk' });
   });
 
   it('returns an error ActionState and keeps the session when the API fails', async () => {
@@ -66,7 +58,7 @@ describe('deleteAccount', () => {
       new AppError({ code: ErrorCode.Unauthorized, message: 'Session expired' }),
     );
 
-    const actual = await deleteAccount();
+    const actual = await deleteAccount({ locale: 'uk' });
 
     expect(actual).toEqual({ status: 'error', code: 'UNAUTHORIZED', message: 'Session expired' });
     expect(callOrderList).toEqual([]);

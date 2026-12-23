@@ -1,24 +1,25 @@
-'use server';
-
-import { getLocale } from 'next-intl/server';
-
-import { createServerPorts } from '@supertool/app-shell/src/composition/create-server-ports';
+import 'server-only';
 import { ROUTES } from '@supertool/config/src/routes/routes';
+import type { ServerPorts } from '@supertool/core/src/ports/registry';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
-export const deleteAccount = async (): Promise<ActionState> => {
-  try {
-    const { backendApi, session } = await createServerPorts();
+export interface DeleteAccountInput {
+  locale: string;
+}
 
-    await backendApi.users.deleteMe();
-    await session.clearSessionCookies();
-  } catch (error) {
-    return toActionState(error);
-  }
+export const createDeleteAccountAction =
+  ({ backendApi, session }: Pick<ServerPorts, 'backendApi' | 'session'>) =>
+  async ({ locale }: DeleteAccountInput): Promise<ActionState> => {
+    try {
+      await backendApi.users.deleteMe();
+      await session.clearSessionCookies();
+    } catch (error) {
+      return toActionState(error);
+    }
 
-  const locale = await getLocale();
+    return redirect({ href: ROUTES.signIn, locale });
+  };
 
-  return redirect({ href: ROUTES.signIn, locale });
-};
+export type DeleteAccountAction = ReturnType<typeof createDeleteAccountAction>;

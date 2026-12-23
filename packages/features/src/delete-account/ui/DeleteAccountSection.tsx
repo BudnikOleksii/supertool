@@ -22,16 +22,22 @@ import { Button } from '@supertool/ui/src/button/Button';
 import { Field, FieldError, FieldLabel, FieldTitle } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 
+import type { DeleteAccountAction } from '../api/create-delete-account-action';
+
+import {
+  DELETE_ACCOUNT_FAILED_CODE,
+  useDeleteAccount,
+} from './delete-account-section/use-delete-account';
 import styles from './DeleteAccountSection.module.scss';
-import { DELETE_ACCOUNT_FAILED_CODE, useDeleteAccount } from './hooks/use-delete-account';
 
 interface Props {
   email: string;
+  deleteAction: DeleteAccountAction;
 }
 
-export const DeleteAccountSection: FC<Props> = ({ email }) => {
-  const translate = useTranslations(I18N_NAMESPACE.settingsPage);
-  const translateError = useTranslations(`${I18N_NAMESPACE.settingsPage}.errors`);
+export const DeleteAccountSection: FC<Props> = ({ email, deleteAction }) => {
+  const translate = useTranslations(I18N_NAMESPACE.deleteAccount);
+  const translateError = useTranslations(`${I18N_NAMESPACE.deleteAccount}.errors`);
   const {
     isOpen,
     errorCode,
@@ -43,29 +49,29 @@ export const DeleteAccountSection: FC<Props> = ({ email }) => {
     errors,
     handleConfirm,
     handleOpenChange,
-  } = useDeleteAccount({ email });
+  } = useDeleteAccount({ email, deleteAction });
 
   return (
     <div className={styles.section}>
       <AlertDialog open={isOpen} onOpenChange={handleOpenChange}>
         <AlertDialogTrigger asChild>
-          <Button variant="destructive">{translate('deleteAccountButton')}</Button>
+          <Button variant="destructive">{translate('openButton')}</Button>
         </AlertDialogTrigger>
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
-            <AlertDialogTitle>{translate('deleteAccountTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{translate('deleteAccountDescription')}</AlertDialogDescription>
+            <AlertDialogTitle>{translate('title')}</AlertDialogTitle>
+            <AlertDialogDescription>{translate('description')}</AlertDialogDescription>
           </AlertDialogHeader>
 
           <form onSubmit={handleSubmit(handleConfirm)} className={styles.form} noValidate>
             <Field>
               <FieldLabel htmlFor="delete-account-confirmation">
-                <FieldTitle>{translate('deleteAccountConfirmLabel', { email })}</FieldTitle>
+                <FieldTitle>{translate('confirmLabel', { email })}</FieldTitle>
               </FieldLabel>
               <Input
                 id="delete-account-confirmation"
                 autoComplete="off"
-                placeholder={translate('deleteAccountConfirmPlaceholder')}
+                placeholder={translate('confirmPlaceholder')}
                 error={hasConfirmationValue && !isMatch}
                 aria-invalid={hasConfirmationValue && !isMatch}
                 {...register('confirmation')}
@@ -100,7 +106,7 @@ export const DeleteAccountSection: FC<Props> = ({ email }) => {
                 }}
               >
                 <Button variant="destructive" type="button" disabled={!isMatch || isPending}>
-                  {translate('deleteAccountConfirmButton')}
+                  {translate('confirmButton')}
                 </Button>
               </AlertDialogAction>
             </AlertDialogFooter>

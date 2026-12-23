@@ -1,21 +1,47 @@
+import type { RenderResult } from '@testing-library/react';
+import type { PropsWithChildren, ReactNode } from 'react';
+
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
+import type { UpdateProfileAction } from '../api/create-update-profile-action';
+
 import { ProfileForm } from './ProfileForm';
 
-const { updateProfile } = vi.hoisted(() => ({ updateProfile: vi.fn() }));
-
-vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
-  SessionExpiredMessage: () => 'session expired',
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
+  Link: ({ children }: PropsWithChildren) => <a href="/sign-in">{children}</a>,
 }));
 
-vi.mock('../../../../../actions/update-profile', () => ({ updateProfile }));
+const MESSAGES = {
+  profile: {
+    firstNameLabel: 'First name',
+    firstNamePlaceholder: 'Your first name',
+    lastNameLabel: 'Last name',
+    lastNamePlaceholder: 'Your last name',
+    localeLabel: 'Language',
+    localeDescription: 'The language after sign-in.',
+    localeOption: { en: 'English', uk: 'Ukrainian' },
+    defaultCurrencyLabel: 'Default currency',
+    defaultCurrencyDescription: 'The starting currency.',
+    defaultCurrencyPlaceholder: 'Select a currency',
+    defaultCurrencySearchLabel: 'Search currencies',
+    defaultCurrencyEmptyMessage: 'No currencies found',
+    submit: 'Save changes',
+    updateSuccess: 'Your profile has been updated.',
+    errors: {
+      firstNameRequired: 'Enter your first name.',
+      nameTooLong: 'Use at most {maxLength} characters.',
+      VALIDATION_ERROR: 'Some details are invalid.',
+      UNKNOWN: 'Something went wrong.',
+    },
+  },
+  session: { expired: 'The session is over. <link>Sign in</link> again.' },
+};
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
-}));
+const updateProfile = vi.fn<UpdateProfileAction>();
 
 const PROFILE: UserResponseDto = {
   id: 'user-id',
@@ -29,36 +55,48 @@ const PROFILE: UserResponseDto = {
   onboardingCompleted: true,
 };
 
+const renderWithMessages = (ui: ReactNode): RenderResult =>
+  render(ui, {
+    wrapper: ({ children }) => (
+      <NextIntlClientProvider locale="uk" messages={MESSAGES}>
+        {children}
+      </NextIntlClientProvider>
+    ),
+  });
+
+const renderForm = (profile: UserResponseDto = PROFILE): RenderResult =>
+  renderWithMessages(<ProfileForm profile={profile} updateAction={updateProfile} />);
+
 describe('ProfileForm', () => {
   afterEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
   it('renders the fields populated from the profile', () => {
-    render(<ProfileForm profile={PROFILE} />);
+    renderForm();
 
-    expect(screen.getByLabelText('firstNameLabel')).toHaveProperty('value', 'Ann');
-    expect(screen.getByLabelText('lastNameLabel')).toHaveProperty('value', 'Smith');
-    screen.getByRole('button', { name: 'submit' });
+    expect(screen.getByLabelText('First name')).toHaveProperty('value', 'Ann');
+    expect(screen.getByLabelText('Last name')).toHaveProperty('value', 'Smith');
+    screen.getByRole('button', { name: 'Save changes' });
   });
 
   it('shows a validation error and does not submit when the first name is empty', async () => {
     updateProfile.mockResolvedValue({ status: 'success' });
-    render(<ProfileForm profile={PROFILE} />);
+    renderForm();
 
-    fireEvent.change(screen.getByLabelText('firstNameLabel'), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'submit' }));
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    await screen.findByText('firstNameRequired');
+    await screen.findByText('Enter your first name.');
     expect(updateProfile).not.toHaveBeenCalled();
   });
 
   it('invokes the update action with the first and last name on a valid submit', async () => {
     updateProfile.mockResolvedValue({ status: 'success' });
-    render(<ProfileForm profile={PROFILE} />);
+    renderForm();
 
-    fireEvent.change(screen.getByLabelText('lastNameLabel'), { target: { value: 'Jones' } });
-    fireEvent.click(screen.getByRole('button', { name: 'submit' }));
+    fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Jones' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => {
       expect(updateProfile).toHaveBeenCalledWith(
@@ -68,14 +106,47 @@ describe('ProfileForm', () => {
   });
 
   it('disables the submit button while the action is pending', async () => {
-    updateProfile.mockReturnValue(new Promise(() => undefined));
-    render(<ProfileForm profile={PROFILE} />);
+    const answerTarget = new EventTarget();
+    updateProfile.mockReturnValue(
+      new Promise((resolve) => {
+        answerTarget.addEventListener('answer', () => {
+          resolve({ status: 'success' });
+        });
+      }),
+    );
+    renderForm();
 
-    const submitButton = screen.getByRole('button', { name: 'submit' });
+    const submitButton = screen.getByRole('button', { name: 'Save changes' });
     fireEvent.click(submitButton);
 
     await waitFor(() => {
       expect(submitButton).toHaveProperty('disabled', true);
     });
+
+    answerTarget.dispatchEvent(new Event('answer'));
+    await waitFor(() => {
+      expect(submitButton).toHaveProperty('disabled', false);
+    });
+  });
+
+  it('says that the profile was saved', async () => {
+    updateProfile.mockResolvedValue({ status: 'success' });
+    renderForm();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await screen.findByText('Your profile has been updated.');
+  });
+
+  it('shows the message of a failed save, and the sign-in link when the session is over', async () => {
+    updateProfile.mockResolvedValueOnce({ status: 'error', code: 'CONFLICT' });
+    updateProfile.mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' });
+    renderForm();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByText('Something went wrong.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByRole('link', { name: 'Sign in' });
   });
 });

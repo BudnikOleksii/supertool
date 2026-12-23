@@ -26,18 +26,21 @@ import {
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
 
-import { useProfileForm } from './hooks/use-profile-form';
+import type { UpdateProfileAction } from '../api/create-update-profile-action';
+
+import { useProfileForm } from './profile-form/use-profile-form';
 import styles from './ProfileForm.module.scss';
 
 interface Props {
   profile: UserResponseDto;
+  updateAction: UpdateProfileAction;
 }
 
-export const ProfileForm: FC<Props> = ({ profile }) => {
-  const translate = useTranslations(I18N_NAMESPACE.settingsPage);
-  const translateError = useTranslations(`${I18N_NAMESPACE.settingsPage}.errors`);
+export const ProfileForm: FC<Props> = ({ profile, updateAction }) => {
+  const translate = useTranslations(I18N_NAMESPACE.profile);
+  const translateError = useTranslations(`${I18N_NAMESPACE.profile}.errors`);
   const { register, handleSubmit, control, errors, isPending, state, handleFormSubmit } =
-    useProfileForm({ profile });
+    useProfileForm({ profile, updateAction });
 
   const localeOptionList = LOCALE_CODE_LIST.map((code) => ({
     value: code,

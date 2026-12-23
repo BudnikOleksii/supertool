@@ -6,7 +6,7 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { updateLocale } from './update-locale';
+import { createUpdateLocaleAction } from './create-update-locale-action';
 
 const { revalidatePath } = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
@@ -14,15 +14,14 @@ const { revalidatePath } = vi.hoisted(() => ({
 
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
-  createServerPorts: async () => PORTS,
-}));
+vi.mock('server-only', () => ({}));
 
 const updateMe = vi.fn<BackendApi['users']['updateMe']>();
 const PORTS = createFakeServerPorts({ backendApi: { users: { updateMe } } });
+const updateLocale = createUpdateLocaleAction(PORTS);
 const USER = { id: 'user-1' } as unknown as UserResponseDto;
 
-describe('updateLocale', () => {
+describe('createUpdateLocaleAction', () => {
   afterEach(() => {
     vi.clearAllMocks();
   });

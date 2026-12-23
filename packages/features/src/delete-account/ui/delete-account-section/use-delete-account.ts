@@ -1,24 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useLocale } from 'next-intl';
 import { unstable_rethrow } from 'next/navigation';
 import { useCallback, useMemo, useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
-import type { DeleteAccountFormValues } from '../../../constants/delete-account-form-schema';
+import type { DeleteAccountAction } from '../../api/create-delete-account-action';
+import type { DeleteAccountFormValues } from '../../model/delete-account-form-schema';
 
-import { deleteAccount } from '../../../../../../actions/delete-account';
-import { createDeleteAccountFormSchema } from '../../../constants/delete-account-form-schema';
+import { createDeleteAccountFormSchema } from '../../model/delete-account-form-schema';
 
 export const DELETE_ACCOUNT_FAILED_CODE = 'deleteAccountFailed';
 
-interface UseDeleteAccountParams {
-  email: string;
-}
-
-export const useDeleteAccount = ({ email }: UseDeleteAccountParams) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [errorCode, setErrorCode] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
-
+const useConfirmationForm = (email: string) => {
   const schema = useMemo(() => createDeleteAccountFormSchema(email), [email]);
 
   const {
@@ -34,13 +27,27 @@ export const useDeleteAccount = ({ email }: UseDeleteAccountParams) => {
   });
 
   const confirmation = useWatch({ control, name: 'confirmation' });
-  const isMatch = confirmation === email;
+
+  return {
+    register,
+    handleSubmit,
+    reset,
+    errors,
+    isMatch: confirmation === email,
+    hasConfirmationValue: confirmation !== '',
+  };
+};
+
+const useDeleteRequest = (deleteAction: DeleteAccountAction) => {
+  const locale = useLocale();
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   const handleConfirm = useCallback((): void => {
     setErrorCode(null);
     startTransition(async () => {
       try {
-        const result = await deleteAccount();
+        const result = await deleteAction({ locale });
 
         if (result.status === 'error') {
           setErrorCode(result.code);
@@ -50,7 +57,24 @@ export const useDeleteAccount = ({ email }: UseDeleteAccountParams) => {
         setErrorCode(DELETE_ACCOUNT_FAILED_CODE);
       }
     });
+  }, [deleteAction, locale]);
+
+  const clearError = useCallback((): void => {
+    setErrorCode(null);
   }, []);
+
+  return { errorCode, isPending, handleConfirm, clearError };
+};
+
+interface UseDeleteAccountParams {
+  email: string;
+  deleteAction: DeleteAccountAction;
+}
+
+export const useDeleteAccount = ({ email, deleteAction }: UseDeleteAccountParams) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const { reset, ...confirmationForm } = useConfirmationForm(email);
+  const { clearError, ...deleteRequest } = useDeleteRequest(deleteAction);
 
   const handleOpenChange = useCallback(
     (open: boolean): void => {
@@ -58,22 +82,11 @@ export const useDeleteAccount = ({ email }: UseDeleteAccountParams) => {
 
       if (!open) {
         reset();
-        setErrorCode(null);
+        clearError();
       }
     },
-    [reset],
+    [reset, clearError],
   );
 
-  return {
-    isOpen,
-    errorCode,
-    isPending,
-    isMatch,
-    hasConfirmationValue: confirmation !== '',
-    register,
-    handleSubmit,
-    errors,
-    handleConfirm,
-    handleOpenChange,
-  };
+  return { isOpen, ...confirmationForm, ...deleteRequest, handleOpenChange };
 };
