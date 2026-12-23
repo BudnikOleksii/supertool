@@ -56,7 +56,7 @@ A stop is a tick that ended with `AFK-NEXT: human` for a reason other than "ever
 |---|---|---|
 | Cleaning up scratch files, a container or a scratch server | 5 | #123, #135 (2), #162, #187 |
 | A command that the guard cannot read (`eval`, a compound command) | 3 | #162, #184, #187 |
-| A harmless command that matched a deny rule for reads in `.claude/settings.json` (`cd` into `[locale]` matched `Read(**/.next/**)`; a path with `.turbo`) | 2 | #162, #187 |
+| A harmless command that matched a deny rule for reads in `.claude/settings.json`: in #187 a `cd` into `[locale]` matched `Read(**/.next/**)`, in #162 a path with `.turbo` matched `Read(.turbo/**)` | 2 | #162, #187 |
 | A command that no role may run (`gh pr edit`, `gh run rerun`) | 2 | #111, #168 |
 | A decision that only the owner can take | 1 | #152 |
 
@@ -71,6 +71,21 @@ A stop is a tick that ended with `AFK-NEXT: human` for a reason other than "ever
 - The replay of four older PRs with this review format found two gaps that the first review had missed. They are stories 12 and 13 of the backlog.
 - Every story left candidates for later work in its PR body. They reached the DEBT cards only because somebody copied them.
 
+## After the first 15 stories
+
+The next stories of the backlog, all on 2026-12-23. The tables and medians above do not include them.
+
+| Story | PR | Paid team-lead ticks | Team lead USD | Reviewer USD | Total USD | Fix rounds | Stops |
+|---|---|---|---|---|---|---|---|
+| #193 effects of the shell (UI) | #197 | 7 | 10.28 | 1.11 | 11.39 | 0 | 1 |
+| #198 no double spaces in `name` | #204 | 10 | 8.58 | 1.04 | 9.62 | 0 | 1 |
+| #207 a pool error without the client | #210 | 7 | 5.68 | 1.01 | 6.69 | 0 | 1 |
+
+- **The local review caught a defect of behaviour that every gate had passed.** In #198 the first implementation changed how a stored full name is split, which the story did not ask for. The second `implement` round took it back.
+- **#198 stopped because `main` was red.** The orchestrator session had merged four pull requests in a row without a check of the tree they make together. It now runs the gates on that tree before a merge.
+- #193 and #207 stopped on the cleanup of scratch files, after the phase had passed.
+- **#206 (i18n parity) stopped three times in its specification.** The first stop was a real question: the spec writer asked for an exception to a behaviour of the story. The orchestrator session kept the story as written, because only the owner may loosen it. The other two were one denied side step, a `gh api graphql` query for the edit history of the issue. The review had reached `changes` both times, and T-94 records only a passing result, so its findings were lost and the review was paid for twice (1.96 USD). A hint in a comment of the orchestrator session does not reach a subagent. The rule is now in `phase-rules.md` (#208).
+
 ## Prototype checks
 
 | Check | Result |
@@ -81,7 +96,7 @@ A stop is a tick that ended with `AFK-NEXT: human` for a reason other than "ever
 
 ## Proposals
 
-None of them is decided. The first five change `scripts/afk/**`, `.claude/**` or `afk.config.json`, so each needs a pull request that the owner approves.
+None of them is decided. The first five and the last one change `scripts/afk/**`, `.claude/**` or `afk.config.json`, so each needs a pull request that the owner approves.
 
 1. **A script that runs the gates with the placeholder environment**, so that no agent has to build that command. It removes the cause that stopped two stories.
 2. **A denied side step after a passed phase is reported and does not stop the story**, when the phase result does not rest on it. It would have saved nine of the 13 stops. The denial itself stays, and the guard is not loosened.
@@ -90,5 +105,6 @@ None of them is decided. The first five change `scripts/afk/**`, `.claude/**` or
 5. **`storyUsd` goes from 60 to 30 USD.** That is still 1.6 times the most expensive story, and it stops a runaway earlier. But 30 is also `tickBudgetUsd` of the team lead, and a tick with an unknown cost is logged at that amount (T-94), so one such tick would stop the story. Lower the tick budget with it.
 6. **`dailyUsd` stays at 150 USD.** The day it was reached had two orchestrator sessions and eleven stories.
 7. **One team-lead instance** as long as workers of the orchestrator session use the same machine (the load numbers are in the SDD-05 card).
+8. **A `changes` verdict survives a denied side step**, like a passing one: the status keeps the findings and the round, and the resume claim does not reset them. It removes the double review of #206.
 
 Stage 2 (`autoMerge: true`) has its own conditions in the [SDD-11 card](../modernization/tasks/SDD-11-story-items-auto-merge.md), part 11d.

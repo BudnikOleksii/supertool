@@ -25,7 +25,7 @@ Four pull requests, in this order. Each touches `riskyPaths`, so each needs the 
 |---|---|---|
 | 11a | Story items, the computed verdict, deviations on the story, the requirements version, the replay of past PRs | done (#164) |
 | 11b | Remove `proposal.md` from the change folder: it retells the issue. `No behaviour change` moves to `tasks.md`, the story candidates go to the status comment (they are copied there today). The comments of the orchestrator get a marker. Decision: T-123 | done (#178) |
-| 11c | The runner sees a merge conflict and sends the story to `fix`, which merges `main` (finding 4 in the SDD-05 card). Today no CI run starts on such a PR and the gate waits for ever. Decision: T-124 | done (#179) |
+| 11c | The runner sees a merge conflict and sends the story to `fix`, which merges `main` (finding 4 in the SDD-05 card). Before it, no CI run started on such a PR and the gate waited for ever. Decision: T-124 | done (#179) |
 | 11d | `autoMerge: true` | todo |
 
 **Condition for 11d:** the replay below gives the expected verdicts, 11c is merged, and one live story that changes code passed with item statuses that nobody had to correct. #168 (PR #172) was the first live story and passed so, but all its behaviours are CI configuration; the owner asked for one more (2026-12-22).
