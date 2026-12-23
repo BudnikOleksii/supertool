@@ -75,7 +75,7 @@ These were found in ARCH-07, in code that is migrated already, so no wave carrie
 | 30 | After an export the keyboard focus is on the page and not on the button, because the button is disabled while the export runs. | ARCH-07 (07a) | `packages/features/src/transactions-export/ui/ExportMenu.tsx` | open, owner `transactions-export`. Trigger: the next change of `ExportMenu`, or an accessibility pass over the pending state of buttons |
 
 ## Items — found in ARCH-08 PR D
-Found in the categories and in the delete of the account, in code that is migrated already. Each item waits for its trigger, and then it becomes a story or an issue.
+Found in the categories, in the delete of the account and in the shared `Button`, in code that is migrated already. Each item waits for its trigger, and then it becomes a story or an issue.
 
 | # | Item | Origin | Where | Verdict |
 |---|---|---|---|---|
@@ -84,6 +84,7 @@ Found in the categories and in the delete of the account, in code that is migrat
 | 33 | Two requests at the same moment can still make a third level: a new subcategory under "A" while "A" moves under "B". The checks take no lock on the rows. | ARCH-08 PR D | `apps/api/src/modules/transaction-categories/transaction-categories.service.ts` | open, owner ARCH-11 (API boundaries). Trigger: the next change of the write path of the categories, or a runtime with more than one user per account |
 | 34 | Escape during a running delete of the account closes the dialog; when the delete fails after that, its message waits for the next opening. | ARCH-08 PR D | `packages/features/src/delete-account/ui/delete-account-section/use-delete-account.ts` | open, owner `delete-account`. Trigger: the next change of the dialog; the category and bulk delete dialogs show the fix |
 | 35 | `getDescendantIdSet` has no caller since the category form offers only main categories. It stays with its tests, because the worker of PR D may not delete tests. | ARCH-08 PR D | `packages/entities/src/category/model/category-hierarchy.ts` | open, owner `entities/category`. Trigger: the next change of the file; delete it with its two tests |
+| 36 | The shared `Button` applies its hover colours to a disabled button: the hover rule of every variant except `link` does not exclude `:disabled` and `aria-disabled`. A running "Delete" turns pale under the pointer. The `:active` rules do not exclude them either. | ARCH-08 PR D | `packages/shared/ui/src/button/Button.module.scss` | open, owner `@supertool/ui`. Trigger: the next change of `Button`, or an accessibility pass over the pending state of buttons (with #30) |
 
 ## Acceptance criteria
 - Every item is either fixed with a test (and visual QA for visible changes), or closed with a one-line reason in this card.

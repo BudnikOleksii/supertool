@@ -195,4 +195,4 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 
 ### Found and left
 
-- Rows 31 to 35 of DEBT-05, each with an owner and a trigger.
+- Rows 31 to 36 of DEBT-05, each with an owner and a trigger.
