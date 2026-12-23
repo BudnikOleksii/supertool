@@ -198,7 +198,9 @@ describe('CategoriesStep: one action at a time', () => {
 
     execution.resolve({ status: 'success', report: REPORT });
     await screen.findByText('importResultTitle');
-    expect(['useDefaultsButton', 'skipButton'].map(checkIsDisabled)).toEqual([false, false]);
+    await waitFor(() => {
+      expect(['useDefaultsButton', 'skipButton'].map(checkIsDisabled)).toEqual([false, false]);
+    });
   });
 
   it('locks the import, which keeps its text, while the default categories are added', async () => {
@@ -209,9 +211,12 @@ describe('CategoriesStep: one action at a time', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'useDefaultsButton' }));
     expect(checkIsDisabled('previewButton')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'previewing' })).toBeNull();
 
     assignment.resolve(DEFAULTS_RESULT);
     await screen.findByText('defaultsResultTitle');
-    expect(checkIsDisabled('previewButton')).toBe(false);
+    await waitFor(() => {
+      expect(checkIsDisabled('previewButton')).toBe(false);
+    });
   });
 });
