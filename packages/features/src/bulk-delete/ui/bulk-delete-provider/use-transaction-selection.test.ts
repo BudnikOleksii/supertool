@@ -24,13 +24,13 @@ describe('useTransactionSelection', () => {
       result.current.handleToggleSelection('a');
     });
     expect(result.current.selectedIdSet.has('a')).toBe(true);
-    expect(result.current.selectedCount).toBe(ONE_SELECTED);
+    expect(result.current.selectedIdSet.size).toBe(ONE_SELECTED);
 
     act(() => {
       result.current.handleToggleSelection('a');
     });
     expect(result.current.selectedIdSet.has('a')).toBe(false);
-    expect(result.current.selectedCount).toBe(NONE_SELECTED);
+    expect(result.current.selectedIdSet.size).toBe(NONE_SELECTED);
   });
 
   it('selects and deselects all visible ids', () => {
@@ -43,13 +43,13 @@ describe('useTransactionSelection', () => {
       result.current.handleSelectAllVisible();
     });
     expect(result.current.areAllVisibleSelected).toBe(true);
-    expect(result.current.selectedCount).toBe(THREE_SELECTED);
+    expect(result.current.selectedIdSet.size).toBe(THREE_SELECTED);
 
     act(() => {
       result.current.handleSelectAllVisible();
     });
     expect(result.current.areAllVisibleSelected).toBe(false);
-    expect(result.current.selectedCount).toBe(NONE_SELECTED);
+    expect(result.current.selectedIdSet.size).toBe(NONE_SELECTED);
   });
 
   it('clears the selection', () => {
@@ -63,22 +63,23 @@ describe('useTransactionSelection', () => {
       result.current.handleClearSelection();
     });
 
-    expect(result.current.selectedCount).toBe(NONE_SELECTED);
+    expect(result.current.selectedIdSet.size).toBe(NONE_SELECTED);
   });
 
-  it('caps select-all-visible at the maximum and notifies over cap', () => {
+  it('caps select-all-visible at the maximum and notifies once over the cap', () => {
     const onOverCap = vi.fn();
     const overCapList = buildIdList(MAX_BULK_DELETE_IDS + OVER_CAP_EXTRA);
-    const { result } = renderHook(() =>
-      useTransactionSelection({ visibleIdList: overCapList, onOverCap }),
+    const { result } = renderHook(
+      () => useTransactionSelection({ visibleIdList: overCapList, onOverCap }),
+      { reactStrictMode: true },
     );
 
     act(() => {
       result.current.handleSelectAllVisible();
     });
 
-    expect(result.current.selectedCount).toBe(MAX_BULK_DELETE_IDS);
-    expect(onOverCap).toHaveBeenCalled();
+    expect(result.current.selectedIdSet.size).toBe(MAX_BULK_DELETE_IDS);
+    expect(onOverCap).toHaveBeenCalledOnce();
   });
 
   it('rejects toggling a new id once the cap is reached', () => {
@@ -99,7 +100,7 @@ describe('useTransactionSelection', () => {
       result.current.handleToggleSelection(extraId);
     });
 
-    expect(result.current.selectedCount).toBe(MAX_BULK_DELETE_IDS);
+    expect(result.current.selectedIdSet.size).toBe(MAX_BULK_DELETE_IDS);
     expect(result.current.selectedIdSet.has(extraId)).toBe(false);
     expect(onOverCap).toHaveBeenCalled();
   });

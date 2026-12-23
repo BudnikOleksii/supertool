@@ -1,25 +1,21 @@
-'use client';
-
-import type { Dispatch, SetStateAction } from 'react';
-
 import { useCallback, useState, useTransition } from 'react';
 
-import type { BulkDeleteActionResult } from '../../api/create-bulk-delete-transactions-action';
-import type { BulkDeleteFailureItem, BulkDeleteView } from '../../model/bulk-delete-result';
-
-import { bulkDeleteTransactions } from '../../api/create-bulk-delete-transactions-action';
+import type { BulkDeleteTransactionsAction } from '../../api/create-bulk-delete-transactions-action';
+import type { BulkDeleteResult, BulkDeleteView } from '../../model/bulk-delete-result';
 
 const EMPTY_LIST_LENGTH = 0;
 const NO_DELETIONS = 0;
+const NO_FAILURES = 0;
 
 export type DialogMessage =
   | { kind: 'error'; code: string }
   | { kind: 'totalFailure'; failedCount: number };
 
 interface UseBulkDeleteParams {
+  bulkDeleteAction: BulkDeleteTransactionsAction;
   view: BulkDeleteView;
   selectedIdSet: ReadonlySet<string>;
-  setSelectedIdSet: Dispatch<SetStateAction<Set<string>>>;
+  onClearSelection: () => void;
   onPartialFailure: (deletedCount: number, failedCount: number) => void;
   onBeforeOpen: () => void;
 }
@@ -34,9 +30,10 @@ interface UseBulkDeleteResult {
 }
 
 export const useBulkDelete = ({
+  bulkDeleteAction,
   view,
   selectedIdSet,
-  setSelectedIdSet,
+  onClearSelection,
   onPartialFailure,
   onBeforeOpen,
 }: UseBulkDeleteParams): UseBulkDeleteResult => {
@@ -51,41 +48,42 @@ export const useBulkDelete = ({
   }, [onBeforeOpen, selectedIdSet]);
 
   const handleClose = useCallback(() => {
+    if (isPending) {
+      return;
+    }
+
     setDialogIdList(null);
     setDialogMessage(null);
-  }, []);
+  }, [isPending]);
 
-  const applySuccessResult = useCallback(
-    (deletedCount: number, failedList: BulkDeleteFailureItem[]) => {
-      if (failedList.length === EMPTY_LIST_LENGTH) {
-        setSelectedIdSet(new Set());
-        setDialogIdList(null);
-        return;
-      }
-
-      setSelectedIdSet(new Set(failedList.map((failure) => failure.id)));
+  const applyAnswer = useCallback(
+    (deletedCount: number, failedCount: number) => {
+      onClearSelection();
 
       if (deletedCount === NO_DELETIONS) {
-        setDialogMessage({ kind: 'totalFailure', failedCount: failedList.length });
+        setDialogMessage({ kind: 'totalFailure', failedCount });
         return;
       }
 
-      onPartialFailure(deletedCount, failedList.length);
+      if (failedCount > NO_FAILURES) {
+        onPartialFailure(deletedCount, failedCount);
+      }
+
       setDialogIdList(null);
     },
-    [onPartialFailure, setSelectedIdSet],
+    [onClearSelection, onPartialFailure],
   );
 
   const handleResult = useCallback(
-    (result: BulkDeleteActionResult) => {
+    (result: BulkDeleteResult) => {
       if (result.status === 'error') {
         setDialogMessage({ kind: 'error', code: result.code });
         return;
       }
 
-      applySuccessResult(result.deletedCount, result.failedList);
+      applyAnswer(result.deletedCount, result.failedList.length);
     },
-    [applySuccessResult],
+    [applyAnswer],
   );
 
   const handleConfirm = useCallback(() => {
@@ -94,10 +92,9 @@ export const useBulkDelete = ({
     }
 
     startTransition(async () => {
-      const result = await bulkDeleteTransactions({ idList: dialogIdList, view });
-      handleResult(result);
+      handleResult(await bulkDeleteAction({ idList: dialogIdList, view }));
     });
-  }, [dialogIdList, handleResult, view]);
+  }, [bulkDeleteAction, dialogIdList, handleResult, view]);
 
   return {
     dialogIdList,

@@ -16,13 +16,9 @@ vi.mock('next-intl/server', () => ({
   getTranslations: async () => (key: string) => key,
 }));
 
-vi.mock('@supertool/features/src/bulk-delete/ui/TransactionSelectCheckbox', () => ({
-  TransactionSelectCheckbox: ({ label }: { id: string; label: string }) => (
-    <input type="checkbox" aria-label={label} />
-  ),
-}));
-
 const LOCALE = 'en-US';
+
+const renderSelect = ({ id }: { id: string }): string => `select ${id}`;
 
 const renderRowActions = ({ id }: RowActionsParams): string => `actions of ${id}`;
 
@@ -51,6 +47,7 @@ const renderList = async (
       transactionList,
       locale: LOCALE,
       sortBy,
+      renderSelect,
       renderRowActions,
     }),
   );
@@ -101,13 +98,15 @@ describe('TransactionList', () => {
   });
 
   it.each(['date', 'amount'] as const)(
-    'shows the row actions of every card when sorted by %s',
+    'shows the selection and the row actions of every card when sorted by %s',
     async (sortBy) => {
       await renderList(
         [buildTransaction({ id: 'transaction-1' }), buildTransaction({ id: 'transaction-2' })],
         sortBy,
       );
 
+      screen.getByText('select transaction-1');
+      screen.getByText('select transaction-2');
       screen.getByText('actions of transaction-1');
       screen.getByText('actions of transaction-2');
     },

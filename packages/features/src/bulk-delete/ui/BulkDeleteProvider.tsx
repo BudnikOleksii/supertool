@@ -9,6 +9,7 @@ import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transactio
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 
+import type { BulkDeleteTransactionsAction } from '../api/create-bulk-delete-transactions-action';
 import type { BulkDeleteView } from '../model/bulk-delete-result';
 
 import { BulkDeleteActionBar } from './bulk-delete-provider/BulkDeleteActionBar';
@@ -21,22 +22,29 @@ import { BulkDeleteContext } from './selection-context/bulk-delete-context';
 const EMPTY_SELECTION = 0;
 
 interface Props {
+  bulkDeleteAction: BulkDeleteTransactionsAction;
   visibleIdList: string[];
   view: BulkDeleteView;
   children: ReactNode;
 }
 
-export const BulkDeleteProvider: FC<Props> = ({ visibleIdList, view, children }) => {
-  const translate = useTranslations(`${I18N_NAMESPACE.transactionsPage}.bulkDelete`);
+export const BulkDeleteProvider: FC<Props> = ({
+  bulkDeleteAction,
+  visibleIdList,
+  view,
+  children,
+}) => {
+  const translate = useTranslations(I18N_NAMESPACE.bulkDelete);
   const { barMessage, notifyOverCap, notifyPartialFailure, clearBarMessage } = useBarMessage();
 
   const selection = useTransactionSelection({ visibleIdList, onOverCap: notifyOverCap });
 
   const { dialogIdList, isPending, dialogMessage, handleOpen, handleClose, handleConfirm } =
     useBulkDelete({
+      bulkDeleteAction,
       view,
       selectedIdSet: selection.selectedIdSet,
-      setSelectedIdSet: selection.setSelectedIdSet,
+      onClearSelection: selection.handleClearSelection,
       onPartialFailure: notifyPartialFailure,
       onBeforeOpen: clearBarMessage,
     });
@@ -55,12 +63,13 @@ export const BulkDeleteProvider: FC<Props> = ({ visibleIdList, view, children })
     [selection.selectedIdSet, isPending, selection.handleToggleSelection],
   );
 
+  const selectedCount = selection.selectedIdSet.size;
   const selectAllLabel = selection.areAllVisibleSelected
     ? translate('deselectAllVisible')
     : translate('selectAllVisible');
 
   return (
-    <BulkDeleteContext.Provider value={contextValue}>
+    <BulkDeleteContext value={contextValue}>
       {children}
 
       {barMessage !== null && (
@@ -76,9 +85,9 @@ export const BulkDeleteProvider: FC<Props> = ({ visibleIdList, view, children })
         </Alert>
       )}
 
-      {selection.selectedCount > EMPTY_SELECTION && (
+      {selectedCount > EMPTY_SELECTION && (
         <BulkDeleteActionBar
-          selectedCountLabel={translate('selectedCount', { count: selection.selectedCount })}
+          selectedCountLabel={translate('selectedCount', { count: selectedCount })}
           selectAllLabel={selectAllLabel}
           clearLabel={translate('clearSelection')}
           deleteLabel={translate('deleteSelected')}
@@ -102,6 +111,6 @@ export const BulkDeleteProvider: FC<Props> = ({ visibleIdList, view, children })
         }}
         onConfirm={handleConfirm}
       />
-    </BulkDeleteContext.Provider>
+    </BulkDeleteContext>
   );
 };

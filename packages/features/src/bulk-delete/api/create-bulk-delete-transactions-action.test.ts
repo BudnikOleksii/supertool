@@ -6,27 +6,27 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { bulkDeleteTransactions } from './create-bulk-delete-transactions-action';
+import { createBulkDeleteTransactionsAction } from './create-bulk-delete-transactions-action';
 
 const { revalidatePath } = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }));
 
+vi.mock('server-only', () => ({}));
+
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
-  createServerPorts: async () => PORTS,
-}));
-
 const bulkDelete = vi.fn<BackendApi['transactions']['bulkDelete']>();
-const PORTS = createFakeServerPorts({ backendApi: { transactions: { bulkDelete } } });
+const bulkDeleteTransactions = createBulkDeleteTransactionsAction(
+  createFakeServerPorts({ backendApi: { transactions: { bulkDelete } } }),
+);
 
 const OVER_CAP_EXTRA = 1;
 
 const buildIdList = (size: number): string[] =>
   Array.from({ length: size }, (_value, index) => `id-${String(index)}`);
 
-describe('bulkDeleteTransactions', () => {
+describe('createBulkDeleteTransactionsAction', () => {
   afterEach(() => {
     vi.clearAllMocks();
   });

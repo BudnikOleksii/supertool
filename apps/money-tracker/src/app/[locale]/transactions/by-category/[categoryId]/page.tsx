@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { bulkDeleteTransactions } from '@supertool/app-shell/src/server-actions/bulk-delete';
 import { exportTransactions } from '@supertool/app-shell/src/server-actions/transactions-export';
 import { FIRST_PAGE, MAX_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
@@ -19,10 +20,17 @@ import {
 } from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
 import { PAGE_SEARCH_PARAM } from '@supertool/entities/src/transaction/model/search-params';
+import { BulkDeleteProvider } from '@supertool/features/src/bulk-delete/ui/BulkDeleteProvider';
+import { TransactionSelectCheckbox } from '@supertool/features/src/bulk-delete/ui/TransactionSelectCheckbox';
 import { MonthNavigator } from '@supertool/features/src/period-select/ui/MonthNavigator';
 import { ExportMenu } from '@supertool/features/src/transactions-export/ui/ExportMenu';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Typography } from '@supertool/ui/src/typography/Typography';
+
+import type {
+  RenderSelect,
+  RenderSelectionArea,
+} from './components/category-detail-list/CategoryDetailList';
 
 import { resolveOnboardedProfile } from '../../../../../utils/resolve-onboarded-profile';
 import { CategoryDetailList } from './components/category-detail-list/CategoryDetailList';
@@ -36,6 +44,20 @@ interface Props {
 
 const detailFallback = <CategoryDetailSkeleton />;
 const BACK_ICON_SIZE = 16;
+
+const prepareRenderSelectionArea =
+  (categoryId: string): RenderSelectionArea =>
+  ({ visibleIdList, children }) => (
+    <BulkDeleteProvider
+      bulkDeleteAction={bulkDeleteTransactions}
+      visibleIdList={visibleIdList}
+      view={{ kind: 'byCategory', categoryId }}
+    >
+      {children}
+    </BulkDeleteProvider>
+  );
+
+const renderSelect: RenderSelect = ({ id }) => <TransactionSelectCheckbox id={id} />;
 
 const parsePage = (value: string | undefined): number => {
   const parsedPage = Number(value);
@@ -108,6 +130,8 @@ const TransactionsByCategoryDetailPage: FC<Props> = async (props) => {
           categoryId={categoryId}
           page={page}
           locale={locale}
+          renderSelectionArea={prepareRenderSelectionArea(categoryId)}
+          renderSelect={renderSelect}
         />
       </Suspense>
     </section>

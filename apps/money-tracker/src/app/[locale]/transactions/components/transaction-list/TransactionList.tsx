@@ -11,7 +11,7 @@ import type {
 import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/format-transaction-date';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import type { RenderRowActions } from '../transaction-card/TransactionCard';
+import type { RenderRowActions, RenderSelect } from '../transaction-card/TransactionCard';
 
 import { groupTransactionListByDate } from '../../utils/group-transaction-list-by-date';
 import { TransactionCard } from '../transaction-card/TransactionCard';
@@ -21,6 +21,7 @@ interface Props {
   transactionList: TransactionResponseDto[];
   locale: string;
   sortBy: TransactionSortBy;
+  renderSelect: RenderSelect;
   renderRowActions: RenderRowActions;
 }
 
@@ -28,11 +29,10 @@ export const TransactionList: FC<Props> = async ({
   transactionList,
   locale,
   sortBy,
+  renderSelect,
   renderRowActions,
 }) => {
   const translate = await getTranslations(I18N_NAMESPACE.transactionsPage);
-
-  const selectLabel = translate('bulkDelete.selectRow');
 
   const renderCard = (transaction: TransactionResponseDto) => (
     <TransactionCard
@@ -40,7 +40,7 @@ export const TransactionList: FC<Props> = async ({
       transaction={transaction}
       locale={locale}
       typeLabel={translate(`type.${transaction.type}`)}
-      selectLabel={selectLabel}
+      renderSelect={renderSelect}
       renderRowActions={renderRowActions}
     />
   );

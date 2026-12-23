@@ -38,8 +38,8 @@ export const BulkDeleteConfirmDialog: FC<Props> = ({
   onOpenChange,
   onConfirm,
 }) => {
-  const translate = useTranslations(`${I18N_NAMESPACE.transactionsPage}.bulkDelete`);
-  const translateError = useTranslations(`${I18N_NAMESPACE.transactionsPage}.errors`);
+  const translate = useTranslations(I18N_NAMESPACE.bulkDelete);
+  const translateError = useTranslations(`${I18N_NAMESPACE.bulkDelete}.errors`);
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>

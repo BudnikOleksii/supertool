@@ -1,21 +1,10 @@
-'use client';
+import { createStrictContext } from '@supertool/lib/src/strict-context/create-strict-context';
 
-import { createContext, useContext } from 'react';
-
-export interface BulkDeleteContextValue {
+interface BulkDeleteContextValue {
   selectedIdSet: ReadonlySet<string>;
   isSubmitting: boolean;
   onToggleSelection: (id: string) => void;
 }
 
-export const BulkDeleteContext = createContext<BulkDeleteContextValue | null>(null);
-
-export const useBulkDeleteContext = (): BulkDeleteContextValue => {
-  const value = useContext(BulkDeleteContext);
-
-  if (!value) {
-    throw new Error('useBulkDeleteContext must be used within a BulkDeleteProvider');
-  }
-
-  return value;
-};
+export const [BulkDeleteContext, useBulkDeleteContext] =
+  createStrictContext<BulkDeleteContextValue>('BulkDeleteContext');
