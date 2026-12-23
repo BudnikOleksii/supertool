@@ -21,6 +21,15 @@ export const STORY_BODY = [
   '- [ ] `pnpm lint` is green.',
   '',
 ].join('\n');
+// A PR could weaken a gate through each of these with every check still green (T-58).
+export const GATE_SCRIPT_LIST = [
+  '.husky/pre-push',
+  'scripts/ops/ci-ok.mjs',
+  'scripts/ops/changed-areas.mjs',
+  'scripts/ops/guard-bash.mjs',
+  'scripts/check-architecture.mjs',
+  'scripts/check-fixtures.mjs',
+];
 export const START_TIME = '2026-12-20T10:00:00.000Z';
 
 const MS_PER_MINUTE = 60_000;

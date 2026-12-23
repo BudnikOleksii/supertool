@@ -1649,6 +1649,15 @@ describe('runLoop: auto-merge merges only what passed every gate', () => {
       directive: HOLDS_STORY,
       nextPhase: 'gate',
     },
+    {
+      name: 'needs human on the story, with a PR of an outsider',
+      arrange: (ctx, pr, story) => {
+        holdStory(ctx, story);
+        ctx.gh.store.issueMap.get(pr).user.login = OUTSIDER_LOGIN;
+      },
+      directive: /^AFK-NEXT: stop PR #\d+: the author gate failed$/,
+      nextPhase: 'gate',
+    },
     { name: 'a red CI', pull: { green: false }, directive: RAN_FIX, nextPhase: 'fix' },
     { name: 'a pending CI', pull: { green: null }, directive: WAITS, nextPhase: 'gate' },
     {

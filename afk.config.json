@@ -116,7 +116,13 @@
     "scripts/afk/**",
     "afk.config.json",
     ".claude/**",
-    ".github/**"
+    ".github/**",
+    ".husky/**",
+    "scripts/ops/ci-ok.mjs",
+    "scripts/ops/changed-areas.mjs",
+    "scripts/ops/guard-bash.mjs",
+    "scripts/check-architecture.mjs",
+    "scripts/check-fixtures.mjs"
   ],
   "notify": { "command": "scripts/afk/notify-macos.mjs" },
   "bugHunter": { "intervalHours": 12 }

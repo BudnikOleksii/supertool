@@ -17,6 +17,7 @@ import { GhError } from './gh.mjs';
 import {
   createTestConfig,
   createTestContext,
+  GATE_SCRIPT_LIST,
   MARKED_COMMENT_CASE_LIST,
   OUTSIDER_LOGIN,
   withMarker,
@@ -783,6 +784,23 @@ describe('evaluateGates on risky paths', () => {
       actionList: ['added-needs-human'],
     });
     expect(ctx.gh.getLabelNameList(number)).toEqual(['needs human']);
+  });
+
+  it.each(GATE_SCRIPT_LIST)('waits for approved when only %s changes', async (fileName) => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx, { fileNameList: [fileName] });
+
+    seedPassingReview(ctx, number);
+
+    const waiting = await evaluateGates(ctx, { number });
+
+    expect(getGate(waiting, 'approved').status).toBe(GATE_STATUS.PENDING);
+    expect(waiting.result).toBe(GATE_STATUS.PENDING);
+
+    ctx.clock.advanceMinutes(5);
+    ctx.gh.seedLabel({ number, labelName: 'approved' });
+
+    expect((await evaluateGates(ctx, { number })).result).toBe(GATE_STATUS.PASS);
   });
 
   it('catches a risky file that was renamed out of a risky path', async () => {
