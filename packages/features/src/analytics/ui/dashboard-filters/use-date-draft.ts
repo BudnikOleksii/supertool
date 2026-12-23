@@ -17,30 +17,55 @@ interface UseDateDraftResult {
   handleBlur: (event: FocusEvent<HTMLInputElement>) => void;
 }
 
+interface DraftOfValue {
+  draft: string | undefined;
+  setDraft: (draft: string | undefined) => void;
+  setAppliedValue: (value: string) => void;
+}
+
+const useDraftOfValue = (value: string): DraftOfValue => {
+  const [draft, setDraft] = useState<string | undefined>(undefined);
+  const [previousValue, setPreviousValue] = useState(value);
+  const [appliedValue, setAppliedValue] = useState(value);
+
+  if (previousValue !== value) {
+    setPreviousValue(value);
+
+    if (appliedValue !== value) {
+      setDraft(undefined);
+    }
+  }
+
+  return { draft, setDraft, setAppliedValue };
+};
+
 export const useDateDraft = ({
   value,
   min,
   max,
   onValueChange,
 }: UseDateDraftParams): UseDateDraftResult => {
-  const [draft, setDraft] = useState<string | undefined>(undefined);
-  const [draftedFrom, setDraftedFrom] = useState(value);
-
-  if (draftedFrom !== value) {
-    setDraftedFrom(value);
-    setDraft(undefined);
-  }
+  const { draft, setDraft, setAppliedValue } = useDraftOfValue(value);
 
   const getOutcome = (input: HTMLInputElement) =>
     resolveDateDraft({ value: input.value, isPartial: input.validity.badInput, min, max });
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>): void => {
+    const { value: nextValue } = event.target;
     const outcome = getOutcome(event.target);
 
-    setDraft(outcome === 'reset' ? undefined : event.target.value);
+    if (outcome === 'reset') {
+      setDraft(undefined);
+      onValueChange(undefined);
 
-    if (outcome !== 'wait') {
-      onValueChange(outcome === 'reset' ? undefined : event.target.value);
+      return;
+    }
+
+    setDraft(nextValue);
+
+    if (outcome === 'apply') {
+      setAppliedValue(nextValue);
+      onValueChange(nextValue);
     }
   };
 

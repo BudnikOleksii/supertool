@@ -239,6 +239,17 @@ describe('DashboardFilters: typing a date', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it('keeps what is typed when the range of an earlier digit arrives', () => {
+    const { rerender } = render(<DashboardFilters {...RANGE} />);
+    const input = getDateInput('dateFrom');
+
+    typeDate(input, '2025-01-01');
+    typeDate(input, '2025-12-01');
+    rerender(<DashboardFilters {...RANGE} dateFrom="2025-01-01" />);
+
+    expect(input.value).toBe('2025-12-01');
+  });
+
   it('shows a new range that comes from outside', () => {
     const { rerender } = render(<DashboardFilters {...RANGE} />);
     const input = getDateInput('dateFrom');

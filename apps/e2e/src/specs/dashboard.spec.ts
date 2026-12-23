@@ -1,3 +1,5 @@
+import type { Locator, Page } from '@playwright/test';
+
 import { expect, test } from '@playwright/test';
 
 const LATEST_SEEDED_MONTH = {
@@ -8,7 +10,40 @@ const LATEST_SEEDED_MONTH = {
 const RECENT_TRANSACTION_COUNT = 5;
 const YEARS_TO_LEAVE_BOUNDS = 2;
 const YEAR_OUT_OF_BOUNDS_LIST = ['1999', String(new Date().getFullYear() + YEARS_TO_LEAVE_BOUNDS)];
+const PHONE_VIEWPORT = { width: 390, height: 844 };
+const INCOME_COLOR_BY_THEME = { light: 'rgb(27, 110, 45)', dark: 'rgb(126, 232, 150)' };
+const PLOT_POINT_LIST = [
+  { month: 'first', share: 0.02 },
+  { month: 'last', share: 0.98 },
+];
 const DECEMBER_RANGE_QUERY = 'dateFrom=2024-12-01&dateTo=2024-12-31';
+
+const forceTheme = async (page: Page, theme: string): Promise<void> => {
+  await page.addInitScript((value) => {
+    globalThis.localStorage.setItem('theme', value);
+  }, theme);
+};
+
+const getBox = async (locator: Locator) => {
+  const box = await locator.boundingBox();
+
+  if (box === null) {
+    throw new Error('The element has no size');
+  }
+
+  return box;
+};
+
+const checkIsInside = async (inner: Locator, outer: Locator): Promise<boolean> => {
+  const [innerBox, outerBox] = await Promise.all([getBox(inner), getBox(outer)]);
+
+  return (
+    innerBox.x >= outerBox.x &&
+    innerBox.y >= outerBox.y &&
+    innerBox.x + innerBox.width <= outerBox.x + outerBox.width &&
+    innerBox.y + innerBox.height <= outerBox.y + outerBox.height
+  );
+};
 
 test.describe('dashboard', () => {
   test('opens on the latest month that has transactions', async ({ page }) => {
@@ -91,4 +126,63 @@ test.describe('dashboard', () => {
     await expect(page).toHaveURL(/\/transactions/);
     await expect(page.getByRole('heading', { name: 'Transactions' })).toBeVisible();
   });
+});
+
+test.describe('dashboard: the date fields', () => {
+  test('applies a typed date only when its year is complete', async ({ page }) => {
+    await page.goto('/dashboard?dateFrom=2025-01-05&dateTo=2025-01-31');
+    const dateFrom = page.getByRole('textbox', { name: 'From' });
+
+    await dateFrom.focus();
+    await dateFrom.pressSequentially('12012024');
+
+    await expect(page).toHaveURL(/dateFrom=2024-12-01&dateTo=2025-01-31/);
+    await expect(dateFrom).toHaveValue('2024-12-01');
+    await expect(page.getByRole('textbox', { name: 'To' })).toHaveValue('2025-01-31');
+  });
+
+  test('resets only the date that is cleared', async ({ page }) => {
+    await page.goto('/dashboard?dateFrom=2024-12-10&dateTo=2024-12-20');
+
+    await page.getByRole('textbox', { name: 'From' }).fill('');
+
+    await expect(page).toHaveURL(/\/dashboard\?dateTo=2024-12-20$/);
+    await expect(page.getByRole('textbox', { name: 'From' })).toHaveValue('2024-12-01');
+    await expect(page.getByRole('textbox', { name: 'To' })).toHaveValue('2024-12-20');
+  });
+});
+
+test.describe('dashboard: the trend chart', () => {
+  for (const { month, share } of PLOT_POINT_LIST) {
+    test(`shows the whole tooltip of the ${month} month on a phone`, async ({ page }) => {
+      await page.setViewportSize(PHONE_VIEWPORT);
+      await page.goto(`/dashboard?${DECEMBER_RANGE_QUERY}`);
+
+      const chart = page.locator('.recharts-wrapper').filter({ hasText: 'Income' });
+      const plot = chart.locator('.recharts-cartesian-grid');
+      const tooltip = chart.locator('.recharts-tooltip-wrapper');
+
+      await chart.scrollIntoViewIfNeeded();
+      const plotBox = await getBox(plot);
+      await page.mouse.move(plotBox.x + plotBox.width * share, plotBox.y + plotBox.height * share);
+
+      await expect(tooltip).toContainText('Income : UAH');
+      await expect.poll(async () => checkIsInside(tooltip, chart)).toBe(true);
+    });
+  }
+
+  for (const [theme, color] of Object.entries(INCOME_COLOR_BY_THEME)) {
+    test(`draws the bars with the colours of the ${theme} theme`, async ({ page }) => {
+      await forceTheme(page, theme);
+      await page.goto(`/dashboard?${DECEMBER_RANGE_QUERY}`);
+
+      const incomeBars = page
+        .locator('.recharts-wrapper')
+        .filter({ hasText: 'Income' })
+        .locator('.recharts-bar')
+        .first();
+
+      await expect(incomeBars.locator('path').first()).toHaveCSS('fill', color);
+    });
+  }
 });
