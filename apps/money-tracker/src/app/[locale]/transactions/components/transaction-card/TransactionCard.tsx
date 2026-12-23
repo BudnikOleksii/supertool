@@ -7,7 +7,6 @@ import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/f
 import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { TransactionSelectCheckbox } from '../../../../../components/bulk-delete/TransactionSelectCheckbox';
 import styles from './TransactionCard.module.scss';
 
 export interface RowActionsParams {
@@ -18,11 +17,13 @@ export interface RowActionsParams {
 
 export type RenderRowActions = (params: RowActionsParams) => ReactNode;
 
+export type RenderSelect = (params: { id: string }) => ReactNode;
+
 interface Props {
   transaction: TransactionResponseDto;
   locale: string;
   typeLabel: string;
-  selectLabel: string;
+  renderSelect: RenderSelect;
   renderRowActions: RenderRowActions;
 }
 
@@ -30,7 +31,7 @@ export const TransactionCard: FC<Props> = ({
   transaction,
   locale,
   typeLabel,
-  selectLabel,
+  renderSelect,
   renderRowActions,
 }) => {
   const formattedDate = formatTransactionDate(transaction.date, locale);
@@ -38,7 +39,7 @@ export const TransactionCard: FC<Props> = ({
 
   return (
     <li className={styles.card}>
-      <TransactionSelectCheckbox id={transaction.id} label={selectLabel} />
+      {renderSelect({ id: transaction.id })}
       <div className={styles.info}>
         <div className={styles.primary}>
           <Typography variant="body-m" fontWeight="semibold" className={styles.amount}>

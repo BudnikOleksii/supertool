@@ -13,9 +13,9 @@ import {
   parsePeriod,
 } from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
+import { MonthNavigator } from '@supertool/features/src/period-select/ui/MonthNavigator';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { MonthNavigator } from '../../../../components/month-navigator/MonthNavigator';
 import { resolveOnboardedProfile } from '../../../../utils/resolve-onboarded-profile';
 import { ByCategoryAccordion } from './components/by-category-accordion/ByCategoryAccordion';
 import { ByCategorySkeleton } from './components/by-category-skeleton/ByCategorySkeleton';

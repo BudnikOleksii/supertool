@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { getTranslations } from 'next-intl/server';
 
@@ -17,8 +17,6 @@ import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { BulkDeleteProvider } from '../../../../../../../components/bulk-delete/BulkDeleteProvider';
-import { TransactionSelectCheckbox } from '../../../../../../../components/bulk-delete/TransactionSelectCheckbox';
 import { TransactionPagination } from '../../../../components/transaction-pagination/TransactionPagination';
 import styles from './CategoryDetailList.module.scss';
 
@@ -55,6 +53,15 @@ const redirectWhenPageOutOfRange = ({
   });
 };
 
+interface SelectionAreaParams {
+  visibleIdList: string[];
+  children: ReactNode;
+}
+
+export type RenderSelectionArea = (params: SelectionAreaParams) => ReactNode;
+
+export type RenderSelect = (params: { id: string }) => ReactNode;
+
 interface Props {
   transactionsApi: TransactionsApi;
   dateFrom: string;
@@ -63,6 +70,8 @@ interface Props {
   categoryId: string;
   page: number;
   locale: string;
+  renderSelectionArea: RenderSelectionArea;
+  renderSelect: RenderSelect;
 }
 
 const EMPTY_COUNT = 0;
@@ -76,11 +85,10 @@ export const CategoryDetailList: FC<Props> = async ({
   categoryId,
   page,
   locale,
+  renderSelectionArea,
+  renderSelect,
 }) => {
-  const [translate, translateBulk] = await Promise.all([
-    getTranslations(I18N_NAMESPACE.transactionsByCategoryPage),
-    getTranslations(`${I18N_NAMESPACE.transactionsPage}.bulkDelete`),
-  ]);
+  const translate = await getTranslations(I18N_NAMESPACE.transactionsByCategoryPage);
 
   const result = await fetchTransactions(
     transactionsApi,
@@ -122,20 +130,16 @@ export const CategoryDetailList: FC<Props> = async ({
 
   redirectWhenPageOutOfRange({ page, total: meta.total, period, categoryId, locale });
 
-  const selectLabel = translateBulk('selectRow');
-
-  return (
-    <BulkDeleteProvider
-      visibleIdList={data.map((transaction) => transaction.id)}
-      view={{ kind: 'byCategory', categoryId }}
-    >
+  return renderSelectionArea({
+    visibleIdList: data.map((transaction) => transaction.id),
+    children: (
       <div className={styles.container}>
         <Card>
           <CardContent className={styles.content}>
             <ul className={styles.list}>
               {data.map((transaction) => (
                 <li key={transaction.id} className={styles.item}>
-                  <TransactionSelectCheckbox id={transaction.id} label={selectLabel} />
+                  {renderSelect({ id: transaction.id })}
                   <div className={styles.itemBody}>
                     <div className={styles.primary}>
                       <Typography variant="body-m" fontWeight="semibold" className={styles.amount}>
@@ -161,6 +165,6 @@ export const CategoryDetailList: FC<Props> = async ({
         </Card>
         <TransactionPagination page={meta.page} limit={meta.limit} total={meta.total} />
       </div>
-    </BulkDeleteProvider>
-  );
+    ),
+  });
 };

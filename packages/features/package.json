@@ -11,14 +11,17 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@hookform/resolvers": "catalog:",
     "@supertool/config": "workspace:*",
     "@supertool/core": "workspace:*",
     "@supertool/entities": "workspace:*",
     "@supertool/lib": "workspace:*",
     "@supertool/ui": "workspace:*",
     "lucide-react": "catalog:",
+    "react-hook-form": "catalog:",
     "recharts": "3.11.3",
-    "server-only": "catalog:"
+    "server-only": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@supertool/port-fakes": "workspace:*",

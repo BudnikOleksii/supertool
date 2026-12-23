@@ -9,7 +9,24 @@ import type { DeleteTransactionAction } from '../api/create-delete-transaction-a
 import { TransactionRowActions } from './TransactionRowActions';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
+  Link: ({
+    href,
+    children,
+    ...props
+  }: Omit<ComponentProps<'a'>, 'href'> & {
+    href: string | { pathname: string; query: Record<string, string> };
+  }) => (
+    <a
+      {...props}
+      href={
+        typeof href === 'string'
+          ? href
+          : `${href.pathname}?${new URLSearchParams(href.query).toString()}`
+      }
+    >
+      {children}
+    </a>
+  ),
 }));
 
 const MESSAGES = {
@@ -32,6 +49,8 @@ const VIEW = {
   sortBy: 'amount',
   sortOrder: 'asc',
 } as const;
+
+const VIEW_QUERY = 'sortBy=amount&sortOrder=asc&type=expense&categoryId=category-1&search=coffee';
 
 const deleteAction = vi.fn<DeleteTransactionAction>();
 
@@ -76,14 +95,14 @@ describe('TransactionRowActions', () => {
     deleteAction.mockReset();
   });
 
-  it('links to the copy and the edit form of the transaction', () => {
+  it('links to the copy and the edit form, and hands them the view of the list', () => {
     renderActions();
 
     expect(screen.getByRole('link', { name: 'Duplicate' }).getAttribute('href')).toBe(
-      '/transactions/new?copyFrom=transaction-1',
+      `/transactions/new?copyFrom=transaction-1&${VIEW_QUERY}`,
     );
     expect(screen.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe(
-      '/transactions/transaction-1/edit',
+      `/transactions/transaction-1/edit?${VIEW_QUERY}`,
     );
   });
 

@@ -4,13 +4,11 @@
     "api-boundaries/module-isolation": 2
   },
   "apps/money-tracker": {
-    "adapter-boundaries/ui-vendors": 21,
-    "code-conventions/pascal-case-file": 1,
-    "next-boundaries/allowed-modules": 51,
-    "next-boundaries/use-server-placement": 14,
+    "adapter-boundaries/ui-vendors": 17,
+    "next-boundaries/allowed-modules": 43,
+    "next-boundaries/use-server-placement": 11,
     "package-boundaries/declared-dependencies": 1,
-    "package-boundaries/layer-direction": 2,
-    "strict-context/no-direct-create-context": 1
+    "package-boundaries/layer-direction": 2
   },
   "apps/storybook": {
     "code-conventions/component-fc-type": 4,
