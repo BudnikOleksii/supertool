@@ -7,20 +7,16 @@ import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
 import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 const messages = {
-  authShared: {
+  auth: {
     email: 'Email',
     emailPlaceholder: 'you@example.com',
     password: 'Password',
-    passwordPlaceholder: '••••••••',
-    name: 'Name',
-    namePlaceholder: 'Your name',
+    passwordPlaceholder: 'Enter your password',
     errors: {
       emailInvalid: 'Please enter a valid email address',
       passwordRequired: 'Password is required',
       passwordMinLength: 'Password must be at least 8 characters',
-      nameRequired: 'Name is required',
       invalidCredentials: 'Invalid email or password',
-      userExists: 'An account with this email already exists',
       rateLimited: 'Too many attempts. Please try again later.',
       generic: 'Something went wrong. Please try again.',
     },

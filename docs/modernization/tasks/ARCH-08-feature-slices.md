@@ -169,6 +169,20 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - In Ukrainian the tooltips of the charts show "грн" and the cards "₴", because the tooltips are formatted in the browser and the cards on the server. It was so before. Owner: `formatAmount` in `@supertool/core`. Trigger: the next change of the currency format, or the dashboard surface (ARCH-09).
 - `formatDayLabel` of the daily chart has no guard for a malformed date, unlike the month of the trend; the API sends calendar dates only. Owner: `analytics`. Trigger: the next change of `DashboardDailySpending`.
 
+## Outcome of PR E (2026-12-23): `auth`
+
+- **`auth`:** `ui/SignInForm`, `ui/SignUpForm`, `ui/ChangePasswordForm`, `model/auth-form-schema`, `model/get-auth-error-message-key`; namespace `auth`, before `authShared`. The forms call `usePorts().auth` in the browser, so the slice has no `api` segment and no binding.
+- **`packages/widgets` is deleted.** ARCH-09 creates a new package with the same name for the layer; the rules of the contour for that layer stay.
+- **Debt:** DEBT-01 #3, #9, #10 and the auth part of #13 are fixed. #8 (the locale of the sign-up) is a separate PR, because it touches risky paths.
+- **Added on the way:** the three forms have `method="post"`. Without it a submit before hydration was a GET that put the password into the address.
+- New baseline: `docs/specs/auth/spec.md`; the change of the password is in `docs/specs/settings/spec.md`.
+- Limits: 125 → 89.
+
+### Found and left
+
+- The message of a failed sign-in or sign-up survives a submit that breaks a rule of a field: DEBT-06 #21.
+- The server does not check the names of a sign-up: DEBT-04 #21.
+
 ## Outcome of PR G (2026-12-23): `onboarding`
 
 - **`onboarding`:** `ui/CurrencyStep`, `ui/CategoriesStep`, `ui/StepIndicator`, three action factories, `model/onboarding-step`; binding `packages/app-shell/src/server-actions/onboarding.ts`; namespace `onboarding`. The page keeps the titles of the steps in `onboardingPage`.
