@@ -164,6 +164,20 @@ describe('SignUpForm', () => {
     });
   });
 
+  it('composes the name with one space where the names have several', async () => {
+    signUp.mockResolvedValue({ ok: true });
+    renderForm();
+
+    fillForm({ firstName: 'Ann  Marie', lastName: 'van  Dyke' });
+    fireEvent.click(getSubmitButton());
+
+    await waitFor(() => {
+      expect(signUp).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ name: 'Ann Marie van Dyke' }),
+      );
+    });
+  });
+
   it('leaves out an empty last name', async () => {
     signUp.mockResolvedValue({ ok: true });
     renderForm();

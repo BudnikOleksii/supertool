@@ -12,11 +12,16 @@ import { CONSOLE_METHOD_LIST, findLeakList } from './test-support/find-leak-list
 import { prepareDeferred } from './test-support/prepare-deferred';
 import { TestMessages } from './test-support/TestMessages';
 
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
+  Link: ({ children, href }: PropsWithChildren<{ href: string }>) => <a href={href}>{children}</a>,
+}));
+
 const CURRENT_PASSWORD = 'supersecret123';
 const NEW_PASSWORD = 'brandnewpass456';
 const OTHER_PASSWORD = 'brandnewpass999';
 const FIELD_LABEL_LIST = ['Current password', 'New password', 'Confirm new password'];
 const SUCCESS_TEXT = 'Your password has been updated.';
+const SIGN_IN_LINK_TEXT = 'Sign in';
 const WRONG_PASSWORD_TEXT = 'Your current password is incorrect';
 
 const FAILURE_LIST = [
@@ -30,8 +35,6 @@ const RESULT_LIST: [string, AuthResult, string][] = [
   ['a failure', { ok: false, code: 'INVALID_PASSWORD' }, WRONG_PASSWORD_TEXT],
 ];
 
-const SESSION_EXPIRED_MESSAGE = <a href="/sign-in">session expired</a>;
-
 const changePassword = vi.fn<AuthGateway['changePassword']>();
 const PORTS = createFakeClientPorts({ auth: { changePassword } });
 
@@ -42,9 +45,7 @@ const TestProviders: FC<PropsWithChildren> = ({ children }) => (
 );
 
 const renderForm = (): void => {
-  render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
-    wrapper: TestProviders,
-  });
+  render(<ChangePasswordForm />, { wrapper: TestProviders });
 };
 
 const fillForm = ({ confirmPassword = NEW_PASSWORD, newPassword = NEW_PASSWORD } = {}): void => {
@@ -152,9 +153,11 @@ describe('ChangePasswordForm', () => {
   it('shows the message of an expired session and keeps the typed values', async () => {
     renderForm();
 
-    await submitAndWaitForResult({ ok: false, code: 'UNAUTHORIZED' }, 'session expired');
+    await submitAndWaitForResult({ ok: false, code: 'UNAUTHORIZED' }, SIGN_IN_LINK_TEXT);
 
-    screen.getByRole('link', { name: 'session expired' });
+    expect(screen.getByRole('link', { name: SIGN_IN_LINK_TEXT }).getAttribute('href')).toBe(
+      '/sign-in',
+    );
     expect(screen.queryByText('Something went wrong. Please try again.')).toBeNull();
     expect(getValueList()).toEqual([CURRENT_PASSWORD, NEW_PASSWORD, NEW_PASSWORD]);
   });

@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC, FormEventHandler, ReactNode } from 'react';
+import type { FC, FormEventHandler } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
@@ -9,6 +9,7 @@ import { useForm } from 'react-hook-form';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { SessionExpiredMessage } from '@supertool/entities/src/session/ui/SessionExpiredMessage';
 import { usePorts } from '@supertool/lib/src/ports-context/ports-context';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
@@ -29,11 +30,7 @@ import { changePasswordFormSchema } from '../model/auth-form-schema';
 import { getAuthErrorMessageKey } from '../model/get-auth-error-message-key';
 import styles from './ChangePasswordForm.module.scss';
 
-interface Props {
-  sessionExpiredMessage: ReactNode;
-}
-
-export const ChangePasswordForm: FC<Props> = ({ sessionExpiredMessage }) => {
+export const ChangePasswordForm: FC = () => {
   const translate = useTranslations(I18N_NAMESPACE.auth);
   const translateError = useTranslations(`${I18N_NAMESPACE.auth}.errors`);
   const { auth } = usePorts();
@@ -143,9 +140,11 @@ export const ChangePasswordForm: FC<Props> = ({ sessionExpiredMessage }) => {
       )}
       {formErrorCode !== null && (
         <FieldError>
-          {formErrorCode === ErrorCode.Unauthorized
-            ? sessionExpiredMessage
-            : translateError(getAuthErrorMessageKey(formErrorCode))}
+          {formErrorCode === ErrorCode.Unauthorized ? (
+            <SessionExpiredMessage />
+          ) : (
+            translateError(getAuthErrorMessageKey(formErrorCode))
+          )}
         </FieldError>
       )}
       <Button type="submit" className={styles.submit} disabled={isSubmitting}>

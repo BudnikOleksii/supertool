@@ -35,6 +35,7 @@ const MESSAGES = {
       generic: 'Something went wrong. Please try again.',
     },
   },
+  session: { expired: 'Your session has expired. <link>Sign in</link> again to continue.' },
 };
 
 export const TestMessages: FC<PropsWithChildren> = ({ children }) => (

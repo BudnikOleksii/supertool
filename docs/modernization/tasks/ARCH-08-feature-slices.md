@@ -196,7 +196,7 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - **Debt:** DEBT-01 #3, #9, #10 and the auth part of #13 are fixed. For #8 (the locale of the sign-up) the form already sends the language of the page; the API ignores it until the separate PR of the server lands, which touches risky paths.
 - **Added on the way:** the three forms have `method="post"`. Without it a submit before hydration was a GET that put the password into the address.
 - New baseline: `docs/specs/auth/spec.md`; the change of the password is in `docs/specs/settings/spec.md`.
-- Limits: 125 → 89.
+- Limits: 89 → 53.
 
 ### Found and left
 

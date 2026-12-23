@@ -5,7 +5,6 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { deleteAccount } from '@supertool/app-shell/src/server-actions/delete-account';
 import { updateProfile } from '@supertool/app-shell/src/server-actions/profile';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import { SessionExpiredMessage } from '@supertool/entities/src/session/ui/SessionExpiredMessage';
 import { ChangePasswordForm } from '@supertool/features/src/auth/ui/ChangePasswordForm';
 import { DeleteAccountSection } from '@supertool/features/src/delete-account/ui/DeleteAccountSection';
 import { ProfileForm } from '@supertool/features/src/profile/ui/ProfileForm';
@@ -24,8 +23,6 @@ import styles from './page.module.scss';
 interface Props {
   params: Promise<{ locale: string }>;
 }
-
-const sessionExpiredMessage = <SessionExpiredMessage />;
 
 const SettingsPage: FC<Props> = async (props) => {
   const { locale } = await props.params;
@@ -53,7 +50,7 @@ const SettingsPage: FC<Props> = async (props) => {
           <CardDescription>{translate('changePasswordDescription')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <ChangePasswordForm sessionExpiredMessage={sessionExpiredMessage} />
+          <ChangePasswordForm />
         </CardContent>
       </Card>
       <Card className={cn(styles.card, styles.dangerCard)}>

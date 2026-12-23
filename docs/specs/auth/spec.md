@@ -64,6 +64,12 @@ The sign-up form SHALL ask for a first name, a last name, an email and a passwor
 - WHEN the visitor submits it
 - THEN the account is created with the first name as its display name
 
+#### Scenario: A name has several spaces between its words
+
+- GIVEN the first name "Ann  Marie" and the last name "Smith"
+- WHEN the visitor submits the form
+- THEN the display name of the account is "Ann Marie Smith", with one space between the words
+
 #### Scenario: The email is already registered
 
 - GIVEN an email that belongs to an account

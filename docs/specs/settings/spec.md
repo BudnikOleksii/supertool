@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The settings area of a signed-in user: the profile (names, locale, default currency), changing the password and deleting the account. The baseline of the password change is still missing here; the `auth` slice of ARCH-08 adds it.
+The settings area of a signed-in user: the profile (names, locale, default currency), changing the password and deleting the account.
 
 ## Requirements
 
