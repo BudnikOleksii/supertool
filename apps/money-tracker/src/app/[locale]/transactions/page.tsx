@@ -4,8 +4,10 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { bulkDeleteTransactions } from '@supertool/app-shell/src/server-actions/bulk-delete';
 import { deleteTransaction } from '@supertool/app-shell/src/server-actions/transaction-delete';
 import { exportTransactions } from '@supertool/app-shell/src/server-actions/transactions-export';
+import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
@@ -17,16 +19,20 @@ import {
   parsePeriod,
 } from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
+import { buildTransactionsRedirectQuery } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
+import { BulkDeleteProvider } from '@supertool/features/src/bulk-delete/ui/BulkDeleteProvider';
+import { TransactionSelectCheckbox } from '@supertool/features/src/bulk-delete/ui/TransactionSelectCheckbox';
+import { MonthNavigator } from '@supertool/features/src/period-select/ui/MonthNavigator';
 import { TransactionRowActions } from '@supertool/features/src/transaction-delete/ui/TransactionRowActions';
 import { ExportMenu } from '@supertool/features/src/transactions-export/ui/ExportMenu';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import type { RenderRowActions } from './components/transaction-card/TransactionCard';
+import type { RenderRowActions, RenderSelect } from './components/transaction-card/TransactionCard';
+import type { RenderSelectionArea } from './components/transaction-list-server/TransactionListServer';
 import type { TransactionsSearchParams } from './utils/parse-transactions-search-params';
 
-import { MonthNavigator } from '../../../components/month-navigator/MonthNavigator';
 import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
 import { TransactionFilters } from './components/transaction-filters/TransactionFilters';
 import { TransactionListServer } from './components/transaction-list-server/TransactionListServer';
@@ -42,6 +48,18 @@ interface Props {
 }
 
 const transactionListFallback = <TransactionListSkeleton />;
+
+const renderSelectionArea: RenderSelectionArea = ({ visibleIdList, children }) => (
+  <BulkDeleteProvider
+    bulkDeleteAction={bulkDeleteTransactions}
+    visibleIdList={visibleIdList}
+    view={{ kind: 'byDate' }}
+  >
+    {children}
+  </BulkDeleteProvider>
+);
+
+const renderSelect: RenderSelect = ({ id }) => <TransactionSelectCheckbox id={id} />;
 
 const prepareRenderRowActions =
   ({ period, page, ...view }: TransactionsSearchParams): RenderRowActions =>
@@ -94,7 +112,13 @@ const TransactionsPage: FC<Props> = async (props) => {
               ...(params.categoryId === undefined ? {} : { categoryId: params.categoryId }),
             }}
           />
-          <Button component={Link} href={ROUTES.transactionsNew}>
+          <Button
+            component={Link}
+            href={{
+              pathname: ROUTES.transactionsNew,
+              query: buildTransactionsRedirectQuery(FIRST_PAGE, params),
+            }}
+          >
             {translate('addTransaction')}
           </Button>
         </div>
@@ -112,6 +136,8 @@ const TransactionsPage: FC<Props> = async (props) => {
           sortBy={params.sortBy}
           sortOrder={params.sortOrder}
           hasActiveFilters={checkHasActiveFilters(params)}
+          renderSelectionArea={renderSelectionArea}
+          renderSelect={renderSelect}
           renderRowActions={prepareRenderRowActions(params)}
         />
       </Suspense>

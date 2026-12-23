@@ -3,12 +3,14 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 
 export const LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE: Record<I18Namespace, string> = {
   [I18N_NAMESPACE.authShared]: 'auth-shared',
+  [I18N_NAMESPACE.bulkDelete]: 'bulk-delete',
   [I18N_NAMESPACE.categoriesPage]: 'categories-page',
   [I18N_NAMESPACE.category]: 'category',
   [I18N_NAMESPACE.dashboardPage]: 'dashboard-page',
   [I18N_NAMESPACE.homePage]: 'home-page',
   [I18N_NAMESPACE.navigation]: 'navigation',
   [I18N_NAMESPACE.onboardingPage]: 'onboarding-page',
+  [I18N_NAMESPACE.periodSelect]: 'period-select',
   [I18N_NAMESPACE.session]: 'session',
   [I18N_NAMESPACE.settingsPage]: 'settings-page',
   [I18N_NAMESPACE.signInPage]: 'sign-in-page',

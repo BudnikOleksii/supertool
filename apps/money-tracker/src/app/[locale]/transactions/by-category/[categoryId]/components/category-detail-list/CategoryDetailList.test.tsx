@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,6 +7,8 @@ import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
+
+import type { RenderSelectionArea } from './CategoryDetailList';
 
 import { CategoryDetailList } from './CategoryDetailList';
 
@@ -30,21 +30,15 @@ vi.mock('../../../../components/transaction-pagination/TransactionPagination', (
   TransactionPagination: () => null,
 }));
 
-vi.mock('../../../../../../../components/bulk-delete/BulkDeleteProvider', () => ({
-  BulkDeleteProvider: ({ children }: { children: ReactNode }) => children,
-}));
-
-vi.mock('../../../../../../../components/bulk-delete/TransactionSelectCheckbox', () => ({
-  TransactionSelectCheckbox: ({ label }: { id: string; label: string }) => (
-    <input type="checkbox" aria-label={label} />
-  ),
-}));
-
 const findAll = vi.fn<TransactionsApi['findAll']>();
 const TRANSACTIONS_API = createFakeBackendApi({ transactions: { findAll } }).transactions;
 const redirectMock = vi.mocked(redirect);
 
 const renderList = CategoryDetailList;
+
+const renderSelectionArea: RenderSelectionArea = ({ visibleIdList, children }) => (
+  <section aria-label={`rows ${visibleIdList.join(', ')}`}>{children}</section>
+);
 
 const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' });
 const LOCALE = 'en';
@@ -57,6 +51,8 @@ const PROPS = {
   categoryId: 'cat-1',
   page: 1,
   locale: LOCALE,
+  renderSelectionArea,
+  renderSelect: ({ id }: { id: string }): string => `select ${id}`,
 };
 
 const buildTransaction = (over: Partial<TransactionResponseDto>): TransactionResponseDto => ({
@@ -89,6 +85,19 @@ describe('CategoryDetailList', () => {
 
     expect(screen.getByText(formatAmount('45.99', 'USD', LOCALE))).toBeTruthy();
     expect(screen.getByText('Food / Restaurants')).toBeTruthy();
+  });
+
+  it('fills the slots of the selection with the ids of the rows', async () => {
+    findAll.mockResolvedValue({
+      data: [buildTransaction({ id: 't1' }), buildTransaction({ id: 't2' })],
+      meta: { page: 1, limit: 50, total: 2 },
+    });
+
+    render(await renderList(PROPS));
+
+    screen.getByRole('region', { name: 'rows t1, t2' });
+    screen.getByText('select t1');
+    screen.getByText('select t2');
   });
 
   it('renders the empty state when the category has no transactions', async () => {
