@@ -15,11 +15,11 @@ import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/tran
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
 
-import type { TransactionFormValues } from '../../../constants/transaction-form-schema';
+import type { TransactionFormValues } from '../../model/transaction-form-schema';
 
-import { createTransaction } from '../../../../../../actions/create-transaction';
-import { updateTransaction } from '../../../../../../actions/update-transaction';
-import { transactionFormSchema } from '../../../constants/transaction-form-schema';
+import { createTransaction } from '../../api/create-create-transaction-action';
+import { updateTransaction } from '../../api/create-update-transaction-action';
+import { transactionFormSchema } from '../../model/transaction-form-schema';
 
 interface UseTransactionFormParams {
   categoryList: CategoryResponseDto[];

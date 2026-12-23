@@ -14,9 +14,9 @@ const { createTransaction, updateTransaction } = vi.hoisted(() => ({
   updateTransaction: vi.fn(),
 }));
 
-vi.mock('../../../../../actions/create-transaction', () => ({ createTransaction }));
+vi.mock('../api/create-create-transaction-action', () => ({ createTransaction }));
 
-vi.mock('../../../../../actions/update-transaction', () => ({ updateTransaction }));
+vi.mock('../api/create-update-transaction-action', () => ({ updateTransaction }));
 
 vi.mock('next-intl', () => ({
   useTranslations: () => Object.assign((key: string) => key, { has: () => true }),

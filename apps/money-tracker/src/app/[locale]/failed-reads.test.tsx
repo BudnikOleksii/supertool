@@ -8,8 +8,7 @@ import type {
   TransactionResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
 import type { FetchCategoryListResult } from '@supertool/entities/src/category/api/fetch-category-list';
-
-import type { FetchTransactionResult } from '../../actions/fetch-transaction';
+import type { FetchTransactionResult } from '@supertool/features/src/transaction-form/api/fetch-transaction';
 
 import editCategoryPage from './categories/[id]/edit/page';
 import { CategoryListServer as categoryListServer } from './categories/components/category-list-server/CategoryListServer';
@@ -41,7 +40,9 @@ vi.mock('@supertool/app-shell/src/composition/get-server-ports', async () => {
 });
 
 vi.mock('@supertool/entities/src/category/api/fetch-category-list', () => ({ fetchCategoryList }));
-vi.mock('../../actions/fetch-transaction', () => ({ fetchTransaction }));
+vi.mock('@supertool/features/src/transaction-form/api/fetch-transaction', () => ({
+  fetchTransaction,
+}));
 vi.mock('../../utils/resolve-onboarded-profile', () => ({
   resolveOnboardedProfile: async () => ({ defaultCurrency: 'UAH' }),
 }));
@@ -52,7 +53,7 @@ vi.mock('./categories/components/category-tree/CategoryTree', () => ({
 vi.mock('./categories/components/category-form/CategoryForm', () => ({
   CategoryForm: () => <div>category form</div>,
 }));
-vi.mock('./transactions/components/transaction-form/TransactionForm', () => ({
+vi.mock('@supertool/features/src/transaction-form/ui/TransactionForm', () => ({
   TransactionForm: ({ copyFrom }: { copyFrom?: TransactionResponseDto }) => (
     <div>{copyFrom === undefined ? 'transaction form' : `copy of ${copyFrom.id}`}</div>
   ),

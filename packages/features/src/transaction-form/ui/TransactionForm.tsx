@@ -30,7 +30,7 @@ import {
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 
-import { useTransactionForm } from './hooks/use-transaction-form';
+import { useTransactionForm } from './transaction-form/use-transaction-form';
 import styles from './TransactionForm.module.scss';
 
 interface Props {

@@ -6,15 +6,15 @@ import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { COPY_FROM_SEARCH_PARAM, ROUTES } from '@supertool/config/src/routes/routes';
 import { fetchCategoryList } from '@supertool/entities/src/category/api/fetch-category-list';
+import { fetchTransaction } from '@supertool/features/src/transaction-form/api/fetch-transaction';
+import { TransactionForm } from '@supertool/features/src/transaction-form/ui/TransactionForm';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { fetchTransaction } from '../../../../actions/fetch-transaction';
 import { ReadFailureAlert } from '../../../../components/read-failure-alert/ReadFailureAlert';
 import { resolveOnboardedProfile } from '../../../../utils/resolve-onboarded-profile';
-import { TransactionForm } from '../components/transaction-form/TransactionForm';
 import styles from './page.module.scss';
 
 interface Props {

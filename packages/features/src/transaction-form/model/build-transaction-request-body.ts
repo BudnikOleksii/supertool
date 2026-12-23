@@ -1,6 +1,6 @@
 import type { CreateTransactionDto } from '@supertool/core/src/api-contract/types.gen';
 
-import type { TransactionFormValues } from '../constants/transaction-form-schema';
+import type { TransactionFormValues } from './transaction-form-schema';
 
 export const buildTransactionRequestBody = (
   values: TransactionFormValues,

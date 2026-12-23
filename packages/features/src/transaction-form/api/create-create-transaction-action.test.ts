@@ -6,7 +6,7 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { createTransaction } from './create-transaction';
+import { createTransaction } from './create-create-transaction-action';
 
 const { redirect, revalidatePath } = vi.hoisted(() => ({
   redirect: vi.fn(),

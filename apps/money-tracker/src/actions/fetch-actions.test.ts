@@ -9,13 +9,13 @@ import type {
 import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
+import { fetchTransaction } from '@supertool/features/src/transaction-form/api/fetch-transaction';
 import type { FakeBackendApiOverrides } from '@supertool/port-fakes/src/create-fake-backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
 import { fetchCategoryBreakdown } from './fetch-category-breakdown';
 import { fetchMonthlySummary } from './fetch-monthly-summary';
 import { fetchMonthlyTrend } from './fetch-monthly-trend';
-import { fetchTransaction } from './fetch-transaction';
 
 const { getServerPorts, redirect } = vi.hoisted(() => ({
   getServerPorts: vi.fn<() => Promise<ServerPorts>>(),
