@@ -30,9 +30,9 @@ pnpm --filter @supertool/money-tracker type-check
 ## RSC data fetching
 
 - Fetch data in async server components and pass it to client components as props.
-- Use an async server wrapper component (for example `TransactionListServer`) that fetches data and renders the matching client component.
+- Use an async server wrapper component (for example `TransactionListServer` of `packages/features/src/transactions-list`) that fetches data and renders the matching client component.
 - Wrap each server wrapper in its own `<Suspense>` boundary with a skeleton fallback, so the parts stream independently.
-- Give `<Suspense>` a `key` derived from the filters or `searchParams`, so the boundary resets when a filter changes (see `src/app/[locale]/transactions/utils/build-transactions-suspense-key.ts`).
+- Give `<Suspense>` a `key` derived from the filters or `searchParams`, so the boundary resets when a filter changes (see `packages/features/src/transactions-list/model/build-transactions-suspense-key.ts`).
 - Read `searchParams` in `page.tsx` (server), parse them with a `parse*SearchParams` helper and pass the result to the server wrappers.
 
 ## Reads and mutations (`src/actions/`)
