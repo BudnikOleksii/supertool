@@ -35,7 +35,7 @@ pnpm --filter @supertool/features lint
 - **A mutation** is an action factory in `api/`: `create<Name>Action = (ports) => async (input) => result`. The file starts with `import 'server-only'` and takes only the ports it calls. It also exports the type of the action, `ReturnType` of the factory.
 - **The binding** is one function in `packages/app-shell/src/server-actions/<slice>.ts`, the only place for `'use server'` (T-40). The page imports it and passes it down as a prop named `<verb>Action`; the component imports only the type.
 - **Messages.** One namespace per slice, named after it, in both locales of the app (T-49). `ActionErrorMessage` of `entities/session` shows an error code (T-117).
-- **Tests.** `api/` calls the factory with `createFakeServerPorts` and mocks `server-only` (and `next/cache`). `ui/` renders with real message shapes through `NextIntlClientProvider` and passes the action as a prop; it mocks no module of its own slice.
+- **Tests.** `api/` calls the factory with `createFakeServerPorts` and mocks `server-only` (and `next/cache`). `ui/` renders with real message shapes through `NextIntlClientProvider` and passes the action as a prop; it mocks no module of its own slice. Only a `*.test.ts(x)` file may import the test tools (`segment-imports`), so a shared helper in `ui/test-support/` is a wrapper component without them: `render(…, { wrapper: TestMessages })`.
 - `Link`, `redirect`, `usePathname` and `useRouter` come from `@supertool/lib/src/i18n-navigation/navigation`; the lint config rejects the ones of `next/navigation`.
 - No suppression and no architecture limit above zero in this package.
 
