@@ -8,7 +8,7 @@
     "stack:up": "docker compose -f docker-compose.yml up --detach --wait",
     "stack:down": "docker compose -f docker-compose.yml down --volumes",
     "test:e2e": "node ../../scripts/ops/e2e-run.mjs",
-    "test:e2e:update": "node ../../scripts/ops/e2e-run.mjs --update-snapshots",
+    "test:e2e:update": "node ../../scripts/ops/e2e-run.mjs --update-snapshots=changed",
     "report": "playwright show-report",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
