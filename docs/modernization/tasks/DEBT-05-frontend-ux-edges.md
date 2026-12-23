@@ -66,5 +66,13 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 27 | The public `<footer>` sits inside `<main>`, so it is not a `contentinfo` landmark. | 7-4, retro 7 action 5 | landing + shell layout | moved → ARCH-09 (09b, landing surface) |
 | 28 | Landing reviews use Latin curly quotes in both locales: they are hard-coded as entities in `ReviewsSection.tsx`, not in the messages. Ukrainian needs «guillemets», so the quote marks must come from the messages. | 7-4 (retro 7) | `app/[locale]/components/landing/reviews-section/ReviewsSection.tsx` | moved → ARCH-09 (09b, landing surface) |
 
+## Items — found after the triage
+These were found in ARCH-07, in code that is migrated already, so no wave carries them. The `transactions-export` slice owns both. The card stays `done`: each item waits for its trigger, and then it becomes a story or an issue.
+
+| # | Item | Origin | Where | Verdict |
+|---|---|---|---|---|
+| 29 | The export ignores the text search of the list: a user who exports a searched list gets rows they did not search for. The export endpoint has no `search` parameter. | ARCH-07 (07a) | `packages/features/src/transactions-export/model/export-filter-query.ts`, `apps/api/src/modules/transactions/` | open, owner `transactions-export`. Trigger: `transactions-list` moves the search (ARCH-08 PR F), or the export endpoint changes for another reason, whichever is first |
+| 30 | After an export the keyboard focus is on the page and not on the button, because the button is disabled while the export runs. | ARCH-07 (07a) | `packages/features/src/transactions-export/ui/ExportMenu.tsx` | open, owner `transactions-export`. Trigger: the next change of `ExportMenu`, or an accessibility pass over the pending state of buttons |
+
 ## Acceptance criteria
 - Every item is either fixed with a test (and visual QA for visible changes), or closed with a one-line reason in this card.

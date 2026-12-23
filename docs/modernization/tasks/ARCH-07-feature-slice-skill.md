@@ -83,5 +83,6 @@ Passing the bound action down as a prop is acceptable. What it costs, counted in
 
 ### Found and left
 
-- The export ignores the text search of the list, because the API has no `search` parameter for it. A searched list is exported without the search. It was so before.
+- The export ignores the text search of the list, because the API has no `search` parameter for it. A searched list is exported without the search. It was so before. DEBT-05 #29.
+- After an export the keyboard focus is on the page, not on the button. DEBT-05 #30.
 - The `segment-imports` allow-list (follow-up above) is still open.
