@@ -1,6 +1,11 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
-import { checkAreAllSelected, toggleAllVisible, toggleSelection } from '../../model/selection';
+import {
+  checkAreAllSelected,
+  getVisibleSelection,
+  toggleAllVisible,
+  toggleSelection,
+} from '../../model/selection';
 
 interface UseTransactionSelectionParams {
   visibleIdList: string[];
@@ -19,11 +24,15 @@ export const useTransactionSelection = ({
   visibleIdList,
   onOverCap,
 }: UseTransactionSelectionParams): UseTransactionSelectionResult => {
-  const [selectedIdSet, setSelectedIdSet] = useState<ReadonlySet<string>>(new Set());
+  const [storedIdSet, setStoredIdSet] = useState<ReadonlySet<string>>(new Set());
+  const selectedIdSet = useMemo(
+    () => getVisibleSelection(storedIdSet, visibleIdList),
+    [storedIdSet, visibleIdList],
+  );
 
   const applyChange = useCallback(
     (change: ReturnType<typeof toggleSelection>) => {
-      setSelectedIdSet(change.selectedIdSet);
+      setStoredIdSet(change.selectedIdSet);
 
       if (change.isOverCap) {
         onOverCap();
@@ -40,7 +49,7 @@ export const useTransactionSelection = ({
   );
 
   const handleClearSelection = useCallback(() => {
-    setSelectedIdSet(new Set());
+    setStoredIdSet(new Set());
   }, []);
 
   const handleSelectAllVisible = useCallback(() => {

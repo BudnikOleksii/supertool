@@ -16,6 +16,7 @@ import { getMergeability, MERGEABILITY, rereadUntilMergeabilityKnown } from './m
 import {
   checkIsCurrentVerdict,
   readPullRequirements,
+  readPullStory,
   REQUIREMENT_REASON,
 } from './requirements.mjs';
 import { WAIT_HUMAN } from './story-review.mjs';
@@ -35,10 +36,20 @@ export const WAITING_ON = {
 };
 
 export const MERGEABLE_GATE = 'mergeable';
+const BLOCKING_LABELS_GATE = 'blocking-labels';
 
 export const MERGEABLE_REASON = {
   CONFLICT: 'merge-conflict',
   UNKNOWN: 'mergeability-not-computed',
+};
+
+export const LABEL_CARRIER = {
+  PULL: 'pull-request',
+  STORY: 'story',
+};
+
+export const BLOCKING_LABELS_REASON = {
+  STORY_NOT_FOUND: 'story-not-found',
 };
 
 export const HUMAN_THREAD_STATE = {
@@ -407,20 +418,46 @@ const syncNeedsHuman = async (ctx, { pull, eventList, isRisky, approval }) => {
   return { hasNeedsHuman, action: null };
 };
 
-const evaluateBlockingLabelGate = ({ pull, config, hasNeedsHuman }) => {
-  const blockingLabelList = [
+const listCarriedLabelList = ({ on, item, config, hasNeedsHuman }) =>
+  [
     ...(hasNeedsHuman ? [config.labels.needsHuman] : []),
-    ...(checkHasLabelKey(pull, config, 'needsInput') ? [config.labels.needsInput] : []),
+    ...(checkHasLabelKey(item, config, 'needsInput') ? [config.labels.needsInput] : []),
+  ].map((label) => ({ on, number: item.number, label }));
+
+const evaluateBlockingLabelGate = ({ pull, story, config, hasNeedsHuman }) => {
+  const isStoryMissing = story?.issue === null;
+  const carrierList = [
+    ...listCarriedLabelList({ on: LABEL_CARRIER.PULL, item: pull, config, hasNeedsHuman }),
+    ...(story === null || isStoryMissing
+      ? []
+      : listCarriedLabelList({
+          on: LABEL_CARRIER.STORY,
+          item: story.issue,
+          config,
+          hasNeedsHuman: checkHasLabelKey(story.issue, config, 'needsHuman'),
+        })),
   ];
-  const isClear = blockingLabelList.length === 0;
+  const isClear = carrierList.length === 0 && !isStoryMissing;
 
   return {
-    gate: 'blocking-labels',
+    gate: BLOCKING_LABELS_GATE,
     status: isClear ? GATE_STATUS.PASS : GATE_STATUS.PENDING,
     ...(isClear ? {} : { waitingOn: WAITING_ON.HUMAN }),
-    detail: { blockingLabelList },
+    detail: {
+      blockingLabelList: [...new Set(carrierList.map(({ label }) => label))],
+      carrierList,
+      ...(isStoryMissing
+        ? { reason: BLOCKING_LABELS_REASON.STORY_NOT_FOUND, story: story.number }
+        : {}),
+    },
   };
 };
+
+export const listStoryHoldLabelList = ({ gateList }) =>
+  gateList
+    .find(({ gate }) => gate === BLOCKING_LABELS_GATE)
+    .detail.carrierList.filter(({ on }) => on === LABEL_CARRIER.STORY)
+    .map(({ label }) => label);
 
 export const evaluateGates = async (ctx, { number }) => {
   const { gh, config } = ctx;
@@ -455,7 +492,12 @@ export const evaluateGates = async (ctx, { number }) => {
     }),
     await readHumanThreadGate(ctx, { pull }),
     evaluateApprovedGate({ isRequired: type === PULL_TYPE.PRD || isRisky, approval }),
-    evaluateBlockingLabelGate({ pull, config, hasNeedsHuman: needsHumanSync.hasNeedsHuman }),
+    evaluateBlockingLabelGate({
+      pull,
+      story: await readPullStory(ctx, { pull }),
+      config,
+      hasNeedsHuman: needsHumanSync.hasNeedsHuman,
+    }),
   ];
 
   return {

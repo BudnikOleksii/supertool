@@ -76,6 +76,7 @@ export class TransactionCategoriesService {
       if (parentId !== null) {
         const parent = await this.loadParentOrThrow(parentId, userId, tx);
         this.assertSameType(parent.type, dto.type);
+        this.assertTopLevel(parent);
       }
 
       await this.assertNotDuplicate({ userId, name: dto.name, type: dto.type, parentId }, tx);
@@ -100,9 +101,9 @@ export class TransactionCategoriesService {
       const existing = await this.loadScopedOrThrow(id, userId, tx);
       const resolvedParentId = dto.parentId !== undefined ? dto.parentId : existing.parentId;
 
-      if (dto.parentId !== undefined && dto.parentId !== null) {
+      if (resolvedParentId !== null && resolvedParentId !== existing.parentId) {
         await this.assertValidNewParent(
-          { parentId: dto.parentId, id, type: existing.type, userId },
+          { parentId: resolvedParentId, id, type: existing.type, userId },
           tx,
         );
       }
@@ -242,6 +243,44 @@ export class TransactionCategoriesService {
         message: 'Cannot move a category under itself or one of its descendants',
       });
     }
+
+    this.assertTopLevel(parent);
+    await this.assertHasNoChildren(params.id, params.userId, tx);
+  }
+
+  private assertTopLevel(parent: CategoryResponseDto): void {
+    if (parent.parentId !== null) {
+      throw new UnprocessableEntityException({
+        code: ErrorCode.UnprocessableEntity,
+        message: 'A subcategory cannot be a parent category',
+      });
+    }
+  }
+
+  private async assertHasNoChildren(
+    id: string,
+    userId: string,
+    tx: DatabaseExecutor,
+  ): Promise<void> {
+    if (await this.repository.hasChildren(id, userId, tx)) {
+      throw new UnprocessableEntityException({
+        code: ErrorCode.UnprocessableEntity,
+        message: 'A category with subcategories cannot have a parent category',
+      });
+    }
+  }
+
+  private async assertHasNoGrandchildren(
+    id: string,
+    userId: string,
+    tx: DatabaseExecutor,
+  ): Promise<void> {
+    if (await this.repository.hasGrandchildren(id, userId, tx)) {
+      throw new UnprocessableEntityException({
+        code: ErrorCode.UnprocessableEntity,
+        message: 'Subcategories that have subcategories can only move to the top level',
+      });
+    }
   }
 
   private async assertNotDuplicate(params: DuplicateParams, tx: DatabaseExecutor): Promise<void> {
@@ -323,6 +362,8 @@ export class TransactionCategoriesService {
     const target = await this.loadReassignTargetOrThrow(targetId, params.userId, tx);
     this.assertSameType(target.type, params.type);
     await this.assertChildTargetNotDescendant(targetId, params, tx);
+    this.assertTopLevel(target);
+    await this.assertHasNoGrandchildren(params.id, params.userId, tx);
   }
 
   private async assertChildTargetNotDescendant(

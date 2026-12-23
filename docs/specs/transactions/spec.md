@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Adding, editing, finding and deleting the transactions of a signed-in user. The baseline covers the month navigator, the transaction form, deleting one transaction and deleting several at once; the list, its filters and the view by category are added by the last ARCH-08 migrations.
+Adding, editing, finding and deleting the transactions of a signed-in user. It covers the list with its filters and search, the month navigator, the transaction form, deleting one transaction and deleting several at once, and the view by category.
 
 ## Requirements
 
@@ -21,7 +21,7 @@ On the list of transactions, every row SHALL offer three actions without a hover
 - GIVEN a row of the list
 - WHEN the user chooses "Duplicate" or "Edit"
 - THEN the form of a new transaction that copies this one, or the edit form of this one, is opened
-- AND the form knows the type, category, text search and sort order of the list
+- AND the form knows the month, page, type, category, text search and sort order of the list
 
 ### Requirement: A transaction is deleted only after a confirmation
 
@@ -289,3 +289,189 @@ A transaction that no longer exists cannot be deleted. When only a part of the s
 - WHEN the user confirms the delete and the request fails, or the session has ended
 - THEN the dialog stays open with a message, or with a link to sign-in
 - AND both rows stay selected
+
+### Requirement: The list shows the transactions of one month
+
+The list of transactions SHALL show the transactions of the chosen month, at most 50 on a page, with the amount and its currency, the type, the category with its parent and the note of each. Sorted by date, the rows SHALL stand in groups under their date; sorted by amount, they SHALL stand in one list. A page after the last one SHALL lead to the last page of the same view. When the list cannot be read, the system SHALL say so and SHALL NOT show an empty month.
+
+#### Scenario: Sorted by date
+
+- GIVEN a month with transactions on several dates
+- WHEN the list is opened
+- THEN the newest date comes first and every date stands above its transactions
+
+#### Scenario: Sorted by amount
+
+- GIVEN a month with transactions on several dates
+- WHEN the user sorts by amount
+- THEN the rows stand in one list without dates
+
+#### Scenario: A page after the last one
+
+- GIVEN a filtered month with 80 matching transactions
+- WHEN page 5 of this view is opened
+- THEN page 2 of the same view is shown
+
+#### Scenario: The list cannot be read
+
+- GIVEN an API that does not answer
+- WHEN the list is opened
+- THEN an error is shown, and not the text of an empty month
+
+### Requirement: The list is filtered, searched and sorted through its address
+
+The user SHALL be able to filter the list by type and by category, to search in the notes, and to sort by date or amount in both directions. The address SHALL hold every choice, so that a link and a reload show the same list. A change SHALL open the first page and SHALL keep the month and all other choices, also a choice that is still loading. A change of the type SHALL drop the category, and so SHALL a category that does not exist or belongs to the other type. "Clear filters" SHALL remove the type, the category and the search, and keep the month and the sort order.
+
+#### Scenario: A filter
+
+- GIVEN page 3 of a month
+- WHEN the user chooses a type
+- THEN the first page of this month with only that type is shown
+
+#### Scenario: A category that does not fit
+
+- GIVEN an address with a category that does not exist, or that belongs to the other type
+- WHEN the list is opened
+- THEN the category leaves the address
+
+#### Scenario: Two quick changes
+
+- GIVEN a list whose last filter or search is still loading
+- WHEN the user makes another change
+- THEN the list has both changes
+
+#### Scenario: The filters are cleared
+
+- GIVEN a list with a type, a category and a search, sorted by amount
+- WHEN the user chooses "Clear filters"
+- THEN all transactions of the month are shown, sorted by amount
+
+### Requirement: The search field never loses typed text to its own update
+
+The system SHALL send the search when the user pauses typing, without the spaces around it. While searches of the field still load, the arrival of one of them SHALL NOT change the text in the field. The field then no longer waits for that text or for any sent before its last sending; once it sends a search equal to the loaded one, it waits for none. A search that the field does not wait for counts as one from outside. A search that comes from outside, through a link, "back" or "forward", SHALL replace the text.
+
+#### Scenario: The user types on
+
+- GIVEN a search that was sent and still loads
+- WHEN the user types more and the first search arrives
+- THEN the field keeps the longer text and sends it after the pause
+
+#### Scenario: The user returns to an earlier text
+
+- GIVEN the searches "cof" and "coffee", both sent and still loading
+- WHEN the user deletes back to "cof", and then "cof" and "coffee" arrive
+- THEN the field shows "cof" and sends it after the pause
+
+#### Scenario: A search from outside
+
+- GIVEN a field with a search that has arrived
+- WHEN the user goes back to the list without a search
+- THEN the field is empty
+
+### Requirement: An empty list says why it is empty
+
+When no transaction can be shown, the system SHALL tell an empty month, filters without a match and a search without a match apart. For a search it SHALL offer to clear only the search, and for filters to clear all of them.
+
+#### Scenario: An empty month
+
+- GIVEN a month without transactions and no filter
+- WHEN the list is opened
+- THEN it says that the month has no transactions and offers nothing to clear
+
+#### Scenario: Filters without a match
+
+- GIVEN a type or a category that matches nothing
+- WHEN the list is opened
+- THEN it says that nothing matches the filters
+- AND its link opens the whole month
+
+#### Scenario: A search without a match
+
+- GIVEN a list with a type, a sort order and a search that matches nothing
+- WHEN the list is opened
+- THEN it says that nothing matches the search
+- AND its link opens the first page with the same type and sort order, without the search
+
+### Requirement: The selection holds only rows of the list
+
+The selection for a bulk delete SHALL hold only rows that the list shows. A selected row that leaves the list SHALL leave the selection and its count. After a bulk delete that deleted nothing, the system SHALL read the list again when the user closes the dialog.
+
+#### Scenario: A selected row is deleted with its own button
+
+- GIVEN two selected rows
+- WHEN the user deletes one of them with its own button
+- THEN the bar says that one row is selected
+- AND a bulk delete deletes only this one
+
+#### Scenario: The rows were already gone
+
+- GIVEN a selected row that was deleted elsewhere
+- WHEN the user confirms the bulk delete and closes the dialog that says so
+- THEN the list no longer shows the row
+
+### Requirement: The transaction form leads back to the same place in the list
+
+"Cancel" in the form that creates, copies or edits a transaction SHALL open the list with the month, page, type, category, text search and sort order that it had when the form was opened. The same place SHALL be shown when the transaction to edit no longer exists.
+
+#### Scenario: The form is cancelled
+
+- GIVEN page 2 of a filtered month
+- WHEN the user opens the form from "Add transaction", "Duplicate" or "Edit" and cancels it
+- THEN page 2 of the same filtered month is shown
+
+#### Scenario: The transaction is gone
+
+- GIVEN a filtered month with a row that was deleted elsewhere
+- WHEN the user chooses "Edit" on this row
+- THEN the same filtered month is shown
+
+### Requirement: The view by category shows what every category adds up to
+
+For the chosen month the system SHALL show every top-level category with its type, the number of its transactions and their total in the default currency of the user, subcategories included. A category with subcategories SHALL open to show the same for each of them; a category without subcategories SHALL offer nothing to open. Every category SHALL link to its transactions. The view SHALL tell a user without categories, a user without a default currency and a failed read apart.
+
+#### Scenario: Totals of a month
+
+- GIVEN an expense category with a subcategory, and an income category without one
+- WHEN the view is opened
+- THEN both show their type, number of transactions and total
+- AND only the first one can be opened, and shows its subcategory with its own total
+
+#### Scenario: No categories
+
+- GIVEN a user without categories
+- WHEN the view is opened
+- THEN it says that there are no categories yet
+
+#### Scenario: No default currency
+
+- GIVEN a user without a default currency
+- WHEN the view is opened
+- THEN it asks to choose a default currency in the settings
+
+#### Scenario: The totals cannot be read
+
+- GIVEN an API that does not answer
+- WHEN the view is opened
+- THEN an error is shown
+
+### Requirement: A category shows its transactions of the month
+
+The page of one category SHALL show its transactions of the chosen month, the newest first, at most 50 on a page. A page after the last one SHALL lead to the last page. It SHALL tell a month without transactions and a failed read apart.
+
+#### Scenario: From the total to its transactions
+
+- GIVEN the view by category of a month
+- WHEN the user opens a category
+- THEN its transactions of this month are shown, and a link leads back to the view
+
+#### Scenario: A page after the last one
+
+- GIVEN a category with two pages in a month
+- WHEN page 9 is opened
+- THEN page 2 is shown
+
+#### Scenario: Nothing to show
+
+- GIVEN a category without transactions in the month, or an API that does not answer
+- WHEN its page is opened
+- THEN it says that the month has no transactions, or shows an error

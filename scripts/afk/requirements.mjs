@@ -170,14 +170,13 @@ const readIssueOrNull = async (gh, number) => {
   }
 };
 
+const checkIsStoryIssue = (issue, config) =>
+  issue.pull_request === undefined && checkHasLabelKey(issue, config, 'story');
+
 export const readStoryRequirements = async ({ gh, config }, { number }) => {
   const issue = await readIssueOrNull(gh, number);
 
-  if (
-    issue === null ||
-    issue.pull_request !== undefined ||
-    !checkHasLabelKey(issue, config, 'story')
-  ) {
+  if (issue === null || !checkIsStoryIssue(issue, config)) {
     return null;
   }
 
@@ -193,6 +192,19 @@ export const readPullRequirements = async (ctx, { pull }) => {
   const number = parseStoryBranch(pull.head.ref);
 
   return number === null ? null : readStoryRequirements(ctx, { number });
+};
+
+// `issue: null` is a branch that names an issue GitHub does not find, so its labels are unknown.
+export const readPullStory = async ({ gh, config }, { pull }) => {
+  const number = parseStoryBranch(pull.head.ref);
+
+  if (number === null) {
+    return null;
+  }
+
+  const issue = await readIssueOrNull(gh, number);
+
+  return issue === null || checkIsStoryIssue(issue, config) ? { number, issue } : null;
 };
 
 export const checkIsCurrentVerdict = ({ marker, headSha, requirements }) =>

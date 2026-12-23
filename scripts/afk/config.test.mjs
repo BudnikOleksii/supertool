@@ -12,6 +12,7 @@ import {
 import { listRiskyFileList } from './gates.mjs';
 import { HUMAN_ONLY_LABEL_KEY_LIST } from './labels.mjs';
 import { ROLE_QUEUE_MAP } from './queue.mjs';
+import { GATE_SCRIPT_LIST } from './testing/fixtures.mjs';
 
 const SPEC_LABEL_NAME_MAP = {
   idea: 'idea',
@@ -39,10 +40,10 @@ describe('afk.config.json', () => {
     expect(validateConfig(readRawConfig(), readSchema())).toEqual([]);
   });
 
-  it('keeps auto-merge off and the pilot story cap at 60 USD (T-64)', () => {
+  it('has auto-merge on and keeps the pilot story cap at 60 USD (T-64)', () => {
     const config = loadConfig();
 
-    expect(config.autoMerge).toBe(false);
+    expect(config.autoMerge).toBe(true);
     expect(config.budgets).toEqual({ dailyUsd: 150, storyUsd: 60 });
   });
 
@@ -89,8 +90,17 @@ describe('afk.config.json', () => {
       '.claude/skills/afk-preamble/SKILL.md',
       '.claude/settings.json',
       '.github/workflows/ci.yml',
+      ...GATE_SCRIPT_LIST,
     ];
-    const ordinaryFileList = ['apps/money-tracker/src/app/layout.tsx', 'docs/sdd/spec.md'];
+    const ordinaryFileList = [
+      'apps/money-tracker/src/app/layout.tsx',
+      'docs/sdd/spec.md',
+      'AGENTS.md',
+      'packages/lint-config/architecture-limits.json',
+      'scripts/check-i18n-parity.mjs',
+      'scripts/ops/docker-clean.mjs',
+      'scripts/ops/pre-push.mjs',
+    ];
 
     expect(listRiskyFileList(frameworkFileList, config.riskyPaths)).toEqual(frameworkFileList);
     expect(listRiskyFileList(ordinaryFileList, config.riskyPaths)).toEqual([]);

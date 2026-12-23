@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transaction-bulk';
 
-import { checkAreAllSelected, toggleAllVisible, toggleSelection } from './selection';
+import {
+  checkAreAllSelected,
+  getVisibleSelection,
+  toggleAllVisible,
+  toggleSelection,
+} from './selection';
 
 const NOTHING_SELECTED = new Set<string>();
 const EXTRA_ID = 'extra-id';
@@ -62,5 +67,11 @@ describe('checkAreAllSelected', () => {
     expect(checkAreAllSelected([], new Set(['a']))).toBe(false);
     expect(checkAreAllSelected(['a', 'b'], new Set(['a']))).toBe(false);
     expect(checkAreAllSelected(['a'], new Set(['a', 'b']))).toBe(true);
+  });
+});
+
+describe('getVisibleSelection', () => {
+  it('drops the ids that are not in the list any more', () => {
+    expect(getVisibleSelection(new Set(['a', 'gone']), ['a', 'b'])).toEqual(new Set(['a']));
   });
 });

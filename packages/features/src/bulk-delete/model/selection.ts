@@ -14,6 +14,11 @@ export const checkAreAllSelected = (
 ): boolean =>
   visibleIdList.length > EMPTY_LIST_LENGTH && visibleIdList.every((id) => selectedIdSet.has(id));
 
+export const getVisibleSelection = (
+  selectedIdSet: ReadonlySet<string>,
+  visibleIdList: string[],
+): ReadonlySet<string> => new Set(visibleIdList.filter((id) => selectedIdSet.has(id)));
+
 const removeFromSelection = (
   selectedIdSet: ReadonlySet<string>,
   idList: string[],

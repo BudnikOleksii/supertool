@@ -37,9 +37,16 @@ type Props = TransactionFormTarget & {
   categoryList: CategoryResponseDto[];
   defaultCurrency: string | null;
   view: TransactionViewParams;
+  listQuery: Record<string, string>;
 };
 
-export const TransactionForm: FC<Props> = ({ categoryList, defaultCurrency, view, ...target }) => {
+export const TransactionForm: FC<Props> = ({
+  categoryList,
+  defaultCurrency,
+  view,
+  listQuery,
+  ...target
+}) => {
   const translate = useTranslations(I18N_NAMESPACE.transactionForm);
   const translateError = useTranslations(`${I18N_NAMESPACE.transactionForm}.errors`);
   const {
@@ -217,7 +224,11 @@ export const TransactionForm: FC<Props> = ({ categoryList, defaultCurrency, view
       )}
 
       <div className={styles.actions}>
-        <Button component={Link} href={ROUTES.transactions} variant="outline">
+        <Button
+          component={Link}
+          href={{ pathname: ROUTES.transactions, query: listQuery }}
+          variant="outline"
+        >
           {translate('cancel')}
         </Button>
         <Button type="submit" disabled={isPending}>

@@ -22,6 +22,7 @@ const DATABASE_PASSWORD = 'outage-spec-database-password';
 const OPERATOR = { email: 'operator@example.com', password: 'outage-spec-operator-password' };
 const POOL_ERROR_CONTEXT = 'PostgreSQL pool error';
 const PING_FAILED_CONTEXT = 'Database ping failed';
+const ADMIN_SHUTDOWN_CODE = '57P01';
 const REFUSED_CONNECTION_CAUSE = 'not currently accepting connections';
 const BOTH_POOLS_CONNECTION_COUNT = 2;
 const LOG_TIMEOUT_MS = 10_000;
@@ -35,7 +36,7 @@ const END_CONNECTIONS_QUERY = `
 interface LogLine {
   context?: string;
   pool?: string;
-  err?: { message: string; stack: string };
+  err?: { type: string; message: string; stack: string; code?: string; client?: unknown };
 }
 
 let container: StartedTestContainer | undefined = undefined;
@@ -104,6 +105,16 @@ const endConnections = async (): Promise<number> => {
   return endedCount;
 };
 
+const expectErrorWithoutClient = ({ err }: LogLine): void => {
+  expect(err).toMatchObject({
+    type: 'DatabaseError',
+    code: ADMIN_SHUTDOWN_CODE,
+    message: expect.stringMatching(/./u),
+    stack: expect.stringMatching(/./u),
+  });
+  expect(err).not.toHaveProperty('client');
+};
+
 const expectDegradedHealth = async (): Promise<void> => {
   const response = await getApiProcess().fetchHealth();
   expect(response.status).toBe(HTTP_STATUS_CODE.ServiceUnavailable);
@@ -166,6 +177,7 @@ describe('the built API when its database goes away', () => {
       const lineList = getLogLineList(POOL_ERROR_CONTEXT).slice(previousCount);
       expect(lineList).toHaveLength(endedCount);
       expect(new Set(lineList.map((line) => line.pool))).toEqual(new Set(['main', 'auth']));
+      lineList.forEach(expectErrorWithoutClient);
     },
     BOOT_TIMEOUT_MS,
   );

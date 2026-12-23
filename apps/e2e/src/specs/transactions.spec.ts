@@ -20,6 +20,9 @@ const PERIOD_OUT_OF_BOUNDS_LIST = ['1999-12', `${LAST_YEAR + YEAR_STEP}-01`];
 const AMOUNT_PATTERN = /^UAH\s[\d,.]+$/;
 const PAGE_SIZE = 50;
 const ONE_ROW = 1;
+const UNKNOWN_TRANSACTION_ID = '00000000-0000-4000-8000-000000000000';
+const DELETED_CATEGORY_ID = '00000000-0000-4000-8000-000000000001';
+const ADDRESS_WITHOUT_CATEGORY = /\/transactions\?period=2024-02(?!.*categoryId)/;
 const INCOME_ROWS_OVER_ONE_PAGE = PAGE_SIZE + ONE_ROW - SAMPLE_INCOME_AMOUNT_LIST.length;
 
 const getAmountList = (page: Page): Locator =>
@@ -239,6 +242,41 @@ test.describe('transactions: delete inside a view of the list', () => {
     await expect(page).toHaveURL(/type=income/);
     await expect(page).not.toHaveURL(/page=2/);
   });
+
+  test('takes a row deleted with its own button out of the selection', async ({ page }) => {
+    await openSampleTransactionList(page);
+    await getRowByAmount(page, 'UAH 30.00').getByRole('checkbox').check();
+    await getRowByAmount(page, 'UAH 80.00').getByRole('checkbox').check();
+    await expect(page.getByRole('region', { name: '2 selected' })).toBeVisible();
+
+    await confirmDelete(page, getRowByAmount(page, 'UAH 80.00'));
+
+    await expect(page.getByRole('region', { name: '1 selected' })).toBeVisible();
+    await expect(getRowByAmount(page, 'UAH 30.00').getByRole('checkbox')).toBeChecked();
+  });
+
+  test('drops the rows that are already gone after a bulk delete', async ({ page }) => {
+    await openSampleTransactionList(page);
+    await getRowByAmount(page, 'UAH 80.00').getByRole('checkbox').check();
+    const otherPage = await page.context().newPage();
+    await openSampleTransactionList(otherPage);
+    await confirmDelete(otherPage, getRowByAmount(otherPage, 'UAH 80.00'));
+    await expect(getRowByAmount(otherPage, 'UAH 80.00')).toBeHidden();
+    await otherPage.close();
+
+    await page
+      .getByRole('region', { name: '1 selected' })
+      .getByRole('button', { name: 'Delete' })
+      .click();
+    const dialog = page.getByRole('alertdialog');
+    await dialog.getByRole('button', { name: 'Delete' }).click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+    await expect(getAmountList(page)).toHaveText(
+      SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING.filter((amount) => amount !== 'UAH 80.00'),
+    );
+  });
 });
 
 test.describe('transactions: save inside a view of the list', () => {
@@ -283,6 +321,29 @@ test.describe('transactions: save inside a view of the list', () => {
     await expect(page).toHaveURL(/page=2/);
     await expect(lastRow).toHaveCount(ONE_ROW);
     await expect(lastRow).toContainText('Last row');
+  });
+
+  for (const linkName of ['Edit', 'Duplicate', 'Add transaction']) {
+    test(`returns to the same page and filter after "${linkName}" and "Cancel"`, async ({
+      page,
+    }) => {
+      await importIncomeRows(page, INCOME_ROWS_OVER_ONE_PAGE);
+      await page.goto(`/transactions?period=${SAMPLE_PERIOD}&type=income&page=2`);
+      await page.getByRole('main').getByRole('link', { name: linkName }).click();
+      await page.getByRole('link', { name: 'Cancel' }).click();
+
+      await expect(getAmountList(page)).toHaveCount(ONE_ROW);
+      await expect(page).toHaveURL(new RegExp(`period=${SAMPLE_PERIOD}&page=2&.*type=income`));
+    });
+  }
+
+  test('returns to the same filter when the transaction to edit is gone', async ({ page }) => {
+    await page.goto(
+      `/transactions/${UNKNOWN_TRANSACTION_ID}/edit?period=${SAMPLE_PERIOD}&type=income`,
+    );
+
+    await expect(getAmountList(page)).toHaveText(SAMPLE_INCOME_AMOUNT_LIST);
+    await expect(page).toHaveURL(new RegExp(`period=${SAMPLE_PERIOD}&.*type=income`));
   });
 });
 
@@ -380,6 +441,28 @@ test.describe('transactions: the month navigator', () => {
     await expect(page.getByText('January 2024')).toBeVisible();
   });
 
+  test('drops a deleted category when the month changes before the first drop has loaded', async ({
+    page,
+  }) => {
+    const pageLoad: { release?: () => void } = {};
+    const released = new Promise<void>((resolve) => {
+      pageLoad.release = resolve;
+    });
+    await page.route(ADDRESS_WITHOUT_CATEGORY, async (route) => {
+      await released;
+      await route.continue();
+    });
+    const firstDrop = page.waitForRequest(ADDRESS_WITHOUT_CATEGORY);
+
+    await page.goto(`/transactions?period=2024-02&categoryId=${DELETED_CATEGORY_ID}`);
+    await firstDrop;
+    await page.getByRole('button', { name: 'Next month' }).click();
+    pageLoad.release?.();
+
+    await expect(page).toHaveURL(/\/transactions\?period=2024-03$/);
+    await expect(getAmountList(page)).toHaveText(SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING);
+  });
+
   test('stops at January 2000 and at December of next year', async ({ page }) => {
     await page.goto('/transactions?period=2000-02');
     await page.getByRole('button', { name: 'Previous month' }).click();
@@ -420,11 +503,14 @@ test.describe('transactions: by-category drill-down', () => {
   test('shows category totals and drills into one category', async ({ page }) => {
     await page.goto(`/transactions/by-category?period=${SAMPLE_PERIOD}`);
 
-    const groceries = page.getByRole('button', { name: /^Groceries 2 transactions/ });
+    const groceries = page.getByRole('button', { name: /^Groceries Expense 2 transactions/ });
     await expect(groceries).toContainText('UAH 200.50');
-    await expect(page.getByRole('button', { name: /^Transport 2 transactions/ })).toContainText(
-      'UAH 75.25',
-    );
+    await expect(
+      page.getByRole('button', { name: /^Transport Expense 2 transactions/ }),
+    ).toContainText('UAH 75.25');
+
+    await expect(page.getByRole('link', { name: 'View Salary transactions' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Salary' })).toBeHidden();
 
     await page.getByRole('link', { name: 'View Transport transactions' }).click();
 
