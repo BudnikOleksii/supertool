@@ -4,9 +4,8 @@ import type { ReactNode } from 'react';
 import { render } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 
-import type { AuthGateway } from '@supertool/core/src/ports/auth-gateway';
+import type { ClientPorts } from '@supertool/core/src/ports/registry';
 import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
-import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 const MESSAGES = {
   auth: {
@@ -43,14 +42,11 @@ const MESSAGES = {
   },
 };
 
-export const renderAuthForm = (ui: ReactNode, auth: Partial<AuthGateway>): RenderResult => {
-  const ports = createFakeClientPorts({ auth });
-
-  return render(ui, {
+export const renderAuthForm = (ui: ReactNode, ports: ClientPorts): RenderResult =>
+  render(ui, {
     wrapper: ({ children }) => (
       <NextIntlClientProvider locale="en" messages={MESSAGES}>
         <PortsContext value={ports}>{children}</PortsContext>
       </NextIntlClientProvider>
     ),
   });
-};

@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthGateway, AuthResult } from '@supertool/core/src/ports/auth-gateway';
+import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 import type { SignInFormProps } from './SignInForm';
 
@@ -20,10 +21,11 @@ const FAILURE_LIST = [
 ] as const;
 
 const signIn = vi.fn<AuthGateway['signIn']>();
+const PORTS = createFakeClientPorts({ auth: { signIn } });
 const onSuccess = vi.fn<SignInFormProps['onSuccess']>();
 
 const renderForm = (): void => {
-  renderAuthForm(<SignInForm onSuccess={onSuccess} submitLabel="Sign in" />, { signIn });
+  renderAuthForm(<SignInForm onSuccess={onSuccess} submitLabel="Sign in" />, PORTS);
 };
 
 const fillCredentials = (email: string, password: string): void => {

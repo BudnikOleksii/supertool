@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import type { AuthGateway, AuthResult } from '@supertool/core/src/ports/auth-gateway';
+import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 import type { SignUpFormProps } from './SignUpForm';
 
@@ -23,9 +24,17 @@ const INPUT = {
 };
 
 const INVALID_INPUT_LIST = [
-  [{ firstName: '' }, 'First name is required'],
-  [{ firstName: TOO_LONG_NAME }, 'First name must be at most 100 characters'],
-  [{ lastName: TOO_LONG_NAME }, 'Last name must be at most 100 characters'],
+  ['no first name', { firstName: '' }, 'First name is required'],
+  [
+    'a first name that is too long',
+    { firstName: TOO_LONG_NAME },
+    'First name must be at most 100 characters',
+  ],
+  [
+    'a last name that is too long',
+    { lastName: TOO_LONG_NAME },
+    'Last name must be at most 100 characters',
+  ],
 ] as const;
 
 const FAILURE_LIST = [
@@ -34,10 +43,11 @@ const FAILURE_LIST = [
 ] as const;
 
 const signUp = vi.fn<AuthGateway['signUp']>();
+const PORTS = createFakeClientPorts({ auth: { signUp } });
 const onSuccess = vi.fn<SignUpFormProps['onSuccess']>();
 
 const renderForm = (): void => {
-  renderAuthForm(<SignUpForm onSuccess={onSuccess} submitLabel="Sign up" />, { signUp });
+  renderAuthForm(<SignUpForm onSuccess={onSuccess} submitLabel="Sign up" />, PORTS);
 };
 
 const fillForm = (overrides: Partial<typeof INPUT> = {}): void => {
@@ -68,7 +78,7 @@ afterEach(() => {
 });
 
 describe('SignUpForm', () => {
-  it.each(INVALID_INPUT_LIST)('blocks %o', async (overrides, text) => {
+  it.each(INVALID_INPUT_LIST)('blocks %s', async (_name, overrides, text) => {
     renderForm();
 
     fillForm(overrides);

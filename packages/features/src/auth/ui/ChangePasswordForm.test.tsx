@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthGateway, AuthResult } from '@supertool/core/src/ports/auth-gateway';
+import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 import { ChangePasswordForm } from './ChangePasswordForm';
 import { prepareDeferred } from './test-support/prepare-deferred';
@@ -29,11 +30,10 @@ const RESULT_LIST: [string, AuthResult, string][] = [
 const SESSION_EXPIRED_MESSAGE = <a href="/sign-in">session expired</a>;
 
 const changePassword = vi.fn<AuthGateway['changePassword']>();
+const PORTS = createFakeClientPorts({ auth: { changePassword } });
 
 const renderForm = (): void => {
-  renderAuthForm(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
-    changePassword,
-  });
+  renderAuthForm(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, PORTS);
 };
 
 const fillForm = ({ confirmPassword = NEW_PASSWORD, newPassword = NEW_PASSWORD } = {}): void => {

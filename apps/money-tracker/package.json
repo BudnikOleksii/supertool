@@ -31,7 +31,6 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-hook-form": "catalog:",
-    "recharts": "3.11.3",
     "zod": "catalog:"
   },
   "devDependencies": {
