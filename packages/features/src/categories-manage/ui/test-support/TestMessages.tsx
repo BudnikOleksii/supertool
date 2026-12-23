@@ -1,7 +1,5 @@
-import type { RenderResult } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { FC, PropsWithChildren } from 'react';
 
-import { render } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 
 const MESSAGES = {
@@ -54,11 +52,8 @@ const MESSAGES = {
   session: { expired: 'The session is over. <link>Sign in</link> again.' },
 };
 
-export const renderWithMessages = (ui: ReactNode): RenderResult =>
-  render(ui, {
-    wrapper: ({ children }) => (
-      <NextIntlClientProvider locale="en" messages={MESSAGES}>
-        {children}
-      </NextIntlClientProvider>
-    ),
-  });
+export const TestMessages: FC<PropsWithChildren> = ({ children }) => (
+  <NextIntlClientProvider locale="en" messages={MESSAGES}>
+    {children}
+  </NextIntlClientProvider>
+);

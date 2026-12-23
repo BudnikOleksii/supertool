@@ -1,12 +1,12 @@
 import type { ComponentProps } from 'react';
 
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
 
 import { buildCategory } from '../test-support/build-category';
-import { renderWithMessages } from '../test-support/render-with-messages';
+import { TestMessages } from '../test-support/TestMessages';
 import { CategoryTree } from './CategoryTree';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
@@ -24,7 +24,9 @@ const SALARY_INDEX = 1;
 const deleteAction = vi.fn<DeleteCategoryAction>();
 
 const renderTree = (categoryList = CATEGORY_LIST): void => {
-  renderWithMessages(<CategoryTree categoryList={categoryList} deleteAction={deleteAction} />);
+  render(<CategoryTree categoryList={categoryList} deleteAction={deleteAction} />, {
+    wrapper: TestMessages,
+  });
 };
 
 const clickDeleteOf = (index: number): void => {

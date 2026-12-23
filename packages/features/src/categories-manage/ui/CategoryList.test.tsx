@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-import { screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
@@ -10,7 +10,7 @@ import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-back
 
 import { CategoryList } from './CategoryList';
 import { buildCategory } from './test-support/build-category';
-import { renderWithMessages } from './test-support/render-with-messages';
+import { TestMessages } from './test-support/TestMessages';
 
 const { redirect } = vi.hoisted(() => ({
   redirect: vi.fn(() => {
@@ -35,8 +35,9 @@ const renderCategoryList = CategoryList;
 const renderList = async (): Promise<void> => {
   const { categories } = createFakeBackendApi({ categories: { findAll } });
 
-  renderWithMessages(
+  render(
     await renderCategoryList({ categoriesApi: categories, deleteAction: vi.fn(), locale: 'uk' }),
+    { wrapper: TestMessages },
   );
 };
 

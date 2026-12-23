@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
@@ -7,7 +7,7 @@ import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
 
 import { buildCategory } from '../test-support/build-category';
-import { renderWithMessages } from '../test-support/render-with-messages';
+import { TestMessages } from '../test-support/TestMessages';
 import { DeleteCategoryDialog } from './DeleteCategoryDialog';
 
 vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
@@ -42,7 +42,7 @@ const renderDialog = (initialProps: DialogProps) => {
       onClose={onClose}
     />
   );
-  const { rerender } = renderWithMessages(buildDialog(initialProps));
+  const { rerender } = render(buildDialog(initialProps), { wrapper: TestMessages });
 
   return {
     onClose,

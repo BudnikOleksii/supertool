@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
@@ -11,7 +11,7 @@ import type { UpdateCategoryAction } from '../api/create-update-category-action'
 
 import { CategoryForm } from './CategoryForm';
 import { buildCategory } from './test-support/build-category';
-import { renderWithMessages } from './test-support/render-with-messages';
+import { TestMessages } from './test-support/TestMessages';
 
 const { router } = vi.hoisted(() => ({ router: { push: vi.fn(), refresh: vi.fn() } }));
 
@@ -30,12 +30,15 @@ const createAction = vi.fn<CreateCategoryAction>();
 const updateAction = vi.fn<UpdateCategoryAction>();
 
 const renderCreateForm = (): void => {
-  renderWithMessages(<CategoryForm createAction={createAction} categoryList={CATEGORY_LIST} />);
+  render(<CategoryForm createAction={createAction} categoryList={CATEGORY_LIST} />, {
+    wrapper: TestMessages,
+  });
 };
 
 const renderEditForm = (category: CategoryResponseDto): void => {
-  renderWithMessages(
+  render(
     <CategoryForm updateAction={updateAction} category={category} categoryList={CATEGORY_LIST} />,
+    { wrapper: TestMessages },
   );
 };
 
