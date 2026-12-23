@@ -9,6 +9,10 @@
   background: var(--surface);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-sm);
+
+  &:last-child {
+    border-bottom: 1px solid var(--outline-variant);
+  }
 }
 
 .row {
