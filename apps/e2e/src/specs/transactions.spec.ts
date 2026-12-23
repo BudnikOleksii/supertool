@@ -54,6 +54,31 @@ const addExpense = async (page: Page, draft: TransactionDraft): Promise<void> =>
   await expect(page).toHaveURL(/\/transactions\?/);
 };
 
+const importIncomeRows = async (page: Page, rowCount: number): Promise<void> => {
+  const rowList = Array.from({ length: rowCount }, (_row, index) => ({
+    Date: '03/01/2024 09:00:00',
+    Category: 'Salary',
+    Type: 'Income',
+    Amount: `${index + ONE_ROW}.00`,
+    Currency: 'UAH',
+  }));
+
+  await page.goto('/transactions/import');
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'income.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(rowList)),
+  });
+  await page.getByRole('button', { name: 'Preview import' }).click();
+  await page.getByRole('button', { name: `Import ${rowCount} transactions` }).click();
+  await expect(page.getByText(`Transactions imported: ${rowCount}`)).toBeVisible();
+};
+
+const confirmDelete = async (page: Page, row: Locator): Promise<void> => {
+  await row.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+};
+
 test.describe('transactions: add, edit, delete', () => {
   test.beforeEach(async ({ page }) => {
     await importSampleTransactions(page);
@@ -173,31 +198,6 @@ test.describe('transactions: add, edit, delete', () => {
     await expect(page.getByText('No transactions for this month')).toBeVisible();
   });
 });
-
-const importIncomeRows = async (page: Page, rowCount: number): Promise<void> => {
-  const rowList = Array.from({ length: rowCount }, (_row, index) => ({
-    Date: '03/01/2024 09:00:00',
-    Category: 'Salary',
-    Type: 'Income',
-    Amount: `${index + ONE_ROW}.00`,
-    Currency: 'UAH',
-  }));
-
-  await page.goto('/transactions/import');
-  await page.locator('input[type="file"]').setInputFiles({
-    name: 'income.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(rowList)),
-  });
-  await page.getByRole('button', { name: 'Preview import' }).click();
-  await page.getByRole('button', { name: `Import ${rowCount} transactions` }).click();
-  await expect(page.getByText(`Transactions imported: ${rowCount}`)).toBeVisible();
-};
-
-const confirmDelete = async (page: Page, row: Locator): Promise<void> => {
-  await row.getByRole('button', { name: 'Delete' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
-};
 
 test.describe('transactions: delete inside a view of the list', () => {
   test.beforeEach(async ({ page }) => {
