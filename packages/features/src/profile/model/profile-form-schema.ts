@@ -34,23 +34,22 @@ export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 const checkIsSameName = (name: string | undefined, storedName: StoredName): boolean =>
   (name ?? '') === (storedName ?? '').trim();
 
-/**
- * A first name is required, except while a user who never had one leaves both names alone: that user
- * can still save the language and the currency.
- */
+const checkAreNamesUntouched = (
+  { firstName, lastName }: ProfileFormValues,
+  storedNames: StoredNames,
+): boolean =>
+  checkIsSameName(firstName, storedNames.firstName) &&
+  checkIsSameName(lastName, storedNames.lastName);
+
 export const createProfileFormSchema = (storedNames: StoredNames) =>
   profileFormSchema.refine(
-    ({ firstName, lastName }) =>
-      firstName !== '' ||
-      (checkIsSameName(firstName, storedNames.firstName) &&
-        checkIsSameName(lastName, storedNames.lastName)),
+    (values) => values.firstName !== '' || checkAreNamesUntouched(values, storedNames),
     { path: ['firstName'], message: FIRST_NAME_REQUIRED },
   );
 
-/** Names that are left out keep their stored values, and with them the display name. */
 export const toUpdateProfileInput = ({
   firstName,
   lastName,
-  ...settings
+  ...settingsWithoutNames
 }: ProfileFormValues): UpdateProfileInput =>
-  firstName === '' ? settings : { ...settings, firstName, lastName };
+  firstName === '' ? settingsWithoutNames : { ...settingsWithoutNames, firstName, lastName };
