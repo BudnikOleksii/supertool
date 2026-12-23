@@ -31,7 +31,7 @@ packages/
   lint-config/     oxlint configs + the architecture contour             → packages/lint-config/AGENTS.md
   stylelint-config/  typescript-config/                  config packages
 docs/              architecture, modernization cards, SDD spec, AI knowledge, BMAD archive (read-only)
-scripts/           ops (pre-push, e2e runner, machine lock, docker clean), afk, i18n parity
+scripts/           ops (pre-push, e2e runner, machine lock, docker clean), afk, i18n parity, AI setup check
 docker/            compose file and Dockerfiles of the local runtime
 ```
 
@@ -52,6 +52,7 @@ pnpm fmt:check          # oxfmt                                           (pnpm 
 pnpm stylelint          # stylelint over SCSS/CSS                         (pnpm stylelint:fix)
 pnpm type-check         # tsc (root config) + per-package type-check tasks
 pnpm i18n:parity        # en/uk message key parity
+pnpm ai:check           # AI setup: size budget, dead paths, pairs, skills
 pnpm generate:client    # build the API, then regenerate the contract types and the API client
 pnpm test:e2e           # Playwright suite; normally run by the pre-push hook, see apps/e2e/AGENTS.md
 pnpm compose:up         # full local runtime in Docker (pnpm compose:down)

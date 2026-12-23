@@ -20,6 +20,8 @@
     "packages/lint-config/fixtures/**",
     "**/*.mjs",
     "!scripts/ops/**/*.mjs",
+    "!scripts/check-ai-setup.mjs",
+    "!scripts/check-ai-setup.test.mjs",
     "!scripts/check-i18n-parity.mjs",
     "!scripts/check-i18n-parity.test.mjs",
     "scripts/ops/guard-bash.mjs",
@@ -29,13 +31,19 @@
     {
       "files": [
         "scripts/ops/**/*.mjs",
+        "scripts/check-ai-setup.mjs",
+        "scripts/check-ai-setup.test.mjs",
         "scripts/check-i18n-parity.mjs",
         "scripts/check-i18n-parity.test.mjs"
       ],
       "rules": { "import/no-nodejs-modules": "off", "no-await-in-loop": "off" }
     },
     {
-      "files": ["scripts/ops/**/*.test.mjs", "scripts/check-i18n-parity.test.mjs"],
+      "files": [
+        "scripts/ops/**/*.test.mjs",
+        "scripts/check-ai-setup.test.mjs",
+        "scripts/check-i18n-parity.test.mjs"
+      ],
       "rules": { "no-magic-numbers": "off" }
     }
   ]

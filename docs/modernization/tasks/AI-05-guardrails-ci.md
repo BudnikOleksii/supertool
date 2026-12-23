@@ -2,7 +2,7 @@
 id: AI-05
 title: AI-setup guardrails in CI — size budget, dead links, AGENTS/CLAUDE pairs
 workstream: WS1
-status: todo
+status: done
 depends_on: [AI-04]
 touches: [scripts/check-ai-setup.mjs, scripts/ai-setup-budget.json, .github/workflows/ci.yml, .github/pull_request_template.md, package.json]
 size: S
@@ -27,3 +27,10 @@ Make it impossible for the AI setup to grow back or rot unnoticed (spike §2.6, 
 
 ## Verification
 Run `pnpm ai:check`, the script's unit tests, and a CI run.
+
+## Result (2026-12-23)
+Done in #213: `scripts/check-ai-setup.mjs`, `pnpm ai:check` and the CI job `ai-setup`.
+
+- **Budget.** 17,600 bytes in `scripts/ai-setup-budget.json`: the total after this change, rounded up to the next 100. The number may only go down, and the reviewer watches that; a raise needs a reason in the PR.
+- **Dead references.** The check compares with the files git lists, so a git-ignored build output is dead locally too. `EXCEPTION_LIST` in the script holds the three paths that may be absent, each with its reason: `apps/api/openapi.json`, `apps/api/node_modules/.tmp/` and `docs/product/prds/`.
+- **CI.** The job always runs, because moving or deleting any file can leave a dead path in an instruction file.

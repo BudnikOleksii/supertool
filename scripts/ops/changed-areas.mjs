@@ -7,6 +7,7 @@ export const JOB = {
   LINT: 'lint',
   ARCH_CONTOUR: 'arch-contour',
   FMT_CHECK: 'fmt-check',
+  AI_SETUP: 'ai-setup',
   TYPE_CHECK: 'type-check',
   STYLELINT: 'stylelint',
   BUILD: 'build',
@@ -76,6 +77,9 @@ const KNOWN_CODE_PATTERN_LIST = [
   'tsconfig.json',
   'commitlint.config.ts',
 ];
+
+// The job ai-setup looks for dead paths in the instruction files, so moving any file can break it.
+const ALWAYS_JOB_SET = new Set([JOB.FMT_CHECK, JOB.AI_SETUP]);
 
 const ANY_CODE_JOB_SET = new Set([
   JOB.LINT,
@@ -153,7 +157,7 @@ const prepareUniformDecision = (run, reason) => ({
   runEverything: run,
   jobs: Object.fromEntries(
     JOB_LIST.map((job) => {
-      if (job === JOB.FMT_CHECK) {
+      if (ALWAYS_JOB_SET.has(job)) {
         return [job, { run: true, reason: REASON.ALWAYS }];
       }
 
@@ -166,7 +170,7 @@ export const prepareFullRunDecision = (reason = REASON.FORCED) =>
   prepareUniformDecision(true, reason);
 
 const getJobReason = (job, codePathList) => {
-  if (job === JOB.FMT_CHECK) {
+  if (ALWAYS_JOB_SET.has(job)) {
     return REASON.ALWAYS;
   }
 

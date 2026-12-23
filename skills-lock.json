@@ -9,6 +9,10 @@
       "source": "homegrown (shared rules of every afk role, SDD-02)",
       "sourceType": "local"
     },
+    "afk-team-lead": {
+      "source": "homegrown (afk team-lead role, SDD-05)",
+      "sourceType": "local"
+    },
     "create-pr": {
       "source": "homegrown (converted from the legacy create-pr command)",
       "sourceType": "local"

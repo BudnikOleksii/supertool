@@ -5,6 +5,8 @@
     "test": {
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/check-ai-setup.mjs",
+        "$TURBO_ROOT$/scripts/check-ai-setup.test.mjs",
         "$TURBO_ROOT$/scripts/check-i18n-parity.mjs",
         "$TURBO_ROOT$/scripts/check-i18n-parity.test.mjs",
         "$TURBO_ROOT$/packages/shell/src/components/theme-switcher/constants.ts",
