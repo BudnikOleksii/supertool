@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Controller } from 'react-hook-form';
 
 import { CURRENCY_OPTION_LIST } from '@supertool/config/src/api-limits/currency-option-list';
+import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
@@ -68,7 +69,15 @@ export const ProfileForm: FC<Props> = ({ profile, updateAction }) => {
               />
             </FieldContent>
             {errors.firstName?.message && (
-              <FieldError errors={[{ message: translateError(errors.firstName.message) }]} />
+              <FieldError
+                errors={[
+                  {
+                    message: translateError(errors.firstName.message, {
+                      maxLength: NAME_MAX_LENGTH,
+                    }),
+                  },
+                ]}
+              />
             )}
           </Field>
 
@@ -87,7 +96,15 @@ export const ProfileForm: FC<Props> = ({ profile, updateAction }) => {
               />
             </FieldContent>
             {errors.lastName?.message && (
-              <FieldError errors={[{ message: translateError(errors.lastName.message) }]} />
+              <FieldError
+                errors={[
+                  {
+                    message: translateError(errors.lastName.message, {
+                      maxLength: NAME_MAX_LENGTH,
+                    }),
+                  },
+                ]}
+              />
             )}
           </Field>
 

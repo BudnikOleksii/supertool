@@ -7,9 +7,9 @@ import type { ServerPorts } from '@supertool/core/src/ports/registry';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
 
-import type { ProfileFormValues } from '../model/profile-form-schema';
+import type { UpdateProfileInput } from '../model/profile-form-schema';
 
-import { profileFormSchema } from '../model/profile-form-schema';
+import { updateProfileSchema } from '../model/profile-form-schema';
 
 const revalidateProfileViews = (): void => {
   revalidatePath(ROUTES.settings);
@@ -18,8 +18,8 @@ const revalidateProfileViews = (): void => {
 
 export const createUpdateProfileAction =
   ({ backendApi }: Pick<ServerPorts, 'backendApi'>) =>
-  async (values: ProfileFormValues): Promise<ActionState> => {
-    const parsed = profileFormSchema.safeParse(values);
+  async (input: UpdateProfileInput): Promise<ActionState> => {
+    const parsed = updateProfileSchema.safeParse(input);
 
     if (!parsed.success) {
       return { status: 'error', code: ErrorCode.ValidationError };
@@ -27,7 +27,7 @@ export const createUpdateProfileAction =
 
     try {
       await backendApi.users.updateMe({
-        firstName: parsed.data.firstName,
+        ...(parsed.data.firstName !== undefined && { firstName: parsed.data.firstName }),
         ...(parsed.data.lastName !== undefined && { lastName: parsed.data.lastName }),
         locale: parsed.data.locale,
         ...(parsed.data.defaultCurrency !== undefined && {

@@ -1,7 +1,7 @@
 import type { RenderResult } from '@testing-library/react';
 import type { PropsWithChildren, ReactNode } from 'react';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -53,6 +53,12 @@ const openDialog = (): void => {
   fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
 };
 
+const typeEmail = (): void => {
+  fireEvent.change(screen.getByPlaceholderText('Enter your email address'), {
+    target: { value: EMAIL },
+  });
+};
+
 const getConfirmButton = (): HTMLButtonElement =>
   screen.getByRole('button', { name: 'Delete my account' });
 
@@ -86,9 +92,7 @@ describe('DeleteAccountSection', () => {
     renderSection();
     openDialog();
 
-    fireEvent.change(screen.getByPlaceholderText('Enter your email address'), {
-      target: { value: EMAIL },
-    });
+    typeEmail();
 
     await waitFor(() => {
       expect(getConfirmButton()).toHaveProperty('disabled', false);
@@ -105,9 +109,7 @@ describe('DeleteAccountSection', () => {
     renderSection();
     openDialog();
 
-    fireEvent.change(screen.getByPlaceholderText('Enter your email address'), {
-      target: { value: EMAIL },
-    });
+    typeEmail();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(deleteAccount).not.toHaveBeenCalled();
@@ -119,9 +121,7 @@ describe('DeleteAccountSection', () => {
     renderSection();
     openDialog();
 
-    fireEvent.change(screen.getByPlaceholderText('Enter your email address'), {
-      target: { value: EMAIL },
-    });
+    typeEmail();
 
     await waitFor(() => {
       expect(getConfirmButton()).toHaveProperty('disabled', false);
@@ -140,11 +140,56 @@ describe('DeleteAccountSection', () => {
     renderSection();
     openDialog();
 
-    fireEvent.change(screen.getByPlaceholderText('Enter your email address'), {
-      target: { value: EMAIL },
-    });
+    typeEmail();
     fireEvent.click(getConfirmButton());
 
     await screen.findByText('Failed to delete account.');
+  });
+});
+
+const submitWithEnter = async (): Promise<void> => {
+  await act(async () => {
+    fireEvent.submit(screen.getByPlaceholderText('Enter your email address'));
+  });
+};
+
+describe('DeleteAccountSection: the Enter key', () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('does not send the delete again while the first one is running', async () => {
+    const answerTarget = new EventTarget();
+    deleteAccount.mockReturnValue(
+      new Promise((resolve) => {
+        answerTarget.addEventListener('answer', () => {
+          resolve({ status: 'error', code: 'UNKNOWN' });
+        });
+      }),
+    );
+    renderSection();
+    openDialog();
+    typeEmail();
+
+    await submitWithEnter();
+    await submitWithEnter();
+
+    expect(deleteAccount).toHaveBeenCalledOnce();
+    answerTarget.dispatchEvent(new Event('answer'));
+    await screen.findByText('Something went wrong.');
+  });
+
+  it('sends the delete again after the first one failed', async () => {
+    deleteAccount.mockResolvedValueOnce({ status: 'error', code: 'UNKNOWN' });
+    deleteAccount.mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' });
+    renderSection();
+    openDialog();
+    typeEmail();
+
+    await submitWithEnter();
+    await screen.findByText('Something went wrong.');
+    await submitWithEnter();
+
+    await screen.findByRole('link', { name: 'Sign in' });
   });
 });

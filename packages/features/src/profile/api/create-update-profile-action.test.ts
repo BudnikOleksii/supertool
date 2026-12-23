@@ -64,6 +64,15 @@ describe('createUpdateProfileAction', () => {
     expect(updateMe).toHaveBeenCalledWith({ firstName: 'Ann', locale: 'en' });
   });
 
+  it('sends no names for a user who has none', async () => {
+    updateMe.mockResolvedValue(USER);
+
+    const actual = await updateProfile({ locale: 'uk' });
+
+    expect(actual).toEqual({ status: 'success' });
+    expect(updateMe).toHaveBeenCalledExactlyOnceWith({ locale: 'uk' });
+  });
+
   it('maps an API error to an error ActionState and does not revalidate', async () => {
     updateMe.mockRejectedValue(
       new AppError({ code: ErrorCode.Unauthorized, message: 'Session expired' }),

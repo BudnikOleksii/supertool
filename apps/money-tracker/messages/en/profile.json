@@ -18,6 +18,7 @@
   "updateSuccess": "Your profile has been updated.",
   "errors": {
     "firstNameRequired": "Enter your first name.",
+    "nameTooLong": "Use at most {maxLength} characters.",
     "localeInvalid": "Choose a supported language.",
     "currencyInvalid": "Choose a supported currency.",
     "VALIDATION_ERROR": "Some details are invalid. Check the fields and try again.",

@@ -18,6 +18,7 @@
   "updateSuccess": "Ваш профіль оновлено.",
   "errors": {
     "firstNameRequired": "Введіть своє ім'я.",
+    "nameTooLong": "Введіть не більше {maxLength} символів.",
     "localeInvalid": "Оберіть підтримувану мову.",
     "currencyInvalid": "Оберіть підтримувану валюту.",
     "VALIDATION_ERROR": "Деякі дані некоректні. Перевірте поля та спробуйте ще раз.",

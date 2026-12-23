@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocale } from 'next-intl';
 import { unstable_rethrow } from 'next/navigation';
-import { useCallback, useMemo, useState, useTransition } from 'react';
+import { useCallback, useMemo, useRef, useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import type { DeleteAccountAction } from '../../api/create-delete-account-action';
@@ -42,8 +42,14 @@ const useDeleteRequest = (deleteAction: DeleteAccountAction) => {
   const locale = useLocale();
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const isRunningRef = useRef(false);
 
   const handleConfirm = useCallback((): void => {
+    if (isRunningRef.current) {
+      return;
+    }
+
+    isRunningRef.current = true;
     setErrorCode(null);
     startTransition(async () => {
       try {
@@ -55,6 +61,8 @@ const useDeleteRequest = (deleteAction: DeleteAccountAction) => {
       } catch (error) {
         unstable_rethrow(error);
         setErrorCode(DELETE_ACCOUNT_FAILED_CODE);
+      } finally {
+        isRunningRef.current = false;
       }
     });
   }, [deleteAction, locale]);

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useActionState, useCallback, useTransition } from 'react';
+import { useActionState, useCallback, useMemo, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { checkIsCurrencyCode } from '@supertool/config/src/api-limits/currency';
@@ -11,7 +11,7 @@ import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-sta
 import type { UpdateProfileAction } from '../../api/create-update-profile-action';
 import type { ProfileFormValues } from '../../model/profile-form-schema';
 
-import { profileFormSchema } from '../../model/profile-form-schema';
+import { createProfileFormSchema, toUpdateProfileInput } from '../../model/profile-form-schema';
 
 interface UseProfileFormParams {
   profile: UserResponseDto;
@@ -29,13 +29,19 @@ const getDefaultValues = (profile: UserResponseDto): ProfileFormValues => ({
 });
 
 export const useProfileForm = ({ profile, updateAction }: UseProfileFormParams) => {
+  const { firstName, lastName } = profile;
+  const schema = useMemo(
+    () => createProfileFormSchema({ firstName, lastName }),
+    [firstName, lastName],
+  );
+
   const {
     register,
     handleSubmit,
     control,
     formState: { errors },
   } = useForm<ProfileFormValues>({
-    resolver: zodResolver(profileFormSchema),
+    resolver: zodResolver(schema),
     defaultValues: getDefaultValues(profile),
     mode: 'onBlur',
   });
@@ -43,7 +49,7 @@ export const useProfileForm = ({ profile, updateAction }: UseProfileFormParams) 
   const [isPending, startTransition] = useTransition();
   const [state, submitAction] = useActionState(
     async (_previousState: ActionState, values: ProfileFormValues): Promise<ActionState> =>
-      updateAction(values),
+      updateAction(toUpdateProfileInput(values)),
     INITIAL_ACTION_STATE,
   );
 

@@ -5,6 +5,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 import type { UpdateProfileAction } from '../api/create-update-profile-action';
@@ -148,5 +149,52 @@ describe('ProfileForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await screen.findByRole('link', { name: 'Sign in' });
+  });
+});
+
+describe('ProfileForm: a user without a stored first name', () => {
+  const NAMELESS_PROFILE: UserResponseDto = {
+    ...PROFILE,
+    name: 'ann',
+    firstName: null,
+    lastName: null,
+  };
+
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('saves the other settings and sends no names', async () => {
+    updateProfile.mockResolvedValue({ status: 'success' });
+    renderForm(NAMELESS_PROFILE);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await screen.findByText('Your profile has been updated.');
+    expect(updateProfile).toHaveBeenCalledExactlyOnceWith({ locale: 'en' });
+  });
+
+  it('asks for the first name when the last name is filled in', async () => {
+    renderForm(NAMELESS_PROFILE);
+
+    fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Smith' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await screen.findByText('Enter your first name.');
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+});
+
+describe('ProfileForm: name limit', () => {
+  it.each(['First name', 'Last name'])('names a too long value of "%s"', async (label) => {
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText(label), {
+      target: { value: `${'a'.repeat(NAME_MAX_LENGTH)}a` },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await screen.findByText('Use at most 100 characters.');
+    expect(updateProfile).not.toHaveBeenCalled();
   });
 });
