@@ -3,7 +3,7 @@
 import type { FC } from 'react';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import { TRANSACTION_SEARCH_MAX_LENGTH } from '@supertool/config/src/api-limits/transaction-search';
 import {
@@ -14,7 +14,6 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { CategoryPicker } from '@supertool/entities/src/category/ui/CategoryPicker';
 import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
-import { useDebouncedCallback } from '@supertool/lib/src/debounce/use-debounced-callback';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
@@ -22,7 +21,8 @@ import { Select } from '@supertool/ui/src/select/Select';
 import type { TransactionsSearchParams } from '../../utils/parse-transactions-search-params';
 
 import { checkHasActiveFilters } from '../../utils/check-has-active-filters';
-import { ALL_OPTION_VALUE, SEARCH_DEBOUNCE_MS } from './constants';
+import { ALL_OPTION_VALUE } from './constants';
+import { useSearchField } from './hooks/use-search-field';
 import { useTransactionFilters } from './hooks/use-transaction-filters';
 import styles from './TransactionFilters.module.scss';
 
@@ -71,13 +71,11 @@ export const TransactionFilters: FC<Props> = ({ categoryList, params }) => {
     handleClearFilters,
   } = useTransactionFilters();
 
-  const [searchTerm, setSearchTerm] = useState(params.search ?? '');
-  const debouncedSearchChange = useDebouncedCallback(handleSearchChange, SEARCH_DEBOUNCE_MS);
-
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- mirrors the URL search param into the debounced input; refactor is follow-up DEP-02-F2
-    setSearchTerm(params.search ?? '');
-  }, [params.search]);
+  const { searchTerm, handleTermChange, handleClear } = useSearchField({
+    urlSearch: params.search ?? '',
+    onSearchChange: handleSearchChange,
+    onClear: handleClearFilters,
+  });
 
   const activeCategoryId = params.categoryId ?? '';
   const isActiveCategoryValid =
@@ -104,8 +102,7 @@ export const TransactionFilters: FC<Props> = ({ categoryList, params }) => {
           type="search"
           value={searchTerm}
           onChange={(event) => {
-            setSearchTerm(event.target.value);
-            debouncedSearchChange(event.target.value);
+            handleTermChange(event.target.value);
           }}
           placeholder={translate('searchPlaceholder')}
           aria-label={translate('searchLabel')}
@@ -147,7 +144,7 @@ export const TransactionFilters: FC<Props> = ({ categoryList, params }) => {
         />
       </div>
       {checkHasActiveFilters(params) && (
-        <Button variant="outline" onClick={handleClearFilters}>
+        <Button variant="outline" onClick={handleClear}>
           {translate('clear')}
         </Button>
       )}
