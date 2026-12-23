@@ -152,3 +152,10 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - The slice has two public components: `ImportFlow`, which a host embeds, and `TransactionsImport` for the import page. The onboarding step of the app renders `ImportFlow` and keeps its own report.
 - For PR G: the callbacks of `ImportFlow` cannot come from a server component. The slot of the `onboarding` slice therefore needs a small client component of the page (later of the surface) that passes `onImported` and `onPendingChange`.
 - DEBT-02 #14 to #19 and #21 to #23 are fixed, #20 is closed with a reason. The import engine did not change.
+
+## Outcome of PR G (2026-12-23): `onboarding`
+
+- **`onboarding`:** `ui/CurrencyStep`, `ui/CategoriesStep`, `ui/StepIndicator`, three action factories, `model/onboarding-step`; binding `packages/app-shell/src/server-actions/onboarding.ts`; namespace `onboarding`. The page keeps the titles of the steps in `onboardingPage`.
+- **The import is a slot:** `CategoriesStep` calls `renderImport({ disabled, onPendingChange, onImported })`. `CategoriesStepWithImport`, a client component next to the page, fills it with `ImportFlow`. ARCH-09 moves it into the `onboarding` surface.
+- The card gives no debt item to this slice.
+- New baseline: `docs/specs/onboarding/spec.md`, with the rule that one action runs at a time in the categories step.
