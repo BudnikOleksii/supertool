@@ -504,7 +504,7 @@ describe('runLoop: queue and model', () => {
           role: 'team-lead',
           agent: 'team-lead-1',
           model: TEAM_LEAD_MODEL,
-          budgetUsd: 30,
+          budgetUsd: 15,
         }),
         cwd: harness.paths.worktreePath,
         timeoutMs: expect.any(Number),
