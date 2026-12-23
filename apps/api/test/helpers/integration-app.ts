@@ -4,6 +4,8 @@ import type { StartedTestContainer } from 'testcontainers';
 
 import { Test } from '@nestjs/testing';
 
+import { endPool } from './end-pool.js';
+
 interface StopIntegrationAppOptions {
   app?: INestApplication | undefined;
   container?: StartedTestContainer | undefined;
@@ -16,7 +18,7 @@ export const stopIntegrationApp = async ({
   poolList = [],
 }: StopIntegrationAppOptions): Promise<void> => {
   const appResultList = await Promise.allSettled([app?.close()]);
-  const poolResultList = await Promise.allSettled(poolList.map((pool) => pool?.end()));
+  const poolResultList = await Promise.allSettled(poolList.map((pool) => pool && endPool(pool)));
   const containerResultList = await Promise.allSettled([container?.stop()]);
 
   const firstFailure = [...appResultList, ...poolResultList, ...containerResultList].find(

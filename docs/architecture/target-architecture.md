@@ -200,8 +200,8 @@ Cross-slice knots that exist in today's code and how the target dissolves them (
 
 | Today | Target |
 | --- | --- |
-| `TransactionCard` imports the bulk-delete checkbox and the row actions | `transactions-list` exposes slots (`renderSelect`, `renderRowActions`); the `transactions` surface fills them with `bulk-delete` and `transaction-delete` |
-| `CategoryDetailList` (by-category) imports bulk-delete | Same slots, filled by the surface |
+| `TransactionCard` imports the bulk-delete checkbox and the row actions | `transactions-list` exposes slots (`renderSelectionArea` around the rows, `renderSelect` and `renderRowActions` in each row); the `transactions` surface fills them with `bulk-delete` and `transaction-delete` |
+| `CategoryDetailList` (by-category) imports bulk-delete | The same two slots for the selection, filled by the surface |
 | Onboarding's categories step imports the import dropzone, panels and `useImportFlow` | `transactions-import` exposes an embeddable flow component with callbacks; the `onboarding` surface passes it to the categories step as a slot |
 | `TransactionForm` and `TransactionFilters` both import `CategoryPicker` | `CategoryPicker` is an entity UI atom (`entities/category/ui`) |
 | Row actions, the form and the list all build the same list URL | The URL contract lives in `entities/transaction/model` |
@@ -455,15 +455,15 @@ export const fetchMonthlySummary = cache(
 import 'server-only';
 
 export const createCreateTransactionAction =
-  ({ backendApi, errorReporter }: Pick<ServerPorts, 'backendApi' | 'errorReporter'>) =>
-  async (input: TransactionFormValues): Promise<ActionState> => { … };
+  ({ backendApi }: Pick<ServerPorts, 'backendApi'>) =>
+  async ({ values, view, locale }: CreateTransactionInput): Promise<ActionState> => { … };
 ```
 
 ```ts
 // packages/app-shell/src/server-actions/transaction-form.ts
 'use server';
 
-export const createTransaction = async (input: TransactionFormValues): Promise<ActionState> =>
+export const createTransaction = async (input: CreateTransactionInput): Promise<ActionState> =>
   createCreateTransactionAction(await createServerPorts())(input);
 ```
 
@@ -548,7 +548,7 @@ Where a context is declared depends on who reads it:
 
 Shape follows the value: dependencies that never change (ports) share one container; state that changes gets one narrow context per concept, with state and actions split when consumers differ.
 
-The two contexts that exist today: `BulkDeleteContext` becomes a private strict context of `features/bulk-delete/ui`; `SidebarContext` becomes a private strict context of `widgets/app-frame/ui`.
+The two contexts that exist today: `BulkDeleteContext` is a private strict context of `features/bulk-delete/ui` (ARCH-08); `SidebarContext` becomes a private strict context of `widgets/app-frame/ui`.
 
 The provider tree (`NextIntlClientProvider`, the theme provider, `PortsProvider`) lives in `app-shell/src/providers` and is mounted by the app's root layout.
 

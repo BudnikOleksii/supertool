@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
@@ -8,13 +8,9 @@ import type { RowActionsParams } from './TransactionCard';
 
 import { TransactionCard } from './TransactionCard';
 
-vi.mock('../../../../../components/bulk-delete/TransactionSelectCheckbox', () => ({
-  TransactionSelectCheckbox: ({ label }: { id: string; label: string }) => (
-    <input type="checkbox" aria-label={label} />
-  ),
-}));
-
 const LOCALE = 'en-US';
+
+const renderSelect = ({ id }: { id: string }): string => `select ${id}`;
 
 const renderRowActions = ({ id, formattedAmount, formattedDate }: RowActionsParams): string =>
   `actions of ${id}: ${formattedAmount}, ${formattedDate}`;
@@ -43,7 +39,7 @@ const renderCard = (transaction: TransactionResponseDto): void => {
         transaction={transaction}
         locale={LOCALE}
         typeLabel={TYPE_LABEL}
-        selectLabel="Select transaction"
+        renderSelect={renderSelect}
         renderRowActions={renderRowActions}
       />
     </ul>,
@@ -70,6 +66,12 @@ describe('TransactionCard', () => {
     renderCard(buildTransaction({ note: '' }));
 
     expect(screen.queryByText('Groceries run')).toBeNull();
+  });
+
+  it('fills the slot of the selection with the id', () => {
+    renderCard(buildTransaction({}));
+
+    screen.getByText('select transaction-1');
   });
 
   it('fills the slot of the row actions with the id, the amount and the date', () => {
