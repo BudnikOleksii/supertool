@@ -51,4 +51,4 @@ Export the placeholder environment of the top-level `env:` block of `.github/wor
 - [ ] 4.2 `pnpm lint --force`, `pnpm type-check --force`, `pnpm fmt:check`, `pnpm lint:arch`
 - [ ] 4.3 `pnpm stylelint --force`, `pnpm test --force`, `pnpm build --force`
 - [ ] 4.4 `pnpm afk:specs check`
-- [ ] 4.5 `git diff main --stat` lists only the files named at the top.
+- [ ] 4.5 `git diff origin/main...HEAD --stat` (after `git fetch origin`) lists only the files named at the top.
