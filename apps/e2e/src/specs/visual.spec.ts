@@ -1,6 +1,6 @@
-import type { Page } from '@playwright/test';
-
 import { expect, test } from '@playwright/test';
+
+import { forceTheme } from '../support/force-theme';
 
 const THEME_LIST = ['light', 'dark'] as const;
 
@@ -19,12 +19,6 @@ const SCREEN_LIST = [
   { name: 'categories', path: '/categories', heading: 'Categories' },
   { name: 'settings', path: '/settings', heading: 'Profile settings' },
 ] as const;
-
-const forceTheme = async (page: Page, theme: string): Promise<void> => {
-  await page.addInitScript((value) => {
-    globalThis.localStorage.setItem('theme', value);
-  }, theme);
-};
 
 test.describe('visual baselines', () => {
   for (const theme of THEME_LIST) {
