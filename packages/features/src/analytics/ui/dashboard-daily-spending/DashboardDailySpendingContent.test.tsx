@@ -1,60 +1,68 @@
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { checkHasChartColors, resolveChartColors } from './DashboardDailySpendingContent';
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 
-const LIGHT_PALETTE: Record<string, string> = {
-  '--error': '#b3261e',
-  '--on-surface-variant': '#49454f',
-  '--outline-variant': '#cac4d0',
-  '--surface-container': '#f3edf7',
-  '--on-surface': '#1d1b20',
-};
+import { DashboardDailySpendingContent } from './DashboardDailySpendingContent';
 
-const DARK_PALETTE: Record<string, string> = {
-  '--error': '#f2b8b5',
-  '--on-surface-variant': '#cac4d0',
-  '--outline-variant': '#49454f',
-  '--surface-container': '#211f26',
-  '--on-surface': '#e6e0e9',
-};
+const CHART_WIDTH = 600;
+const CHART_HEIGHT = 300;
+const POINT_IN_FIRST_DAY = { clientX: 200, clientY: 150 };
+const CHART_DATA = [
+  { label: 'Feb 1', value: 42.1, amount: '42.10' },
+  { label: 'Feb 2', value: 10.5, amount: '10.50' },
+];
 
-const readFrom =
-  (palette: Record<string, string>) =>
-  (token: string): string =>
-    palette[token] ?? '';
+class ResizeObserverStub implements ResizeObserver {
+  observe = vi.fn();
 
-describe('resolveChartColors', () => {
-  it('maps every chart color to its design token value', () => {
-    const colors = resolveChartColors(readFrom(DARK_PALETTE));
+  unobserve = vi.fn();
 
-    expect(colors).toEqual({
-      expense: '#f2b8b5',
-      axis: '#cac4d0',
-      grid: '#49454f',
-      surface: '#211f26',
-      onSurface: '#e6e0e9',
-      outline: '#49454f',
-    });
+  disconnect = vi.fn();
+}
+
+const renderChart = (): HTMLElement =>
+  render(
+    <DashboardDailySpendingContent
+      chartData={CHART_DATA}
+      expenseName="Expense"
+      currency="USD"
+      locale="en"
+    />,
+  ).container;
+
+describe('DashboardDailySpendingContent', () => {
+  beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(CHART_WIDTH);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(CHART_HEIGHT);
   });
 
-  it('reflects the active theme palette on each read so a theme change yields new colors', () => {
-    const light = resolveChartColors(readFrom(LIGHT_PALETTE));
-    const dark = resolveChartColors(readFrom(DARK_PALETTE));
-
-    expect(light.expense).toBe('#b3261e');
-    expect(dark.expense).toBe('#f2b8b5');
-    expect(light.expense).not.toBe(dark.expense);
-  });
-});
-
-describe('checkHasChartColors', () => {
-  it('returns false while tokens are unresolved so the chart shows its placeholder', () => {
-    expect(checkHasChartColors(resolveChartColors(() => ''))).toBe(false);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
-  it('returns true once the expense token resolves', () => {
-    const colors = resolveChartColors(readFrom(DARK_PALETTE));
+  it('draws one bar per day, coloured by the theme token', () => {
+    const container = renderChart();
+    const barList = [...container.querySelectorAll('.recharts-bar-rectangle path')];
 
-    expect(checkHasChartColors(colors)).toBe(true);
+    expect(barList.map((bar) => bar.getAttribute('fill'))).toEqual([
+      'var(--error)',
+      'var(--error)',
+    ]);
+    screen.getByText('Feb 1');
+  });
+
+  it('shows the amount of the API in the tooltip', async () => {
+    const chart = renderChart().querySelector('.recharts-wrapper');
+
+    if (chart === null) {
+      throw new Error('The chart is not rendered');
+    }
+
+    fireEvent.mouseMove(chart, POINT_IN_FIRST_DAY);
+
+    await screen.findByText(formatAmount('42.10', 'USD', 'en'));
   });
 });

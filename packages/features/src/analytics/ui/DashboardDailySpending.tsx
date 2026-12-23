@@ -11,6 +11,7 @@ import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchDailySpending } from '../api/fetch-daily-spending';
+import { checkIsZeroAmount } from '../model/amount';
 import styles from './DashboardDailySpending.module.scss';
 
 const DashboardDailySpendingContent = dynamic(
@@ -28,7 +29,6 @@ interface Props {
   locale: string;
 }
 
-const ZERO_AMOUNT = '0.00';
 const MONTH_INDEX_OFFSET = 1;
 
 const formatDayLabel = (date: string, locale: string): string => {
@@ -43,7 +43,7 @@ const formatDayLabel = (date: string, locale: string): string => {
 };
 
 const checkIsEmptyDailySpending = (days: DailySpendingDayDto[]): boolean =>
-  days.every((day) => day.total === ZERO_AMOUNT);
+  days.every((day) => checkIsZeroAmount(day.total));
 
 export const DashboardDailySpending: FC<Props> = async ({
   analyticsApi,
@@ -51,7 +51,7 @@ export const DashboardDailySpending: FC<Props> = async ({
   dateTo,
   locale,
 }) => {
-  const translate = await getTranslations(`${I18N_NAMESPACE.dashboardPage}.dailySpending`);
+  const translate = await getTranslations(`${I18N_NAMESPACE.analytics}.dailySpending`);
 
   const result = await fetchDailySpending(analyticsApi, { dateFrom, dateTo }, locale);
 

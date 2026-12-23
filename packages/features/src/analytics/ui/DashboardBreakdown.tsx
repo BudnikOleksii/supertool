@@ -34,7 +34,7 @@ const getBarStyle = (share: number): CSSProperties & Record<`--${string}`, strin
 });
 
 export const DashboardBreakdown: FC<Props> = async ({ analyticsApi, dateFrom, dateTo, locale }) => {
-  const translate = await getTranslations(`${I18N_NAMESPACE.dashboardPage}.breakdown`);
+  const translate = await getTranslations(`${I18N_NAMESPACE.analytics}.breakdown`);
 
   const result = await fetchCategoryBreakdown(analyticsApi, { dateFrom, dateTo }, locale);
 

@@ -2,9 +2,10 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DailySpendingDayDto } from '@supertool/core/src/api-contract/types.gen';
+import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
-import { fetchDailySpending } from '../api/fetch-daily-spending';
 import { DashboardDailySpending } from './DashboardDailySpending';
 
 vi.mock('next-intl/server', () => ({
@@ -27,16 +28,17 @@ vi.mock('next/dynamic', () => ({
   ),
 }));
 
-vi.mock('../api/fetch-daily-spending', () => ({
-  fetchDailySpending: vi.fn(),
-}));
+vi.mock('server-only', () => ({}));
 
-const fetchDailySpendingMock = vi.mocked(fetchDailySpending);
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect: vi.fn() }));
+
+const getDailySpending = vi.fn<AnalyticsApi['getDailySpending']>();
 
 const renderWidget = DashboardDailySpending;
 
 const LOCALE = 'en';
-const ANALYTICS_API = createFakeBackendApi().analytics;
+const ANALYTICS_API = createFakeBackendApi({ analytics: { getDailySpending } }).analytics;
+const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' });
 const RANGE = {
   analyticsApi: ANALYTICS_API,
   dateFrom: '2025-02-01',
@@ -74,9 +76,10 @@ describe('DashboardDailySpending', () => {
   });
 
   it('maps each day to a chart datum with a localized label and numeric value', async () => {
-    fetchDailySpendingMock.mockResolvedValue({
-      status: 'success',
-      dailySpending: { days: buildDays('42.00', '10.50'), totalExpense: '52.50', currency: 'USD' },
+    getDailySpending.mockResolvedValue({
+      days: buildDays('42.00', '10.50'),
+      totalExpense: '52.50',
+      currency: 'USD',
     });
 
     render(await renderWidget(RANGE));
@@ -90,9 +93,10 @@ describe('DashboardDailySpending', () => {
   });
 
   it('localizes the day labels for the Ukrainian locale', async () => {
-    fetchDailySpendingMock.mockResolvedValue({
-      status: 'success',
-      dailySpending: { days: buildDays('42.00'), totalExpense: '42.00', currency: 'UAH' },
+    getDailySpending.mockResolvedValue({
+      days: buildDays('42.00'),
+      totalExpense: '42.00',
+      currency: 'UAH',
     });
 
     render(await renderWidget({ ...RANGE, locale: 'uk' }));
@@ -103,9 +107,10 @@ describe('DashboardDailySpending', () => {
   });
 
   it('renders the empty state when every day is zero', async () => {
-    fetchDailySpendingMock.mockResolvedValue({
-      status: 'success',
-      dailySpending: { days: buildDays('0.00', '0.00'), totalExpense: '0.00', currency: 'USD' },
+    getDailySpending.mockResolvedValue({
+      days: buildDays('0.00', '0.00'),
+      totalExpense: '0.00',
+      currency: 'USD',
     });
 
     render(await renderWidget(RANGE));
@@ -115,10 +120,7 @@ describe('DashboardDailySpending', () => {
   });
 
   it('renders the empty state when the user has no default currency', async () => {
-    fetchDailySpendingMock.mockResolvedValue({
-      status: 'success',
-      dailySpending: { days: [], totalExpense: '0.00', currency: '' },
-    });
+    getDailySpending.mockResolvedValue({ days: [], totalExpense: '0.00', currency: '' });
 
     render(await renderWidget(RANGE));
 
@@ -126,7 +128,7 @@ describe('DashboardDailySpending', () => {
   });
 
   it('renders the error state when the request fails', async () => {
-    fetchDailySpendingMock.mockResolvedValue({ status: 'error' });
+    getDailySpending.mockRejectedValue(FAILURE);
 
     render(await renderWidget(RANGE));
 

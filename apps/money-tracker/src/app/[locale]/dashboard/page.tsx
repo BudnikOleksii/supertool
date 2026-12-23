@@ -6,7 +6,8 @@ import { Suspense } from 'react';
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { getMaxSelectableDate } from '@supertool/entities/src/period/model/period';
-import { parseDashboardSearchParams } from '@supertool/features/src/analytics/api/parse-dashboard-search-params';
+import { resolveDashboardSearchParams } from '@supertool/features/src/analytics/api/resolve-dashboard-search-params';
+import { getTrendRange } from '@supertool/features/src/analytics/model/trend-chart';
 import { DashboardBreakdown } from '@supertool/features/src/analytics/ui/DashboardBreakdown';
 import { DashboardBreakdownSkeleton } from '@supertool/features/src/analytics/ui/DashboardBreakdownSkeleton';
 import { DashboardDailySpending } from '@supertool/features/src/analytics/ui/DashboardDailySpending';
@@ -46,7 +47,7 @@ const DashboardPage: FC<Props> = async (props) => {
 
   const translate = await getTranslations(I18N_NAMESPACE.dashboardPage);
   const { backendApi } = await getServerPorts();
-  const { dateFrom, dateTo, type } = await parseDashboardSearchParams(
+  const { dateFrom, dateTo, type } = await resolveDashboardSearchParams(
     backendApi.transactions,
     searchParams,
     locale,
@@ -97,13 +98,8 @@ const DashboardPage: FC<Props> = async (props) => {
           locale={locale}
         />
       </Suspense>
-      <Suspense key={`trend-${rangeKey}`} fallback={trendFallback}>
-        <DashboardTrend
-          analyticsApi={backendApi.analytics}
-          dateFrom={dateFrom}
-          dateTo={dateTo}
-          locale={locale}
-        />
+      <Suspense key={`trend-${getTrendRange(dateTo).dateTo}`} fallback={trendFallback}>
+        <DashboardTrend analyticsApi={backendApi.analytics} dateTo={dateTo} locale={locale} />
       </Suspense>
       <Suspense key={`recent-${rangeKey}-${type ?? 'all'}`} fallback={recentTransactionsFallback}>
         <DashboardRecentTransactions

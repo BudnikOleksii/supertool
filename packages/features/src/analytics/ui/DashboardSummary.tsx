@@ -7,10 +7,10 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
-import { cn } from '@supertool/ui/src/lib/utils';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchMonthlySummary } from '../api/fetch-monthly-summary';
+import { checkIsNegativeAmount, checkIsZeroAmount } from '../model/amount';
 import styles from './DashboardSummary.module.scss';
 
 interface Props {
@@ -20,13 +20,8 @@ interface Props {
   locale: string;
 }
 
-const ZERO_VALUE = 0;
-
-const checkIsEmptySummary = (income: string, expense: string, net: string): boolean =>
-  Number(income) === ZERO_VALUE && Number(expense) === ZERO_VALUE && Number(net) === ZERO_VALUE;
-
 export const DashboardSummary: FC<Props> = async ({ analyticsApi, dateFrom, dateTo, locale }) => {
-  const translate = await getTranslations(I18N_NAMESPACE.dashboardPage);
+  const translate = await getTranslations(I18N_NAMESPACE.analytics);
 
   const result = await fetchMonthlySummary(analyticsApi, { dateFrom, dateTo }, locale);
 
@@ -43,7 +38,7 @@ export const DashboardSummary: FC<Props> = async ({ analyticsApi, dateFrom, date
 
   const { income, expense, net, currency } = result.summary;
 
-  if (currency === NO_CURRENCY || checkIsEmptySummary(income, expense, net)) {
+  if (currency === NO_CURRENCY || [income, expense, net].every(checkIsZeroAmount)) {
     return (
       <Card>
         <CardContent className={styles.message}>
@@ -53,8 +48,6 @@ export const DashboardSummary: FC<Props> = async ({ analyticsApi, dateFrom, date
       </Card>
     );
   }
-
-  const isNetNegative = Number(net) < ZERO_VALUE;
 
   return (
     <Card>
@@ -81,7 +74,7 @@ export const DashboardSummary: FC<Props> = async ({ analyticsApi, dateFrom, date
           </Typography>
           <Typography
             variant="title-m"
-            className={cn(isNetNegative ? styles.expense : styles.income)}
+            className={checkIsNegativeAmount(net) ? styles.expense : styles.income}
           >
             {formatAmount(net, currency, locale)}
           </Typography>

@@ -1,63 +1,99 @@
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { checkHasChartColors, resolveChartColors } from './DashboardTrendContent';
+import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 
-const LIGHT_PALETTE: Record<string, string> = {
-  '--on-success-container': '#1b6e2d',
-  '--error': '#b3261e',
-  '--on-surface-variant': '#49454f',
-  '--outline-variant': '#cac4d0',
-  '--surface-container': '#f3edf7',
-  '--on-surface': '#1d1b20',
+import { prepareTrendChartData } from '../../model/trend-chart';
+import { DashboardTrendContent } from './DashboardTrendContent';
+
+const CHART_WIDTH = 600;
+const CHART_HEIGHT = 300;
+const POINT_IN_FIRST_MONTH = { clientX: 200, clientY: 150 };
+const MONTH_LIST = [
+  { month: '2025-01', income: '300.10', expense: '120.50' },
+  { month: '2025-02', income: '0.00', expense: '80.00' },
+];
+
+class ResizeObserverStub implements ResizeObserver {
+  observe = vi.fn();
+
+  unobserve = vi.fn();
+
+  disconnect = vi.fn();
+}
+
+const renderChart = (seriesName: { income: string; expense: string }): HTMLElement =>
+  render(
+    <DashboardTrendContent
+      chartData={prepareTrendChartData(MONTH_LIST, 'en')}
+      incomeName={seriesName.income}
+      expenseName={seriesName.expense}
+      currency="USD"
+      locale="en"
+    />,
+  ).container;
+
+const getBarFillList = (container: HTMLElement): (string | null)[] =>
+  [...container.querySelectorAll('.recharts-bar-rectangle path')].map((bar) =>
+    bar.getAttribute('fill'),
+  );
+
+const readTooltip = async (container: HTMLElement): Promise<string[]> => {
+  const chart = container.querySelector('.recharts-wrapper');
+
+  if (chart === null) {
+    throw new Error('The chart is not rendered');
+  }
+
+  fireEvent.mouseMove(chart, POINT_IN_FIRST_MONTH);
+  await waitFor(() => {
+    expect(container.querySelector('.recharts-tooltip-item')).not.toBeNull();
+  });
+
+  return [...container.querySelectorAll('.recharts-tooltip-item')].map(
+    (item) => item.textContent ?? '',
+  );
 };
 
-const DARK_PALETTE: Record<string, string> = {
-  '--on-success-container': '#7ee896',
-  '--error': '#f2b8b5',
-  '--on-surface-variant': '#cac4d0',
-  '--outline-variant': '#49454f',
-  '--surface-container': '#211f26',
-  '--on-surface': '#e6e0e9',
-};
-
-const readFrom =
-  (palette: Record<string, string>) =>
-  (token: string): string =>
-    palette[token] ?? '';
-
-describe('resolveChartColors', () => {
-  it('maps every chart color to its design token value', () => {
-    const colors = resolveChartColors(readFrom(DARK_PALETTE));
-
-    expect(colors).toEqual({
-      income: '#7ee896',
-      expense: '#f2b8b5',
-      axis: '#cac4d0',
-      grid: '#49454f',
-      surface: '#211f26',
-      onSurface: '#e6e0e9',
-      outline: '#49454f',
-    });
+describe('DashboardTrendContent', () => {
+  beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(CHART_WIDTH);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(CHART_HEIGHT);
   });
 
-  it('reflects the active theme palette on each read so a theme change yields new colors', () => {
-    const light = resolveChartColors(readFrom(LIGHT_PALETTE));
-    const dark = resolveChartColors(readFrom(DARK_PALETTE));
-
-    expect(light.income).toBe('#1b6e2d');
-    expect(dark.income).toBe('#7ee896');
-    expect(light.expense).not.toBe(dark.expense);
-  });
-});
-
-describe('checkHasChartColors', () => {
-  it('returns false while tokens are unresolved so the chart shows its placeholder', () => {
-    expect(checkHasChartColors(resolveChartColors(() => ''))).toBe(false);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
-  it('returns true once the income token resolves', () => {
-    const colors = resolveChartColors(readFrom(DARK_PALETTE));
+  it('draws the bars, the months and the legend, coloured by the theme tokens', () => {
+    const container = renderChart({ income: 'Income', expense: 'Expense' });
 
-    expect(checkHasChartColors(colors)).toBe(true);
+    expect(getBarFillList(container)).toEqual([
+      'var(--on-success-container)',
+      'var(--error)',
+      'var(--error)',
+    ]);
+    screen.getByText('Jan 25');
+    screen.getByText('Income');
+  });
+
+  it('shows the amounts of the API in the tooltip', async () => {
+    const container = renderChart({ income: 'Income', expense: 'Expense' });
+
+    expect(await readTooltip(container)).toEqual([
+      `Expense : ${formatAmount('120.50', 'USD', 'en')}`,
+      `Income : ${formatAmount('300.10', 'USD', 'en')}`,
+    ]);
+  });
+
+  it('keeps the amounts apart when both series have the same name', async () => {
+    const container = renderChart({ income: 'Total', expense: 'Total' });
+
+    expect(await readTooltip(container)).toEqual([
+      `Total : ${formatAmount('300.10', 'USD', 'en')}`,
+      `Total : ${formatAmount('120.50', 'USD', 'en')}`,
+    ]);
   });
 });

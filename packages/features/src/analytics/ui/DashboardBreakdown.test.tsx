@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
-import { fetchCategoryBreakdown } from '../api/fetch-category-breakdown';
 import { DashboardBreakdown } from './DashboardBreakdown';
 
 vi.mock('next-intl/server', () => ({
@@ -15,18 +16,19 @@ vi.mock('./DashboardBreakdown.module.scss', () => ({
   default: new Proxy({}, { get: (_target, key) => key }),
 }));
 
-vi.mock('../api/fetch-category-breakdown', () => ({
-  fetchCategoryBreakdown: vi.fn(),
-}));
+vi.mock('server-only', () => ({}));
 
-const fetchCategoryBreakdownMock = vi.mocked(fetchCategoryBreakdown);
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect: vi.fn() }));
+
+const getCategoryBreakdown = vi.fn<AnalyticsApi['getCategoryBreakdown']>();
 
 const renderDashboardBreakdown = DashboardBreakdown;
 
 const LOCALE = 'en';
 const DATE_FROM = '2025-02-01';
 const DATE_TO = '2025-02-28';
-const ANALYTICS_API = createFakeBackendApi().analytics;
+const ANALYTICS_API = createFakeBackendApi({ analytics: { getCategoryBreakdown } }).analytics;
+const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' });
 const RANGE = { analyticsApi: ANALYTICS_API, dateFrom: DATE_FROM, dateTo: DATE_TO, locale: LOCALE };
 
 describe('DashboardBreakdown', () => {
@@ -35,16 +37,13 @@ describe('DashboardBreakdown', () => {
   });
 
   it('renders the categories ordered by amount with formatted totals', async () => {
-    fetchCategoryBreakdownMock.mockResolvedValue({
-      status: 'success',
-      breakdown: {
-        breakdown: [
-          { categoryId: 'cat-1', categoryName: 'Groceries', total: '420.00', share: 70 },
-          { categoryId: 'cat-2', categoryName: 'Transport', total: '180.00', share: 30 },
-        ],
-        totalExpense: '600.00',
-        currency: 'USD',
-      },
+    getCategoryBreakdown.mockResolvedValue({
+      breakdown: [
+        { categoryId: 'cat-1', categoryName: 'Groceries', total: '420.00', share: 70 },
+        { categoryId: 'cat-2', categoryName: 'Transport', total: '180.00', share: 30 },
+      ],
+      totalExpense: '600.00',
+      currency: 'USD',
     });
 
     const { container } = render(await renderDashboardBreakdown(RANGE));
@@ -59,16 +58,13 @@ describe('DashboardBreakdown', () => {
   });
 
   it('reflects each share as the bar fill width custom property', async () => {
-    fetchCategoryBreakdownMock.mockResolvedValue({
-      status: 'success',
-      breakdown: {
-        breakdown: [
-          { categoryId: 'cat-1', categoryName: 'Groceries', total: '420.00', share: 70 },
-          { categoryId: 'cat-2', categoryName: 'Transport', total: '180.00', share: 30 },
-        ],
-        totalExpense: '600.00',
-        currency: 'USD',
-      },
+    getCategoryBreakdown.mockResolvedValue({
+      breakdown: [
+        { categoryId: 'cat-1', categoryName: 'Groceries', total: '420.00', share: 70 },
+        { categoryId: 'cat-2', categoryName: 'Transport', total: '180.00', share: 30 },
+      ],
+      totalExpense: '600.00',
+      currency: 'USD',
     });
 
     const { container } = render(await renderDashboardBreakdown(RANGE));
@@ -80,9 +76,10 @@ describe('DashboardBreakdown', () => {
   });
 
   it('renders the empty state when there are no expenses', async () => {
-    fetchCategoryBreakdownMock.mockResolvedValue({
-      status: 'success',
-      breakdown: { breakdown: [], totalExpense: '0.00', currency: 'USD' },
+    getCategoryBreakdown.mockResolvedValue({
+      breakdown: [],
+      totalExpense: '0.00',
+      currency: 'USD',
     });
 
     render(await renderDashboardBreakdown(RANGE));
@@ -91,13 +88,10 @@ describe('DashboardBreakdown', () => {
   });
 
   it('renders the empty state when the user has no default currency', async () => {
-    fetchCategoryBreakdownMock.mockResolvedValue({
-      status: 'success',
-      breakdown: {
-        breakdown: [{ categoryId: 'cat-1', categoryName: 'Groceries', total: '1.00', share: 100 }],
-        totalExpense: '1.00',
-        currency: '',
-      },
+    getCategoryBreakdown.mockResolvedValue({
+      breakdown: [{ categoryId: 'cat-1', categoryName: 'Groceries', total: '1.00', share: 100 }],
+      totalExpense: '1.00',
+      currency: '',
     });
 
     render(await renderDashboardBreakdown(RANGE));
@@ -106,7 +100,7 @@ describe('DashboardBreakdown', () => {
   });
 
   it('renders the error state when the breakdown request fails', async () => {
-    fetchCategoryBreakdownMock.mockResolvedValue({ status: 'error' });
+    getCategoryBreakdown.mockRejectedValue(FAILURE);
 
     render(await renderDashboardBreakdown(RANGE));
 

@@ -2,9 +2,13 @@ import type { FC } from 'react';
 
 import { getTranslations } from 'next-intl/server';
 
+import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import type { TransactionType } from '@supertool/core/src/api-contract/types.gen';
+import type {
+  TransactionResponseDto,
+  TransactionType,
+} from '@supertool/core/src/api-contract/types.gen';
 import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { getCategoryLabel } from '@supertool/entities/src/category/model/get-category-label';
@@ -30,6 +34,11 @@ const EMPTY_LIST_LENGTH = 0;
 const FIRST_PAGE = 1;
 const INCOME_TYPE = 'income';
 
+const formatRecentAmount = (
+  { amount, currency }: Pick<TransactionResponseDto, 'amount' | 'currency'>,
+  locale: string,
+): string => (currency === NO_CURRENCY ? amount : formatAmount(amount, currency, locale));
+
 export const DashboardRecentTransactions: FC<Props> = async ({
   transactionsApi,
   dateFrom,
@@ -37,7 +46,7 @@ export const DashboardRecentTransactions: FC<Props> = async ({
   locale,
   type,
 }) => {
-  const translate = await getTranslations(`${I18N_NAMESPACE.dashboardPage}.recentTransactions`);
+  const translate = await getTranslations(`${I18N_NAMESPACE.analytics}.recentTransactions`);
 
   const result = await fetchTransactions(
     transactionsApi,
@@ -91,7 +100,7 @@ export const DashboardRecentTransactions: FC<Props> = async ({
             <li key={transaction.id} className={styles.item}>
               <div className={styles.primary}>
                 <Typography variant="body-m" fontWeight="semibold" className={styles.amount}>
-                  {formatAmount(transaction.amount, transaction.currency, locale)}
+                  {formatRecentAmount(transaction, locale)}
                 </Typography>
                 <Badge variant={transaction.type === INCOME_TYPE ? 'success' : 'secondary'}>
                   {translate(transaction.type === INCOME_TYPE ? 'typeIncome' : 'typeExpense')}

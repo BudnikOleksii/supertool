@@ -109,6 +109,18 @@ describe('DashboardRecentTransactions', () => {
     );
   });
 
+  it('shows the bare amount of a transaction without a currency', async () => {
+    findAll.mockResolvedValue({
+      data: [buildTransaction({ amount: '1234.50', currency: '' })],
+      meta: { page: 1, limit: 5, total: 1 },
+    });
+
+    render(await renderWidget(RANGE));
+
+    screen.getByText('1234.50');
+    screen.getByText('Groceries');
+  });
+
   it('renders the empty state when there are no transactions', async () => {
     findAll.mockResolvedValue({ data: [], meta: { page: 1, limit: 5, total: 0 } });
 

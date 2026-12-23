@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
-import { fetchMonthlyTrend } from '../api/fetch-monthly-trend';
 import { DashboardTrend } from './DashboardTrend';
 
 vi.mock('next-intl/server', () => ({
@@ -26,19 +27,19 @@ vi.mock('next/dynamic', () => ({
   ),
 }));
 
-vi.mock('../api/fetch-monthly-trend', () => ({
-  fetchMonthlyTrend: vi.fn(),
-}));
+vi.mock('server-only', () => ({}));
 
-const fetchMonthlyTrendMock = vi.mocked(fetchMonthlyTrend);
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect: vi.fn() }));
+
+const getMonthlyTrend = vi.fn<AnalyticsApi['getMonthlyTrend']>();
 
 const renderDashboardTrend = DashboardTrend;
 
 const LOCALE = 'en';
-const DATE_FROM = '2025-02-01';
 const DATE_TO = '2025-02-28';
-const ANALYTICS_API = createFakeBackendApi().analytics;
-const RANGE = { analyticsApi: ANALYTICS_API, dateFrom: DATE_FROM, dateTo: DATE_TO, locale: LOCALE };
+const ANALYTICS_API = createFakeBackendApi({ analytics: { getMonthlyTrend } }).analytics;
+const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' });
+const RANGE = { analyticsApi: ANALYTICS_API, dateTo: DATE_TO, locale: LOCALE };
 const UK_RANGE = { ...RANGE, locale: 'uk' };
 const MONTH_COUNT = 12;
 const FIRST_INDEX = 0;
@@ -69,9 +70,9 @@ describe('DashboardTrend', () => {
   });
 
   it('renders the chart with one data point per month and a localized first month label', async () => {
-    fetchMonthlyTrendMock.mockResolvedValue({
-      status: 'success',
-      trend: { trend: buildTrendList('100.00', '40.00'), currency: 'USD' },
+    getMonthlyTrend.mockResolvedValue({
+      trend: buildTrendList('100.00', '40.00'),
+      currency: 'USD',
     });
 
     render(await renderDashboardTrend(RANGE));
@@ -82,9 +83,9 @@ describe('DashboardTrend', () => {
   });
 
   it('localizes the month labels for the Ukrainian locale', async () => {
-    fetchMonthlyTrendMock.mockResolvedValue({
-      status: 'success',
-      trend: { trend: buildTrendList('100.00', '40.00'), currency: 'UAH' },
+    getMonthlyTrend.mockResolvedValue({
+      trend: buildTrendList('100.00', '40.00'),
+      currency: 'UAH',
     });
 
     render(await renderDashboardTrend(UK_RANGE));
@@ -94,11 +95,19 @@ describe('DashboardTrend', () => {
     expect(labelList[FIRST_INDEX]).not.toBe(getMonthLabel(LOCALE));
   });
 
-  it('renders the empty state when every month is zero', async () => {
-    fetchMonthlyTrendMock.mockResolvedValue({
-      status: 'success',
-      trend: { trend: buildTrendList('0.00', '0.00'), currency: 'USD' },
+  it('asks for the twelve months that end with the month of dateTo', async () => {
+    getMonthlyTrend.mockResolvedValue({ trend: [], currency: 'USD' });
+
+    render(await renderDashboardTrend(RANGE));
+
+    expect(getMonthlyTrend).toHaveBeenCalledExactlyOnceWith({
+      dateFrom: '2024-03-01',
+      dateTo: '2025-02-28',
     });
+  });
+
+  it('renders the empty state when every month is zero', async () => {
+    getMonthlyTrend.mockResolvedValue({ trend: buildTrendList('0.00', '0.00'), currency: 'USD' });
 
     render(await renderDashboardTrend(RANGE));
 
@@ -107,10 +116,7 @@ describe('DashboardTrend', () => {
   });
 
   it('renders the empty state when the user has no default currency', async () => {
-    fetchMonthlyTrendMock.mockResolvedValue({
-      status: 'success',
-      trend: { trend: [], currency: '' },
-    });
+    getMonthlyTrend.mockResolvedValue({ trend: [], currency: '' });
 
     render(await renderDashboardTrend(RANGE));
 
@@ -118,7 +124,7 @@ describe('DashboardTrend', () => {
   });
 
   it('renders the error state when the trend request fails', async () => {
-    fetchMonthlyTrendMock.mockResolvedValue({ status: 'error' });
+    getMonthlyTrend.mockRejectedValue(FAILURE);
 
     render(await renderDashboardTrend(RANGE));
 

@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
-import { fetchTopCategories } from '../api/fetch-top-categories';
 import { DashboardTopCategories } from './DashboardTopCategories';
 
 vi.mock('next-intl/server', () => ({
@@ -15,16 +16,17 @@ vi.mock('./DashboardTopCategories.module.scss', () => ({
   default: new Proxy({}, { get: (_target, key) => key }),
 }));
 
-vi.mock('../api/fetch-top-categories', () => ({
-  fetchTopCategories: vi.fn(),
-}));
+vi.mock('server-only', () => ({}));
 
-const fetchTopCategoriesMock = vi.mocked(fetchTopCategories);
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect: vi.fn() }));
+
+const getTopCategories = vi.fn<AnalyticsApi['getTopCategories']>();
 
 const renderWidget = DashboardTopCategories;
 
 const LOCALE = 'en';
-const ANALYTICS_API = createFakeBackendApi().analytics;
+const ANALYTICS_API = createFakeBackendApi({ analytics: { getTopCategories } }).analytics;
+const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' });
 const RANGE = {
   analyticsApi: ANALYTICS_API,
   dateFrom: '2025-02-01',
@@ -38,30 +40,27 @@ describe('DashboardTopCategories', () => {
   });
 
   it('renders each ranked category with its formatted total and share', async () => {
-    fetchTopCategoriesMock.mockResolvedValue({
-      status: 'success',
-      topCategories: {
-        categories: [
-          {
-            rank: 1,
-            categoryId: 'cat-1',
-            categoryName: 'Groceries',
-            total: '420.00',
-            share: 70,
-            transactionCount: 12,
-          },
-          {
-            rank: 2,
-            categoryId: 'cat-2',
-            categoryName: 'Transport',
-            total: '180.00',
-            share: 30,
-            transactionCount: 4,
-          },
-        ],
-        totalExpense: '600.00',
-        currency: 'USD',
-      },
+    getTopCategories.mockResolvedValue({
+      categories: [
+        {
+          rank: 1,
+          categoryId: 'cat-1',
+          categoryName: 'Groceries',
+          total: '420.00',
+          share: 70,
+          transactionCount: 12,
+        },
+        {
+          rank: 2,
+          categoryId: 'cat-2',
+          categoryName: 'Transport',
+          total: '180.00',
+          share: 30,
+          transactionCount: 4,
+        },
+      ],
+      totalExpense: '600.00',
+      currency: 'USD',
     });
 
     const { container } = render(await renderWidget(RANGE));
@@ -76,30 +75,27 @@ describe('DashboardTopCategories', () => {
   });
 
   it('reflects each share as the bar fill width custom property', async () => {
-    fetchTopCategoriesMock.mockResolvedValue({
-      status: 'success',
-      topCategories: {
-        categories: [
-          {
-            rank: 1,
-            categoryId: 'cat-1',
-            categoryName: 'Groceries',
-            total: '420.00',
-            share: 70,
-            transactionCount: 12,
-          },
-          {
-            rank: 2,
-            categoryId: 'cat-2',
-            categoryName: 'Transport',
-            total: '180.00',
-            share: 30,
-            transactionCount: 4,
-          },
-        ],
-        totalExpense: '600.00',
-        currency: 'USD',
-      },
+    getTopCategories.mockResolvedValue({
+      categories: [
+        {
+          rank: 1,
+          categoryId: 'cat-1',
+          categoryName: 'Groceries',
+          total: '420.00',
+          share: 70,
+          transactionCount: 12,
+        },
+        {
+          rank: 2,
+          categoryId: 'cat-2',
+          categoryName: 'Transport',
+          total: '180.00',
+          share: 30,
+          transactionCount: 4,
+        },
+      ],
+      totalExpense: '600.00',
+      currency: 'USD',
     });
 
     const { container } = render(await renderWidget(RANGE));
@@ -111,10 +107,7 @@ describe('DashboardTopCategories', () => {
   });
 
   it('renders the empty state when there are no categories', async () => {
-    fetchTopCategoriesMock.mockResolvedValue({
-      status: 'success',
-      topCategories: { categories: [], totalExpense: '0.00', currency: 'USD' },
-    });
+    getTopCategories.mockResolvedValue({ categories: [], totalExpense: '0.00', currency: 'USD' });
 
     render(await renderWidget(RANGE));
 
@@ -122,22 +115,19 @@ describe('DashboardTopCategories', () => {
   });
 
   it('renders the empty state when the user has no default currency', async () => {
-    fetchTopCategoriesMock.mockResolvedValue({
-      status: 'success',
-      topCategories: {
-        categories: [
-          {
-            rank: 1,
-            categoryId: 'cat-1',
-            categoryName: 'Groceries',
-            total: '1.00',
-            share: 100,
-            transactionCount: 1,
-          },
-        ],
-        totalExpense: '1.00',
-        currency: '',
-      },
+    getTopCategories.mockResolvedValue({
+      categories: [
+        {
+          rank: 1,
+          categoryId: 'cat-1',
+          categoryName: 'Groceries',
+          total: '1.00',
+          share: 100,
+          transactionCount: 1,
+        },
+      ],
+      totalExpense: '1.00',
+      currency: '',
     });
 
     render(await renderWidget(RANGE));
@@ -146,7 +136,7 @@ describe('DashboardTopCategories', () => {
   });
 
   it('renders the error state when the request fails', async () => {
-    fetchTopCategoriesMock.mockResolvedValue({ status: 'error' });
+    getTopCategories.mockRejectedValue(FAILURE);
 
     render(await renderWidget(RANGE));
 

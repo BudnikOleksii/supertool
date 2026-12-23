@@ -40,7 +40,7 @@ export const DashboardTopCategories: FC<Props> = async ({
   dateTo,
   locale,
 }) => {
-  const translate = await getTranslations(`${I18N_NAMESPACE.dashboardPage}.topCategories`);
+  const translate = await getTranslations(`${I18N_NAMESPACE.analytics}.topCategories`);
 
   const result = await fetchTopCategories(
     analyticsApi,

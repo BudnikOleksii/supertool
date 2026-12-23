@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
-import { fetchMonthlySummary } from '../api/fetch-monthly-summary';
 import { DashboardSummary } from './DashboardSummary';
 
 vi.mock('next-intl/server', () => ({
@@ -15,18 +16,19 @@ vi.mock('./DashboardSummary.module.scss', () => ({
   default: new Proxy({}, { get: (_target, key) => key }),
 }));
 
-vi.mock('../api/fetch-monthly-summary', () => ({
-  fetchMonthlySummary: vi.fn(),
-}));
+vi.mock('server-only', () => ({}));
 
-const fetchMonthlySummaryMock = vi.mocked(fetchMonthlySummary);
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect: vi.fn() }));
+
+const getMonthlySummary = vi.fn<AnalyticsApi['getMonthlySummary']>();
 
 const renderDashboardSummary = DashboardSummary;
 
 const LOCALE = 'en';
 const DATE_FROM = '2025-02-01';
 const DATE_TO = '2025-02-28';
-const ANALYTICS_API = createFakeBackendApi().analytics;
+const ANALYTICS_API = createFakeBackendApi({ analytics: { getMonthlySummary } }).analytics;
+const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' });
 const RANGE = { analyticsApi: ANALYTICS_API, dateFrom: DATE_FROM, dateTo: DATE_TO, locale: LOCALE };
 
 describe('DashboardSummary', () => {
@@ -35,9 +37,11 @@ describe('DashboardSummary', () => {
   });
 
   it('renders income, expense and net formatted in the default currency', async () => {
-    fetchMonthlySummaryMock.mockResolvedValue({
-      status: 'success',
-      summary: { income: '300.00', expense: '120.50', net: '179.50', currency: 'USD' },
+    getMonthlySummary.mockResolvedValue({
+      income: '300.00',
+      expense: '120.50',
+      net: '179.50',
+      currency: 'USD',
     });
 
     render(await renderDashboardSummary(RANGE));
@@ -48,9 +52,11 @@ describe('DashboardSummary', () => {
   });
 
   it('renders a negative net with the deficit (expense) styling', async () => {
-    fetchMonthlySummaryMock.mockResolvedValue({
-      status: 'success',
-      summary: { income: '100.00', expense: '142.50', net: '-42.50', currency: 'USD' },
+    getMonthlySummary.mockResolvedValue({
+      income: '100.00',
+      expense: '142.50',
+      net: '-42.50',
+      currency: 'USD',
     });
 
     render(await renderDashboardSummary(RANGE));
@@ -61,9 +67,11 @@ describe('DashboardSummary', () => {
   });
 
   it('renders a positive net with the surplus (income) styling', async () => {
-    fetchMonthlySummaryMock.mockResolvedValue({
-      status: 'success',
-      summary: { income: '300.00', expense: '120.50', net: '179.50', currency: 'USD' },
+    getMonthlySummary.mockResolvedValue({
+      income: '300.00',
+      expense: '120.50',
+      net: '179.50',
+      currency: 'USD',
     });
 
     render(await renderDashboardSummary(RANGE));
@@ -74,9 +82,11 @@ describe('DashboardSummary', () => {
   });
 
   it('renders the empty state when the user has no default currency', async () => {
-    fetchMonthlySummaryMock.mockResolvedValue({
-      status: 'success',
-      summary: { income: '0.00', expense: '0.00', net: '0.00', currency: '' },
+    getMonthlySummary.mockResolvedValue({
+      income: '0.00',
+      expense: '0.00',
+      net: '0.00',
+      currency: '',
     });
 
     render(await renderDashboardSummary(RANGE));
@@ -85,9 +95,11 @@ describe('DashboardSummary', () => {
   });
 
   it('renders the empty state when the month has no activity', async () => {
-    fetchMonthlySummaryMock.mockResolvedValue({
-      status: 'success',
-      summary: { income: '0.00', expense: '0.00', net: '0.00', currency: 'USD' },
+    getMonthlySummary.mockResolvedValue({
+      income: '0.00',
+      expense: '0.00',
+      net: '0.00',
+      currency: 'USD',
     });
 
     render(await renderDashboardSummary(RANGE));
@@ -96,7 +108,7 @@ describe('DashboardSummary', () => {
   });
 
   it('renders the error state when the summary request fails', async () => {
-    fetchMonthlySummaryMock.mockResolvedValue({ status: 'error' });
+    getMonthlySummary.mockRejectedValue(FAILURE);
 
     render(await renderDashboardSummary(RANGE));
 

@@ -78,11 +78,25 @@ const getReplaceQuery = (): Record<string, string> => {
   return href.query;
 };
 
+const resetNavigation = (): void => {
+  vi.clearAllMocks();
+  searchParams.value = new URLSearchParams();
+};
+
+const getDateInput = (name: 'dateFrom' | 'dateTo'): HTMLInputElement =>
+  screen.getByLabelText<HTMLInputElement>(name);
+
+const typeDate = (input: HTMLInputElement, value: string): void => {
+  fireEvent.change(input, { target: { value } });
+};
+
+const leaveHalfTyped = (input: HTMLInputElement): void => {
+  Object.defineProperty(input, 'validity', { value: { badInput: true }, configurable: true });
+  typeDate(input, '');
+};
+
 describe('DashboardFilters', () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-    searchParams.value = new URLSearchParams();
-  });
+  afterEach(resetNavigation);
 
   it('offers only dates within the bounds of the dashboard and in order', () => {
     render(<DashboardFilters {...RANGE} />);
@@ -119,6 +133,10 @@ describe('DashboardFilters', () => {
     expect(query).toMatchObject({ dateFrom: '2025-02-01', dateTo: '2025-03-31' });
     expect(query).not.toHaveProperty('page');
   });
+});
+
+describe('DashboardFilters: the type', () => {
+  afterEach(resetNavigation);
 
   it('writes the type param when a concrete type is selected', () => {
     setSearchParams({ dateFrom: '2025-02-01', dateTo: '2025-02-28' });
@@ -140,5 +158,94 @@ describe('DashboardFilters', () => {
     const query = getReplaceQuery();
     expect(query).not.toHaveProperty('type');
     expect(query).toMatchObject({ dateFrom: '2025-02-01', dateTo: '2025-02-28' });
+  });
+});
+
+describe('DashboardFilters: clearing a date', () => {
+  afterEach(resetNavigation);
+
+  it.each([
+    ['dateFrom', { dateTo: '2025-02-28' }],
+    ['dateTo', { dateFrom: '2025-02-01' }],
+  ] as const)('resets only %s', (name, query) => {
+    setSearchParams({ dateFrom: '2025-02-01', dateTo: '2025-02-28' });
+    render(<DashboardFilters {...RANGE} />);
+
+    typeDate(getDateInput(name), '');
+
+    expect(getReplaceQuery()).toEqual(query);
+  });
+
+  it('keeps the other date when the URL has no range yet', () => {
+    render(<DashboardFilters {...RANGE} />);
+
+    typeDate(getDateInput('dateFrom'), '2025-01-15');
+
+    expect(getReplaceQuery()).toEqual({ dateFrom: '2025-01-15', dateTo: '2025-02-28' });
+  });
+
+  it('waits while the date is only half typed, and shows the range again on blur', () => {
+    render(<DashboardFilters {...RANGE} />);
+    const input = getDateInput('dateFrom');
+
+    leaveHalfTyped(input);
+    expect(input.value).toBe('');
+    fireEvent.blur(input);
+
+    expect(input.value).toBe(RANGE.dateFrom);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('resets the date on blur when the last part of it was removed', () => {
+    setSearchParams({ dateFrom: '2025-02-01', dateTo: '2025-02-28' });
+    render(<DashboardFilters {...RANGE} />);
+    const input = getDateInput('dateFrom');
+
+    leaveHalfTyped(input);
+    Object.defineProperty(input, 'validity', { value: { badInput: false } });
+    fireEvent.blur(input);
+
+    expect(getReplaceQuery()).toEqual({ dateTo: '2025-02-28' });
+  });
+});
+
+describe('DashboardFilters: typing a date', () => {
+  afterEach(resetNavigation);
+
+  it('waits for the last digit of the year', () => {
+    render(<DashboardFilters {...RANGE} />);
+    const input = getDateInput('dateFrom');
+
+    ['0002-02-01', '0020-02-01', '0202-02-01'].forEach((value) => {
+      typeDate(input, value);
+      expect(input.value).toBe(value);
+    });
+    expect(replace).not.toHaveBeenCalled();
+
+    typeDate(input, '2024-02-01');
+
+    expect(replace).toHaveBeenCalledOnce();
+    expect(getReplaceQuery()).toEqual({ dateFrom: '2024-02-01', dateTo: '2025-02-28' });
+  });
+
+  it('shows the range again when the field is left with a date it does not offer', () => {
+    render(<DashboardFilters {...RANGE} />);
+    const input = getDateInput('dateFrom');
+
+    typeDate(input, '2025-03-01');
+    fireEvent.blur(input);
+
+    expect(input.value).toBe(RANGE.dateFrom);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('shows a new range that comes from outside', () => {
+    const { rerender } = render(<DashboardFilters {...RANGE} />);
+    const input = getDateInput('dateFrom');
+
+    typeDate(input, '2024-02-01');
+    rerender(<DashboardFilters {...RANGE} dateFrom="2023-05-01" />);
+
+    expect(input.value).toBe('2023-05-01');
   });
 });

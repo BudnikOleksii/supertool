@@ -4,7 +4,7 @@ import type { TransactionListResponseDto } from '@supertool/core/src/api-contrac
 import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
-import { parseDashboardSearchParams } from './parse-dashboard-search-params';
+import { resolveDashboardSearchParams } from './resolve-dashboard-search-params';
 
 vi.mock('server-only', () => ({}));
 
@@ -20,7 +20,7 @@ const mockLatestTransactionDate = (date: string): void => {
 
 const CURRENT_MONTH = new Date('2026-06-15T12:00:00.000Z');
 
-describe('parseDashboardSearchParams', () => {
+describe('resolveDashboardSearchParams', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(CURRENT_MONTH);
@@ -32,7 +32,7 @@ describe('parseDashboardSearchParams', () => {
   });
 
   it('returns a valid explicit range verbatim without looking up the latest transaction', async () => {
-    const actual = await parseDashboardSearchParams(
+    const actual = await resolveDashboardSearchParams(
       TRANSACTIONS_API,
       {
         dateFrom: '2025-02-01',
@@ -46,7 +46,7 @@ describe('parseDashboardSearchParams', () => {
   });
 
   it('parses a known transaction type from the URL', async () => {
-    const actual = await parseDashboardSearchParams(
+    const actual = await resolveDashboardSearchParams(
       TRANSACTIONS_API,
       {
         dateFrom: '2025-02-01',
@@ -60,7 +60,7 @@ describe('parseDashboardSearchParams', () => {
   });
 
   it('drops an unknown transaction type to undefined', async () => {
-    const actual = await parseDashboardSearchParams(
+    const actual = await resolveDashboardSearchParams(
       TRANSACTIONS_API,
       {
         dateFrom: '2025-02-01',
@@ -76,7 +76,7 @@ describe('parseDashboardSearchParams', () => {
   it('defaults to the auto-fit month range when both dates are absent', async () => {
     mockLatestTransactionDate('2025-02-03');
 
-    const actual = await parseDashboardSearchParams(TRANSACTIONS_API, {}, LOCALE);
+    const actual = await resolveDashboardSearchParams(TRANSACTIONS_API, {}, LOCALE);
 
     expect(actual).toEqual({ dateFrom: '2025-02-01', dateTo: '2025-02-28', type: undefined });
   });
@@ -84,7 +84,11 @@ describe('parseDashboardSearchParams', () => {
   it('preserves the type filter even when the range falls back to the default', async () => {
     mockLatestTransactionDate('2025-02-03');
 
-    const actual = await parseDashboardSearchParams(TRANSACTIONS_API, { type: 'expense' }, LOCALE);
+    const actual = await resolveDashboardSearchParams(
+      TRANSACTIONS_API,
+      { type: 'expense' },
+      LOCALE,
+    );
 
     expect(actual).toEqual({ dateFrom: '2025-02-01', dateTo: '2025-02-28', type: 'expense' });
   });
@@ -101,7 +105,7 @@ describe('parseDashboardSearchParams', () => {
     async (_name, dateFrom, dateTo) => {
       mockLatestTransactionDate('2025-02-03');
 
-      const actual = await parseDashboardSearchParams(
+      const actual = await resolveDashboardSearchParams(
         TRANSACTIONS_API,
         { dateFrom, dateTo },
         LOCALE,
@@ -114,7 +118,7 @@ describe('parseDashboardSearchParams', () => {
   it('accepts a range that touches both bounds', async () => {
     const range = { dateFrom: '2000-01-01', dateTo: '2027-12-31' };
 
-    const actual = await parseDashboardSearchParams(TRANSACTIONS_API, range, LOCALE);
+    const actual = await resolveDashboardSearchParams(TRANSACTIONS_API, range, LOCALE);
 
     expect(actual).toEqual({ ...range, type: undefined });
     expect(findAll).not.toHaveBeenCalled();
