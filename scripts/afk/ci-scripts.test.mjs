@@ -36,9 +36,9 @@ describe('listCiScriptNameList', () => {
   });
 
   it('sees every pnpm command of ci.yml, except those of one package', () => {
-    const commandList = [...readCiWorkflow().matchAll(/^\s*(?:run: )?pnpm (?<rest>.+)$/gmu)].map(
-      ({ groups }) => groups.rest,
-    );
+    const commandList = [
+      ...readCiWorkflow().matchAll(/^\s*(?:- )?(?:run: )?pnpm (?<rest>.+)$/gmu),
+    ].map(({ groups }) => groups.rest);
     const unseenList = commandList.filter(
       (rest) => !rest.startsWith('--filter ') && !/^(?:run )?[a-z]/u.test(rest),
     );

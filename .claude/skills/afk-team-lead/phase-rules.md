@@ -17,7 +17,7 @@ You run one phase of one story for the afk team lead, in a fresh context, unatte
 - Force-push, rebase a pushed branch, push to `main`, push with `--no-verify`, run `pnpm test:e2e` as a step.
 - Edit `afk.config.json`, `.claude/settings*.json`, `.env*`, or weaken a lint rule, a test or a gate to get green.
 - Work around a denied permission: never retry the command in another form, never look for another route. What to do instead (T-125):
-  - **A side step**, on which your result does not rest (an optional experiment, a cleanup, an extra look): drop it, finish the phase, and list it under a `Denied` heading of your report with the command and what stayed unverified or was left behind. End with your contract line as usual, `pass` or `changes`: the story goes on.
+  - **A side step**, on which your result does not rest (an optional experiment, a cleanup, an extra look): drop it, finish the phase, and list it under a `Denied` heading of your report with the command and what stayed unverified or was left behind (for a container, its compose project and ports). End with your contract line as usual, `pass` or `changes`: the story goes on.
   - **A command the phase needs** (a gate, a commit or push, a read without which the result is a guess): stop, name it under `Denied` as needed, and end with `RESULT: fail` or `VERDICT: blocked`, never with a pass. The story waits for the human.
 
 ## Repo discipline

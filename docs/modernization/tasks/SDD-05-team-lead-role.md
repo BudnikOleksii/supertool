@@ -267,7 +267,7 @@ At least 57 % of the memory stayed free and swap did not grow. Memory allows a s
 ### Findings of stories #176 to #187
 
 9. **`eval` stops a story.** The gates need the placeholder environment of `ci.yml` in a worktree without `.env`, and the agents build that command with `eval`, which the guard refuses. It stopped #184 in `implement` and #187 in `review`. Open: a script that runs the gates with the placeholders (proposal 1 of the report).
-10. **`cd` into a path with `[locale]` matches the rule `Read(**/.next/**)` of `.claude/settings.json`**, so Claude Code denied two reads of #187. It is not a rule of `guard-bash.mjs`. Until it is fixed, the briefing of a story says: run commands from the worktree root.
+10. **`cd` into a path with `[locale]` matches the rule `Read(**/.next/**)` of `.claude/settings.json`**, so Claude Code denied two reads of #187. It is not a rule of `guard-bash.mjs`. Until it is fixed, the briefing of a story says: run commands from the worktree root. The cause and the tested lines are in the SDD-12 card, part 12c.
 11. **A denied side step stops a story whose phase has passed.** All four stops of these stories were of this kind (T-94 keeps the phase result, but a human still clears the label). Proposal 2 of the report.
 12. **The daily cap looks like an idle queue.** On 2026-12-22 a reviewer tick did nothing, because 150 USD were spent; the log line did not say so. The cap counts UTC days. Proposal 4 of the report.
 13. **The cleanup tick finds nothing right after a merge.** GitHub lists the closed PR with a delay of some seconds. Rule for the orchestrator session: wait about 30 s after the merge, run the tick, and check that the queue is empty before the next story.

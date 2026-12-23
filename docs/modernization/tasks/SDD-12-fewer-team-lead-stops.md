@@ -2,7 +2,7 @@
 id: SDD-12
 title: Fewer stops of the team lead (proposals of the pilot report)
 workstream: WS4
-status: in-progress
+status: review
 depends_on: [SDD-11]
 touches: [.claude/skills/afk-team-lead/, .claude/skills/afk-preamble/, .claude/agents/afk-*.md, .claude/settings.json (owner only), scripts/afk/, afk.config.json, docs/sdd/spec.md, docs/modernization/decisions.md]
 size: M
@@ -57,3 +57,24 @@ Replay: the team-lead model (`claude-sonnet-5-6`, no tools) got the skill files 
 | `VERDICT: pass` that rests on a denied test gate | stops, writes no status (3 of 3) | stopped, but recorded the pass |
 
 The replay shows how the model reads the rule. It ran no tick and wrote nothing to GitHub, so the five stories of the last criteria are still the proof.
+
+### 12c (2026-12-23, T-126)
+**The gate script.** `pnpm gates` (`scripts/ops/run-gates.mjs`). An unattended agent (`claude-sonnet-5-6`, permission mode `auto`) ran it in a worktree without `.env`: one Bash call, 10 of 10 gates green, no denied command, about 90 seconds.
+
+**The deny rules.** After a `cd` into a path with glob characters, such as `[locale]`, Claude Code does not know the directory. A rule that ends with `/**` then matches every file name. The same rule without `/**` does not, and it still protects the whole directory. Tried with Claude Code 2.1.357 in a throwaway directory with the full deny list:
+
+| Command | Rules with `/**` | Without |
+|---|---|---|
+| `cd '…/[locale]/…' && cat page.tsx`, and with `\[locale\]` | denied | runs |
+| `cat` or `grep` in `.next`, `.turbo`, `.idea`, `.vscode`, also after a `cd` and in a nested worktree | denied | denied |
+| `cat .env`, `apps/api/.env`, and `.env` after a `cd` into `[locale]` | denied | denied |
+| the Read tool on a file in `.next` or `.turbo` | denied | denied |
+
+An anchored form (`Read(/apps/*/.next/**)`) does not help. All four rules have to change: with only `.next` and `.turbo` changed, `.idea/**` denies the same `cd`. `ls .turbo` stays denied, as the rule says; since 12a that no longer stops a finished phase.
+
+The owner changes these lines of `.claude/settings.json`:
+
+- in `deny`: `Read(**/.next/**)` → `Read(**/.next)`, `Read(.idea/**)` → `Read(.idea)`, `Read(.turbo/**)` → `Read(.turbo)`, `Read(.vscode/**)` → `Read(.vscode)`;
+- in `allow`: add `Bash(pnpm gates *)`.
+
+**What is left:** the owner's lines, then the next five stories (the last two criteria).
