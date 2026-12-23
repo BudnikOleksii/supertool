@@ -122,6 +122,28 @@ describe('UsersService', () => {
     });
   });
 
+  it.each([
+    { storedLastName: ' Smith ', expectedName: 'Anna Smith' },
+    { storedLastName: '  ', expectedName: 'Anna' },
+  ])(
+    'composes "$expectedName" from a new first name and the stored last name "$storedLastName"',
+    async ({ storedLastName, expectedName }) => {
+      const current = { id: 'user-id', firstName: 'Old', lastName: storedLastName };
+      const repository = {
+        findByIdScoped: vi.fn().mockResolvedValue(current),
+        updateScoped: vi.fn().mockResolvedValue({ id: 'user-id', name: expectedName }),
+      };
+      const service = buildService(repository);
+
+      await service.update('user-id', { firstName: 'Anna' });
+
+      expect(repository.updateScoped).toHaveBeenCalledWith('user-id', {
+        firstName: 'Anna',
+        name: expectedName,
+      });
+    },
+  );
+
   it('throws NotFound when the scoped update affects no rows', async () => {
     const repository = { updateScoped: vi.fn().mockResolvedValue(undefined) };
     const service = buildService(repository);

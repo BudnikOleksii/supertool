@@ -17,6 +17,26 @@ describe('composeFullName', () => {
     expect(composeFullName('', '')).toBe('');
     expect(composeFullName(null, null)).toBe('');
   });
+
+  it('turns whitespace inside a part into one space', () => {
+    expect(composeFullName('Ann  Marie', 'Smith')).toBe('Ann Marie Smith');
+    expect(composeFullName('Ann', 'van \t Dyke')).toBe('Ann van Dyke');
+  });
+
+  it('turns whitespace where the parts meet into one space', () => {
+    expect(composeFullName('Ann ', 'Smith')).toBe('Ann Smith');
+    expect(composeFullName('Anna', ' Smith')).toBe('Anna Smith');
+  });
+
+  it('leaves no whitespace at the ends', () => {
+    expect(composeFullName('  Ann', 'Smith  ')).toBe('Ann Smith');
+  });
+
+  it('adds nothing for a part that is only whitespace', () => {
+    expect(composeFullName('Ann', '   ')).toBe('Ann');
+    expect(composeFullName('   ', 'Smith')).toBe('Smith');
+    expect(composeFullName('  ', ' ')).toBe('');
+  });
 });
 
 describe('splitFullName', () => {
