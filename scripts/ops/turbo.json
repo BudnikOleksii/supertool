@@ -5,6 +5,8 @@
     "test": {
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.github/workflows/ci.yml",
+        "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/scripts/check-ai-setup.mjs",
         "$TURBO_ROOT$/scripts/check-ai-setup.test.mjs",
         "$TURBO_ROOT$/scripts/check-i18n-parity.mjs",

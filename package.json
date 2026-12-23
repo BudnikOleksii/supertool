@@ -27,6 +27,7 @@
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "i18n:parity": "node scripts/check-i18n-parity.mjs",
+    "gates": "node scripts/ops/run-gates.mjs",
     "ai:check": "node scripts/check-ai-setup.mjs",
     "check:pinned-versions": "node scripts/ops/check-pinned-versions.mjs",
     "afk:queue": "node scripts/afk/queue.mjs",
