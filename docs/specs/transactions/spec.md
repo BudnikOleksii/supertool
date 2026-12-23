@@ -374,6 +374,12 @@ The system SHALL send the search when the user pauses typing, without the spaces
 - WHEN the user goes back to the list without a search
 - THEN the field is empty
 
+#### Scenario: The same search from outside
+
+- GIVEN a field with the text "rent " that was not sent yet
+- WHEN a link with the search "rent" is opened
+- THEN the field keeps "rent " with the space
+
 ### Requirement: An empty list says why it is empty
 
 When no transaction can be shown, the system SHALL tell an empty month, filters without a match and a search without a match apart. For a search it SHALL offer to clear only the search, and for filters to clear all of them.

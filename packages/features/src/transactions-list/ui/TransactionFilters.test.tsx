@@ -446,6 +446,15 @@ describe('TransactionFilters search field and foreign URL updates', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it('keeps the spaces around the typed text when the same search arrives from outside', () => {
+    const { arriveWith } = renderFilters(buildParams());
+    typeSearch('rent ');
+
+    arriveWith(buildParams({ search: 'rent' }));
+
+    expectSearchField('rent ');
+  });
+
   it('shows a link with a text that was sent and then deleted before anything arrived', () => {
     const { arriveWith } = renderFilters(buildParams());
     changeSearch('coffee');
