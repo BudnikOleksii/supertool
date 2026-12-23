@@ -4,15 +4,17 @@ import { getTranslations } from 'next-intl/server';
 
 import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { cn } from '@supertool/ui/src/lib/utils';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { fetchMonthlySummary } from '../../../../../actions/fetch-monthly-summary';
+import { fetchMonthlySummary } from '../api/fetch-monthly-summary';
 import styles from './DashboardSummary.module.scss';
 
 interface Props {
+  analyticsApi: AnalyticsApi;
   dateFrom: string;
   dateTo: string;
   locale: string;
@@ -23,10 +25,10 @@ const ZERO_VALUE = 0;
 const checkIsEmptySummary = (income: string, expense: string, net: string): boolean =>
   Number(income) === ZERO_VALUE && Number(expense) === ZERO_VALUE && Number(net) === ZERO_VALUE;
 
-export const DashboardSummary: FC<Props> = async ({ dateFrom, dateTo, locale }) => {
+export const DashboardSummary: FC<Props> = async ({ analyticsApi, dateFrom, dateTo, locale }) => {
   const translate = await getTranslations(I18N_NAMESPACE.dashboardPage);
 
-  const result = await fetchMonthlySummary({ dateFrom, dateTo });
+  const result = await fetchMonthlySummary(analyticsApi, { dateFrom, dateTo }, locale);
 
   if (result.status === 'error') {
     return (

@@ -6,23 +6,23 @@ import { Suspense } from 'react';
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { getMaxSelectableDate } from '@supertool/entities/src/period/model/period';
+import { parseDashboardSearchParams } from '@supertool/features/src/analytics/api/parse-dashboard-search-params';
+import { DashboardBreakdown } from '@supertool/features/src/analytics/ui/DashboardBreakdown';
+import { DashboardBreakdownSkeleton } from '@supertool/features/src/analytics/ui/DashboardBreakdownSkeleton';
+import { DashboardDailySpending } from '@supertool/features/src/analytics/ui/DashboardDailySpending';
+import { DashboardDailySpendingSkeleton } from '@supertool/features/src/analytics/ui/DashboardDailySpendingSkeleton';
+import { DashboardFilters } from '@supertool/features/src/analytics/ui/DashboardFilters';
+import { DashboardRecentTransactions } from '@supertool/features/src/analytics/ui/DashboardRecentTransactions';
+import { DashboardRecentTransactionsSkeleton } from '@supertool/features/src/analytics/ui/DashboardRecentTransactionsSkeleton';
+import { DashboardSummary } from '@supertool/features/src/analytics/ui/DashboardSummary';
+import { DashboardSummarySkeleton } from '@supertool/features/src/analytics/ui/DashboardSummarySkeleton';
+import { DashboardTopCategories } from '@supertool/features/src/analytics/ui/DashboardTopCategories';
+import { DashboardTopCategoriesSkeleton } from '@supertool/features/src/analytics/ui/DashboardTopCategoriesSkeleton';
+import { DashboardTrend } from '@supertool/features/src/analytics/ui/DashboardTrend';
+import { DashboardTrendSkeleton } from '@supertool/features/src/analytics/ui/DashboardTrendSkeleton';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { parseDashboardSearchParams } from '../../../utils/parse-dashboard-search-params';
 import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
-import { DashboardBreakdownSkeleton } from './components/dashboard-breakdown-skeleton/DashboardBreakdownSkeleton';
-import { DashboardBreakdown } from './components/dashboard-breakdown/DashboardBreakdown';
-import { DashboardDailySpendingSkeleton } from './components/dashboard-daily-spending-skeleton/DashboardDailySpendingSkeleton';
-import { DashboardDailySpending } from './components/dashboard-daily-spending/DashboardDailySpending';
-import { DashboardFilters } from './components/dashboard-filters/DashboardFilters';
-import { DashboardRecentTransactionsSkeleton } from './components/dashboard-recent-transactions-skeleton/DashboardRecentTransactionsSkeleton';
-import { DashboardRecentTransactions } from './components/dashboard-recent-transactions/DashboardRecentTransactions';
-import { DashboardSummarySkeleton } from './components/dashboard-summary-skeleton/DashboardSummarySkeleton';
-import { DashboardSummary } from './components/dashboard-summary/DashboardSummary';
-import { DashboardTopCategoriesSkeleton } from './components/dashboard-top-categories-skeleton/DashboardTopCategoriesSkeleton';
-import { DashboardTopCategories } from './components/dashboard-top-categories/DashboardTopCategories';
-import { DashboardTrendSkeleton } from './components/dashboard-trend-skeleton/DashboardTrendSkeleton';
-import { DashboardTrend } from './components/dashboard-trend/DashboardTrend';
 import styles from './page.module.scss';
 
 interface Props {
@@ -66,19 +66,44 @@ const DashboardPage: FC<Props> = async (props) => {
         type={type}
       />
       <Suspense key={`summary-${rangeKey}`} fallback={summaryFallback}>
-        <DashboardSummary dateFrom={dateFrom} dateTo={dateTo} locale={locale} />
+        <DashboardSummary
+          analyticsApi={backendApi.analytics}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          locale={locale}
+        />
       </Suspense>
       <Suspense key={`top-categories-${rangeKey}`} fallback={topCategoriesFallback}>
-        <DashboardTopCategories dateFrom={dateFrom} dateTo={dateTo} locale={locale} />
+        <DashboardTopCategories
+          analyticsApi={backendApi.analytics}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          locale={locale}
+        />
       </Suspense>
       <Suspense key={`breakdown-${rangeKey}`} fallback={breakdownFallback}>
-        <DashboardBreakdown dateFrom={dateFrom} dateTo={dateTo} locale={locale} />
+        <DashboardBreakdown
+          analyticsApi={backendApi.analytics}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          locale={locale}
+        />
       </Suspense>
       <Suspense key={`daily-spending-${rangeKey}`} fallback={dailySpendingFallback}>
-        <DashboardDailySpending dateFrom={dateFrom} dateTo={dateTo} locale={locale} />
+        <DashboardDailySpending
+          analyticsApi={backendApi.analytics}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          locale={locale}
+        />
       </Suspense>
       <Suspense key={`trend-${rangeKey}`} fallback={trendFallback}>
-        <DashboardTrend dateFrom={dateFrom} dateTo={dateTo} locale={locale} />
+        <DashboardTrend
+          analyticsApi={backendApi.analytics}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          locale={locale}
+        />
       </Suspense>
       <Suspense key={`recent-${rangeKey}-${type ?? 'all'}`} fallback={recentTransactionsFallback}>
         <DashboardRecentTransactions

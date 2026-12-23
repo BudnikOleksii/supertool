@@ -11,9 +11,9 @@ import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/tran
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
 
-import { ALL_OPTION_VALUE } from './constants';
+import { ALL_OPTION_VALUE } from './dashboard-filters/constants';
+import { useDashboardFilters } from './dashboard-filters/use-dashboard-filters';
 import styles from './DashboardFilters.module.scss';
-import { useDashboardFilters } from './hooks/use-dashboard-filters';
 
 interface Props {
   dateFrom: string;

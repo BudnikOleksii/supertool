@@ -17,6 +17,7 @@
     "@supertool/lib": "workspace:*",
     "@supertool/ui": "workspace:*",
     "lucide-react": "catalog:",
+    "recharts": "3.11.3",
     "server-only": "catalog:"
   },
   "devDependencies": {

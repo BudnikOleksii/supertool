@@ -1,8 +1,9 @@
+import 'server-only';
 import { cache } from 'react';
 
-import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
-import { resolveReadFailure } from '@supertool/app-shell/src/guards/resolve-read-failure';
 import type { TopCategoriesResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
+import { toReadFailure } from '@supertool/lib/src/i18n-navigation/to-read-failure';
 
 export interface FetchTopCategoriesParams {
   dateFrom: string;
@@ -15,10 +16,13 @@ export type FetchTopCategoriesResult =
   | { status: 'error' };
 
 export const fetchTopCategories = cache(
-  async (params: FetchTopCategoriesParams): Promise<FetchTopCategoriesResult> => {
+  async (
+    analyticsApi: AnalyticsApi,
+    params: FetchTopCategoriesParams,
+    locale: string,
+  ): Promise<FetchTopCategoriesResult> => {
     try {
-      const { backendApi } = await getServerPorts();
-      const topCategories = await backendApi.analytics.getTopCategories({
+      const topCategories = await analyticsApi.getTopCategories({
         dateFrom: params.dateFrom,
         dateTo: params.dateTo,
         limit: params.limit,
@@ -26,7 +30,7 @@ export const fetchTopCategories = cache(
 
       return { status: 'success', topCategories };
     } catch (error) {
-      return resolveReadFailure(error);
+      return toReadFailure(error, locale);
     }
   },
 );

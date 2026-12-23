@@ -2,8 +2,9 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
+import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
-import { fetchMonthlySummary } from '../../../../../actions/fetch-monthly-summary';
+import { fetchMonthlySummary } from '../api/fetch-monthly-summary';
 import { DashboardSummary } from './DashboardSummary';
 
 vi.mock('next-intl/server', () => ({
@@ -14,7 +15,7 @@ vi.mock('./DashboardSummary.module.scss', () => ({
   default: new Proxy({}, { get: (_target, key) => key }),
 }));
 
-vi.mock('../../../../../actions/fetch-monthly-summary', () => ({
+vi.mock('../api/fetch-monthly-summary', () => ({
   fetchMonthlySummary: vi.fn(),
 }));
 
@@ -25,7 +26,8 @@ const renderDashboardSummary = DashboardSummary;
 const LOCALE = 'en';
 const DATE_FROM = '2025-02-01';
 const DATE_TO = '2025-02-28';
-const RANGE = { dateFrom: DATE_FROM, dateTo: DATE_TO, locale: LOCALE };
+const ANALYTICS_API = createFakeBackendApi().analytics;
+const RANGE = { analyticsApi: ANALYTICS_API, dateFrom: DATE_FROM, dateTo: DATE_TO, locale: LOCALE };
 
 describe('DashboardSummary', () => {
   beforeEach(() => {

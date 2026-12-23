@@ -4,14 +4,16 @@ import { getTranslations } from 'next-intl/server';
 
 import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { fetchCategoryBreakdown } from '../../../../../actions/fetch-category-breakdown';
+import { fetchCategoryBreakdown } from '../api/fetch-category-breakdown';
 import styles from './DashboardBreakdown.module.scss';
 
 interface Props {
+  analyticsApi: AnalyticsApi;
   dateFrom: string;
   dateTo: string;
   locale: string;
@@ -31,10 +33,10 @@ const getBarStyle = (share: number): CSSProperties & Record<`--${string}`, strin
   '--bar-width': `${share}%`,
 });
 
-export const DashboardBreakdown: FC<Props> = async ({ dateFrom, dateTo, locale }) => {
+export const DashboardBreakdown: FC<Props> = async ({ analyticsApi, dateFrom, dateTo, locale }) => {
   const translate = await getTranslations(`${I18N_NAMESPACE.dashboardPage}.breakdown`);
 
-  const result = await fetchCategoryBreakdown({ dateFrom, dateTo });
+  const result = await fetchCategoryBreakdown(analyticsApi, { dateFrom, dateTo }, locale);
 
   if (result.status === 'error') {
     return (

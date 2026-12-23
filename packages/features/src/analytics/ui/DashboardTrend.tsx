@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { TrendMonthDto } from '@supertool/core/src/api-contract/types.gen';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
 import {
   getPeriodFromDate,
   getTrailingMonthsRange,
@@ -14,15 +15,16 @@ import {
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { fetchMonthlyTrend } from '../../../../../actions/fetch-monthly-trend';
+import { fetchMonthlyTrend } from '../api/fetch-monthly-trend';
 import styles from './DashboardTrend.module.scss';
 
 const DashboardTrendContent = dynamic(
-  () => import('./DashboardTrendContent').then((mod) => mod.DashboardTrendContent),
+  () => import('./dashboard-trend/DashboardTrendContent').then((mod) => mod.DashboardTrendContent),
   { loading: () => null },
 );
 
 interface Props {
+  analyticsApi: AnalyticsApi;
   dateFrom: string;
   dateTo: string;
   locale: string;
@@ -47,17 +49,21 @@ const formatMonthLabel = (month: string, locale: string): string => {
 const checkIsEmptyTrend = (trend: TrendMonthDto[]): boolean =>
   trend.every((month) => month.income === ZERO_AMOUNT && month.expense === ZERO_AMOUNT);
 
-export const DashboardTrend: FC<Props> = async ({ dateTo, locale }) => {
+export const DashboardTrend: FC<Props> = async ({ analyticsApi, dateTo, locale }) => {
   const translate = await getTranslations(`${I18N_NAMESPACE.dashboardPage}.trend`);
   const trailingRange = getTrailingMonthsRange(
     parsePeriod(getPeriodFromDate(dateTo)),
     TRAILING_MONTHS,
   );
 
-  const result = await fetchMonthlyTrend({
-    dateFrom: trailingRange.dateFrom,
-    dateTo: trailingRange.dateTo,
-  });
+  const result = await fetchMonthlyTrend(
+    analyticsApi,
+    {
+      dateFrom: trailingRange.dateFrom,
+      dateTo: trailingRange.dateTo,
+    },
+    locale,
+  );
 
   if (result.status === 'error') {
     return (

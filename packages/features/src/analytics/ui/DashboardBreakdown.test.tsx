@@ -2,8 +2,9 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
+import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
-import { fetchCategoryBreakdown } from '../../../../../actions/fetch-category-breakdown';
+import { fetchCategoryBreakdown } from '../api/fetch-category-breakdown';
 import { DashboardBreakdown } from './DashboardBreakdown';
 
 vi.mock('next-intl/server', () => ({
@@ -14,7 +15,7 @@ vi.mock('./DashboardBreakdown.module.scss', () => ({
   default: new Proxy({}, { get: (_target, key) => key }),
 }));
 
-vi.mock('../../../../../actions/fetch-category-breakdown', () => ({
+vi.mock('../api/fetch-category-breakdown', () => ({
   fetchCategoryBreakdown: vi.fn(),
 }));
 
@@ -25,7 +26,8 @@ const renderDashboardBreakdown = DashboardBreakdown;
 const LOCALE = 'en';
 const DATE_FROM = '2025-02-01';
 const DATE_TO = '2025-02-28';
-const RANGE = { dateFrom: DATE_FROM, dateTo: DATE_TO, locale: LOCALE };
+const ANALYTICS_API = createFakeBackendApi().analytics;
+const RANGE = { analyticsApi: ANALYTICS_API, dateFrom: DATE_FROM, dateTo: DATE_TO, locale: LOCALE };
 
 describe('DashboardBreakdown', () => {
   beforeEach(() => {

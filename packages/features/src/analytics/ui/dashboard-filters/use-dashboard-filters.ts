@@ -11,7 +11,7 @@ import {
 } from '@supertool/entities/src/transaction/model/search-params';
 import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 
-import { ALL_OPTION_VALUE } from '../constants';
+import { ALL_OPTION_VALUE } from './constants';
 
 export const useDashboardFilters = () => {
   const router = useRouter();

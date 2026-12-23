@@ -1,8 +1,9 @@
+import 'server-only';
 import { cache } from 'react';
 
-import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
-import { resolveReadFailure } from '@supertool/app-shell/src/guards/resolve-read-failure';
 import type { TrendResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
+import { toReadFailure } from '@supertool/lib/src/i18n-navigation/to-read-failure';
 
 export interface FetchMonthlyTrendParams {
   dateFrom: string;
@@ -14,17 +15,20 @@ export type FetchMonthlyTrendResult =
   | { status: 'error' };
 
 export const fetchMonthlyTrend = cache(
-  async (params: FetchMonthlyTrendParams): Promise<FetchMonthlyTrendResult> => {
+  async (
+    analyticsApi: AnalyticsApi,
+    params: FetchMonthlyTrendParams,
+    locale: string,
+  ): Promise<FetchMonthlyTrendResult> => {
     try {
-      const { backendApi } = await getServerPorts();
-      const trend = await backendApi.analytics.getMonthlyTrend({
+      const trend = await analyticsApi.getMonthlyTrend({
         dateFrom: params.dateFrom,
         dateTo: params.dateTo,
       });
 
       return { status: 'success', trend };
     } catch (error) {
-      return resolveReadFailure(error);
+      return toReadFailure(error, locale);
     }
   },
 );

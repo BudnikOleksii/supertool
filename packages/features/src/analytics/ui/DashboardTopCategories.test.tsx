@@ -2,8 +2,9 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
+import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
-import { fetchTopCategories } from '../../../../../actions/fetch-top-categories';
+import { fetchTopCategories } from '../api/fetch-top-categories';
 import { DashboardTopCategories } from './DashboardTopCategories';
 
 vi.mock('next-intl/server', () => ({
@@ -14,7 +15,7 @@ vi.mock('./DashboardTopCategories.module.scss', () => ({
   default: new Proxy({}, { get: (_target, key) => key }),
 }));
 
-vi.mock('../../../../../actions/fetch-top-categories', () => ({
+vi.mock('../api/fetch-top-categories', () => ({
   fetchTopCategories: vi.fn(),
 }));
 
@@ -23,7 +24,13 @@ const fetchTopCategoriesMock = vi.mocked(fetchTopCategories);
 const renderWidget = DashboardTopCategories;
 
 const LOCALE = 'en';
-const RANGE = { dateFrom: '2025-02-01', dateTo: '2025-02-28', locale: LOCALE };
+const ANALYTICS_API = createFakeBackendApi().analytics;
+const RANGE = {
+  analyticsApi: ANALYTICS_API,
+  dateFrom: '2025-02-01',
+  dateTo: '2025-02-28',
+  locale: LOCALE,
+};
 
 describe('DashboardTopCategories', () => {
   beforeEach(() => {

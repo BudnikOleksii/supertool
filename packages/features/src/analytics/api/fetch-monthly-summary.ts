@@ -1,8 +1,9 @@
+import 'server-only';
 import { cache } from 'react';
 
-import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
-import { resolveReadFailure } from '@supertool/app-shell/src/guards/resolve-read-failure';
 import type { MonthlySummaryResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
+import { toReadFailure } from '@supertool/lib/src/i18n-navigation/to-read-failure';
 
 export interface FetchMonthlySummaryParams {
   dateFrom: string;
@@ -14,17 +15,20 @@ export type FetchMonthlySummaryResult =
   | { status: 'error' };
 
 export const fetchMonthlySummary = cache(
-  async (params: FetchMonthlySummaryParams): Promise<FetchMonthlySummaryResult> => {
+  async (
+    analyticsApi: AnalyticsApi,
+    params: FetchMonthlySummaryParams,
+    locale: string,
+  ): Promise<FetchMonthlySummaryResult> => {
     try {
-      const { backendApi } = await getServerPorts();
-      const summary = await backendApi.analytics.getMonthlySummary({
+      const summary = await analyticsApi.getMonthlySummary({
         dateFrom: params.dateFrom,
         dateTo: params.dateTo,
       });
 
       return { status: 'success', summary };
     } catch (error) {
-      return resolveReadFailure(error);
+      return toReadFailure(error, locale);
     }
   },
 );

@@ -1,20 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type {
-  CategoryBreakdownResponseDto,
-  MonthlySummaryResponseDto,
-  TransactionResponseDto,
-  TrendResponseDto,
-} from '@supertool/core/src/api-contract/types.gen';
+import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
 import type { FakeBackendApiOverrides } from '@supertool/port-fakes/src/create-fake-backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { fetchCategoryBreakdown } from './fetch-category-breakdown';
-import { fetchMonthlySummary } from './fetch-monthly-summary';
-import { fetchMonthlyTrend } from './fetch-monthly-trend';
 import { fetchTransaction } from './fetch-transaction';
 
 const { getServerPorts, redirect } = vi.hoisted(() => ({
@@ -28,10 +20,6 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 
 vi.mock('@supertool/app-shell/src/composition/get-server-ports', () => ({ getServerPorts }));
 
-const RANGE = { dateFrom: '2025-02-01', dateTo: '2025-02-28' };
-const SUMMARY = { net: '10.00' } as unknown as MonthlySummaryResponseDto;
-const BREAKDOWN = { currency: 'UAH' } as unknown as CategoryBreakdownResponseDto;
-const TREND = { currency: 'UAH' } as unknown as TrendResponseDto;
 const TRANSACTION = { id: 'transaction-1' } as unknown as TransactionResponseDto;
 
 const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' });
@@ -50,33 +38,6 @@ interface ReaderCase {
 }
 
 const READER_CASE_LIST: ReaderCase[] = [
-  {
-    name: 'fetchMonthlySummary',
-    read: () => fetchMonthlySummary(RANGE),
-    prepareBackendApi: (getMonthlySummary) => ({ analytics: { getMonthlySummary } }),
-    success: {
-      backendApi: { analytics: { getMonthlySummary: async () => SUMMARY } },
-      result: { status: 'success', summary: SUMMARY },
-    },
-  },
-  {
-    name: 'fetchCategoryBreakdown',
-    read: () => fetchCategoryBreakdown(RANGE),
-    prepareBackendApi: (getCategoryBreakdown) => ({ analytics: { getCategoryBreakdown } }),
-    success: {
-      backendApi: { analytics: { getCategoryBreakdown: async () => BREAKDOWN } },
-      result: { status: 'success', breakdown: BREAKDOWN },
-    },
-  },
-  {
-    name: 'fetchMonthlyTrend',
-    read: () => fetchMonthlyTrend(RANGE),
-    prepareBackendApi: (getMonthlyTrend) => ({ analytics: { getMonthlyTrend } }),
-    success: {
-      backendApi: { analytics: { getMonthlyTrend: async () => TREND } },
-      result: { status: 'success', trend: TREND },
-    },
-  },
   {
     name: 'fetchTransaction',
     read: () => fetchTransaction('transaction-1'),

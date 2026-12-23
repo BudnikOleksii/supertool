@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fetchMonthlyTrend } from '../../../../../actions/fetch-monthly-trend';
+import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
+
+import { fetchMonthlyTrend } from '../api/fetch-monthly-trend';
 import { DashboardTrend } from './DashboardTrend';
 
 vi.mock('next-intl/server', () => ({
@@ -24,7 +26,7 @@ vi.mock('next/dynamic', () => ({
   ),
 }));
 
-vi.mock('../../../../../actions/fetch-monthly-trend', () => ({
+vi.mock('../api/fetch-monthly-trend', () => ({
   fetchMonthlyTrend: vi.fn(),
 }));
 
@@ -35,8 +37,9 @@ const renderDashboardTrend = DashboardTrend;
 const LOCALE = 'en';
 const DATE_FROM = '2025-02-01';
 const DATE_TO = '2025-02-28';
-const RANGE = { dateFrom: DATE_FROM, dateTo: DATE_TO, locale: LOCALE };
-const UK_RANGE = { dateFrom: DATE_FROM, dateTo: DATE_TO, locale: 'uk' };
+const ANALYTICS_API = createFakeBackendApi().analytics;
+const RANGE = { analyticsApi: ANALYTICS_API, dateFrom: DATE_FROM, dateTo: DATE_TO, locale: LOCALE };
+const UK_RANGE = { ...RANGE, locale: 'uk' };
 const MONTH_COUNT = 12;
 const FIRST_INDEX = 0;
 const INDEX_TO_MONTH = 1;

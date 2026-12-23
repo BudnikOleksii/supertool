@@ -2,8 +2,9 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DailySpendingDayDto } from '@supertool/core/src/api-contract/types.gen';
+import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
-import { fetchDailySpending } from '../../../../../actions/fetch-daily-spending';
+import { fetchDailySpending } from '../api/fetch-daily-spending';
 import { DashboardDailySpending } from './DashboardDailySpending';
 
 vi.mock('next-intl/server', () => ({
@@ -26,7 +27,7 @@ vi.mock('next/dynamic', () => ({
   ),
 }));
 
-vi.mock('../../../../../actions/fetch-daily-spending', () => ({
+vi.mock('../api/fetch-daily-spending', () => ({
   fetchDailySpending: vi.fn(),
 }));
 
@@ -35,7 +36,13 @@ const fetchDailySpendingMock = vi.mocked(fetchDailySpending);
 const renderWidget = DashboardDailySpending;
 
 const LOCALE = 'en';
-const RANGE = { dateFrom: '2025-02-01', dateTo: '2025-02-28', locale: LOCALE };
+const ANALYTICS_API = createFakeBackendApi().analytics;
+const RANGE = {
+  analyticsApi: ANALYTICS_API,
+  dateFrom: '2025-02-01',
+  dateTo: '2025-02-28',
+  locale: LOCALE,
+};
 
 const DAY_OFFSET = 1;
 const MONTH_INDEX_OFFSET = 1;

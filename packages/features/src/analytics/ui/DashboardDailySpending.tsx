@@ -6,18 +6,23 @@ import dynamic from 'next/dynamic';
 import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { DailySpendingDayDto } from '@supertool/core/src/api-contract/types.gen';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { fetchDailySpending } from '../../../../../actions/fetch-daily-spending';
+import { fetchDailySpending } from '../api/fetch-daily-spending';
 import styles from './DashboardDailySpending.module.scss';
 
 const DashboardDailySpendingContent = dynamic(
-  () => import('./DashboardDailySpendingContent').then((mod) => mod.DashboardDailySpendingContent),
+  () =>
+    import('./dashboard-daily-spending/DashboardDailySpendingContent').then(
+      (mod) => mod.DashboardDailySpendingContent,
+    ),
   { loading: () => null },
 );
 
 interface Props {
+  analyticsApi: AnalyticsApi;
   dateFrom: string;
   dateTo: string;
   locale: string;
@@ -40,10 +45,15 @@ const formatDayLabel = (date: string, locale: string): string => {
 const checkIsEmptyDailySpending = (days: DailySpendingDayDto[]): boolean =>
   days.every((day) => day.total === ZERO_AMOUNT);
 
-export const DashboardDailySpending: FC<Props> = async ({ dateFrom, dateTo, locale }) => {
+export const DashboardDailySpending: FC<Props> = async ({
+  analyticsApi,
+  dateFrom,
+  dateTo,
+  locale,
+}) => {
   const translate = await getTranslations(`${I18N_NAMESPACE.dashboardPage}.dailySpending`);
 
-  const result = await fetchDailySpending({ dateFrom, dateTo });
+  const result = await fetchDailySpending(analyticsApi, { dateFrom, dateTo }, locale);
 
   if (result.status === 'error') {
     return (

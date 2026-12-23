@@ -1,8 +1,9 @@
+import 'server-only';
 import { cache } from 'react';
 
-import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
-import { resolveReadFailure } from '@supertool/app-shell/src/guards/resolve-read-failure';
 import type { CategoryBreakdownResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
+import { toReadFailure } from '@supertool/lib/src/i18n-navigation/to-read-failure';
 
 export interface FetchCategoryBreakdownParams {
   dateFrom: string;
@@ -14,17 +15,20 @@ export type FetchCategoryBreakdownResult =
   | { status: 'error' };
 
 export const fetchCategoryBreakdown = cache(
-  async (params: FetchCategoryBreakdownParams): Promise<FetchCategoryBreakdownResult> => {
+  async (
+    analyticsApi: AnalyticsApi,
+    params: FetchCategoryBreakdownParams,
+    locale: string,
+  ): Promise<FetchCategoryBreakdownResult> => {
     try {
-      const { backendApi } = await getServerPorts();
-      const breakdown = await backendApi.analytics.getCategoryBreakdown({
+      const breakdown = await analyticsApi.getCategoryBreakdown({
         dateFrom: params.dateFrom,
         dateTo: params.dateTo,
       });
 
       return { status: 'success', breakdown };
     } catch (error) {
-      return resolveReadFailure(error);
+      return toReadFailure(error, locale);
     }
   },
 );
