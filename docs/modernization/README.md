@@ -96,7 +96,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [ARCH-05](tasks/ARCH-05-ports-adapters.md) | Ports & adapters: env + app-shell skeleton, error-reporter, backend-api (+ `api-contract` split), auth, port-fakes | ARCH-04 | L | done |
 | [ARCH-06](tasks/ARCH-06-entities.md) | Entities: period, category, transaction, session | ARCH-04, ARCH-05 | M | done |
 | [ARCH-07](tasks/ARCH-07-feature-slice-skill.md) | Feature-slice skill + two reference slices (`transactions-export`, `transaction-delete`) with baseline specs | ARCH-05, ARCH-06 | M | done |
-| [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate the 12 remaining feature slices (seven PRs, up to three in parallel), each with its baseline spec | ARCH-07, ARCH-03 | XL | todo |
+| [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate the 12 remaining feature slices (seven PRs, up to three in parallel), each with its baseline spec | ARCH-07, ARCH-03 | XL | in-progress |
 | [ARCH-09](tasks/ARCH-09-widgets-surfaces-shell.md) | Widgets (`app-frame`), 7 surfaces, app-shell; thin `apps/money-tracker` | ARCH-08 | L | todo |
 | [ARCH-10](tasks/ARCH-10-close-contour.md) | Close the contour: delete legacy packages, suppressions, legacy rules | ARCH-09 | M | todo |
 | [ARCH-11](tasks/ARCH-11-api-boundaries.md) | API (NestJS) layer boundaries as lint rules | ARCH-02 | S | done |
@@ -119,7 +119,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEBT-02](tasks/DEBT-02-import-seed-engine.md) | Import and seed engine correctness (engine frozen until ARCH-10; UI items moved to ARCH-08) | ARCH-10 | L | blocked |
 | [DEBT-03](tasks/DEBT-03-concurrency-multi-instance.md) | Concurrency, multi-instance readiness, security posture (API) | — | M | todo |
 | [DEBT-04](tasks/DEBT-04-api-robustness-tests.md) | API robustness and test hardening | — | M | todo |
-| [DEBT-05](tasks/DEBT-05-frontend-ux-edges.md) | Transactions, dashboard, navigation and landing UX edges (every item of the triage moved to its ARCH card; #29 and #30 wait for their trigger) | ARCH-03 | L | done |
+| [DEBT-05](tasks/DEBT-05-frontend-ux-edges.md) | Transactions, dashboard, navigation and landing UX edges (every item of the triage moved to its ARCH card; #29 to #36 wait for their trigger) | ARCH-03 | L | done |
 | [DEBT-06](tasks/DEBT-06-design-system-a11y.md) | Design-system primitives and accessibility | DEP-09 | M | todo |
 | [DEBT-07](tasks/DEBT-07-tooling-gates-config.md) | Tooling, gates and runtime config | — | S | todo |
 | [DEBT-08](tasks/DEBT-08-deferred-product-scope.md) | Deferred product scope and process agreements | SDD-05 | S | todo |

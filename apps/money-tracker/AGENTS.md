@@ -21,7 +21,7 @@ pnpm --filter @supertool/money-tracker type-check
 
 - `src/app/[locale]/` holds route files; each route keeps its own `components/`, `constants/` and `utils/` next to its `page.tsx`.
 - A user scenario that is migrated lives in `packages/features` ([packages/features/AGENTS.md](../../packages/features/AGENTS.md)): the page renders its `ui` entry and passes the action bound in `@supertool/app-shell/src/server-actions/` as a prop. The rest is still here:
-- `src/actions/` holds server reads and server actions, `src/components/` the components shared by several routes, `src/i18n/` the next-intl request config and message loading.
+- `src/actions/` holds server reads, `src/components/` the components shared by several routes, `src/i18n/` the next-intl request config and message loading.
 - The route map is `@supertool/config/src/routes/routes`; `src/proxy.ts` is the auth and locale proxy; its session-cookie check comes from `createProxyPorts()`. It redirects a page request without a session cookie to sign-in, but lets a server action through: the API answers it with `UNAUTHORIZED` and the form keeps its values.
 - `next.config.ts` parses `API_URL` itself for the `/api/*` rewrite, with a localhost default (T-48). Code under `src/` never reads `process.env`; see [docs/ai/knowledge/ports.md](../../docs/ai/knowledge/ports.md).
 - Sign-in, sign-up, change-password and sign-out go through `usePorts().auth`; the root layout mounts `PortsProvider`. The app never imports better-auth.
@@ -30,22 +30,22 @@ pnpm --filter @supertool/money-tracker type-check
 ## RSC data fetching
 
 - Fetch data in async server components and pass it to client components as props.
-- Use an async server wrapper component (for example `TransactionListServer`) that fetches data and renders the matching client component.
+- Use an async server wrapper component (for example `TransactionListServer` of `packages/features/src/transactions-list`) that fetches data and renders the matching client component.
 - Wrap each server wrapper in its own `<Suspense>` boundary with a skeleton fallback, so the parts stream independently.
-- Give `<Suspense>` a `key` derived from the filters or `searchParams`, so the boundary resets when a filter changes (see `src/app/[locale]/transactions/utils/build-transactions-suspense-key.ts`).
+- Give `<Suspense>` a `key` derived from the filters or `searchParams`, so the boundary resets when a filter changes (see `packages/features/src/transactions-list/model/build-transactions-suspense-key.ts`).
 - Read `searchParams` in `page.tsx` (server), parse them with a `parse*SearchParams` helper and pass the result to the server wrappers.
 
 ## Reads and mutations (`src/actions/`)
 
 - Read functions (`fetch-*.ts`) are plain async functions without `'use server'`, importable by server components.
-- Mutation functions (`create*`, `update*`, `delete*`, …) are server actions (`'use server'`) that return the discriminated `ActionState` (`@supertool/lib/src/action-state/action-state`).
-- Both call the API through `backendApi`: `(await getServerPorts()).backendApi` in a read, `(await createServerPorts()).backendApi` in a server action. A method resolves with data or throws `AppError`.
+- A mutation is an action factory of a slice, bound in `packages/app-shell/src/server-actions/`; the app declares no server action of its own. It returns the discriminated `ActionState` (`@supertool/lib/src/action-state/action-state`).
+- Both call the API through `backendApi`: `(await getServerPorts()).backendApi` in a read, `(await createServerPorts()).backendApi` in the binding of a server action. A method resolves with data or throws `AppError`.
 - A mutation catches with `toActionState(error)` (`@supertool/lib/src/action-state/to-action-state`).
 - A read catches with `resolveReadFailure(error)` (`@supertool/app-shell/src/guards/resolve-read-failure`) and returns `{ status: 'success', … } | { status: 'error' }`: 401 redirects to sign-in, and a failure is never returned as an empty list or as "not found". Handle `NOT_FOUND` before it, as in `packages/features/src/transaction-form/api/fetch-transaction.ts`. A read that two or more slices use lives in `packages/entities` and takes the port as a parameter: [packages/entities/AGENTS.md](../../packages/entities/AGENTS.md).
 - A mutation surface renders the error code with `ActionErrorMessage` (`@supertool/entities/src/session/ui/ActionErrorMessage`). It shows an expired session with a link to sign-in (T-113), so no namespace has an `UNAUTHORIZED` text.
 - Tests answer the port with `createFakeServerPorts` from `@supertool/port-fakes`; they never mock the generated SDK.
 - After a mutation, rely on `revalidatePath` to refresh data. Do NOT duplicate server-fetched data in client state.
-- Forms use react-hook-form + zod and submit the server action through `useActionState`, never the deprecated `useFormState`. The example to follow is `src/app/[locale]/categories/components/category-form/hooks/use-category-form.ts`.
+- Forms use react-hook-form + zod and submit the server action through `useActionState`, never the deprecated `useFormState`. The example to follow is `packages/features/src/categories-manage/ui/category-form/use-category-form.ts`.
 
 ## State
 

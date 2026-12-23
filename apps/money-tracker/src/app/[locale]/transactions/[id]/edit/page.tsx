@@ -9,6 +9,7 @@ import { ROUTES } from '@supertool/config/src/routes/routes';
 import { fetchCategoryList } from '@supertool/entities/src/category/api/fetch-category-list';
 import { parseTransactionViewParams } from '@supertool/entities/src/transaction/model/parse-transaction-view-params';
 import { fetchTransaction } from '@supertool/features/src/transaction-form/api/fetch-transaction';
+import { parseListQuery } from '@supertool/features/src/transaction-form/model/parse-list-query';
 import { TransactionForm } from '@supertool/features/src/transaction-form/ui/TransactionForm';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@supertool/ui/src/card/Card';
@@ -37,7 +38,10 @@ const EditTransactionPage: FC<Props> = async (props) => {
   ]);
 
   if (transactionResult.status === 'notFound') {
-    return redirect({ href: ROUTES.transactions, locale });
+    return redirect({
+      href: { pathname: ROUTES.transactions, query: parseListQuery(searchParams) },
+      locale,
+    });
   }
 
   return (
@@ -55,6 +59,7 @@ const EditTransactionPage: FC<Props> = async (props) => {
               categoryList={categoryListResult.categoryList}
               defaultCurrency={profile.defaultCurrency ?? null}
               view={parseTransactionViewParams(searchParams)}
+              listQuery={parseListQuery(searchParams)}
               transaction={transactionResult.transaction}
             />
           )}

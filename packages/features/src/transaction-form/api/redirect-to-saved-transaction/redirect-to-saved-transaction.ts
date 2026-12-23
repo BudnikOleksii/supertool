@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { ROUTES } from '@supertool/config/src/routes/routes';
+import type { TransactionType } from '@supertool/core/src/api-contract/types.gen';
 import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import {
   getMonthDateRange,
@@ -53,16 +54,21 @@ const fetchPageOfTransaction = async (
 
 interface SavedTransactionParams extends Omit<TransactionInView, 'period'> {
   date: string;
+  type: TransactionType;
 }
 
 export const redirectToSavedTransaction = async ({
   date,
+  type,
   view,
   locale,
   ...target
 }: SavedTransactionParams): Promise<never> => {
   const period = getPeriodFromDate(date);
-  const page = await fetchPageOfTransaction({ ...target, period, view, locale });
+  const isHiddenByType = view.type !== undefined && view.type !== type;
+  const page = isHiddenByType
+    ? FIRST_PAGE
+    : await fetchPageOfTransaction({ ...target, period, view, locale });
 
   revalidatePath(ROUTES.transactions);
 

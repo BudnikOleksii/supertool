@@ -50,7 +50,8 @@ const VIEW = {
   sortOrder: 'asc',
 } as const;
 
-const VIEW_QUERY = 'sortBy=amount&sortOrder=asc&type=expense&categoryId=category-1&search=coffee';
+const LIST_QUERY =
+  'period=2025-02&page=2&sortBy=amount&sortOrder=asc&type=expense&categoryId=category-1&search=coffee';
 
 const deleteAction = vi.fn<DeleteTransactionAction>();
 
@@ -95,14 +96,14 @@ describe('TransactionRowActions', () => {
     deleteAction.mockReset();
   });
 
-  it('links to the copy and the edit form, and hands them the view of the list', () => {
+  it('links to the copy and the edit form, and hands them the place in the list', () => {
     renderActions();
 
     expect(screen.getByRole('link', { name: 'Duplicate' }).getAttribute('href')).toBe(
-      `/transactions/new?copyFrom=transaction-1&${VIEW_QUERY}`,
+      `/transactions/new?copyFrom=transaction-1&${LIST_QUERY}`,
     );
     expect(screen.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe(
-      `/transactions/transaction-1/edit?${VIEW_QUERY}`,
+      `/transactions/transaction-1/edit?${LIST_QUERY}`,
     );
   });
 
