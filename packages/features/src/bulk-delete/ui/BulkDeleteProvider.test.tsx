@@ -12,7 +12,7 @@ vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
   SessionExpiredMessage: () => 'session expired',
 }));
 
-vi.mock('../../actions/bulk-delete-transactions', () => ({
+vi.mock('../api/create-bulk-delete-transactions-action', () => ({
   bulkDeleteTransactions,
 }));
 

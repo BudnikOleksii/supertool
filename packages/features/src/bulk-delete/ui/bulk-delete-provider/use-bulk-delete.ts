@@ -4,10 +4,10 @@ import type { Dispatch, SetStateAction } from 'react';
 
 import { useCallback, useState, useTransition } from 'react';
 
-import type { BulkDeleteActionResult } from '../../../actions/bulk-delete-transactions';
-import type { BulkDeleteFailureItem, BulkDeleteView } from '../types';
+import type { BulkDeleteActionResult } from '../../api/create-bulk-delete-transactions-action';
+import type { BulkDeleteFailureItem, BulkDeleteView } from '../../model/bulk-delete-result';
 
-import { bulkDeleteTransactions } from '../../../actions/bulk-delete-transactions';
+import { bulkDeleteTransactions } from '../../api/create-bulk-delete-transactions-action';
 
 const EMPTY_LIST_LENGTH = 0;
 const NO_DELETIONS = 0;

@@ -6,7 +6,7 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { bulkDeleteTransactions } from './bulk-delete-transactions';
+import { bulkDeleteTransactions } from './create-bulk-delete-transactions-action';
 
 const { revalidatePath } = vi.hoisted(() => ({
   revalidatePath: vi.fn(),

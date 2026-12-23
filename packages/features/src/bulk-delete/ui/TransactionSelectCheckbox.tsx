@@ -4,7 +4,7 @@ import type { FC } from 'react';
 
 import { Checkbox } from '@supertool/ui/src/checkbox/Checkbox';
 
-import { useBulkDeleteContext } from './BulkDeleteContext';
+import { useBulkDeleteContext } from './selection-context/bulk-delete-context';
 
 interface Props {
   id: string;

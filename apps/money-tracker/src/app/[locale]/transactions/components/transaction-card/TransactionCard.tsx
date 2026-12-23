@@ -4,10 +4,10 @@ import type { TransactionResponseDto } from '@supertool/core/src/api-contract/ty
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { getCategoryLabel } from '@supertool/entities/src/category/model/get-category-label';
 import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/format-transaction-date';
+import { TransactionSelectCheckbox } from '@supertool/features/src/bulk-delete/ui/TransactionSelectCheckbox';
 import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { TransactionSelectCheckbox } from '../../../../../components/bulk-delete/TransactionSelectCheckbox';
 import styles from './TransactionCard.module.scss';
 
 export interface RowActionsParams {

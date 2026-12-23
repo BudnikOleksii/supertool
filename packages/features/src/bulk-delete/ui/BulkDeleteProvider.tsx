@@ -9,14 +9,14 @@ import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transactio
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 
-import type { BulkDeleteView } from './types';
+import type { BulkDeleteView } from '../model/bulk-delete-result';
 
-import { BulkDeleteActionBar } from './BulkDeleteActionBar';
-import { BulkDeleteConfirmDialog } from './BulkDeleteConfirmDialog';
-import { BulkDeleteContext } from './BulkDeleteContext';
-import { useBarMessage } from './hooks/use-bar-message';
-import { useBulkDelete } from './hooks/use-bulk-delete';
-import { useTransactionSelection } from './hooks/use-transaction-selection';
+import { BulkDeleteActionBar } from './bulk-delete-provider/BulkDeleteActionBar';
+import { BulkDeleteConfirmDialog } from './bulk-delete-provider/BulkDeleteConfirmDialog';
+import { useBarMessage } from './bulk-delete-provider/use-bar-message';
+import { useBulkDelete } from './bulk-delete-provider/use-bulk-delete';
+import { useTransactionSelection } from './bulk-delete-provider/use-transaction-selection';
+import { BulkDeleteContext } from './selection-context/bulk-delete-context';
 
 const EMPTY_SELECTION = 0;
 

@@ -30,11 +30,11 @@ vi.mock('../../../../components/transaction-pagination/TransactionPagination', (
   TransactionPagination: () => null,
 }));
 
-vi.mock('../../../../../../../components/bulk-delete/BulkDeleteProvider', () => ({
+vi.mock('@supertool/features/src/bulk-delete/ui/BulkDeleteProvider', () => ({
   BulkDeleteProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
-vi.mock('../../../../../../../components/bulk-delete/TransactionSelectCheckbox', () => ({
+vi.mock('@supertool/features/src/bulk-delete/ui/TransactionSelectCheckbox', () => ({
   TransactionSelectCheckbox: ({ label }: { id: string; label: string }) => (
     <input type="checkbox" aria-label={label} />
   ),

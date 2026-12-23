@@ -19,7 +19,7 @@ import {
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 
-import type { DialogMessage } from './hooks/use-bulk-delete';
+import type { DialogMessage } from './use-bulk-delete';
 
 interface Props {
   open: boolean;

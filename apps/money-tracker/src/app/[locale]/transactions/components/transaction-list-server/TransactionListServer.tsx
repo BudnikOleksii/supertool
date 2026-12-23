@@ -13,11 +13,11 @@ import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search
 import { fetchTransactions } from '@supertool/entities/src/transaction/api/fetch-transactions';
 import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { buildTransactionsRedirectQuery } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
+import { BulkDeleteProvider } from '@supertool/features/src/bulk-delete/ui/BulkDeleteProvider';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
 import type { RenderRowActions } from '../transaction-card/TransactionCard';
 
-import { BulkDeleteProvider } from '../../../../../components/bulk-delete/BulkDeleteProvider';
 import { TransactionEmptyState } from '../transaction-empty-state/TransactionEmptyState';
 import { TransactionError } from '../transaction-error/TransactionError';
 import { TransactionList } from '../transaction-list/TransactionList';

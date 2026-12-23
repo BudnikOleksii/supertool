@@ -12,7 +12,7 @@ import type { AppErrorCode } from '@supertool/core/src/app-error/app-error';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
 
-import type { BulkDeleteFailureItem, BulkDeleteView } from '../components/bulk-delete/types';
+import type { BulkDeleteFailureItem, BulkDeleteView } from '../model/bulk-delete-result';
 
 const NO_DELETIONS = 0;
 

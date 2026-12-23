@@ -12,13 +12,13 @@ import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search
 import { fetchTransactions } from '@supertool/entities/src/transaction/api/fetch-transactions';
 import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/format-transaction-date';
 import { PAGE_SEARCH_PARAM } from '@supertool/entities/src/transaction/model/search-params';
+import { BulkDeleteProvider } from '@supertool/features/src/bulk-delete/ui/BulkDeleteProvider';
+import { TransactionSelectCheckbox } from '@supertool/features/src/bulk-delete/ui/TransactionSelectCheckbox';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { BulkDeleteProvider } from '../../../../../../../components/bulk-delete/BulkDeleteProvider';
-import { TransactionSelectCheckbox } from '../../../../../../../components/bulk-delete/TransactionSelectCheckbox';
 import { TransactionPagination } from '../../../../components/transaction-pagination/TransactionPagination';
 import styles from './CategoryDetailList.module.scss';
 
