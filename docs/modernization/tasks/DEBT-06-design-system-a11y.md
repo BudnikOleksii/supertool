@@ -4,7 +4,7 @@ title: Carried-over debt — design-system primitives and accessibility
 workstream: backlog
 status: todo
 depends_on: [DEP-09]
-touches: [packages/shared/ui/, apps/storybook/]
+touches: [packages/shared/ui/, apps/storybook/, apps/money-tracker/, apps/e2e/]
 size: M
 human_gate: false
 ---
@@ -42,6 +42,7 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 12 | The Storybook a11y addon (`a11y: { test: 'error' }`) is not enforced by any gate: `turbo run test` is Vitest only. Wire a real Storybook a11y gate (`@storybook/addon-vitest` or the test runner) and confirm the Dialog `Open` story is clean. Consider doing it inside DEP-05. | 1-9 | `apps/storybook/` | closed by DEBT-09: `pnpm test` runs every story with the a11y check as an error |
 | 13 | The a11y gate runs every story in the `light` theme only, so a contrast violation in the dark theme passes. DEBT-09 names the `initialGlobals` option of `storybookTest` as the way to add a dark pass. | review of #128 | `apps/storybook/vitest.config.mts` | added 2026-12-22: do in this card, after the visible changes of items 1–11 |
 | 14 | The `SignUpForm` stories have no message for `authShared.firstName`, `firstNamePlaceholder`, `lastName` and `lastNamePlaceholder`: the stories show raw keys and the test log has 8 `MISSING_MESSAGE` errors (2026-12-22). The stories still pass, so the noise can hide a real error. | review of #128 | `apps/storybook/src/stories/SignUpForm.stories.tsx` | added 2026-12-22: do in this card; add the four messages |
+| 15 | The UI font has no Cyrillic glyphs: Ukrainian text is drawn with the platform fallback font, a serif inside the Linux browser container. The visual baselines record it as is. | ARCH-03, BUG-01 | the font setup of `apps/money-tracker` and `apps/storybook` | added 2026-12-23: do in this card; choose a font with Cyrillic glyphs and update the baselines on purpose |
 
 ## Acceptance criteria
 - Every item is either fixed with a test (and both-theme screenshots for visible changes), or closed with a one-line reason in this card.
