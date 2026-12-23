@@ -213,7 +213,7 @@ One tick at a time (`--once`), a dry-run before each, `autoMerge: false`. The su
 - **T-93 holds.** On #138 the reviewer added a scratch worktree under `.afk/scratch/`, ran the new tests on the old code and removed it with `--force`, with no denial.
 - **T-94 was not tested in these stories:** no side step was denied after a passed phase. It worked twice on #162: a denied side step after a passed `spec` and after a passed `review` did not repeat the phase. Each stop still cost another claim tick (0.24 and 0.39 USD; the second one also opened the PR) and a human to clear the label.
 - **Prototype check 1 lacks only visual QA.** The 18 model ticks from the last resume of #135 to the end of #143 ran without a permission stop, a hang or an invalid directive, and cover every model-driven phase, `fix` included. The check also asks for a visual-QA pass, which backlog story 10b brings.
-- **`docs/sdd/pilot-report.md` is not written yet.** It waits for visual QA (backlog story 10b). The other missing branch, a risky path, ran on #152: the PR changed the generated client and was merged with the owner's `approved`. Stories 8a and 9 run it again on `apps/api/src/auth/**` and `.github/**`.
+- **[docs/sdd/pilot-report.md](../../sdd/pilot-report.md) is written** (after backlog story 10b, the first with visual QA). The other branch that was missing, a risky path, ran on #152: the PR changed the generated client and was merged with the owner's `approved`. Stories 8a and 9 run it again on `apps/api/src/auth/**` and `.github/**`.
 
 ### Findings
 
@@ -252,11 +252,29 @@ At least 57 % of the memory stayed free and swap did not grow. Memory allows a s
 7. **A worktree inside the repository hides a missing dependency.** Module lookup goes up from `.claude/worktrees/<name>` to the `node_modules` of the main checkout. On PR #163 a package without `@types/node` passed `type-check` in its worktree and failed in CI. Until a worktree lives outside the repository: a change that adds a package or a dependency trusts the CI result, not the local one.
 8. **An agent cannot collect evidence that needs a second CI run.** The guard denies `gh run rerun`. A criterion that asks for a rerun, as in #168, stops the story unless a later push gives a second run: leave it out, or plan the rerun for the orchestrator.
 
+## Pilot, stories #176, #184 and #187 (2026-12-23)
+
+| Story | PR | Paid team-lead ticks | Team lead USD | Reviewer USD | Fix rounds | `needs human` |
+|---|---|---|---|---|---|---|
+| #176 no session cookie in the API logs | #181 | 6 | 6.86 | 0.92 (1 tick) | 0 | 0 |
+| #184 `57P01` in the API test suite | #186 | 7 | 7.64 | 1.40 (1 tick) | 0 | 1 (guard denial) |
+| #187 no effect that sets state (UI) | #191 | 9 | 10.72 | 1.43 (1 tick) | 0 | 3 (guard denials) |
+
+#187 is the first story with visual QA: 46 captures on a production build, under the dev-server lock. The totals of all 15 stories, the causes of the stops and the proposals are in the [pilot report](../../sdd/pilot-report.md).
+
+### Findings of stories #176 to #187
+
+9. **`eval` stops a story.** The gates need the placeholder environment of `ci.yml` in a worktree without `.env`, and the agents build that command with `eval`, which the guard refuses. It stopped #184 in `implement` and #187 in `review`. Open: a script that runs the gates with the placeholders (proposal 1 of the report).
+10. **`cd` into a path with `[locale]` matches the `.next` rule of the guard**, so two reads of #187 were denied. Until it is fixed, the briefing of a story says: run commands from the worktree root.
+11. **A denied side step stops a story whose phase has passed.** All four stops of these stories were of this kind (T-94 keeps the phase result, but a human still clears the label). Proposal 2 of the report.
+12. **The daily cap looks like an idle queue.** On 2026-12-22 a reviewer tick did nothing, because 150 USD were spent; the log line did not say so. The cap counts UTC days. Proposal 4 of the report.
+13. **The cleanup tick finds nothing right after a merge.** GitHub lists the closed PR with a delay of some seconds. Rule for the orchestrator session: wait about 30 s after the merge, run the tick, and check that the queue is empty before the next story.
+
 ## Follow-ups and open questions
 
 - **A resumed `gate` still costs a model tick.** The runner spends a paid model claim tick on an item resumed as `gate` (T-79). Fix: `runTick` claims and runs `runGatePhase` without a model.
 - **Subagents under `claude -p --permission-mode auto --permission-prompts none`:** verified on the pilot (every phase subagent ran headless on #104 and #111).
-- **The visual-QA stack is unverified.** The reviewer is told to start the app the way `apps/e2e` does (its compose database and the constants of `apps/e2e/src/constants/environment.ts` as process environment, no `.env`), because the instance worktree has no `.env` and `e2e-run.mjs` would wait for the lock the runner already holds. If the UI story shows this is too loose for a model, add a script that starts and stops that stack under an already-held lock.
+- **The visual-QA stack worked on #187** (2026-12-23, production build, 46 captures). Before that story it was unverified: the reviewer is told to start the app the way `apps/e2e` does (its compose database and the constants of `apps/e2e/src/constants/environment.ts` as process environment, no `.env`), because the instance worktree has no `.env` and `e2e-run.mjs` would wait for the lock the runner already holds. If a later UI story shows that this is too loose for a model, add a script that starts and stops that stack under an already-held lock.
 - **Gates in a worktree without `.env`.** `pnpm type-check --force` fails there on `@supertool/api#build` (`emit-openapi` parses the environment at build time); it passed in this card's worktree only with the public placeholders of the `env:` block of `.github/workflows/ci.yml` exported. `phase-rules.md` tells the subagents to do the same. A script that runs the gates with those placeholders would make this deterministic instead of a model step.
 - **A story that hit the story cap** hits it again right after the human removes `needs human`, because the logged cost stays. The human raises `budgets.storyUsd` or splits the story. Decide whether the cap should count only ticks after the last human intervention.
 - **Does the code reviewer's cost count against the story cap?** (from SDD-03, still open.)
