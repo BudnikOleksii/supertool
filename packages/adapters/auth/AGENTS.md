@@ -20,8 +20,8 @@ One file per runtime. They never import each other, so that no runtime bundles t
 
 ## Facts that are not obvious
 
-- **Codes of `AuthResult`.** The code of better-auth goes through as it is. HTTP 429 is always `TOO_MANY_REQUESTS`, because the rate limit of better-auth answers without a code. A failure without a code, and a request that got no answer, is `UNKNOWN`. The message for a code is chosen in `packages/widgets/src/auth/get-auth-error-message-key.ts`.
+- **Codes of `AuthResult`.** The code of better-auth goes through as it is. HTTP 429 is always `TOO_MANY_REQUESTS`, because the rate limit of better-auth answers without a code. A failure without a code, and a request that got no answer, is `UNKNOWN`. The message for a code is chosen next to the auth forms, in `get-auth-error-message-key.ts`.
 - **What is reported.** A rejected request goes to the `ErrorReporter` with `{ scope: 'auth', operation }`. The input of a call is never part of a report. An error answer of sign-in, sign-up and change-password is returned, not reported.
 - `signOut` never rejects: every failure is reported, and the caller goes on to the sign-in page.
 - **Deleting a cookie.** Browsers ignore the deletion of a `__Secure-` or `__Host-` cookie without `Secure`; `__Host-` also needs `Path=/` and no `Domain`. A cookie without such a prefix is deleted without `Secure`, because the local runtime is plain HTTP.
-- The base path `/api/v1/auth` and the additional user fields have to match `apps/api/src/auth/auth.ts`.
+- The base path `/api/v1/auth` and the additional user fields have to match `apps/api/src/auth/auth.ts`. The API checks `locale` itself: a value that is not a supported language is ignored.

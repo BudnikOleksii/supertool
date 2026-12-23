@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { WEB_URL } from '../constants/environment';
+import { prepareAccount, signIn } from '../support/account';
 import { accountTest } from '../support/account-test';
 
 test.describe('locale switch: signed out', () => {
@@ -22,6 +24,25 @@ test.describe('locale switch: signed out', () => {
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeHidden();
+  });
+});
+
+test.describe('the language of a sign-up', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('opens the app in it at the next sign-in', async ({ page }) => {
+    const account = prepareAccount();
+    const response = await page.request.post('/api/v1/auth/sign-up/email', {
+      headers: { origin: WEB_URL },
+      data: { ...account, name: account.firstName, locale: 'uk' },
+    });
+    expect(response.ok()).toBe(true);
+    await page.context().clearCookies();
+
+    await signIn(page, account);
+
+    await expect(page).toHaveURL(/\/uk\/onboarding/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
   });
 });
 

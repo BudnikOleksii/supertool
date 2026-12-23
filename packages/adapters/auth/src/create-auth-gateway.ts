@@ -40,6 +40,7 @@ export const createAuthGateway = ({ errorReporter }: AuthGatewayParams): AuthGat
         user: {
           firstName: { type: 'string', required: true },
           lastName: { type: 'string', required: false },
+          locale: { type: 'string', required: false, returned: false },
         },
       }),
     ],
