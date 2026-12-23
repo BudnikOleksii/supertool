@@ -6,6 +6,7 @@ import { createContext, withDryRunReport } from './context.mjs';
 import { checkIsForkHead } from './gates.mjs';
 import { checkHasLabelKey, checkIsInputAnswered, checkIsLabelAppliedByHuman } from './labels.mjs';
 import { assertAgentId, checkIsTrustedLogin } from './markers.mjs';
+import { getMergeability, MERGEABILITY, rereadUntilMergeabilityKnown } from './mergeability.mjs';
 import {
   checkIsCurrentVerdict,
   readPullRequirements,
@@ -30,6 +31,7 @@ export const SKIP_REASON = {
   FORK_HEAD: 'fork-head',
   REVIEWED: 'head-sha-already-reviewed',
   NO_CRITERIA: REQUIREMENT_REASON.NO_CRITERIA,
+  MERGE_CONFLICT: 'merge-conflict',
 };
 
 export const ROLE_QUEUE_MAP = {
@@ -133,6 +135,7 @@ const readPullReviewState = async (ctx, { item, commentList, role, queue }) => {
   const requirements = queue.reviewsStoryItems ? await readPullRequirements(ctx, { pull }) : null;
 
   return {
+    pull,
     headSha: pull.head.sha,
     isForkHead: checkIsForkHead(pull),
     isReviewed:
@@ -212,6 +215,16 @@ const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
     return skip(SKIP_REASON.NO_CRITERIA);
   }
 
+  const mergeability =
+    pullState === null
+      ? null
+      : getMergeability(await rereadUntilMergeabilityKnown(ctx, { pull: pullState.pull }));
+
+  // The head has to change, so a verdict for it would be lost.
+  if (mergeability === MERGEABILITY.CONFLICTING) {
+    return skip(SKIP_REASON.MERGE_CONFLICT);
+  }
+
   const lastStatus = queue.type === ITEM_TYPE.ISSUE ? getLastStatus({ commentList, config }) : null;
 
   return {
@@ -219,6 +232,7 @@ const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
       ...summarizeItem(item),
       held: false,
       ...(pullState === null ? {} : { headSha: pullState.headSha }),
+      ...(mergeability === MERGEABILITY.UNKNOWN ? { mergeability } : {}),
       ...(requirements === null
         ? {}
         : { story: requirements.story, requirementVersion: requirements.version }),

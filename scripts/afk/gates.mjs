@@ -12,6 +12,7 @@ import {
   TRANSITION_VIA,
 } from './labels.mjs';
 import { checkIsTrustedLogin, findLatestMarkerComment, parseMarker } from './markers.mjs';
+import { getMergeability, MERGEABILITY, rereadUntilMergeabilityKnown } from './mergeability.mjs';
 import {
   checkIsCurrentVerdict,
   readPullRequirements,
@@ -30,6 +31,14 @@ export const WAITING_ON = {
   REVIEWER: 'reviewer',
   HUMAN: 'human',
   AUTHOR: 'author',
+  GITHUB: 'github',
+};
+
+export const MERGEABLE_GATE = 'mergeable';
+
+export const MERGEABLE_REASON = {
+  CONFLICT: 'merge-conflict',
+  UNKNOWN: 'mergeability-not-computed',
 };
 
 export const HUMAN_THREAD_STATE = {
@@ -321,6 +330,33 @@ const evaluateAuthorGate = (pull, config) => {
   };
 };
 
+const evaluateMergeableGate = (pull) => {
+  const mergeability = getMergeability(pull);
+  const detail = {
+    mergeability,
+    mergeableState: pull.mergeable_state ?? null,
+    baseRef: pull.base.ref,
+  };
+
+  if (mergeability === MERGEABILITY.MERGEABLE) {
+    return { gate: MERGEABLE_GATE, status: GATE_STATUS.PASS, detail };
+  }
+
+  return mergeability === MERGEABILITY.CONFLICTING
+    ? {
+        gate: MERGEABLE_GATE,
+        status: GATE_STATUS.FAIL,
+        waitingOn: WAITING_ON.AUTHOR,
+        detail: { ...detail, reason: MERGEABLE_REASON.CONFLICT },
+      }
+    : {
+        gate: MERGEABLE_GATE,
+        status: GATE_STATUS.PENDING,
+        waitingOn: WAITING_ON.GITHUB,
+        detail: { ...detail, reason: MERGEABLE_REASON.UNKNOWN },
+      };
+};
+
 const evaluateApprovedGate = ({ isRequired, approval }) => {
   if (!isRequired) {
     return { gate: 'approved', status: GATE_STATUS.PASS, required: false, detail: approval };
@@ -388,7 +424,7 @@ const evaluateBlockingLabelGate = ({ pull, config, hasNeedsHuman }) => {
 
 export const evaluateGates = async (ctx, { number }) => {
   const { gh, config } = ctx;
-  const pull = await gh.getPull(number);
+  const pull = await rereadUntilMergeabilityKnown(ctx, { pull: await gh.getPull(number) });
   const headSha = pull.head.sha;
   const type = checkHasLabelKey(pull, config, 'prd') ? PULL_TYPE.PRD : PULL_TYPE.CODE;
   const eventList = await gh.listEvents(number);
@@ -404,6 +440,7 @@ export const evaluateGates = async (ctx, { number }) => {
   const gateList = [
     evaluateOpenGate(pull),
     evaluateAuthorGate(pull, config),
+    evaluateMergeableGate(pull),
     evaluateCiGate({
       requiredCheckList: await gh.getRequiredCheckList(pull.base.ref),
       checkRunList: await gh.listCheckRuns(headSha),

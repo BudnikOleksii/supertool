@@ -205,6 +205,7 @@ describe('evaluateGates on a code pull request', () => {
     expect(result.gateList.map((gate) => [gate.gate, gate.status])).toEqual([
       ['open', 'pass'],
       ['author', 'pass'],
+      ['mergeable', 'pass'],
       ['ci', 'pass'],
       ['verdict', 'pass'],
       ['mustfix', 'pass'],
@@ -305,6 +306,58 @@ describe('evaluateGates on a code pull request', () => {
     expect(getGate(await evaluateGates(ctx, { number: draft }), 'open').status).toBe(
       GATE_STATUS.PENDING,
     );
+  });
+});
+
+describe('evaluateGates on a merge conflict', () => {
+  it('fails with the reason although CI never started on the head SHA', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx, { mergeableList: [false] });
+
+    ctx.gh.store.checkRunMap.clear();
+
+    const result = await evaluateGates(ctx, { number });
+
+    expect(result.result).toBe(GATE_STATUS.FAIL);
+    expect(getGate(result, 'ci').status).toBe(GATE_STATUS.PENDING);
+    expect(getGate(result, 'mergeable')).toEqual({
+      gate: 'mergeable',
+      status: GATE_STATUS.FAIL,
+      waitingOn: WAITING_ON.AUTHOR,
+      detail: {
+        mergeability: 'conflicting',
+        mergeableState: null,
+        baseRef: 'main',
+        reason: 'merge-conflict',
+      },
+    });
+  });
+
+  it('rereads while GitHub computes the answer, then uses it', async () => {
+    const ctx = createTestContext();
+    const conflicting = seedGreenPull(ctx, { mergeableList: [null, false] });
+    const mergeable = seedGreenPull(ctx, { mergeableList: [null, true] });
+
+    seedPassingReview(ctx, mergeable);
+
+    expect((await evaluateGates(ctx, { number: conflicting })).result).toBe(GATE_STATUS.FAIL);
+    expect((await evaluateGates(ctx, { number: mergeable })).result).toBe(GATE_STATUS.PASS);
+  });
+
+  it('is pending on GitHub, never a pass or a failure, while the answer stays unknown', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx, { mergeableList: [null] });
+
+    seedPassingReview(ctx, number);
+
+    const result = await evaluateGates(ctx, { number });
+
+    expect(result.result).toBe(GATE_STATUS.PENDING);
+    expect(result.waitingOnList).toEqual([WAITING_ON.GITHUB]);
+    expect(getGate(result, 'mergeable')).toMatchObject({
+      status: GATE_STATUS.PENDING,
+      detail: { mergeability: 'unknown', reason: 'mergeability-not-computed' },
+    });
   });
 });
 
@@ -745,6 +798,16 @@ describe('gates.mjs command line', () => {
     expect((await run(ctx, [String(passing)])).exitCode).toBe(EXIT_CODE.OK);
     expect((await run(ctx, [String(pending)])).exitCode).toBe(EXIT_CODE.PENDING);
     expect((await run(ctx, [String(failing)])).exitCode).toBe(EXIT_CODE.REFUSED);
+  });
+
+  it('shows a merge conflict and writes nothing', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx, { mergeableList: [false] });
+    const { output, exitCode } = await run(ctx, [String(number)]);
+
+    expect(exitCode).toBe(EXIT_CODE.REFUSED);
+    expect(getGate(output, 'mergeable').detail.reason).toBe('merge-conflict');
+    expect(ctx.gh.store.writeList).toEqual([]);
   });
 
   const runWithRealContext = (ctx, argList) =>
