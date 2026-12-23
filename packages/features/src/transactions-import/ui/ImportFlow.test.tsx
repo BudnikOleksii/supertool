@@ -178,6 +178,32 @@ describe('ImportFlow: the import', () => {
     expect(getSentFileName(executeAction)).toBe('transactions.json');
   });
 
+  it('disables the import button while the import runs', async () => {
+    previewAction.mockResolvedValue({ status: 'success', preview: PREVIEW });
+    const finishList: (() => void)[] = [];
+    executeAction.mockReturnValue(
+      new Promise((resolve) => {
+        finishList.push(() => {
+          resolve({ status: 'success', report: REPORT });
+        });
+      }),
+    );
+    renderFlow();
+    runPreview();
+
+    fireEvent.click(await findImportButton());
+
+    const button = await screen.findByRole('button', { name: 'Importing…' });
+    expect(button).toHaveProperty('disabled', true);
+
+    finishList.forEach((finish) => {
+      finish();
+    });
+    await vi.waitFor(() => {
+      expect(onImported).toHaveBeenCalledOnce();
+    });
+  });
+
   it.each([
     ['the action rejects', undefined, 'Something went wrong. Please try again.'],
     ['the session is over', 'UNAUTHORIZED', 'The session is over. Sign in again.'],
