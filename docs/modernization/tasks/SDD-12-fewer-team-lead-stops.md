@@ -75,9 +75,9 @@ The replay shows how the model reads the rule. It ran no tick and wrote nothing 
 
 An anchored form (`Read(/apps/*/.next/**)`) does not help. All four rules have to change: with only `.next` and `.turbo` changed, `.idea/**` denies the same `cd`. `ls .turbo` stays denied, as the rule says; since 12a that no longer stops a finished phase.
 
-The owner changes these lines of `.claude/settings.json`:
+The owner changed these lines of `.claude/settings.json` on 2026-12-23:
 
 - in `deny`: `Read(**/.next/**)` → `Read(**/.next)`, `Read(.idea/**)` → `Read(.idea)`, `Read(.turbo/**)` → `Read(.turbo)`, `Read(.vscode/**)` → `Read(.vscode)`;
-- in `allow`: add `Bash(pnpm gates *)`.
+- in `allow`: `Bash(pnpm gates)` and `Bash(pnpm gates *)` are new.
 
-**What is left:** the owner's lines, then the next five stories (the last two criteria).
+**What is left:** the next five stories (the last two criteria).
