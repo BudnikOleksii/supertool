@@ -41,6 +41,11 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 - Lists use offset pagination and return `{ data, meta }` (`src/shared/dtos/pagination-query.dto.ts`, `pagination-meta.dto.ts`).
 - `DELETE` returns 204.
 
+## Logging
+
+- The request logger writes all headers of a request and its response, with `[Redacted]` as the value of `cookie`, `authorization` and `set-cookie` (`src/app/logger-options.ts`). A new header that carries a secret goes into that list.
+- The redact paths match only the keys `req` and `res` of a log line. Never log headers, a cookie or a token under another key.
+
 ## Database
 
 - Tables and columns are snake_case; Drizzle maps them to camelCase.
@@ -84,5 +89,5 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 ## Testing
 
 - Vitest with SWC decorators (`vitest.config.mts`). Write a co-located `*.spec.ts` for each controller and service.
-- Integration specs are named `<feature>.integration.spec.ts`, live in `test/integration/` and run against a real Postgres through the Testcontainers helpers in `test/helpers/` (`build-output.integration.spec.ts` checks the build output and needs no Docker; `database-outage.integration.spec.ts` runs the built process against its Postgres). The API has no e2e suite of its own; the browser flows are in `apps/e2e`.
+- Integration specs are named `<feature>.integration.spec.ts`, live in `test/integration/` and run against a real Postgres through the Testcontainers helpers in `test/helpers/` (`build-output.integration.spec.ts` checks the build output and needs no Docker; `database-outage.integration.spec.ts` and `request-log.integration.spec.ts` run the built process against their Postgres). The API has no e2e suite of its own; the browser flows are in `apps/e2e`.
 - The recipe for an integration spec is in [docs/ai/knowledge/testing.md](../../docs/ai/knowledge/testing.md).
