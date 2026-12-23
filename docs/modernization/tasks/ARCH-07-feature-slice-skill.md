@@ -2,7 +2,7 @@
 id: ARCH-07
 title: Feature-slice skill + two reference slices (transactions-export, transaction-delete)
 workstream: WS3
-status: in-progress
+status: done
 depends_on: [ARCH-05, ARCH-06]
 touches: [.claude/skills/feature-slice/, .claude/skills/slice-migration/, docs/ai/knowledge/slice-migration.md, packages/features/, packages/entities/, packages/app-shell/src/server-actions/, packages/shared/core/, docs/specs/import-export/, docs/specs/transactions/, apps/money-tracker/]
 size: M
@@ -49,11 +49,11 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-05 #2 — the redirect page math uses the unfiltered month total.
 
 ## Follow-ups
-- **`segment-imports` allow-list (T-72).** With both reference slices merged, decide whether the Allowed column of the §3 external-imports table becomes a complete allow-list for `ui`, `api` and `model`; today `slice-boundaries/segment-imports` enforces only the Forbidden column.
+- **`segment-imports` allow-list (T-72). Closed in PR 2: yes.** With both reference slices merged, decide whether the Allowed column of the §3 external-imports table becomes a complete allow-list for `ui`, `api` and `model`; until then `slice-boundaries/segment-imports` enforced only the Forbidden column.
 
 ## Outcome of PR 1 (2026-12-23): 07a and 07b
 
-The skills (07c) are PR 2. The card stays open until then.
+The skills (07c) are PR 2, below.
 
 - **Before the slices:** the six findings of the review of #174 (listed in the ARCH-06 card), the owner's decisions T-116, T-118 and T-119, and the move of `ActionErrorMessage` to `entities/session` (T-117; it fits the contour without a change of a rule).
 - **07a — `transactions-export`:** `ui/ExportMenu`, `api/create-export-transactions-action`, `model/export-filter-query`, `model/export-result`; binding `packages/app-shell/src/server-actions/transactions-export.ts`; namespace `transactionsExport`, which replaces two copies of the same keys; the baseline of the export in `docs/specs/import-export/spec.md`.
@@ -85,4 +85,14 @@ Passing the bound action down as a prop is acceptable. What it costs, counted in
 
 - The export ignores the text search of the list, because the API has no `search` parameter for it. A searched list is exported without the search. It was so before. DEBT-05 #29.
 - After an export the keyboard focus is on the page, not on the button. DEBT-05 #30.
-- The `segment-imports` allow-list (follow-up above) is still open.
+- The `segment-imports` allow-list (follow-up above) was left for PR 2.
+
+## Outcome of PR 2 (2026-12-23): 07c
+
+- **`docs/ai/knowledge/slice-migration.md`**: procedure, plan template, server actions, slots, message keys, baseline spec, debt, clean clone check, conflicts between parallel slices, and what went wrong in the two reference slices.
+- **`feature-slice` skill** with `templates.md`, and **`slice-migration` skill**, which leads through the knowledge page.
+- **Dry run.** A dummy slice `transaction-pin` was generated from the templates: lint, type-check, `lint:arch`, `i18n:parity` and its tests were green, and its tests failed under mutation. It was deleted. The first run failed on a missing mock of `i18n-navigation` in the component test; the template and the page have it now.
+- **T-72:** the Allowed column of §3 is a complete allow-list for all four segments. No limit changed.
+- **Rule paths** (found in the reviews of #174 and #183). `.claude/rules/i18n.md` and `.claude/rules/next-navigation.md` named only `packages/{shell,widgets}`, so neither loaded for a slice. Both cover `packages/entities` and `packages/features` now.
+- Check 2 of the `afk-code-reviewer` skill lists the `BackendApi` port under the rules that CI decides.
+- **Human gate.** The owner looks at the two reference slices in this PR. The owner's remarks on them are answered in this PR too, and a remark that changes the shape also changes the templates.

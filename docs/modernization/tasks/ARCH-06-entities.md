@@ -89,5 +89,7 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 
 ### Follow-ups for a PR that needs the owner's approval anyway
 
+Both are done in ARCH-07 PR 2.
+
 - `.claude/rules/i18n.md`: `paths` and the sentence about the namespace constant do not name `packages/entities`.
 - `.claude/skills/afk-code-reviewer/SKILL.md` still tags hard rule 2 as review only; the root `AGENTS.md` has `[ci: arch-contour]`.

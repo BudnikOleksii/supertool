@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import type { NavItem } from '../app-shell/types';
 
@@ -9,25 +9,24 @@ interface ActiveSubmenu {
   onToggleSubmenu: (href: string) => void;
 }
 
+const getActiveParentHrefList = (navItems: NavItem[], activeHref: string | undefined): string[] =>
+  navItems.filter((item) => checkHasActiveChild(item, activeHref)).map((item) => item.href);
+
 export const useActiveSubmenu = (
   navItems: NavItem[],
   activeHref: string | undefined,
 ): ActiveSubmenu => {
-  const activeParentHrefList = useMemo(
-    () => navItems.filter((item) => checkHasActiveChild(item, activeHref)).map((item) => item.href),
-    [navItems, activeHref],
+  const [openHrefList, setOpenHrefList] = useState(() =>
+    getActiveParentHrefList(navItems, activeHref),
   );
+  const [followedHref, setFollowedHref] = useState(activeHref);
 
-  const [openHrefList, setOpenHrefList] = useState<string[]>(activeParentHrefList);
-
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- opens the parent of a newly active route; refactor is follow-up DEP-02-F2
-    setOpenHrefList((previous) => {
-      const merged = new Set([...previous, ...activeParentHrefList]);
-
-      return merged.size === previous.length ? previous : [...merged];
-    });
-  }, [activeParentHrefList]);
+  if (followedHref !== activeHref) {
+    setFollowedHref(activeHref);
+    setOpenHrefList((previous) => [
+      ...new Set([...previous, ...getActiveParentHrefList(navItems, activeHref)]),
+    ]);
+  }
 
   const onToggleSubmenu = (href: string) => {
     setOpenHrefList((previous) =>

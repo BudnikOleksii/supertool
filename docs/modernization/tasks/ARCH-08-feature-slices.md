@@ -2,7 +2,7 @@
 id: ARCH-08
 title: Wave 4 — migrate the 12 remaining feature slices (seven PRs)
 workstream: WS3
-status: todo
+status: in-progress
 depends_on: [ARCH-07, ARCH-03]
 touches: [packages/features/src/<slice>/, packages/app-shell/src/server-actions/, apps/money-tracker/src/app/[locale]/<route>/, apps/money-tracker/src/actions/, apps/money-tracker/messages/, packages/widgets/ (legacy; auth unit), docs/specs/<capability>/]
 size: XL
@@ -153,6 +153,22 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - For PR G: the callbacks of `ImportFlow` cannot come from a server component. The slot of the `onboarding` slice therefore needs a small client component of the page (later of the surface) that passes `onImported` and `onPendingChange`.
 - DEBT-02 #14 to #19 and #21 to #23 are fixed, #20 is closed with a reason. The import engine did not change.
 
+## Outcome of PR C (2026-12-23): `analytics`
+
+- **Slice:** the filter bar and the six cards of the dashboard, the five `fetch-*` readers and the parsing of the URL moved to `packages/features/src/analytics/`. The page stays in the app as the composer and passes `backendApi.analytics` to the cards; a read-only slice needs no binding in `app-shell`.
+- **Messages:** namespace `analytics`; `dashboardPage` keeps only the title of the page. The baseline is in `docs/specs/dashboard/spec.md`.
+- **Debt:** DEBT-05 #16–#21 are fixed; the clipping of the tooltip (part of #21) does not happen and is closed. The verdicts are in the DEBT-05 card.
+- **A typed date** (#20) applies when it is complete and inside `min` / `max`. Until then the field keeps what is typed, and it returns to the shown range when the focus leaves it. A bound that is missing in the URL comes from the month of the other bound; a malformed one still falls back to the default month (T-115).
+- **A second change before the first one has loaded** builds on it, like the steps of `MonthNavigator` (`useOptimistic`); before, the first change was lost.
+- **Order of the stylesheets:** every override of a `@supertool/ui` class in the slice has the double class now (the radius of the skeletons, the padding of the empty cards). The weight of the category in "Recent transactions" never won over `Typography`; it is removed.
+- `recharts` moved from the app to `packages/features`. Limits: 137 → 125.
+
+### Found and left
+
+- The message of an empty card has two heights: "By category" and "Daily spending" are taller than the other four. Before the move this came from the order of the stylesheets, and the order moved with PRs A, B and G, so that on `main` "Trend" had become tall too. The slice pins the look from before ARCH-08; one height for all is a design decision. Owner: `analytics`. Trigger: the dashboard surface (ARCH-09), or the next visual change of the cards, whichever is first.
+- In Ukrainian the tooltips of the charts show "грн" and the cards "₴", because the tooltips are formatted in the browser and the cards on the server. It was so before. Owner: `formatAmount` in `@supertool/core`. Trigger: the next change of the currency format, or the dashboard surface (ARCH-09).
+- `formatDayLabel` of the daily chart has no guard for a malformed date, unlike the month of the trend; the API sends calendar dates only. Owner: `analytics`. Trigger: the next change of `DashboardDailySpending`.
+
 ## Outcome of PR F (2026-12-23): `transactions-list`, `transactions-by-category`
 
 - **`transactions-list`:** `ui/TransactionListServer`, `ui/TransactionFilters`, `ui/TransactionPagination`, `ui/TransactionListSkeleton` and six files of `model/`; namespace `transactionsList`. The slots `renderSelectionArea`, `renderSelect` and `renderRowActions` stayed as they were.
@@ -163,8 +179,8 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
   - DEBT-05 #14: done. DEBT-05 #5: closed for the accordion, no third level can appear after T-116.
 - **`transaction-form`:** the links to the form carry the month and the page too; "Cancel" and the redirect of a missing transaction return there. After a save no page is read when the type filter of the view hides the row (left by the review of #189).
 - **`bulk-delete`:** the selection holds only rows of the list. The list is read again when the user closes a dialog that says that nothing could be deleted.
-- **Trap, same as in PR G:** the padding of the messages (`CardContent`) got the double class. The other way round, `TransactionCard`, `CategoryDetailList` and the recent transactions of the dashboard asked for a medium weight of the category name, and on `main` the design system always won. The two moved files no longer ask for it, so nothing changes on the screen.
-- Limits: 137 → 127.
+- **Trap, same as in PR G and PR C:** the padding of the messages (`CardContent`) got the double class. The medium weight of the category name in `TransactionCard` and `CategoryDetailList` never won over `Typography`; it is removed.
+- Limits: 125 → 115.
 
 ### Found and left
 

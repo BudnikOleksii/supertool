@@ -1,12 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ThemeSwitcher } from './ThemeSwitcher';
+import styles from './ThemeSwitcher.module.scss';
 
 const { setThemeMock, themeState } = vi.hoisted(() => ({
   setThemeMock: vi.fn(),
-  themeState: { current: 'light' },
+  themeState: { current: 'light' as string | undefined },
 }));
 
 vi.mock('next-themes', () => ({
@@ -19,12 +21,28 @@ const TEST_MESSAGES = {
   },
 };
 
+const buildThemeSwitcherTree = () => (
+  <NextIntlClientProvider locale="en" messages={TEST_MESSAGES}>
+    <ThemeSwitcher />
+  </NextIntlClientProvider>
+);
+
 const renderThemeSwitcher = () => {
-  render(
-    <NextIntlClientProvider locale="en" messages={TEST_MESSAGES}>
-      <ThemeSwitcher />
-    </NextIntlClientProvider>,
-  );
+  render(buildThemeSwitcherTree());
+};
+
+const hydrateThemeSwitcher = (storedTheme: string) => {
+  const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const onRecoverableError = vi.fn();
+  const container = document.createElement('div');
+  themeState.current = undefined;
+  container.innerHTML = renderToString(buildThemeSwitcherTree());
+  const serverPlaceholder = container.querySelector(`.${styles.placeholder}`);
+
+  themeState.current = storedTheme;
+  render(buildThemeSwitcherTree(), { container, hydrate: true, onRecoverableError });
+
+  return { consoleErrorSpy, container, onRecoverableError, serverPlaceholder };
 };
 
 beforeAll(() => {
@@ -36,6 +54,10 @@ beforeAll(() => {
 beforeEach(() => {
   setThemeMock.mockClear();
   themeState.current = 'light';
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('ThemeSwitcher', () => {
@@ -73,5 +95,18 @@ describe('ThemeSwitcher', () => {
     fireEvent.click(option);
 
     expect(setThemeMock).toHaveBeenCalledWith('system');
+  });
+
+  it('hydrates the hidden placeholder and then shows the stored theme', () => {
+    const { consoleErrorSpy, container, onRecoverableError, serverPlaceholder } =
+      hydrateThemeSwitcher('dark');
+
+    expect(serverPlaceholder).not.toBeNull();
+    expect(container.querySelector(`.${styles.placeholder}`)).toBeNull();
+    expect(within(container).getByRole('combobox', { name: 'Theme' }).textContent).toContain(
+      'Dark',
+    );
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
   });
 });

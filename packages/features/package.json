@@ -19,6 +19,7 @@
     "@supertool/ui": "workspace:*",
     "lucide-react": "catalog:",
     "react-hook-form": "catalog:",
+    "recharts": "3.11.3",
     "server-only": "catalog:",
     "zod": "catalog:"
   },

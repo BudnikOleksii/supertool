@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { TransactionImportResponseDto } from '@supertool/core/src/api-contract/types.gen';
@@ -9,7 +9,7 @@ import type { ExecuteTransactionImportAction } from '../api/create-execute-trans
 import type { PreviewTransactionImportAction } from '../api/create-preview-transaction-import-action';
 
 import { ImportFlow } from './ImportFlow';
-import { renderWithMessages } from './test-support/render-with-messages';
+import { TestMessages } from './test-support/TestMessages';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
@@ -40,7 +40,7 @@ const onImported = vi.fn<(report: TransactionImportResponseDto) => void>();
 const onPendingChange = vi.fn<(isPending: boolean) => void>();
 
 const renderFlow = ({ disabled = false }: { disabled?: boolean } = {}): void => {
-  renderWithMessages(
+  render(
     <ImportFlow
       previewAction={previewAction}
       executeAction={executeAction}
@@ -48,6 +48,7 @@ const renderFlow = ({ disabled = false }: { disabled?: boolean } = {}): void => 
       onPendingChange={onPendingChange}
       onImported={onImported}
     />,
+    { wrapper: TestMessages },
   );
 };
 
