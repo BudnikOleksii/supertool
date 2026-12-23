@@ -32,5 +32,6 @@ Run `pnpm ai:check`, the script's unit tests, and a CI run.
 Done in #213: `scripts/check-ai-setup.mjs`, `pnpm ai:check` and the CI job `ai-setup`.
 
 - **Budget.** 17,600 bytes in `scripts/ai-setup-budget.json`: the total after this change, rounded up to the next 100. The number may only go down, and the reviewer watches that; a raise needs a reason in the PR.
-- **Dead references.** The check compares with the files git lists, so a git-ignored build output is dead locally too. `EXCEPTION_LIST` in the script holds the three paths that may be absent, each with its reason: `apps/api/openapi.json`, `apps/api/node_modules/.tmp/` and `docs/product/prds/`.
+- **Dead references.** The check compares with the files git lists, so a git-ignored build output is dead locally too. `EXCEPTION_LIST` in the script holds the paths that may be absent, each with its reason: git-ignored outputs, a directory of the installed Next.js package, `docs/product/prds/` (SDD-07 creates it), and two names that must not exist here.
+- **Known limit.** A backticked path without a file extension and without a trailing `/`, passes when its first directory is not in the repository root (and is not `src/`): it looks the same as a branch, a package or a lint rule. So does a short path such as `rules/` when another directory of the repository has the same ending.
 - **CI.** The job always runs, because moving or deleting any file can leave a dead path in an instruction file.

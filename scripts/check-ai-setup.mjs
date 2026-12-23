@@ -19,6 +19,14 @@ const EXCEPTION_LIST = [
   { path: 'apps/api/openapi.json', reason: 'git-ignored output of the API build' },
   { path: 'apps/api/node_modules/.tmp/', reason: 'git-ignored directory of an API test' },
   { path: 'docs/product/prds/', reason: 'SDD-07 creates it; the spec writer already names it' },
+  { path: '.afk/', reason: 'git-ignored working directory of the afk roles' },
+  { path: '.afk/scratch/', reason: 'git-ignored working directory of the afk roles' },
+  { path: '.afk/tick/pr-body.md', reason: 'git-ignored file of an afk tick' },
+  { path: '.auth/operator.json', reason: 'git-ignored session of the e2e suite' },
+  { path: '.playwright-cli/', reason: 'git-ignored output of playwright-cli' },
+  { path: 'node_modules/next/dist/docs/', reason: 'part of the installed Next.js package' },
+  { path: 'types/', reason: 'a directory name that the slice rules forbid' },
+  { path: 'example/', reason: 'a local directory that story-cycle must not touch' },
 ];
 
 const SKILL_FILE_PATTERN = /^\.claude\/skills\/[^/]+\/SKILL\.md$/u;
@@ -37,18 +45,23 @@ const INSTRUCTION_FILE_PATTERN_LIST = [
   /^docs\/ai\/knowledge\/[^/]+\.md$/u,
 ];
 
-const NOT_AN_ENTRY_NAME_SET = new Set(['', '.', '..']);
+const PARENT_SEGMENT = '..';
+const CURRENT_SEGMENT = '.';
 
 const FRONTMATTER_PATTERN = /^---\r?\n(?<source>[\s\S]*?)\r?\n---(?:\r?\n|$)/u;
 const FRONTMATTER_KEY_PATTERN = /^(?<key>[\w-]+):(?:\s+(?<value>.*))?$/u;
 const BLOCK_SCALAR_PATTERN = /^[>|][+-]?$/u;
 const FENCE_PATTERN = /^\s*(?<fence>`{3,}|~{3,})(?<info>.*)$/u;
 const CODE_SPAN_PATTERN = /(?<!`)(?<ticks>`+)(?!`)(?<code>.+?)(?<!`)\k<ticks>(?!`)/gu;
-const LINK_PATTERN = /\]\(\s*(?<target>(?:[^\s()<>`]|\([^\s()<>`]*\))+)(?:\s+["'(][^)]*)?\s*\)/gu;
+const LINK_PATTERN =
+  /\]\(\s*(?<target><[^<>]*>|(?:[^\s()<>`]|\([^\s()<>`]*\))+)(?:\s+["'(][^)]*)?\s*\)/gu;
+const LINK_DEFINITION_PATTERN =
+  /^[\s>]*\[(?!\^)[^\]]+\]:\s*(?<target><[^<>]*>|[^\s<>]+)(?:\s+["'(].*)?\s*$/gu;
+const ANGLE_BRACKET_PATTERN = /^<|>$/gu;
 const IMPORT_PATTERN = /(?:^|\s)@(?<target>[^\s`]+)/gu;
 const TRAILING_PUNCTUATION_PATTERN = /[.,;:!?)]+$/u;
 const URL_SCHEME_PATTERN = /^(?:[a-z][a-z\d+-]*:|\/\/)/iu;
-const NOT_A_PATH_PATTERN = /[\s<>*…{}$]|\.\.\./u;
+const NOT_A_PATH_PATTERN = /[\s<>*…{}$=]|\.\.\./u;
 const IMPORT_EXTENSION_PATTERN = /\.[a-z][a-z\d]*$/iu;
 const EXTENSION_PATTERN = /\.[a-z\d]+$/iu;
 const LINE_SUFFIX_PATTERN = /:\d+$/u;
@@ -89,6 +102,10 @@ const existingPathSet = new Set([
 ]);
 
 const normalizePath = (path) => posix.normalize(path).replace(TRAILING_SLASH_PATTERN, '');
+
+const extensionSet = new Set(
+  fileList.map((path) => posix.extname(path)).filter((extension) => extension !== ''),
+);
 
 const exceptionPathSet = new Set(EXCEPTION_LIST.map(({ path }) => normalizePath(path)));
 
@@ -231,8 +248,8 @@ const collectImportList = ({ prose, directory }) =>
     .map((path) => ({ path, candidateList: [posix.join(directory, path)] }));
 
 const collectLinkList = ({ prose, directory }) =>
-  [...prose.matchAll(LINK_PATTERN)]
-    .map((match) => match.groups.target)
+  [...prose.matchAll(LINK_PATTERN), ...prose.matchAll(LINK_DEFINITION_PATTERN)]
+    .map((match) => match.groups.target.replaceAll(ANGLE_BRACKET_PATTERN, ''))
     .filter((target) => !URL_SCHEME_PATTERN.test(target) && !NOT_A_PATH_PATTERN.test(target))
     .map((target) => target.replace(/#.*$/u, ''))
     .filter((path) => path !== '')
@@ -247,16 +264,49 @@ const checkIsPackagePath = ({ target, directory }) => {
   );
 };
 
+// An extension that no file of the repository has is part of a name: the import `./types.gen`.
+const checkHasFileExtension = (target) => extensionSet.has(posix.extname(target));
+
+const collectRelativeCandidateList = ({ target, directory, firstSegment }) =>
+  firstSegment === PARENT_SEGMENT || target.endsWith('/') || checkHasFileExtension(target)
+    ? [posix.join(directory, target)]
+    : [];
+
+// The first segment is neither in the root nor next to the file: a short name such as
+// `ui/ExportMenu.tsx`, which must be the end of a real path, or a path whose directory is gone.
+// Without an extension or a trailing slash it looks the same as a branch, a package or a lint rule.
+const collectShortPathCandidateList = ({ target, firstSegment }) => {
+  const isPath = firstSegment === 'src' || target.endsWith('/') || checkHasFileExtension(target);
+
+  if (!isPath || firstSegment.startsWith('@') || URL_SCHEME_PATTERN.test(target)) {
+    return [];
+  }
+
+  const pathEnding = `/${normalizePath(target)}`;
+
+  return [target, ...[...existingPathSet].filter((path) => path.endsWith(pathEnding))];
+};
+
 const collectCodePathCandidateList = ({ path, directory }) => {
   const [firstSegment] = path.split('/');
   const target = path.replace(LINE_SUFFIX_PATTERN, '');
 
-  if (NOT_AN_ENTRY_NAME_SET.has(firstSegment)) {
+  if (firstSegment === '') {
     return [];
   }
 
+  if (firstSegment === CURRENT_SEGMENT || firstSegment === PARENT_SEGMENT) {
+    return collectRelativeCandidateList({ target, directory, firstSegment });
+  }
+
+  const isInRoot = existingPathSet.has(firstSegment);
+
+  if (!isInRoot && !existingPathSet.has(posix.join(directory, firstSegment))) {
+    return collectShortPathCandidateList({ target, firstSegment });
+  }
+
   return [
-    ...(existingPathSet.has(firstSegment) ? [target] : []),
+    ...(isInRoot ? [target] : []),
     ...(checkIsPackagePath({ target, directory }) ? [posix.join(directory, target)] : []),
   ];
 };

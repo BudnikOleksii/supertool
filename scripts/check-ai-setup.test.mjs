@@ -269,6 +269,18 @@ describe('dead references', () => {
     { form: 'package directory', text: '`contour/gone/`', path: 'contour/gone/' },
     { form: 'path with other case', text: '`src/Index.ts`', path: 'src/Index.ts' },
     { form: 'path with a line', text: '`src/gone.ts:12`', path: 'src/gone.ts:12' },
+    { form: 'path to a parent', text: '`../gone/a.md`', path: '../gone/a.md' },
+    { form: 'path to a parent without an extension', text: '`../gone`', path: '../gone' },
+    { form: 'path from the file', text: '`./gone.ts`', path: './gone.ts' },
+    { form: 'path in a directory that is gone', text: '`gone/a.mjs`', path: 'gone/a.mjs' },
+    { form: 'directory that is gone', text: '`gone/`', path: 'gone/' },
+    { form: 'link in angle brackets', text: '[a](<gone.md>)', path: 'gone.md' },
+    { form: 'reference-style link', text: '[a]: gone.md', path: 'gone.md' },
+    {
+      form: 'reference-style link with a title',
+      text: '[a]: <../gone.md> "t"',
+      path: '../gone.md',
+    },
   ])('reports a dead $form with file, line and path', ({ text, path }) => {
     const fileMap = appendToFile(NESTED_PATH, text);
     const line = getLastLineNumber(fileMap[NESTED_PATH]);
@@ -311,7 +323,13 @@ describe('dead references', () => {
     '`[a](gone.md)` and `@gone.md`',
     '`TOOLS-1/some-branch`',
     '`ui/ExportMenu`',
-    '`../gone/a.md`',
+    '`./types.gen`',
+    '`gone/ExportMenu`',
+    '`Path=/`',
+    '[a]: https://example.com/a.md',
+    '[a]: #section',
+    '[^1]: gone.md is a footnote',
+    '[a]: is prose',
     '`/etc/gone.conf`',
     '`contour/config-severity`',
     '```\n`docs/gone.md` [a](gone.md)\n@gone.md\n```',
@@ -338,6 +356,13 @@ describe('dead references', () => {
     '`packages/demo/src/`',
     '[a](../../docs/ai/knowledge/guide.md#section)',
     '[a](../..)',
+    '`../../docs/ai/knowledge/guide.md`',
+    '`../demo/src`',
+    '`./src/index.ts:12`',
+    '`knowledge/guide.md`',
+    '`knowledge/`',
+    '[a](<src/index.ts>)',
+    '[a]: ../../docs/ai/knowledge/guide.md#section "Guide"',
   ])('accepts the live path %s', (text) => {
     const actual = runCheck(appendToFile(NESTED_PATH, text));
 
@@ -352,6 +377,18 @@ describe('dead references', () => {
     });
 
     expect(actual.problemList).toEqual([]);
+  });
+
+  it('reports the paths of a package directory that is renamed', () => {
+    const { 'packages/demo/contour/rule.mjs': rule, ...fileMap } = appendToFile(
+      NESTED_PATH,
+      '`contour/rule.mjs`',
+    );
+    const line = getLastLineNumber(fileMap[NESTED_PATH]);
+
+    expectProblemList(runCheck({ ...fileMap, 'packages/demo/checks/rule.mjs': rule }), [
+      `${NESTED_PATH}:${line}: dead reference contour/rule.mjs`,
+    ]);
   });
 
   it('reports a path that exists on disk but is git-ignored', () => {

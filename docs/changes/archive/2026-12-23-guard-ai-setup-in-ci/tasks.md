@@ -26,15 +26,17 @@ Files that change:
 | Form | Candidate | Resolved against |
 |---|---|---|
 | `@path` import | outside backticks, at the line start or after whitespace, ends in a file extension (so `@supertool/features` is a package name) | the directory of the file |
-| markdown link | no URL scheme, not only an anchor; `#anchor` is cut off | the directory of the file |
+| markdown link, inline or reference-style (`[a]: path`) | no URL scheme, not only an anchor; `#anchor` is cut off | the directory of the file |
 | backticked path from the root | has a `/`, and its first segment is an entry of the repository root | the root |
 | backticked path from the package | has a `/`, its first segment is an entry of the directory of the file, and it starts with `src/`, ends in `/` or ends in a file extension | the directory of the file |
+| backticked `../` or `./` path | `../` always; `./` when it ends in `/` or in an extension that a file of the repository has (so the import `./types.gen` is not a path) | the directory of the file |
+| backticked short path | its first segment is in neither place, and it starts with `src/`, ends in `/` or ends in an extension that a file of the repository has | alive when a real path is equal to it or ends with it |
 
-A backticked path that fits both rows is alive when either place has it. A trailing `/` and a `:<line>` suffix are cut off before the lookup.
+A backticked path that fits both the root and the package row is alive when either place has it. A trailing `/` and a `:<line>` suffix are cut off before the lookup.
 
-Not a path: a span with whitespace (a command), with `<`, `>`, `*`, `…`, `...`, `{`, `}` or `$` (a placeholder), or with a first segment that is in neither place (a branch, a package, a lint rule, a short name such as `ui/ExportMenu`). The extension condition of the last row is there because `packages/lint-config` has a directory `contour/` and lint rules such as `contour/config-severity`. `[` and `(` are not placeholders: Next.js route directories have them.
+Not a path: a span with whitespace (a command), with `<`, `>`, `*`, `…`, `...`, `{`, `}` or `$` (a placeholder) or `=`, or a span without a file extension and a trailing `/` whose first segment is in neither place (a branch, a package, a lint rule, a short name such as `ui/ExportMenu`). The extension condition of the last row is there because `packages/lint-config` has a directory `contour/` and lint rules such as `contour/config-severity`. `[` and `(` are not placeholders: Next.js route directories have them.
 
-**Exceptions.** A constant in the script, `{ path, reason }` per entry, matched by the exact path in any file. The list starts with three entries:
+**Exceptions.** A constant in the script, `{ path, reason }` per entry, matched by the exact path in any file. The review of the PR added the rows for `../`, `./` and short paths, and with them the entries for git-ignored and forbidden names; the script has the full list. It started with three entries:
 
 - `apps/api/openapi.json`: git-ignored output of the API build;
 - `apps/api/node_modules/.tmp/`: git-ignored directory of a test;
