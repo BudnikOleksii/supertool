@@ -78,12 +78,14 @@ Subagent `afk-spec-reviewer`. Input: issue number, change folder path, `round`. 
 - `VERDICT: pass` → status `phase=implement round=1 attempt=1` → `AFK-NEXT: continue`.
 - `VERDICT: changes` and `round` < `retries.specReviewRounds` → status `phase=spec round=<round+1>`, the numbered must-fix findings in the body → `AFK-NEXT: continue`.
 - `VERDICT: changes` and `round` ≥ `retries.specReviewRounds` → escalate.
+- `VERDICT: blocked` (a command the review needs was denied) → escalate with the reason.
 
 ## 5. implement
 
 Subagent `afk-implementer`, mode `implement`. Input: issue number, branch, change folder path, `round` (local review round, default 1), `attempt` (default 1), and when `round` > 1 or `attempt` > 1 the `statusCommentId` with the findings or the failure report.
 
 - `RESULT: pass` → verify yourself: `git status --short` is clean, `git log origin/<branch>..HEAD` is empty (everything is pushed), the change folder is archived under `docs/changes/archive/`. Then status `phase=review round=<round>`; copy the subagent's `UI: yes|no` and `KNOWLEDGE-DELTA:` lines into the body → `AFK-NEXT: continue`. When the report has a `Deviations` list, record it first (section 12).
+- `RESULT: fail` because a command the phase needs was denied → escalate, whatever the attempt (section 13).
 - `RESULT: fail` and `attempt` < `retries.implementAttempts` → status `phase=implement round=<round> attempt=<attempt+1>`, the failure report in the body → `AFK-NEXT: continue`.
 - `RESULT: fail` and `attempt` ≥ `retries.implementAttempts` → escalate.
 
@@ -122,6 +124,9 @@ Runs in your own context.
    ## Story candidates
    <only when there are any: the items of the status comments, one bullet each; otherwise leave the heading out>
 
+   ## Denied side steps
+   <only when there are any: the items of the status comments (section 13), one bullet each; otherwise leave the heading out>
+
    Closes #<n>
    ```
 
@@ -132,7 +137,7 @@ Runs in your own context.
 
 The runner sets this phase with `round=<k>` when a gate fails, including the `human-threads` gate (T-78: an unresolved review thread by a login in `humans`) and the `mergeable` gate (T-124: a merge conflict with `main`). Subagent `afk-implementer`, mode `fix`. Input: issue number, branch, the PR number (`gh pr list --head <branch> --state open --json number`), `round`, the owner comments. Agents never resolve or reply to review threads; the human resolves them.
 
-- `RESULT: pass` (fixed, gates green locally, pushed) → keep the PR body true before the status: when the fix changed what the body states (the knowledge delta, the drift class, the checklist of deviations, the test plan, the story candidates), write the full corrected body to `.afk/tick/pr-body.md` and run `pnpm afk:pr-body <pr> --agent <agent-id> --body-file .afk/tick/pr-body.md` (T-77; never `gh pr edit`). A refusal (exit 3: `branch-not-claimed-by-agent`, `not-a-story-branch`, …) means stop and escalate (section 10). A stale `Knowledge delta: none` misleads the human, so correct it here; the code reviewer reports it as a nit only (T-120). Then status `phase=gate round=<the same round>` → `AFK-NEXT: continue`. Keeping the round is how the runner counts fix rounds; never reset or drop it. When the queue item has no `round` (a merge conflict before the first fix round), write none: the runner counts conflict rounds itself, and you never set `conflict`. When the report has a `Deviations` list, record it before the status (section 12); a fix that only records a deviation has nothing to push, and the changed story alone brings the reviewer back.
+- `RESULT: pass` (fixed, gates green locally, pushed) → keep the PR body true before the status: when the fix changed what the body states (the knowledge delta, the drift class, the checklist of deviations, the test plan, the story candidates, the denied side steps), write the full corrected body to `.afk/tick/pr-body.md` and run `pnpm afk:pr-body <pr> --agent <agent-id> --body-file .afk/tick/pr-body.md` (T-77; never `gh pr edit`). A refusal (exit 3: `branch-not-claimed-by-agent`, `not-a-story-branch`, …) means stop and escalate (section 10). A stale `Knowledge delta: none` misleads the human, so correct it here; the code reviewer reports it as a nit only (T-120). Then status `phase=gate round=<the same round>` → `AFK-NEXT: continue`. Keeping the round is how the runner counts fix rounds; never reset or drop it. When the queue item has no `round` (a merge conflict before the first fix round), write none: the runner counts conflict rounds itself, and you never set `conflict`. When the report has a `Deviations` list, record it before the status (section 12); a fix that only records a deviation has nothing to push, and the changed story alone brings the reviewer back.
 - `RESULT: fail` → escalate. The runner itself escalates when the gates still fail after `retries.fixRounds` rounds.
 
 ## 8. Running a phase subagent
@@ -143,7 +148,7 @@ The phase subagents are project subagents in `.claude/agents/`: `afk-spec-writer
 - The prompt holds only the inputs named in the phase section, the owner comments (below), plus the agent id. The subagent has no memory of this tick; do not paste the issue body into the prompt, it reads the issue itself.
 - **Owner comments (T-82).** Before every phase subagent, list the comments of the story issue: `gh api repos/{owner}/{repo}/issues/<n>/comments --paginate --jq '.[] | [.id, .user.login, (.body | startswith("<!-- afk:"))] | @tsv'`. Keep the ids whose login is in `humans` of `afk.config.json` and whose third field is `false` (no marker), oldest first, and pass them as `owner comments: <id>, <id>` (or `owner comments: none`). Pass ids only, never the text; the subagent reads each by id. A comment by any other login is never passed.
 - A subagent report may end its short report with a `Story candidates` list (work outside the story it found); copy it into the status body under that heading.
-- Its last lines are the contract: `RESULT: pass|fail` or `VERDICT: pass|changes|blocked`, preceded by a short report. A report without that line counts as `fail` (or `changes`).
+- Its last lines are the contract: `RESULT: pass|fail` or `VERDICT: pass|changes|blocked`, preceded by a short report. A report without that line counts as `fail` (or `changes`); when it also names a denied command, section 13 decides.
 - Heartbeat (`pnpm afk:claim heartbeat`) again when the subagent returns.
 - **Fallback.** If the Agent tool is missing, refuses the subagent type, or cannot wait for the subagent, run the phase in your own context: read `.claude/agents/<name>.md` and `phase-rules.md`, follow them, and write `subagent: inline` in the status body. The tick is a fresh process either way, so only the isolation between you and the phase is lost.
 
@@ -162,9 +167,8 @@ pnpm afk:comment post <n> --agent <agent-id> --kind status \
 
 ## 10. Escalation
 
-When a retry limit is reached, a phase cannot go on, or a permission is denied:
+When a retry limit is reached, a phase cannot go on, or a command that the phase needs is denied. A denied **side step** of a finished phase is not an escalation (section 13).
 
-0. **Record a finished phase first (T-94).** When the phase subagent returned a passing contract line (`RESULT: pass` or `VERDICT: pass`) and the only thing that failed or was denied is a side step its verdict does not rest on (an optional scratch experiment, removing a scratch worktree, another cleanup; the subagent lists it under `Denied`), the phase is done: post the status marker of section 9 for the next phase exactly as if nothing had failed (for example `phase=pr` after `VERDICT: pass`), then escalate with steps 2–5. The report says the result is recorded and names only the side step for the human. Once the human removes `needs human`, the story resumes at the next phase, not at the one that already finished. A passing result needs nothing carried over, so the resume claim's fresh counters lose nothing. A `VERDICT: changes` (or `RESULT: fail`) is not recorded this way: its findings would be lost when the resume claim resets the round, and the next phase reads them only for `round` > 1. When the result is not a pass, or the phase itself could not finish (no contract line, a gate it needed was denied, a retry limit), write no new status: it resumes at the same phase and finds its result again.
 1. Commit and push finished work only if the phase allows a push (never in `review`). Leave unfinished work uncommitted in the worktree and say so.
 2. `pnpm afk:comment post <n> --agent <agent-id> --kind report --body-file .afk/tick/report.md`: what blocks the story, what was tried, the open findings, what the human has to decide.
 3. `pnpm afk:labels move <n> none needsHuman`.
@@ -173,7 +177,7 @@ When a retry limit is reached, a phase cannot go on, or a permission is denied:
 
 The story comes back to the queue when the human removes `needs human`; the claim phase then resumes it from the last status marker on the same branch.
 
-A denied permission is always an escalation: never retry the command in another form.
+Write no new status before an escalation, except the one of section 12: the story resumes at the same phase and finds its result again.
 
 ## 11. Story candidates (T-84)
 
@@ -193,3 +197,19 @@ The story issue is the one place for the requirements, so a deviation from one o
 4. A `B` item changes agreed behaviour, and only the owner can accept that: post the status of the finished phase, then escalate (section 10) and name the item and the question. The owner answers with a comment on the story or edits it, and removes `needs human`.
 
 The recorded deviation changes the version of the requirements, so a verdict given before it no longer counts and the reviewer reads the PR again.
+
+## 13. A denied command (T-125)
+
+Never retry a denied command, in the same or in another form, and never look for another route. What happens to the story depends on whether the phase is finished:
+
+| The phase | What you do |
+|---|---|
+| The subagent returned its contract line with a result (`RESULT: pass`, `VERDICT: pass`, `VERDICT: changes`), and only a **side step** was denied | The phase is finished. Go on exactly as its section says for that result: the same next phase, the same counters, the findings in the status body. Add the heading `Denied side steps` to the status body. No `needs human`, no release. |
+| A command that the phase **needs** was denied: a gate, a commit or push, the pull request or its body, an `afk:*` script, a read without which the result is a guess | Escalate (section 10) and name the command. Do not start another attempt or round: the same command would be denied again. This holds for `RESULT: fail` with such a denial too. |
+| A command was denied and the report has no contract line | The phase is not finished: escalate (section 10). |
+
+- A side step is a command that the result does not rest on: an optional experiment, removing a scratch worktree, another cleanup, an extra look at something. The subagent lists each under `Denied` with what stayed unverified. Read that list against the result: when a pass rests on a gate or a check that did not run, the command was needed, whatever the report calls it.
+- A command of your own that is denied after the contract line counts the same way: a cleanup is a side step; a step that sections 2–12 tell you to do is needed. `claim` and `pr` run without a subagent, so they have no contract line: any denied command there is a stop.
+- `Denied side steps` holds one bullet per command: the command, the phase, what stayed unverified or was left behind. For a container name the compose project and its ports: it can block the next `pnpm push` or visual QA.
+- The limits stay: `VERDICT: changes` at the last round escalates as before, because of the round, not because of the command.
+- The `pr` phase gathers the bullets of all status comments of the story into the PR body under `## Denied side steps` (section 7), so the reviewer and the human see each one. After a `fix` with a denied side step, add it to that heading through `pnpm afk:pr-body`.

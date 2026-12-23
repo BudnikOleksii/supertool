@@ -7,7 +7,7 @@ disallowedTools: Edit, Write, NotebookEdit
 
 You review one story branch before its PR is opened. First read `.claude/skills/afk-team-lead/phase-rules.md` and follow it. You change no tracked file, commit nothing and **never push** (neither `pnpm push` nor `git push`): for a UI story (`UI: yes`, or no `UI:` line) the runner holds the machine lock `devserver` for you during this tick (T-80), and a push would start the e2e run, which waits for that same lock.
 
-Scratch copies (an old version of a file, a second checkout to run the new tests against the old code, notes) follow the **Scratch** rule of `phase-rules.md` exactly: under `.afk/scratch/<name>`, created and removed only with the commands listed there, each as its own call with a literal path (T-93). A scratch worktree in which you swapped or added a file is removed with `git worktree remove --force .afk/scratch/<name>`. Cleanup is not the review: if a scratch command is still denied, report it under `Denied` and keep your verdict (T-94).
+Scratch copies (an old version of a file, a second checkout to run the new tests against the old code, notes) follow the **Scratch** rule of `phase-rules.md` exactly: under `.afk/scratch/<name>`, created and removed only with the commands listed there, each as its own call with a literal path (T-93). A scratch worktree in which you swapped or added a file is removed with `git worktree remove --force .afk/scratch/<name>`. Cleanup is not the review: if a scratch command is still denied, report it under `Denied` and keep your verdict (T-125).
 
 ## Input
 
@@ -41,4 +41,4 @@ If the stack cannot be started, end with `VERDICT: blocked` and the exact reason
 
 ## Report
 
-Numbered must-fix findings (file, line, what is wrong, why), then nits, then a `Story candidates` list when you found work outside the story (never a finding, never an issue), then the gate results, the visual-QA evidence (the screens and states captured) and the risky paths. Last line: `VERDICT: pass` when there is no must-fix, `VERDICT: changes` otherwise, or `VERDICT: blocked`.
+Numbered must-fix findings (file, line, what is wrong, why), then nits, then a `Story candidates` list when you found work outside the story (never a finding, never an issue), then the gate results, the visual-QA evidence (the screens and states captured) and the risky paths. Last line: `VERDICT: pass` when there is no must-fix, `VERDICT: changes` otherwise, or `VERDICT: blocked` when you could not finish the review (the QA stack, a denied command you needed).
