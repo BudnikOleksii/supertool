@@ -163,14 +163,15 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
   - DEBT-05 #14: done. DEBT-05 #5: closed for the accordion, no third level can appear after T-116.
 - **`transaction-form`:** the links to the form carry the month and the page too; "Cancel" and the redirect of a missing transaction return there. After a save no page is read when the type filter of the view hides the row (left by the review of #189).
 - **`bulk-delete`:** the selection holds only rows of the list. The list is read again when the user closes a dialog that says that nothing could be deleted.
-- **Trap, same as in PR G:** single-class overrides of `@supertool/ui` components (`Typography`, `CardContent`) got the double class of `.claude/rules/styles.md` with the move.
+- **Trap, same as in PR G:** the padding of the messages (`CardContent`) got the double class. The other way round, `TransactionCard`, `CategoryDetailList` and the recent transactions of the dashboard asked for a medium weight of the category name, and on `main` the design system always won. The two moved files no longer ask for it, so nothing changes on the screen.
+- Limits: 137 → 127.
 
 ### Found and left
 
 - A row that the filters of the view hide is saved without a word about it (from PR A). Owner: the `transactions` surface (ARCH-09). Trigger: a product decision about what to say, before ARCH-09 builds the surface.
 - When the categories cannot be read, the filter offers none and drops a valid category from the URL, and the page of a category shows a general title. Owner: the `transactions` surface (ARCH-09). Trigger: a product decision about the failed read, open since ARCH-05.
 - The month navigator and the pagination start from the loaded URL, so they drop a filter or a search that is still on its way. Owner: `period-select` and `transactions-list`. Trigger: the `transactions` surface (ARCH-09), which can give the three one shared pending query.
-- The export ignores the text search: DEBT-05 #29.
+- The export ignores the text search: DEBT-05 #29. The totals of the view by category do not stand in a column: DEBT-06 #21.
 
 ## Outcome of PR G (2026-12-23): `onboarding`
 
