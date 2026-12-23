@@ -14,7 +14,7 @@ Three questions have to be answered by running code before the team-lead pilot (
 
 | Date | Ticks | Phases covered | Permission stops | Hangs | Invalid directives | Result |
 |---|---|---|---|---|---|---|
-| 2026-12-22 | 31 in a row (#135 to #152) | all: claim, spec, spec-review, implement, review, pr, fix; with Testcontainers runs and long subagents | 0 | 0 | 0 | open: no visual QA in the series |
+| 2026-12-22 | 48 in a row (#135 to #162) | all: claim, spec, spec-review, implement, review, pr, fix; with Testcontainers runs and long subagents | 0 | 0 | 0 | open: no visual QA in the series |
 | 2026-12-23 | 9 (#187, the first UI story) | all but fix; visual QA in `implement` and `review` | 3 | 0 | 0 | not passed: both ticks with visual QA ended with a denied side command |
 
 ## Check 2 — claim reliability
@@ -49,4 +49,4 @@ Three questions have to be answered by running code before the team-lead pilot (
 | 2026-12-21 | | | #104 | M | 18.50 USD | 0 | pass |
 | 2026-12-22 | | | #149 | M | 10.55 USD | 0 | pass |
 
-There were only two stories of size M, so the median of three was not measured. The 13 stories of size S cost 6.06 to 13.69 USD each. The full table is in [pilot-report.md](pilot-report.md).
+There were only two stories of size M. The median of three cannot be higher than 18.50 USD, whatever a third one costs, so the threshold of 50 USD holds. The 13 stories of size S cost 6.06 to 13.69 USD each. The full table is in [pilot-report.md](pilot-report.md).
