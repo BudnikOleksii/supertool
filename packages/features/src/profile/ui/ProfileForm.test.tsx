@@ -1,0 +1,200 @@
+import type { RenderResult } from '@testing-library/react';
+import type { PropsWithChildren, ReactNode } from 'react';
+
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
+import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
+
+import type { UpdateProfileAction } from '../api/create-update-profile-action';
+
+import { ProfileForm } from './ProfileForm';
+
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
+  Link: ({ children }: PropsWithChildren) => <a href="/sign-in">{children}</a>,
+}));
+
+const MESSAGES = {
+  profile: {
+    firstNameLabel: 'First name',
+    firstNamePlaceholder: 'Your first name',
+    lastNameLabel: 'Last name',
+    lastNamePlaceholder: 'Your last name',
+    localeLabel: 'Language',
+    localeDescription: 'The language after sign-in.',
+    localeOption: { en: 'English', uk: 'Ukrainian' },
+    defaultCurrencyLabel: 'Default currency',
+    defaultCurrencyDescription: 'The starting currency.',
+    defaultCurrencyPlaceholder: 'Select a currency',
+    defaultCurrencySearchLabel: 'Search currencies',
+    defaultCurrencyEmptyMessage: 'No currencies found',
+    submit: 'Save changes',
+    updateSuccess: 'Your profile has been updated.',
+    errors: {
+      firstNameRequired: 'Enter your first name.',
+      nameTooLong: 'Use at most {maxLength} characters.',
+      VALIDATION_ERROR: 'Some details are invalid.',
+      UNKNOWN: 'Something went wrong.',
+    },
+  },
+  session: { expired: 'The session is over. <link>Sign in</link> again.' },
+};
+
+const updateProfile = vi.fn<UpdateProfileAction>();
+
+const PROFILE: UserResponseDto = {
+  id: 'user-id',
+  email: 'ann@example.com',
+  name: 'Ann Smith',
+  firstName: 'Ann',
+  lastName: 'Smith',
+  role: 'user',
+  locale: 'en',
+  defaultCurrency: null,
+  onboardingCompleted: true,
+};
+
+const renderWithMessages = (ui: ReactNode): RenderResult =>
+  render(ui, {
+    wrapper: ({ children }) => (
+      <NextIntlClientProvider locale="uk" messages={MESSAGES}>
+        {children}
+      </NextIntlClientProvider>
+    ),
+  });
+
+const renderForm = (profile: UserResponseDto = PROFILE): RenderResult =>
+  renderWithMessages(<ProfileForm profile={profile} updateAction={updateProfile} />);
+
+describe('ProfileForm', () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('renders the fields populated from the profile', () => {
+    renderForm();
+
+    expect(screen.getByLabelText('First name')).toHaveProperty('value', 'Ann');
+    expect(screen.getByLabelText('Last name')).toHaveProperty('value', 'Smith');
+    screen.getByRole('button', { name: 'Save changes' });
+  });
+
+  it('shows a validation error and does not submit when the first name is empty', async () => {
+    updateProfile.mockResolvedValue({ status: 'success' });
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await screen.findByText('Enter your first name.');
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('invokes the update action with the first and last name on a valid submit', async () => {
+    updateProfile.mockResolvedValue({ status: 'success' });
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Jones' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => {
+      expect(updateProfile).toHaveBeenCalledWith(
+        expect.objectContaining({ firstName: 'Ann', lastName: 'Jones', locale: 'en' }),
+      );
+    });
+  });
+
+  it('disables the submit button while the action is pending', async () => {
+    const answerTarget = new EventTarget();
+    updateProfile.mockReturnValue(
+      new Promise((resolve) => {
+        answerTarget.addEventListener('answer', () => {
+          resolve({ status: 'success' });
+        });
+      }),
+    );
+    renderForm();
+
+    const submitButton = screen.getByRole('button', { name: 'Save changes' });
+    fireEvent.click(submitButton);
+
+    await waitFor(() => {
+      expect(submitButton).toHaveProperty('disabled', true);
+    });
+
+    answerTarget.dispatchEvent(new Event('answer'));
+    await waitFor(() => {
+      expect(submitButton).toHaveProperty('disabled', false);
+    });
+  });
+
+  it('says that the profile was saved', async () => {
+    updateProfile.mockResolvedValue({ status: 'success' });
+    renderForm();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await screen.findByText('Your profile has been updated.');
+  });
+
+  it('shows the message of a failed save, and the sign-in link when the session is over', async () => {
+    updateProfile.mockResolvedValueOnce({ status: 'error', code: 'CONFLICT' });
+    updateProfile.mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' });
+    renderForm();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByText('Something went wrong.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByRole('link', { name: 'Sign in' });
+  });
+});
+
+describe('ProfileForm: a user without a stored first name', () => {
+  const NAMELESS_PROFILE: UserResponseDto = {
+    ...PROFILE,
+    name: 'ann',
+    firstName: null,
+    lastName: null,
+  };
+
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('saves the other settings and sends no names', async () => {
+    updateProfile.mockResolvedValue({ status: 'success' });
+    renderForm(NAMELESS_PROFILE);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await screen.findByText('Your profile has been updated.');
+    expect(updateProfile).toHaveBeenCalledExactlyOnceWith({ locale: 'en' });
+  });
+
+  it('asks for the first name when the last name is filled in', async () => {
+    renderForm(NAMELESS_PROFILE);
+
+    fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Smith' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await screen.findByText('Enter your first name.');
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+});
+
+describe('ProfileForm: name limit', () => {
+  it.each(['First name', 'Last name'])('names a too long value of "%s"', async (label) => {
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText(label), {
+      target: { value: `${'a'.repeat(NAME_MAX_LENGTH)}a` },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await screen.findByText('Use at most 100 characters.');
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+});

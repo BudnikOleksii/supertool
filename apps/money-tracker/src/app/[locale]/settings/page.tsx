@@ -2,8 +2,12 @@ import type { FC } from 'react';
 
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import { deleteAccount } from '@supertool/app-shell/src/server-actions/delete-account';
+import { updateProfile } from '@supertool/app-shell/src/server-actions/profile';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { SessionExpiredMessage } from '@supertool/entities/src/session/ui/SessionExpiredMessage';
+import { DeleteAccountSection } from '@supertool/features/src/delete-account/ui/DeleteAccountSection';
+import { ProfileForm } from '@supertool/features/src/profile/ui/ProfileForm';
 import {
   Card,
   CardContent,
@@ -15,8 +19,6 @@ import { cn } from '@supertool/ui/src/lib/utils';
 import { ChangePasswordForm } from '@supertool/widgets/src/components/change-password-form/ChangePasswordForm';
 
 import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
-import { DeleteAccountSection } from './components/delete-account-section/DeleteAccountSection';
-import { ProfileForm } from './components/profile-form/ProfileForm';
 import styles from './page.module.scss';
 
 interface Props {
@@ -42,7 +44,7 @@ const SettingsPage: FC<Props> = async (props) => {
           <CardDescription>{translate('description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <ProfileForm profile={profile} />
+          <ProfileForm profile={profile} updateAction={updateProfile} />
         </CardContent>
       </Card>
       <Card className={styles.card}>
@@ -60,7 +62,7 @@ const SettingsPage: FC<Props> = async (props) => {
           <CardDescription>{translate('dangerZoneDescription')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <DeleteAccountSection email={profile.email} />
+          <DeleteAccountSection email={profile.email} deleteAction={deleteAccount} />
         </CardContent>
       </Card>
     </div>

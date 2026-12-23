@@ -1,0 +1,27 @@
+{
+  "firstNameLabel": "Ім'я",
+  "firstNamePlaceholder": "Ваше ім'я",
+  "lastNameLabel": "Прізвище",
+  "lastNamePlaceholder": "Ваше прізвище",
+  "localeLabel": "Мова",
+  "localeDescription": "Мова, якою відкривається платформа після входу.",
+  "localeOption": {
+    "en": "Англійська",
+    "uk": "Українська"
+  },
+  "defaultCurrencyLabel": "Валюта за замовчуванням",
+  "defaultCurrencyDescription": "Використовується як початкова валюта в усіх ваших інструментах.",
+  "defaultCurrencyPlaceholder": "Оберіть валюту",
+  "defaultCurrencySearchLabel": "Пошук валют",
+  "defaultCurrencyEmptyMessage": "Валют не знайдено",
+  "submit": "Зберегти зміни",
+  "updateSuccess": "Ваш профіль оновлено.",
+  "errors": {
+    "firstNameRequired": "Введіть своє ім'я.",
+    "nameTooLong": "Введіть не більше {maxLength} символів.",
+    "localeInvalid": "Оберіть підтримувану мову.",
+    "currencyInvalid": "Оберіть підтримувану валюту.",
+    "VALIDATION_ERROR": "Деякі дані некоректні. Перевірте поля та спробуйте ще раз.",
+    "UNKNOWN": "Щось пішло не так. Спробуйте ще раз."
+  }
+}

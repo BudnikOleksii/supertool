@@ -3,15 +3,17 @@ import type { FC } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { deleteCategory } from '@supertool/app-shell/src/server-actions/categories-manage';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
+import { CategoryList } from '@supertool/features/src/categories-manage/ui/CategoryList';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Skeleton } from '@supertool/ui/src/skeleton/Skeleton';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
-import { CategoryListServer } from './components/category-list-server/CategoryListServer';
 import styles from './page.module.scss';
 
 interface Props {
@@ -37,6 +39,7 @@ const CategoriesPage: FC<Props> = async (props) => {
 
   await resolveOnboardedProfile(locale);
 
+  const { backendApi } = await getServerPorts();
   const translate = await getTranslations(I18N_NAMESPACE.categoriesPage);
 
   return (
@@ -55,7 +58,11 @@ const CategoriesPage: FC<Props> = async (props) => {
         </Button>
       </header>
       <Suspense fallback={categoriesFallback}>
-        <CategoryListServer locale={locale} failureMessage={translate('errors.UNKNOWN')} />
+        <CategoryList
+          categoriesApi={backendApi.categories}
+          deleteAction={deleteCategory}
+          locale={locale}
+        />
       </Suspense>
     </div>
   );

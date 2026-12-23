@@ -23,7 +23,7 @@ vi.mock('@supertool/shell/src/components/app-shell/AppShell', () => ({
   ),
 }));
 
-vi.mock('../../actions/update-locale', () => ({ updateLocale: vi.fn() }));
+vi.mock('@supertool/app-shell/src/server-actions/profile', () => ({ updateLocale: vi.fn() }));
 
 const signOut = vi.fn<AuthGateway['signOut']>();
 
