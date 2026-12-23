@@ -148,6 +148,13 @@ When the user enters a complete date that the field offers, the system SHALL sho
 - AND the field keeps what is typed
 - AND the range changes once when the fourth digit completes a date that the field offers
 
+#### Scenario: A second change before the first range has loaded
+
+- GIVEN the dashboard shows 2025-02-01 to 2025-02-28 and the user has set "From" to 2025-01-15
+- WHEN the user chooses the type "Income", or another "To", before the new range has loaded
+- THEN the URL holds both changes
+- AND the fields show the range that is loading, and the loaded range once it is there
+
 #### Scenario: The field is left with a date it does not offer
 
 - GIVEN the dashboard shows 2025-02-01 to 2025-02-28

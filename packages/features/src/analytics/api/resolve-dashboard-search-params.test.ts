@@ -13,12 +13,11 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect: vi.f
 const findAll = vi.fn<BackendApi['transactions']['findAll']>();
 const TRANSACTIONS_API = createFakeBackendApi({ transactions: { findAll } }).transactions;
 const LOCALE = 'en';
+const CURRENT_MONTH = new Date('2026-06-15T12:00:00.000Z');
 
 const mockLatestTransactionDate = (date: string): void => {
   findAll.mockResolvedValue({ data: [{ date }] } as unknown as TransactionListResponseDto);
 };
-
-const CURRENT_MONTH = new Date('2026-06-15T12:00:00.000Z');
 
 describe('resolveDashboardSearchParams', () => {
   beforeEach(() => {

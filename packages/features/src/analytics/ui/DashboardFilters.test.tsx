@@ -1,4 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps, FC } from 'react';
+
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { startTransition, use, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DashboardFilters } from './DashboardFilters';
@@ -72,14 +75,13 @@ const setSearchParams = (params: Record<string, string>): void => {
 };
 
 const getReplaceQuery = (): Record<string, string> => {
-  const [call] = replace.mock.calls;
-  const [href] = call ?? [];
+  const [href] = replace.mock.lastCall ?? [];
 
   return href.query;
 };
 
 const resetNavigation = (): void => {
-  vi.clearAllMocks();
+  replace.mockReset();
   searchParams.value = new URLSearchParams();
 };
 
@@ -93,6 +95,45 @@ const typeDate = (input: HTMLInputElement, value: string): void => {
 const leaveHalfTyped = (input: HTMLInputElement): void => {
   Object.defineProperty(input, 'validity', { value: { badInput: true }, configurable: true });
   typeDate(input, '');
+};
+
+type FiltersProps = ComponentProps<typeof DashboardFilters>;
+
+const renderLoadingPage = () => {
+  const pageLoad: { resolve?: (props: FiltersProps) => void } = {};
+  const navigation = new Promise<FiltersProps>((resolve) => {
+    pageLoad.resolve = resolve;
+  });
+
+  const LoadingPage: FC = () => {
+    const [loadedProps, setLoadedProps] = useState<FiltersProps | Promise<FiltersProps>>(RANGE);
+
+    replace.mockImplementation(() => {
+      startTransition(() => {
+        setLoadedProps(navigation);
+      });
+    });
+
+    return (
+      <DashboardFilters {...(loadedProps instanceof Promise ? use(loadedProps) : loadedProps)} />
+    );
+  };
+
+  render(<LoadingPage />);
+
+  return {
+    land: async (props: FiltersProps): Promise<void> => {
+      await act(async () => {
+        pageLoad.resolve?.(props);
+      });
+    },
+  };
+};
+
+const changeInOwnTask = async (input: HTMLElement, value: string): Promise<void> => {
+  await act(async () => {
+    fireEvent.change(input, { target: { value } });
+  });
 };
 
 describe('DashboardFilters', () => {
@@ -174,6 +215,7 @@ describe('DashboardFilters: clearing a date', () => {
     typeDate(getDateInput(name), '');
 
     expect(getReplaceQuery()).toEqual(query);
+    expect(getDateInput(name).value).toBe(RANGE[name]);
   });
 
   it('keeps the other date when the URL has no range yet', () => {
@@ -239,17 +281,6 @@ describe('DashboardFilters: typing a date', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it('keeps what is typed when the range of an earlier digit arrives', () => {
-    const { rerender } = render(<DashboardFilters {...RANGE} />);
-    const input = getDateInput('dateFrom');
-
-    typeDate(input, '2025-01-01');
-    typeDate(input, '2025-12-01');
-    rerender(<DashboardFilters {...RANGE} dateFrom="2025-01-01" />);
-
-    expect(input.value).toBe('2025-12-01');
-  });
-
   it('shows a new range that comes from outside', () => {
     const { rerender } = render(<DashboardFilters {...RANGE} />);
     const input = getDateInput('dateFrom');
@@ -258,5 +289,61 @@ describe('DashboardFilters: typing a date', () => {
     rerender(<DashboardFilters {...RANGE} dateFrom="2023-05-01" />);
 
     expect(input.value).toBe('2023-05-01');
+  });
+});
+
+describe('DashboardFilters: before the navigation lands', () => {
+  afterEach(resetNavigation);
+
+  it('builds the type on the date that is still loading', async () => {
+    renderLoadingPage();
+
+    await changeInOwnTask(getDateInput('dateFrom'), '2025-01-15');
+    await changeInOwnTask(screen.getByLabelText('type'), 'income');
+
+    expect(getReplaceQuery()).toEqual({
+      dateFrom: '2025-01-15',
+      dateTo: '2025-02-28',
+      type: 'income',
+    });
+  });
+
+  it('builds the second date on the first one and offers dates in order', async () => {
+    renderLoadingPage();
+
+    await changeInOwnTask(getDateInput('dateFrom'), '2025-01-15');
+    expect(getDateInput('dateTo').min).toBe('2025-01-15');
+    await changeInOwnTask(getDateInput('dateTo'), '2025-01-20');
+
+    expect(getReplaceQuery()).toEqual({ dateFrom: '2025-01-15', dateTo: '2025-01-20' });
+  });
+
+  it('shows the range that a cleared date leads to', async () => {
+    renderLoadingPage();
+    await changeInOwnTask(getDateInput('dateFrom'), '2025-01-15');
+
+    await changeInOwnTask(getDateInput('dateFrom'), '');
+
+    expect(getDateInput('dateFrom').value).toBe('2025-02-01');
+  });
+
+  it('keeps what is typed when the range of an earlier digit arrives', async () => {
+    const { land } = renderLoadingPage();
+
+    await changeInOwnTask(getDateInput('dateFrom'), '2025-01-01');
+    await changeInOwnTask(getDateInput('dateFrom'), '2025-12-01');
+    await land({ ...RANGE, dateFrom: '2025-01-01' });
+
+    expect(getDateInput('dateFrom').value).toBe('2025-12-01');
+  });
+
+  it('shows the real range when the page lands on another one', async () => {
+    const { land } = renderLoadingPage();
+
+    await changeInOwnTask(getDateInput('dateFrom'), '2025-01-15');
+    expect(getDateInput('dateFrom').value).toBe('2025-01-15');
+    await land(RANGE);
+
+    expect(getDateInput('dateFrom').value).toBe(RANGE.dateFrom);
   });
 });

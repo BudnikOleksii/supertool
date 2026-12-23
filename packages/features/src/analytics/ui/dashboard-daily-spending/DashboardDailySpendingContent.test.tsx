@@ -8,7 +8,7 @@ import { DashboardDailySpendingContent } from './DashboardDailySpendingContent';
 const CHART_WIDTH = 600;
 const CHART_HEIGHT = 300;
 const POINT_IN_FIRST_DAY = { clientX: 200, clientY: 150 };
-const CHART_DATA = [
+const DAY_LIST = [
   { label: 'Feb 1', value: 42.1, amount: '42.10' },
   { label: 'Feb 2', value: 10.5, amount: '10.50' },
 ];
@@ -24,7 +24,7 @@ class ResizeObserverStub implements ResizeObserver {
 const renderChart = (): HTMLElement =>
   render(
     <DashboardDailySpendingContent
-      chartData={CHART_DATA}
+      chartData={DAY_LIST}
       expenseName="Expense"
       currency="USD"
       locale="en"

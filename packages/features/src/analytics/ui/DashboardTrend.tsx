@@ -57,7 +57,7 @@ export const DashboardTrend: FC<Props> = async ({ analyticsApi, dateTo, locale }
     <Card>
       <CardContent className={styles.content}>
         <Typography variant="title-s">{translate('title')}</Typography>
-        <div className={styles.chart}>
+        <div className={styles.chart} data-testid="trend-chart">
           <DashboardTrendContent
             chartData={prepareTrendChartData(trend, locale)}
             incomeName={translate('income')}

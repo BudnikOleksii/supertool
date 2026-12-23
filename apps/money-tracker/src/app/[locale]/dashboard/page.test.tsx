@@ -26,6 +26,10 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({}));
 
 vi.mock('../../../utils/resolve-onboarded-profile', () => ({ resolveOnboardedProfile: vi.fn() }));
 
+const JANUARY_TO_FEBRUARY = { dateFrom: '2025-01-01', dateTo: '2025-02-28' };
+const FEBRUARY = { dateFrom: '2025-02-01', dateTo: '2025-02-28' };
+const FEBRUARY_TO_MARCH = { dateFrom: '2025-02-01', dateTo: '2025-03-15' };
+
 const renderPage = DashboardPage;
 
 interface ContainerProps {
@@ -49,10 +53,6 @@ const getBoundaryKey = async (
     .filter(checkIsContainer)
     .find(({ props }) => checkIsContainer(props.children) && props.children.type === card)?.key;
 };
-
-const JANUARY_TO_FEBRUARY = { dateFrom: '2025-01-01', dateTo: '2025-02-28' };
-const FEBRUARY = { dateFrom: '2025-02-01', dateTo: '2025-02-28' };
-const FEBRUARY_TO_MARCH = { dateFrom: '2025-02-01', dateTo: '2025-03-15' };
 
 describe('DashboardPage', () => {
   afterEach(() => {

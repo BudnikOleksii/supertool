@@ -1,6 +1,8 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
+
+import { forceTheme } from '../support/force-theme';
 
 const LATEST_SEEDED_MONTH = {
   dateFrom: '2025-02-01',
@@ -18,12 +20,6 @@ const PLOT_POINT_LIST = [
   { month: 'last', share: 0.98 },
 ];
 const DECEMBER_RANGE_QUERY = 'dateFrom=2024-12-01&dateTo=2024-12-31';
-
-const forceTheme = async (page: Page, theme: string): Promise<void> => {
-  await page.addInitScript((value) => {
-    globalThis.localStorage.setItem('theme', value);
-  }, theme);
-};
 
 const getBox = async (locator: Locator) => {
   const box = await locator.boundingBox();
@@ -151,6 +147,26 @@ test.describe('dashboard: the date fields', () => {
     await expect(page.getByRole('textbox', { name: 'From' })).toHaveValue('2024-12-01');
     await expect(page.getByRole('textbox', { name: 'To' })).toHaveValue('2024-12-20');
   });
+
+  test('keeps a new date when the type is chosen before the range has loaded', async ({ page }) => {
+    const pageLoad: { release?: () => void } = {};
+    const released = new Promise<void>((resolve) => {
+      pageLoad.release = resolve;
+    });
+    await page.goto(`/dashboard?${DECEMBER_RANGE_QUERY}`);
+    await page.route(/dateFrom=2024-12-10/, async (route) => {
+      await released;
+      await route.continue();
+    });
+
+    await page.getByRole('textbox', { name: 'From' }).fill('2024-12-10');
+    await page.getByRole('combobox', { name: 'Type' }).click();
+    await page.getByRole('option', { name: 'Income' }).click();
+    pageLoad.release?.();
+
+    await expect(page).toHaveURL(/dateFrom=2024-12-10&dateTo=2024-12-31&type=income/);
+    await expect(page.getByRole('textbox', { name: 'From' })).toHaveValue('2024-12-10');
+  });
 });
 
 test.describe('dashboard: the trend chart', () => {
@@ -160,7 +176,7 @@ test.describe('dashboard: the trend chart', () => {
       await page.setViewportSize(PHONE_VIEWPORT);
       await page.goto(`/dashboard?${DECEMBER_RANGE_QUERY}`);
 
-      const chart = page.locator('.recharts-wrapper').filter({ hasText: 'Income' });
+      const chart = page.getByTestId('trend-chart');
       const plot = chart.locator('.recharts-cartesian-grid');
       const tooltip = chart.locator('.recharts-tooltip-wrapper');
 
@@ -179,11 +195,7 @@ test.describe('dashboard: the trend chart', () => {
       await forceTheme(page, theme);
       await page.goto(`/dashboard?${DECEMBER_RANGE_QUERY}`);
 
-      const incomeBars = page
-        .locator('.recharts-wrapper')
-        .filter({ hasText: 'Income' })
-        .locator('.recharts-bar')
-        .first();
+      const incomeBars = page.getByTestId('trend-chart').locator('.recharts-bar').first();
 
       await expect(incomeBars.locator('path').first()).toHaveCSS('fill', color);
     });

@@ -3,7 +3,7 @@
 import type { FC } from 'react';
 
 import { useTranslations } from 'next-intl';
-import { useSearchParams } from 'next/navigation';
+import { startTransition } from 'react';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { TransactionType } from '@supertool/core/src/api-contract/types.gen';
@@ -14,8 +14,9 @@ import { Select } from '@supertool/ui/src/select/Select';
 
 import type { DashboardQueryChange } from '../model/build-dashboard-query';
 
-import { buildDashboardQuery } from '../model/build-dashboard-query';
+import { getNextDashboardFilter } from '../model/dashboard-filter';
 import { DateField } from './dashboard-filters/DateField';
+import { useShownFilter } from './dashboard-filters/use-shown-filter';
 import styles from './DashboardFilters.module.scss';
 
 interface Props {
@@ -31,20 +32,24 @@ export const DashboardFilters: FC<Props> = ({ dateFrom, dateTo, maxDate, type })
   const translate = useTranslations(`${I18N_NAMESPACE.analytics}.filters`);
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const [shownFilter, setShownFilter] = useShownFilter({ dateFrom, dateTo, type });
 
   const applyChange = (change: DashboardQueryChange): void => {
-    const query = buildDashboardQuery(searchParams.toString(), change);
+    const nextFilter = getNextDashboardFilter(shownFilter, change);
+    const query = Object.fromEntries(new URLSearchParams(nextFilter.query));
 
-    router.replace({ pathname, query }, { scroll: false });
+    startTransition(() => {
+      setShownFilter(nextFilter);
+      router.replace({ pathname, query }, { scroll: false });
+    });
   };
 
   const handleDateFromChange = (value: string | undefined): void => {
-    applyChange({ dateFrom: value, dateTo });
+    applyChange({ dateFrom: value, dateTo: shownFilter.dateTo });
   };
 
   const handleDateToChange = (value: string | undefined): void => {
-    applyChange({ dateFrom, dateTo: value });
+    applyChange({ dateFrom: shownFilter.dateFrom, dateTo: value });
   };
 
   const handleTypeChange = (value: string): void => {
@@ -63,9 +68,9 @@ export const DashboardFilters: FC<Props> = ({ dateFrom, dateTo, maxDate, type })
         <span className={styles.label}>{translate('dateFrom')}</span>
         <DateField
           label={translate('dateFrom')}
-          value={dateFrom}
+          value={shownFilter.dateFrom}
           min={MIN_SELECTABLE_DATE}
-          max={dateTo}
+          max={shownFilter.dateTo}
           onValueChange={handleDateFromChange}
         />
       </label>
@@ -73,8 +78,8 @@ export const DashboardFilters: FC<Props> = ({ dateFrom, dateTo, maxDate, type })
         <span className={styles.label}>{translate('dateTo')}</span>
         <DateField
           label={translate('dateTo')}
-          value={dateTo}
-          min={dateFrom}
+          value={shownFilter.dateTo}
+          min={shownFilter.dateFrom}
           max={maxDate}
           onValueChange={handleDateToChange}
         />
@@ -82,7 +87,7 @@ export const DashboardFilters: FC<Props> = ({ dateFrom, dateTo, maxDate, type })
       <div className={styles.control}>
         <span className={styles.label}>{translate('type')}</span>
         <Select
-          value={type ?? ALL_OPTION_VALUE}
+          value={shownFilter.type ?? ALL_OPTION_VALUE}
           onValueChange={handleTypeChange}
           optionList={typeOptionList}
           ariaLabel={translate('type')}

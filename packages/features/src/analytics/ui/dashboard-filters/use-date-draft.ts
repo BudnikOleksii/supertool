@@ -17,35 +17,19 @@ interface UseDateDraftResult {
   handleBlur: (event: FocusEvent<HTMLInputElement>) => void;
 }
 
-interface DraftOfValue {
-  draft: string | undefined;
-  setDraft: (draft: string | undefined) => void;
-  setAppliedValue: (value: string) => void;
-}
-
-const useDraftOfValue = (value: string): DraftOfValue => {
-  const [draft, setDraft] = useState<string | undefined>(undefined);
-  const [previousValue, setPreviousValue] = useState(value);
-  const [appliedValue, setAppliedValue] = useState(value);
-
-  if (previousValue !== value) {
-    setPreviousValue(value);
-
-    if (appliedValue !== value) {
-      setDraft(undefined);
-    }
-  }
-
-  return { draft, setDraft, setAppliedValue };
-};
-
 export const useDateDraft = ({
   value,
   min,
   max,
   onValueChange,
 }: UseDateDraftParams): UseDateDraftResult => {
-  const { draft, setDraft, setAppliedValue } = useDraftOfValue(value);
+  const [draft, setDraft] = useState<string | undefined>(undefined);
+  const [previousValue, setPreviousValue] = useState(value);
+
+  if (previousValue !== value) {
+    setPreviousValue(value);
+    setDraft(undefined);
+  }
 
   const getOutcome = (input: HTMLInputElement) =>
     resolveDateDraft({ value: input.value, isPartial: input.validity.badInput, min, max });
@@ -54,19 +38,14 @@ export const useDateDraft = ({
     const { value: nextValue } = event.target;
     const outcome = getOutcome(event.target);
 
-    if (outcome === 'reset') {
-      setDraft(undefined);
-      onValueChange(undefined);
+    if (outcome === 'wait') {
+      setDraft(nextValue);
 
       return;
     }
 
-    setDraft(nextValue);
-
-    if (outcome === 'apply') {
-      setAppliedValue(nextValue);
-      onValueChange(nextValue);
-    }
+    setDraft(undefined);
+    onValueChange(outcome === 'reset' ? undefined : nextValue);
   };
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>): void => {
@@ -74,14 +53,10 @@ export const useDateDraft = ({
       return;
     }
 
-    const outcome = getOutcome(event.target);
+    setDraft(undefined);
 
-    if (outcome === 'reset') {
+    if (getOutcome(event.target) === 'reset') {
       onValueChange(undefined);
-    }
-
-    if (outcome !== 'apply') {
-      setDraft(undefined);
     }
   };
 

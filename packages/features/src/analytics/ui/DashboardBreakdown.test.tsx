@@ -75,6 +75,21 @@ describe('DashboardBreakdown', () => {
     expect(barWidthList).toEqual(['70%', '30%']);
   });
 
+  it('asks for the figures of the range', async () => {
+    getCategoryBreakdown.mockResolvedValue({
+      breakdown: [],
+      totalExpense: '0.00',
+      currency: 'USD',
+    });
+
+    render(await renderDashboardBreakdown(RANGE));
+
+    expect(getCategoryBreakdown).toHaveBeenCalledExactlyOnceWith({
+      dateFrom: '2025-02-01',
+      dateTo: '2025-02-28',
+    });
+  });
+
   it('renders the empty state when there are no expenses', async () => {
     getCategoryBreakdown.mockResolvedValue({
       breakdown: [],

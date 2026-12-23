@@ -159,6 +159,7 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - **Messages:** namespace `analytics`; `dashboardPage` keeps only the title of the page. The baseline is in `docs/specs/dashboard/spec.md`.
 - **Debt:** DEBT-05 #16–#21 are fixed; the clipping of the tooltip (part of #21) does not happen and is closed. The verdicts are in the DEBT-05 card.
 - **A typed date** (#20) applies when it is complete and inside `min` / `max`. Until then the field keeps what is typed, and it returns to the shown range when the focus leaves it. A bound that is missing in the URL comes from the month of the other bound; a malformed one still falls back to the default month (T-115).
+- **A second change before the first one has loaded** builds on it, like the steps of `MonthNavigator` (`useOptimistic`); before, the first change was lost.
 - `recharts` moved from the app to `packages/features`. Limits: 148 → 136.
 
 ### Found and left

@@ -81,6 +81,22 @@ describe('DashboardSummary', () => {
     expect(netElement.className).toContain('income');
   });
 
+  it('asks for the figures of the range', async () => {
+    getMonthlySummary.mockResolvedValue({
+      income: '0.00',
+      expense: '0.00',
+      net: '0.00',
+      currency: 'USD',
+    });
+
+    render(await renderDashboardSummary(RANGE));
+
+    expect(getMonthlySummary).toHaveBeenCalledExactlyOnceWith({
+      dateFrom: '2025-02-01',
+      dateTo: '2025-02-28',
+    });
+  });
+
   it('renders the empty state when the user has no default currency', async () => {
     getMonthlySummary.mockResolvedValue({
       income: '0.00',

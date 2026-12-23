@@ -106,6 +106,18 @@ describe('DashboardTopCategories', () => {
     expect(barWidthList).toEqual(['70%', '30%']);
   });
 
+  it('asks for the five top categories of the range', async () => {
+    getTopCategories.mockResolvedValue({ categories: [], totalExpense: '0.00', currency: 'USD' });
+
+    render(await renderWidget(RANGE));
+
+    expect(getTopCategories).toHaveBeenCalledExactlyOnceWith({
+      dateFrom: '2025-02-01',
+      dateTo: '2025-02-28',
+      limit: 5,
+    });
+  });
+
   it('renders the empty state when there are no categories', async () => {
     getTopCategories.mockResolvedValue({ categories: [], totalExpense: '0.00', currency: 'USD' });
 

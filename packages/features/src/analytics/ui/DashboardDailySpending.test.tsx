@@ -106,6 +106,17 @@ describe('DashboardDailySpending', () => {
     expect(label?.textContent).not.toBe(getDayLabel('2025-02-01', LOCALE));
   });
 
+  it('asks for the figures of the range', async () => {
+    getDailySpending.mockResolvedValue({ days: [], totalExpense: '0.00', currency: 'USD' });
+
+    render(await renderWidget(RANGE));
+
+    expect(getDailySpending).toHaveBeenCalledExactlyOnceWith({
+      dateFrom: '2025-02-01',
+      dateTo: '2025-02-28',
+    });
+  });
+
   it('renders the empty state when every day is zero', async () => {
     getDailySpending.mockResolvedValue({
       days: buildDays('0.00', '0.00'),
