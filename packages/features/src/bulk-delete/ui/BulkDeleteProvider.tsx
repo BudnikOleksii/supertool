@@ -7,6 +7,7 @@ import { useCallback, useMemo } from 'react';
 
 import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transaction-bulk';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 
 import type { BulkDeleteTransactionsAction } from '../api/create-bulk-delete-transactions-action';
@@ -35,6 +36,7 @@ export const BulkDeleteProvider: FC<Props> = ({
   children,
 }) => {
   const translate = useTranslations(I18N_NAMESPACE.bulkDelete);
+  const router = useRouter();
   const { barMessage, notifyOverCap, notifyPartialFailure, clearBarMessage } = useBarMessage();
 
   const selection = useTransactionSelection({ visibleIdList, onOverCap: notifyOverCap });
@@ -47,6 +49,7 @@ export const BulkDeleteProvider: FC<Props> = ({
       onClearSelection: selection.handleClearSelection,
       onPartialFailure: notifyPartialFailure,
       onBeforeOpen: clearBarMessage,
+      onStaleRows: router.refresh,
     });
 
   const handleClear = useCallback(() => {

@@ -1,0 +1,14 @@
+{
+  "openButton": "Delete account",
+  "title": "Delete account",
+  "description": "This permanently deletes your account and all of your data — transactions, categories, and settings. This action cannot be undone.",
+  "confirmLabel": "Type {email} to confirm",
+  "confirmPlaceholder": "Enter your email address",
+  "confirmButton": "Delete my account",
+  "cancelButton": "Cancel",
+  "errors": {
+    "emailMismatch": "Email address does not match.",
+    "deleteAccountFailed": "Failed to delete account. Please try again.",
+    "UNKNOWN": "Something went wrong. Please try again."
+  }
+}

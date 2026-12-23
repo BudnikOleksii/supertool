@@ -2,7 +2,7 @@
 id: ARCH-08
 title: Wave 4 — migrate the 12 remaining feature slices (seven PRs)
 workstream: WS3
-status: todo
+status: in-progress
 depends_on: [ARCH-07, ARCH-03]
 touches: [packages/features/src/<slice>/, packages/app-shell/src/server-actions/, apps/money-tracker/src/app/[locale]/<route>/, apps/money-tracker/src/actions/, apps/money-tracker/messages/, packages/widgets/ (legacy; auth unit), docs/specs/<capability>/]
 size: XL
@@ -142,10 +142,10 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 
 ### Found and left
 
-- "Cancel" in the form goes to the plain list and drops the view. So does the redirect of the edit page when the transaction is gone.
-- A row that the filters of the view hide is saved, but the user does not see it: the first page of the view opens, without a word about it.
-- A selected row that is deleted with its own button stays in the count of the selection.
-- After a bulk delete that deleted nothing, the rows that are gone stay in the list until the next load.
+- "Cancel" in the form goes to the plain list and drops the view. So does the redirect of the edit page when the transaction is gone. **Done in PR F.**
+- A row that the filters of the view hide is saved, but the user does not see it: the first page of the view opens, without a word about it. **Open, see PR F.**
+- A selected row that is deleted with its own button stays in the count of the selection. **Done in PR F.**
+- After a bulk delete that deleted nothing, the rows that are gone stay in the list until the next load. **Done in PR F.**
 
 ## Outcome of PR B (2026-12-23): `transactions-import`
 
@@ -169,6 +169,40 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - In Ukrainian the tooltips of the charts show "грн" and the cards "₴", because the tooltips are formatted in the browser and the cards on the server. It was so before. Owner: `formatAmount` in `@supertool/core`. Trigger: the next change of the currency format, or the dashboard surface (ARCH-09).
 - `formatDayLabel` of the daily chart has no guard for a malformed date, unlike the month of the trend; the API sends calendar dates only. Owner: `analytics`. Trigger: the next change of `DashboardDailySpending`.
 
+## Outcome of PR F (2026-12-23): `transactions-list`, `transactions-by-category`
+
+- **`transactions-list`:** `ui/TransactionListServer`, `ui/TransactionFilters`, `ui/TransactionPagination`, `ui/TransactionListSkeleton` and six files of `model/`; namespace `transactionsList`. The slots `renderSelectionArea`, `renderSelect` and `renderRowActions` stayed as they were.
+  - DEBT-04 #7g: `model/get-empty-state` chooses the text and the target of the clear link.
+  - The filters write to the URL on top of the change that still loads (`useOptimistic`, as in `period-select`), so a filter no longer drops a search on its way and the other way round.
+  - The search field forgets only the sent texts up to the one that arrives, so an unsent text survives in every order (left by the review of #191).
+- **`transactions-by-category`:** `ui/ByCategoryAccordion`, `ui/CategoryDetailList`, two skeletons, `api/fetch-transactions-by-category`; namespace `transactionsByCategory`. The pagination belongs to `transactions-list`, so the detail list takes it through a third slot, `renderPagination`.
+  - DEBT-05 #14: done. DEBT-05 #5: closed for the accordion, no third level can appear after T-116.
+- **`transaction-form`:** the links to the form carry the month and the page too; "Cancel" and the redirect of a missing transaction return there. After a save no page is read when the type filter of the view hides the row (left by the review of #189).
+- **`bulk-delete`:** the selection holds only rows of the list. The list is read again when the user closes a dialog that says that nothing could be deleted.
+- **Trap, same as in PR G and PR C:** the padding of the messages (`CardContent`) got the double class. The medium weight of the category name in `TransactionCard` and `CategoryDetailList` never won over `Typography`; it is removed.
+- Limits: 99 → 89.
+
+### Found and left
+
+- A row that the filters of the view hide is saved without a word about it (from PR A). Owner: the `transactions` surface (ARCH-09). Trigger: a product decision about what to say, before ARCH-09 builds the surface.
+- When the categories cannot be read, the filter offers none and drops a valid category from the URL, and the page of a category shows a general title. Owner: the `transactions` surface (ARCH-09). Trigger: a product decision about the failed read, open since ARCH-05.
+- The month navigator and the pagination start from the loaded URL, so they drop a filter or a search that is still on its way. Owner: `period-select` and `transactions-list`. Trigger: the `transactions` surface (ARCH-09), which can give the three one shared pending query.
+- The export ignores the text search: DEBT-05 #29. The totals of the view by category do not stand in a column: DEBT-06 #21.
+
+## Outcome of PR E (2026-12-23): `auth`
+
+- **`auth`:** `ui/SignInForm`, `ui/SignUpForm`, `ui/ChangePasswordForm`, `model/auth-form-schema`, `model/get-auth-error-message-key`; namespace `auth`, before `authShared`. The forms call `usePorts().auth` in the browser, so the slice has no `api` segment and no binding.
+- **`packages/widgets` is deleted.** ARCH-09 creates a new package with the same name for the layer; the rules of the contour for that layer stay.
+- **Debt:** DEBT-01 #3, #9, #10 and the auth part of #13 are fixed. For #8 (the locale of the sign-up) the form already sends the language of the page; the API ignores it until the separate PR of the server lands, which touches risky paths.
+- **Added on the way:** the three forms have `method="post"`. Without it a submit before hydration was a GET that put the password into the address.
+- New baseline: `docs/specs/auth/spec.md`; the change of the password is in `docs/specs/settings/spec.md`.
+- Limits: 89 → 53.
+
+### Found and left
+
+- The message of a failed sign-in or sign-up survives a submit that breaks a rule of a field: DEBT-06 #22.
+- The server does not check the names of a sign-up: DEBT-04 #21.
+
 ## Outcome of PR G (2026-12-23): `onboarding`
 
 - **`onboarding`:** `ui/CurrencyStep`, `ui/CategoriesStep`, `ui/StepIndicator`, three action factories, `model/onboarding-step`; binding `packages/app-shell/src/server-actions/onboarding.ts`; namespace `onboarding`. The page keeps the titles of the steps in `onboardingPage`.
@@ -181,3 +215,18 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 ### Found and left
 
 - Rows 19 and 20 of DEBT-06: the mixed alignment of the card header, and the old message that stays while the next request runs. Both were there before the move.
+
+## Outcome of PR D (2026-12-23): `categories-manage`, `profile`, `delete-account`
+
+- **`categories-manage`:** `ui/CategoryList`, `ui/CategoryForm`, three action factories, `model/category-form-schema`, `model/category-parents`; binding `packages/app-shell/src/server-actions/categories-manage.ts`; namespace `categoriesManage`. The pages keep their titles in `categoriesPage`.
+- **T-116, no third level:** the service answers 422 with the existing code, so the contract did not change. The delete path could make a third level too (`reassignChildrenToParentId` accepted a subcategory as the target, and children that have children under any target); it is closed. The import, the seed and the default categories cannot make one.
+- **A running delete of a category keeps its dialog open.** A candidate of the review of #191 (a delete that ends after its dialog was cancelled acts on the next dialog) cannot happen any more. The other two are fixed too: the gap above the message, and one state update after a 422.
+- **`profile`:** `ui/ProfileForm`, `api/create-update-profile-action`, `api/create-update-locale-action`, `model/profile-form-schema`; namespace `profile`.
+- **`delete-account`:** `ui/DeleteAccountSection`, `api/create-delete-account-action`, `model/delete-account-form-schema`; namespace `deleteAccount`. The action gets the locale from the component.
+- Debt: DEBT-05 #5, DEBT-01 #12 and #13 (without the auth schema), DEBT-04 #7b; see the DEBT cards.
+- Baselines: `docs/specs/categories/spec.md` and `docs/specs/settings/spec.md`. The password change is still missing in the second one; PR E adds it with `auth`.
+- Limits: 125 → 99. No `'use server'` file is left outside `packages/app-shell`.
+
+### Found and left
+
+- Rows 31 to 36 of DEBT-05, each with an owner and a trigger.

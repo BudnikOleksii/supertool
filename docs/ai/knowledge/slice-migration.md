@@ -1,6 +1,6 @@
 # Slice migration
 
-How to move one user scenario out of `apps/money-tracker` (or the legacy `packages/widgets`) into `@supertool/features/src/<slice>`. Loaded on demand. The `slice-migration` skill runs this procedure; the `feature-slice` skill decides the shape of the slice.
+How to move one user scenario out of `apps/money-tracker` into `@supertool/features/src/<slice>`. Loaded on demand. The `slice-migration` skill runs this procedure; the `feature-slice` skill decides the shape of the slice.
 
 The rules live in `docs/architecture/target-architecture.md` (§3 segments, §4 slices and slots, §7 readers and actions, §11 messages and tests, §15 specs) and in `packages/features/AGENTS.md`. This page holds the order of work, the plan template and the traps.
 

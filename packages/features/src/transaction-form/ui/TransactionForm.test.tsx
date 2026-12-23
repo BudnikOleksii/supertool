@@ -16,7 +16,22 @@ import type { UpdateTransactionAction } from '../api/create-update-transaction-a
 import { TransactionForm } from './TransactionForm';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
+  Link: ({
+    href,
+    children,
+  }: Pick<ComponentProps<'a'>, 'children'> & {
+    href: string | { pathname: string; query: Record<string, string> };
+  }) => (
+    <a
+      href={
+        typeof href === 'string'
+          ? href
+          : `${href.pathname}?${new URLSearchParams(href.query).toString()}`
+      }
+    >
+      {children}
+    </a>
+  ),
 }));
 
 const MESSAGES = {
@@ -57,6 +72,8 @@ const VIEW = {
   sortBy: 'amount',
   sortOrder: 'asc',
 } as const;
+
+const LIST_QUERY = { period: '2025-02', page: '3', ...VIEW };
 
 const createAction = vi.fn<CreateTransactionAction>();
 const updateAction = vi.fn<UpdateTransactionAction>();
@@ -106,6 +123,7 @@ const renderCreateForm = (): void => {
       categoryList={CATEGORY_LIST}
       defaultCurrency="USD"
       view={VIEW}
+      listQuery={LIST_QUERY}
     />,
   );
 };
@@ -117,6 +135,7 @@ const renderCopyForm = (): void => {
       categoryList={CATEGORY_LIST}
       defaultCurrency={null}
       view={VIEW}
+      listQuery={LIST_QUERY}
       copyFrom={EXISTING_TRANSACTION}
     />,
   );
@@ -129,6 +148,7 @@ const renderEditForm = (): void => {
       categoryList={CATEGORY_LIST}
       defaultCurrency={null}
       view={VIEW}
+      listQuery={LIST_QUERY}
       transaction={EXISTING_TRANSACTION}
     />,
   );
@@ -321,6 +341,19 @@ describe('a new transaction', () => {
     expect(getInputValue('Amount')).toBe('');
     expect(screen.getByRole('button', { name: 'Category' }).textContent).toContain(
       'Select a category',
+    );
+  });
+});
+
+describe('the way back without a save', () => {
+  it.each([
+    ['a new transaction', renderCreateForm],
+    ['an edited transaction', renderEditForm],
+  ])('leads from %s to the same place in the list', (_name, renderTarget) => {
+    renderTarget();
+
+    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe(
+      '/transactions?period=2025-02&page=3&type=expense&categoryId=food&search=coffee&sortBy=amount&sortOrder=asc',
     );
   });
 });

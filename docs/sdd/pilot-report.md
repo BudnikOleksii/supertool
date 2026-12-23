@@ -56,7 +56,7 @@ A stop is a tick that ended with `AFK-NEXT: human` for a reason other than "ever
 |---|---|---|
 | Cleaning up scratch files, a container or a scratch server | 5 | #123, #135 (2), #162, #187 |
 | A command that the guard cannot read (`eval`, a compound command) | 3 | #162, #184, #187 |
-| A harmless command that looks like a forbidden one (`cd` into `[locale]` matched the `.next` rule; a path with `.turbo`) | 2 | #162, #187 |
+| A harmless command that matched a deny rule for reads in `.claude/settings.json` (`cd` into `[locale]` matched `Read(**/.next/**)`; a path with `.turbo`) | 2 | #162, #187 |
 | A command that no role may run (`gh pr edit`, `gh run rerun`) | 2 | #111, #168 |
 | A decision that only the owner can take | 1 | #152 |
 
@@ -75,19 +75,19 @@ A stop is a tick that ended with `AFK-NEXT: human` for a reason other than "ever
 
 | Check | Result |
 |---|---|
-| 1. Tick stability | **Not passed in full.** The longest series without a stop is 31 model ticks (#135 to #152), with every model phase, Testcontainers runs and long subagents. But the check also asks for a visual-QA pass inside the series. The only story with visual QA so far, #187, did it twice, and both ticks ended with a denied side command |
+| 1. Tick stability | **Not passed in full.** The longest series without a stop by a denied command is 48 model ticks (from the last resume of #135 to the first claim of #162; the stop of #152 inside it was a decision of the owner), with every model phase, Testcontainers runs and long subagents. But the check also asks for a visual-QA pass inside the series. The only story with visual QA so far, #187, did it twice, and both ticks ended with a denied side command |
 | 2. Claim reliability | Passed on 2026-12-20 |
-| 3. Cost | **Passed, on two stories instead of three.** Only two stories of size M existed: 18.50 and 10.55 USD against the threshold of 50. The CI-wait tick costs 0 USD |
+| 3. Cost | **Passed.** Only two stories of size M existed, at 18.50 and 10.55 USD. The median of three cannot be higher than 18.50 USD, whatever a third one costs, so the threshold of 50 holds. The CI-wait tick costs 0 USD |
 
 ## Proposals
 
-None of them is decided. The first four change `scripts/afk/**` or `.claude/**`, so each needs a pull request that the owner approves.
+None of them is decided. The first five change `scripts/afk/**`, `.claude/**` or `afk.config.json`, so each needs a pull request that the owner approves.
 
 1. **A script that runs the gates with the placeholder environment**, so that no agent has to build that command. It removes the cause that stopped two stories.
 2. **A denied side step after a passed phase is reported and does not stop the story**, when the phase result does not rest on it. It would have saved nine of the 13 stops. The denial itself stays, and the guard is not loosened.
-3. **The guard compares whole path segments**, so that `[locale]` and similar names do not match a rule for `.next`.
+3. **Another form of the deny rules for `.next` and `.turbo` in `.claude/settings.json`**, so that `[locale]` does not match them. Claude Code does the matching, not `guard-bash.mjs`, so it has to be tried out. Until then the instruction "do not `cd` into `[locale]`" helps.
 4. **The runner says when the daily cap is reached**, instead of an idle tick.
-5. **`storyUsd` goes from 60 to 30 USD.** That is still 1.6 times the most expensive story, and it stops a runaway earlier.
+5. **`storyUsd` goes from 60 to 30 USD.** That is still 1.6 times the most expensive story, and it stops a runaway earlier. But 30 is also `tickBudgetUsd` of the team lead, and a tick with an unknown cost is logged at that amount (T-94), so one such tick would stop the story. Lower the tick budget with it.
 6. **`dailyUsd` stays at 150 USD.** The day it was reached had two orchestrator sessions and eleven stories.
 7. **One team-lead instance** as long as workers of the orchestrator session use the same machine (the load numbers are in the SDD-05 card).
 

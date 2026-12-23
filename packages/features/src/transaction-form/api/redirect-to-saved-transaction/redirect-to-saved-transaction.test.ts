@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import type {
+  TransactionResponseDto,
+  TransactionType,
+} from '@supertool/core/src/api-contract/types.gen';
 import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
@@ -48,11 +51,12 @@ const answerWithRows = (total: number): void => {
   }));
 };
 
-const redirectTo = async (id: string): Promise<unknown> => {
+const redirectTo = async (id: string, type: TransactionType = 'expense'): Promise<unknown> => {
   await redirectToSavedTransaction({
     transactionsApi: TRANSACTIONS_API,
     id,
     date: '2025-02-03',
+    type,
     view: VIEW,
     locale: 'en',
   });
@@ -100,6 +104,14 @@ describe('redirectToSavedTransaction', () => {
 
     expect(await redirectTo('hidden-row')).toEqual(prepareRedirect(VIEW_QUERY));
     expect(findAll).toHaveBeenCalledTimes((PAGE_SIZE + PAGE_SIZE) / PAGE_SIZE);
+  });
+
+  it('reads no page when the type of the row is not the one of the view', async () => {
+    answerWithRows(PAGE_SIZE + PAGE_SIZE);
+
+    expect(await redirectTo('row-50', 'income')).toEqual(prepareRedirect(VIEW_QUERY));
+    expect(findAll).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/transactions');
   });
 
   it('opens the first page when the list cannot be read', async () => {

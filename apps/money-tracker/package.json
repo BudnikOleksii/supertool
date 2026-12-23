@@ -23,7 +23,6 @@
     "@supertool/lib": "workspace:*",
     "@supertool/shell": "workspace:*",
     "@supertool/ui": "workspace:*",
-    "@supertool/widgets": "workspace:*",
     "deepmerge": "4.3.1",
     "lucide-react": "catalog:",
     "next": "catalog:",

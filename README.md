@@ -74,7 +74,7 @@ packages/
   typescript-config/       # shared tsconfigs (base / nextjs / react-library)
   shared/{core,config,ui,lib}/   # error model and ports, constants, design system, React/Next helpers
   adapters/  app-shell/  port-fakes/   # one package per vendor, their composition roots, test fakes
-  shell/  widgets/         # platform shell, composed widgets
+  entities/  features/  shell/   # domain types, user scenarios, platform shell
 ```
 
 Work is planned in `docs/modernization/` (every commit traces to a modernization card or a GitHub issue). The retired BMAD planning and story artifacts are archived read-only in `docs/history/bmad/`. `example/` holds reference repos and is git-ignored; its code is never committed.

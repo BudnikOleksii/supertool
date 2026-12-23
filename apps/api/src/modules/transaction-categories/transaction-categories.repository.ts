@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNull, ne, sql } from 'drizzle-orm';
+import { aliasedTable, and, eq, isNull, ne, sql } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '../../database/database.types';
 import type { TransactionType } from '../../database/schemas/enums';
@@ -20,6 +20,8 @@ const CATEGORY_RESPONSE_COLUMNS = {
   createdAt: transactionCategories.createdAt,
   updatedAt: transactionCategories.updatedAt,
 };
+
+const childCategory = aliasedTable(transactionCategories, 'child_category');
 
 const EXISTS_LIMIT = 1;
 const ANCESTRY_MAX_DEPTH = 100;
@@ -310,6 +312,27 @@ export class TransactionCategoriesRepository {
           eq(transactionCategories.userId, userId),
         ),
       )
+      .limit(EXISTS_LIMIT);
+
+    return row !== undefined;
+  }
+
+  async hasGrandchildren(
+    categoryId: string,
+    userId: string,
+    executor: DatabaseExecutor = this.db,
+  ): Promise<boolean> {
+    const [row] = await executor
+      .select({ id: transactionCategories.id })
+      .from(transactionCategories)
+      .innerJoin(
+        childCategory,
+        and(
+          eq(transactionCategories.parentId, childCategory.id),
+          eq(transactionCategories.userId, childCategory.userId),
+        ),
+      )
+      .where(and(eq(childCategory.parentId, categoryId), eq(childCategory.userId, userId)))
       .limit(EXISTS_LIMIT);
 
     return row !== undefined;
