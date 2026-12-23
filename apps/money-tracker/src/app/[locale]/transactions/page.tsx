@@ -17,6 +17,7 @@ import {
   parsePeriod,
 } from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
+import { MonthNavigator } from '@supertool/features/src/period-select/ui/MonthNavigator';
 import { TransactionRowActions } from '@supertool/features/src/transaction-delete/ui/TransactionRowActions';
 import { ExportMenu } from '@supertool/features/src/transactions-export/ui/ExportMenu';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
@@ -26,7 +27,6 @@ import { Typography } from '@supertool/ui/src/typography/Typography';
 import type { RenderRowActions } from './components/transaction-card/TransactionCard';
 import type { TransactionsSearchParams } from './utils/parse-transactions-search-params';
 
-import { MonthNavigator } from '../../../components/month-navigator/MonthNavigator';
 import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
 import { TransactionFilters } from './components/transaction-filters/TransactionFilters';
 import { TransactionListServer } from './components/transaction-list-server/TransactionListServer';

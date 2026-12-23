@@ -19,11 +19,11 @@ import {
 } from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
 import { PAGE_SEARCH_PARAM } from '@supertool/entities/src/transaction/model/search-params';
+import { MonthNavigator } from '@supertool/features/src/period-select/ui/MonthNavigator';
 import { ExportMenu } from '@supertool/features/src/transactions-export/ui/ExportMenu';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { MonthNavigator } from '../../../../../components/month-navigator/MonthNavigator';
 import { resolveOnboardedProfile } from '../../../../../utils/resolve-onboarded-profile';
 import { CategoryDetailList } from './components/category-detail-list/CategoryDetailList';
 import { CategoryDetailSkeleton } from './components/category-detail-skeleton/CategoryDetailSkeleton';

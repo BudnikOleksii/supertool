@@ -19,9 +19,14 @@ import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search
 import { PAGE_SEARCH_PARAM } from '@supertool/entities/src/transaction/model/search-params';
 import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon } from './ChevronIcon';
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+} from './month-navigator/ChevronIcon';
+import { StepButton } from './month-navigator/StepButton';
 import styles from './MonthNavigator.module.scss';
-import { StepButton } from './StepButton';
 
 interface Props {
   period: string;
