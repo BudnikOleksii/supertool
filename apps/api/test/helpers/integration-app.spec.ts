@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import type { Pool } from 'pg';
 import type { StartedTestContainer } from 'testcontainers';
 
+import { EventEmitter } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
 
 import { stopIntegrationApp } from './integration-app.js';
@@ -9,6 +10,15 @@ import { stopIntegrationApp } from './integration-app.js';
 const APP_ERROR = new Error('app close failed');
 const POOL_ERROR = new Error('pool end failed');
 const CONTAINER_ERROR = new Error('container stop failed');
+const CLIENT_COUNT = 2;
+
+const buildPool = (end: () => Promise<void>, totalCount = 0): Pool =>
+  Object.assign(new EventEmitter(), { end, totalCount }) as unknown as Pool;
+
+const flushPromises = (): Promise<void> =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 const buildFixture = () => {
   const callList: string[] = [];
@@ -31,11 +41,7 @@ const buildFixture = () => {
     options: {
       app: { close: closeApp } as unknown as INestApplication,
       container: { stop: stopContainer } as unknown as StartedTestContainer,
-      poolList: [
-        { end: endFirstPool } as unknown as Pool,
-        undefined,
-        { end: endSecondPool } as unknown as Pool,
-      ],
+      poolList: [buildPool(endFirstPool), undefined, buildPool(endSecondPool)],
     },
   };
 };
@@ -74,5 +80,20 @@ describe('stopIntegrationApp', () => {
     await expect(stopIntegrationApp(fixture.options)).resolves.toBeUndefined();
 
     expect(fixture.callList).toEqual(['app', 'first pool', 'second pool', 'container']);
+  });
+
+  it('stops the container only after the last client of a pool is closed', async () => {
+    const { callList, endFirstPool, options } = buildFixture();
+    const pool = buildPool(endFirstPool, CLIENT_COUNT);
+    const stopped = stopIntegrationApp({ container: options.container, poolList: [pool] });
+
+    await flushPromises();
+    pool.emit('remove');
+    await flushPromises();
+    expect(callList).toEqual(['first pool']);
+
+    pool.emit('remove');
+    await stopped;
+    expect(callList).toEqual(['first pool', 'container']);
   });
 });
