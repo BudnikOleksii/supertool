@@ -126,3 +126,17 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 **`transactions-by-category`**
 - DEBT-05 #14 — empty-state copy, no income/expense indicator, an empty expand affordance for a childless category.
 - DEBT-05 #5 — the accordion shares the one-child-level limit of the picker. No third level can appear after T-116 (PR D), so the limit stays; close the item with that reason.
+
+## Outcome of PR C (2026-12-23): `analytics`
+
+- **Slice:** the filter bar and the six cards of the dashboard, the five `fetch-*` readers and the parsing of the URL moved to `packages/features/src/analytics/`. The page stays in the app as the composer and passes `backendApi.analytics` to the cards; a read-only slice needs no binding in `app-shell`.
+- **Messages:** namespace `analytics`; `dashboardPage` keeps only the title of the page. The baseline is in `docs/specs/dashboard/spec.md`.
+- **Debt:** DEBT-05 #16–#21 are fixed; the clipping of the tooltip (part of #21) does not happen and is closed. The verdicts are in the DEBT-05 card.
+- **A typed date** (#20) applies when it is complete and inside `min` / `max`. Until then the field keeps what is typed, and it returns to the shown range when the focus leaves it. A bound that is missing in the URL comes from the month of the other bound; a malformed one still falls back to the default month (T-115).
+- `recharts` moved from the app to `packages/features`. Limits: `adapter-boundaries/ui-vendors` 23 → 21, `next-boundaries/allowed-modules` 61 → 51.
+
+### Found and left
+
+- On `main` the message of an empty card had two heights, by the order of the stylesheets: "By category" and "Daily spending" are taller than the other four. The slice pins this look; one height for all is a design decision.
+- In Ukrainian the tooltips of the charts show "грн" and the cards "₴", because the tooltips are formatted in the browser and the cards on the server. It was so before.
+- `formatDayLabel` of the daily chart has no guard for a malformed date, unlike the month of the trend.
