@@ -1,6 +1,7 @@
 import type { ObjectValuesUnion } from '@supertool/core/src/primitives/utility-types/object-values-union';
 
 export const I18N_NAMESPACE = {
+  analytics: 'analytics',
   authShared: 'authShared',
   bulkDelete: 'bulkDelete',
   categoriesPage: 'categoriesPage',
@@ -8,6 +9,7 @@ export const I18N_NAMESPACE = {
   dashboardPage: 'dashboardPage',
   homePage: 'homePage',
   navigation: 'navigation',
+  onboarding: 'onboarding',
   onboardingPage: 'onboardingPage',
   periodSelect: 'periodSelect',
   session: 'session',

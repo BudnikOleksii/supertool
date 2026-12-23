@@ -152,3 +152,32 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - The slice has two public components: `ImportFlow`, which a host embeds, and `TransactionsImport` for the import page. The onboarding step of the app renders `ImportFlow` and keeps its own report.
 - For PR G: the callbacks of `ImportFlow` cannot come from a server component. The slot of the `onboarding` slice therefore needs a small client component of the page (later of the surface) that passes `onImported` and `onPendingChange`.
 - DEBT-02 #14 to #19 and #21 to #23 are fixed, #20 is closed with a reason. The import engine did not change.
+
+## Outcome of PR C (2026-12-23): `analytics`
+
+- **Slice:** the filter bar and the six cards of the dashboard, the five `fetch-*` readers and the parsing of the URL moved to `packages/features/src/analytics/`. The page stays in the app as the composer and passes `backendApi.analytics` to the cards; a read-only slice needs no binding in `app-shell`.
+- **Messages:** namespace `analytics`; `dashboardPage` keeps only the title of the page. The baseline is in `docs/specs/dashboard/spec.md`.
+- **Debt:** DEBT-05 #16–#21 are fixed; the clipping of the tooltip (part of #21) does not happen and is closed. The verdicts are in the DEBT-05 card.
+- **A typed date** (#20) applies when it is complete and inside `min` / `max`. Until then the field keeps what is typed, and it returns to the shown range when the focus leaves it. A bound that is missing in the URL comes from the month of the other bound; a malformed one still falls back to the default month (T-115).
+- **A second change before the first one has loaded** builds on it, like the steps of `MonthNavigator` (`useOptimistic`); before, the first change was lost.
+- **Order of the stylesheets:** every override of a `@supertool/ui` class in the slice has the double class now (the radius of the skeletons, the padding of the empty cards). The weight of the category in "Recent transactions" never won over `Typography`; it is removed.
+- `recharts` moved from the app to `packages/features`. Limits: 137 → 125.
+
+### Found and left
+
+- The message of an empty card has two heights: "By category" and "Daily spending" are taller than the other four. Before the move this came from the order of the stylesheets, and the order moved with PRs A, B and G, so that on `main` "Trend" had become tall too. The slice pins the look from before ARCH-08; one height for all is a design decision. Owner: `analytics`. Trigger: the dashboard surface (ARCH-09), or the next visual change of the cards, whichever is first.
+- In Ukrainian the tooltips of the charts show "грн" and the cards "₴", because the tooltips are formatted in the browser and the cards on the server. It was so before. Owner: `formatAmount` in `@supertool/core`. Trigger: the next change of the currency format, or the dashboard surface (ARCH-09).
+- `formatDayLabel` of the daily chart has no guard for a malformed date, unlike the month of the trend; the API sends calendar dates only. Owner: `analytics`. Trigger: the next change of `DashboardDailySpending`.
+
+## Outcome of PR G (2026-12-23): `onboarding`
+
+- **`onboarding`:** `ui/CurrencyStep`, `ui/CategoriesStep`, `ui/StepIndicator`, three action factories, `model/onboarding-step`; binding `packages/app-shell/src/server-actions/onboarding.ts`; namespace `onboarding`. The page keeps the titles of the steps in `onboardingPage`.
+- **The import is a slot:** `CategoriesStep` calls `renderImport({ disabled, onPendingChange, onImported })`. `CategoriesStepWithImport`, a client component next to the page, fills it with `ImportFlow`. ARCH-09 moves it into the `onboarding` surface.
+- The card gives no debt item to this slice.
+- New baseline: `docs/specs/onboarding/spec.md`, with the rule that one action runs at a time in the categories step.
+- **Trap for the next slices:** moving a component changes the order of the CSS files. The page overrode the header of `Card` with a single class and lost to the design system after the move; no gate noticed, only a comparison of captures with `main`. An override of a `@supertool/ui` component needs the double class (`.claude/rules/styles.md`).
+- Limits: 148 → 137.
+
+### Found and left
+
+- Rows 19 and 20 of DEBT-06: the mixed alignment of the card header, and the old message that stays while the next request runs. Both were there before the move.
