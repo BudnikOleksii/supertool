@@ -126,3 +126,10 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 **`transactions-by-category`**
 - DEBT-05 #14 — empty-state copy, no income/expense indicator, an empty expand affordance for a childless category.
 - DEBT-05 #5 — the accordion shares the one-child-level limit of the picker. No third level can appear after T-116 (PR D), so the limit stays; close the item with that reason.
+
+## Outcome
+
+### PR B — `transactions-import`
+- The slice has two public components: `ImportFlow`, which a host embeds, and `TransactionsImport` for the import page. The onboarding step of the app renders `ImportFlow` and keeps its own report.
+- For PR G: the callbacks of `ImportFlow` cannot come from a server component. The slot of the `onboarding` slice therefore needs a small client component of the page (later of the surface) that passes `onImported` and `onPendingChange`.
+- DEBT-02 #14 to #19 and #21 to #23 are fixed, #20 is closed with a reason. The import engine did not change.
