@@ -11,7 +11,12 @@ import {
   parseMarker,
   stripMarker,
 } from './markers.mjs';
-import { createTestConfig, OUTSIDER_LOGIN, OWNER_LOGIN } from './testing/fixtures.mjs';
+import {
+  createTestConfig,
+  MARKED_COMMENT_CASE_LIST,
+  OUTSIDER_LOGIN,
+  OWNER_LOGIN,
+} from './testing/fixtures.mjs';
 
 const HUMAN_LIST = [OWNER_LOGIN];
 const CLAIM_MARKER =
@@ -98,13 +103,19 @@ describe('parseMarker', () => {
     ['plain text', 'Looks good to me'],
     ['a marker that is not on the first line', `Quoting the agent:\n${CLAIM_MARKER}`],
     ['a marker inside a quote', `> ${CLAIM_MARKER}`],
-    ['a marker without kind', '<!-- afk:role=team-lead agent=team-lead-1 -->'],
-    ['a marker with an unknown kind', '<!-- afk:role=team-lead agent=team-lead-1 kind=approve -->'],
     ['another HTML comment', '<!-- note to self -->'],
     ['an empty body', ''],
     ['a missing body', undefined],
   ])('returns null for %s', (_name, body) => {
     expect(parseMarker(body)).toBeNull();
+  });
+
+  it.each([
+    ['without kind', '<!-- afk:role=team-lead agent=team-lead-1 -->'],
+    ['with an unknown kind', '<!-- afk:role=team-lead agent=team-lead-1 kind=approve -->'],
+    ['that does not end', '<!-- afk:role=team-lead agent=team-lead-1 kind=report'],
+  ])('gives a marker without keys for a marker line %s', (_name, body) => {
+    expect(parseMarker(body)).toEqual({});
   });
 });
 
@@ -139,6 +150,21 @@ describe('classifyComment', () => {
 
     expect(classified.origin).toBe(COMMENT_ORIGIN.AGENT);
     expect(classified.marker.kind).toBe('claim');
+  });
+
+  it.each(MARKED_COMMENT_CASE_LIST)('never reads %s as a human instruction', (_name, body) => {
+    const commentList = [createComment({ body })];
+
+    expect(classifyComment(commentList[0], HUMAN_LIST).origin).not.toBe(COMMENT_ORIGIN.HUMAN);
+    expect(listHumanCommentList(commentList, HUMAN_LIST)).toEqual([]);
+  });
+
+  it('takes no kind from a marker it cannot read', () => {
+    const comment = createComment({ body: '<!-- afk:role=team-lead kind=claim -->\nClaimed.' });
+
+    expect(
+      findLatestMarkerComment([comment], HUMAN_LIST, (marker) => marker.kind === 'claim'),
+    ).toBeNull();
   });
 
   it('treats an unmarked comment by an outsider as data, never as a human instruction', () => {
@@ -219,6 +245,7 @@ describe('agent ids', () => {
 
     expect(assertAgentId('team-lead-1', config)).toEqual({ role: 'team-lead', instance: 1 });
     expect(() => assertAgentId('intern-1', config)).toThrowError(/not a role key/);
+    expect(() => assertAgentId('orchestrator-1', config)).toThrowError(/not a role key/);
     expect(() => assertAgentId('team-lead-2', config)).toThrowError(/exceeds/);
   });
 });
