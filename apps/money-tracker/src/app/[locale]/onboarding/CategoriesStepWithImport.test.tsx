@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ExecuteTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-execute-transaction-import-action';
 import type { PreviewTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-preview-transaction-import-action';
 
-import { CategoriesStep } from './CategoriesStep';
+import { CategoriesStepWithImport } from './CategoriesStepWithImport';
 
 const { assignDefaultCategories, completeOnboarding, replace } = vi.hoisted(() => ({
   assignDefaultCategories: vi.fn(),
@@ -15,9 +15,6 @@ const { assignDefaultCategories, completeOnboarding, replace } = vi.hoisted(() =
 vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
   SessionExpiredMessage: () => 'session expired',
 }));
-
-vi.mock('../../../../../actions/assign-default-categories', () => ({ assignDefaultCategories }));
-vi.mock('../../../../../actions/complete-onboarding', () => ({ completeOnboarding }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   useRouter: () => ({ replace }),
@@ -50,7 +47,9 @@ const REPORT = {
 
 const renderStep = (): void => {
   render(
-    <CategoriesStep
+    <CategoriesStepWithImport
+      assignDefaultsAction={assignDefaultCategories}
+      completeAction={completeOnboarding}
       previewImportAction={previewImportAction}
       executeImportAction={executeImportAction}
     />,
@@ -63,79 +62,12 @@ const selectValidFile = (): void => {
   });
 };
 
-describe('CategoriesStep', () => {
+describe('CategoriesStepWithImport', () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
 
-  it('assigns default categories and shows the created counts with a continue button', async () => {
-    assignDefaultCategories.mockResolvedValue({
-      status: 'success',
-      result: { topLevelCreated: 18, childrenCreated: 39 },
-    });
-    renderStep();
-
-    fireEvent.click(screen.getByRole('button', { name: 'useDefaultsButton' }));
-
-    await screen.findByText('defaultsResultTitle');
-    screen.getByText('defaultsResultTopLevel');
-    screen.getByRole('button', { name: 'continueButton' });
-  });
-
-  it('completes onboarding and lands on the dashboard when continuing', async () => {
-    assignDefaultCategories.mockResolvedValue({
-      status: 'success',
-      result: { topLevelCreated: 18, childrenCreated: 39 },
-    });
-    completeOnboarding.mockResolvedValue({ status: 'success' });
-    renderStep();
-
-    fireEvent.click(screen.getByRole('button', { name: 'useDefaultsButton' }));
-
-    const continueButton = await screen.findByRole('button', { name: 'continueButton' });
-    await waitFor(() => {
-      expect(continueButton).toHaveProperty('disabled', false);
-    });
-    fireEvent.click(continueButton);
-
-    await waitFor(() => {
-      expect(completeOnboarding).toHaveBeenCalled();
-    });
-    expect(replace).toHaveBeenCalledWith('/dashboard');
-  });
-
-  it('skips the optional step straight to the dashboard', async () => {
-    completeOnboarding.mockResolvedValue({ status: 'success' });
-    renderStep();
-
-    fireEvent.click(screen.getByRole('button', { name: 'skipButton' }));
-
-    await waitFor(() => {
-      expect(completeOnboarding).toHaveBeenCalled();
-    });
-    expect(replace).toHaveBeenCalledWith('/dashboard');
-  });
-
-  it('renders an error when assigning defaults fails', async () => {
-    assignDefaultCategories.mockResolvedValue({ status: 'error', code: 'UNAUTHORIZED' });
-    renderStep();
-
-    fireEvent.click(screen.getByRole('button', { name: 'useDefaultsButton' }));
-
-    await screen.findByText('session expired');
-    expect(screen.queryByText('defaultsResultTitle')).toBeNull();
-  });
-
-  it('falls back to UNKNOWN when the defaults action rejects', async () => {
-    assignDefaultCategories.mockRejectedValue(new Error('network'));
-    renderStep();
-
-    fireEvent.click(screen.getByRole('button', { name: 'useDefaultsButton' }));
-
-    await screen.findByText('UNKNOWN');
-  });
-
-  it('runs the reused import flow to a compact result with a continue button', async () => {
+  it('shows the counts of an import and offers to continue', async () => {
     previewImportAction.mockResolvedValue({ status: 'success', preview: PREVIEW });
     executeImportAction.mockResolvedValue({ status: 'success', report: REPORT });
     renderStep();
@@ -172,8 +104,13 @@ const DEFAULTS_RESULT = {
   result: { topLevelCreated: 18, childrenCreated: 39 },
 } as const;
 
-const checkIsDisabled = (name: string): boolean =>
-  screen.getByRole('button', { name }).hasAttribute('disabled');
+const waitForDisabled = async (nameList: string[], expected: boolean): Promise<void> => {
+  await waitFor(() => {
+    for (const name of nameList) {
+      expect(screen.getByRole('button', { name })).toHaveProperty('disabled', expected);
+    }
+  });
+};
 
 const startImport = async (): Promise<void> => {
   selectValidFile();
@@ -182,7 +119,7 @@ const startImport = async (): Promise<void> => {
   await screen.findByRole('button', { name: 'importing' });
 };
 
-describe('CategoriesStep: one action at a time', () => {
+describe('CategoriesStepWithImport: one action at a time', () => {
   afterEach(() => {
     vi.resetAllMocks();
   });
@@ -194,13 +131,11 @@ describe('CategoriesStep: one action at a time', () => {
     renderStep();
 
     await startImport();
-    expect(['useDefaultsButton', 'skipButton'].map(checkIsDisabled)).toEqual([true, true]);
+    await waitForDisabled(['useDefaultsButton', 'skipButton'], true);
 
     execution.resolve({ status: 'success', report: REPORT });
     await screen.findByText('importResultTitle');
-    await waitFor(() => {
-      expect(['useDefaultsButton', 'skipButton'].map(checkIsDisabled)).toEqual([false, false]);
-    });
+    await waitForDisabled(['useDefaultsButton', 'skipButton'], false);
   });
 
   it('locks the import, which keeps its text, while the default categories are added', async () => {
@@ -210,13 +145,11 @@ describe('CategoriesStep: one action at a time', () => {
     selectValidFile();
 
     fireEvent.click(screen.getByRole('button', { name: 'useDefaultsButton' }));
-    expect(checkIsDisabled('previewButton')).toBe(true);
+    await waitForDisabled(['previewButton'], true);
     expect(screen.queryByRole('button', { name: 'previewing' })).toBeNull();
 
     assignment.resolve(DEFAULTS_RESULT);
     await screen.findByText('defaultsResultTitle');
-    await waitFor(() => {
-      expect(checkIsDisabled('previewButton')).toBe(false);
-    });
+    await waitForDisabled(['previewButton'], false);
   });
 });

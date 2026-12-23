@@ -6,23 +6,23 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { completeOnboarding } from './complete-onboarding';
+import { createCompleteOnboardingAction } from './create-complete-onboarding-action';
 
 const { revalidatePath } = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }));
 
+vi.mock('server-only', () => ({}));
+
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
-  createServerPorts: async () => PORTS,
-}));
-
 const updateMe = vi.fn<BackendApi['users']['updateMe']>();
-const PORTS = createFakeServerPorts({ backendApi: { users: { updateMe } } });
+const completeOnboarding = createCompleteOnboardingAction(
+  createFakeServerPorts({ backendApi: { users: { updateMe } } }),
+);
 const USER = { id: 'user-1' } as unknown as UserResponseDto;
 
-describe('completeOnboarding', () => {
+describe('createCompleteOnboardingAction', () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
