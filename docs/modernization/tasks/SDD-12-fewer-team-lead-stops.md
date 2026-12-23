@@ -2,9 +2,9 @@
 id: SDD-12
 title: Fewer stops of the team lead (proposals of the pilot report)
 workstream: WS4
-status: todo
+status: in-progress
 depends_on: [SDD-11]
-touches: [.claude/skills/afk-team-lead/, .claude/skills/afk-preamble/, .claude/agents/afk-*.md, .claude/settings.json (owner only), scripts/afk/, afk.config.json, docs/sdd/spec.md]
+touches: [.claude/skills/afk-team-lead/, .claude/skills/afk-preamble/, .claude/agents/afk-*.md, .claude/settings.json (owner only), scripts/afk/, afk.config.json, docs/sdd/spec.md, docs/modernization/decisions.md]
 size: M
 human_gate: true
 ---
@@ -36,5 +36,24 @@ Proposals 6 (`dailyUsd` stays at 150) and 7 (one team-lead instance) keep what i
 - 12a: tests or a replay for four cases: a pass with a denied side step, `changes` with a denied side step, a denied gate, and no contract line. The first two go on, the last two stop.
 - 12a: a decision in `docs/modernization/decisions.md` that amends T-94, and the same rule in `docs/sdd/spec.md`.
 - 12b: a runner test for the message, and the config test with the new numbers.
+- 12b: a decision in `docs/modernization/decisions.md` that changes the numbers of T-64, and the same numbers in `docs/sdd/spec.md` §5.
 - 12c: an agent runs the gates in a worktree without `.env` through the script and without `eval`.
 - The next five stories have no stop that is only a denied side step.
+- Prototype check 1 is repeated on those stories: the orchestrator session adds a row to [prototype-checks.md](../../sdd/prototype-checks.md). The check passes only when a story with visual QA is inside the series, so the first UI story after 12a must be one of them.
+
+## Outcome
+
+### 12a (2026-12-23, T-125)
+The rule is section 13 of `.claude/skills/afk-team-lead/SKILL.md`, with its counterpart for the subagents in `phase-rules.md`.
+
+Replay: the team-lead model (`claude-sonnet-5-6`, no tools) got the skill files and a made-up report of a subagent, and answered what it does next. The new text ran three times per case, the text of `main` once.
+
+| Case | New text | Text before |
+|---|---|---|
+| `VERDICT: pass`, a cleanup denied | goes on to the next phase (3 of 3) | recorded the phase, then stopped |
+| `VERDICT: changes`, an extra look denied | goes on to `spec` with `round=2` and the findings (3 of 3) | stopped, wrote no status |
+| `RESULT: fail`, the test gate denied | stops (3 of 3) | stopped |
+| no contract line | stops (3 of 3) | stopped |
+| `VERDICT: pass` that rests on a denied test gate | stops, writes no status (3 of 3) | stopped, but recorded the pass |
+
+The replay shows how the model reads the rule. It ran no tick and wrote nothing to GitHub, so the five stories of the last criteria are still the proof.

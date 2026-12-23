@@ -136,7 +136,7 @@ For the `.github/**` story the gate adds `needs human` to the PR and answers `AF
 
 The pilot, its report and stage 2 (`autoMerge: true`, #202) are done; the last pilot story was #213 (2026-12-23). Two items of the scope keep this card open:
 
-- Delete `.claude/skills/story-cycle/` with its rows in `docs/ai/knowledge/skills.md` and `skills-lock.json`. It is a risky path, so the owner approves it.
+- Delete `.claude/skills/story-cycle/` with its rows in `docs/ai/knowledge/skills.md` and `skills-lock.json`, and the entry `example/` of `EXCEPTION_LIST` in `scripts/check-ai-setup.mjs`, which only that skill needs. It is a risky path, so the owner approves it.
 - Move the remaining cards to issues (README → "After SDD-05 lands"), then set this card to `done`.
 
 Prototype check 1 is not passed in full (see the pilot report); SDD-12 removes the cause.

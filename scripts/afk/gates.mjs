@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 
+import { readCiScriptChange, ROOT_MANIFEST } from './ci-scripts.mjs';
 import { createUsageError, EXIT_CODE, parseItemNumber, runCli } from './cli.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
 import {
@@ -466,10 +467,14 @@ export const evaluateGates = async (ctx, { number }) => {
   const type = checkHasLabelKey(pull, config, 'prd') ? PULL_TYPE.PRD : PULL_TYPE.CODE;
   const eventList = await gh.listEvents(number);
   const fileList = await gh.listPullFiles(number);
-  const riskyFileList = listRiskyFileList(
-    fileList.flatMap((file) => [file.filename, file.previous_filename]).filter(Boolean),
-    config.riskyPaths,
-  );
+  const fileNameList = fileList
+    .flatMap((file) => [file.filename, file.previous_filename])
+    .filter(Boolean);
+  const ciScriptChange = await readCiScriptChange(ctx, { pull, fileNameList });
+  const riskyFileList = [
+    ...listRiskyFileList(fileNameList, config.riskyPaths),
+    ...(ciScriptChange.isRisky ? [ROOT_MANIFEST] : []),
+  ];
   const isRisky = riskyFileList.length > 0;
   const approvalSync = await syncApproved(ctx, { number, pull, eventList });
   const approval = approvalSync.approval;
@@ -507,6 +512,7 @@ export const evaluateGates = async (ctx, { number }) => {
     headSha,
     risky: isRisky,
     riskyFileList,
+    changedCiScriptList: ciScriptChange.changedScriptList,
     result: mergeStatusList(gateList.map((gate) => gate.status)),
     waitingOnList: [...new Set(gateList.map((gate) => gate.waitingOn).filter(Boolean))],
     gateList,

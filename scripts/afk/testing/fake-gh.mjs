@@ -5,6 +5,7 @@ import { DRY_RUN_COMMENT_ID, GhError } from '../gh.mjs';
 const FIRST_COMMENT_ID = 1000;
 const DEFAULT_REPO = 'owner-human/supertool';
 const DEFAULT_BASE_BRANCH = 'main';
+export const MERGE_BASE_SHA = 'b'.repeat(40);
 const OPEN_STATE = 'open';
 const CLOSED_STATE = 'closed';
 
@@ -31,6 +32,7 @@ export const createFakeGh = ({
     reviewThreadMap: new Map(),
     requiredCheckList: [],
     branchList: [],
+    fileTextMap: new Map(),
     writeList: [],
     nextCommentId: FIRST_COMMENT_ID,
     nextNumber: 1,
@@ -343,6 +345,19 @@ export const createFakeGh = ({
         }),
 
       listPullFiles: (number) => read(() => store.pullMap.get(number)?.fileList ?? []),
+
+      getMergeBaseSha: () => read(() => MERGE_BASE_SHA),
+
+      getFileText: ({ path, ref }) =>
+        read(() => {
+          const text = store.fileTextMap.get(`${ref}:${path}`);
+
+          if (text === undefined) {
+            throw createNotFoundError(`contents/${path}?ref=${ref}`);
+          }
+
+          return text;
+        }),
 
       listCheckRuns: (sha) => read(() => store.checkRunMap.get(sha) ?? []),
 
