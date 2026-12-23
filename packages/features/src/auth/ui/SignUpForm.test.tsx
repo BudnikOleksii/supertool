@@ -96,6 +96,16 @@ afterEach(() => {
 });
 
 describe('SignUpForm', () => {
+  it('renders the first name, last name, email and password fields and a submit button', () => {
+    renderForm();
+
+    screen.getByLabelText('First name');
+    screen.getByLabelText('Last name');
+    screen.getByLabelText('Email');
+    screen.getByLabelText('Password');
+    screen.getByRole('button', { name: 'Sign up' });
+  });
+
   it.each(INVALID_INPUT_LIST)('blocks %s', async (_name, overrides, text) => {
     renderForm();
 

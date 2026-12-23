@@ -93,6 +93,15 @@ afterEach(() => {
 });
 
 describe('ChangePasswordForm', () => {
+  it('renders the current, new and confirm password fields and a submit button', () => {
+    renderForm();
+
+    screen.getByLabelText('Current password');
+    screen.getByLabelText('New password');
+    screen.getByLabelText('Confirm new password');
+    screen.getByRole('button', { name: 'Change password' });
+  });
+
   it('blocks a new password that is too short', async () => {
     renderForm();
 
@@ -113,7 +122,7 @@ describe('ChangePasswordForm', () => {
     expect(changePassword).not.toHaveBeenCalled();
   });
 
-  it('sends the passwords, says that they changed and clears the fields', async () => {
+  it('sends the current and the new password', async () => {
     renderForm();
 
     await submitAndWaitForResult({ ok: true }, SUCCESS_TEXT);
@@ -122,6 +131,13 @@ describe('ChangePasswordForm', () => {
       currentPassword: CURRENT_PASSWORD,
       newPassword: NEW_PASSWORD,
     });
+  });
+
+  it('says that the password changed and clears the fields', async () => {
+    renderForm();
+
+    await submitAndWaitForResult({ ok: true }, SUCCESS_TEXT);
+
     expect(getValueList()).toEqual(['', '', '']);
   });
 
@@ -138,8 +154,22 @@ describe('ChangePasswordForm', () => {
 
     await submitAndWaitForResult({ ok: false, code: 'UNAUTHORIZED' }, 'session expired');
 
+    screen.getByRole('link', { name: 'session expired' });
     expect(screen.queryByText('Something went wrong. Please try again.')).toBeNull();
     expect(getValueList()).toEqual([CURRENT_PASSWORD, NEW_PASSWORD, NEW_PASSWORD]);
+  });
+
+  it('disables the submit button while the request is pending and enables it after a failure', async () => {
+    const request = prepareDeferred<AuthResult>();
+    changePassword.mockReturnValue(request.promise);
+    renderForm();
+
+    fillForm();
+    fireEvent.click(getSubmitButton());
+    await waitForSubmitButton({ disabled: true });
+
+    request.resolve({ ok: false, code: 'UNKNOWN' });
+    await waitForSubmitButton({ disabled: false });
   });
 
   it('sends one request for a double click', async () => {

@@ -69,6 +69,14 @@ afterEach(() => {
 });
 
 describe('SignInForm', () => {
+  it('renders the email and password fields and a submit button', () => {
+    renderForm();
+
+    screen.getByLabelText('Email');
+    screen.getByLabelText('Password');
+    screen.getByRole('button', { name: 'Sign in' });
+  });
+
   it('blocks an invalid email', async () => {
     renderForm();
 
@@ -106,6 +114,19 @@ describe('SignInForm', () => {
 });
 
 describe('SignInForm: one request at a time', () => {
+  it('disables the submit button while the request is pending and enables it after a failure', async () => {
+    const request = prepareDeferred<AuthResult>();
+    signIn.mockReturnValue(request.promise);
+    renderForm();
+
+    fillCredentials(EMAIL, PASSWORD);
+    fireEvent.click(getSubmitButton());
+    await waitForSubmitButton({ disabled: true });
+
+    request.resolve({ ok: false, code: 'UNKNOWN' });
+    await waitForSubmitButton({ disabled: false });
+  });
+
   it('sends one request for a double click', async () => {
     const request = prepareDeferred<AuthResult>();
     signIn.mockReturnValue(request.promise);
