@@ -1,6 +1,7 @@
-import type { FC } from 'react';
+import type { FC, PropsWithChildren } from 'react';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import { startTransition, use, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -62,9 +63,39 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => searchParams.value,
 }));
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
-}));
+const MESSAGES = {
+  category: {
+    picker: {
+      placeholder: 'Select a category',
+      allCategories: 'All categories',
+      allInCategory: 'All {category}',
+    },
+  },
+  transactionsList: {
+    filters: {
+      searchLabel: 'Search transactions by note',
+      searchPlaceholder: 'Search notes…',
+      typeLabel: 'Filter by type',
+      typeAll: 'All types',
+      typeIncome: 'Income',
+      typeExpense: 'Expense',
+      categoryAll: 'All categories',
+      sortByLabel: 'Sort by',
+      sortByDate: 'Date',
+      sortByAmount: 'Amount',
+      sortOrderLabel: 'Sort order',
+      sortOrderDescending: 'Descending',
+      sortOrderAscending: 'Ascending',
+      clear: 'Clear filters',
+    },
+  },
+};
+
+const TestMessages: FC<PropsWithChildren> = ({ children }) => (
+  <NextIntlClientProvider locale="en" messages={MESSAGES}>
+    {children}
+  </NextIntlClientProvider>
+);
 
 const TIMESTAMP = '2025-02-03T00:00:00.000Z';
 
@@ -121,7 +152,9 @@ const setSearchParams = (params: TransactionsSearchParams): void => {
 
 const renderFilters = (params: TransactionsSearchParams) => {
   setSearchParams(params);
-  const { rerender } = render(<TransactionFilters categoryList={CATEGORY_LIST} params={params} />);
+  const { rerender } = render(<TransactionFilters categoryList={CATEGORY_LIST} params={params} />, {
+    wrapper: TestMessages,
+  });
 
   return {
     arriveWith: (nextParams: TransactionsSearchParams): void => {
@@ -139,7 +172,7 @@ const getReplaceQuery = (): Record<string, string> => {
 };
 
 const typeSearch = (value: string): void => {
-  fireEvent.change(screen.getByLabelText('searchLabel'), { target: { value } });
+  fireEvent.change(screen.getByLabelText('Search transactions by note'), { target: { value } });
 };
 
 const waitForDebounce = (): void => {
@@ -154,11 +187,11 @@ const changeSearch = (value: string): void => {
 };
 
 const clickClear = (): void => {
-  fireEvent.click(screen.getByRole('button', { name: 'clear' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
 };
 
 const expectSearchField = (value: string): void => {
-  expect(screen.getByLabelText('searchLabel')).toHaveProperty('value', value);
+  expect(screen.getByLabelText('Search transactions by note')).toHaveProperty('value', value);
 };
 
 const LoadingPage: FC<{ params: TransactionsSearchParams }> = ({ params }) => {
@@ -182,7 +215,7 @@ const LoadingPage: FC<{ params: TransactionsSearchParams }> = ({ params }) => {
 
 const selectTypeInOwnTask = async (value: string): Promise<void> => {
   await act(async () => {
-    fireEvent.change(screen.getByLabelText('typeLabel'), { target: { value } });
+    fireEvent.change(screen.getByLabelText('Filter by type'), { target: { value } });
   });
 };
 
@@ -207,7 +240,7 @@ describe('TransactionFilters', () => {
   it('writes the type param and resets the page', () => {
     renderFilters(buildParams());
 
-    fireEvent.change(screen.getByLabelText('typeLabel'), { target: { value: 'expense' } });
+    fireEvent.change(screen.getByLabelText('Filter by type'), { target: { value: 'expense' } });
 
     const query = getReplaceQuery();
     expect(query).toMatchObject({ period: '2025-03', type: 'expense' });
@@ -217,7 +250,7 @@ describe('TransactionFilters', () => {
   it('writes the category param and resets the page', () => {
     renderFilters(buildParams());
 
-    fireEvent.click(screen.getByRole('button', { name: 'categoryAll' }));
+    fireEvent.click(screen.getByRole('button', { name: 'All categories' }));
     fireEvent.click(screen.getByRole('option', { name: 'Food' }));
 
     const query = getReplaceQuery();
@@ -250,7 +283,7 @@ describe('TransactionFilters', () => {
   it('writes the sortBy param and resets the page', () => {
     renderFilters(buildParams());
 
-    fireEvent.change(screen.getByLabelText('sortByLabel'), { target: { value: 'amount' } });
+    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'amount' } });
 
     const query = getReplaceQuery();
     expect(query).toMatchObject({ period: '2025-03', sortBy: 'amount' });
@@ -260,7 +293,7 @@ describe('TransactionFilters', () => {
   it('clears the filters while preserving the period and sort', () => {
     renderFilters(buildParams({ type: 'expense', categoryId: 'food' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'clear' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
 
     const query = getReplaceQuery();
     expect(query).toMatchObject({
@@ -276,7 +309,7 @@ describe('TransactionFilters', () => {
   it('does not render the clear control when no filters are active', () => {
     renderFilters(buildParams());
 
-    expect(screen.queryByRole('button', { name: 'clear' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
   });
 });
 
@@ -446,6 +479,15 @@ describe('TransactionFilters search field and foreign URL updates', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it('keeps the spaces around the typed text when the same search arrives from outside', () => {
+    const { arriveWith } = renderFilters(buildParams());
+    typeSearch('rent ');
+
+    arriveWith(buildParams({ search: 'rent' }));
+
+    expectSearchField('rent ');
+  });
+
   it('shows a link with a text that was sent and then deleted before anything arrived', () => {
     const { arriveWith } = renderFilters(buildParams());
     changeSearch('coffee');
@@ -505,7 +547,7 @@ describe('TransactionFilters while the last change still loads', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     setSearchParams(buildParams());
-    render(<LoadingPage params={buildParams()} />);
+    render(<LoadingPage params={buildParams()} />, { wrapper: TestMessages });
   });
 
   afterEach(() => {
