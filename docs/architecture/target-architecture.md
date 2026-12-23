@@ -202,7 +202,7 @@ Cross-slice knots that exist in today's code and how the target dissolves them (
 | --- | --- |
 | `TransactionCard` imports the bulk-delete checkbox and the row actions | `transactions-list` exposes slots (`renderSelectionArea` around the rows, `renderSelect` and `renderRowActions` in each row); the `transactions` surface fills them with `bulk-delete` and `transaction-delete` |
 | `CategoryDetailList` (by-category) imports bulk-delete and the pagination of the list | The same two slots for the selection, and `renderPagination`, which the surface fills with `TransactionPagination` of `transactions-list` |
-| Onboarding's categories step imports the import dropzone, panels and `useImportFlow` | `transactions-import` exposes an embeddable flow component with callbacks; the `onboarding` surface passes it to the categories step as a slot |
+| Onboarding's categories step imports the import dropzone, panels and `useImportFlow` | `transactions-import` exposes an embeddable flow component with callbacks; the `onboarding` surface passes it to the categories step as a slot. The host reports through functions, so a small client component of the surface fills the slot |
 | `TransactionForm` and `TransactionFilters` both import `CategoryPicker` | `CategoryPicker` is an entity UI atom (`entities/category/ui`) |
 | Row actions, the form and the list all build the same list URL | The URL contract lives in `entities/transaction/model` |
 

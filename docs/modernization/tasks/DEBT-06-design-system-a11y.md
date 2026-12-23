@@ -4,7 +4,7 @@ title: Carried-over debt — design-system primitives and accessibility
 workstream: backlog
 status: todo
 depends_on: [DEP-09]
-touches: [packages/shared/ui/, packages/features/src/transactions-import/, apps/storybook/, apps/money-tracker/, apps/e2e/]
+touches: [packages/shared/ui/, packages/features/src/transactions-import/, packages/features/src/onboarding/, apps/storybook/, apps/money-tracker/, apps/e2e/]
 size: M
 human_gate: false
 ---
@@ -46,6 +46,8 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 16 | The alert for similar category names shows the names to the left of its title: a list that is a direct child of `Alert` lands in the icon column. | review of #188 | `packages/features/src/transactions-import/ui/near-duplicate-alert/`, `alert/` | added 2026-12-23: do in this card, or earlier with the next visible change of the import screen |
 | 17 | On a phone a long file name breaks into many short lines beside the buttons "Replace file" and "Remove file". | review of #188 | `packages/features/src/transactions-import/ui/import-flow/ImportDropzone.module.scss` | added 2026-12-23: do in this card, or earlier with the next visible change of the import screen |
 | 18 | In onboarding on a phone the hint of the import area wraps between "5.2" and "MB". | review of #188 | `packages/features/src/transactions-import/ui/import-flow/ImportDropzone.tsx` | added 2026-12-23: do in this card, or earlier with the next visible change of the import screen |
+| 19 | In the onboarding card the steps and the title stand on the left, and the description below them is centred. | visual QA of ARCH-08 PR G | `apps/money-tracker/src/app/[locale]/onboarding/page.module.scss` | added 2026-12-23: do in this card, or earlier with the `onboarding` surface (ARCH-09 `09b`) if the owner picks one alignment there |
+| 20 | In both onboarding steps the message of a failed request stays visible while the next request runs, and goes away only when that one ends. | visual QA of ARCH-08 PR G | `packages/features/src/onboarding/ui/` | added 2026-12-23: do in this card, or earlier with the next visible change of onboarding |
 
 ## Acceptance criteria
 - Every item is either fixed with a test (and both-theme screenshots for visible changes), or closed with a one-line reason in this card.

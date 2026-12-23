@@ -5,22 +5,22 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { assignDefaultCategories } from './assign-default-categories';
+import { createAssignDefaultCategoriesAction } from './create-assign-default-categories-action';
 
 const { revalidatePath } = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }));
 
+vi.mock('server-only', () => ({}));
+
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
-  createServerPorts: async () => PORTS,
-}));
-
 const createDefaults = vi.fn<BackendApi['categories']['createDefaults']>();
-const PORTS = createFakeServerPorts({ backendApi: { categories: { createDefaults } } });
+const assignDefaultCategories = createAssignDefaultCategoriesAction(
+  createFakeServerPorts({ backendApi: { categories: { createDefaults } } }),
+);
 
-describe('assignDefaultCategories', () => {
+describe('createAssignDefaultCategoriesAction', () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
