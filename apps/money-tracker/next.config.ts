@@ -30,7 +30,6 @@ const nextConfig: NextConfig = {
     '@supertool/entities',
     '@supertool/features',
     '@supertool/shell',
-    '@supertool/widgets',
   ],
   rewrites: async () => [
     {

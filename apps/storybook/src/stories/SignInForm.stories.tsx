@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { NextIntlClientProvider } from 'next-intl';
 
+import { SignInForm } from '@supertool/features/src/auth/ui/SignInForm';
 import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
 import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
-import { SignInForm } from '@supertool/widgets/src/components/sign-in-form/SignInForm';
 
 const messages = {
   authShared: {
@@ -30,7 +30,7 @@ const messages = {
 const PORTS = createFakeClientPorts();
 
 const meta = {
-  title: 'Widgets/SignInForm',
+  title: 'Features/SignInForm',
   component: SignInForm,
   tags: ['autodocs'],
   parameters: { layout: 'centered' },

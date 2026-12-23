@@ -8,6 +8,7 @@ import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { composeFullName } from '@supertool/core/src/primitives/full-name/full-name';
 import { usePorts } from '@supertool/lib/src/ports-context/ports-context';
 import { Button } from '@supertool/ui/src/button/Button';
 import {
@@ -21,18 +22,18 @@ import {
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 
-import type { SignInFormValues } from '../../constants/auth-form-schema';
+import type { SignUpFormValues } from '../model/auth-form-schema';
 
-import { getAuthErrorMessageKey } from '../../auth/get-auth-error-message-key';
-import { signInFormSchema } from '../../constants/auth-form-schema';
-import styles from './SignInForm.module.scss';
+import { signUpFormSchema } from '../model/auth-form-schema';
+import { getAuthErrorMessageKey } from '../model/get-auth-error-message-key';
+import styles from './SignUpForm.module.scss';
 
-export interface SignInFormProps {
+export interface SignUpFormProps {
   onSuccess: () => void;
   submitLabel: string;
 }
 
-export const SignInForm: FC<SignInFormProps> = ({ onSuccess, submitLabel }) => {
+export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess, submitLabel }) => {
   const translate = useTranslations(I18N_NAMESPACE.authShared);
   const translateError = useTranslations(`${I18N_NAMESPACE.authShared}.errors`);
   const { auth } = usePorts();
@@ -43,16 +44,19 @@ export const SignInForm: FC<SignInFormProps> = ({ onSuccess, submitLabel }) => {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<SignInFormValues>({
-    resolver: zodResolver(signInFormSchema),
-    defaultValues: { email: '', password: '' },
+  } = useForm<SignUpFormValues>({
+    resolver: zodResolver(signUpFormSchema),
+    defaultValues: { firstName: '', lastName: '', email: '', password: '' },
     mode: 'onBlur',
   });
 
   const submit = handleSubmit((values) => {
     setFormErrorKey(null);
     startTransition(async () => {
-      const result = await auth.signIn({
+      const result = await auth.signUp({
+        firstName: values.firstName,
+        ...(values.lastName && { lastName: values.lastName }),
+        name: composeFullName(values.firstName, values.lastName),
         email: values.email,
         password: values.password,
       });
@@ -70,6 +74,44 @@ export const SignInForm: FC<SignInFormProps> = ({ onSuccess, submitLabel }) => {
     <form onSubmit={submit} className={styles.form} noValidate>
       <FieldSet>
         <FieldGroup>
+          <Field>
+            <FieldLabel htmlFor="firstName">
+              <FieldTitle>{translate('firstName')}</FieldTitle>
+            </FieldLabel>
+            <FieldContent>
+              <Input
+                id="firstName"
+                type="text"
+                autoComplete="given-name"
+                placeholder={translate('firstNamePlaceholder')}
+                error={Boolean(errors.firstName)}
+                aria-invalid={Boolean(errors.firstName)}
+                {...register('firstName')}
+              />
+            </FieldContent>
+            {errors.firstName?.message && (
+              <FieldError errors={[{ message: translateError(errors.firstName.message) }]} />
+            )}
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="lastName">
+              <FieldTitle>{translate('lastName')}</FieldTitle>
+            </FieldLabel>
+            <FieldContent>
+              <Input
+                id="lastName"
+                type="text"
+                autoComplete="family-name"
+                placeholder={translate('lastNamePlaceholder')}
+                error={Boolean(errors.lastName)}
+                aria-invalid={Boolean(errors.lastName)}
+                {...register('lastName')}
+              />
+            </FieldContent>
+            {errors.lastName?.message && (
+              <FieldError errors={[{ message: translateError(errors.lastName.message) }]} />
+            )}
+          </Field>
           <Field>
             <FieldLabel htmlFor="email">
               <FieldTitle>{translate('email')}</FieldTitle>
@@ -97,7 +139,7 @@ export const SignInForm: FC<SignInFormProps> = ({ onSuccess, submitLabel }) => {
               <Input
                 id="password"
                 type="password"
-                autoComplete="current-password"
+                autoComplete="new-password"
                 placeholder={translate('passwordPlaceholder')}
                 error={Boolean(errors.password)}
                 aria-invalid={Boolean(errors.password)}

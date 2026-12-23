@@ -23,10 +23,10 @@ import {
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 
-import type { ChangePasswordFormValues } from '../../constants/auth-form-schema';
+import type { ChangePasswordFormValues } from '../model/auth-form-schema';
 
-import { getAuthErrorMessageKey } from '../../auth/get-auth-error-message-key';
-import { changePasswordFormSchema } from '../../constants/auth-form-schema';
+import { changePasswordFormSchema } from '../model/auth-form-schema';
+import { getAuthErrorMessageKey } from '../model/get-auth-error-message-key';
 import styles from './ChangePasswordForm.module.scss';
 
 interface Props {

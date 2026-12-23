@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { SessionExpiredMessage } from '@supertool/entities/src/session/ui/SessionExpiredMessage';
+import { ChangePasswordForm } from '@supertool/features/src/auth/ui/ChangePasswordForm';
 import {
   Card,
   CardContent,
@@ -12,7 +13,6 @@ import {
   CardTitle,
 } from '@supertool/ui/src/card/Card';
 import { cn } from '@supertool/ui/src/lib/utils';
-import { ChangePasswordForm } from '@supertool/widgets/src/components/change-password-form/ChangePasswordForm';
 
 import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
 import { DeleteAccountSection } from './components/delete-account-section/DeleteAccountSection';
