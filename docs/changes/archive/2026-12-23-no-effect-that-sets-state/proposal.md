@@ -11,7 +11,7 @@ The story describes the agreed behaviour. `main` breaks it in one case that the 
 ## Source
 
 - Story: [issue #193](https://github.com/BudnikOleksii/supertool/issues/193). The behaviours, the scope and the acceptance criteria are there.
-- Origin: DEP-02-F2 in [`DEP-02`](../../modernization/tasks/DEP-02-lint-format-tooling.md), and story 10 of the pilot backlog in [`ws4-sdd.md`](../../modernization/workstreams/ws4-sdd.md).
+- Origin: DEP-02-F2 in [`DEP-02`](../../../modernization/tasks/DEP-02-lint-format-tooling.md), and story 10 of the pilot backlog in [`ws4-sdd.md`](../../../modernization/workstreams/ws4-sdd.md).
 
 ## Out of scope
 
