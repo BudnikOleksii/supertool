@@ -209,7 +209,7 @@ Never retry a denied command, in the same or in another form, and never look for
 | A command was denied and the report has no contract line | The phase is not finished: escalate (section 10). |
 
 - A side step is a command that the result does not rest on: an optional experiment, removing a scratch worktree, another cleanup, an extra look at something. The subagent lists each under `Denied` with what stayed unverified. Read that list against the result: when a pass rests on a gate or a check that did not run, the command was needed, whatever the report calls it.
-- A command of your own that is denied after the contract line counts the same way: a cleanup is a side step; a step that sections 2–12 tell you to do is needed.
-- `Denied side steps` holds one bullet per command: the command, the phase, what stayed unverified or was left behind (a scratch worktree, a container).
+- A command of your own that is denied after the contract line counts the same way: a cleanup is a side step; a step that sections 2–12 tell you to do is needed. `claim` and `pr` run without a subagent, so they have no contract line: any denied command there is a stop.
+- `Denied side steps` holds one bullet per command: the command, the phase, what stayed unverified or was left behind. For a container name the compose project and its ports: it can block the next `pnpm push` or visual QA.
 - The limits stay: `VERDICT: changes` at the last round escalates as before, because of the round, not because of the command.
 - The `pr` phase gathers the bullets of all status comments of the story into the PR body under `## Denied side steps` (section 7), so the reviewer and the human see each one. After a `fix` with a denied side step, add it to that heading through `pnpm afk:pr-body`.
