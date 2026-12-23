@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
+import { updateDefaultCurrency } from '@supertool/app-shell/src/server-actions/onboarding';
 import { checkIsCurrencyCode } from '@supertool/config/src/api-limits/currency';
 import { CURRENCY_OPTION_LIST } from '@supertool/config/src/api-limits/currency-option-list';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
@@ -22,7 +23,6 @@ import { Field, FieldError, FieldLabel } from '@supertool/ui/src/field/Field';
 
 import type { CurrencyStepValues } from './currency-step-schema';
 
-import { updateDefaultCurrency } from '../../../../../actions/update-default-currency';
 import { ONBOARDING_STEP, ONBOARDING_STEP_SEARCH_PARAM } from '../../constants';
 import { currencyStepSchema } from './currency-step-schema';
 import styles from './CurrencyStep.module.scss';

@@ -14,7 +14,7 @@ vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
   SessionExpiredMessage: () => 'session expired',
 }));
 
-vi.mock('../../../../../actions/update-default-currency', () => ({ updateDefaultCurrency }));
+vi.mock('@supertool/app-shell/src/server-actions/onboarding', () => ({ updateDefaultCurrency }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   useRouter: () => ({ replace }),
