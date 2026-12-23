@@ -28,7 +28,7 @@ export const createUpdateTransactionAction =
     }
 
     const transactionsApi = backendApi.transactions;
-    const { date } = parsed.data;
+    const { date, type } = parsed.data;
 
     try {
       await transactionsApi.update(id, buildTransactionRequestBody(parsed.data));
@@ -36,7 +36,7 @@ export const createUpdateTransactionAction =
       return toActionState(error);
     }
 
-    return redirectToSavedTransaction({ transactionsApi, id, date, view, locale });
+    return redirectToSavedTransaction({ transactionsApi, id, date, type, view, locale });
   };
 
 export type UpdateTransactionAction = ReturnType<typeof createUpdateTransactionAction>;

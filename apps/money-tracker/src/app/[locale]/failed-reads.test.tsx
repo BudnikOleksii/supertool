@@ -70,6 +70,14 @@ const FAILED_READ = { status: 'error' } as const;
 const NO_SEARCH_PARAMS = Promise.resolve({});
 const COPY_SEARCH_PARAMS = Promise.resolve({ copyFrom: 'transaction-1' });
 
+const LIST_QUERY = {
+  period: '2025-02',
+  page: '3',
+  type: 'expense',
+  sortBy: 'amount',
+  sortOrder: 'asc',
+};
+
 const renderCategoryList = async () =>
   categoryListServer({
     locale: 'en',
@@ -84,10 +92,10 @@ const renderNewTransaction = async (searchParams = NO_SEARCH_PARAMS) =>
     params: Promise.resolve({ locale: 'en' }),
     searchParams,
   }) as Promise<ReactElement>;
-const renderEditTransaction = async () =>
+const renderEditTransaction = async (searchParams = NO_SEARCH_PARAMS) =>
   editTransactionPage({
     params: Promise.resolve({ locale: 'en', id: 'transaction-1' }),
-    searchParams: NO_SEARCH_PARAMS,
+    searchParams,
   }) as Promise<ReactElement>;
 
 describe('screens after a failed read', () => {
@@ -105,7 +113,7 @@ describe('screens after a failed read', () => {
     ['a new category', renderNewCategory, 'category form'],
     ['a category', renderEditCategory, 'category form'],
     ['a new transaction', renderNewTransaction, 'transaction form'],
-    ['a transaction', renderEditTransaction, 'transaction form'],
+    ['a transaction', () => renderEditTransaction(), 'transaction form'],
   ])('shows an error instead of %s when the categories fail', async (_name, renderPage, text) => {
     const { unmount } = render(await renderPage());
     screen.getByText(text);
@@ -120,7 +128,7 @@ describe('screens after a failed read', () => {
   });
 
   it.each([
-    ['edited', renderEditTransaction],
+    ['edited', () => renderEditTransaction()],
     ['copied', () => renderNewTransaction(COPY_SEARCH_PARAMS)],
   ])('shows an error when the %s transaction cannot be read', async (_name, renderPage) => {
     fetchTransaction.mockResolvedValue(FAILED_READ);
@@ -136,11 +144,11 @@ describe('screens after a failed read', () => {
     redirect.mockImplementation(() => null);
 
     await renderEditCategory('another-category');
-    await renderEditTransaction();
+    await renderEditTransaction(Promise.resolve(LIST_QUERY));
 
     expect(redirect.mock.calls).toEqual([
       [{ href: '/categories', locale: 'en' }],
-      [{ href: '/transactions', locale: 'en' }],
+      [{ href: { pathname: '/transactions', query: LIST_QUERY }, locale: 'en' }],
     ]);
   });
 

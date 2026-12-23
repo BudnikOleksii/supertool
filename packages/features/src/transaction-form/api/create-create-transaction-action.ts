@@ -54,6 +54,7 @@ export const createCreateTransactionAction =
       transactionsApi,
       id: result.id,
       date: parsed.data.date,
+      type: parsed.data.type,
       view,
       locale,
     });

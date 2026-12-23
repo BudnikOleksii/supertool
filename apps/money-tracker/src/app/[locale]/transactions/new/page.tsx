@@ -9,6 +9,7 @@ import { COPY_FROM_SEARCH_PARAM, ROUTES } from '@supertool/config/src/routes/rou
 import { fetchCategoryList } from '@supertool/entities/src/category/api/fetch-category-list';
 import { parseTransactionViewParams } from '@supertool/entities/src/transaction/model/parse-transaction-view-params';
 import { fetchTransaction } from '@supertool/features/src/transaction-form/api/fetch-transaction';
+import { parseListQuery } from '@supertool/features/src/transaction-form/model/parse-list-query';
 import { TransactionForm } from '@supertool/features/src/transaction-form/ui/TransactionForm';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
@@ -69,6 +70,7 @@ const NewTransactionPage: FC<Props> = async (props) => {
         categoryList={categoryList}
         defaultCurrency={profile.defaultCurrency ?? null}
         view={parseTransactionViewParams(searchParams)}
+        listQuery={parseListQuery(searchParams)}
         copyFrom={copyFromResult?.status === 'success' ? copyFromResult.transaction : undefined}
       />
     );
