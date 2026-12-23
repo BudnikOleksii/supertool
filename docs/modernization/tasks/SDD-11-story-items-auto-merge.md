@@ -2,7 +2,7 @@
 id: SDD-11
 title: Story items with a computed verdict, then auto-merge
 workstream: WS4
-status: in-progress
+status: done
 depends_on: [SDD-06]
 touches: [.claude/skills/afk-*/, .claude/agents/afk-*.md, .claude/settings.json, scripts/afk/, afk.config.json, docs/sdd/spec.md]
 size: M
@@ -75,7 +75,7 @@ Run on 2026-12-22 with `claude-opus-5-6`: 4.88 USD for the four. **Two of the fo
 - The verdict on a story PR is computed by the script; a blocking status never goes with `pass`.
 - The replay gives the expected verdict in all four cases.
 - An edit of the story after the verdict brings the reviewer back to the same head.
-- With `autoMerge: true` one story merges without the owner.
+- With `autoMerge: true` one story merges without the owner. **Met by #206 (PR #211):** 12 of 12 items `done`, merged by the runner on 2026-12-23.
 
 ## Verification
 `pnpm turbo run test --filter=@supertool/afk --force`, `pnpm lint --force`, `pnpm fmt:check`, `pnpm type-check --force`, `pnpm afk:specs check`.
@@ -83,4 +83,4 @@ Run on 2026-12-22 with `claude-opus-5-6`: 4.88 USD for the four. **Two of the fo
 ## Follow-ups
 - The hidden JSON of the review comment is the data source for a later review app; how to build that app is still to be discussed.
 - `scripts/afk/**` is not linted yet (DEBT-10).
-- Two gaps on `main` that the replay found: inner and stored double spaces in the composed `name` (#111, behaviour 4), and an empty message file next to an absent one (#135, behaviour 1). The owner made them pilot stories 12 and 13 (2026-12-23, `workstreams/ws4-sdd.md`).
+- Two gaps on `main` that the replay found: inner and stored double spaces in the composed `name` (#111, behaviour 4), and an empty message file next to an absent one (#135, behaviour 1). The owner made them pilot stories 12 and 13 (2026-12-23, `workstreams/ws4-sdd.md`); both are done (#198, #206).
