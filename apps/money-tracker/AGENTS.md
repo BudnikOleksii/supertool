@@ -56,7 +56,7 @@ pnpm --filter @supertool/money-tracker type-check
 
 - NEVER write a route path literal (`'/sign-in'`, `'/'`, …). Paths live in the `ROUTES` `as const` map in `@supertool/config/src/routes/routes`; reference `ROUTES.signIn` and the path helpers next to it everywhere: pages, `proxy.ts`, redirects, and `NavigationLink` / `UnderlineLink` hrefs.
 - A change to `proxy.ts`, a layout `redirect()` or locale routing is checked in the running app (sign-up, sign-in in both locales) before it is called done: redirect loops pass every static gate. Never write Next's internal `x-middleware-*` headers by hand (it broke next-intl's locale resolution); forward a request header with `NextResponse.next({ request: { headers } })`. Do not redirect on locale in a shared layout: the saved locale is applied once at sign-in success with a hard navigation (`globalThis.location.assign`).
-- Locale-aware navigation (`redirect`, `usePathname`, `useRouter`, `NavigationLink` from `@supertool/lib/src/i18n-navigation/`) is described in `.claude/rules/next-navigation.md`, because it also binds `packages/shell` and `packages/widgets`.
+- Locale-aware navigation (`redirect`, `usePathname`, `useRouter`, `NavigationLink` from `@supertool/lib/src/i18n-navigation/`) is described in `.claude/rules/next-navigation.md`, because it also binds `packages/shell` and `packages/features`.
 
 ## Further reading
 

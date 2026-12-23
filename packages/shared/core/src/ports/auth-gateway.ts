@@ -9,6 +9,7 @@ export interface SignUpInput {
   name: string;
   email: string;
   password: string;
+  locale?: string;
 }
 
 export interface ChangePasswordInput {

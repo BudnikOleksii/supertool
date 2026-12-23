@@ -5,7 +5,7 @@ import type { FC } from 'react';
 import { fetchSignedInLocale } from '@supertool/app-shell/src/server-actions/session';
 import { checkIsLocaleCode, DEFAULT_LOCALE } from '@supertool/config/src/i18n/locales';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { SignInForm } from '@supertool/widgets/src/components/sign-in-form/SignInForm';
+import { SignInForm } from '@supertool/features/src/auth/ui/SignInForm';
 
 interface Props {
   submitLabel: string;

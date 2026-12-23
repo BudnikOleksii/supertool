@@ -1,14 +1,15 @@
 'use client';
 
-import type { FC, ReactNode } from 'react';
+import type { FC, FormEventHandler } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { SessionExpiredMessage } from '@supertool/entities/src/session/ui/SessionExpiredMessage';
 import { usePorts } from '@supertool/lib/src/ports-context/ports-context';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
@@ -23,21 +24,16 @@ import {
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 
-import type { ChangePasswordFormValues } from '../../constants/auth-form-schema';
+import type { ChangePasswordFormValues } from '../model/auth-form-schema';
 
-import { getAuthErrorMessageKey } from '../../auth/get-auth-error-message-key';
-import { changePasswordFormSchema } from '../../constants/auth-form-schema';
+import { changePasswordFormSchema } from '../model/auth-form-schema';
+import { getAuthErrorMessageKey } from '../model/get-auth-error-message-key';
 import styles from './ChangePasswordForm.module.scss';
 
-interface Props {
-  sessionExpiredMessage: ReactNode;
-}
-
-export const ChangePasswordForm: FC<Props> = ({ sessionExpiredMessage }) => {
-  const translate = useTranslations(I18N_NAMESPACE.authShared);
-  const translateError = useTranslations(`${I18N_NAMESPACE.authShared}.errors`);
+export const ChangePasswordForm: FC = () => {
+  const translate = useTranslations(I18N_NAMESPACE.auth);
+  const translateError = useTranslations(`${I18N_NAMESPACE.auth}.errors`);
   const { auth } = usePorts();
-  const [isPending, startTransition] = useTransition();
   const [formErrorCode, setFormErrorCode] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -45,34 +41,37 @@ export const ChangePasswordForm: FC<Props> = ({ sessionExpiredMessage }) => {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<ChangePasswordFormValues>({
     resolver: zodResolver(changePasswordFormSchema),
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
     mode: 'onBlur',
   });
 
-  const submit = handleSubmit((values) => {
-    setFormErrorCode(null);
-    setIsSuccess(false);
-    startTransition(async () => {
-      const result = await auth.changePassword({
-        currentPassword: values.currentPassword,
-        newPassword: values.newPassword,
-      });
-
-      if (!result.ok) {
-        setFormErrorCode(result.code);
-        return;
-      }
-
-      setIsSuccess(true);
-      reset();
+  const submit = handleSubmit(async (values) => {
+    const result = await auth.changePassword({
+      currentPassword: values.currentPassword,
+      newPassword: values.newPassword,
     });
+
+    if (!result.ok) {
+      setFormErrorCode(result.code);
+      return;
+    }
+
+    setIsSuccess(true);
+    reset();
   });
 
+  const handleFormSubmit: FormEventHandler<HTMLFormElement> = async (event) => {
+    setFormErrorCode(null);
+    setIsSuccess(false);
+
+    await submit(event);
+  };
+
   return (
-    <form onSubmit={submit} className={styles.form} noValidate>
+    <form method="post" onSubmit={handleFormSubmit} className={styles.form} noValidate>
       <FieldSet>
         <FieldGroup>
           <Field>
@@ -141,12 +140,14 @@ export const ChangePasswordForm: FC<Props> = ({ sessionExpiredMessage }) => {
       )}
       {formErrorCode !== null && (
         <FieldError>
-          {formErrorCode === ErrorCode.Unauthorized
-            ? sessionExpiredMessage
-            : translateError(getAuthErrorMessageKey(formErrorCode))}
+          {formErrorCode === ErrorCode.Unauthorized ? (
+            <SessionExpiredMessage />
+          ) : (
+            translateError(getAuthErrorMessageKey(formErrorCode))
+          )}
         </FieldError>
       )}
-      <Button type="submit" className={styles.submit} disabled={isPending}>
+      <Button type="submit" className={styles.submit} disabled={isSubmitting}>
         {translate('changePasswordSubmit')}
       </Button>
     </form>

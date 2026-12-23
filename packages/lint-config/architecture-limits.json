@@ -10,19 +10,12 @@
     "package-boundaries/layer-direction": 2
   },
   "apps/storybook": {
-    "code-conventions/component-fc-type": 4,
-    "package-boundaries/shared-subpaths": 2
+    "code-conventions/component-fc-type": 4
   },
   "packages/shell": {
     "adapter-boundaries/ui-vendors": 7,
     "next-boundaries/allowed-modules": 13,
     "package-boundaries/unclassified-package": 1,
     "strict-context/no-direct-create-context": 1
-  },
-  "packages/widgets": {
-    "adapter-boundaries/ui-vendors": 6,
-    "next-boundaries/allowed-modules": 3,
-    "slice-boundaries/no-cross-slice-import": 9,
-    "slice-boundaries/slice-segments": 16
   }
 }

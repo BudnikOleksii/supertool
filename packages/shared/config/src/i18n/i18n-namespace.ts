@@ -2,7 +2,7 @@ import type { ObjectValuesUnion } from '@supertool/core/src/primitives/utility-t
 
 export const I18N_NAMESPACE = {
   analytics: 'analytics',
-  authShared: 'authShared',
+  auth: 'auth',
   bulkDelete: 'bulkDelete',
   categoriesManage: 'categoriesManage',
   categoriesPage: 'categoriesPage',
