@@ -20,14 +20,15 @@ import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
 import { Field, FieldError, FieldLabel } from '@supertool/ui/src/field/Field';
 
-import type { CurrencyStepValues } from './currency-step-schema';
+import type { UpdateDefaultCurrencyAction } from '../api/create-update-default-currency-action';
+import type { CurrencyStepValues } from '../model/currency-step-schema';
 
-import { updateDefaultCurrency } from '../../../../../actions/update-default-currency';
-import { ONBOARDING_STEP, ONBOARDING_STEP_SEARCH_PARAM } from '../../constants';
-import { currencyStepSchema } from './currency-step-schema';
+import { currencyStepSchema } from '../model/currency-step-schema';
+import { ONBOARDING_STEP, ONBOARDING_STEP_SEARCH_PARAM } from '../model/onboarding-step';
 import styles from './CurrencyStep.module.scss';
 
 interface Props {
+  updateCurrencyAction: UpdateDefaultCurrencyAction;
   defaultCurrency?: string | undefined;
 }
 
@@ -35,9 +36,9 @@ const CATEGORIES_STEP_HREF = `${ROUTES.onboarding}?${ONBOARDING_STEP_SEARCH_PARA
 
 const buildUnknownState = (): ActionState => ({ status: 'error', code: UNKNOWN_ERROR_CODE });
 
-export const CurrencyStep: FC<Props> = ({ defaultCurrency }) => {
-  const translate = useTranslations(I18N_NAMESPACE.onboardingPage);
-  const translateError = useTranslations(`${I18N_NAMESPACE.onboardingPage}.errors`);
+export const CurrencyStep: FC<Props> = ({ updateCurrencyAction, defaultCurrency }) => {
+  const translate = useTranslations(I18N_NAMESPACE.onboarding);
+  const translateError = useTranslations(`${I18N_NAMESPACE.onboarding}.errors`);
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [state, setState] = useState<ActionState>({ status: 'idle' });
@@ -56,7 +57,7 @@ export const CurrencyStep: FC<Props> = ({ defaultCurrency }) => {
 
   const handleFormSubmit = (values: CurrencyStepValues) => {
     startTransition(async () => {
-      const result = await updateDefaultCurrency(values.defaultCurrency).catch(buildUnknownState);
+      const result = await updateCurrencyAction(values.defaultCurrency).catch(buildUnknownState);
 
       if (result.status === 'error') {
         setState(result);

@@ -57,5 +57,8 @@ A likely reason for the small gain: `@supertool/api` took longest in all eight j
 - Let the oxlint runs of one check throw: exit code 1 and an empty temporary directory (33 directories were left before this card).
 
 ## Follow-ups
-- To make the job `test` shorter, look at the specs of `@supertool/api` first.
-- A harness that is interrupted (Ctrl-C) can still leave its temporary directories.
+Nobody works on these until the trigger comes; the orchestrator session then makes a card or an issue.
+
+- To make the job `test` shorter, look at the specs of `@supertool/api` first. Trigger: the job takes longer than 3 minutes on `main`.
+- A harness that is interrupted (Ctrl-C) can still leave its temporary directories. Trigger: the next change of `contour/fixture-harness.mjs`.
+- `getLintCaseList` still runs the cases of one check with a plain `Promise.all`, so after a crash the other runs of that check are not waited for. No directory is left behind. Trigger: the same.
