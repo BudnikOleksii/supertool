@@ -1,9 +1,9 @@
 import type { ComponentProps } from 'react';
 
-import { screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { renderWithMessages } from '../test-support/render-with-messages';
+import { TestMessages } from '../test-support/TestMessages';
 import { ImportErrorPanel } from './ImportErrorPanel';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
@@ -16,14 +16,14 @@ describe('ImportErrorPanel', () => {
     ['fileTooLarge', 'The file is larger than 5.2 MB. Choose a smaller file.'],
     ['CONFLICT', 'Something went wrong. Please try again.'],
   ] as const)('shows the message of %s', (code, text) => {
-    renderWithMessages(<ImportErrorPanel error={{ status: 'error', code }} />);
+    render(<ImportErrorPanel error={{ status: 'error', code }} />, { wrapper: TestMessages });
 
     expect(screen.getByRole('alert').textContent).toBe(text);
     expect(screen.queryByText('Row errors')).toBeNull();
   });
 
   it('lists the errors of the rows word for word under a heading', () => {
-    renderWithMessages(
+    render(
       <ImportErrorPanel
         error={{
           status: 'error',
@@ -31,6 +31,7 @@ describe('ImportErrorPanel', () => {
           rowErrorList: ['Row 1: amount is invalid', 'Row 7: unknown category'],
         }}
       />,
+      { wrapper: TestMessages },
     );
 
     screen.getByText('Row errors');

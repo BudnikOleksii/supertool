@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactElement } from 'react';
 
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
@@ -12,7 +12,7 @@ import type { ImportSlotParams } from './CategoriesStep';
 
 import { CategoriesStep } from './CategoriesStep';
 import { prepareDeferred } from './test-support/prepare-deferred';
-import { renderWithMessages } from './test-support/render-with-messages';
+import { TestMessages } from './test-support/TestMessages';
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
 
@@ -71,12 +71,13 @@ const renderImport = ({
 );
 
 const renderStep = (): void => {
-  renderWithMessages(
+  render(
     <CategoriesStep
       assignDefaultsAction={assignDefaultsAction}
       completeAction={completeAction}
       renderImport={renderImport}
     />,
+    { wrapper: TestMessages },
   );
 };
 

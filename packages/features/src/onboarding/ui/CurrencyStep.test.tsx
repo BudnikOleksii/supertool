@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
@@ -10,7 +10,7 @@ import type { UpdateDefaultCurrencyAction } from '../api/create-update-default-c
 
 import { CurrencyStep } from './CurrencyStep';
 import { prepareDeferred } from './test-support/prepare-deferred';
-import { renderWithMessages } from './test-support/render-with-messages';
+import { TestMessages } from './test-support/TestMessages';
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
 
@@ -48,8 +48,9 @@ vi.mock('@supertool/ui/src/combobox/Combobox', () => ({
 const updateCurrencyAction = vi.fn<UpdateDefaultCurrencyAction>();
 
 const renderStep = (defaultCurrency?: string): void => {
-  renderWithMessages(
+  render(
     <CurrencyStep updateCurrencyAction={updateCurrencyAction} defaultCurrency={defaultCurrency} />,
+    { wrapper: TestMessages },
   );
 };
 

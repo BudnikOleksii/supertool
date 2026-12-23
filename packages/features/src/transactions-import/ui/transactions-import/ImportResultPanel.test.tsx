@@ -1,11 +1,11 @@
 import type { ComponentProps } from 'react';
 
-import { screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { TransactionImportResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
-import { renderWithMessages } from '../test-support/render-with-messages';
+import { TestMessages } from '../test-support/TestMessages';
 import { ImportResultPanel } from './ImportResultPanel';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
@@ -22,7 +22,7 @@ const REPORT: TransactionImportResponseDto = {
 
 describe('ImportResultPanel', () => {
   it('shows what the import did', () => {
-    renderWithMessages(<ImportResultPanel report={REPORT} />);
+    render(<ImportResultPanel report={REPORT} />, { wrapper: TestMessages });
 
     [
       'Import complete',
@@ -40,13 +40,13 @@ describe('ImportResultPanel', () => {
     ['View transactions', '/transactions'],
     ['Open dashboard', '/dashboard'],
   ])('links to the screen of "%s"', (name, href) => {
-    renderWithMessages(<ImportResultPanel report={REPORT} />);
+    render(<ImportResultPanel report={REPORT} />, { wrapper: TestMessages });
 
     expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(href);
   });
 
   it('names the similar categories of the report', () => {
-    renderWithMessages(
+    render(
       <ImportResultPanel
         report={{
           ...REPORT,
@@ -55,6 +55,7 @@ describe('ImportResultPanel', () => {
           ],
         }}
       />,
+      { wrapper: TestMessages },
     );
 
     screen.getByText('Similar category names found');

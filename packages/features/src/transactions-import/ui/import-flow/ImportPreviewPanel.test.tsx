@@ -1,11 +1,11 @@
 import type { ComponentProps } from 'react';
 
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { TransactionImportPreviewResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
-import { renderWithMessages } from '../test-support/render-with-messages';
+import { TestMessages } from '../test-support/TestMessages';
 import { ImportPreviewPanel } from './ImportPreviewPanel';
 
 const PREVIEW: TransactionImportPreviewResponseDto = {
@@ -22,7 +22,7 @@ const PREVIEW: TransactionImportPreviewResponseDto = {
 const onExecute = vi.fn<() => void>();
 
 const renderPanel = (props: Partial<ComponentProps<typeof ImportPreviewPanel>> = {}): void => {
-  renderWithMessages(
+  render(
     <ImportPreviewPanel
       preview={PREVIEW}
       isPending={false}
@@ -30,6 +30,7 @@ const renderPanel = (props: Partial<ComponentProps<typeof ImportPreviewPanel>> =
       onExecute={onExecute}
       {...props}
     />,
+    { wrapper: TestMessages },
   );
 };
 
