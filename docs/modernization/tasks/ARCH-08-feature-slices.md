@@ -159,3 +159,9 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - **The import is a slot:** `CategoriesStep` calls `renderImport({ disabled, onPendingChange, onImported })`. `CategoriesStepWithImport`, a client component next to the page, fills it with `ImportFlow`. ARCH-09 moves it into the `onboarding` surface.
 - The card gives no debt item to this slice.
 - New baseline: `docs/specs/onboarding/spec.md`, with the rule that one action runs at a time in the categories step.
+- **Trap for the next slices:** moving a component changes the order of the CSS files. The page overrode the header of `Card` with a single class and lost to the design system after the move; no gate noticed, only a comparison of captures with `main`. An override of a `@supertool/ui` component needs the double class (`.claude/rules/styles.md`).
+- Limits: 148 → 137.
+
+### Found and left
+
+- Rows 19 and 20 of DEBT-06: the mixed alignment of the card header, and the old message that stays while the next request runs. Both were there before the move.
