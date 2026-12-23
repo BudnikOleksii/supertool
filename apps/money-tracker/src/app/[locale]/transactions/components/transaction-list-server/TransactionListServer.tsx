@@ -1,4 +1,4 @@
-import type { FC, ReactElement } from 'react';
+import type { FC, ReactElement, ReactNode } from 'react';
 
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { ROUTES } from '@supertool/config/src/routes/routes';
@@ -15,9 +15,8 @@ import type { TransactionViewParams } from '@supertool/entities/src/transaction/
 import { buildTransactionsRedirectQuery } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
-import type { RenderRowActions } from '../transaction-card/TransactionCard';
+import type { RenderRowActions, RenderSelect } from '../transaction-card/TransactionCard';
 
-import { BulkDeleteProvider } from '../../../../../components/bulk-delete/BulkDeleteProvider';
 import { TransactionEmptyState } from '../transaction-empty-state/TransactionEmptyState';
 import { TransactionError } from '../transaction-error/TransactionError';
 import { TransactionList } from '../transaction-list/TransactionList';
@@ -89,6 +88,13 @@ const renderEmptyTransactionState = ({
   );
 };
 
+interface SelectionAreaParams {
+  visibleIdList: string[];
+  children: ReactNode;
+}
+
+export type RenderSelectionArea = (params: SelectionAreaParams) => ReactNode;
+
 interface Props {
   transactionsApi: TransactionsApi;
   period: string;
@@ -100,6 +106,8 @@ interface Props {
   sortBy: TransactionSortBy;
   sortOrder: SortOrder;
   hasActiveFilters: boolean;
+  renderSelectionArea: RenderSelectionArea;
+  renderSelect: RenderSelect;
   renderRowActions: RenderRowActions;
 }
 
@@ -114,6 +122,8 @@ export const TransactionListServer: FC<Props> = async ({
   sortBy,
   sortOrder,
   hasActiveFilters,
+  renderSelectionArea,
+  renderSelect,
   renderRowActions,
 }) => {
   const { dateFrom, dateTo } = getMonthDateRange(parsePeriod(period));
@@ -158,18 +168,19 @@ export const TransactionListServer: FC<Props> = async ({
     locale,
   });
 
-  return (
-    <BulkDeleteProvider
-      visibleIdList={transactionList.map((transaction) => transaction.id)}
-      view={{ kind: 'byDate' }}
-    >
-      <TransactionList
-        transactionList={transactionList}
-        locale={locale}
-        sortBy={sortBy}
-        renderRowActions={renderRowActions}
-      />
-      <TransactionPagination page={meta.page} limit={meta.limit} total={meta.total} />
-    </BulkDeleteProvider>
-  );
+  return renderSelectionArea({
+    visibleIdList: transactionList.map((transaction) => transaction.id),
+    children: (
+      <>
+        <TransactionList
+          transactionList={transactionList}
+          locale={locale}
+          sortBy={sortBy}
+          renderSelect={renderSelect}
+          renderRowActions={renderRowActions}
+        />
+        <TransactionPagination page={meta.page} limit={meta.limit} total={meta.total} />
+      </>
+    ),
+  });
 };

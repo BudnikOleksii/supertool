@@ -127,9 +127,28 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-05 #14 — empty-state copy, no income/expense indicator, an empty expand affordance for a childless category.
 - DEBT-05 #5 — the accordion shares the one-child-level limit of the picker. No third level can appear after T-116 (PR D), so the limit stays; close the item with that reason.
 
-## Outcome
+## Outcome of PR A (2026-12-23): `period-select`, `bulk-delete`, `transaction-form`
 
-### PR B — `transactions-import`
+- **`period-select`:** `ui/MonthNavigator`; namespace `periodSelect`, moved out of `navigation`.
+  - DEBT-05 #4: the navigator shows the target month at once (`useOptimistic`) and counts the next step from it. A double click moves two months.
+  - The uk label shows «Грудень 2024 р.» and no longer «Грудень 2024 Р.»: `formatPeriodLabel` starts the month name with a capital letter, and the CSS rule that did it to every word is gone.
+- **`bulk-delete`:** `ui/BulkDeleteProvider`, `ui/TransactionSelectCheckbox`, `api/create-bulk-delete-transactions-action`, `model/selection`; binding `packages/app-shell/src/server-actions/bulk-delete.ts`; namespace `bulkDelete`, which takes the last `errors` keys out of `transactionsPage`.
+  - The lists take the selection through two slots, `renderSelectionArea` and `renderSelect`; the pages fill them. PR F moves the lists with the slots.
+  - DEBT-05 #8, #9, #10, #11: see the DEBT card. After an answered delete nothing stays selected (T-68). A request that failed as a whole keeps the selection, so the user can try again.
+- **`transaction-form`:** `ui/TransactionForm`, two action factories, `api/fetch-transaction`, `api/redirect-to-saved-transaction`; binding `packages/app-shell/src/server-actions/transaction-form.ts`. The namespace `transactionForm` existed before.
+  - DEBT-05 #1: the links to the form carry the type, the category, the text search and the sort of the list, and a save returns to them.
+  - DEBT-05 #3: the redirect reads the pages of the view until one holds the saved row, instead of counting rows by date. It costs one read for each page before the row.
+- Limits: 175 → 158.
+
+### Found and left
+
+- "Cancel" in the form goes to the plain list and drops the view. So does the redirect of the edit page when the transaction is gone.
+- A row that the filters of the view hide is saved, but the user does not see it: the first page of the view opens, without a word about it.
+- A selected row that is deleted with its own button stays in the count of the selection.
+- After a bulk delete that deleted nothing, the rows that are gone stay in the list until the next load.
+
+## Outcome of PR B (2026-12-23): `transactions-import`
+
 - The slice has two public components: `ImportFlow`, which a host embeds, and `TransactionsImport` for the import page. The onboarding step of the app renders `ImportFlow` and keeps its own report.
 - For PR G: the callbacks of `ImportFlow` cannot come from a server component. The slot of the `onboarding` slice therefore needs a small client component of the page (later of the surface) that passes `onImported` and `onPendingChange`.
 - DEBT-02 #14 to #19 and #21 to #23 are fixed, #20 is closed with a reason. The import engine did not change.

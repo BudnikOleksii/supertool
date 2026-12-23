@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
   CategoryBreakdownResponseDto,
   MonthlySummaryResponseDto,
-  TransactionResponseDto,
   TrendResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
 import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
@@ -15,7 +14,6 @@ import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-ser
 import { fetchCategoryBreakdown } from './fetch-category-breakdown';
 import { fetchMonthlySummary } from './fetch-monthly-summary';
 import { fetchMonthlyTrend } from './fetch-monthly-trend';
-import { fetchTransaction } from './fetch-transaction';
 
 const { getServerPorts, redirect } = vi.hoisted(() => ({
   getServerPorts: vi.fn<() => Promise<ServerPorts>>(),
@@ -32,11 +30,9 @@ const RANGE = { dateFrom: '2025-02-01', dateTo: '2025-02-28' };
 const SUMMARY = { net: '10.00' } as unknown as MonthlySummaryResponseDto;
 const BREAKDOWN = { currency: 'UAH' } as unknown as CategoryBreakdownResponseDto;
 const TREND = { currency: 'UAH' } as unknown as TrendResponseDto;
-const TRANSACTION = { id: 'transaction-1' } as unknown as TransactionResponseDto;
 
 const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' });
 const SIGNED_OUT = new AppError({ code: ErrorCode.Unauthorized, message: 'No session' });
-const NOT_FOUND = new AppError({ code: ErrorCode.NotFound, message: 'Not found' });
 
 const answerWith = (backendApi: FakeBackendApiOverrides): void => {
   getServerPorts.mockResolvedValue(createFakeServerPorts({ backendApi }));
@@ -77,15 +73,6 @@ const READER_CASE_LIST: ReaderCase[] = [
       result: { status: 'success', trend: TREND },
     },
   },
-  {
-    name: 'fetchTransaction',
-    read: () => fetchTransaction('transaction-1'),
-    prepareBackendApi: (findOne) => ({ transactions: { findOne } }),
-    success: {
-      backendApi: { transactions: { findOne: async () => TRANSACTION } },
-      result: { status: 'success', transaction: TRANSACTION },
-    },
-  },
 ];
 
 const rejectWith = (error: Error) => async (): Promise<never> => {
@@ -123,12 +110,4 @@ describe('read actions', () => {
       expect(redirect).toHaveBeenCalledExactlyOnceWith({ href: '/sign-in', locale: 'en' });
     },
   );
-});
-
-describe('fetchTransaction', () => {
-  it('tells a missing transaction from a failed read', async () => {
-    answerWith({ transactions: { findOne: rejectWith(NOT_FOUND) } });
-
-    expect(await fetchTransaction('transaction-1')).toEqual({ status: 'notFound' });
-  });
 });

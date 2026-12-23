@@ -1,0 +1,15 @@
+'use server';
+
+import type { CreateTransactionInput } from '@supertool/features/src/transaction-form/api/create-create-transaction-action';
+import { createCreateTransactionAction } from '@supertool/features/src/transaction-form/api/create-create-transaction-action';
+import type { UpdateTransactionInput } from '@supertool/features/src/transaction-form/api/create-update-transaction-action';
+import { createUpdateTransactionAction } from '@supertool/features/src/transaction-form/api/create-update-transaction-action';
+import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+
+import { createServerPorts } from '../composition/create-server-ports';
+
+export const createTransaction = async (input: CreateTransactionInput): Promise<ActionState> =>
+  createCreateTransactionAction(await createServerPorts())(input);
+
+export const updateTransaction = async (input: UpdateTransactionInput): Promise<ActionState> =>
+  createUpdateTransactionAction(await createServerPorts())(input);
