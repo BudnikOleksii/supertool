@@ -1,4 +1,7 @@
+import type { ComponentProps, ReactElement } from 'react';
+
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type {
@@ -7,26 +10,56 @@ import type {
 } from '@supertool/core/src/api-contract/types.gen';
 import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
 
+import type { CreateTransactionAction } from '../api/create-create-transaction-action';
+import type { UpdateTransactionAction } from '../api/create-update-transaction-action';
+
 import { TransactionForm } from './TransactionForm';
 
-const { createTransaction, updateTransaction } = vi.hoisted(() => ({
-  createTransaction: vi.fn(),
-  updateTransaction: vi.fn(),
-}));
-
-vi.mock('../api/create-create-transaction-action', () => ({ createTransaction }));
-
-vi.mock('../api/create-update-transaction-action', () => ({ updateTransaction }));
-
-vi.mock('next-intl', () => ({
-  useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
-  useLocale: () => 'en',
-}));
-
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  Link: ({ children }: { children: React.ReactNode }) => <a href="#test">{children}</a>,
-  redirect: vi.fn(),
+  Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
+
+const MESSAGES = {
+  transactionForm: {
+    typeLabel: 'Type',
+    typeIncome: 'Income',
+    typeExpense: 'Expense',
+    amountLabel: 'Amount',
+    amountPlaceholder: '0.00',
+    currencyLabel: 'Currency',
+    currencyPlaceholder: 'Select a currency',
+    currencySearchLabel: 'Search currencies',
+    currencyEmptyMessage: 'No currencies found',
+    categoryLabel: 'Category',
+    dateLabel: 'Date',
+    noteLabel: 'Note',
+    notePlaceholder: 'Optional note',
+    cancel: 'Cancel',
+    submit: 'Add transaction',
+    save: 'Save changes',
+    errors: {
+      amountInvalid: 'Enter a positive amount.',
+      currencyInvalid: 'Choose a valid currency.',
+      categoryRequired: 'Choose a category.',
+      dateInvalid: 'Enter a valid date.',
+      dateOutOfRange: 'Enter a date from January 2000.',
+      NOT_FOUND: 'It could not be found.',
+      UNKNOWN: 'Something went wrong.',
+    },
+  },
+  category: { picker: { placeholder: 'Select a category' } },
+  session: { expired: 'The session is over. <link>Sign in</link> again.' },
+};
+const VIEW = {
+  type: 'expense',
+  categoryId: 'food',
+  search: 'coffee',
+  sortBy: 'amount',
+  sortOrder: 'asc',
+} as const;
+
+const createAction = vi.fn<CreateTransactionAction>();
+const updateAction = vi.fn<UpdateTransactionAction>();
 
 const TIMESTAMP = '2025-02-03T00:00:00.000Z';
 
@@ -58,8 +91,58 @@ const EXISTING_TRANSACTION: TransactionResponseDto = {
   updatedAt: TIMESTAMP,
 };
 
+const renderForm = (form: ReactElement): void => {
+  render(
+    <NextIntlClientProvider locale="en" messages={MESSAGES}>
+      {form}
+    </NextIntlClientProvider>,
+  );
+};
+
+const renderCreateForm = (): void => {
+  renderForm(
+    <TransactionForm
+      createAction={createAction}
+      categoryList={CATEGORY_LIST}
+      defaultCurrency="USD"
+      view={VIEW}
+    />,
+  );
+};
+
+const renderCopyForm = (): void => {
+  renderForm(
+    <TransactionForm
+      createAction={createAction}
+      categoryList={CATEGORY_LIST}
+      defaultCurrency={null}
+      view={VIEW}
+      copyFrom={EXISTING_TRANSACTION}
+    />,
+  );
+};
+
+const renderEditForm = (): void => {
+  renderForm(
+    <TransactionForm
+      updateAction={updateAction}
+      categoryList={CATEGORY_LIST}
+      defaultCurrency={null}
+      view={VIEW}
+      transaction={EXISTING_TRANSACTION}
+    />,
+  );
+};
+
+const clickButton = (name: string): void => {
+  fireEvent.click(screen.getByRole('button', { name }));
+};
+
+const getInputValue = (label: string): string =>
+  screen.getByLabelText<HTMLInputElement>(label).value;
+
 const openCategoryPicker = (): void => {
-  fireEvent.click(screen.getByRole('button', { name: 'categoryLabel' }));
+  clickButton('Category');
 };
 
 const expectCategoryOptions = (presentName: string, absentName: string): void => {
@@ -79,61 +162,49 @@ afterEach(() => {
 
 describe('TransactionForm', () => {
   it('surfaces the localized amount error and does not submit an invalid form', async () => {
-    render(<TransactionForm categoryList={CATEGORY_LIST} defaultCurrency={null} />);
+    renderCreateForm();
 
-    fireEvent.click(screen.getByRole('button', { name: 'submit' }));
+    clickButton('Add transaction');
 
-    await screen.findByText('amountInvalid');
-    expect(createTransaction).not.toHaveBeenCalled();
+    await screen.findByText('Enter a positive amount.');
+    expect(createAction).not.toHaveBeenCalled();
   });
 
   it('rejects a new transaction dated after December of next year', async () => {
-    render(
-      <TransactionForm
-        categoryList={CATEGORY_LIST}
-        defaultCurrency={null}
-        copyFrom={EXISTING_TRANSACTION}
-      />,
-    );
+    renderCopyForm();
 
-    fireEvent.change(screen.getByLabelText('dateLabel'), { target: { value: '2205-03-25' } });
-    fireEvent.click(screen.getByRole('button', { name: 'submit' }));
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2205-03-25' } });
+    clickButton('Add transaction');
 
-    await screen.findByText('dateOutOfRange');
-    expect(createTransaction).not.toHaveBeenCalled();
+    await screen.findByText('Enter a date from January 2000.');
+    expect(createAction).not.toHaveBeenCalled();
   });
 
   it('rejects an edited transaction dated before January 2000 and keeps the values', async () => {
-    render(
-      <TransactionForm
-        categoryList={CATEGORY_LIST}
-        defaultCurrency={null}
-        transaction={EXISTING_TRANSACTION}
-      />,
-    );
+    renderEditForm();
 
-    fireEvent.change(screen.getByLabelText('dateLabel'), { target: { value: '1999-12-31' } });
-    fireEvent.click(screen.getByRole('button', { name: 'save' }));
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '1999-12-31' } });
+    clickButton('Save changes');
 
-    await screen.findByText('dateOutOfRange');
-    expect((screen.getByLabelText('dateLabel') as HTMLInputElement).value).toBe('1999-12-31');
-    expect((screen.getByLabelText('amountLabel') as HTMLInputElement).value).toBe('1234.56');
-    expect(updateTransaction).not.toHaveBeenCalled();
+    await screen.findByText('Enter a date from January 2000.');
+    expect(getInputValue('Date')).toBe('1999-12-31');
+    expect(getInputValue('Amount')).toBe('1234.56');
+    expect(updateAction).not.toHaveBeenCalled();
   });
 
   it('re-scopes the category options to the selected type and clears an invalid selection', async () => {
-    render(<TransactionForm categoryList={CATEGORY_LIST} defaultCurrency={null} />);
+    renderCreateForm();
 
     openCategoryPicker();
     expectCategoryOptions('Food', 'Salary');
 
     fireEvent.click(screen.getByRole('option', { name: 'Food' }));
-    expect(screen.getByRole('button', { name: 'categoryLabel' }).textContent).toContain('Food');
+    expect(screen.getByRole('button', { name: 'Category' }).textContent).toContain('Food');
 
-    fireEvent.click(screen.getByRole('button', { name: 'typeIncome' }));
+    clickButton('Income');
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'categoryLabel' }).textContent).toContain(
-        'placeholder',
+      expect(screen.getByRole('button', { name: 'Category' }).textContent).toContain(
+        'Select a category',
       );
     });
 
@@ -141,110 +212,116 @@ describe('TransactionForm', () => {
     expectCategoryOptions('Salary', 'Food');
   });
 
-  it('disables the submit button while the create action is pending', async () => {
-    createTransaction.mockReturnValue(new Promise(() => {}));
-    render(<TransactionForm categoryList={CATEGORY_LIST} defaultCurrency="USD" />);
+  it('disables the submit button until the create action has answered', async () => {
+    const answerTarget = new EventTarget();
+    createAction.mockReturnValue(
+      new Promise((resolve) => {
+        answerTarget.addEventListener('answer', () => {
+          resolve({ status: 'error', code: 'UNKNOWN' });
+        });
+      }),
+    );
+    renderCopyForm();
+    const submitButton = screen.getByRole<HTMLButtonElement>('button', { name: 'Add transaction' });
 
-    fireEvent.change(screen.getByLabelText('amountLabel'), { target: { value: '12.50' } });
-    openCategoryPicker();
-    fireEvent.click(screen.getByRole('option', { name: 'Food' }));
-
-    fireEvent.click(screen.getByRole('button', { name: 'submit' }));
-
+    fireEvent.click(submitButton);
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'submit' }).hasAttribute('disabled')).toBe(true);
+      expect(submitButton.disabled).toBe(true);
+    });
+
+    answerTarget.dispatchEvent(new Event('answer'));
+    await waitFor(() => {
+      expect(submitButton.disabled).toBe(false);
     });
   });
 
   it('pre-fills the form with the existing transaction in edit mode', () => {
-    render(
-      <TransactionForm
-        categoryList={CATEGORY_LIST}
-        defaultCurrency={null}
-        transaction={EXISTING_TRANSACTION}
-      />,
-    );
+    renderEditForm();
 
-    expect((screen.getByLabelText('amountLabel') as HTMLInputElement).value).toBe('1234.56');
-    expect((screen.getByLabelText('noteLabel') as HTMLInputElement).value).toBe('Groceries');
-    expect(screen.getByRole('button', { name: 'categoryLabel' }).textContent).toContain('Food');
-    screen.getByRole('button', { name: 'save' });
+    expect(getInputValue('Amount')).toBe('1234.56');
+    expect(getInputValue('Note')).toBe('Groceries');
+    expect(screen.getByRole('button', { name: 'Category' }).textContent).toContain('Food');
+    screen.getByRole('button', { name: 'Save changes' });
   });
 
   it('keeps the original transaction date in edit mode', () => {
-    render(
-      <TransactionForm
-        categoryList={CATEGORY_LIST}
-        defaultCurrency={null}
-        transaction={EXISTING_TRANSACTION}
-      />,
-    );
+    renderEditForm();
 
-    expect((screen.getByLabelText('dateLabel') as HTMLInputElement).value).toBe('2025-02-03');
+    expect(getInputValue('Date')).toBe('2025-02-03');
   });
 
   it('pre-fills a duplicate with the source fields but resets the date to today', () => {
-    render(
-      <TransactionForm
-        categoryList={CATEGORY_LIST}
-        defaultCurrency={null}
-        copyFrom={EXISTING_TRANSACTION}
-      />,
-    );
+    renderCopyForm();
 
-    expect((screen.getByLabelText('amountLabel') as HTMLInputElement).value).toBe('1234.56');
-    expect((screen.getByLabelText('noteLabel') as HTMLInputElement).value).toBe('Groceries');
-    expect(screen.getByRole('button', { name: 'categoryLabel' }).textContent).toContain('Food');
-    expect((screen.getByLabelText('dateLabel') as HTMLInputElement).value).toBe(getTodayDate());
-    expect((screen.getByLabelText('dateLabel') as HTMLInputElement).value).not.toBe('2025-02-03');
-    screen.getByRole('button', { name: 'submit' });
+    expect(getInputValue('Amount')).toBe('1234.56');
+    expect(getInputValue('Note')).toBe('Groceries');
+    expect(screen.getByRole('button', { name: 'Category' }).textContent).toContain('Food');
+    expect(getInputValue('Date')).toBe(getTodayDate());
+    expect(getInputValue('Date')).not.toBe('2025-02-03');
+    screen.getByRole('button', { name: 'Add transaction' });
   });
 
   it('creates a new transaction when submitting a duplicate', async () => {
-    createTransaction.mockResolvedValue({ status: 'success' });
-    render(
-      <TransactionForm
-        categoryList={CATEGORY_LIST}
-        defaultCurrency={null}
-        copyFrom={EXISTING_TRANSACTION}
-      />,
-    );
+    createAction.mockResolvedValue({ status: 'success' });
+    renderCopyForm();
 
-    fireEvent.click(screen.getByRole('button', { name: 'submit' }));
+    clickButton('Add transaction');
 
     await waitFor(() => {
-      expect(createTransaction).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(createAction).toHaveBeenCalledExactlyOnceWith({
+        values: {
           amount: '1234.56',
+          currency: 'UAH',
           categoryId: 'food',
           type: 'expense',
           date: getTodayDate(),
-        }),
-        'en',
-      );
+          note: 'Groceries',
+        },
+        view: VIEW,
+        locale: 'en',
+      });
     });
-    expect(updateTransaction).not.toHaveBeenCalled();
+    expect(updateAction).not.toHaveBeenCalled();
   });
 
-  it('routes a valid edit submission to updateTransaction with the transaction id', async () => {
-    updateTransaction.mockResolvedValue({ status: 'success' });
-    render(
-      <TransactionForm
-        categoryList={CATEGORY_LIST}
-        defaultCurrency={null}
-        transaction={EXISTING_TRANSACTION}
-      />,
-    );
+  it('routes a valid edit submission to updateAction with the transaction id', async () => {
+    updateAction.mockResolvedValue({ status: 'success' });
+    renderEditForm();
 
-    fireEvent.click(screen.getByRole('button', { name: 'save' }));
+    clickButton('Save changes');
 
     await waitFor(() => {
-      expect(updateTransaction).toHaveBeenCalledWith(
-        'transaction-1',
-        expect.objectContaining({ amount: '1234.56', categoryId: 'food', type: 'expense' }),
-        'en',
-      );
+      expect(updateAction).toHaveBeenCalledExactlyOnceWith({
+        id: 'transaction-1',
+        values: {
+          amount: '1234.56',
+          currency: 'UAH',
+          categoryId: 'food',
+          type: 'expense',
+          date: '2025-02-03',
+          note: 'Groceries',
+        },
+        view: VIEW,
+        locale: 'en',
+      });
     });
-    expect(createTransaction).not.toHaveBeenCalled();
+    expect(createAction).not.toHaveBeenCalled();
+  });
+});
+
+describe('a save that fails', () => {
+  it.each([
+    ['the message of the code', 'NOT_FOUND', 'It could not be found.'],
+    ['a link to sign-in', 'UNAUTHORIZED', 'The session is over. Sign in again.'],
+  ] as const)('shows %s and keeps the values', async (_name, code, text) => {
+    updateAction.mockResolvedValue({ status: 'error', code });
+    renderEditForm();
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Changed note' } });
+
+    clickButton('Save changes');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(text);
+    expect(getInputValue('Note')).toBe('Changed note');
   });
 });

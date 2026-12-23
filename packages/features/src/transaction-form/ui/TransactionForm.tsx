@@ -8,12 +8,10 @@ import { Controller } from 'react-hook-form';
 import { CURRENCY_OPTION_LIST } from '@supertool/config/src/api-limits/currency-option-list';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import type {
-  CategoryResponseDto,
-  TransactionResponseDto,
-} from '@supertool/core/src/api-contract/types.gen';
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { CategoryPicker } from '@supertool/entities/src/category/ui/CategoryPicker';
 import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
+import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { TRANSACTION_TYPE_LIST } from '@supertool/entities/src/transaction/model/transaction-type';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
@@ -30,22 +28,18 @@ import {
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 
+import type { TransactionFormTarget } from './transaction-form/use-transaction-form';
+
 import { useTransactionForm } from './transaction-form/use-transaction-form';
 import styles from './TransactionForm.module.scss';
 
-interface Props {
+type Props = TransactionFormTarget & {
   categoryList: CategoryResponseDto[];
   defaultCurrency: string | null;
-  transaction?: TransactionResponseDto;
-  copyFrom?: TransactionResponseDto | undefined;
-}
+  view: TransactionViewParams;
+};
 
-export const TransactionForm: FC<Props> = ({
-  categoryList,
-  defaultCurrency,
-  transaction,
-  copyFrom,
-}) => {
+export const TransactionForm: FC<Props> = ({ categoryList, defaultCurrency, view, ...target }) => {
   const translate = useTranslations(I18N_NAMESPACE.transactionForm);
   const translateError = useTranslations(`${I18N_NAMESPACE.transactionForm}.errors`);
   const {
@@ -58,7 +52,7 @@ export const TransactionForm: FC<Props> = ({
     state,
     selectedType,
     handleFormSubmit,
-  } = useTransactionForm({ categoryList, defaultCurrency, transaction, copyFrom });
+  } = useTransactionForm({ categoryList, defaultCurrency, view, target });
 
   const typeOptionList = TRANSACTION_TYPE_LIST.map((type) => ({
     value: type,

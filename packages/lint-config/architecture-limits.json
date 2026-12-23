@@ -4,9 +4,9 @@
     "api-boundaries/module-isolation": 2
   },
   "apps/money-tracker": {
-    "adapter-boundaries/ui-vendors": 23,
-    "next-boundaries/allowed-modules": 56,
-    "next-boundaries/use-server-placement": 13,
+    "adapter-boundaries/ui-vendors": 19,
+    "next-boundaries/allowed-modules": 53,
+    "next-boundaries/use-server-placement": 11,
     "package-boundaries/declared-dependencies": 1,
     "package-boundaries/layer-direction": 2
   },

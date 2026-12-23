@@ -1,9 +1,9 @@
+import 'server-only';
 import { revalidatePath } from 'next/cache';
 
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
-import { getNextCalendarDate } from '@supertool/core/src/primitives/date/get-next-calendar-date';
 import {
   getMonthDateRange,
   getPeriodFromDate,
@@ -11,32 +11,28 @@ import {
 } from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
 import { fetchTransactions } from '@supertool/entities/src/transaction/api/fetch-transactions';
+import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { buildTransactionsRedirectQuery } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
-const COUNT_PROBE_LIMIT = 1;
+const NEXT_PAGE_STEP = 1;
 
-interface TransactionMonthParams {
+interface TransactionInView {
   transactionsApi: TransactionsApi;
-  date: string;
+  id: string;
+  period: string;
+  view: TransactionViewParams;
   locale: string;
 }
 
-const getTransactionPage = async ({
-  transactionsApi,
-  date,
-  period,
-  locale,
-}: TransactionMonthParams & { period: string }): Promise<number> => {
-  const { dateTo } = getMonthDateRange(parsePeriod(period));
+const fetchPageOfTransaction = async (
+  params: TransactionInView,
+  page = FIRST_PAGE,
+): Promise<number> => {
+  const { transactionsApi, id, period, view, locale } = params;
   const result = await fetchTransactions(
     transactionsApi,
-    {
-      dateFrom: getNextCalendarDate(date),
-      dateTo,
-      page: FIRST_PAGE,
-      limit: COUNT_PROBE_LIMIT,
-    },
+    { ...getMonthDateRange(parsePeriod(period)), ...view, page, limit: DEFAULT_PAGE_SIZE },
     locale,
   );
 
@@ -44,25 +40,36 @@ const getTransactionPage = async ({
     return FIRST_PAGE;
   }
 
-  const transactionsBefore = result.transactions.meta.total;
+  const { data, meta } = result.transactions;
 
-  return Math.floor(transactionsBefore / DEFAULT_PAGE_SIZE) + FIRST_PAGE;
+  if (data.some((transaction) => transaction.id === id)) {
+    return page;
+  }
+
+  return page * DEFAULT_PAGE_SIZE < meta.total
+    ? fetchPageOfTransaction(params, page + NEXT_PAGE_STEP)
+    : FIRST_PAGE;
 };
 
-export const redirectToTransactionMonth = async ({
-  transactionsApi,
+interface SavedTransactionParams extends Omit<TransactionInView, 'period'> {
+  date: string;
+}
+
+export const redirectToSavedTransaction = async ({
   date,
+  view,
   locale,
-}: TransactionMonthParams): Promise<never> => {
+  ...target
+}: SavedTransactionParams): Promise<never> => {
   const period = getPeriodFromDate(date);
-  const page = await getTransactionPage({ transactionsApi, date, period, locale });
+  const page = await fetchPageOfTransaction({ ...target, period, view, locale });
 
   revalidatePath(ROUTES.transactions);
 
   return redirect({
     href: {
       pathname: ROUTES.transactions,
-      query: { [PERIOD_SEARCH_PARAM]: period, ...buildTransactionsRedirectQuery(page) },
+      query: { [PERIOD_SEARCH_PARAM]: period, ...buildTransactionsRedirectQuery(page, view) },
     },
     locale,
   });

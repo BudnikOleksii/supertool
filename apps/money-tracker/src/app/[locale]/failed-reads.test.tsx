@@ -22,6 +22,8 @@ const { fetchCategoryList, fetchTransaction, redirect } = vi.hoisted(() => ({
   redirect: vi.fn(),
 }));
 
+vi.mock('server-only', () => ({}));
+
 vi.mock('next-intl/server', () => ({
   setRequestLocale: vi.fn(),
   getTranslations: async (namespace: string) => (key: string) => `${namespace}.${key}`,
@@ -85,6 +87,7 @@ const renderNewTransaction = async (searchParams = NO_SEARCH_PARAMS) =>
 const renderEditTransaction = async () =>
   editTransactionPage({
     params: Promise.resolve({ locale: 'en', id: 'transaction-1' }),
+    searchParams: NO_SEARCH_PARAMS,
   }) as Promise<ReactElement>;
 
 describe('screens after a failed read', () => {

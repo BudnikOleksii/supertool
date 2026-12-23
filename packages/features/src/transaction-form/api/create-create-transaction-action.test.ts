@@ -6,7 +6,9 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { createTransaction } from './create-create-transaction-action';
+import type { CreateTransactionInput } from './create-create-transaction-action';
+
+import { createCreateTransactionAction } from './create-create-transaction-action';
 
 const { redirect, revalidatePath } = vi.hoisted(() => ({
   redirect: vi.fn(),
@@ -19,18 +21,12 @@ vi.mock('next/cache', () => ({ revalidatePath }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 
-vi.mock('@supertool/app-shell/src/composition/create-server-ports', () => ({
-  createServerPorts: async () => PORTS,
-}));
-
 const create = vi.fn<BackendApi['transactions']['create']>();
 const findAll = vi.fn<BackendApi['transactions']['findAll']>();
-const PORTS = createFakeServerPorts({ backendApi: { transactions: { create, findAll } } });
+const createTransaction = createCreateTransactionAction(
+  createFakeServerPorts({ backendApi: { transactions: { create, findAll } } }),
+);
 const TRANSACTION = { id: 'transaction-1' } as unknown as TransactionResponseDto;
-
-const mockTransactionsBefore = (total: number): void => {
-  findAll.mockResolvedValue({ data: [], meta: { page: 1, limit: 1, total } });
-};
 
 const VALID_VALUES = {
   type: 'expense' as const,
@@ -41,14 +37,20 @@ const VALID_VALUES = {
   note: '',
 };
 
-const LOCALE = 'en';
+const INPUT: CreateTransactionInput = {
+  values: VALID_VALUES,
+  view: { type: 'expense', sortBy: 'amount', sortOrder: 'asc' },
+  locale: 'en',
+};
 
-const NO_TRANSACTIONS_BEFORE = 0;
-const TRANSACTIONS_BEFORE_THIRD_PAGE = 120;
+const mockSavedList = (): void => {
+  create.mockResolvedValue(TRANSACTION);
+  findAll.mockResolvedValue({ data: [TRANSACTION], meta: { page: 1, limit: 50, total: 1 } });
+};
 
-describe('createTransaction', () => {
+describe('createCreateTransactionAction', () => {
   afterEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
   it('maps an API NOT_FOUND error to an error ActionState', async () => {
@@ -56,7 +58,7 @@ describe('createTransaction', () => {
       new AppError({ code: ErrorCode.NotFound, message: 'Category not found' }),
     );
 
-    const actual = await createTransaction(VALID_VALUES, LOCALE);
+    const actual = await createTransaction(INPUT);
 
     expect(actual).toEqual({
       status: 'error',
@@ -74,7 +76,7 @@ describe('createTransaction', () => {
       }),
     );
 
-    const actual = await createTransaction(VALID_VALUES, LOCALE);
+    const actual = await createTransaction(INPUT);
 
     expect(actual).toEqual({
       status: 'error',
@@ -84,47 +86,37 @@ describe('createTransaction', () => {
   });
 
   it('returns a validation error without calling the API when input is invalid', async () => {
-    const actual = await createTransaction({ ...VALID_VALUES, amount: '0' }, LOCALE);
+    const actual = await createTransaction({
+      ...INPUT,
+      values: { ...VALID_VALUES, amount: '0' },
+    });
 
     expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
     expect(create).not.toHaveBeenCalled();
   });
 
   it('refuses a date that no list can show without calling the API', async () => {
-    const actual = await createTransaction({ ...VALID_VALUES, date: '2205-03-25' }, LOCALE);
+    const actual = await createTransaction({
+      ...INPUT,
+      values: { ...VALID_VALUES, date: '2205-03-25' },
+    });
 
     expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
     expect(create).not.toHaveBeenCalled();
   });
 
-  it('revalidates and redirects to the created month on success', async () => {
-    create.mockResolvedValue(TRANSACTION);
-    mockTransactionsBefore(NO_TRANSACTIONS_BEFORE);
+  it('refreshes the list and opens the month of the transaction in the same view', async () => {
+    mockSavedList();
 
-    await createTransaction(VALID_VALUES, LOCALE);
+    await createTransaction(INPUT);
 
     expect(revalidatePath).toHaveBeenCalledWith('/transactions');
     expect(redirect).toHaveBeenCalledWith({
-      href: { pathname: '/transactions', query: { period: '2025-02' } },
-      locale: LOCALE,
-    });
-  });
-
-  it('redirects to the page that holds a back-dated transaction', async () => {
-    create.mockResolvedValue(TRANSACTION);
-    mockTransactionsBefore(TRANSACTIONS_BEFORE_THIRD_PAGE);
-
-    await createTransaction(VALID_VALUES, LOCALE);
-
-    expect(findAll).toHaveBeenCalledWith({
-      dateFrom: '2025-02-04',
-      dateTo: '2025-02-28',
-      page: 1,
-      limit: 1,
-    });
-    expect(redirect).toHaveBeenCalledWith({
-      href: { pathname: '/transactions', query: { period: '2025-02', page: '3' } },
-      locale: LOCALE,
+      href: {
+        pathname: '/transactions',
+        query: { period: '2025-02', type: 'expense', sortBy: 'amount', sortOrder: 'asc' },
+      },
+      locale: 'en',
     });
   });
 });

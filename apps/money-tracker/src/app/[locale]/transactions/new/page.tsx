@@ -3,9 +3,11 @@ import type { FC, ReactElement } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { createTransaction } from '@supertool/app-shell/src/server-actions/transaction-form';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { COPY_FROM_SEARCH_PARAM, ROUTES } from '@supertool/config/src/routes/routes';
 import { fetchCategoryList } from '@supertool/entities/src/category/api/fetch-category-list';
+import { parseTransactionViewParams } from '@supertool/entities/src/transaction/model/parse-transaction-view-params';
 import { fetchTransaction } from '@supertool/features/src/transaction-form/api/fetch-transaction';
 import { TransactionForm } from '@supertool/features/src/transaction-form/ui/TransactionForm';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
@@ -38,7 +40,9 @@ const NewTransactionPage: FC<Props> = async (props) => {
   const [translate, categoryListResult, copyFromResult] = await Promise.all([
     getTranslations(I18N_NAMESPACE.transactionForm),
     fetchCategoryList(backendApi.categories, locale),
-    copyFromId === null ? Promise.resolve(null) : fetchTransaction(copyFromId),
+    copyFromId === null
+      ? Promise.resolve(null)
+      : fetchTransaction(backendApi.transactions, copyFromId, locale),
   ]);
 
   const renderContent = (): ReactElement => {
@@ -61,8 +65,10 @@ const NewTransactionPage: FC<Props> = async (props) => {
 
     return (
       <TransactionForm
+        createAction={createTransaction}
         categoryList={categoryList}
         defaultCurrency={profile.defaultCurrency ?? null}
+        view={parseTransactionViewParams(searchParams)}
         copyFrom={copyFromResult?.status === 'success' ? copyFromResult.transaction : undefined}
       />
     );

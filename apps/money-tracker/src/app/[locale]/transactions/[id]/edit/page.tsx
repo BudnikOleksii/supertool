@@ -3,9 +3,11 @@ import type { FC } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { updateTransaction } from '@supertool/app-shell/src/server-actions/transaction-form';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { fetchCategoryList } from '@supertool/entities/src/category/api/fetch-category-list';
+import { parseTransactionViewParams } from '@supertool/entities/src/transaction/model/parse-transaction-view-params';
 import { fetchTransaction } from '@supertool/features/src/transaction-form/api/fetch-transaction';
 import { TransactionForm } from '@supertool/features/src/transaction-form/ui/TransactionForm';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
@@ -17,10 +19,11 @@ import styles from './page.module.scss';
 
 interface Props {
   params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 const EditTransactionPage: FC<Props> = async (props) => {
-  const { locale, id } = await props.params;
+  const [{ locale, id }, searchParams] = await Promise.all([props.params, props.searchParams]);
 
   setRequestLocale(locale);
 
@@ -30,7 +33,7 @@ const EditTransactionPage: FC<Props> = async (props) => {
   const [translate, categoryListResult, transactionResult] = await Promise.all([
     getTranslations(I18N_NAMESPACE.transactionForm),
     fetchCategoryList(backendApi.categories, locale),
-    fetchTransaction(id),
+    fetchTransaction(backendApi.transactions, id, locale),
   ]);
 
   if (transactionResult.status === 'notFound') {
@@ -48,8 +51,10 @@ const EditTransactionPage: FC<Props> = async (props) => {
             <ReadFailureAlert message={translate('errors.UNKNOWN')} />
           ) : (
             <TransactionForm
+              updateAction={updateTransaction}
               categoryList={categoryListResult.categoryList}
               defaultCurrency={profile.defaultCurrency ?? null}
+              view={parseTransactionViewParams(searchParams)}
               transaction={transactionResult.transaction}
             />
           )}
