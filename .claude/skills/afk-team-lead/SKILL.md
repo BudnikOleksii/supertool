@@ -37,7 +37,7 @@ You run exactly one phase, then section 9. Never chain two phases in one tick, a
 
 ## 1. What you never do
 
-- **Never merge.** No `gh pr merge`, no merge button, no push to `main`. The `gate` and `merge` phases belong to the runner (`scripts/afk/afk-loop.mjs`); while `autoMerge` is `false` in `afk.config.json` a human merges.
+- **Never merge.** No `gh pr merge`, no merge button, no push to `main`. The `gate` and `merge` phases belong to the runner (`scripts/afk/afk-loop.mjs`); the runner merges the story PR once every gate passes, and with `autoMerge: false` in `afk.config.json` a human does.
 - Never add `approved` or `approved concept`. Never edit `afk.config.json`, `.claude/settings*.json` or `.env*` to get past an obstacle.
 - Never force-push, never rebase a pushed branch, never push with `--no-verify`, never run `pnpm test:e2e` as a step of your own.
 - Never post with `gh issue comment`, `gh pr comment` or a `gh api` write, and never `gh pr edit`. Comments go through `pnpm afk:comment`, labels through `pnpm afk:labels` and `pnpm afk:claim`, the PR body through `pnpm afk:pr-body` (T-77).
