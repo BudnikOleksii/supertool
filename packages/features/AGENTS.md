@@ -26,13 +26,18 @@ pnpm --filter @supertool/features lint
 - `transaction-delete/`: `ui/TransactionRowActions` (duplicate, edit and delete of one row, the confirmation), `api/create-delete-transaction-action` (delete, `revalidatePath`, redirect to the same view). Spec: `docs/specs/transactions/spec.md`. The example of an `ActionState` mutation and of a slice that fills a slot.
 - `analytics/`: the filter bar and the six cards of the dashboard, one public file each in `ui/` (`Dashboard{Filters,Summary,Trend,Breakdown,TopCategories,DailySpending,RecentTransactions}`, the ones that wait for data with a skeleton next to them), five readers in `api/`, `api/resolve-dashboard-search-params`, and in `model/` the range of the URL, the query, the filter that is still loading, the typed date and the data of the trend chart. Spec: `docs/specs/dashboard/spec.md`. The example of a read-only slice: a card takes the port it reads as a prop (`analyticsApi`), so there is no binding. The page `dashboard/page.tsx` in the app composes the cards and owns the `Suspense` boundaries. Charts: `recharts` is imported only here; the colours are CSS variables (`ui/bar-chart/`), so they follow the theme without JavaScript; the geometry is a number, and every amount a user reads is formatted from the string of the API.
 
+## Add or move a slice
+
+- A new scenario: the `feature-slice` skill (`.claude/skills/feature-slice/`) holds the decisions to record and the templates.
+- A scenario that exists in the app: the `slice-migration` skill, with the procedure and the known traps in [docs/ai/knowledge/slice-migration.md](../../docs/ai/knowledge/slice-migration.md).
+
 ## Rules
 
 - A feature never imports another feature, in no form (T-43, `slice-boundaries/no-cross-slice-import`). A slice that needs a part of another one exposes a slot, and the page fills it. A slot per row is a function, `renderRowActions({ id, … }) => ReactNode`: it works as long as every component between the page and the row is a server component, because a function cannot cross into a client component. A client component on the way takes ready elements instead. A slot that reports back to its host (`renderImport({ disabled, onPendingChange, onImported })` of `onboarding`) is filled by a small client component of the page.
 - **A mutation** is an action factory in `api/`: `create<Name>Action = (ports) => async (input) => result`. The file starts with `import 'server-only'` and takes only the ports it calls. It also exports the type of the action, `ReturnType` of the factory.
 - **The binding** is one function in `packages/app-shell/src/server-actions/<slice>.ts`, the only place for `'use server'` (T-40). The page imports it and passes it down as a prop named `<verb>Action`; the component imports only the type.
 - **Messages.** One namespace per slice, named after it, in both locales of the app (T-49). `ActionErrorMessage` of `entities/session` shows an error code (T-117).
-- **Tests.** `api/` calls the factory with `createFakeServerPorts` and mocks `server-only` (and `next/cache`). `ui/` renders with real message shapes through `NextIntlClientProvider` and passes the action as a prop; it mocks no module of its own slice.
+- **Tests.** `api/` calls the factory with `createFakeServerPorts` and mocks `server-only` (and `next/cache`). `ui/` renders with real message shapes through `NextIntlClientProvider` and passes the action as a prop; it mocks no module of its own slice. Only a `*.test.ts(x)` file may import the test tools (`segment-imports`), so a shared helper in `ui/test-support/` is a wrapper component without them: `render(…, { wrapper: TestMessages })`.
 - `Link`, `redirect`, `usePathname` and `useRouter` come from `@supertool/lib/src/i18n-navigation/navigation`; the lint config rejects the ones of `next/navigation`.
 - No suppression and no architecture limit above zero in this package.
 

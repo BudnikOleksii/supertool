@@ -170,12 +170,10 @@ describe('checkSpecTree', () => {
   it('accepts living specs, a change with a delta and a change without behaviour change', () => {
     const rootDir = createTree({
       'docs/specs/transactions/spec.md': VALID_SPEC,
-      'docs/changes/12-export-csv/proposal.md': 'Adds CSV export. Story: #12',
       'docs/changes/12-export-csv/tasks.md': '- [ ] export',
       'docs/changes/12-export-csv/specs/import-export/spec.md': VALID_DELTA,
-      'docs/changes/13-rename-module/proposal.md': 'Moves files.\n\nNo behaviour change\n',
-      'docs/changes/13-rename-module/tasks.md': '- [ ] move',
-      'docs/changes/archive/2026-12-01-old/proposal.md': 'not checked, even when incomplete',
+      'docs/changes/13-rename-module/tasks.md': '# Tasks\n\nNo behaviour change\n\n- [ ] move',
+      'docs/changes/archive/2026-12-01-old/notes.md': 'not checked, even when incomplete',
     });
 
     expect(checkSpecTree(rootDir)).toEqual({
@@ -186,12 +184,23 @@ describe('checkSpecTree', () => {
     });
   });
 
+  it('accepts a change folder that was written with a proposal.md', () => {
+    const rootDir = createTree({
+      'docs/changes/12-export-csv/proposal.md': 'Adds CSV export. Story: #12',
+      'docs/changes/12-export-csv/tasks.md': '- [ ] export',
+      'docs/changes/12-export-csv/specs/import-export/spec.md': VALID_DELTA,
+      'docs/changes/13-rename-module/proposal.md': 'Moves files.\n\nNo behaviour change\n',
+      'docs/changes/13-rename-module/tasks.md': '- [ ] move',
+    });
+
+    expect(checkSpecTree(rootDir)).toMatchObject({ ok: true, changeCount: 2, problemList: [] });
+  });
+
   it('reports every structural problem with its file', () => {
     const rootDir = createTree({
       'docs/specs/Transactions/spec.md': VALID_SPEC,
       'docs/specs/dashboard/notes.md': 'no spec file here',
-      'docs/changes/export/proposal.md': 'Adds CSV export.',
-      'docs/changes/14-broken-delta/proposal.md': 'x',
+      'docs/changes/export/design.md': 'Adds CSV export.',
       'docs/changes/14-broken-delta/tasks.md': 'x',
       'docs/changes/14-broken-delta/specs/import-export/spec.md': '# nothing useful',
     });
@@ -211,7 +220,7 @@ describe('checkSpecTree', () => {
       {
         file: 'docs/changes/export',
         problem:
-          'needs a delta in specs/<capability>/spec.md or the line "No behaviour change" in proposal.md',
+          'needs a delta in specs/<capability>/spec.md or the line "No behaviour change" in tasks.md',
       },
     ]);
   });

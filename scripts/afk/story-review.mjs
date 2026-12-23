@@ -29,10 +29,13 @@ const REVIEW_KEY_LIST = ['requirementVersion', 'itemList', 'mustFixList'];
 const ITEM_KEY_LIST = ['id', 'status', 'evidenceList', 'testList', 'note', 'amendedBy'];
 const MUST_FIX_KEY_LIST = ['title', 'detail', 'location'];
 const LOCATION_PATTERN = /^([^\s:]+):([1-9][0-9]*)(?:-([1-9][0-9]*))?$/;
+// The glob of `apps/storybook/.storybook/main.ts`: the `storybook` job runs each of these stories as a
+// test (T-122), and no job runs a story anywhere else.
+const STORY_TEST_PATH_PATTERN = /^apps\/storybook\/src\/stories\/.*\.stories\.tsx$/;
 const TEST_PATH_PATTERN = /(?:\.(?:spec|test)|(?:^|\/)(?:e2e|test|tests)\/.*)\.[cm]?[jt]sx?$/;
 // Code a test file can exercise. Anything else (a workflow, a Dockerfile, a JSON config) is only
 // ever run by a CI job.
-const TESTABLE_PATH_PATTERN = /\.(?:[cm]?[jt]sx?|s?css)$/;
+const TESTABLE_PATH_PATTERN = /\.(?:[cm]?[jt]sx?|s?css|sql|sh)$/;
 const RESERVED_HEADING_PATTERN = /^#{1,3}\s+(?:code review|must-fix|story items)\b/im;
 const EXCERPT_LENGTH = 140;
 const DATA_VERSION = 1;
@@ -44,6 +47,8 @@ const checkIsTextList = (value) => Array.isArray(value) && value.every(checkIsTe
 const checkIsLocation = (evidence) => !EVIDENCE_LIST.includes(evidence);
 const checkIsTestLocation = (evidence) => evidence !== EVIDENCE.CI;
 const getLocationPath = (location) => location.replace(/:[0-9-]+$/, '');
+const checkIsTestPath = (path) =>
+  TEST_PATH_PATTERN.test(path) || STORY_TEST_PATH_PATTERN.test(path);
 const listUnknownKeys = (value, keyList) =>
   Object.keys(value).filter((key) => !keyList.includes(key));
 
@@ -197,7 +202,7 @@ const listItemProblems = ({ item, requirements, checkLocation }) => {
       .map(checkLocation)
       .filter((problem) => problem !== null),
     ...testLocationList
-      .filter((location) => !TEST_PATH_PATTERN.test(getLocationPath(location)))
+      .filter((location) => !checkIsTestPath(getLocationPath(location)))
       .map((location) => `"${location}" in testList is not a test file`),
   ];
 };

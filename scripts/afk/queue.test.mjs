@@ -472,6 +472,37 @@ describe('reviewer queues', () => {
     expect(queue.skippedList).toEqual([{ number, reason: SKIP_REASON.FORK_HEAD }]);
   });
 
+  it('skips a merge conflict and offers the pull request behind it', async () => {
+    const ctx = createQueueContext();
+    const conflicting = ctx.gh.seedPull({ mergeableList: [null, false] });
+
+    ctx.clock.advanceMinutes(1);
+
+    const next = ctx.gh.seedPull({ headSha: HEAD_SHA });
+    const queue = await getReviewQueue(ctx);
+
+    expect(queue.item.number).toBe(next);
+    expect(queue.item).not.toHaveProperty('mergeability');
+    expect(queue.skippedList).toEqual([
+      { number: conflicting, reason: SKIP_REASON.MERGE_CONFLICT },
+    ]);
+  });
+
+  it('offers a pull request again once its conflict is resolved', async () => {
+    const ctx = createQueueContext();
+    const number = ctx.gh.seedPull({ mergeableList: [false, true] });
+
+    expect((await getReviewQueue(ctx)).item).toBeNull();
+    expect((await getReviewQueue(ctx)).item.number).toBe(number);
+  });
+
+  it('offers a pull request whose mergeability stays unknown, and says so', async () => {
+    const ctx = createQueueContext();
+    const number = ctx.gh.seedPull({ mergeableList: [null] });
+
+    expect((await getReviewQueue(ctx)).item).toMatchObject({ number, mergeability: 'unknown' });
+  });
+
   it('gives PRD pull requests to the PRD reviewer only', async () => {
     const ctx = createQueueContext();
 

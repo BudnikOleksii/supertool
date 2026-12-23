@@ -13,6 +13,7 @@ import {
 import {
   createDeviationMarker,
   createTestContext,
+  MARKED_COMMENT_CASE_LIST,
   OUTSIDER_LOGIN,
   STORY_BODY,
   withMarker,
@@ -135,6 +136,22 @@ describe('readStoryRequirements', () => {
       { commentId: id, item: 'A1', isCurrent: true, text: 'B2 already holds on main.' },
     ]);
   });
+
+  it.each(MARKED_COMMENT_CASE_LIST)(
+    'takes nothing from a comment of %s: no owner item, no deviation, the same version',
+    async (_name, body) => {
+      const ctx = createTestContext();
+      const number = seedStory(ctx);
+
+      ctx.gh.seedComment({ number, body: withMarker(DEVIATION_MARKER, 'why') });
+
+      const before = await readStoryRequirements(ctx, { number });
+
+      ctx.gh.seedComment({ number, body });
+
+      expect(await readStoryRequirements(ctx, { number })).toEqual(before);
+    },
+  );
 
   it('keeps a deviation with the wording it was recorded for', async () => {
     const ctx = createTestContext();
