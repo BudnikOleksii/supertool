@@ -1,13 +1,16 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import type { FC, PropsWithChildren } from 'react';
+
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthGateway, AuthResult } from '@supertool/core/src/ports/auth-gateway';
+import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
 import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 import { ChangePasswordForm } from './ChangePasswordForm';
+import { CONSOLE_METHOD_LIST, findLeakList } from './test-support/find-leak-list';
 import { prepareDeferred } from './test-support/prepare-deferred';
-import { renderAuthForm } from './test-support/render-auth-form';
-import { watchForTextLeak } from './test-support/watch-for-text-leak';
+import { TestMessages } from './test-support/TestMessages';
 
 const CURRENT_PASSWORD = 'supersecret123';
 const NEW_PASSWORD = 'brandnewpass456';
@@ -32,8 +35,16 @@ const SESSION_EXPIRED_MESSAGE = <a href="/sign-in">session expired</a>;
 const changePassword = vi.fn<AuthGateway['changePassword']>();
 const PORTS = createFakeClientPorts({ auth: { changePassword } });
 
+const TestProviders: FC<PropsWithChildren> = ({ children }) => (
+  <TestMessages>
+    <PortsContext value={PORTS}>{children}</PortsContext>
+  </TestMessages>
+);
+
 const renderForm = (): void => {
-  renderAuthForm(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, PORTS);
+  render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
+    wrapper: TestProviders,
+  });
 };
 
 const fillForm = ({ confirmPassword = NEW_PASSWORD, newPassword = NEW_PASSWORD } = {}): void => {
@@ -66,6 +77,14 @@ const submitAndWaitForResult = async (result: AuthResult, text: string): Promise
   fireEvent.click(getSubmitButton());
   await screen.findByText(text);
   await waitForSubmitButton({ disabled: false });
+};
+
+const watchConsole = () => {
+  const spyList = CONSOLE_METHOD_LIST.map((method) =>
+    vi.spyOn(console, method).mockImplementation(() => undefined),
+  );
+
+  return { getCallList: (): unknown[] => spyList.flatMap((spy) => spy.mock.calls) };
 };
 
 afterEach(() => {
@@ -169,23 +188,33 @@ describe('ChangePasswordForm: a second submit', () => {
 describe('ChangePasswordForm: the passwords', () => {
   it.each(RESULT_LIST)('are not shown or logged after %s', async (...testCase) => {
     const [, result, text] = testCase;
-    const leakWatch = watchForTextLeak();
+    const consoleWatch = watchConsole();
     renderForm();
 
     await submitAndWaitForResult(result, text);
 
-    leakWatch.expectNoLeakOf([CURRENT_PASSWORD, NEW_PASSWORD]);
+    expect(
+      findLeakList({
+        secretList: [CURRENT_PASSWORD, NEW_PASSWORD],
+        consoleCallList: consoleWatch.getCallList(),
+      }),
+    ).toEqual([]);
   });
 
   it('are not shown or logged when the confirmation differs', async () => {
-    const leakWatch = watchForTextLeak();
+    const consoleWatch = watchConsole();
     renderForm();
 
     fillForm({ confirmPassword: OTHER_PASSWORD });
     fireEvent.click(getSubmitButton());
     await screen.findByText('Passwords do not match');
 
-    leakWatch.expectNoLeakOf([CURRENT_PASSWORD, NEW_PASSWORD, OTHER_PASSWORD]);
+    expect(
+      findLeakList({
+        secretList: [CURRENT_PASSWORD, NEW_PASSWORD, OTHER_PASSWORD],
+        consoleCallList: consoleWatch.getCallList(),
+      }),
+    ).toEqual([]);
   });
 
   it('are typed into password fields of a form that never puts them into the address', () => {

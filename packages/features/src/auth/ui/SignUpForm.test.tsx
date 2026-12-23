@@ -1,16 +1,19 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import type { FC, PropsWithChildren } from 'react';
+
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import type { AuthGateway, AuthResult } from '@supertool/core/src/ports/auth-gateway';
+import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
 import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 import type { SignUpFormProps } from './SignUpForm';
 
 import { SignUpForm } from './SignUpForm';
+import { CONSOLE_METHOD_LIST, findLeakList } from './test-support/find-leak-list';
 import { prepareDeferred } from './test-support/prepare-deferred';
-import { renderAuthForm } from './test-support/render-auth-form';
-import { watchForTextLeak } from './test-support/watch-for-text-leak';
+import { TestMessages } from './test-support/TestMessages';
 
 const PASSWORD = 'supersecret123';
 const LONGEST_NAME = 'a'.repeat(NAME_MAX_LENGTH);
@@ -46,8 +49,14 @@ const signUp = vi.fn<AuthGateway['signUp']>();
 const PORTS = createFakeClientPorts({ auth: { signUp } });
 const onSuccess = vi.fn<SignUpFormProps['onSuccess']>();
 
+const TestProviders: FC<PropsWithChildren> = ({ children }) => (
+  <TestMessages>
+    <PortsContext value={PORTS}>{children}</PortsContext>
+  </TestMessages>
+);
+
 const renderForm = (): void => {
-  renderAuthForm(<SignUpForm onSuccess={onSuccess} submitLabel="Sign up" />, PORTS);
+  render(<SignUpForm onSuccess={onSuccess} submitLabel="Sign up" />, { wrapper: TestProviders });
 };
 
 const fillForm = (overrides: Partial<typeof INPUT> = {}): void => {
@@ -70,6 +79,14 @@ const waitForSubmitButton = async (state: { disabled: boolean }): Promise<void> 
   await waitFor(() => {
     expect(getSubmitButton().hasAttribute('disabled')).toBe(state.disabled);
   });
+};
+
+const watchConsole = () => {
+  const spyList = CONSOLE_METHOD_LIST.map((method) =>
+    vi.spyOn(console, method).mockImplementation(() => undefined),
+  );
+
+  return { getCallList: (): unknown[] => spyList.flatMap((spy) => spy.mock.calls) };
 };
 
 afterEach(() => {
@@ -185,7 +202,7 @@ describe('SignUpForm: one request at a time', () => {
 
 describe('SignUpForm: the password', () => {
   it('is not shown, logged or put into the address', async () => {
-    const leakWatch = watchForTextLeak();
+    const consoleWatch = watchConsole();
     signUp.mockResolvedValue({ ok: false, code: 'USER_ALREADY_EXISTS' });
     renderForm();
 
@@ -193,7 +210,9 @@ describe('SignUpForm: the password', () => {
     fireEvent.click(getSubmitButton());
     await screen.findByText('An account with this email already exists');
 
-    leakWatch.expectNoLeakOf([PASSWORD]);
+    expect(
+      findLeakList({ secretList: [PASSWORD], consoleCallList: consoleWatch.getCallList() }),
+    ).toEqual([]);
     expect(screen.getByLabelText('Password').getAttribute('type')).toBe('password');
   });
 

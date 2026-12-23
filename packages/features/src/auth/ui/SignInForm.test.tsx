@@ -1,15 +1,18 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import type { FC, PropsWithChildren } from 'react';
+
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthGateway, AuthResult } from '@supertool/core/src/ports/auth-gateway';
+import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
 import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 import type { SignInFormProps } from './SignInForm';
 
 import { SignInForm } from './SignInForm';
+import { CONSOLE_METHOD_LIST, findLeakList } from './test-support/find-leak-list';
 import { prepareDeferred } from './test-support/prepare-deferred';
-import { renderAuthForm } from './test-support/render-auth-form';
-import { watchForTextLeak } from './test-support/watch-for-text-leak';
+import { TestMessages } from './test-support/TestMessages';
 
 const EMAIL = 'user@example.com';
 const PASSWORD = 'supersecret123';
@@ -24,8 +27,14 @@ const signIn = vi.fn<AuthGateway['signIn']>();
 const PORTS = createFakeClientPorts({ auth: { signIn } });
 const onSuccess = vi.fn<SignInFormProps['onSuccess']>();
 
+const TestProviders: FC<PropsWithChildren> = ({ children }) => (
+  <TestMessages>
+    <PortsContext value={PORTS}>{children}</PortsContext>
+  </TestMessages>
+);
+
 const renderForm = (): void => {
-  renderAuthForm(<SignInForm onSuccess={onSuccess} submitLabel="Sign in" />, PORTS);
+  render(<SignInForm onSuccess={onSuccess} submitLabel="Sign in" />, { wrapper: TestProviders });
 };
 
 const fillCredentials = (email: string, password: string): void => {
@@ -44,6 +53,14 @@ const waitForSubmitButton = async (state: { disabled: boolean }): Promise<void> 
   await waitFor(() => {
     expect(getSubmitButton().hasAttribute('disabled')).toBe(state.disabled);
   });
+};
+
+const watchConsole = () => {
+  const spyList = CONSOLE_METHOD_LIST.map((method) =>
+    vi.spyOn(console, method).mockImplementation(() => undefined),
+  );
+
+  return { getCallList: (): unknown[] => spyList.flatMap((spy) => spy.mock.calls) };
 };
 
 afterEach(() => {
@@ -128,7 +145,7 @@ describe('SignInForm: one request at a time', () => {
 
 describe('SignInForm: the password', () => {
   it('is not shown, logged or put into the address', async () => {
-    const leakWatch = watchForTextLeak();
+    const consoleWatch = watchConsole();
     signIn.mockResolvedValue({ ok: false, code: 'INVALID_EMAIL_OR_PASSWORD' });
     renderForm();
 
@@ -136,7 +153,9 @@ describe('SignInForm: the password', () => {
     fireEvent.click(getSubmitButton());
     await screen.findByText('Invalid email or password');
 
-    leakWatch.expectNoLeakOf([PASSWORD]);
+    expect(
+      findLeakList({ secretList: [PASSWORD], consoleCallList: consoleWatch.getCallList() }),
+    ).toEqual([]);
     expect(screen.getByLabelText('Password').getAttribute('type')).toBe('password');
   });
 

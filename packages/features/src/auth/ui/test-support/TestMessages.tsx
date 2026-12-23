@@ -1,11 +1,6 @@
-import type { RenderResult } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { FC, PropsWithChildren } from 'react';
 
-import { render } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-
-import type { ClientPorts } from '@supertool/core/src/ports/registry';
-import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
 
 const MESSAGES = {
   auth: {
@@ -42,11 +37,8 @@ const MESSAGES = {
   },
 };
 
-export const renderAuthForm = (ui: ReactNode, ports: ClientPorts): RenderResult =>
-  render(ui, {
-    wrapper: ({ children }) => (
-      <NextIntlClientProvider locale="en" messages={MESSAGES}>
-        <PortsContext value={ports}>{children}</PortsContext>
-      </NextIntlClientProvider>
-    ),
-  });
+export const TestMessages: FC<PropsWithChildren> = ({ children }) => (
+  <NextIntlClientProvider locale="en" messages={MESSAGES}>
+    {children}
+  </NextIntlClientProvider>
+);
