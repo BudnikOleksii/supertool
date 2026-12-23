@@ -107,4 +107,4 @@ None of them is decided. The first five and the last one change `scripts/afk/**`
 7. **One team-lead instance** as long as workers of the orchestrator session use the same machine (the load numbers are in the SDD-05 card).
 8. **A `changes` verdict survives a denied side step**, like a passing one: the status keeps the findings and the round, and the resume claim does not reset them. It removes the double review of #206.
 
-Stage 2 (`autoMerge: true`) has its own conditions in the [SDD-11 card](../modernization/tasks/SDD-11-story-items-auto-merge.md), part 11d.
+Stage 2 (`autoMerge: true`) is on since #202; its conditions are in the [SDD-11 card](../modernization/tasks/SDD-11-story-items-auto-merge.md), part 11d.
