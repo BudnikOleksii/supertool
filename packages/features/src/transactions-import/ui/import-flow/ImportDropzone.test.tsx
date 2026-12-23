@@ -1,6 +1,7 @@
+import type { RenderResult } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 
-import { fireEvent, screen } from '@testing-library/react';
+import { createEvent, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithMessages } from '../test-support/render-with-messages';
@@ -11,7 +12,7 @@ const FILE = new File(['[]'], 'transactions.json');
 const onFileSelect = vi.fn<(file: File) => void>();
 const onClear = vi.fn<() => void>();
 
-const renderDropzone = (props: Partial<ComponentProps<typeof ImportDropzone>> = {}): void => {
+const renderDropzone = (props: Partial<ComponentProps<typeof ImportDropzone>> = {}): RenderResult =>
   renderWithMessages(
     <ImportDropzone
       file={null}
@@ -22,6 +23,30 @@ const renderDropzone = (props: Partial<ComponentProps<typeof ImportDropzone>> = 
       {...props}
     />,
   );
+
+interface FileDragResult {
+  isBrowserDefaultPrevented: boolean;
+  dropEffect: string;
+}
+
+const dragOverWith = (target: Element, type: string): FileDragResult => {
+  const dataTransfer = { types: [type], dropEffect: 'copy' };
+  const event = createEvent.dragOver(target, { dataTransfer });
+
+  fireEvent(target, event);
+
+  return {
+    isBrowserDefaultPrevented: event.defaultPrevented,
+    dropEffect: dataTransfer.dropEffect,
+  };
+};
+
+const dropWith = (target: Element, type: string): boolean => {
+  const event = createEvent.drop(target, { dataTransfer: { types: [type], files: [FILE] } });
+
+  fireEvent(target, event);
+
+  return event.defaultPrevented;
 };
 
 const getZone = (): HTMLElement => {
@@ -46,7 +71,7 @@ describe('ImportDropzone: choosing a file', () => {
 
     screen.getByText('Drag and drop your file here');
     screen.getByRole('button', { name: 'Browse files' });
-    screen.getByText('Accepted formats: .json, .csv — up to 5 MB');
+    screen.getByText('Accepted formats: .json, .csv — up to 5.2 MB');
   });
 
   it('takes a file from the file dialog', () => {
@@ -61,7 +86,7 @@ describe('ImportDropzone: choosing a file', () => {
     renderDropzone({ checkErrorKey: 'fileTooLarge' });
 
     expect(screen.getByRole('alert').textContent).toBe(
-      'The file is larger than 5 MB. Choose a smaller file.',
+      'The file is larger than 5.2 MB. Choose a smaller file.',
     );
   });
 
@@ -95,5 +120,77 @@ describe('ImportDropzone: dragging a file', () => {
     fireEvent.drop(getZone(), { dataTransfer: { files: [FILE] } });
 
     expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(FILE);
+  });
+});
+
+describe('ImportDropzone: the edges of a drag', () => {
+  it('stays highlighted while the pointer moves over what is inside it', () => {
+    renderDropzone();
+
+    fireEvent.dragOver(getZone());
+    fireEvent(
+      getZone(),
+      new MouseEvent('dragleave', {
+        bubbles: true,
+        relatedTarget: screen.getByRole('button', { name: 'Browse files' }),
+      }),
+    );
+
+    expect(getZone().getAttribute('data-drag-over')).toBe('true');
+  });
+
+  it('takes the first of several dropped files', () => {
+    renderDropzone();
+
+    fireEvent.drop(getZone(), {
+      dataTransfer: { files: [FILE, new File(['[]'], 'second.json')] },
+    });
+
+    expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(FILE);
+  });
+
+  it('is no drop target while it is locked', () => {
+    renderDropzone({ disabled: true });
+
+    expect(dragOverWith(getZone(), 'Files').dropEffect).toBe('none');
+    expect(getZone().getAttribute('data-drag-over')).toBe('false');
+    expect(dropWith(getZone(), 'Files')).toBe(true);
+    expect(onFileSelect).not.toHaveBeenCalled();
+  });
+});
+
+describe('ImportDropzone: a file dropped next to it', () => {
+  it('does not open in the browser', () => {
+    renderDropzone({ file: FILE });
+
+    expect(dragOverWith(document.body, 'Files')).toEqual({
+      isBrowserDefaultPrevented: true,
+      dropEffect: 'none',
+    });
+    expect(dropWith(document.body, 'Files')).toBe(true);
+    expect(onFileSelect).not.toHaveBeenCalled();
+  });
+
+  it('leaves the zone itself a drop target', () => {
+    renderDropzone();
+
+    expect(dragOverWith(getZone(), 'Files')).toEqual({
+      isBrowserDefaultPrevented: true,
+      dropEffect: 'copy',
+    });
+  });
+
+  it('leaves other drags alone', () => {
+    renderDropzone();
+
+    expect(dragOverWith(document.body, 'text/plain').isBrowserDefaultPrevented).toBe(false);
+    expect(dropWith(document.body, 'text/plain')).toBe(false);
+  });
+
+  it('is up to the browser again when the zone is gone', () => {
+    const { unmount } = renderDropzone();
+    unmount();
+
+    expect(dropWith(document.body, 'Files')).toBe(false);
   });
 });

@@ -3,7 +3,7 @@
   "dropzoneDescription": "Оберіть файл JSON або CSV із транзакціями",
   "dropzoneInstruction": "Перетягніть файл сюди",
   "dropzoneBrowse": "Огляд файлів",
-  "dropzoneHint": "Підтримувані формати: .json, .csv — до {maxSizeMegabytes} МБ",
+  "dropzoneHint": "Підтримувані формати: .json, .csv — до {maxSize}",
   "replaceFile": "Замінити файл",
   "clearFile": "Прибрати файл",
   "previewButton": "Попередній перегляд",
@@ -16,6 +16,7 @@
   "childCategoriesToCreate": "Підкатегорії, які буде створено",
   "nearDuplicateWarningTitle": "Знайдено схожі назви категорій",
   "nearDuplicateWarningDescription": "Ці назви схожі між собою, але буде створено окремі категорії:",
+  "nearDuplicateResultDescription": "Ці назви схожі між собою, але це окремі категорії:",
   "previewHint": "Виявлення дублікатів працює для повторного завантаження того самого незміненого файлу. Суми з більш ніж двома знаками після коми округлюються за правилом половини вгору під час імпорту.",
   "executeButton": "Імпортувати {count, plural, one {# транзакцію} few {# транзакції} many {# транзакцій} other {# транзакції}}",
   "importing": "Імпортування…",
@@ -30,7 +31,7 @@
   "errors": {
     "unsupportedFileType": "Непідтримуваний тип файлу. Приймаються лише файли .json і .csv.",
     "fileEmpty": "Файл порожній.",
-    "fileTooLarge": "Файл більший за {maxSizeMegabytes} МБ. Оберіть менший файл.",
+    "fileTooLarge": "Файл більший за {maxSize}. Оберіть менший файл.",
     "VALIDATION_ERROR": "Не вдалося імпортувати файл. Перегляньте проблеми нижче, виправте файл і спробуйте ще раз.",
     "UNKNOWN": "Щось пішло не так. Спробуйте ще раз."
   }

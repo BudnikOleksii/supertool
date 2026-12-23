@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { TransactionImportResponseDto } from '@supertool/core/src/api-contract/types.gen';
@@ -70,6 +70,13 @@ const runPreview = (): void => {
   clickPreview();
 };
 
+const clickTwiceAtOnce = async (button: HTMLElement): Promise<void> => {
+  await act(async () => {
+    button.click();
+    button.click();
+  });
+};
+
 const findImportButton = async (): Promise<HTMLElement> =>
   screen.findByRole('button', { name: 'Import 2 transactions' });
 
@@ -89,6 +96,17 @@ describe('ImportFlow: the file', () => {
     renderFlow();
 
     selectFile(new File(['x'], 'notes.txt'));
+
+    screen.getByText('Unsupported file type.');
+    expect(screen.queryByRole('button', { name: 'Preview import' })).toBeNull();
+  });
+
+  it('checks a dropped file like a chosen one', () => {
+    renderFlow();
+
+    fireEvent.drop(screen.getByText('Drag and drop your file here'), {
+      dataTransfer: { files: [new File(['x'], 'notes.txt')] },
+    });
 
     screen.getByText('Unsupported file type.');
     expect(screen.queryByRole('button', { name: 'Preview import' })).toBeNull();
@@ -198,5 +216,21 @@ describe('ImportFlow: its host', () => {
 
     expect(screen.getByLabelText('Upload file')).toHaveProperty('disabled', true);
     expect(screen.getByRole('button', { name: 'Browse files' })).toHaveProperty('disabled', true);
+  });
+});
+
+describe('ImportFlow: two clicks at once', () => {
+  it('starts one preview and one import', async () => {
+    previewAction.mockResolvedValue({ status: 'success', preview: PREVIEW });
+    executeAction.mockResolvedValue({ status: 'success', report: REPORT });
+    renderFlow();
+    selectFile(FILE);
+
+    await clickTwiceAtOnce(screen.getByRole('button', { name: 'Preview import' }));
+    expect(previewAction).toHaveBeenCalledOnce();
+
+    await clickTwiceAtOnce(await findImportButton());
+    expect(executeAction).toHaveBeenCalledOnce();
+    expect(onImported).toHaveBeenCalledOnce();
   });
 });

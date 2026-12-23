@@ -10,7 +10,7 @@ const MESSAGES = {
     dropzoneDescription: 'Select a JSON or CSV file with transactions',
     dropzoneInstruction: 'Drag and drop your file here',
     dropzoneBrowse: 'Browse files',
-    dropzoneHint: 'Accepted formats: .json, .csv — up to {maxSizeMegabytes} MB',
+    dropzoneHint: 'Accepted formats: .json, .csv — up to {maxSize}',
     replaceFile: 'Replace file',
     clearFile: 'Remove file',
     previewButton: 'Preview import',
@@ -24,6 +24,7 @@ const MESSAGES = {
     nearDuplicateWarningTitle: 'Similar category names found',
     nearDuplicateWarningDescription:
       'These names look alike and will be created as separate categories:',
+    nearDuplicateResultDescription: 'These names look alike, but they are separate categories:',
     previewHint: 'Duplicate detection applies to unmodified re-uploads of the same file.',
     executeButton: 'Import {count, plural, one {# transaction} other {# transactions}}',
     importing: 'Importing…',
@@ -38,7 +39,7 @@ const MESSAGES = {
     errors: {
       unsupportedFileType: 'Unsupported file type.',
       fileEmpty: 'The file is empty.',
-      fileTooLarge: 'The file is larger than {maxSizeMegabytes} MB. Choose a smaller file.',
+      fileTooLarge: 'The file is larger than {maxSize}. Choose a smaller file.',
       VALIDATION_ERROR: 'The file could not be imported.',
       UNKNOWN: 'Something went wrong. Please try again.',
     },

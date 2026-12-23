@@ -1,4 +1,4 @@
-import { useTransition } from 'react';
+import { useRef, useTransition } from 'react';
 
 const prepareImportFormData = (file: File): FormData => {
   const formData = new FormData();
@@ -23,15 +23,18 @@ export const useImportStep = ({
   onPendingChange,
 }: UseImportStepParams): UseImportStepResult => {
   const [isPending, startTransition] = useTransition();
+  const isRunningRef = useRef(false);
 
   const runStep: UseImportStepResult['runStep'] = (step) => {
-    if (!file) {
+    if (!file || isRunningRef.current) {
       return;
     }
 
+    isRunningRef.current = true;
     onPendingChange?.(true);
     startTransition(async () => {
       await step(prepareImportFormData(file));
+      isRunningRef.current = false;
       onPendingChange?.(false);
     });
   };

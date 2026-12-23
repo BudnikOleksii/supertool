@@ -2,6 +2,8 @@ import type { ChangeEvent, DragEvent } from 'react';
 
 import { useRef, useState } from 'react';
 
+import { useFileDropGuard } from './use-file-drop-guard';
+
 const FIRST_FILE_INDEX = 0;
 
 interface UseImportDropzoneParams {
@@ -12,6 +14,8 @@ interface UseImportDropzoneParams {
 export const useImportDropzone = ({ disabled, onFileSelect }: UseImportDropzoneParams) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+
+  useFileDropGuard();
 
   const handleBrowseClick = () => {
     inputRef.current?.click();
@@ -28,24 +32,32 @@ export const useImportDropzone = ({ disabled, onFileSelect }: UseImportDropzoneP
   };
 
   const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-
-    if (!disabled) {
-      setIsDragOver(true);
+    if (disabled) {
+      return;
     }
+
+    event.preventDefault();
+    setIsDragOver(true);
   };
 
-  const handleDragLeave = () => {
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    const { currentTarget, relatedTarget } = event;
+
+    if (relatedTarget instanceof Node && currentTarget.contains(relatedTarget)) {
+      return;
+    }
+
     setIsDragOver(false);
   };
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
     setIsDragOver(false);
 
     if (disabled) {
       return;
     }
+
+    event.preventDefault();
 
     const droppedFile = event.dataTransfer.files[FIRST_FILE_INDEX];
 

@@ -72,7 +72,10 @@ export const ImportPreviewPanel: FC<Props> = ({ preview, isPending, disabled, on
         title={translate('childCategoriesToCreate')}
         nameList={preview.childCategoriesToCreateList}
       />
-      <NearDuplicateAlert clusterList={preview.nearDuplicateClusterList} />
+      <NearDuplicateAlert
+        description={translate('nearDuplicateWarningDescription')}
+        clusterList={preview.nearDuplicateClusterList}
+      />
       <Typography variant="body-s" className={styles.hint}>
         {translate('previewHint')}
       </Typography>

@@ -5,7 +5,7 @@ import type { FC } from 'react';
 import { Upload } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { TRANSACTION_IMPORT_MAX_FILE_SIZE_MEBIBYTES } from '@supertool/config/src/api-limits/transaction-import';
+import { TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES } from '@supertool/config/src/api-limits/transaction-import';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
@@ -37,6 +37,7 @@ export const ImportDropzone: FC<Props> = ({
   const translate = useTranslations(I18N_NAMESPACE.transactionsImport);
   const translateError = useTranslations(`${I18N_NAMESPACE.transactionsImport}.errors`);
   const locale = useLocale();
+  const maxSize = formatFileSize(TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES, locale);
   const {
     inputRef,
     isDragOver,
@@ -54,7 +55,7 @@ export const ImportDropzone: FC<Props> = ({
       <input
         ref={inputRef}
         id="import-file"
-        className={styles.hiddenInput}
+        className={styles.fileInput}
         type="file"
         accept=".json,.csv"
         disabled={disabled}
@@ -93,19 +94,13 @@ export const ImportDropzone: FC<Props> = ({
             {translate('dropzoneBrowse')}
           </Button>
           <Typography variant="body-s" className={styles.hint}>
-            {translate('dropzoneHint', {
-              maxSizeMegabytes: TRANSACTION_IMPORT_MAX_FILE_SIZE_MEBIBYTES,
-            })}
+            {translate('dropzoneHint', { maxSize })}
           </Typography>
         </div>
       )}
       {checkErrorKey && (
         <Alert variant="destructive">
-          <AlertDescription>
-            {translateError(checkErrorKey, {
-              maxSizeMegabytes: TRANSACTION_IMPORT_MAX_FILE_SIZE_MEBIBYTES,
-            })}
-          </AlertDescription>
+          <AlertDescription>{translateError(checkErrorKey, { maxSize })}</AlertDescription>
         </Alert>
       )}
     </Field>

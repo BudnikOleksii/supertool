@@ -2,9 +2,9 @@
 
 import type { FC } from 'react';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
-import { TRANSACTION_IMPORT_MAX_FILE_SIZE_MEBIBYTES } from '@supertool/config/src/api-limits/transaction-import';
+import { TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES } from '@supertool/config/src/api-limits/transaction-import';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
@@ -12,10 +12,10 @@ import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import type { ImportActionError } from '../../model/import-result';
 
+import { formatFileSize } from './format-file-size';
 import styles from './ImportErrorPanel.module.scss';
 
 const EMPTY_LIST_LENGTH = 0;
-const IMPORT_ERROR_VALUES = { maxSizeMegabytes: TRANSACTION_IMPORT_MAX_FILE_SIZE_MEBIBYTES };
 
 interface Props {
   error: ImportActionError;
@@ -24,6 +24,7 @@ interface Props {
 export const ImportErrorPanel: FC<Props> = ({ error }) => {
   const translate = useTranslations(I18N_NAMESPACE.transactionsImport);
   const translateError = useTranslations(`${I18N_NAMESPACE.transactionsImport}.errors`);
+  const locale = useLocale();
 
   return (
     <div className={styles.panel}>
@@ -32,7 +33,7 @@ export const ImportErrorPanel: FC<Props> = ({ error }) => {
           <ActionErrorMessage
             code={error.code}
             translateError={translateError}
-            values={IMPORT_ERROR_VALUES}
+            values={{ maxSize: formatFileSize(TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES, locale) }}
           />
         </AlertDescription>
       </Alert>

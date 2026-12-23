@@ -40,7 +40,10 @@ export const ImportResultPanel: FC<Props> = ({ report }) => {
           {translate('resultChildCategoriesCreated', { count: report.childCategoriesCreated })}
         </Typography>
       </div>
-      <NearDuplicateAlert clusterList={report.nearDuplicateClusterList} />
+      <NearDuplicateAlert
+        description={translate('nearDuplicateResultDescription')}
+        clusterList={report.nearDuplicateClusterList}
+      />
       <div className={styles.links}>
         <Button component={Link} href={ROUTES.transactions}>
           {translate('goToTransactions')}

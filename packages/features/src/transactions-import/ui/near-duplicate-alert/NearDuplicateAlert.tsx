@@ -14,10 +14,11 @@ import styles from './NearDuplicateAlert.module.scss';
 const EMPTY_LIST_LENGTH = 0;
 
 interface Props {
+  description: string;
   clusterList: NearDuplicateClusterDto[];
 }
 
-export const NearDuplicateAlert: FC<Props> = ({ clusterList }) => {
+export const NearDuplicateAlert: FC<Props> = ({ description, clusterList }) => {
   const translate = useTranslations(I18N_NAMESPACE.transactionsImport);
 
   if (clusterList.length === EMPTY_LIST_LENGTH) {
@@ -27,7 +28,7 @@ export const NearDuplicateAlert: FC<Props> = ({ clusterList }) => {
   return (
     <Alert>
       <AlertTitle>{translate('nearDuplicateWarningTitle')}</AlertTitle>
-      <AlertDescription>{translate('nearDuplicateWarningDescription')}</AlertDescription>
+      <AlertDescription>{description}</AlertDescription>
       <ul className={styles.clusterList}>
         {clusterList.map((cluster) => (
           <li key={cluster.normalizedKey}>

@@ -45,6 +45,16 @@ describe('checkImportFile', () => {
     });
   });
 
+  it.each(['.json', '.csv'])(
+    'rejects "%s", a name without a base, the way the server does',
+    (name) => {
+      expect(checkImportFile(prepareFileOfSize(SINGLE_BYTE, name))).toEqual({
+        ok: false,
+        errorKey: 'unsupportedFileType',
+      });
+    },
+  );
+
   it('rejects an empty file', () => {
     expect(checkImportFile(new File([], 'transactions.json'))).toEqual({
       ok: false,

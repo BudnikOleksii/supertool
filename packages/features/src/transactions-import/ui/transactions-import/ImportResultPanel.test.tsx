@@ -58,6 +58,7 @@ describe('ImportResultPanel', () => {
     );
 
     screen.getByText('Similar category names found');
+    screen.getByText('These names look alike, but they are separate categories:');
     screen.getByText('Cafe, Café');
   });
 });

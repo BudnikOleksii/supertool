@@ -47,6 +47,7 @@ describe('ImportPreviewPanel', () => {
       'Subcategories to create',
       'Groceries',
       'Similar category names found',
+      'These names look alike and will be created as separate categories:',
       'Food, food',
       'Duplicate detection applies to unmodified re-uploads of the same file.',
     ].forEach((text) => {
