@@ -142,10 +142,10 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 
 ### Found and left
 
-- "Cancel" in the form goes to the plain list and drops the view. So does the redirect of the edit page when the transaction is gone.
-- A row that the filters of the view hide is saved, but the user does not see it: the first page of the view opens, without a word about it.
-- A selected row that is deleted with its own button stays in the count of the selection.
-- After a bulk delete that deleted nothing, the rows that are gone stay in the list until the next load.
+- "Cancel" in the form goes to the plain list and drops the view. So does the redirect of the edit page when the transaction is gone. **Done in PR F.**
+- A row that the filters of the view hide is saved, but the user does not see it: the first page of the view opens, without a word about it. **Open, see PR F.**
+- A selected row that is deleted with its own button stays in the count of the selection. **Done in PR F.**
+- After a bulk delete that deleted nothing, the rows that are gone stay in the list until the next load. **Done in PR F.**
 
 ## Outcome of PR B (2026-12-23): `transactions-import`
 
@@ -168,6 +168,26 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - The message of an empty card has two heights: "By category" and "Daily spending" are taller than the other four. Before the move this came from the order of the stylesheets, and the order moved with PRs A, B and G, so that on `main` "Trend" had become tall too. The slice pins the look from before ARCH-08; one height for all is a design decision. Owner: `analytics`. Trigger: the dashboard surface (ARCH-09), or the next visual change of the cards, whichever is first.
 - In Ukrainian the tooltips of the charts show "грн" and the cards "₴", because the tooltips are formatted in the browser and the cards on the server. It was so before. Owner: `formatAmount` in `@supertool/core`. Trigger: the next change of the currency format, or the dashboard surface (ARCH-09).
 - `formatDayLabel` of the daily chart has no guard for a malformed date, unlike the month of the trend; the API sends calendar dates only. Owner: `analytics`. Trigger: the next change of `DashboardDailySpending`.
+
+## Outcome of PR F (2026-12-23): `transactions-list`, `transactions-by-category`
+
+- **`transactions-list`:** `ui/TransactionListServer`, `ui/TransactionFilters`, `ui/TransactionPagination`, `ui/TransactionListSkeleton` and six files of `model/`; namespace `transactionsList`. The slots `renderSelectionArea`, `renderSelect` and `renderRowActions` stayed as they were.
+  - DEBT-04 #7g: `model/get-empty-state` chooses the text and the target of the clear link.
+  - The filters write to the URL on top of the change that still loads (`useOptimistic`, as in `period-select`), so a filter no longer drops a search on its way and the other way round.
+  - The search field forgets only the sent texts up to the one that arrives, so an unsent text survives in every order (left by the review of #191).
+- **`transactions-by-category`:** `ui/ByCategoryAccordion`, `ui/CategoryDetailList`, two skeletons, `api/fetch-transactions-by-category`; namespace `transactionsByCategory`. The pagination belongs to `transactions-list`, so the detail list takes it through a third slot, `renderPagination`.
+  - DEBT-05 #14: done. DEBT-05 #5: closed for the accordion, no third level can appear after T-116.
+- **`transaction-form`:** the links to the form carry the month and the page too; "Cancel" and the redirect of a missing transaction return there. After a save no page is read when the type filter of the view hides the row (left by the review of #189).
+- **`bulk-delete`:** the selection holds only rows of the list. The list is read again when the user closes a dialog that says that nothing could be deleted.
+- **Trap, same as in PR G and PR C:** the padding of the messages (`CardContent`) got the double class. The medium weight of the category name in `TransactionCard` and `CategoryDetailList` never won over `Typography`; it is removed.
+- Limits: 99 → 89.
+
+### Found and left
+
+- A row that the filters of the view hide is saved without a word about it (from PR A). Owner: the `transactions` surface (ARCH-09). Trigger: a product decision about what to say, before ARCH-09 builds the surface.
+- When the categories cannot be read, the filter offers none and drops a valid category from the URL, and the page of a category shows a general title. Owner: the `transactions` surface (ARCH-09). Trigger: a product decision about the failed read, open since ARCH-05.
+- The month navigator and the pagination start from the loaded URL, so they drop a filter or a search that is still on its way. Owner: `period-select` and `transactions-list`. Trigger: the `transactions` surface (ARCH-09), which can give the three one shared pending query.
+- The export ignores the text search: DEBT-05 #29. The totals of the view by category do not stand in a column: DEBT-06 #21.
 
 ## Outcome of PR G (2026-12-23): `onboarding`
 

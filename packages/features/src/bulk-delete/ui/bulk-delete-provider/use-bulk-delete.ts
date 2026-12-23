@@ -18,6 +18,7 @@ interface UseBulkDeleteParams {
   onClearSelection: () => void;
   onPartialFailure: (deletedCount: number, failedCount: number) => void;
   onBeforeOpen: () => void;
+  onStaleRows: () => void;
 }
 
 interface UseBulkDeleteResult {
@@ -36,6 +37,7 @@ export const useBulkDelete = ({
   onClearSelection,
   onPartialFailure,
   onBeforeOpen,
+  onStaleRows,
 }: UseBulkDeleteParams): UseBulkDeleteResult => {
   const [dialogIdList, setDialogIdList] = useState<string[] | null>(null);
   const [dialogMessage, setDialogMessage] = useState<DialogMessage | null>(null);
@@ -52,9 +54,13 @@ export const useBulkDelete = ({
       return;
     }
 
+    if (dialogMessage?.kind === 'totalFailure') {
+      onStaleRows();
+    }
+
     setDialogIdList(null);
     setDialogMessage(null);
-  }, [isPending]);
+  }, [dialogMessage, isPending, onStaleRows]);
 
   const applyAnswer = useCallback(
     (deletedCount: number, failedCount: number) => {
