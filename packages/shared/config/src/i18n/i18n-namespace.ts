@@ -2,12 +2,14 @@ import type { ObjectValuesUnion } from '@supertool/core/src/primitives/utility-t
 
 export const I18N_NAMESPACE = {
   authShared: 'authShared',
+  bulkDelete: 'bulkDelete',
   categoriesPage: 'categoriesPage',
   category: 'category',
   dashboardPage: 'dashboardPage',
   homePage: 'homePage',
   navigation: 'navigation',
   onboardingPage: 'onboardingPage',
+  periodSelect: 'periodSelect',
   session: 'session',
   settingsPage: 'settingsPage',
   signInPage: 'signInPage',
@@ -16,6 +18,7 @@ export const I18N_NAMESPACE = {
   transactionForm: 'transactionForm',
   transactionsByCategoryPage: 'transactionsByCategoryPage',
   transactionsExport: 'transactionsExport',
+  transactionsImport: 'transactionsImport',
   transactionsImportPage: 'transactionsImportPage',
   transactionsPage: 'transactionsPage',
 } as const;

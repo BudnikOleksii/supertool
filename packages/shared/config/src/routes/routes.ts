@@ -22,6 +22,3 @@ export const getTransactionsByCategoryDetailPath = (id: string): string =>
   `${ROUTES.transactionsByCategory}/${id}`;
 
 export const COPY_FROM_SEARCH_PARAM = 'copyFrom';
-
-export const getTransactionCopyPath = (id: string): string =>
-  `${ROUTES.transactionsNew}?${new URLSearchParams({ [COPY_FROM_SEARCH_PARAM]: id }).toString()}`;

@@ -8,8 +8,7 @@ import type {
   TransactionResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
 import type { FetchCategoryListResult } from '@supertool/entities/src/category/api/fetch-category-list';
-
-import type { FetchTransactionResult } from '../../actions/fetch-transaction';
+import type { FetchTransactionResult } from '@supertool/features/src/transaction-form/api/fetch-transaction';
 
 import editCategoryPage from './categories/[id]/edit/page';
 import { CategoryListServer as categoryListServer } from './categories/components/category-list-server/CategoryListServer';
@@ -22,6 +21,8 @@ const { fetchCategoryList, fetchTransaction, redirect } = vi.hoisted(() => ({
   fetchTransaction: vi.fn<(id: string) => Promise<FetchTransactionResult>>(),
   redirect: vi.fn(),
 }));
+
+vi.mock('server-only', () => ({}));
 
 vi.mock('next-intl/server', () => ({
   setRequestLocale: vi.fn(),
@@ -41,7 +42,9 @@ vi.mock('@supertool/app-shell/src/composition/get-server-ports', async () => {
 });
 
 vi.mock('@supertool/entities/src/category/api/fetch-category-list', () => ({ fetchCategoryList }));
-vi.mock('../../actions/fetch-transaction', () => ({ fetchTransaction }));
+vi.mock('@supertool/features/src/transaction-form/api/fetch-transaction', () => ({
+  fetchTransaction,
+}));
 vi.mock('../../utils/resolve-onboarded-profile', () => ({
   resolveOnboardedProfile: async () => ({ defaultCurrency: 'UAH' }),
 }));
@@ -52,7 +55,7 @@ vi.mock('./categories/components/category-tree/CategoryTree', () => ({
 vi.mock('./categories/components/category-form/CategoryForm', () => ({
   CategoryForm: () => <div>category form</div>,
 }));
-vi.mock('./transactions/components/transaction-form/TransactionForm', () => ({
+vi.mock('@supertool/features/src/transaction-form/ui/TransactionForm', () => ({
   TransactionForm: ({ copyFrom }: { copyFrom?: TransactionResponseDto }) => (
     <div>{copyFrom === undefined ? 'transaction form' : `copy of ${copyFrom.id}`}</div>
   ),
@@ -84,6 +87,7 @@ const renderNewTransaction = async (searchParams = NO_SEARCH_PARAMS) =>
 const renderEditTransaction = async () =>
   editTransactionPage({
     params: Promise.resolve({ locale: 'en', id: 'transaction-1' }),
+    searchParams: NO_SEARCH_PARAMS,
   }) as Promise<ReactElement>;
 
 describe('screens after a failed read', () => {

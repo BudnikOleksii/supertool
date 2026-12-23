@@ -5,13 +5,16 @@ import type { FC } from 'react';
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import {
-  getTransactionCopyPath,
+  COPY_FROM_SEARCH_PARAM,
   getTransactionEditPath,
+  ROUTES,
 } from '@supertool/config/src/routes/routes';
 import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
 import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
+import { buildTransactionsRedirectQuery } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import {
   AlertDialog,
@@ -56,6 +59,7 @@ export const TransactionRowActions: FC<Props> = ({
   const locale = useLocale();
   const translate = useTranslations(I18N_NAMESPACE.transactionDelete);
   const translateError = useTranslations(`${I18N_NAMESPACE.transactionDelete}.errors`);
+  const viewQuery = buildTransactionsRedirectQuery(FIRST_PAGE, view);
   const { isOpen, isPending, errorCode, handleOpenChange, handleConfirm } = useDeleteTransaction({
     deleteAction,
     input: { id, period, page, locale, view },
@@ -65,7 +69,10 @@ export const TransactionRowActions: FC<Props> = ({
     <div className={styles.actions}>
       <Button
         component={Link}
-        href={getTransactionCopyPath(id)}
+        href={{
+          pathname: ROUTES.transactionsNew,
+          query: { [COPY_FROM_SEARCH_PARAM]: id, ...viewQuery },
+        }}
         variant="ghost"
         size="icon"
         aria-label={translate('actions.copy')}
@@ -74,7 +81,7 @@ export const TransactionRowActions: FC<Props> = ({
       </Button>
       <Button
         component={Link}
-        href={getTransactionEditPath(id)}
+        href={{ pathname: getTransactionEditPath(id), query: viewQuery }}
         variant="ghost"
         size="icon"
         aria-label={translate('actions.edit')}

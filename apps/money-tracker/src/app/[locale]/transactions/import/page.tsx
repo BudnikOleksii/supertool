@@ -2,11 +2,15 @@ import type { FC } from 'react';
 
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import {
+  executeTransactionImport,
+  previewTransactionImport,
+} from '@supertool/app-shell/src/server-actions/transactions-import';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { TransactionsImport } from '@supertool/features/src/transactions-import/ui/TransactionsImport';
 import { Card, CardContent, CardHeader, CardTitle } from '@supertool/ui/src/card/Card';
 
 import { resolveOnboardedProfile } from '../../../../utils/resolve-onboarded-profile';
-import { ImportPageContent } from './components/import-page-content/ImportPageContent';
 import styles from './page.module.scss';
 
 interface Props {
@@ -29,7 +33,10 @@ const ImportTransactionsPage: FC<Props> = async (props) => {
           <CardTitle>{translate('title')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <ImportPageContent />
+          <TransactionsImport
+            previewAction={previewTransactionImport}
+            executeAction={executeTransactionImport}
+          />
         </CardContent>
       </Card>
     </div>

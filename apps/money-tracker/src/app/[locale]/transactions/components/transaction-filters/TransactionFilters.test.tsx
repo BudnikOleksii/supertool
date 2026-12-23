@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
@@ -107,14 +107,25 @@ const setSearchParams = (params: TransactionsSearchParams): void => {
     next.set('categoryId', params.categoryId);
   }
 
+  if (params.search !== undefined) {
+    next.set('search', params.search);
+  }
+
   next.set('sortBy', params.sortBy);
   next.set('sortOrder', params.sortOrder);
   searchParams.value = next;
 };
 
-const renderFilters = (params: TransactionsSearchParams): void => {
+const renderFilters = (params: TransactionsSearchParams) => {
   setSearchParams(params);
-  render(<TransactionFilters categoryList={CATEGORY_LIST} params={params} />);
+  const { rerender } = render(<TransactionFilters categoryList={CATEGORY_LIST} params={params} />);
+
+  return {
+    arriveWith: (nextParams: TransactionsSearchParams): void => {
+      setSearchParams(nextParams);
+      rerender(<TransactionFilters categoryList={CATEGORY_LIST} params={nextParams} />);
+    },
+  };
 };
 
 const getReplaceQuery = (): Record<string, string> => {
@@ -124,11 +135,27 @@ const getReplaceQuery = (): Record<string, string> => {
   return href.query;
 };
 
-const changeSearch = (value: string): void => {
+const typeSearch = (value: string): void => {
+  fireEvent.change(screen.getByLabelText('searchLabel'), { target: { value } });
+};
+
+const waitForDebounce = (): void => {
   act(() => {
-    fireEvent.change(screen.getByLabelText('searchLabel'), { target: { value } });
     vi.advanceTimersByTime(SEARCH_DEBOUNCE_DELAY_MS);
   });
+};
+
+const changeSearch = (value: string): void => {
+  typeSearch(value);
+  waitForDebounce();
+};
+
+const clickClear = (): void => {
+  fireEvent.click(screen.getByRole('button', { name: 'clear' }));
+};
+
+const expectSearchField = (value: string): void => {
+  expect(screen.getByLabelText('searchLabel')).toHaveProperty('value', value);
 };
 
 describe('TransactionFilters', () => {
@@ -239,5 +266,150 @@ describe('TransactionFilters search box', () => {
     const query = getReplaceQuery();
     expect(query).not.toHaveProperty('search');
     expect(query).toMatchObject({ period: '2025-03' });
+  });
+});
+
+describe('TransactionFilters search field and its own URL updates', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.useRealTimers();
+    searchParams.value = new URLSearchParams();
+  });
+
+  it('keeps the text typed after an update was sent, and sends it afterwards', () => {
+    const { arriveWith } = renderFilters(buildParams());
+    changeSearch('cof');
+    typeSearch('coffee');
+
+    arriveWith(buildParams({ search: 'cof' }));
+
+    expectSearchField('coffee');
+    waitForDebounce();
+    expect(replace).toHaveBeenLastCalledWith(
+      expect.objectContaining({ query: expect.objectContaining({ search: 'coffee' }) }),
+      { scroll: false },
+    );
+  });
+
+  it('keeps the text while two sent updates arrive one after the other', () => {
+    const { arriveWith } = renderFilters(buildParams());
+    changeSearch('cof');
+    changeSearch('coffee');
+
+    arriveWith(buildParams({ search: 'cof' }));
+    expectSearchField('coffee');
+
+    arriveWith(buildParams({ search: 'coffee' }));
+    expectSearchField('coffee');
+  });
+
+  it('keeps a trailing space when the trimmed value arrives', () => {
+    const { arriveWith } = renderFilters(buildParams());
+    changeSearch('cof ');
+
+    arriveWith(buildParams({ search: 'cof' }));
+
+    expectSearchField('cof ');
+  });
+});
+
+describe('TransactionFilters search field and foreign URL updates', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.useRealTimers();
+    searchParams.value = new URLSearchParams();
+  });
+
+  it('shows another search from outside, and an empty field when it is gone', () => {
+    const { arriveWith } = renderFilters(buildParams({ search: 'tea' }));
+
+    arriveWith(buildParams({ search: 'rent' }));
+    expectSearchField('rent');
+
+    arriveWith(buildParams());
+    expectSearchField('');
+  });
+
+  it('follows back and forward after an own update has arrived', () => {
+    const { arriveWith } = renderFilters(buildParams({ search: 'tea' }));
+    changeSearch('coffee');
+    arriveWith(buildParams({ search: 'coffee' }));
+
+    arriveWith(buildParams({ search: 'tea' }));
+    expectSearchField('tea');
+
+    arriveWith(buildParams({ search: 'coffee' }));
+    expectSearchField('coffee');
+  });
+
+  it('drops the unsent text when another search arrives before the debounce ends', () => {
+    const { arriveWith } = renderFilters(buildParams());
+    typeSearch('cof');
+
+    arriveWith(buildParams({ search: 'rent' }));
+    waitForDebounce();
+
+    expectSearchField('rent');
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('shows a link with a text that was sent and then deleted before anything arrived', () => {
+    const { arriveWith } = renderFilters(buildParams());
+    changeSearch('coffee');
+    changeSearch('');
+
+    arriveWith(buildParams({ search: 'coffee' }));
+
+    expectSearchField('coffee');
+  });
+});
+
+describe('TransactionFilters search field and the clear control', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.useRealTimers();
+    searchParams.value = new URLSearchParams();
+  });
+
+  it('empties the field when the URL has a search', () => {
+    const { arriveWith } = renderFilters(buildParams({ search: 'tea' }));
+
+    clickClear();
+    arriveWith(buildParams());
+
+    expectSearchField('');
+  });
+
+  it('empties the field when an own update was in flight', () => {
+    const { arriveWith } = renderFilters(buildParams({ search: 'tea' }));
+    changeSearch('coffee');
+
+    clickClear();
+    arriveWith(buildParams());
+
+    expectSearchField('');
+  });
+
+  it('empties the field at once and drops the unsent text', () => {
+    renderFilters(buildParams({ type: 'expense' }));
+    typeSearch('coffee');
+
+    clickClear();
+    expectSearchField('');
+
+    waitForDebounce();
+    expect(replace).toHaveBeenCalledOnce();
   });
 });
