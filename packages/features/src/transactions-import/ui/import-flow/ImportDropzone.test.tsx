@@ -127,17 +127,28 @@ describe('ImportDropzone: dragging a file', () => {
 describe('ImportDropzone: the edges of a drag', () => {
   it('stays highlighted while the pointer moves over what is inside it', () => {
     renderDropzone();
+    const button = screen.getByRole('button', { name: 'Browse files' });
 
+    fireEvent.dragEnter(getZone());
     fireEvent.dragOver(getZone());
-    fireEvent(
-      getZone(),
-      new MouseEvent('dragleave', {
-        bubbles: true,
-        relatedTarget: screen.getByRole('button', { name: 'Browse files' }),
-      }),
-    );
-
+    fireEvent.dragEnter(button);
+    fireEvent(getZone(), new MouseEvent('dragleave', { bubbles: true, relatedTarget: null }));
     expect(getZone().getAttribute('data-drag-over')).toBe('true');
+
+    fireEvent(button, new MouseEvent('dragleave', { bubbles: true, relatedTarget: null }));
+    expect(getZone().getAttribute('data-drag-over')).toBe('false');
+  });
+
+  it('starts over after a drop', () => {
+    renderDropzone();
+
+    fireEvent.dragEnter(getZone());
+    fireEvent.drop(getZone(), { dataTransfer: { files: [] } });
+    fireEvent.dragEnter(getZone());
+    fireEvent.dragOver(getZone());
+    fireEvent.dragLeave(getZone());
+
+    expect(getZone().getAttribute('data-drag-over')).toBe('false');
   });
 
   it('takes the first of several dropped files', () => {

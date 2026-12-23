@@ -150,3 +150,68 @@ describe('CategoriesStep', () => {
     screen.getByRole('button', { name: 'continueButton' });
   });
 });
+
+interface Deferred<T> {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+}
+
+const noop = (): void => undefined;
+
+const prepareDeferred = <T,>(): Deferred<T> => {
+  let resolve: Deferred<T>['resolve'] = noop;
+  const promise = new Promise<T>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+
+  return { promise, resolve };
+};
+
+const DEFAULTS_RESULT = {
+  status: 'success',
+  result: { topLevelCreated: 18, childrenCreated: 39 },
+} as const;
+
+const checkIsDisabled = (name: string): boolean =>
+  screen.getByRole('button', { name }).hasAttribute('disabled');
+
+const startImport = async (): Promise<void> => {
+  selectValidFile();
+  fireEvent.click(screen.getByRole('button', { name: 'previewButton' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'executeButton' }));
+  await screen.findByRole('button', { name: 'importing' });
+};
+
+describe('CategoriesStep: one action at a time', () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('locks its own buttons while an import runs', async () => {
+    const execution = prepareDeferred<Awaited<ReturnType<ExecuteTransactionImportAction>>>();
+    previewImportAction.mockResolvedValue({ status: 'success', preview: PREVIEW });
+    executeImportAction.mockReturnValue(execution.promise);
+    renderStep();
+
+    await startImport();
+    expect(['useDefaultsButton', 'skipButton'].map(checkIsDisabled)).toEqual([true, true]);
+
+    execution.resolve({ status: 'success', report: REPORT });
+    await screen.findByText('importResultTitle');
+    expect(['useDefaultsButton', 'skipButton'].map(checkIsDisabled)).toEqual([false, false]);
+  });
+
+  it('locks the import, which keeps its text, while the default categories are added', async () => {
+    const assignment = prepareDeferred<typeof DEFAULTS_RESULT>();
+    assignDefaultCategories.mockReturnValue(assignment.promise);
+    renderStep();
+    selectValidFile();
+
+    fireEvent.click(screen.getByRole('button', { name: 'useDefaultsButton' }));
+    expect(checkIsDisabled('previewButton')).toBe(true);
+
+    assignment.resolve(DEFAULTS_RESULT);
+    await screen.findByText('defaultsResultTitle');
+    expect(checkIsDisabled('previewButton')).toBe(false);
+  });
+});

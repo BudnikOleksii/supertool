@@ -84,6 +84,15 @@ describe('ImportPreviewPanel', () => {
     expect(screen.getByRole('button', { name: 'Importing…' })).toHaveProperty('disabled', true);
   });
 
+  it('keeps the text of its button when only its host locks it', () => {
+    renderPanel({ disabled: true });
+
+    expect(screen.getByRole('button', { name: 'Import 8 transactions' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+  });
+
   it('cannot start an import without new rows', () => {
     renderPanel({ preview: { ...PREVIEW, newRows: 0 } });
 

@@ -43,6 +43,7 @@ export const ImportDropzone: FC<Props> = ({
     isDragOver,
     handleBrowseClick,
     handleInputChange,
+    handleDragEnter,
     handleDragOver,
     handleDragLeave,
     handleDrop,
@@ -84,6 +85,7 @@ export const ImportDropzone: FC<Props> = ({
         <div
           className={cn(styles.dropzone, isDragOver && styles.dropzoneDragOver)}
           data-drag-over={isDragOver}
+          onDragEnter={handleDragEnter}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}

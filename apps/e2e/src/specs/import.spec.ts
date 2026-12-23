@@ -14,6 +14,10 @@ import {
 const INVALID_FILE_PATH = join(UPLOAD_FILE_DIR, 'invalid-transactions.json');
 const UNSUPPORTED_FILE_PATH = join(UPLOAD_FILE_DIR, 'unsupported-file.txt');
 
+const FOCUS_CHECK_TIMEOUT_MS = 100;
+const NO_WAIT_MS = 0;
+const TAB_THROUGH_TIMEOUT_MS = 10_000;
+
 const LARGEST_FILE_SIZE_BYTES = 5_242_880;
 
 const LARGEST_FILE = {
@@ -115,8 +119,10 @@ test.describe('import', () => {
     await page.goto('/transactions/import');
 
     const fileField = page.getByLabel('Upload file');
-    await fileField.focus();
 
-    await expect(fileField).toBeFocused();
+    await expect(async () => {
+      await page.keyboard.press('Tab');
+      await expect(fileField).toBeFocused({ timeout: FOCUS_CHECK_TIMEOUT_MS });
+    }).toPass({ intervals: [NO_WAIT_MS], timeout: TAB_THROUGH_TIMEOUT_MS });
   });
 });

@@ -1,7 +1,8 @@
 import type { ChangeEvent, DragEvent } from 'react';
 
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 
+import { useDragHighlight } from './use-drag-highlight';
 import { useFileDropGuard } from './use-file-drop-guard';
 
 const FIRST_FILE_INDEX = 0;
@@ -13,7 +14,8 @@ interface UseImportDropzoneParams {
 
 export const useImportDropzone = ({ disabled, onFileSelect }: UseImportDropzoneParams) => {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [isDragOver, setIsDragOver] = useState(false);
+  const { isDragOver, showHighlight, resetHighlight, handleDragEnter, handleDragLeave } =
+    useDragHighlight();
 
   useFileDropGuard();
 
@@ -37,21 +39,11 @@ export const useImportDropzone = ({ disabled, onFileSelect }: UseImportDropzoneP
     }
 
     event.preventDefault();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
-    const { currentTarget, relatedTarget } = event;
-
-    if (relatedTarget instanceof Node && currentTarget.contains(relatedTarget)) {
-      return;
-    }
-
-    setIsDragOver(false);
+    showHighlight();
   };
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
-    setIsDragOver(false);
+    resetHighlight();
 
     if (disabled) {
       return;
@@ -71,6 +63,7 @@ export const useImportDropzone = ({ disabled, onFileSelect }: UseImportDropzoneP
     isDragOver,
     handleBrowseClick,
     handleInputChange,
+    handleDragEnter,
     handleDragOver,
     handleDragLeave,
     handleDrop,

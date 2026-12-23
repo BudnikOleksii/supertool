@@ -45,7 +45,7 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 ## Items — import page UI (advisory findings of the 5-2 review, retro 5)
 | # | Item | Verdict |
 |---|---|---|
-| 14 | Drag-over state flickers when the pointer moves over child elements. | fixed: the zone ignores a `dragleave` towards its own content (ARCH-08 PR B) |
+| 14 | Drag-over state flickers when the pointer moves over child elements. | fixed: the zone counts the elements a drag entered and left, so it needs no `relatedTarget` (ARCH-08 PR B) |
 | 15 | Size copy mixes MiB and MB. | fixed: sizes and the limit go through one formatter in decimal units, so 5 MiB reads as 5.2 MB (ARCH-08 PR B) |
 | 16 | Result panel uses future-tense, near-duplicate copy. | fixed: the report has its own text for names that look alike (ARCH-08 PR B) |
 | 17 | The file input is hidden with `display: none` (accessibility). | fixed: the field is hidden visually only, and the zone shows its focus (ARCH-08 PR B) |

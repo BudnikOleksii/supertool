@@ -12,7 +12,7 @@ pnpm --filter @supertool/features lint
 
 ## Layout
 
-`src/<slice>/<segment>/<file>`, segments `ui`, `api`, `model`, `lib` with the import direction `ui → api → model → lib` (T-47); create only the segments the slice needs. Import exactly `@supertool/features/src/<slice>/<segment>/<file>`. A directory inside a segment is private to the public file with the same name in kebab-case: `ui/export-menu/` belongs to `ui/ExportMenu.tsx`.
+`src/<slice>/<segment>/<file>`, segments `ui`, `api`, `model`, `lib` with the import direction `ui → api → model → lib` (T-47); create only the segments the slice needs. Import exactly `@supertool/features/src/<slice>/<segment>/<file>`. A directory inside a segment is private to the public file with the same name in kebab-case: `ui/export-menu/` belongs to `ui/ExportMenu.tsx`. A directory without such a file is shared by several files of the segment and private to it, like `ui/near-duplicate-alert/`.
 
 - `transactions-export/`: `ui/ExportMenu` (the menu, the download and its messages), `api/create-export-transactions-action`, `model/export-filter-query`, `model/export-result`. Spec: `docs/specs/import-export/spec.md`. The example of an action that returns data.
 - `transactions-import/`: `ui/ImportFlow` (the file, the preview and the start of the import, for any host), `ui/TransactionsImport` (the flow and its report, for the import page), `api/create-{preview,execute}-transaction-import-action`, `model/check-import-file`, `model/import-result`. Spec: `docs/specs/import-export/spec.md`. The example of a flow that another scenario embeds: the host passes `onImported` and `onPendingChange` and shows its own report.

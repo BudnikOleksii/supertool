@@ -4,7 +4,7 @@ title: Carried-over debt — design-system primitives and accessibility
 workstream: backlog
 status: todo
 depends_on: [DEP-09]
-touches: [packages/shared/ui/, apps/storybook/, apps/money-tracker/, apps/e2e/]
+touches: [packages/shared/ui/, packages/features/src/transactions-import/, apps/storybook/, apps/money-tracker/, apps/e2e/]
 size: M
 human_gate: false
 ---
@@ -43,6 +43,9 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 13 | The a11y gate runs every story in the `light` theme only, so a contrast violation in the dark theme passes. DEBT-09 names the `initialGlobals` option of `storybookTest` as the way to add a dark pass. | review of #128 | `apps/storybook/vitest.config.mts` | added 2026-12-22: do in this card, after the visible changes of items 1–11 |
 | 14 | The `SignUpForm` stories have no message for `authShared.firstName`, `firstNamePlaceholder`, `lastName` and `lastNamePlaceholder`: the stories show raw keys and the test log has 8 `MISSING_MESSAGE` errors (2026-12-22). The stories still pass, so the noise can hide a real error. | review of #128 | `apps/storybook/src/stories/SignUpForm.stories.tsx` | added 2026-12-22: do in this card; add the four messages |
 | 15 | The UI font has no Cyrillic glyphs: Ukrainian text is drawn with the platform fallback font, a serif inside the Linux browser container. The visual baselines record it as is. | ARCH-03, BUG-01 | the font setup of `apps/money-tracker` and `apps/storybook` | added 2026-12-23: do in this card; choose a font with Cyrillic glyphs and update the baselines on purpose |
+| 16 | The alert for similar category names shows the names to the left of its title: a list that is a direct child of `Alert` lands in the icon column. | review of #188 | `packages/features/src/transactions-import/ui/near-duplicate-alert/`, `alert/` | added 2026-12-23: do in this card, or earlier with the next visible change of the import screen |
+| 17 | On a phone a long file name breaks into many short lines beside the buttons "Replace file" and "Remove file". | review of #188 | `packages/features/src/transactions-import/ui/import-flow/ImportDropzone.module.scss` | added 2026-12-23: do in this card, or earlier with the next visible change of the import screen |
+| 18 | In onboarding on a phone the hint of the import area wraps between "5.2" and "MB". | review of #188 | `packages/features/src/transactions-import/ui/import-flow/ImportDropzone.tsx` | added 2026-12-23: do in this card, or earlier with the next visible change of the import screen |
 
 ## Acceptance criteria
 - Every item is either fixed with a test (and both-theme screenshots for visible changes), or closed with a one-line reason in this card.
