@@ -4,6 +4,7 @@ dist/
 .next/
 storybook-static/
 coverage/
+playwright-report/
 .claude/
 .agents/
 docs/

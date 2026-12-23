@@ -12,7 +12,12 @@ import {
   TRANSITION_LIST,
   TRANSITION_VIA,
 } from './labels.mjs';
-import { createTestContext, OUTSIDER_LOGIN, withMarker } from './testing/fixtures.mjs';
+import {
+  createTestContext,
+  MARKED_COMMENT_CASE_LIST,
+  OUTSIDER_LOGIN,
+  withMarker,
+} from './testing/fixtures.mjs';
 
 const GRILL_MARKER = { role: 'product-manager', agent: 'product-manager-1', kind: 'grill' };
 const OLD_SHA = 'a'.repeat(40);
@@ -162,6 +167,15 @@ describe('needs input', () => {
     expect(await checkIsInputAnswered(ctx, { number })).toBe(true);
     await moveLabel(ctx, { number, from: 'needsInput', to: 'none' });
     expect(ctx.gh.getLabelNameList(number)).toEqual(['in discovery']);
+  });
+
+  it.each(MARKED_COMMENT_CASE_LIST)('is not answered by a comment of %s', async (_name, body) => {
+    const ctx = createTestContext();
+    const number = seedQuestion(ctx);
+
+    ctx.gh.seedComment({ number, body });
+
+    expect(await checkIsInputAnswered(ctx, { number })).toBe(false);
   });
 
   it('is not answered by an outsider, with or without a forged marker', async () => {

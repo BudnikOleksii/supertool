@@ -107,6 +107,7 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 | Write or debug an e2e spec, or update visual baselines   | `apps/e2e/AGENTS.md`                                                                                         |
 | Add an architecture lint rule, a fixture or a limit      | `packages/lint-config/AGENTS.md`                                                                             |
 | Read an environment variable, or add or use a port       | `docs/ai/knowledge/ports.md`                                                                                 |
+| Add a feature slice, or move a scenario into one         | the `feature-slice` or `slice-migration` skill; `docs/ai/knowledge/slice-migration.md`                       |
 | Write TypeScript or React anywhere                       | `.claude/rules/javascript.md`, `.claude/rules/typescript.md`, `.claude/rules/react.md`                       |
 | Add or change a user-facing string                       | `.claude/rules/i18n.md`                                                                                      |
 | Write SCSS                                               | `.claude/rules/styles.md`                                                                                    |
@@ -115,6 +116,7 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 | Change anything a user can see                           | `docs/ai/knowledge/visual-qa.md`                                                                             |
 | Add, update or remove a skill                            | `docs/ai/knowledge/skills.md`                                                                                |
 | Work as an afk role, or change the afk scripts           | `docs/sdd/spec.md`                                                                                           |
+| Comment on a story or PR as the orchestrator session     | `docs/sdd/spec.md` §6: every comment carries a marker                                                        |
 
 The files in `.claude/rules/` are scoped by path: Claude Code loads each one when it touches a matching file. Other agents read the ones listed above for the task at hand.
 

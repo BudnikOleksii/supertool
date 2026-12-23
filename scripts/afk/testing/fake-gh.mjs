@@ -281,6 +281,9 @@ export const createFakeGh = ({
             pushedAtBySha: undefined,
             closesList: undefined,
             mergedAt: undefined,
+            mergeableList: undefined,
+            mergeable:
+              pull.mergeableList.length > 1 ? pull.mergeableList.shift() : pull.mergeableList[0],
           };
         }),
 
@@ -425,6 +428,7 @@ export const createFakeGh = ({
     isFork = false,
     draft = false,
     closesList = [],
+    mergeableList = [true],
     ...issueFieldMap
   } = {}) => {
     const number = seedIssue({ ...issueFieldMap, isPull: true });
@@ -442,6 +446,7 @@ export const createFakeGh = ({
       fileList: fileNameList.map((filename) => ({ filename })),
       pushedAtBySha: { [headSha]: headPushedAt },
       closesList,
+      mergeableList: [...mergeableList],
     });
 
     return number;

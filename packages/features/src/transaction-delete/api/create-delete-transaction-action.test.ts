@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { DEFAULT_PAGE_SIZE } from '@supertool/config/src/api-limits/pagination';
 import { AppError } from '@supertool/core/src/app-error/app-error';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { BackendApi } from '@supertool/core/src/ports/backend-api';
@@ -26,7 +27,6 @@ const deleteTransaction = createDeleteTransactionAction(
   createFakeServerPorts({ backendApi: { transactions: { remove, findAll } } }),
 );
 
-const PAGE_SIZE = 50;
 const EMPTY_TOTAL = 0;
 const INPUT: DeleteTransactionInput = {
   id: 'transaction-1',
@@ -61,7 +61,7 @@ describe('createDeleteTransactionAction', () => {
   });
 
   it('deletes the transaction, refreshes the list and returns to the same view', async () => {
-    mockRemainingTotal(PAGE_SIZE * INPUT.page);
+    mockRemainingTotal(DEFAULT_PAGE_SIZE * INPUT.page);
 
     await deleteTransaction(INPUT);
 
@@ -74,7 +74,7 @@ describe('createDeleteTransactionAction', () => {
   });
 
   it('counts the pages of the filtered list, not of the whole month', async () => {
-    mockRemainingTotal(PAGE_SIZE);
+    mockRemainingTotal(DEFAULT_PAGE_SIZE);
 
     await deleteTransaction(INPUT);
 
@@ -90,7 +90,11 @@ describe('createDeleteTransactionAction', () => {
   });
 
   it.each([
-    ['the last page that still has rows', PAGE_SIZE + PAGE_SIZE, { ...VIEW_QUERY, page: '2' }],
+    [
+      'the last page that still has rows',
+      DEFAULT_PAGE_SIZE + DEFAULT_PAGE_SIZE,
+      { ...VIEW_QUERY, page: '2' },
+    ],
     ['the first page when nothing is left', EMPTY_TOTAL, VIEW_QUERY],
   ])('returns to %s', async (_name, total, query) => {
     mockRemainingTotal(total);

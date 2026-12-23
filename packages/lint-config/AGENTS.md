@@ -95,6 +95,7 @@ Name ordinary rules as before: `// oxlint-disable-next-line no-console -- reason
 - A path is classified relative to `context.cwd`, so a rule that depends on where a file lives needs directory fixtures (miniature repos).
 - An import is classified only when it is relative or starts with a layer package name (`@supertool/features/…`). A path alias (`@/…`, `#…`) is not resolved; layer packages do not use one.
 - Imports are read from `import`, `export … from`, `import()` and `require()` with a string literal.
+- `segment-imports` is a complete allow-list per segment (T-72). A library that a segment needs for the first time goes into the table of §3 and into the list of the rule in the same PR.
 - `slice-segments` sees only the files oxlint lints: a directory that holds only SCSS or JSON is not checked.
 - `surfaces-boundaries/no-state-no-transport` finds a port call by the type annotation of the binding (a parameter, a destructured prop, a prop of `FC<Props>` or of a local interface). A port method pulled out first (`const { list } = backendApi; list()`) is not found; review holds that case.
 
