@@ -5,8 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { listChangedScriptList, listCiScriptNameList, readCiWorkflow } from './ci-scripts.mjs';
 import { REPO_ROOT } from './config.mjs';
 
-// The root scripts that ci.yml runs today. A new gate of CI is added here, so that a change of the
-// workflow which the pattern does not see turns this test red.
+// The root scripts that ci.yml runs today, and `prepare`, which `pnpm install` runs.
 const CI_ROOT_SCRIPT_LIST = [
   'ai:check',
   'build',
@@ -34,6 +33,18 @@ describe('listCiScriptNameList', () => {
         .filter((name) => nameList.includes(name))
         .toSorted(),
     ).toEqual(CI_ROOT_SCRIPT_LIST);
+  });
+
+  it('sees every pnpm command of ci.yml, except those of one package', () => {
+    const commandList = [...readCiWorkflow().matchAll(/^\s*(?:run: )?pnpm (?<rest>.+)$/gmu)].map(
+      ({ groups }) => groups.rest,
+    );
+    const unseenList = commandList.filter(
+      (rest) => !rest.startsWith('--filter ') && !/^(?:run )?[a-z]/u.test(rest),
+    );
+
+    expect(commandList.length).toBeGreaterThan(CI_ROOT_SCRIPT_LIST.length - 1);
+    expect(unseenList).toEqual([]);
   });
 
   it('reads the short and the long form, with arguments, and adds the pre and post scripts', () => {

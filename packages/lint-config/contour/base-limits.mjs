@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 
 import { REPO_ROOT } from './paths.mjs';
 
-const LIMITS_GIT_PATH = 'packages/lint-config/architecture-limits.json';
+export const LIMITS_GIT_PATH = 'packages/lint-config/architecture-limits.json';
 const FIXTURE_GIT_PATH = 'packages/lint-config/fixtures';
 const NO_LIMIT = 0;
 

@@ -2,8 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { stdout } from 'node:process';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { FLAG, main } from './architecture-check.mjs';
 import { compareLimitsWithBase, formatRaisedLimit, getRaisedLimitList } from './base-limits.mjs';
 
 const APP = 'apps/money-tracker';
@@ -44,19 +46,22 @@ describe('getRaisedLimitList', () => {
   });
 });
 
-describe('compareLimitsWithBase', () => {
+describe('the comparison with a base commit', () => {
   let cwd = '';
 
   const git = (...argumentList) => execFileSync('git', argumentList, { cwd, stdio: 'pipe' });
 
-  const commitFileMap = (fileMap) => {
+  const writeFileMap = (fileMap) => {
     for (const [path, text] of Object.entries(fileMap)) {
       const filePath = join(cwd, 'packages/lint-config', path);
 
       mkdirSync(dirname(filePath), { recursive: true });
       writeFileSync(filePath, text);
     }
+  };
 
+  const commitFileMap = (fileMap) => {
+    writeFileMap(fileMap);
     git('add', '.');
     git('-c', 'user.name=t', '-c', 'user.email=t@example.test', 'commit', '-qm', 'base');
   };
@@ -67,6 +72,7 @@ describe('compareLimitsWithBase', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     rmSync(cwd, { recursive: true, force: true });
   });
 
@@ -92,4 +98,30 @@ describe('compareLimitsWithBase', () => {
 
     expect(() => compareLimitsWithBase({ base, limits: {}, cwd })).toThrow();
   });
+
+  it.each([
+    ['fails when a limit grew', 4, 1, 'went from 3 to 4'],
+    ['passes when no limit grew', 2, 0, 'no limit is higher than in HEAD'],
+  ])('as a command %s', async (_name, limit, exitCode, message) => {
+    const writeOutput = vi.spyOn(stdout, 'write').mockReturnValue(true);
+
+    commitFileMap({
+      'architecture-limits.json': JSON.stringify(BASE_LIMITS),
+      [`fixtures/${CONSOLE}/bad/call.ts`]: 'console.log(1);',
+    });
+    writeFileMap({ 'architecture-limits.json': JSON.stringify({ [APP]: { [CONSOLE]: limit } }) });
+
+    expect(await main([FLAG.COMPARE_LIMITS, 'HEAD'], { repoRoot: cwd })).toBe(exitCode);
+    expect(writeOutput.mock.calls.flat().join('')).toContain(message);
+  });
+
+  it.each([[[FLAG.COMPARE_LIMITS]], [[FLAG.COMPARE_LIMITS, FLAG.SUMMARY]]])(
+    'as a command fails without a base commit: %j',
+    async (argumentList) => {
+      const writeOutput = vi.spyOn(stdout, 'write').mockReturnValue(true);
+
+      expect(await main(argumentList, { repoRoot: cwd })).toBe(1);
+      expect(writeOutput.mock.calls.flat().join('')).toContain('needs the base commit');
+    },
+  );
 });

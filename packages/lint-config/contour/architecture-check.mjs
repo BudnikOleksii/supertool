@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { stdout } from 'node:process';
 
 import { CHECK_LIST, getLintRuleIdList, getRepoCheckList } from '../rules/registry.mjs';
-import { compareLimitsWithBase, formatRaisedLimit } from './base-limits.mjs';
+import { compareLimitsWithBase, formatRaisedLimit, LIMITS_GIT_PATH } from './base-limits.mjs';
 import { getConfigProblemList } from './config-severity.mjs';
 import {
   countViolations,
@@ -154,7 +154,7 @@ const runArchitectureChecks = async (repoCheckList) => {
   };
 };
 
-const runCompareLimits = (argumentList) => {
+const runCompareLimits = ({ argumentList, repoRoot }) => {
   const base = argumentList[argumentList.indexOf(FLAG.COMPARE_LIMITS) + 1];
 
   if (base === undefined || base.startsWith('-')) {
@@ -163,7 +163,11 @@ const runCompareLimits = (argumentList) => {
     return 1;
   }
 
-  const raisedLimitList = compareLimitsWithBase({ base, limits: readJson(LIMITS_PATH) });
+  const raisedLimitList = compareLimitsWithBase({
+    base,
+    limits: readJson(join(repoRoot, LIMITS_GIT_PATH)),
+    cwd: repoRoot,
+  });
 
   if (raisedLimitList.length > 0) {
     writeLineList(raisedLimitList.map((raisedLimit) => `  - ${formatRaisedLimit(raisedLimit)}`));
@@ -177,9 +181,9 @@ const runCompareLimits = (argumentList) => {
   return 0;
 };
 
-export const main = async (argumentList) => {
+export const main = async (argumentList, { repoRoot = REPO_ROOT } = {}) => {
   if (argumentList.includes(FLAG.COMPARE_LIMITS)) {
-    return runCompareLimits(argumentList);
+    return runCompareLimits({ argumentList, repoRoot });
   }
 
   const config = readJson(ARCHITECTURE_CONFIG_PATH);
