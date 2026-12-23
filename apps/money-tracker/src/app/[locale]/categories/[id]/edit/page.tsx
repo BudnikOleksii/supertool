@@ -3,15 +3,16 @@ import type { FC } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { updateCategory } from '@supertool/app-shell/src/server-actions/categories-manage';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { fetchCategoryList } from '@supertool/entities/src/category/api/fetch-category-list';
+import { CategoryForm } from '@supertool/features/src/categories-manage/ui/CategoryForm';
 import { Link, redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { ReadFailureAlert } from '../../../../../components/read-failure-alert/ReadFailureAlert';
 import { resolveOnboardedProfile } from '../../../../../utils/resolve-onboarded-profile';
-import { CategoryForm } from '../../components/category-form/CategoryForm';
 import styles from './page.module.scss';
 
 interface Props {
@@ -52,7 +53,11 @@ const EditCategoryPage: FC<Props> = async (props) => {
       {categoryList === null || !category ? (
         <ReadFailureAlert message={translate('errors.UNKNOWN')} />
       ) : (
-        <CategoryForm category={category} categoryList={categoryList} />
+        <CategoryForm
+          updateAction={updateCategory}
+          category={category}
+          categoryList={categoryList}
+        />
       )}
     </div>
   );
