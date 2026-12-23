@@ -5,7 +5,7 @@
   gap: var(--spacing-2);
 }
 
-.item {
+.item.item {
   background: var(--surface);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-sm);
@@ -21,7 +21,7 @@
   padding-inline: var(--spacing-3);
 }
 
-.trigger {
+.trigger.trigger {
   flex: 1;
 }
 
@@ -68,7 +68,7 @@
   background: var(--surface-container);
 }
 
-.noChildren {
+.noChildren.noChildren {
   padding-inline: var(--spacing-3);
 
   color: var(--on-surface-variant);
@@ -89,6 +89,6 @@
   border-radius: var(--radius-sm);
 }
 
-.emptyDescription {
+.emptyDescription.emptyDescription {
   color: var(--on-surface-variant);
 }

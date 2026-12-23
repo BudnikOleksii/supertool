@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 import { Controller } from 'react-hook-form';
 
+import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
@@ -50,6 +51,7 @@ export const CategoryForm: FC<Props> = ({ categoryList, ...target }) => {
     control,
     errors,
     isEditing,
+    isParentLocked,
     isPending,
     state,
     parentOptionList,
@@ -81,7 +83,11 @@ export const CategoryForm: FC<Props> = ({ categoryList, ...target }) => {
               />
             </FieldContent>
             {errors.name?.message && (
-              <FieldError errors={[{ message: translateError(errors.name.message) }]} />
+              <FieldError
+                errors={[
+                  { message: translateError(errors.name.message, { maxLength: NAME_MAX_LENGTH }) },
+                ]}
+              />
             )}
           </Field>
 
@@ -129,7 +135,9 @@ export const CategoryForm: FC<Props> = ({ categoryList, ...target }) => {
                     }}
                     placeholder={translate('form.parentPlaceholder')}
                     searchLabel={translate('form.parentSearchLabel')}
-                    emptyMessage={translate('form.parentEmptyMessage')}
+                    emptyMessage={translate(
+                      isParentLocked ? 'form.parentLockedMessage' : 'form.parentEmptyMessage',
+                    )}
                   />
                 )}
               />

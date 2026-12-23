@@ -5,10 +5,12 @@ import type {
   DeleteCategoryDto,
 } from '@supertool/core/src/api-contract/types.gen';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import { getDescendantIdSet } from '@supertool/entities/src/category/model/category-hierarchy';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { ComboboxOption } from '@supertool/ui/src/combobox/Combobox';
 
 import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
+
+import { getChildrenTargetList } from '../../model/category-parents';
 
 export const TOP_LEVEL_VALUE = '__top_level__';
 
@@ -44,17 +46,10 @@ const buildChildrenTargetOptionList = (
   category: CategoryResponseDto,
   categoryList: CategoryResponseDto[],
   topLevelLabel: string,
-): ComboboxOption[] => {
-  const descendantIdSet = getDescendantIdSet(categoryList, category.id);
-  const candidateList = categoryList.filter(
-    (candidate) =>
-      candidate.type === category.type &&
-      candidate.id !== category.id &&
-      !descendantIdSet.has(candidate.id),
-  );
-
-  return [{ value: TOP_LEVEL_VALUE, label: topLevelLabel }, ...candidateList.map(toOption)];
-};
+): ComboboxOption[] => [
+  { value: TOP_LEVEL_VALUE, label: topLevelLabel },
+  ...getChildrenTargetList(category, categoryList).map(toOption),
+];
 
 const buildTargetOptionLists = (
   category: CategoryResponseDto | null,
@@ -230,13 +225,12 @@ export const useDeleteCategory = ({
           return;
         }
 
-        updateDialogState({
-          errorCode: result.status === 'error' ? result.code : UNKNOWN_ERROR_CODE,
-        });
+        const failureCode = result.status === 'error' ? result.code : UNKNOWN_ERROR_CODE;
 
-        if (result.status === 'error' && result.code === 'UNPROCESSABLE_ENTITY') {
-          updateDialogState({ mode: 'reassign' });
-        }
+        updateDialogState({
+          errorCode: failureCode,
+          ...(failureCode === ErrorCode.UnprocessableEntity && { mode: 'reassign' }),
+        });
       });
     },
     [deleteAction, onClose, updateDialogState],

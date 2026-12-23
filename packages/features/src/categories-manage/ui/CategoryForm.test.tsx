@@ -1,7 +1,10 @@
 import type { ComponentProps } from 'react';
 
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
+import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 import type { CreateCategoryAction } from '../api/create-create-category-action';
 import type { UpdateCategoryAction } from '../api/create-update-category-action';
@@ -18,7 +21,10 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
 }));
 
 const FOOD = buildCategory({ id: 'food', name: 'Food' });
-const CATEGORY_LIST = [FOOD];
+const CAFE = buildCategory({ id: 'cafe', name: 'Cafe', parentId: 'food' });
+const TERRACE = buildCategory({ id: 'terrace', name: 'Terrace', parentId: 'cafe' });
+const PETS = buildCategory({ id: 'pets', name: 'Pets' });
+const CATEGORY_LIST = [FOOD, CAFE, TERRACE, PETS];
 
 const createAction = vi.fn<CreateCategoryAction>();
 const updateAction = vi.fn<UpdateCategoryAction>();
@@ -26,6 +32,19 @@ const updateAction = vi.fn<UpdateCategoryAction>();
 const renderCreateForm = (): void => {
   renderWithMessages(<CategoryForm createAction={createAction} categoryList={CATEGORY_LIST} />);
 };
+
+const renderEditForm = (category: CategoryResponseDto): void => {
+  renderWithMessages(
+    <CategoryForm updateAction={updateAction} category={category} categoryList={CATEGORY_LIST} />,
+  );
+};
+
+const openParentList = (triggerName: string): void => {
+  fireEvent.click(screen.getByRole('combobox', { name: triggerName }));
+};
+
+const getOptionTextList = (): (string | null)[] =>
+  screen.queryAllByRole('option').map((option) => option.textContent);
 
 const typeName = (value: string): void => {
   fireEvent.change(screen.getByLabelText('Name'), { target: { value } });
@@ -37,6 +56,10 @@ const clickButton = (name: string): void => {
 
 afterEach(() => {
   vi.resetAllMocks();
+});
+
+beforeAll(() => {
+  globalThis.HTMLElement.prototype.scrollIntoView = () => {};
 });
 
 describe('CategoryForm', () => {
@@ -67,9 +90,7 @@ describe('CategoryForm', () => {
 
   it('saves an existing category with its id', async () => {
     updateAction.mockResolvedValue({ status: 'success' });
-    renderWithMessages(
-      <CategoryForm updateAction={updateAction} category={FOOD} categoryList={CATEGORY_LIST} />,
-    );
+    renderEditForm(FOOD);
     typeName('Meals');
     clickButton('Save changes');
 
@@ -90,6 +111,59 @@ describe('CategoryForm', () => {
     const alert = await screen.findByText('The name is taken.');
     expect(alert).toBeTruthy();
     expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Food');
+    expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('CategoryForm: name limit', () => {
+  it('rejects a name that is longer than the API allows, before it is sent', async () => {
+    renderCreateForm();
+    typeName(`${'a'.repeat(NAME_MAX_LENGTH)}a`);
+    clickButton('Create category');
+
+    await screen.findByText('Use at most 100 characters.');
+    expect(createAction).not.toHaveBeenCalled();
+  });
+});
+
+describe('CategoryForm: two category levels', () => {
+  it('does not offer subcategories as parents', () => {
+    renderCreateForm();
+    openParentList('Select a parent category');
+
+    expect(getOptionTextList()).toEqual(['Food', 'Pets']);
+  });
+
+  it('offers no parent to a category that has subcategories, and says why', () => {
+    renderEditForm(FOOD);
+    openParentList('Select a parent category');
+
+    expect(getOptionTextList()).toEqual([]);
+    screen.getByText('A category with subcategories cannot move.');
+  });
+
+  it('saves a new name of an existing third-level category with its stored parent', async () => {
+    updateAction.mockResolvedValue({ status: 'success' });
+    renderEditForm(TERRACE);
+    screen.getByRole('combobox', { name: 'Cafe' });
+    typeName('Garden');
+    clickButton('Save changes');
+
+    await waitFor(() => {
+      expect(updateAction).toHaveBeenCalledExactlyOnceWith({
+        id: 'terrace',
+        values: { name: 'Garden', type: 'expense', parentId: 'cafe' },
+      });
+    });
+  });
+
+  it('shows a message about the parent when the server rejects it', async () => {
+    createAction.mockResolvedValue({ status: 'error', code: 'UNPROCESSABLE_ENTITY' });
+    renderCreateForm();
+    typeName('Bakery');
+    clickButton('Create category');
+
+    await screen.findByText('This parent cannot be used.');
     expect(router.push).not.toHaveBeenCalled();
   });
 });

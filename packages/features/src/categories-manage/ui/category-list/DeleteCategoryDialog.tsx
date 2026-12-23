@@ -69,7 +69,7 @@ export const DeleteCategoryDialog: FC<Props> = ({
     <AlertDialog
       open={category !== null}
       onOpenChange={(open) => {
-        if (!open) {
+        if (!open && !isPending) {
           onClose();
         }
       }}
@@ -132,7 +132,9 @@ export const DeleteCategoryDialog: FC<Props> = ({
 
         <AlertDialogFooter>
           <AlertDialogCancel>
-            <Button variant="outline">{translate('delete.cancel')}</Button>
+            <Button variant="outline" disabled={isPending}>
+              {translate('delete.cancel')}
+            </Button>
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={(event) => {

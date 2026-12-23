@@ -3,7 +3,6 @@ import { useActionState, useCallback, useEffect, useMemo, useTransition } from '
 import { useForm, useWatch } from 'react-hook-form';
 
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
-import { getDescendantIdSet } from '@supertool/entities/src/category/model/category-hierarchy';
 import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
@@ -13,6 +12,7 @@ import type { UpdateCategoryAction } from '../../api/create-update-category-acti
 import type { CategoryFormValues } from '../../model/category-form-schema';
 
 import { categoryFormSchema } from '../../model/category-form-schema';
+import { checkHasChildren, getParentCandidateList } from '../../model/category-parents';
 
 interface CreateTarget {
   createAction: CreateCategoryAction;
@@ -52,18 +52,14 @@ export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategory
 
   const selectedType = useWatch({ control, name: 'type' });
 
-  const parentOptionList = useMemo(() => {
-    const descendantIdSet = category ? getDescendantIdSet(categoryList, category.id) : new Set();
-
-    return categoryList
-      .filter(
-        (candidate) =>
-          candidate.type === selectedType &&
-          candidate.id !== category?.id &&
-          !descendantIdSet.has(candidate.id),
-      )
-      .map((candidate) => ({ value: candidate.id, label: candidate.name }));
-  }, [categoryList, selectedType, category]);
+  const parentOptionList = useMemo(
+    () =>
+      getParentCandidateList({ categoryList, category, type: selectedType }).map((candidate) => ({
+        value: candidate.id,
+        label: candidate.name,
+      })),
+    [categoryList, selectedType, category],
+  );
 
   const [state, submitAction] = useActionState(
     async (_previousState: ActionState, values: CategoryFormValues): Promise<ActionState> =>
@@ -96,6 +92,7 @@ export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategory
     control,
     errors,
     isEditing: category !== null,
+    isParentLocked: category !== null && checkHasChildren(category, categoryList),
     isPending,
     state,
     parentOptionList,

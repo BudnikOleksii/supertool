@@ -15,15 +15,17 @@
     "parentPlaceholder": "Select a parent category",
     "parentSearchLabel": "Search categories",
     "parentEmptyMessage": "No matching categories",
+    "parentLockedMessage": "A category that has subcategories cannot move under a parent.",
     "submitCreate": "Create category",
     "submitSave": "Save changes",
     "cancel": "Cancel",
     "errors": {
       "nameRequired": "Enter a category name.",
+      "nameTooLong": "Use at most {maxLength} characters.",
       "typeRequired": "Choose a type.",
       "VALIDATION_ERROR": "Some details are invalid. Check the fields and try again.",
       "CONFLICT": "A category with this name already exists in this place.",
-      "UNPROCESSABLE_ENTITY": "This category has linked items. Choose where to move them first.",
+      "UNPROCESSABLE_ENTITY": "This parent category cannot be used. Choose a main category of the same type. A category that has subcategories cannot have a parent.",
       "NOT_FOUND": "This category no longer exists.",
       "UNKNOWN": "Something went wrong. Please try again."
     }

@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 
 import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
 
@@ -55,14 +56,18 @@ const clickConfirm = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 };
 
-const chooseTarget = (fieldIndex: number, optionName: string) => {
+const getTargetTrigger = (fieldIndex: number): HTMLElement => {
   const trigger = screen.getAllByRole('combobox')[fieldIndex];
 
   if (trigger === undefined) {
     throw new Error(`No target field at index ${fieldIndex}`);
   }
 
-  fireEvent.click(trigger);
+  return trigger;
+};
+
+const chooseTarget = (fieldIndex: number, optionName: string) => {
+  fireEvent.click(getTargetTrigger(fieldIndex));
   fireEvent.click(screen.getByRole('option', { name: optionName }));
 };
 
@@ -104,6 +109,12 @@ const expectFreshDialog = (categoryName: string) => {
   clickConfirm();
   expect(getTargetTextList()).toEqual([TARGET_PLACEHOLDER, TARGET_PLACEHOLDER]);
 };
+
+beforeAll(() => {
+  globalThis.HTMLElement.prototype.scrollIntoView = () => {};
+  globalThis.HTMLElement.prototype.hasPointerCapture = () => false;
+  globalThis.HTMLElement.prototype.releasePointerCapture = () => {};
+});
 
 describe('DeleteCategoryDialog', () => {
   afterEach(() => {
@@ -160,12 +171,6 @@ describe('DeleteCategoryDialog', () => {
 });
 
 describe('DeleteCategoryDialog reset', () => {
-  beforeAll(() => {
-    globalThis.HTMLElement.prototype.scrollIntoView = () => {};
-    globalThis.HTMLElement.prototype.hasPointerCapture = () => false;
-    globalThis.HTMLElement.prototype.releasePointerCapture = () => {};
-  });
-
   afterEach(() => {
     deleteAction.mockReset();
     Reflect.deleteProperty(globalThis.HTMLElement.prototype, 'getAnimations');
@@ -252,5 +257,83 @@ describe('DeleteCategoryDialog reset', () => {
 
     screen.getByText('Something went wrong.');
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+const openChildrenTargets = (
+  category: CategoryResponseDto,
+  categoryList: CategoryResponseDto[],
+) => {
+  renderDialog({ category, categoryList });
+  clickConfirm();
+  fireEvent.click(getTargetTrigger(CHILDREN_TARGET_INDEX));
+
+  return screen.getAllByRole('option').map((option) => option.textContent);
+};
+
+describe('DeleteCategoryDialog: two category levels', () => {
+  afterEach(() => {
+    deleteAction.mockReset();
+  });
+
+  it('does not offer subcategories as the new parent of the subcategories', () => {
+    expect(openChildrenTargets(PARENT, CATEGORY_LIST)).toEqual([
+      'Top level (no parent)',
+      'Coffee',
+      'Travel',
+    ]);
+  });
+
+  it('offers only the top level when a subcategory has subcategories', () => {
+    const thirdLevel = buildCategory({ id: 't1', name: 'Hot water', parentId: 'c1' });
+
+    expect(openChildrenTargets(PARENT, [...CATEGORY_LIST, thirdLevel])).toEqual([
+      'Top level (no parent)',
+    ]);
+  });
+});
+
+describe('DeleteCategoryDialog: a delete that is still running', () => {
+  afterEach(() => {
+    deleteAction.mockReset();
+  });
+
+  it('cannot be cancelled, so its end never reaches the dialog of another category', async () => {
+    const answerTarget = new EventTarget();
+    deleteAction.mockReturnValue(
+      new Promise<ActionState>((resolve) => {
+        answerTarget.addEventListener('answer', () => {
+          resolve({ status: 'success' });
+        });
+      }),
+    );
+    const { onClose } = renderDialog({ category: LEAF });
+    clickConfirm();
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveProperty('disabled', true);
+    });
+
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).not.toHaveBeenCalled();
+
+    answerTarget.dispatchEvent(new Event('answer'));
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('can be cancelled again after it failed', async () => {
+    deleteAction.mockResolvedValue({ status: 'error', code: 'UNKNOWN' });
+    const { onClose } = renderDialog({ category: LEAF });
+    clickConfirm();
+    await screen.findByText('Something went wrong.');
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveProperty('disabled', false);
+    });
+
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });
