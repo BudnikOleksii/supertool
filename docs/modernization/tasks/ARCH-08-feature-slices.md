@@ -147,13 +147,19 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - A selected row that is deleted with its own button stays in the count of the selection.
 - After a bulk delete that deleted nothing, the rows that are gone stay in the list until the next load.
 
+## Outcome of PR B (2026-12-23): `transactions-import`
+
+- The slice has two public components: `ImportFlow`, which a host embeds, and `TransactionsImport` for the import page. The onboarding step of the app renders `ImportFlow` and keeps its own report.
+- For PR G: the callbacks of `ImportFlow` cannot come from a server component. The slot of the `onboarding` slice therefore needs a small client component of the page (later of the surface) that passes `onImported` and `onPendingChange`.
+- DEBT-02 #14 to #19 and #21 to #23 are fixed, #20 is closed with a reason. The import engine did not change.
+
 ## Outcome of PR C (2026-12-23): `analytics`
 
 - **Slice:** the filter bar and the six cards of the dashboard, the five `fetch-*` readers and the parsing of the URL moved to `packages/features/src/analytics/`. The page stays in the app as the composer and passes `backendApi.analytics` to the cards; a read-only slice needs no binding in `app-shell`.
 - **Messages:** namespace `analytics`; `dashboardPage` keeps only the title of the page. The baseline is in `docs/specs/dashboard/spec.md`.
 - **Debt:** DEBT-05 #16–#21 are fixed; the clipping of the tooltip (part of #21) does not happen and is closed. The verdicts are in the DEBT-05 card.
 - **A typed date** (#20) applies when it is complete and inside `min` / `max`. Until then the field keeps what is typed, and it returns to the shown range when the focus leaves it. A bound that is missing in the URL comes from the month of the other bound; a malformed one still falls back to the default month (T-115).
-- `recharts` moved from the app to `packages/features`. Limits: 158 → 146.
+- `recharts` moved from the app to `packages/features`. Limits: 148 → 136.
 
 ### Found and left
 

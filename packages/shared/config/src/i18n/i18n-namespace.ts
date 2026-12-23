@@ -19,6 +19,7 @@ export const I18N_NAMESPACE = {
   transactionForm: 'transactionForm',
   transactionsByCategoryPage: 'transactionsByCategoryPage',
   transactionsExport: 'transactionsExport',
+  transactionsImport: 'transactionsImport',
   transactionsImportPage: 'transactionsImportPage',
   transactionsPage: 'transactionsPage',
 } as const;

@@ -6,30 +6,36 @@ import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
+import type { ExecuteTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-execute-transaction-import-action';
+import type { PreviewTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-preview-transaction-import-action';
+import { ImportFlow } from '@supertool/features/src/transactions-import/ui/ImportFlow';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { ImportDropzone } from '../../../../../components/transaction-import/import-dropzone/ImportDropzone';
-import { ImportErrorPanel } from '../../../../../components/transaction-import/import-error-panel/ImportErrorPanel';
-import { ImportPreviewPanel } from '../../../../../components/transaction-import/import-preview-panel/ImportPreviewPanel';
 import styles from './CategoriesStep.module.scss';
 import { useCategoriesStep } from './hooks/use-categories-step';
 
-export const CategoriesStep: FC = () => {
+interface Props {
+  previewImportAction: PreviewTransactionImportAction;
+  executeImportAction: ExecuteTransactionImportAction;
+}
+
+export const CategoriesStep: FC<Props> = ({ previewImportAction, executeImportAction }) => {
   const translate = useTranslations(I18N_NAMESPACE.onboardingPage);
   const translateError = useTranslations(`${I18N_NAMESPACE.onboardingPage}.errors`);
-  const translateImport = useTranslations(I18N_NAMESPACE.transactionsImportPage);
   const {
-    importFlow,
     isPending,
+    isActionPending,
+    report,
     defaultsResult,
     errorCode,
     hasCategoriesReady,
     handleAssignDefaults,
     handleComplete,
+    handleImportPendingChange,
+    handleImported,
   } = useCategoriesStep();
-  const { file, checkErrorKey, preview, previewError, report, executeError } = importFlow;
 
   return (
     <div className={styles.container}>
@@ -64,28 +70,15 @@ export const CategoriesStep: FC = () => {
           {translate('importSectionLabel')}
         </Typography>
         {!report && (
-          <ImportDropzone
-            file={file}
-            checkErrorKey={checkErrorKey}
-            disabled={isPending}
-            onFileSelect={importFlow.handleFileSelect}
-            onClear={importFlow.handleClear}
+          <ImportFlow
+            previewAction={previewImportAction}
+            executeAction={executeImportAction}
+            variant="embedded"
+            disabled={isActionPending}
+            onPendingChange={handleImportPendingChange}
+            onImported={handleImported}
           />
         )}
-        {file && !preview && !report && (
-          <Button onClick={importFlow.handlePreview} disabled={isPending}>
-            {isPending ? translateImport('previewing') : translateImport('previewButton')}
-          </Button>
-        )}
-        {previewError && <ImportErrorPanel error={previewError} />}
-        {preview && !report && (
-          <ImportPreviewPanel
-            preview={preview}
-            isPending={isPending}
-            onExecute={importFlow.handleExecute}
-          />
-        )}
-        {executeError && <ImportErrorPanel error={executeError} />}
       </div>
 
       {report && (

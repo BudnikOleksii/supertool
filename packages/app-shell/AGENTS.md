@@ -19,7 +19,7 @@ pnpm --filter @supertool/app-shell lint
 - `src/composition/create-proxy-ports.ts`: `createProxyPorts(): ProxyPorts`. `apps/money-tracker/src/proxy.ts` calls it once, at module level.
 - `src/providers/PortsProvider.tsx` (`'use client'`): the value of the context that `usePorts()` reads. The root layout of the app mounts it outside `AppShellSection`.
 - `src/guards/resolve-read-failure.ts`: `resolveReadFailure(error)`, for the `catch` of a read that is not in a slice yet: `toReadFailure` of `@supertool/lib` with the locale of the request. `NOT_FOUND` is the caller's case to handle before it.
-- `src/server-actions/<slice>.ts` (`'use server'`): the only place for that directive (T-40). Each export builds the ports with `createServerPorts()` and hands them to the `api` segment of its slice. Today: `bulk-delete.ts`, `session.ts`, `transaction-delete.ts`, `transaction-form.ts`, `transactions-export.ts`.
+- `src/server-actions/<slice>.ts` (`'use server'`): the only place for that directive (T-40). Each export builds the ports with `createServerPorts()` and hands them to the `api` segment of its slice. Today: `bulk-delete.ts`, `session.ts`, `transaction-delete.ts`, `transaction-form.ts`, `transactions-export.ts`, `transactions-import.ts`.
 - `src/i18n/`: the error handling of next-intl, passed to `getRequestConfig` by `apps/money-tracker/src/i18n/request.ts`: `createTranslateErrorHandler(errorReporter)` for `onError`, `getTranslationMessageFallback` for `getMessageFallback`.
 
 Which ports exist and how to get them: [docs/ai/knowledge/ports.md](../../docs/ai/knowledge/ports.md).

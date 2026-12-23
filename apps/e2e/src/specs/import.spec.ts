@@ -14,6 +14,28 @@ import {
 const INVALID_FILE_PATH = join(UPLOAD_FILE_DIR, 'invalid-transactions.json');
 const UNSUPPORTED_FILE_PATH = join(UPLOAD_FILE_DIR, 'unsupported-file.txt');
 
+const FOCUS_CHECK_TIMEOUT_MS = 100;
+const NO_WAIT_MS = 0;
+const TAB_THROUGH_TIMEOUT_MS = 10_000;
+
+const LARGEST_FILE_SIZE_BYTES = 5_242_880;
+
+const LARGEST_FILE = {
+  name: 'largest.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from(
+    JSON.stringify([
+      {
+        Date: '03/01/2024 09:00:00',
+        Category: 'Salary',
+        Type: 'Income',
+        Amount: '10.25',
+        Currency: 'UAH',
+      },
+    ]).padEnd(LARGEST_FILE_SIZE_BYTES),
+  ),
+};
+
 test.describe('import', () => {
   test('previews a file, imports it and shows the imported transactions', async ({ page }) => {
     await page.goto('/transactions/import');
@@ -79,5 +101,28 @@ test.describe('import', () => {
     await expect(
       page.getByText('Unsupported file type. Only .json and .csv files are accepted.'),
     ).toBeVisible();
+  });
+
+  test('imports a file of the largest accepted size', async ({ page }) => {
+    await page.goto('/transactions/import');
+    await page.locator('input[type="file"]').setInputFiles(LARGEST_FILE);
+
+    await expect(page.getByText('5.2 MB', { exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Preview import' }).click();
+    await page.getByRole('button', { name: 'Import 1 transaction' }).click();
+
+    await expect(page.getByText('Transactions imported: 1')).toBeVisible();
+  });
+
+  test('lets the keyboard reach the file field', async ({ page }) => {
+    await page.goto('/transactions/import');
+
+    const fileField = page.getByLabel('Upload file');
+
+    await expect(async () => {
+      await page.keyboard.press('Tab');
+      await expect(fileField).toBeFocused({ timeout: FOCUS_CHECK_TIMEOUT_MS });
+    }).toPass({ intervals: [NO_WAIT_MS], timeout: TAB_THROUGH_TIMEOUT_MS });
   });
 });

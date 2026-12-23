@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 import { chooseOnboardingCurrency, prepareAccount, signUp } from '../support/account';
+import {
+  openSampleTransactionList,
+  SAMPLE_TRANSACTION_COUNT,
+  uploadSampleFile,
+} from '../support/sample-transactions';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -39,5 +44,21 @@ test.describe('onboarding', () => {
 
     await page.goto('/onboarding');
     await expect(page).toHaveURL(/\/dashboard/);
+  });
+
+  test('completes with an imported file instead of the default categories', async ({ page }) => {
+    await signUp(page, prepareAccount());
+    await chooseOnboardingCurrency(page, 'UAH');
+
+    await uploadSampleFile(page);
+    await page
+      .getByRole('button', { name: `Import ${SAMPLE_TRANSACTION_COUNT} transactions` })
+      .click();
+    await expect(page.getByText(`${SAMPLE_TRANSACTION_COUNT} transactions imported`)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+    await openSampleTransactionList(page);
+    await expect(page.getByText('UAH 120.50')).toBeVisible();
   });
 });
