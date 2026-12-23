@@ -18,6 +18,9 @@ const YEAR_STEP = 1;
 const LAST_YEAR = new Date().getFullYear() + YEAR_STEP;
 const PERIOD_OUT_OF_BOUNDS_LIST = ['1999-12', `${LAST_YEAR + YEAR_STEP}-01`];
 const AMOUNT_PATTERN = /^UAH\s[\d,.]+$/;
+const PAGE_SIZE = 50;
+const ONE_ROW = 1;
+const INCOME_ROWS_OVER_ONE_PAGE = PAGE_SIZE + ONE_ROW - SAMPLE_INCOME_AMOUNT_LIST.length;
 
 const getAmountList = (page: Page): Locator =>
   page.getByRole('main').getByRole('listitem').getByText(AMOUNT_PATTERN);
@@ -168,6 +171,62 @@ test.describe('transactions: add, edit, delete', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
 
     await expect(page.getByText('No transactions for this month')).toBeVisible();
+  });
+});
+
+const importIncomeRows = async (page: Page, rowCount: number): Promise<void> => {
+  const rowList = Array.from({ length: rowCount }, (_row, index) => ({
+    Date: '03/01/2024 09:00:00',
+    Category: 'Salary',
+    Type: 'Income',
+    Amount: `${index + ONE_ROW}.00`,
+    Currency: 'UAH',
+  }));
+
+  await page.goto('/transactions/import');
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'income.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(rowList)),
+  });
+  await page.getByRole('button', { name: 'Preview import' }).click();
+  await page.getByRole('button', { name: `Import ${rowCount} transactions` }).click();
+  await expect(page.getByText(`Transactions imported: ${rowCount}`)).toBeVisible();
+};
+
+const confirmDelete = async (page: Page, row: Locator): Promise<void> => {
+  await row.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+};
+
+test.describe('transactions: delete inside a view of the list', () => {
+  test.beforeEach(async ({ page }) => {
+    await importSampleTransactions(page);
+  });
+
+  test('keeps the search and shows the remaining matches', async ({ page }) => {
+    const draft = { category: 'Groceries', subcategory: 'Market', note: 'Farmers market honey' };
+    await addExpense(page, { ...draft, amount: '64.00', date: '2024-03-08' });
+    await addExpense(page, { ...draft, amount: '65.00', date: '2024-03-09' });
+    await page.goto(`/transactions?period=${SAMPLE_PERIOD}&search=honey`);
+    await expect(getAmountList(page)).toHaveText(['UAH 65.00', 'UAH 64.00']);
+
+    await confirmDelete(page, getRowByAmount(page, 'UAH 65.00'));
+
+    await expect(getAmountList(page)).toHaveText(['UAH 64.00']);
+    await expect(page).toHaveURL(/search=honey/);
+  });
+
+  test('goes from page 2 to page 1 when the filtered list has one page left', async ({ page }) => {
+    await importIncomeRows(page, INCOME_ROWS_OVER_ONE_PAGE);
+    await page.goto(`/transactions?period=${SAMPLE_PERIOD}&type=income&page=2`);
+    await expect(getAmountList(page)).toHaveCount(ONE_ROW);
+
+    await confirmDelete(page, page.getByRole('main').getByRole('listitem'));
+
+    await expect(getAmountList(page)).toHaveCount(PAGE_SIZE);
+    await expect(page).toHaveURL(/type=income/);
+    await expect(page).not.toHaveURL(/page=2/);
   });
 });
 
