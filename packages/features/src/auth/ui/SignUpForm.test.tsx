@@ -1,6 +1,7 @@
 import type { FC, PropsWithChildren } from 'react';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
@@ -115,7 +116,24 @@ describe('SignUpForm', () => {
     await waitFor(() => {
       expect(onSuccess).toHaveBeenCalledOnce();
     });
-    expect(signUp).toHaveBeenCalledExactlyOnceWith({ ...INPUT, name: 'Ann Smith' });
+    expect(signUp).toHaveBeenCalledExactlyOnceWith({ ...INPUT, name: 'Ann Smith', locale: 'en' });
+  });
+
+  it('sends the language of the page', async () => {
+    signUp.mockResolvedValue({ ok: true });
+    render(
+      <NextIntlClientProvider locale="uk">
+        <SignUpForm onSuccess={onSuccess} submitLabel="Sign up" />
+      </NextIntlClientProvider>,
+      { wrapper: TestProviders },
+    );
+
+    fillForm();
+    fireEvent.click(getSubmitButton());
+
+    await waitFor(() => {
+      expect(signUp).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ locale: 'uk' }));
+    });
   });
 
   it('accepts names of the maximum length, surrounded by spaces', async () => {
@@ -131,6 +149,7 @@ describe('SignUpForm', () => {
         firstName: LONGEST_NAME,
         lastName: LONGEST_NAME,
         name: `${LONGEST_NAME} ${LONGEST_NAME}`,
+        locale: 'en',
       });
     });
   });
@@ -148,6 +167,7 @@ describe('SignUpForm', () => {
         name: 'Ann',
         email: INPUT.email,
         password: PASSWORD,
+        locale: 'en',
       });
     });
   });

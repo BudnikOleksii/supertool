@@ -3,7 +3,7 @@
 import type { FC } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -39,6 +39,7 @@ export interface SignUpFormProps {
 export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess, submitLabel }) => {
   const translate = useTranslations(I18N_NAMESPACE.auth);
   const translateError = useTranslations(`${I18N_NAMESPACE.auth}.errors`);
+  const locale = useLocale();
   const { auth } = usePorts();
   const [formErrorKey, setFormErrorKey] = useState<string | null>(null);
   const [isSignedUp, setIsSignedUp] = useState(false);
@@ -62,6 +63,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess, submitLabel }) => {
       name: composeFullName(values.firstName, values.lastName),
       email: values.email,
       password: values.password,
+      locale,
     });
 
     if (!result.ok) {
