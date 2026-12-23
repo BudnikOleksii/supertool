@@ -2,7 +2,7 @@
 id: ARCH-08
 title: Wave 4 — migrate the 12 remaining feature slices (seven PRs)
 workstream: WS3
-status: todo
+status: in-progress
 depends_on: [ARCH-07, ARCH-03]
 touches: [packages/features/src/<slice>/, packages/app-shell/src/server-actions/, apps/money-tracker/src/app/[locale]/<route>/, apps/money-tracker/src/actions/, apps/money-tracker/messages/, packages/widgets/ (legacy; auth unit), docs/specs/<capability>/]
 size: XL
