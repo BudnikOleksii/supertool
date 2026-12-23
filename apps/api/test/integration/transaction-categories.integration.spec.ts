@@ -109,6 +109,21 @@ const insertTransaction = async (input: {
   );
 };
 
+const insertThirdLevelCategory = async (input: {
+  userId: string;
+  name: string;
+  parentId: string;
+}): Promise<string> => {
+  const id = randomUUID();
+  await requirePool().query(
+    `INSERT INTO transaction_categories (id, user_id, name, type, parent_id)
+     VALUES ($1, $2, $3, 'expense', $4)`,
+    [id, input.userId, input.name, input.parentId],
+  );
+
+  return id;
+};
+
 const countTransactionsForCategory = async (categoryId: string): Promise<number> => {
   const result = await requirePool().query<{ count: string }>(
     'SELECT COUNT(*)::int AS count FROM transactions WHERE category_id = $1',
@@ -131,7 +146,7 @@ interface ReassignScenario {
   parent: CategoryBody;
   branchToDelete: CategoryBody;
   reassignTarget: CategoryBody;
-  grandchild: CategoryBody;
+  grandchildId: string;
 }
 
 const seedReassignScenario = async (cookie: string, userId: string): Promise<ReassignScenario> => {
@@ -146,17 +161,17 @@ const seedReassignScenario = async (cookie: string, userId: string): Promise<Rea
     type: 'expense',
     parentId: parent.id,
   });
-  const grandchild = await createCategory(cookie, {
+  const grandchildId = await insertThirdLevelCategory({
+    userId,
     name: 'Water',
-    type: 'expense',
     parentId: branchToDelete.id,
   });
 
   await insertTransaction({ userId, categoryId: branchToDelete.id, type: 'expense' });
   await insertTransaction({ userId, categoryId: branchToDelete.id, type: 'expense' });
-  await insertTransaction({ userId, categoryId: grandchild.id, type: 'expense' });
+  await insertTransaction({ userId, categoryId: grandchildId, type: 'expense' });
 
-  return { parent, branchToDelete, reassignTarget, grandchild };
+  return { parent, branchToDelete, reassignTarget, grandchildId };
 };
 
 const verifyReassignIntegrity = async (
@@ -164,14 +179,14 @@ const verifyReassignIntegrity = async (
   cookie: string,
 ): Promise<void> => {
   const remainingList = await listCategories(cookie);
-  const movedGrandchild = remainingList.find((category) => category.id === scenario.grandchild.id);
+  const movedGrandchild = remainingList.find((category) => category.id === scenario.grandchildId);
 
   expect(remainingList.map((category) => category.id)).not.toContain(scenario.branchToDelete.id);
   expect(await countTransactionsForCategory(scenario.branchToDelete.id)).toBe(NO_ROWS);
   expect(await countTransactionsForCategory(scenario.reassignTarget.id)).toBe(
     EXPECTED_TARGET_TRANSACTIONS,
   );
-  expect(await countTransactionsForCategory(scenario.grandchild.id)).toBe(
+  expect(await countTransactionsForCategory(scenario.grandchildId)).toBe(
     EXPECTED_GRANDCHILD_TRANSACTIONS,
   );
   expect(await countChildrenForParent(scenario.branchToDelete.id)).toBe(NO_ROWS);
@@ -421,5 +436,145 @@ describe('transaction category partial update (Testcontainers Postgres)', () => 
 
     expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
     expect(body).toMatchObject({ name: 'Flights', parentId: null });
+  });
+});
+
+interface ThirdLevelScenario {
+  top: CategoryBody;
+  middle: CategoryBody;
+  thirdLevelId: string;
+  otherTop: CategoryBody;
+}
+
+const seedThirdLevel = async (email: string, cookie: string): Promise<ThirdLevelScenario> => {
+  const { parent: top, child: middle } = await seedParentAndChild(cookie);
+  const otherTop = await createCategory(cookie, { name: 'Leisure', type: 'expense' });
+  const thirdLevelId = await insertThirdLevelCategory({
+    userId: await resolveUserId(email),
+    name: 'Lounges',
+    parentId: middle.id,
+  });
+
+  return { top, middle, thirdLevelId, otherTop };
+};
+
+const getParentIdById = async (cookie: string): Promise<Record<string, string | null>> => {
+  const categoryList = await listCategories(cookie);
+
+  return Object.fromEntries(categoryList.map((category) => [category.id, category.parentId]));
+};
+
+describe('no third category level (Testcontainers Postgres)', () => {
+  it('rejects a new category under a subcategory with 422', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('third-create'));
+    const { child } = await seedParentAndChild(cookie);
+    const before = await getParentIdById(cookie);
+
+    const response = await postJson(
+      CATEGORIES_PATH,
+      { name: 'Lounges', type: 'expense', parentId: child.id },
+      cookie,
+    );
+    const body = await readJson<ErrorBody>(response);
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.UnprocessableEntity);
+    expect(body.code).toBe(ErrorCode.UnprocessableEntity);
+    expect(await getParentIdById(cookie)).toEqual(before);
+  });
+
+  it('rejects the moves that would make a third level with 422', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('third-move'));
+    const { parent, child } = await seedParentAndChild(cookie);
+    const other = await createCategory(cookie, { name: 'Leisure', type: 'expense' });
+    const before = await getParentIdById(cookie);
+
+    const underSubcategory = await patchJson(
+      `${CATEGORIES_PATH}/${other.id}`,
+      { parentId: child.id },
+      cookie,
+    );
+    const withChildren = await patchJson(
+      `${CATEGORIES_PATH}/${parent.id}`,
+      { parentId: other.id },
+      cookie,
+    );
+
+    expect(underSubcategory.status).toBe(HTTP_STATUS_CODE.UnprocessableEntity);
+    expect(withChildren.status).toBe(HTTP_STATUS_CODE.UnprocessableEntity);
+    expect(await getParentIdById(cookie)).toEqual(before);
+  });
+
+  it('keeps an existing third level editable: rename, then move up', async () => {
+    const user = buildTestUser('third-edit');
+    const cookie = await registerAndSignIn(user);
+    const { top, middle, thirdLevelId } = await seedThirdLevel(user.email, cookie);
+
+    const renameResponse = await patchJson(
+      `${CATEGORIES_PATH}/${thirdLevelId}`,
+      { name: 'Bars', parentId: middle.id },
+      cookie,
+    );
+    const renameMiddleResponse = await patchJson(
+      `${CATEGORIES_PATH}/${middle.id}`,
+      { name: 'Planes', parentId: top.id },
+      cookie,
+    );
+    const moveResponse = await patchJson(
+      `${CATEGORIES_PATH}/${thirdLevelId}`,
+      { parentId: top.id },
+      cookie,
+    );
+
+    expect(await readJson<CategoryBody>(renameResponse)).toMatchObject({
+      name: 'Bars',
+      parentId: middle.id,
+    });
+    expect(await readJson<CategoryBody>(renameMiddleResponse)).toMatchObject({
+      name: 'Planes',
+      parentId: top.id,
+    });
+    expect(await readJson<CategoryBody>(moveResponse)).toMatchObject({ parentId: top.id });
+  });
+
+  it('rejects a delete that would move children to a third level with 422', async () => {
+    const user = buildTestUser('third-delete');
+    const cookie = await registerAndSignIn(user);
+    const { top, middle, otherTop } = await seedThirdLevel(user.email, cookie);
+    await createCategory(cookie, { name: 'Cinema', type: 'expense', parentId: otherTop.id });
+    const before = await getParentIdById(cookie);
+
+    const underSubcategory = await deleteJson(
+      `${CATEGORIES_PATH}/${otherTop.id}`,
+      { reassignChildrenToParentId: middle.id },
+      cookie,
+    );
+    const childrenWithChildren = await deleteJson(
+      `${CATEGORIES_PATH}/${top.id}`,
+      { reassignChildrenToParentId: otherTop.id },
+      cookie,
+    );
+
+    expect(underSubcategory.status).toBe(HTTP_STATUS_CODE.UnprocessableEntity);
+    expect(childrenWithChildren.status).toBe(HTTP_STATUS_CODE.UnprocessableEntity);
+    expect(await getParentIdById(cookie)).toEqual(before);
+  });
+
+  it('moves children that have children to the top level on delete', async () => {
+    const user = buildTestUser('third-delete-top');
+    const cookie = await registerAndSignIn(user);
+    const { top, middle, thirdLevelId, otherTop } = await seedThirdLevel(user.email, cookie);
+
+    const response = await deleteJson(
+      `${CATEGORIES_PATH}/${top.id}`,
+      { reassignChildrenToParentId: null },
+      cookie,
+    );
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.NoContent);
+    expect(await getParentIdById(cookie)).toEqual({
+      [middle.id]: null,
+      [thirdLevelId]: middle.id,
+      [otherTop.id]: null,
+    });
   });
 });
