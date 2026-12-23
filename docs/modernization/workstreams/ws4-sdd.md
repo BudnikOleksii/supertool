@@ -124,8 +124,8 @@ The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories
 | 8 | `AUTH_RATE_LIMIT_DISABLED` is refused in production | DEBT-03 #6 | S | Planned as a risky path, but `apps/api/src/auth/**` did not have to change. **Done:** #157 (PR #161). |
 | 8a | The better-auth pool survives a lost database; a failed health ping is logged | DEBT-03 #11, #12 | S | Added by the owner on 2026-12-22, between 8 and 9. **Risky path** (`apps/api/src/auth/**`). **Done:** #162 (PR #166). |
 | 9 | Install pnpm in CI with `pnpm/setup` | DEP-08 follow-up | S | **Risky path** (`.github/**`). **Done:** #168 (PR #172). |
-| 9a | The API logs hold no session cookie and no `authorization` header | DEBT-03 #13 | S | Added by the owner on 2026-12-22, between 9 and 10. |
-| 9b | The API test suite does not end with an unhandled `57P01` error when a container stops | DEBT-03 #14 | S | Added by the owner on 2026-12-22, after 9a. Tests only. |
+| 9a | The API logs hold no session cookie and no `authorization` header | DEBT-03 #13 | S | Added by the owner on 2026-12-22, between 9 and 10. **Done:** #176 (PR #181). |
+| 9b | The API test suite does not end with an unhandled `57P01` error when a container stops | DEBT-03 #14 | S | Added by the owner on 2026-12-22, after 9a. Tests only. **Done:** #184 (PR #186). |
 | 10b | Refactor the suppressed `set-state-in-effect` effects of `apps/money-tracker` (`use-delete-category`, `TransactionFilters`) | DEP-02-F2 | S | UI story: visual QA in both themes under the dev-server lock. Split from 10 on 2026-12-22 and runs before it: two pull requests of ARCH-08 wait for it. ARCH-06 (#174) is merged, so it may start; that PR also fixed the sixth effect, `use-category-picker`. |
 | 10 | Refactor the suppressed `set-state-in-effect` effects of `packages/shell` (active submenu, both theme controls) | DEP-02-F2 | S | UI story: visual QA in both themes under the dev-server lock. It may start: ARCH-05 is merged. |
 | 12 | `name` has no double spaces, also when a part has inner or stored ones | SDD-11 replay (#111, behaviour 4) | S | Added by the owner on 2026-12-23. |
