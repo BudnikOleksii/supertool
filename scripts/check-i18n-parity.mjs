@@ -7,7 +7,9 @@ import { parseConstantValueList } from './ops/constant-list.mjs';
 
 const WORKSPACE_ROOT_LIST = ['apps', 'packages'];
 const REFERENCE_LOCALE = 'en';
-const REQUIRED_LOCALE_LIST = ['en', 'uk'];
+const LOCALE_CONSTANT_NAME = 'LOCALE_CODE_LIST';
+// Used only when LOCALE_CODE_LIST cannot be read: the check fails then, and it still reports an absent uk/.
+const UNREADABLE_CONSTANT_LOCALE_LIST = ['en', 'uk'];
 const NAVIGATION_NAMESPACE = 'navigation';
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 const SWITCHER_LIST = [
@@ -17,7 +19,7 @@ const SWITCHER_LIST = [
     switcher: 'themeSwitcher',
   },
   {
-    constantName: 'LOCALE_CODE_LIST',
+    constantName: LOCALE_CONSTANT_NAME,
     constantPath: 'packages/shared/config/src/i18n/locales.ts',
     switcher: 'localeSwitcher',
   },
@@ -50,6 +52,20 @@ const flattenKeyList = (value, prefix) => {
   });
 };
 
+const collectEmptySectionList = (value, keyPath) => {
+  if (typeof value !== 'object' || value === null) {
+    return [];
+  }
+
+  const entryList = Object.entries(value);
+
+  if (entryList.length === EMPTY_LENGTH) {
+    return Array.isArray(value) ? [] : [keyPath];
+  }
+
+  return entryList.flatMap(([key, child]) => collectEmptySectionList(child, `${keyPath}.${key}`));
+};
+
 const formatErrorMessage = (error) => error.message.replaceAll(/\s+/gu, ' ').trim();
 
 const readSwitcher = ({ constantName, constantPath, switcher }) => {
@@ -72,6 +88,11 @@ const readSwitcher = ({ constantName, constantPath, switcher }) => {
 
 const switcherList = SWITCHER_LIST.map((switcher) => readSwitcher(switcher));
 const switcherKeyList = switcherList.flatMap(({ keyList }) => keyList);
+const localeCodeList = switcherKeyList
+  .filter(({ constantName }) => constantName === LOCALE_CONSTANT_NAME)
+  .map(({ value }) => value);
+const requiredLocaleList =
+  localeCodeList.length === EMPTY_LENGTH ? UNREADABLE_CONSTANT_LOCALE_LIST : localeCodeList;
 
 const parseMessages = (filePath) => {
   const parsed = JSON.parse(readFileSync(filePath, 'utf8'));
@@ -97,6 +118,9 @@ const readMessageFile = (path) => {
       isReadable: true,
       isEmpty: Object.keys(messages).length === EMPTY_LENGTH,
       keySet: new Set(flattenKeyList(messages, '')),
+      emptySectionSet: new Set(
+        Object.entries(messages).flatMap(([key, value]) => collectEmptySectionList(value, key)),
+      ),
       problemList: [],
     };
   } catch (error) {
@@ -126,19 +150,39 @@ const compareKeySetList = (referenceFile, localeFile) => {
   ];
 };
 
-const checkEmptyFileList = (fileList) => {
-  const readableFileList = fileList.filter((file) => file.isReadable);
+const checkHasComparableKeys = (file) => file.isReadable && !file.isEmpty;
 
-  if (readableFileList.every((file) => file.isEmpty)) {
-    return [];
+const checkIsMalformed = (file) => file.isPresent && !file.isReadable;
+
+const formatEmptyFileList = (fileList, reason) =>
+  fileList
+    .filter((file) => file.isReadable && file.isEmpty)
+    .map((file) => `${file.path}: file is empty (${reason})`);
+
+const checkEmptyFileList = (fileList) => {
+  if (fileList.some((file) => checkHasComparableKeys(file))) {
+    return formatEmptyFileList(fileList, 'another locale has keys in it');
   }
 
-  return readableFileList
-    .filter((file) => file.isEmpty)
-    .map((file) => `${file.path}: file is empty (another locale has keys in it)`);
+  if (fileList.some((file) => !file.isPresent)) {
+    return formatEmptyFileList(fileList, 'another locale has no such file');
+  }
+
+  return [];
 };
 
-const checkHasComparableKeys = (file) => file.isReadable && !file.isEmpty;
+const checkEmptySectionList = (fileList) => {
+  const comparedFileList = fileList.filter((file) => !checkIsMalformed(file));
+
+  return comparedFileList.flatMap((file) =>
+    [...(file.emptySectionSet ?? [])]
+      .filter((keyPath) => !comparedFileList.every((other) => other.emptySectionSet?.has(keyPath)))
+      .map(
+        (keyPath) =>
+          `${file.path}: section "${keyPath}" is empty (another locale does not have the same empty section)`,
+      ),
+  );
+};
 
 const checkFileGroup = ({ referenceFile, localeFileList }) => {
   const fileList = [referenceFile, ...localeFileList];
@@ -149,12 +193,13 @@ const checkFileGroup = ({ referenceFile, localeFileList }) => {
   return [
     ...fileList.flatMap((file) => file.problemList),
     ...checkEmptyFileList(fileList),
+    ...checkEmptySectionList(fileList),
     ...comparableFileList.flatMap((file) => compareKeySetList(referenceFile, file)),
   ];
 };
 
 const checkSwitcherKeyList = ({ file, keyPrefix }) => {
-  if (file.isPresent && !file.isReadable) {
+  if (checkIsMalformed(file)) {
     return [];
   }
 
@@ -167,7 +212,7 @@ const checkSwitcherKeyList = ({ file, keyPrefix }) => {
 };
 
 const collectLocaleList = (presentLocaleList) => [
-  ...new Set([REFERENCE_LOCALE, ...presentLocaleList, ...REQUIRED_LOCALE_LIST]),
+  ...new Set([REFERENCE_LOCALE, ...presentLocaleList, ...requiredLocaleList]),
 ];
 
 const collectLocaleDirList = (messagesDir) =>
@@ -202,10 +247,12 @@ const checkLocaleDirFileList = ({ messagesDir, referenceFileNameList, locale }) 
   ];
 };
 
+const checkIsDirectory = (path) => existsSync(path) && statSync(path).isDirectory();
+
 const collectFileNameList = (messagesDir, localeList) => {
   const presentFileNameList = localeList
     .map((locale) => join(messagesDir, locale))
-    .filter((localeDir) => existsSync(localeDir))
+    .filter((localeDir) => checkIsDirectory(localeDir))
     .flatMap((localeDir) => listJsonFileNameList(localeDir));
 
   return [...new Set([...presentFileNameList, `${NAVIGATION_NAMESPACE}.json`])];
@@ -245,11 +292,34 @@ const collectFlatLocaleList = (messagesDir) =>
     listJsonFileNameList(messagesDir).map((fileName) => fileName.replace(/\.json$/, '')),
   );
 
+const readLocaleFileGroup = (pathList) => {
+  const [referenceFile, ...localeFileList] = pathList.map((path) => readMessageFile(path));
+
+  return { referenceFile, localeFileList };
+};
+
+const checkWithoutReference = (messagesDir) => {
+  const localeDirList = collectLocaleDirList(messagesDir);
+  const flatPathList = collectFlatLocaleList(messagesDir).map((locale) =>
+    join(messagesDir, `${locale}.json`),
+  );
+  const namespacePathListGroup = collectFileNameList(messagesDir, localeDirList).map((fileName) =>
+    localeDirList.map((locale) => join(messagesDir, locale, fileName)),
+  );
+
+  return [
+    `${messagesDir}: reference locale file ${REFERENCE_LOCALE}.json is missing`,
+    ...[flatPathList, ...namespacePathListGroup].flatMap((pathList) =>
+      checkFileGroup(readLocaleFileGroup(pathList)),
+    ),
+  ];
+};
+
 const checkFlatLayout = (messagesDir) => {
   const referencePath = join(messagesDir, `${REFERENCE_LOCALE}.json`);
 
   if (!existsSync(referencePath)) {
-    return [`${messagesDir}: reference locale file ${REFERENCE_LOCALE}.json is missing`];
+    return checkWithoutReference(messagesDir);
   }
 
   const localeList = collectFlatLocaleList(messagesDir);
@@ -268,9 +338,7 @@ const checkFlatLayout = (messagesDir) => {
 };
 
 const checkMessagesDir = (messagesDir) => {
-  const referenceDir = join(messagesDir, REFERENCE_LOCALE);
-
-  if (existsSync(referenceDir) && statSync(referenceDir).isDirectory()) {
+  if (checkIsDirectory(join(messagesDir, REFERENCE_LOCALE))) {
     return checkLocaleDirLayout(messagesDir);
   }
 
