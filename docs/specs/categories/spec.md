@@ -2,9 +2,153 @@
 
 ## Purpose
 
-The income and expense categories of a signed-in user and their hierarchy. This file holds the requirements added by stories so far; the baseline requirements of the area are added by the ARCH-08 slice migrations.
+The income and expense categories of a signed-in user and their hierarchy. A category is a main category or a subcategory of a main category; there is no third level.
 
 ## Requirements
+
+### Requirement: The category list shows the main categories and their subcategories
+
+The category list SHALL show every main category with its type, and SHALL show the subcategories of a main category when the user opens it.
+
+#### Scenario: A main category is opened
+
+- GIVEN a main category "Food" with the subcategory "Groceries"
+- WHEN the user opens "Food" in the list
+- THEN "Groceries" is shown under it
+
+#### Scenario: A main category without subcategories is opened
+
+- GIVEN a main category "Pets" without subcategories
+- WHEN the user opens "Pets" in the list
+- THEN "No subcategories" is shown under it
+
+#### Scenario: There are no categories
+
+- GIVEN a user without categories
+- WHEN the user opens the category list
+- THEN "No categories yet" is shown
+
+### Requirement: A user creates and changes a category in a form
+
+The form SHALL take a name, a type and, optionally, a parent category of the same type. After a save the category list SHALL be shown. The name SHALL be unique among the categories with the same parent and type. The form SHALL check the name before it sends it: a name is required and is not longer than 100 characters without the spaces around it. When the server rejects the category, the form SHALL show a message and keep the typed values.
+
+#### Scenario: A category is created
+
+- GIVEN the form for a new category
+- WHEN the user types a name and saves
+- THEN the category list is shown with the new category
+
+#### Scenario: A subcategory is created
+
+- GIVEN a main income category "Side jobs"
+- WHEN the user creates the income category "Tutoring" with the parent "Side jobs"
+- THEN "Tutoring" is a subcategory of "Side jobs" in the list
+
+#### Scenario: A category is renamed
+
+- GIVEN a category "Pets"
+- WHEN the user changes its name to "Animals" and saves
+- THEN the list shows "Animals" and not "Pets"
+
+#### Scenario: The name is empty or too long
+
+- GIVEN the form of a category
+- WHEN the user saves without a name, or with a name of 101 characters
+- THEN the form names what is wrong with the name and sends nothing
+
+#### Scenario: The name is taken
+
+- GIVEN a main expense category "Pets"
+- WHEN the user creates another main expense category "Pets"
+- THEN the form shows "A category with this name already exists in this place."
+- AND the typed name is still in the field
+
+### Requirement: Categories have two levels
+
+The system SHALL reject with status 422 and the code `UNPROCESSABLE_ENTITY` every request that would make a third level of categories: a new category under a subcategory, a move under a subcategory, a move of a category that has subcategories under a parent, and a delete that would move subcategories to such a place. The category form SHALL offer only main categories as parents, and no parent to a category that has subcategories.
+
+A third level that was stored before this rule SHALL stay as it is. Its categories SHALL stay editable: a change that keeps the stored parent, and a move to the top level, are accepted.
+
+#### Scenario: A new category under a subcategory is rejected
+
+- GIVEN a subcategory "Groceries" of "Food"
+- WHEN the user sends `POST /api/v1/transaction-categories` with the parent "Groceries"
+- THEN the response is 422 with the error code `UNPROCESSABLE_ENTITY`
+- AND no category is created
+
+#### Scenario: A move that makes a third level is rejected
+
+- GIVEN a main category "Food" with the subcategory "Groceries", and a main category "Travel"
+- WHEN the user sends `PATCH /api/v1/transaction-categories/:id` that moves "Travel" under "Groceries", or "Food" under "Travel"
+- THEN the response is 422 with the error code `UNPROCESSABLE_ENTITY`
+- AND the categories do not change
+
+#### Scenario: The form offers only main categories as parents
+
+- GIVEN a main category "Food" with the subcategory "Groceries"
+- WHEN the user opens the list of parents in the form of a new category
+- THEN "Food" is offered and "Groceries" is not
+
+#### Scenario: A category that has subcategories gets no parent
+
+- GIVEN a main category "Food" with the subcategory "Groceries", and a main category "Travel"
+- WHEN the user opens the list of parents in the form of "Food"
+- THEN no category is offered, and the list says that a category with subcategories cannot move under a parent
+
+#### Scenario: The chosen parent became a subcategory in the meantime
+
+- GIVEN a form of a new category with the parent "Groceries" chosen, and "Groceries" moved under "Food" after that
+- WHEN the user saves the form
+- THEN the form says that this parent category cannot be used
+- AND the typed name is still in the field
+
+#### Scenario: A stored third level stays editable
+
+- GIVEN a category that was stored under a subcategory before this rule
+- WHEN the user changes its name in the form, which sends the stored parent along
+- THEN the name is saved and the parent stays
+- AND a move of the category to the top level is accepted too
+
+### Requirement: A category is deleted after a confirmation, and its linked items are moved first
+
+The system SHALL ask for a confirmation before it deletes a category. When the category has subcategories or transactions, the system SHALL delete it only together with a target for each of them, and SHALL move them there. A target SHALL have the type of the category. Subcategories go under another main category or to the top level; when a subcategory has subcategories of its own, only the top level is possible. The dialog SHALL stay open while the delete runs.
+
+#### Scenario: A category without linked items is deleted
+
+- GIVEN a category "Animals" without subcategories and transactions
+- WHEN the user confirms its delete
+- THEN it is gone from the list
+
+#### Scenario: The subcategories are moved
+
+- GIVEN a main category "Food" with the subcategory "Groceries", and a main category "Pets"
+- WHEN the user deletes "Food" and chooses "Pets" for its subcategories
+- THEN "Food" is gone and "Groceries" is a subcategory of "Pets"
+
+#### Scenario: No target is chosen for the subcategories
+
+- GIVEN the delete dialog of a category with subcategories
+- WHEN the user confirms without a target for them
+- THEN the dialog shows "Choose where to move the subcategories." and nothing is deleted
+
+#### Scenario: The category has transactions
+
+- GIVEN a category with transactions and without subcategories
+- WHEN the user confirms its delete and the server answers that it has linked items
+- THEN the dialog asks where to move the transactions and deletes nothing until a target is chosen
+
+#### Scenario: A target would make a third level
+
+- GIVEN a main category whose subcategories should move under a subcategory, or whose subcategory has a subcategory and should move under another category
+- WHEN the user sends `DELETE /api/v1/transaction-categories/:id` with that target
+- THEN the response is 422 with the error code `UNPROCESSABLE_ENTITY`
+- AND nothing is moved or deleted
+
+#### Scenario: The delete is still running
+
+- GIVEN a confirmed delete without an answer yet
+- WHEN the user presses Escape or "Cancel"
+- THEN the dialog stays open until the answer comes
 
 ### Requirement: A null category name is rejected
 

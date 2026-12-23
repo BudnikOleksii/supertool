@@ -165,3 +165,18 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 ### Found and left
 
 - Rows 19 and 20 of DEBT-06: the mixed alignment of the card header, and the old message that stays while the next request runs. Both were there before the move.
+
+## Outcome of PR D (2026-12-23): `categories-manage`, `profile`, `delete-account`
+
+- **`categories-manage`:** `ui/CategoryList`, `ui/CategoryForm`, three action factories, `model/category-form-schema`, `model/category-parents`; binding `packages/app-shell/src/server-actions/categories-manage.ts`; namespace `categoriesManage`. The pages keep their titles in `categoriesPage`.
+- **T-116, no third level:** the service answers 422 with the existing code, so the contract did not change. The delete path could make a third level too (`reassignChildrenToParentId` accepted a subcategory as the target, and children that have children under any target); it is closed. The import, the seed and the default categories cannot make one.
+- **A running delete of a category keeps its dialog open.** A candidate of the review of #191 (a delete that ends after its dialog was cancelled acts on the next dialog) cannot happen any more. The other two are fixed too: the gap above the message, and one state update after a 422.
+- **`profile`:** `ui/ProfileForm`, `api/create-update-profile-action`, `api/create-update-locale-action`, `model/profile-form-schema`; namespace `profile`.
+- **`delete-account`:** `ui/DeleteAccountSection`, `api/create-delete-account-action`, `model/delete-account-form-schema`; namespace `deleteAccount`. The action gets the locale from the component.
+- Debt: DEBT-05 #5, DEBT-01 #12 and #13 (without the auth schema), DEBT-04 #7b; see the DEBT cards.
+- Baselines: `docs/specs/categories/spec.md` and `docs/specs/settings/spec.md`. The password change is still missing in the second one; PR E adds it with `auth`.
+- Limits: 137 → 111. No `'use server'` file is left outside `packages/app-shell`.
+
+### Found and left
+
+- Rows 31 to 35 of DEBT-05, each with an owner and a trigger.

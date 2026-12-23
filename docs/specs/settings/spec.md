@@ -2,9 +2,100 @@
 
 ## Purpose
 
-The settings area of a signed-in user: the profile (names, locale, default currency), changing the password and deleting the account. This file holds the requirements added by stories so far; the baseline requirements of the area are added by the ARCH-08 slice migrations.
+The settings area of a signed-in user: the profile (names, locale, default currency), changing the password and deleting the account. The baseline of the password change is still missing here; the `auth` slice of ARCH-08 adds it.
 
 ## Requirements
+
+### Requirement: The profile form shows and saves the settings of the user
+
+The settings page SHALL show the first name, the last name, the language and the default currency of the signed-in user in a form, and SHALL save them together. After a save the form SHALL say so, and the rest of the platform SHALL show the new name. When the save fails, the form SHALL show a message and keep the typed values.
+
+#### Scenario: The names are changed
+
+- GIVEN a signed-in user on the settings page
+- WHEN the user changes the first and the last name and saves
+- THEN the form shows "Your profile has been updated."
+- AND the header shows the new name
+
+#### Scenario: The save fails
+
+- GIVEN a signed-in user on the settings page
+- WHEN the user saves and the request fails
+- THEN the form shows an error message instead of "Your profile has been updated."
+
+### Requirement: The profile form checks the names before it sends them
+
+The form SHALL require a first name, and SHALL reject a first or a last name of more than 100 characters without the spaces around it. A user who has no stored first name SHALL still be able to save the language and the currency: while both names stay as they are stored, the first name is not required, and the request contains no name, so the display name does not change.
+
+#### Scenario: The first name is cleared
+
+- GIVEN a user with a stored first name
+- WHEN the user clears it and saves
+- THEN the form shows "Enter your first name." and sends nothing
+
+#### Scenario: A name is too long
+
+- GIVEN a signed-in user on the settings page
+- WHEN the user types a first or a last name of 101 characters and saves
+- THEN the form shows "Use at most 100 characters." and sends nothing
+
+#### Scenario: A user without a first name saves other settings
+
+- GIVEN a user whose stored first and last name are empty
+- WHEN the user saves the form without touching the names
+- THEN the language and the currency are saved, and the request contains no name
+
+#### Scenario: A user without a first name types a last name
+
+- GIVEN a user whose stored first and last name are empty
+- WHEN the user types only a last name and saves
+- THEN the form shows "Enter your first name." and sends nothing
+
+### Requirement: The language of the user is saved when the user switches it
+
+The system SHALL save the chosen language to the profile when a signed-in user switches it in the header, and SHALL reject a language that the platform does not support.
+
+#### Scenario: The language is saved alone
+
+- GIVEN a signed-in user
+- WHEN the user switches the language
+- THEN the request that saves it contains only the language
+
+#### Scenario: An unknown language is rejected
+
+- GIVEN a request with a language that the platform does not support
+- WHEN it reaches the server action
+- THEN it is rejected and the profile does not change
+
+### Requirement: The account is deleted after the user types the email
+
+The settings page SHALL offer to delete the account in a dialog that asks for the email of the account. The delete SHALL start only when the typed value is that email, with the button or with the Enter key, and SHALL be sent once while it runs. After it the user is on the sign-in page and cannot sign in with the old credentials. When the delete fails, the dialog SHALL stay open with a message, and the user can try again.
+
+#### Scenario: Another email is typed
+
+- GIVEN the open delete dialog
+- WHEN the user types another email
+- THEN "Email address does not match." is shown and the button is disabled
+
+#### Scenario: The account is deleted
+
+- GIVEN the open delete dialog
+- WHEN the user types the email of the account and confirms
+- THEN the user is on the sign-in page
+- AND signing in with the old credentials fails
+
+#### Scenario: Enter is pressed twice
+
+- GIVEN the open delete dialog with the email of the account
+- WHEN the user presses Enter again before the answer to the first request
+- THEN one request is sent
+
+#### Scenario: The delete fails
+
+- GIVEN a confirmed delete
+- WHEN the request fails
+- THEN the dialog stays open with a message
+- AND the next confirmation sends the delete again
 
 ### Requirement: Profile names are trimmed before they are validated and stored
 
