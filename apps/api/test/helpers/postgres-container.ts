@@ -6,6 +6,8 @@ import { resolve } from 'node:path';
 import { Pool } from 'pg';
 import { GenericContainer, Wait } from 'testcontainers';
 
+import { endPool } from './end-pool.js';
+
 const POSTGRES_IMAGE = 'postgres:16.16-alpine';
 const CONTAINER_READY_OCCURRENCES = 2;
 
@@ -33,6 +35,6 @@ export const runMigrations = async (databaseUrl: string): Promise<void> => {
   try {
     await migrate(drizzle(migrationPool), { migrationsFolder: MIGRATIONS_FOLDER });
   } finally {
-    await migrationPool.end();
+    await endPool(migrationPool);
   }
 };

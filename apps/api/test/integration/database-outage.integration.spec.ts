@@ -10,6 +10,7 @@ import type { ApiBuild } from '../helpers/build-api.js';
 
 import { REQUEST_TIMEOUT_MS, startApiProcess } from '../helpers/api-process.js';
 import { buildApi } from '../helpers/build-api.js';
+import { endPool } from '../helpers/end-pool.js';
 import { stopIntegrationApp } from '../helpers/integration-app.js';
 import {
   BOOT_TIMEOUT_MS,
@@ -64,7 +65,7 @@ const setDatabasePassword = async (databaseUrl: string): Promise<void> => {
   try {
     await pool.query(`ALTER ROLE test PASSWORD '${DATABASE_PASSWORD}'`);
   } finally {
-    await pool.end();
+    await endPool(pool);
   }
 };
 
