@@ -4,7 +4,7 @@ import type { FC } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
@@ -28,46 +28,44 @@ import { getAuthErrorMessageKey } from '../model/get-auth-error-message-key';
 import styles from './SignInForm.module.scss';
 
 export interface SignInFormProps {
-  onSuccess: () => void;
+  onSuccess: () => Promise<void> | void;
   submitLabel: string;
 }
 
 export const SignInForm: FC<SignInFormProps> = ({ onSuccess, submitLabel }) => {
-  const translate = useTranslations(I18N_NAMESPACE.authShared);
-  const translateError = useTranslations(`${I18N_NAMESPACE.authShared}.errors`);
+  const translate = useTranslations(I18N_NAMESPACE.auth);
+  const translateError = useTranslations(`${I18N_NAMESPACE.auth}.errors`);
   const { auth } = usePorts();
-  const [isPending, startTransition] = useTransition();
   const [formErrorKey, setFormErrorKey] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<SignInFormValues>({
     resolver: zodResolver(signInFormSchema),
     defaultValues: { email: '', password: '' },
     mode: 'onBlur',
   });
 
-  const submit = handleSubmit((values) => {
+  const submit = handleSubmit(async (values) => {
     setFormErrorKey(null);
-    startTransition(async () => {
-      const result = await auth.signIn({
-        email: values.email,
-        password: values.password,
-      });
 
-      if (!result.ok) {
-        setFormErrorKey(getAuthErrorMessageKey(result.code));
-        return;
-      }
-
-      onSuccess();
+    const result = await auth.signIn({
+      email: values.email,
+      password: values.password,
     });
+
+    if (!result.ok) {
+      setFormErrorKey(getAuthErrorMessageKey(result.code));
+      return;
+    }
+
+    await onSuccess();
   });
 
   return (
-    <form onSubmit={submit} className={styles.form} noValidate>
+    <form method="post" onSubmit={submit} className={styles.form} noValidate>
       <FieldSet>
         <FieldGroup>
           <Field>
@@ -111,7 +109,7 @@ export const SignInForm: FC<SignInFormProps> = ({ onSuccess, submitLabel }) => {
         </FieldGroup>
       </FieldSet>
       {formErrorKey && <FieldError errors={[{ message: translateError(formErrorKey) }]} />}
-      <Button type="submit" className={styles.submit} disabled={isPending}>
+      <Button type="submit" className={styles.submit} disabled={isSubmitting}>
         {submitLabel}
       </Button>
     </form>

@@ -1,180 +1,201 @@
-import type { FC, PropsWithChildren } from 'react';
-
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthGateway, AuthResult } from '@supertool/core/src/ports/auth-gateway';
-import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
-import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 import { ChangePasswordForm } from './ChangePasswordForm';
+import { prepareDeferred } from './test-support/prepare-deferred';
+import { renderAuthForm } from './test-support/render-auth-form';
+import { watchForTextLeak } from './test-support/watch-for-text-leak';
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
-}));
+const CURRENT_PASSWORD = 'supersecret123';
+const NEW_PASSWORD = 'brandnewpass456';
+const OTHER_PASSWORD = 'brandnewpass999';
+const FIELD_LABEL_LIST = ['Current password', 'New password', 'Confirm new password'];
+const SUCCESS_TEXT = 'Your password has been updated.';
+const WRONG_PASSWORD_TEXT = 'Your current password is incorrect';
 
-const changePassword = vi.fn<AuthGateway['changePassword']>();
+const FAILURE_LIST = [
+  ['INVALID_PASSWORD', WRONG_PASSWORD_TEXT],
+  ['TOO_MANY_REQUESTS', 'Too many attempts. Please try again later.'],
+  ['UNKNOWN', 'Something went wrong. Please try again.'],
+] as const;
+
+const RESULT_LIST: [string, AuthResult, string][] = [
+  ['a success', { ok: true }, SUCCESS_TEXT],
+  ['a failure', { ok: false, code: 'INVALID_PASSWORD' }, WRONG_PASSWORD_TEXT],
+];
 
 const SESSION_EXPIRED_MESSAGE = <a href="/sign-in">session expired</a>;
 
-const PORTS = createFakeClientPorts({ auth: { changePassword } });
+const changePassword = vi.fn<AuthGateway['changePassword']>();
 
-const PortsWrapper: FC<PropsWithChildren> = ({ children }) => (
-  <PortsContext value={PORTS}>{children}</PortsContext>
-);
-
-const SUBMIT_LABEL = 'changePasswordSubmit';
-
-const fillForm = (currentPassword: string, newPassword: string, confirmPassword: string): void => {
-  fireEvent.change(screen.getByLabelText('currentPassword'), {
-    target: { value: currentPassword },
-  });
-  fireEvent.change(screen.getByLabelText('newPassword'), { target: { value: newPassword } });
-  fireEvent.change(screen.getByLabelText('confirmPassword'), {
-    target: { value: confirmPassword },
+const renderForm = (): void => {
+  renderAuthForm(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
+    changePassword,
   });
 };
 
+const fillForm = ({ confirmPassword = NEW_PASSWORD, newPassword = NEW_PASSWORD } = {}): void => {
+  const valueList = [CURRENT_PASSWORD, newPassword, confirmPassword];
+
+  for (const [index, label] of FIELD_LABEL_LIST.entries()) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value: valueList[index] } });
+  }
+};
+
+const getValueList = (): unknown[] =>
+  FIELD_LABEL_LIST.map((label) => screen.getByLabelText<HTMLInputElement>(label).value);
+
+const getSubmitButton = (): HTMLElement => screen.getByRole('button', { name: 'Change password' });
+
+const doubleClickSubmit = (): void => {
+  fireEvent.click(getSubmitButton());
+  fireEvent.click(getSubmitButton());
+};
+
+const waitForSubmitButton = async (state: { disabled: boolean }): Promise<void> => {
+  await waitFor(() => {
+    expect(getSubmitButton().hasAttribute('disabled')).toBe(state.disabled);
+  });
+};
+
+const submitAndWaitForResult = async (result: AuthResult, text: string): Promise<void> => {
+  changePassword.mockResolvedValue(result);
+  fillForm();
+  fireEvent.click(getSubmitButton());
+  await screen.findByText(text);
+  await waitForSubmitButton({ disabled: false });
+};
+
+afterEach(() => {
+  vi.resetAllMocks();
+  vi.restoreAllMocks();
+});
+
 describe('ChangePasswordForm', () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
+  it('blocks a new password that is too short', async () => {
+    renderForm();
 
-  it('renders the current, new and confirm password fields and a submit button', () => {
-    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
-      wrapper: PortsWrapper,
-    });
+    fillForm({ newPassword: 'short', confirmPassword: 'short' });
+    fireEvent.click(getSubmitButton());
 
-    screen.getByLabelText('currentPassword');
-    screen.getByLabelText('newPassword');
-    screen.getByLabelText('confirmPassword');
-    screen.getByRole('button', { name: SUBMIT_LABEL });
-  });
-
-  it('blocks submission and shows a min-length error for a short new password', async () => {
-    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
-      wrapper: PortsWrapper,
-    });
-
-    fillForm('supersecret123', 'short', 'short');
-    fireEvent.click(screen.getByRole('button', { name: SUBMIT_LABEL }));
-
-    await screen.findByText('passwordMinLength');
+    await screen.findByText('Password must be at least 8 characters');
     expect(changePassword).not.toHaveBeenCalled();
   });
 
-  it('blocks submission and shows a mismatch error when confirm differs from new', async () => {
-    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
-      wrapper: PortsWrapper,
-    });
+  it('blocks a confirmation that differs from the new password', async () => {
+    renderForm();
 
-    fillForm('supersecret123', 'brandnewpass456', 'brandnewpass999');
-    fireEvent.click(screen.getByRole('button', { name: SUBMIT_LABEL }));
+    fillForm({ confirmPassword: OTHER_PASSWORD });
+    fireEvent.click(getSubmitButton());
 
-    await screen.findByText('passwordsMismatch');
+    await screen.findByText('Passwords do not match');
     expect(changePassword).not.toHaveBeenCalled();
   });
 
-  it('calls the auth port with the current and new password on a valid submit', async () => {
-    changePassword.mockResolvedValue({ ok: true });
-    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
-      wrapper: PortsWrapper,
-    });
+  it('sends the passwords, says that they changed and clears the fields', async () => {
+    renderForm();
 
-    fillForm('supersecret123', 'brandnewpass456', 'brandnewpass456');
-    fireEvent.click(screen.getByRole('button', { name: SUBMIT_LABEL }));
+    await submitAndWaitForResult({ ok: true }, SUCCESS_TEXT);
 
-    await waitFor(() => {
-      expect(changePassword).toHaveBeenCalledWith({
-        currentPassword: 'supersecret123',
-        newPassword: 'brandnewpass456',
-      });
+    expect(changePassword).toHaveBeenCalledExactlyOnceWith({
+      currentPassword: CURRENT_PASSWORD,
+      newPassword: NEW_PASSWORD,
     });
+    expect(getValueList()).toEqual(['', '', '']);
   });
 
-  it('shows the success confirmation and resets the fields after a successful change', async () => {
-    changePassword.mockResolvedValue({ ok: true });
-    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
-      wrapper: PortsWrapper,
-    });
+  it.each(FAILURE_LIST)('shows the message of %s and can be sent again', async (code, text) => {
+    renderForm();
 
-    fillForm('supersecret123', 'brandnewpass456', 'brandnewpass456');
-    fireEvent.click(screen.getByRole('button', { name: SUBMIT_LABEL }));
+    await submitAndWaitForResult({ ok: false, code }, text);
 
-    await screen.findByText('passwordChangeSuccess');
-    await waitFor(() => {
-      expect(screen.getByLabelText('currentPassword')).toHaveProperty('value', '');
-    });
-    expect(screen.getByLabelText('newPassword')).toHaveProperty('value', '');
-    expect(screen.getByLabelText('confirmPassword')).toHaveProperty('value', '');
-  });
-
-  it('maps a wrong current password to the localized invalidCurrentPassword message', async () => {
-    changePassword.mockResolvedValue({ ok: false, code: 'INVALID_PASSWORD' });
-    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
-      wrapper: PortsWrapper,
-    });
-
-    fillForm('wrongcurrent123', 'brandnewpass456', 'brandnewpass456');
-    fireEvent.click(screen.getByRole('button', { name: SUBMIT_LABEL }));
-
-    await screen.findByText('invalidCurrentPassword');
+    expect(screen.queryByText(SUCCESS_TEXT)).toBeNull();
   });
 
   it('shows the message of an expired session and keeps the typed values', async () => {
-    changePassword.mockResolvedValue({ ok: false, code: 'UNAUTHORIZED' });
-    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
-      wrapper: PortsWrapper,
-    });
+    renderForm();
 
-    fillForm('supersecret123', 'brandnewpass456', 'brandnewpass456');
-    fireEvent.click(screen.getByRole('button', { name: SUBMIT_LABEL }));
+    await submitAndWaitForResult({ ok: false, code: 'UNAUTHORIZED' }, 'session expired');
 
-    await screen.findByRole('link', { name: 'session expired' });
-    expect(screen.queryByText('generic')).toBeNull();
-    expect(screen.getByLabelText('currentPassword')).toHaveProperty('value', 'supersecret123');
-    expect(screen.getByLabelText('newPassword')).toHaveProperty('value', 'brandnewpass456');
+    expect(screen.queryByText('Something went wrong. Please try again.')).toBeNull();
+    expect(getValueList()).toEqual([CURRENT_PASSWORD, NEW_PASSWORD, NEW_PASSWORD]);
   });
 
-  it('disables the submit button while the request is pending and enables it after a failure', async () => {
-    const finishRequest = vi.fn<(result: AuthResult) => void>();
-    changePassword.mockReturnValue(
-      new Promise((resolve) => {
-        finishRequest.mockImplementation(resolve);
-      }),
+  it('sends one request for a double click', async () => {
+    const request = prepareDeferred<AuthResult>();
+    changePassword.mockReturnValue(request.promise);
+    renderForm();
+
+    fillForm();
+    doubleClickSubmit();
+
+    await waitFor(() => {
+      expect(changePassword).toHaveBeenCalled();
+    });
+    await waitForSubmitButton({ disabled: true });
+
+    request.resolve({ ok: false, code: 'UNKNOWN' });
+    await waitForSubmitButton({ disabled: false });
+    expect(changePassword).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ChangePasswordForm: a second submit', () => {
+  it.each(RESULT_LIST)('clears the message of %s when a field is invalid', async (...testCase) => {
+    const [, result, text] = testCase;
+    renderForm();
+    await submitAndWaitForResult(result, text);
+
+    fillForm({ confirmPassword: OTHER_PASSWORD });
+    fireEvent.click(getSubmitButton());
+
+    await screen.findByText('Passwords do not match');
+    expect(screen.queryByText(text)).toBeNull();
+    expect(changePassword).toHaveBeenCalledOnce();
+  });
+
+  it('replaces the message of a success with the one of a failure', async () => {
+    renderForm();
+    await submitAndWaitForResult({ ok: true }, SUCCESS_TEXT);
+
+    await submitAndWaitForResult({ ok: false, code: 'INVALID_PASSWORD' }, WRONG_PASSWORD_TEXT);
+
+    expect(screen.queryByText(SUCCESS_TEXT)).toBeNull();
+  });
+});
+
+describe('ChangePasswordForm: the passwords', () => {
+  it.each(RESULT_LIST)('are not shown or logged after %s', async (...testCase) => {
+    const [, result, text] = testCase;
+    const leakWatch = watchForTextLeak();
+    renderForm();
+
+    await submitAndWaitForResult(result, text);
+
+    leakWatch.expectNoLeakOf([CURRENT_PASSWORD, NEW_PASSWORD]);
+  });
+
+  it('are not shown or logged when the confirmation differs', async () => {
+    const leakWatch = watchForTextLeak();
+    renderForm();
+
+    fillForm({ confirmPassword: OTHER_PASSWORD });
+    fireEvent.click(getSubmitButton());
+    await screen.findByText('Passwords do not match');
+
+    leakWatch.expectNoLeakOf([CURRENT_PASSWORD, NEW_PASSWORD, OTHER_PASSWORD]);
+  });
+
+  it('are typed into password fields of a form that never puts them into the address', () => {
+    renderForm();
+
+    const fieldList = FIELD_LABEL_LIST.map((label) =>
+      screen.getByLabelText<HTMLInputElement>(label),
     );
-    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
-      wrapper: PortsWrapper,
-    });
 
-    fillForm('supersecret123', 'brandnewpass456', 'brandnewpass456');
-    const submitButton = screen.getByRole('button', { name: SUBMIT_LABEL });
-    fireEvent.click(submitButton);
-
-    await waitFor(() => {
-      expect(submitButton).toHaveProperty('disabled', true);
-    });
-
-    finishRequest({ ok: false, code: 'UNKNOWN' });
-
-    await waitFor(() => {
-      expect(submitButton).toHaveProperty('disabled', false);
-    });
-  });
-
-  it('shows the generic message for an unknown failure and enables the button again', async () => {
-    changePassword.mockResolvedValue({ ok: false, code: 'UNKNOWN' });
-    render(<ChangePasswordForm sessionExpiredMessage={SESSION_EXPIRED_MESSAGE} />, {
-      wrapper: PortsWrapper,
-    });
-
-    fillForm('supersecret123', 'brandnewpass456', 'brandnewpass456');
-    fireEvent.click(screen.getByRole('button', { name: SUBMIT_LABEL }));
-
-    await screen.findByText('generic');
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: SUBMIT_LABEL })).toHaveProperty('disabled', false);
-    });
-    expect(screen.queryByText('passwordChangeSuccess')).toBeNull();
+    expect(fieldList.map(({ type }) => type)).toEqual(['password', 'password', 'password']);
+    expect(fieldList.map(({ form }) => form?.method)).toEqual(['post', 'post', 'post']);
   });
 });

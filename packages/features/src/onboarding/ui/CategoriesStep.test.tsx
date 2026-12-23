@@ -143,10 +143,10 @@ describe('CategoriesStep: the import', () => {
     click('Finish the import');
 
     await screen.findByText('Import complete');
-    screen.getByText('Transactions imported: 6');
-    screen.getByText('Duplicates skipped: 2');
-    screen.getByText('Categories created: 3');
-    screen.getByText('Subcategories created: 4');
+    screen.getByText('6 transactions imported');
+    screen.getByText('2 duplicates skipped');
+    screen.getByText('3 categories created');
+    screen.getByText('4 subcategories created');
     expect(screen.queryByRole('button', { name: 'Start the import' })).toBeNull();
     await expectDisabled({ Continue: false, 'Use default categories': false });
   });

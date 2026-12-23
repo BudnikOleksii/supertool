@@ -1,10 +1,10 @@
 'use client';
 
-import type { FC, ReactNode } from 'react';
+import type { FC, FormEventHandler, ReactNode } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
@@ -34,10 +34,9 @@ interface Props {
 }
 
 export const ChangePasswordForm: FC<Props> = ({ sessionExpiredMessage }) => {
-  const translate = useTranslations(I18N_NAMESPACE.authShared);
-  const translateError = useTranslations(`${I18N_NAMESPACE.authShared}.errors`);
+  const translate = useTranslations(I18N_NAMESPACE.auth);
+  const translateError = useTranslations(`${I18N_NAMESPACE.auth}.errors`);
   const { auth } = usePorts();
-  const [isPending, startTransition] = useTransition();
   const [formErrorCode, setFormErrorCode] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -45,34 +44,37 @@ export const ChangePasswordForm: FC<Props> = ({ sessionExpiredMessage }) => {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<ChangePasswordFormValues>({
     resolver: zodResolver(changePasswordFormSchema),
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
     mode: 'onBlur',
   });
 
-  const submit = handleSubmit((values) => {
-    setFormErrorCode(null);
-    setIsSuccess(false);
-    startTransition(async () => {
-      const result = await auth.changePassword({
-        currentPassword: values.currentPassword,
-        newPassword: values.newPassword,
-      });
-
-      if (!result.ok) {
-        setFormErrorCode(result.code);
-        return;
-      }
-
-      setIsSuccess(true);
-      reset();
+  const submit = handleSubmit(async (values) => {
+    const result = await auth.changePassword({
+      currentPassword: values.currentPassword,
+      newPassword: values.newPassword,
     });
+
+    if (!result.ok) {
+      setFormErrorCode(result.code);
+      return;
+    }
+
+    setIsSuccess(true);
+    reset();
   });
 
+  const handleFormSubmit: FormEventHandler<HTMLFormElement> = async (event) => {
+    setFormErrorCode(null);
+    setIsSuccess(false);
+
+    await submit(event);
+  };
+
   return (
-    <form onSubmit={submit} className={styles.form} noValidate>
+    <form method="post" onSubmit={handleFormSubmit} className={styles.form} noValidate>
       <FieldSet>
         <FieldGroup>
           <Field>
@@ -146,7 +148,7 @@ export const ChangePasswordForm: FC<Props> = ({ sessionExpiredMessage }) => {
             : translateError(getAuthErrorMessageKey(formErrorCode))}
         </FieldError>
       )}
-      <Button type="submit" className={styles.submit} disabled={isPending}>
+      <Button type="submit" className={styles.submit} disabled={isSubmitting}>
         {translate('changePasswordSubmit')}
       </Button>
     </form>

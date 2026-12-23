@@ -18,10 +18,13 @@ const MESSAGES = {
     orDivider: 'or',
     importSectionLabel: 'Import transactions from a file',
     importResultTitle: 'Import complete',
-    importResultInserted: 'Transactions imported: {count}',
-    importResultSkipped: 'Duplicates skipped: {count}',
-    importResultCategoriesCreated: 'Categories created: {count}',
-    importResultSubcategoriesCreated: 'Subcategories created: {count}',
+    importResultInserted:
+      '{count, plural, one {# transaction imported} other {# transactions imported}}',
+    importResultSkipped: '{count, plural, one {# duplicate skipped} other {# duplicates skipped}}',
+    importResultCategoriesCreated:
+      '{count, plural, one {# category created} other {# categories created}}',
+    importResultSubcategoriesCreated:
+      '{count, plural, one {# subcategory created} other {# subcategories created}}',
     skipButton: 'Skip for now',
     errors: {
       currencyRequired: 'Choose a currency to continue.',

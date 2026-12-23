@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { NAME_MIN_LENGTH } from '@supertool/config/src/api-limits/validation';
+import { NAME_MAX_LENGTH, NAME_MIN_LENGTH } from '@supertool/config/src/api-limits/validation';
 
 export const MIN_PASSWORD_LENGTH = 8;
 
@@ -16,8 +16,12 @@ export const signInFormSchema = z.object({
 export type SignInFormValues = z.infer<typeof signInFormSchema>;
 
 export const signUpFormSchema = z.object({
-  firstName: z.string('firstNameRequired').trim().min(NAME_MIN_LENGTH, 'firstNameRequired'),
-  lastName: z.string().trim().optional(),
+  firstName: z
+    .string('firstNameRequired')
+    .trim()
+    .min(NAME_MIN_LENGTH, 'firstNameRequired')
+    .max(NAME_MAX_LENGTH, 'firstNameMaxLength'),
+  lastName: z.string().trim().max(NAME_MAX_LENGTH, 'lastNameMaxLength').optional(),
   email: z.email('emailInvalid'),
   password: passwordFieldSchema,
 });

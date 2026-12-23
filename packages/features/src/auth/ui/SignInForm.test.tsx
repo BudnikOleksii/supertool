@@ -1,124 +1,146 @@
-import type { FC, PropsWithChildren } from 'react';
-
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthGateway, AuthResult } from '@supertool/core/src/ports/auth-gateway';
-import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
-import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
+
+import type { SignInFormProps } from './SignInForm';
 
 import { SignInForm } from './SignInForm';
+import { prepareDeferred } from './test-support/prepare-deferred';
+import { renderAuthForm } from './test-support/render-auth-form';
+import { watchForTextLeak } from './test-support/watch-for-text-leak';
 
-const EXPECTED_SINGLE_CALL = 1;
+const EMAIL = 'user@example.com';
+const PASSWORD = 'supersecret123';
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
-}));
+const FAILURE_LIST = [
+  ['INVALID_EMAIL_OR_PASSWORD', 'Invalid email or password'],
+  ['TOO_MANY_REQUESTS', 'Too many attempts. Please try again later.'],
+  ['UNKNOWN', 'Something went wrong. Please try again.'],
+] as const;
 
 const signIn = vi.fn<AuthGateway['signIn']>();
+const onSuccess = vi.fn<SignInFormProps['onSuccess']>();
 
-const PORTS = createFakeClientPorts({ auth: { signIn } });
-
-const PortsWrapper: FC<PropsWithChildren> = ({ children }) => (
-  <PortsContext value={PORTS}>{children}</PortsContext>
-);
-
-const fillCredentials = (email: string, password: string): void => {
-  fireEvent.change(screen.getByLabelText('email'), { target: { value: email } });
-  fireEvent.change(screen.getByLabelText('password'), { target: { value: password } });
+const renderForm = (): void => {
+  renderAuthForm(<SignInForm onSuccess={onSuccess} submitLabel="Sign in" />, { signIn });
 };
 
+const fillCredentials = (email: string, password: string): void => {
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } });
+};
+
+const getSubmitButton = (): HTMLElement => screen.getByRole('button', { name: 'Sign in' });
+
+const doubleClickSubmit = (): void => {
+  fireEvent.click(getSubmitButton());
+  fireEvent.click(getSubmitButton());
+};
+
+const waitForSubmitButton = async (state: { disabled: boolean }): Promise<void> => {
+  await waitFor(() => {
+    expect(getSubmitButton().hasAttribute('disabled')).toBe(state.disabled);
+  });
+};
+
+afterEach(() => {
+  vi.resetAllMocks();
+  vi.restoreAllMocks();
+});
+
 describe('SignInForm', () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
+  it('blocks an invalid email', async () => {
+    renderForm();
 
-  it('renders the email and password fields and a submit button', () => {
-    render(<SignInForm onSuccess={vi.fn()} submitLabel="Sign in" />, { wrapper: PortsWrapper });
+    fillCredentials('not-an-email', PASSWORD);
+    fireEvent.click(getSubmitButton());
 
-    screen.getByLabelText('email');
-    screen.getByLabelText('password');
-    screen.getByRole('button', { name: 'Sign in' });
-  });
-
-  it('shows a validation error for an invalid email', async () => {
-    render(<SignInForm onSuccess={vi.fn()} submitLabel="Sign in" />, { wrapper: PortsWrapper });
-
-    fillCredentials('not-an-email', 'supersecret123');
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-
-    await screen.findByText('emailInvalid');
+    await screen.findByText('Please enter a valid email address');
     expect(signIn).not.toHaveBeenCalled();
   });
 
-  it('calls the auth port and onSuccess with valid credentials', async () => {
+  it('sends the credentials and reports the success to its host', async () => {
     signIn.mockResolvedValue({ ok: true });
-    const onSuccess = vi.fn();
-    render(<SignInForm onSuccess={onSuccess} submitLabel="Sign in" />, { wrapper: PortsWrapper });
+    renderForm();
 
-    fillCredentials('user@example.com', 'supersecret123');
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    fillCredentials(EMAIL, PASSWORD);
+    fireEvent.click(getSubmitButton());
 
     await waitFor(() => {
-      expect(signIn).toHaveBeenCalledWith({
-        email: 'user@example.com',
-        password: 'supersecret123',
-      });
+      expect(onSuccess).toHaveBeenCalledOnce();
     });
-    await waitFor(() => {
-      expect(onSuccess).toHaveBeenCalledTimes(EXPECTED_SINGLE_CALL);
-    });
+    expect(signIn).toHaveBeenCalledExactlyOnceWith({ email: EMAIL, password: PASSWORD });
   });
 
-  it('disables the submit button while the request is pending and enables it after a failure', async () => {
-    const finishRequest = vi.fn<(result: AuthResult) => void>();
-    signIn.mockReturnValue(
-      new Promise((resolve) => {
-        finishRequest.mockImplementation(resolve);
-      }),
-    );
-    render(<SignInForm onSuccess={vi.fn()} submitLabel="Sign in" />, { wrapper: PortsWrapper });
-
-    fillCredentials('user@example.com', 'supersecret123');
-    const submitButton = screen.getByRole('button', { name: 'Sign in' });
-    fireEvent.click(submitButton);
-
-    await waitFor(() => {
-      expect(submitButton).toHaveProperty('disabled', true);
-    });
-
-    finishRequest({ ok: false, code: 'UNKNOWN' });
-
-    await waitFor(() => {
-      expect(submitButton).toHaveProperty('disabled', false);
-    });
-  });
-
-  it('surfaces an invalid-credentials error from the auth port', async () => {
-    signIn.mockResolvedValue({ ok: false, code: 'INVALID_EMAIL_OR_PASSWORD' });
-    render(<SignInForm onSuccess={vi.fn()} submitLabel="Sign in" />, { wrapper: PortsWrapper });
-
-    fillCredentials('user@example.com', 'supersecret123');
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-
-    await screen.findByText('invalidCredentials');
-  });
-
-  it.each([
-    ['UNKNOWN', 'generic'],
-    ['TOO_MANY_REQUESTS', 'rateLimited'],
-  ])('shows the message of %s and enables the button again', async (code, messageKey) => {
+  it.each(FAILURE_LIST)('shows the message of %s and can be sent again', async (code, text) => {
     signIn.mockResolvedValue({ ok: false, code });
-    const onSuccess = vi.fn();
-    render(<SignInForm onSuccess={onSuccess} submitLabel="Sign in" />, { wrapper: PortsWrapper });
+    renderForm();
 
-    fillCredentials('user@example.com', 'supersecret123');
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    fillCredentials(EMAIL, PASSWORD);
+    fireEvent.click(getSubmitButton());
 
-    await screen.findByText(messageKey);
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Sign in' })).toHaveProperty('disabled', false);
-    });
+    await screen.findByText(text);
+    await waitForSubmitButton({ disabled: false });
     expect(onSuccess).not.toHaveBeenCalled();
+  });
+});
+
+describe('SignInForm: one request at a time', () => {
+  it('sends one request for a double click', async () => {
+    const request = prepareDeferred<AuthResult>();
+    signIn.mockReturnValue(request.promise);
+    renderForm();
+
+    fillCredentials(EMAIL, PASSWORD);
+    doubleClickSubmit();
+
+    await waitFor(() => {
+      expect(signIn).toHaveBeenCalled();
+    });
+    await waitForSubmitButton({ disabled: true });
+
+    request.resolve({ ok: false, code: 'UNKNOWN' });
+    await waitForSubmitButton({ disabled: false });
+    expect(signIn).toHaveBeenCalledOnce();
+  });
+
+  it('stays disabled until its host has handled the success', async () => {
+    const redirect = prepareDeferred<undefined>();
+    signIn.mockResolvedValue({ ok: true });
+    onSuccess.mockReturnValue(redirect.promise);
+    renderForm();
+
+    fillCredentials(EMAIL, PASSWORD);
+    fireEvent.click(getSubmitButton());
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledOnce();
+    });
+    expect(getSubmitButton().hasAttribute('disabled')).toBe(true);
+
+    redirect.resolve(undefined);
+    await waitForSubmitButton({ disabled: false });
+  });
+});
+
+describe('SignInForm: the password', () => {
+  it('is not shown, logged or put into the address', async () => {
+    const leakWatch = watchForTextLeak();
+    signIn.mockResolvedValue({ ok: false, code: 'INVALID_EMAIL_OR_PASSWORD' });
+    renderForm();
+
+    fillCredentials(EMAIL, PASSWORD);
+    fireEvent.click(getSubmitButton());
+    await screen.findByText('Invalid email or password');
+
+    leakWatch.expectNoLeakOf([PASSWORD]);
+    expect(screen.getByLabelText('Password').getAttribute('type')).toBe('password');
+  });
+
+  it('does not go into the address when the browser submits the form itself', () => {
+    renderForm();
+
+    expect(screen.getByLabelText('Password').closest('form')?.method).toBe('post');
   });
 });

@@ -4,9 +4,10 @@ import type { FC } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { composeFullName } from '@supertool/core/src/primitives/full-name/full-name';
 import { usePorts } from '@supertool/lib/src/ports-context/ports-context';
@@ -28,50 +29,52 @@ import { signUpFormSchema } from '../model/auth-form-schema';
 import { getAuthErrorMessageKey } from '../model/get-auth-error-message-key';
 import styles from './SignUpForm.module.scss';
 
+const NAME_ERROR_VALUES = { maxLength: NAME_MAX_LENGTH };
+
 export interface SignUpFormProps {
   onSuccess: () => void;
   submitLabel: string;
 }
 
 export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess, submitLabel }) => {
-  const translate = useTranslations(I18N_NAMESPACE.authShared);
-  const translateError = useTranslations(`${I18N_NAMESPACE.authShared}.errors`);
+  const translate = useTranslations(I18N_NAMESPACE.auth);
+  const translateError = useTranslations(`${I18N_NAMESPACE.auth}.errors`);
   const { auth } = usePorts();
-  const [isPending, startTransition] = useTransition();
   const [formErrorKey, setFormErrorKey] = useState<string | null>(null);
+  const [isSignedUp, setIsSignedUp] = useState(false);
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<SignUpFormValues>({
     resolver: zodResolver(signUpFormSchema),
     defaultValues: { firstName: '', lastName: '', email: '', password: '' },
     mode: 'onBlur',
   });
 
-  const submit = handleSubmit((values) => {
+  const submit = handleSubmit(async (values) => {
     setFormErrorKey(null);
-    startTransition(async () => {
-      const result = await auth.signUp({
-        firstName: values.firstName,
-        ...(values.lastName && { lastName: values.lastName }),
-        name: composeFullName(values.firstName, values.lastName),
-        email: values.email,
-        password: values.password,
-      });
 
-      if (!result.ok) {
-        setFormErrorKey(getAuthErrorMessageKey(result.code));
-        return;
-      }
-
-      onSuccess();
+    const result = await auth.signUp({
+      firstName: values.firstName,
+      ...(values.lastName && { lastName: values.lastName }),
+      name: composeFullName(values.firstName, values.lastName),
+      email: values.email,
+      password: values.password,
     });
+
+    if (!result.ok) {
+      setFormErrorKey(getAuthErrorMessageKey(result.code));
+      return;
+    }
+
+    setIsSignedUp(true);
+    onSuccess();
   });
 
   return (
-    <form onSubmit={submit} className={styles.form} noValidate>
+    <form method="post" onSubmit={submit} className={styles.form} noValidate>
       <FieldSet>
         <FieldGroup>
           <Field>
@@ -90,7 +93,9 @@ export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess, submitLabel }) => {
               />
             </FieldContent>
             {errors.firstName?.message && (
-              <FieldError errors={[{ message: translateError(errors.firstName.message) }]} />
+              <FieldError
+                errors={[{ message: translateError(errors.firstName.message, NAME_ERROR_VALUES) }]}
+              />
             )}
           </Field>
           <Field>
@@ -109,7 +114,9 @@ export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess, submitLabel }) => {
               />
             </FieldContent>
             {errors.lastName?.message && (
-              <FieldError errors={[{ message: translateError(errors.lastName.message) }]} />
+              <FieldError
+                errors={[{ message: translateError(errors.lastName.message, NAME_ERROR_VALUES) }]}
+              />
             )}
           </Field>
           <Field>
@@ -153,7 +160,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess, submitLabel }) => {
         </FieldGroup>
       </FieldSet>
       {formErrorKey && <FieldError errors={[{ message: translateError(formErrorKey) }]} />}
-      <Button type="submit" className={styles.submit} disabled={isPending}>
+      <Button type="submit" className={styles.submit} disabled={isSubmitting || isSignedUp}>
         {submitLabel}
       </Button>
     </form>

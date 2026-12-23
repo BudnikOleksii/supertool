@@ -1,153 +1,195 @@
-import type { FC, PropsWithChildren } from 'react';
-
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { AuthGateway } from '@supertool/core/src/ports/auth-gateway';
-import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
-import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
+import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
+import type { AuthGateway, AuthResult } from '@supertool/core/src/ports/auth-gateway';
+
+import type { SignUpFormProps } from './SignUpForm';
 
 import { SignUpForm } from './SignUpForm';
+import { prepareDeferred } from './test-support/prepare-deferred';
+import { renderAuthForm } from './test-support/render-auth-form';
+import { watchForTextLeak } from './test-support/watch-for-text-leak';
 
-const EXPECTED_SINGLE_CALL = 1;
+const PASSWORD = 'supersecret123';
+const LONGEST_NAME = 'a'.repeat(NAME_MAX_LENGTH);
+const TOO_LONG_NAME = `${LONGEST_NAME}a`;
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
-}));
-
-const signUp = vi.fn<AuthGateway['signUp']>();
-
-const PORTS = createFakeClientPorts({ auth: { signUp } });
-
-const PortsWrapper: FC<PropsWithChildren> = ({ children }) => (
-  <PortsContext value={PORTS}>{children}</PortsContext>
-);
-
-interface FormInput {
-  firstName: string;
-  lastName: string;
-  email: string;
-  password: string;
-}
-
-const fillForm = ({ firstName, lastName, email, password }: FormInput): void => {
-  fireEvent.change(screen.getByLabelText('firstName'), { target: { value: firstName } });
-  fireEvent.change(screen.getByLabelText('lastName'), { target: { value: lastName } });
-  fireEvent.change(screen.getByLabelText('email'), { target: { value: email } });
-  fireEvent.change(screen.getByLabelText('password'), { target: { value: password } });
+const INPUT = {
+  firstName: 'Ann',
+  lastName: 'Smith',
+  email: 'user@example.com',
+  password: PASSWORD,
 };
 
+const INVALID_INPUT_LIST = [
+  [{ firstName: '' }, 'First name is required'],
+  [{ firstName: TOO_LONG_NAME }, 'First name must be at most 100 characters'],
+  [{ lastName: TOO_LONG_NAME }, 'Last name must be at most 100 characters'],
+] as const;
+
+const FAILURE_LIST = [
+  ['USER_ALREADY_EXISTS', 'An account with this email already exists'],
+  ['UNKNOWN', 'Something went wrong. Please try again.'],
+] as const;
+
+const signUp = vi.fn<AuthGateway['signUp']>();
+const onSuccess = vi.fn<SignUpFormProps['onSuccess']>();
+
+const renderForm = (): void => {
+  renderAuthForm(<SignUpForm onSuccess={onSuccess} submitLabel="Sign up" />, { signUp });
+};
+
+const fillForm = (overrides: Partial<typeof INPUT> = {}): void => {
+  const { firstName, lastName, email, password } = { ...INPUT, ...overrides };
+
+  fireEvent.change(screen.getByLabelText('First name'), { target: { value: firstName } });
+  fireEvent.change(screen.getByLabelText('Last name'), { target: { value: lastName } });
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } });
+};
+
+const getSubmitButton = (): HTMLElement => screen.getByRole('button', { name: 'Sign up' });
+
+const doubleClickSubmit = (): void => {
+  fireEvent.click(getSubmitButton());
+  fireEvent.click(getSubmitButton());
+};
+
+const waitForSubmitButton = async (state: { disabled: boolean }): Promise<void> => {
+  await waitFor(() => {
+    expect(getSubmitButton().hasAttribute('disabled')).toBe(state.disabled);
+  });
+};
+
+afterEach(() => {
+  vi.resetAllMocks();
+  vi.restoreAllMocks();
+});
+
 describe('SignUpForm', () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
+  it.each(INVALID_INPUT_LIST)('blocks %o', async (overrides, text) => {
+    renderForm();
 
-  it('renders the first name, last name, email and password fields and a submit button', () => {
-    render(<SignUpForm onSuccess={vi.fn()} submitLabel="Sign up" />, { wrapper: PortsWrapper });
+    fillForm(overrides);
+    fireEvent.click(getSubmitButton());
 
-    screen.getByLabelText('firstName');
-    screen.getByLabelText('lastName');
-    screen.getByLabelText('email');
-    screen.getByLabelText('password');
-    screen.getByRole('button', { name: 'Sign up' });
-  });
-
-  it('shows a validation error when the first name is missing', async () => {
-    render(<SignUpForm onSuccess={vi.fn()} submitLabel="Sign up" />, { wrapper: PortsWrapper });
-
-    fillForm({
-      firstName: '',
-      lastName: 'Smith',
-      email: 'user@example.com',
-      password: 'supersecret123',
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
-
-    await screen.findByText('firstNameRequired');
+    await screen.findByText(text);
     expect(signUp).not.toHaveBeenCalled();
   });
 
-  it('calls the auth port with a composed name and onSuccess with valid input', async () => {
+  it('sends the composed name and reports the success to its host', async () => {
     signUp.mockResolvedValue({ ok: true });
-    const onSuccess = vi.fn();
-    render(<SignUpForm onSuccess={onSuccess} submitLabel="Sign up" />, { wrapper: PortsWrapper });
+    renderForm();
 
-    fillForm({
-      firstName: 'Oleksii',
-      lastName: 'Budnik',
-      email: 'user@example.com',
-      password: 'supersecret123',
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+    fillForm();
+    fireEvent.click(getSubmitButton());
 
     await waitFor(() => {
-      expect(signUp).toHaveBeenCalledWith({
-        firstName: 'Oleksii',
-        lastName: 'Budnik',
-        name: 'Oleksii Budnik',
-        email: 'user@example.com',
-        password: 'supersecret123',
-      });
+      expect(onSuccess).toHaveBeenCalledOnce();
     });
-    await waitFor(() => {
-      expect(onSuccess).toHaveBeenCalledTimes(EXPECTED_SINGLE_CALL);
-    });
+    expect(signUp).toHaveBeenCalledExactlyOnceWith({ ...INPUT, name: 'Ann Smith' });
   });
 
-  it('submits without a last name and composes the name from the first name only', async () => {
+  it('accepts names of the maximum length, surrounded by spaces', async () => {
     signUp.mockResolvedValue({ ok: true });
-    render(<SignUpForm onSuccess={vi.fn()} submitLabel="Sign up" />, { wrapper: PortsWrapper });
+    renderForm();
 
-    fillForm({
-      firstName: 'Oleksii',
-      lastName: '',
-      email: 'user@example.com',
-      password: 'supersecret123',
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+    fillForm({ firstName: ` ${LONGEST_NAME} `, lastName: ` ${LONGEST_NAME} ` });
+    fireEvent.click(getSubmitButton());
 
     await waitFor(() => {
-      expect(signUp).toHaveBeenCalledWith({
-        firstName: 'Oleksii',
-        name: 'Oleksii',
-        email: 'user@example.com',
-        password: 'supersecret123',
+      expect(signUp).toHaveBeenCalledExactlyOnceWith({
+        ...INPUT,
+        firstName: LONGEST_NAME,
+        lastName: LONGEST_NAME,
+        name: `${LONGEST_NAME} ${LONGEST_NAME}`,
       });
     });
   });
 
-  it('surfaces a user-already-exists error from the auth port', async () => {
-    signUp.mockResolvedValue({ ok: false, code: 'USER_ALREADY_EXISTS' });
-    render(<SignUpForm onSuccess={vi.fn()} submitLabel="Sign up" />, { wrapper: PortsWrapper });
+  it('leaves out an empty last name', async () => {
+    signUp.mockResolvedValue({ ok: true });
+    renderForm();
 
-    fillForm({
-      firstName: 'Oleksii',
-      lastName: 'Budnik',
-      email: 'user@example.com',
-      password: 'supersecret123',
+    fillForm({ lastName: '' });
+    fireEvent.click(getSubmitButton());
+
+    await waitFor(() => {
+      expect(signUp).toHaveBeenCalledExactlyOnceWith({
+        firstName: 'Ann',
+        name: 'Ann',
+        email: INPUT.email,
+        password: PASSWORD,
+      });
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
-
-    await screen.findByText('userExists');
   });
 
-  it('shows the generic message for an unknown failure and enables the button again', async () => {
-    signUp.mockResolvedValue({ ok: false, code: 'UNKNOWN' });
-    const onSuccess = vi.fn();
-    render(<SignUpForm onSuccess={onSuccess} submitLabel="Sign up" />, { wrapper: PortsWrapper });
+  it.each(FAILURE_LIST)('shows the message of %s and can be sent again', async (code, text) => {
+    signUp.mockResolvedValue({ ok: false, code });
+    renderForm();
 
-    fillForm({
-      firstName: 'Oleksii',
-      lastName: 'Budnik',
-      email: 'user@example.com',
-      password: 'supersecret123',
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+    fillForm();
+    fireEvent.click(getSubmitButton());
 
-    await screen.findByText('generic');
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Sign up' })).toHaveProperty('disabled', false);
-    });
+    await screen.findByText(text);
+    await waitForSubmitButton({ disabled: false });
     expect(onSuccess).not.toHaveBeenCalled();
+  });
+});
+
+describe('SignUpForm: one request at a time', () => {
+  it('sends one request for a double click', async () => {
+    const request = prepareDeferred<AuthResult>();
+    signUp.mockReturnValue(request.promise);
+    renderForm();
+
+    fillForm();
+    doubleClickSubmit();
+
+    await waitFor(() => {
+      expect(signUp).toHaveBeenCalled();
+    });
+    await waitForSubmitButton({ disabled: true });
+
+    request.resolve({ ok: false, code: 'UNKNOWN' });
+    await waitForSubmitButton({ disabled: false });
+    expect(signUp).toHaveBeenCalledOnce();
+  });
+
+  it('sends nothing more after the account was created', async () => {
+    signUp.mockResolvedValue({ ok: true });
+    renderForm();
+
+    fillForm();
+    fireEvent.click(getSubmitButton());
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledOnce();
+    });
+    fireEvent.click(getSubmitButton());
+
+    await waitForSubmitButton({ disabled: true });
+    expect(signUp).toHaveBeenCalledOnce();
+  });
+});
+
+describe('SignUpForm: the password', () => {
+  it('is not shown, logged or put into the address', async () => {
+    const leakWatch = watchForTextLeak();
+    signUp.mockResolvedValue({ ok: false, code: 'USER_ALREADY_EXISTS' });
+    renderForm();
+
+    fillForm();
+    fireEvent.click(getSubmitButton());
+    await screen.findByText('An account with this email already exists');
+
+    leakWatch.expectNoLeakOf([PASSWORD]);
+    expect(screen.getByLabelText('Password').getAttribute('type')).toBe('password');
+  });
+
+  it('does not go into the address when the browser submits the form itself', () => {
+    renderForm();
+
+    expect(screen.getByLabelText('Password').closest('form')?.method).toBe('post');
   });
 });
