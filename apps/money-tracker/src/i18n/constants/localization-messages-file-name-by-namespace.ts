@@ -2,6 +2,7 @@ import type { I18Namespace } from '@supertool/config/src/i18n/i18n-namespace';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 
 export const LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE: Record<I18Namespace, string> = {
+  [I18N_NAMESPACE.analytics]: 'analytics',
   [I18N_NAMESPACE.authShared]: 'auth-shared',
   [I18N_NAMESPACE.bulkDelete]: 'bulk-delete',
   [I18N_NAMESPACE.categoriesManage]: 'categories-manage',
