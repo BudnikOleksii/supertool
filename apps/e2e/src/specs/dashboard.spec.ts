@@ -12,6 +12,7 @@ const YEARS_TO_LEAVE_BOUNDS = 2;
 const YEAR_OUT_OF_BOUNDS_LIST = ['1999', String(new Date().getFullYear() + YEARS_TO_LEAVE_BOUNDS)];
 const PHONE_VIEWPORT = { width: 390, height: 844 };
 const INCOME_COLOR_BY_THEME = { light: 'rgb(27, 110, 45)', dark: 'rgb(126, 232, 150)' };
+const PLACED_TOOLTIP_CLASS_REGEXP = /recharts-tooltip-wrapper-(?:left|right)/;
 const PLOT_POINT_LIST = [
   { month: 'first', share: 0.02 },
   { month: 'last', share: 0.98 },
@@ -155,6 +156,7 @@ test.describe('dashboard: the date fields', () => {
 test.describe('dashboard: the trend chart', () => {
   for (const { month, share } of PLOT_POINT_LIST) {
     test(`shows the whole tooltip of the ${month} month on a phone`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.setViewportSize(PHONE_VIEWPORT);
       await page.goto(`/dashboard?${DECEMBER_RANGE_QUERY}`);
 
@@ -167,7 +169,8 @@ test.describe('dashboard: the trend chart', () => {
       await page.mouse.move(plotBox.x + plotBox.width * share, plotBox.y + plotBox.height * share);
 
       await expect(tooltip).toContainText('Income : UAH');
-      await expect.poll(async () => checkIsInside(tooltip, chart)).toBe(true);
+      await expect(tooltip).toHaveClass(PLACED_TOOLTIP_CLASS_REGEXP);
+      expect(await checkIsInside(tooltip, chart)).toBe(true);
     });
   }
 
