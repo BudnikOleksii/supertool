@@ -28,9 +28,13 @@ const DEFAULT_PROFILE = {
   onboardingCompleted: false,
 };
 
+const OVERLONG_LOCALE_LENGTH = 10_000;
+const OVERLONG_LOCALE = 'u'.repeat(OVERLONG_LOCALE_LENGTH);
+
 const UNSUPPORTED_LOCALE_LIST = [
   ['an unknown language', 'de'],
   ['another case', 'UK'],
+  ['a text that is far too long', OVERLONG_LOCALE],
   ['an empty text', ''],
   ['null', null],
   ['a number', 1],
@@ -75,7 +79,10 @@ describe('the locale of a sign-up', () => {
 
   it('is the default one when the request has none', async () => {
     const response = await signUp(buildTestUser('locale-missing'));
+    const { user } = await readJson<{ user: object }>(response);
 
+    expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(user).not.toHaveProperty('locale');
     await expect(fetchProfile(extractSessionCookie(response))).resolves.toMatchObject(
       DEFAULT_PROFILE,
     );

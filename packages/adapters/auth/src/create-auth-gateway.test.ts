@@ -118,7 +118,7 @@ describe('createAuthGateway', () => {
     });
   });
 
-  it('leaves out a last name and a locale that were not given', async () => {
+  it('leaves out a last name that was not given', async () => {
     fetchStub.mockResolvedValue(prepareResponse(HTTP_STATUS_CODE.Ok, {}));
     const input = { firstName: 'Ada', name: 'Ada', email: EMAIL, password: PASSWORD };
 

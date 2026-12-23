@@ -76,6 +76,28 @@ The sign-up form SHALL ask for a first name, a last name, an email and a passwor
 - WHEN the visitor signs up with it
 - THEN the message "An account with this email already exists" is shown
 
+### Requirement: The language of a sign-up becomes the language of the account
+
+The system SHALL save the language of the sign-up page to the new profile, and SHALL open the app in the saved language at the next sign-in. A sign-up without a language, or with a value that is not a supported language, SHALL create the account with English. A sign-up SHALL NOT set the role, the default currency or the state of the onboarding.
+
+#### Scenario: A sign-in opens the saved language
+
+- GIVEN an account that was created on the Ukrainian sign-up page
+- WHEN the user signs in on the English sign-in page of a browser that knows no language yet
+- THEN the app opens in Ukrainian
+
+#### Scenario: The language is missing or not supported
+
+- GIVEN a sign-up request with no language, with an unknown one or with a text that is far too long
+- WHEN the system gets it
+- THEN the account is created and its language is English
+
+#### Scenario: The request holds other fields of the profile
+
+- GIVEN a sign-up request that also holds a role, a default currency and a finished onboarding
+- WHEN the system gets it
+- THEN the account has the role of a user, no default currency and an open onboarding
+
 ### Requirement: A user signs in with an email and a password
 
 The system SHALL sign a user in with the email and the password of the account and open the app. A wrong email and a wrong password SHALL give the same message.
