@@ -36,8 +36,8 @@ export const CategoriesStep: FC<Props> = ({
   completeAction,
   renderImport,
 }) => {
-  const translate = useTranslations(I18N_NAMESPACE.onboardingPage);
-  const translateError = useTranslations(`${I18N_NAMESPACE.onboardingPage}.errors`);
+  const translate = useTranslations(I18N_NAMESPACE.onboarding);
+  const translateError = useTranslations(`${I18N_NAMESPACE.onboarding}.errors`);
   const router = useRouter();
   const {
     isPending,

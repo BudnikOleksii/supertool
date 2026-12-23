@@ -37,8 +37,8 @@ const CATEGORIES_STEP_HREF = `${ROUTES.onboarding}?${ONBOARDING_STEP_SEARCH_PARA
 const buildUnknownState = (): ActionState => ({ status: 'error', code: UNKNOWN_ERROR_CODE });
 
 export const CurrencyStep: FC<Props> = ({ updateCurrencyAction, defaultCurrency }) => {
-  const translate = useTranslations(I18N_NAMESPACE.onboardingPage);
-  const translateError = useTranslations(`${I18N_NAMESPACE.onboardingPage}.errors`);
+  const translate = useTranslations(I18N_NAMESPACE.onboarding);
+  const translateError = useTranslations(`${I18N_NAMESPACE.onboarding}.errors`);
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [state, setState] = useState<ActionState>({ status: 'idle' });

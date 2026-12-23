@@ -1,26 +1,22 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import type { ComboboxOption } from '@supertool/ui/src/combobox/Combobox';
 
 import type { UpdateDefaultCurrencyAction } from '../api/create-update-default-currency-action';
 
 import { CurrencyStep } from './CurrencyStep';
+import { prepareDeferred } from './test-support/prepare-deferred';
+import { renderWithMessages } from './test-support/render-with-messages';
 
-const { replace } = vi.hoisted(() => ({
-  replace: vi.fn(),
-}));
-
-vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
-  SessionExpiredMessage: () => 'session expired',
-}));
+const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
+  Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
   useRouter: () => ({ replace }),
-}));
-
-vi.mock('next-intl', () => ({
-  useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
 }));
 
 interface ComboboxMockProps {
@@ -33,7 +29,7 @@ interface ComboboxMockProps {
 vi.mock('@supertool/ui/src/combobox/Combobox', () => ({
   Combobox: ({ optionList, value, onValueChange, placeholder }: ComboboxMockProps) => (
     <select
-      aria-label="currency"
+      aria-label="Currency"
       value={value}
       onChange={(event) => {
         onValueChange(event.target.value);
@@ -49,62 +45,84 @@ vi.mock('@supertool/ui/src/combobox/Combobox', () => ({
   ),
 }));
 
-const updateDefaultCurrency = vi.fn<UpdateDefaultCurrencyAction>();
+const updateCurrencyAction = vi.fn<UpdateDefaultCurrencyAction>();
+
+const renderStep = (defaultCurrency?: string): void => {
+  renderWithMessages(
+    <CurrencyStep updateCurrencyAction={updateCurrencyAction} defaultCurrency={defaultCurrency} />,
+  );
+};
+
+const submit = (currency?: string): void => {
+  if (currency !== undefined) {
+    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: currency } });
+  }
+
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+};
+
+const waitForDisabled = async (expected: boolean): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Continue' })).toHaveProperty('disabled', expected);
+  });
+};
 
 describe('CurrencyStep', () => {
   afterEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
-  it('shows a validation error and does not call the action on an empty submit', async () => {
-    render(<CurrencyStep updateCurrencyAction={updateDefaultCurrency} />);
+  it('asks for a currency and saves nothing without one', async () => {
+    renderStep();
 
-    fireEvent.click(screen.getByRole('button', { name: 'continueButton' }));
+    submit();
 
-    await screen.findByText('currencyRequired');
-    expect(updateDefaultCurrency).not.toHaveBeenCalled();
+    await screen.findByText('Choose a currency to continue.');
+    expect(updateCurrencyAction).not.toHaveBeenCalled();
   });
 
-  it('pre-selects the saved currency when re-entering the step', () => {
-    render(<CurrencyStep updateCurrencyAction={updateDefaultCurrency} defaultCurrency="UAH" />);
+  it('shows the saved currency when the user comes back to the step', () => {
+    renderStep('UAH');
 
-    expect(screen.getByLabelText('currency')).toHaveProperty('value', 'UAH');
+    expect(screen.getByLabelText('Currency')).toHaveProperty('value', 'UAH');
   });
 
-  it('persists the currency and advances to the categories step on success', async () => {
-    updateDefaultCurrency.mockResolvedValue({ status: 'success' });
-    render(<CurrencyStep updateCurrencyAction={updateDefaultCurrency} />);
+  it('saves the currency and opens the categories step', async () => {
+    updateCurrencyAction.mockResolvedValue({ status: 'success' });
+    renderStep();
 
-    fireEvent.change(screen.getByLabelText('currency'), { target: { value: 'USD' } });
-    fireEvent.click(screen.getByRole('button', { name: 'continueButton' }));
+    submit('USD');
 
     await waitFor(() => {
-      expect(updateDefaultCurrency).toHaveBeenCalledWith('USD');
+      expect(replace).toHaveBeenCalledExactlyOnceWith('/onboarding?step=categories');
     });
-    expect(replace).toHaveBeenCalledWith('/onboarding?step=categories');
+    expect(updateCurrencyAction).toHaveBeenCalledExactlyOnceWith('USD');
   });
 
-  it('renders an action error and does not advance', async () => {
-    updateDefaultCurrency.mockResolvedValue({ status: 'error', code: 'UNAUTHORIZED' });
-    render(<CurrencyStep updateCurrencyAction={updateDefaultCurrency} />);
+  it.each([
+    ['the session is over', 'UNAUTHORIZED', 'The session is over. Sign in again.'],
+    ['the API fails', 'UNKNOWN', 'Something went wrong. Please try again.'],
+  ] as const)('stays on the step with the chosen currency when %s', async (_name, code, text) => {
+    updateCurrencyAction.mockResolvedValue({ status: 'error', code });
+    renderStep();
 
-    fireEvent.change(screen.getByLabelText('currency'), { target: { value: 'USD' } });
-    fireEvent.click(screen.getByRole('button', { name: 'continueButton' }));
+    submit('USD');
 
-    await screen.findByText('session expired');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(text);
+    expect(screen.getByLabelText('Currency')).toHaveProperty('value', 'USD');
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it('disables the continue button while the action is pending', async () => {
-    updateDefaultCurrency.mockReturnValue(new Promise(() => undefined));
-    render(<CurrencyStep updateCurrencyAction={updateDefaultCurrency} />);
+  it('can be sent once at a time', async () => {
+    const saving = prepareDeferred<ActionState>();
+    updateCurrencyAction.mockReturnValue(saving.promise);
+    renderStep();
 
-    fireEvent.change(screen.getByLabelText('currency'), { target: { value: 'USD' } });
-    const continueButton = screen.getByRole('button', { name: 'continueButton' });
-    fireEvent.click(continueButton);
+    submit('USD');
+    await waitForDisabled(true);
 
-    await waitFor(() => {
-      expect(continueButton).toHaveProperty('disabled', true);
-    });
+    saving.resolve({ status: 'error', code: 'UNKNOWN' });
+    await waitForDisabled(false);
   });
 });

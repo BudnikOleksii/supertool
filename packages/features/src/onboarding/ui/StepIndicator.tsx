@@ -21,7 +21,7 @@ const STEP_LABEL_KEY: Record<OnboardingStep, string> = {
 };
 
 export const StepIndicator: FC<Props> = async ({ currentStep }) => {
-  const translate = await getTranslations(I18N_NAMESPACE.onboardingPage);
+  const translate = await getTranslations(I18N_NAMESPACE.onboarding);
   const currentIndex = ONBOARDING_STEP_LIST.indexOf(currentStep);
 
   return (

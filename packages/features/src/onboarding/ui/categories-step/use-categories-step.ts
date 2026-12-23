@@ -1,20 +1,18 @@
-import { useCallback, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 
 import type {
   DefaultCategoriesResponseDto,
   TransactionImportResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
+import type { AppErrorCode } from '@supertool/core/src/app-error/app-error';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import type { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 import type { AssignDefaultCategoriesAction } from '../../api/create-assign-default-categories-action';
 import type { CompleteOnboardingAction } from '../../api/create-complete-onboarding-action';
 
-type OnboardingErrorCode = ErrorCode | typeof UNKNOWN_ERROR_CODE;
-
 interface UnknownErrorState {
   status: 'error';
-  code: OnboardingErrorCode;
+  code: AppErrorCode;
 }
 
 const buildUnknownError = (): UnknownErrorState => ({ status: 'error', code: UNKNOWN_ERROR_CODE });
@@ -34,9 +32,9 @@ export const useCategoriesStep = ({
   const [defaultsResult, setDefaultsResult] = useState<DefaultCategoriesResponseDto | null>(null);
   const [report, setReport] = useState<TransactionImportResponseDto | null>(null);
   const [isImportPending, setIsImportPending] = useState(false);
-  const [errorCode, setErrorCode] = useState<OnboardingErrorCode | null>(null);
+  const [errorCode, setErrorCode] = useState<AppErrorCode | null>(null);
 
-  const handleAssignDefaults = useCallback(() => {
+  const handleAssignDefaults = (): void => {
     startTransition(async () => {
       setErrorCode(null);
 
@@ -50,9 +48,9 @@ export const useCategoriesStep = ({
 
       setDefaultsResult(result.result);
     });
-  }, [assignDefaultsAction]);
+  };
 
-  const handleComplete = useCallback(() => {
+  const handleComplete = (): void => {
     startTransition(async () => {
       setErrorCode(null);
 
@@ -66,7 +64,7 @@ export const useCategoriesStep = ({
 
       onCompleted();
     });
-  }, [completeAction, onCompleted]);
+  };
 
   return {
     isPending: isActionPending || isImportPending,

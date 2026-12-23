@@ -17,9 +17,9 @@ import { ROUTES } from '@supertool/config/src/routes/routes';
 import { fetchProfile } from '@supertool/entities/src/session/api/fetch-profile';
 import type { OnboardingStep } from '@supertool/features/src/onboarding/model/onboarding-step';
 import {
-  checkIsOnboardingStep,
   ONBOARDING_STEP,
   ONBOARDING_STEP_SEARCH_PARAM,
+  resolveOnboardingStep,
 } from '@supertool/features/src/onboarding/model/onboarding-step';
 import { CurrencyStep } from '@supertool/features/src/onboarding/ui/CurrencyStep';
 import { StepIndicator } from '@supertool/features/src/onboarding/ui/StepIndicator';
@@ -39,20 +39,6 @@ interface Props {
   params: Promise<{ locale: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
-
-const resolveStep = (
-  value: string | string[] | undefined,
-  defaultCurrency: string | null | undefined,
-): OnboardingStep => {
-  const requestedStep =
-    typeof value === 'string' && checkIsOnboardingStep(value) ? value : ONBOARDING_STEP.currency;
-
-  if (requestedStep === ONBOARDING_STEP.categories && !defaultCurrency) {
-    return ONBOARDING_STEP.currency;
-  }
-
-  return requestedStep;
-};
 
 const STEP_TITLE_KEY: Record<OnboardingStep, string> = {
   [ONBOARDING_STEP.currency]: 'currencyTitle',
@@ -83,10 +69,10 @@ const OnboardingPage: FC<Props> = async (props) => {
     return redirect({ href: ROUTES.dashboard, locale });
   }
 
-  const currentStep = resolveStep(
-    searchParams[ONBOARDING_STEP_SEARCH_PARAM],
-    profile.defaultCurrency,
-  );
+  const currentStep = resolveOnboardingStep({
+    requestedStep: searchParams[ONBOARDING_STEP_SEARCH_PARAM],
+    defaultCurrency: profile.defaultCurrency,
+  });
 
   const translate = await getTranslations(I18N_NAMESPACE.onboardingPage);
 
