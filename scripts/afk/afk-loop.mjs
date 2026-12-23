@@ -874,6 +874,11 @@ const notifySafely = async (deps, message) => {
   }
 };
 
+const checkWaitsOnlyOnGithub = ({ directive, gates }) =>
+  directive?.kind === DIRECTIVE.WAIT &&
+  gates?.waitingOnList?.length === 1 &&
+  gates.waitingOnList[0] === WAITING_ON.GITHUB;
+
 const pauseUnlessStopped = async (deps, milliseconds) => {
   let remainingMs = milliseconds;
 
@@ -988,7 +993,7 @@ export const runLoop = async (deps, { role, instance, once = false }) => {
       }
 
       lastNotice = notice;
-    } else {
+    } else if (!checkWaitsOnlyOnGithub(tick)) {
       lastNotice = null;
     }
 

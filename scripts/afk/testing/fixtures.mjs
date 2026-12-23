@@ -28,6 +28,7 @@ const MS_PER_MINUTE = 60_000;
 export const createTestConfig = (overrideMap = {}) => ({
   ...loadConfig(),
   humans: [OWNER_LOGIN],
+  autoMerge: false,
   ...overrideMap,
 });
 

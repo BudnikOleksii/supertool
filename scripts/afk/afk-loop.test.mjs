@@ -27,12 +27,15 @@ import { appendLogEntry, readLogEntryList } from './run-log.mjs';
 import {
   createTestConfig,
   createTestContext,
+  OUTSIDER_LOGIN,
   STORY_BODY,
   withMarker,
 } from './testing/fixtures.mjs';
 
 const MS_PER_MINUTE = 60_000;
 const HEAD_SHA = 'e'.repeat(40);
+const NEXT_SHA = 'f'.repeat(40);
+const RISKY_FILE = 'scripts/afk/queue.mjs';
 const STORY_LABEL_LIST = ['story', 'ready'];
 const TEAM_LEAD_MODEL = 'claude-sonnet-5-6';
 const IMPLEMENT_MODEL = 'claude-opus-5-6';
@@ -247,8 +250,8 @@ const seedStoryPull = (
   return pr;
 };
 
-const createAutoMergeHarness = () =>
-  createHarness({ config: createTestConfig({ autoMerge: true }) });
+const createAutoMergeHarness = (options = {}) =>
+  createHarness({ config: createTestConfig({ autoMerge: true }), ...options });
 
 const listWriteCallList = (ctx) => ctx.gh.store.writeList.map((write) => write.call);
 
@@ -702,6 +705,20 @@ describe('runLoop: AFK-NEXT', () => {
       title: 'afk',
       message: 'team-lead-1 needs a human: answer the grill on #3',
     });
+  });
+
+  it('repeats a notice after other work came between', async () => {
+    const harness = createHarness({
+      claudeList: ['human answer #3', 'wait 5', 'human answer #3'].map((directive) => ({
+        stdout: createClaudeOutput({ result: `AFK-NEXT: ${directive}` }),
+      })),
+      stopAfterPauseMs: 10 * MS_PER_MINUTE,
+    });
+
+    seedStory(harness.ctx);
+    await harness.run();
+
+    expect(harness.deps.notify).toHaveBeenCalledTimes(2);
   });
 
   it('notifies and exits on stop', async () => {
@@ -1175,9 +1192,10 @@ describe('runLoop: gate and merge phases run without a model', () => {
 });
 
 describe('runLoop: merge conflicts', () => {
-  const seedConflictRound = (ctx, story, conflict) =>
+  const seedConflictRound = (ctx, story, conflict, authorLogin) =>
     ctx.gh.seedComment({
       number: story,
+      authorLogin,
       body: withMarker({
         role: 'team-lead',
         agent: 'team-lead-1',
@@ -1282,6 +1300,39 @@ describe('runLoop: merge conflicts', () => {
     await harness.run({ once: true });
 
     expect(listStatusMarkerList(ctx, story).at(-1)).toMatchObject({ phase: 'fix', conflict: '1' });
+  });
+
+  it('does not count a conflict round forged by an outsider', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+
+    for (const conflict of [1, 2, 3]) {
+      seedConflictRound(harness.ctx, story, conflict, OUTSIDER_LOGIN);
+    }
+
+    seedStoryPull(harness.ctx, story, { mergeableList: [false] });
+    await harness.run({ once: true });
+
+    expect(listStatusMarkerList(harness.ctx, story).at(-1)).toMatchObject({
+      phase: 'fix',
+      conflict: '1',
+    });
+    expect(harness.ctx.gh.getLabelNameList(story)).not.toContain('needs human');
+  });
+
+  it('does not repeat the ready notice after a tick that waited only on GitHub', async () => {
+    const harness = createHarness({ stopAfterPauseMs: 13 * MS_PER_MINUTE });
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+
+    seedStoryPull(harness.ctx, story, { mergeableList: [true, null, null, null, null, true] });
+    await harness.run();
+
+    expect(harness.logList().map((entry) => entry.directive)).toEqual([
+      expect.stringMatching(/ready for a human merge$/),
+      `AFK-NEXT: wait ${GATE_WAIT_SECONDS}`,
+      expect.stringMatching(/ready for a human merge$/),
+    ]);
+    expect(harness.deps.notify).toHaveBeenCalledOnce();
   });
 
   it('waits while GitHub computes the mergeability, then tells the human once', async () => {
@@ -1513,6 +1564,142 @@ describe('runLoop: human-merge stage (autoMerge off)', () => {
     expect(output).toMatchObject({ item: story, merge: { pr, mergedBy: 'human' } });
     expect(output.plannedCallList.map((planned) => planned.call)).toContain('closeIssue');
     expect(harness.ctx.gh.store.writeList).toEqual([]);
+  });
+});
+
+describe('runLoop: auto-merge merges only what passed every gate', () => {
+  const touchRiskyPath = (ctx, pr) => {
+    ctx.gh.store.pullMap.get(pr).fileList = [{ filename: RISKY_FILE }];
+  };
+
+  const setHeadWithGreenCi = (ctx, pr, sha) => {
+    ctx.clock.advanceMinutes(5);
+    ctx.gh.setHead(pr, { sha, pushedAt: ctx.clock.isoAfterMinutes(0) });
+    ctx.gh.store.checkRunMap.set(sha, ctx.gh.store.checkRunMap.get(HEAD_SHA));
+    ctx.clock.advanceMinutes(5);
+  };
+
+  const WAITS_ON_HUMAN = /^AFK-NEXT: human PR #\d+ waits on a human$/;
+  const WAITS = new RegExp(`^AFK-NEXT: wait ${GATE_WAIT_SECONDS}$`);
+  const RAN_FIX = /^AFK-NEXT: idle$/;
+
+  const BLOCKED_CASE_LIST = [
+    {
+      name: 'a risky path without approved',
+      arrange: touchRiskyPath,
+      directive: WAITS_ON_HUMAN,
+      nextPhase: 'gate',
+    },
+    {
+      name: 'a risky path whose approved is older than the head',
+      arrange: (ctx, pr) => {
+        touchRiskyPath(ctx, pr);
+        ctx.gh.seedLabel({ number: pr, labelName: 'approved' });
+        setHeadWithGreenCi(ctx, pr, HEAD_SHA);
+      },
+      directive: WAITS_ON_HUMAN,
+      nextPhase: 'gate',
+    },
+    {
+      name: 'a risky path approved by an outsider',
+      arrange: (ctx, pr) => {
+        touchRiskyPath(ctx, pr);
+        ctx.gh.seedLabel({ number: pr, labelName: 'approved', actorLogin: OUTSIDER_LOGIN });
+      },
+      directive: WAITS_ON_HUMAN,
+      nextPhase: 'gate',
+    },
+    {
+      name: 'needs human on the pull request',
+      arrange: (ctx, pr) => ctx.gh.seedLabel({ number: pr, labelName: 'needs human' }),
+      directive: WAITS_ON_HUMAN,
+      nextPhase: 'gate',
+    },
+    { name: 'a red CI', pull: { green: false }, directive: RAN_FIX, nextPhase: 'fix' },
+    { name: 'a pending CI', pull: { green: null }, directive: WAITS, nextPhase: 'gate' },
+    {
+      name: 'a changes verdict',
+      pull: { verdict: 'changes', mustfix: 1 },
+      directive: RAN_FIX,
+      nextPhase: 'fix',
+    },
+    {
+      name: 'a head pushed after the verdict',
+      arrange: (ctx, pr) => setHeadWithGreenCi(ctx, pr, NEXT_SHA),
+      directive: WAITS,
+      nextPhase: 'gate',
+    },
+    {
+      name: 'an open review thread of the human',
+      arrange: (ctx, pr) => ctx.gh.seedReviewThread({ number: pr }),
+      directive: RAN_FIX,
+      nextPhase: 'fix',
+    },
+  ];
+
+  it.each(
+    BLOCKED_CASE_LIST.flatMap((blockedCase) =>
+      ['gate', 'merge'].map((phase) => ({ phase, ...blockedCase })),
+    ),
+  )('does not merge from $phase on $name', async ({ phase, pull, arrange, ...expected }) => {
+    const harness = createAutoMergeHarness({ stopAfterPauseMs: 1 });
+    const story = seedHeldStory(harness.ctx, { phase });
+    const pr = seedStoryPull(harness.ctx, story, pull);
+
+    arrange?.(harness.ctx, pr);
+    await harness.run();
+
+    expect(listWriteCallList(harness.ctx)).not.toContain('mergePull');
+    expect((await harness.ctx.gh.getIssue(story)).state).toBe('open');
+    expect(harness.logList().at(-1).directive).toMatch(expected.directive);
+    expect(listStatusMarkerList(harness.ctx, story).at(-1).phase).toBe(expected.nextPhase);
+  });
+
+  it('merges a risky path with a valid approved, without a model or a notice', async () => {
+    const harness = createAutoMergeHarness({ stopAfterPauseMs: 1 });
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+    const pr = seedStoryPull(harness.ctx, story);
+
+    touchRiskyPath(harness.ctx, pr);
+    harness.ctx.gh.seedLabel({ number: pr, labelName: 'approved' });
+    await harness.run();
+
+    expect(harness.logList().map(({ phase, directive }) => [phase, directive])).toEqual([
+      ['gate', 'AFK-NEXT: continue'],
+      ['merge', 'AFK-NEXT: continue'],
+      [null, 'AFK-NEXT: idle'],
+    ]);
+    expect(harness.logList()[1].merge).toMatchObject({ pr, mergedBy: 'runner', released: true });
+    expect(harness.claudeCallList()).toEqual([]);
+    expect(harness.deps.notify).not.toHaveBeenCalled();
+  });
+
+  it('does not merge a head that moved after the gates passed, and reads the gates again', async () => {
+    const harness = createAutoMergeHarness();
+    const { ctx } = harness;
+    const story = seedHeldStory(ctx, { phase: 'merge' });
+    const pr = seedStoryPull(ctx, story);
+    const { mergePull } = ctx.gh;
+
+    ctx.gh.mergePull = async (target) => {
+      setHeadWithGreenCi(ctx, pr, NEXT_SHA);
+
+      return mergePull(target);
+    };
+
+    await harness.run({ once: true });
+    await harness.run({ once: true });
+
+    const [refused, retried] = harness.logList();
+
+    expect(refused.broken).toMatch(/head commit does not match/);
+    expect(retried).toMatchObject({
+      directive: 'AFK-NEXT: continue',
+      gates: { headSha: NEXT_SHA, result: 'pending' },
+    });
+    expect(listStatusMarkerList(ctx, story).at(-1).phase).toBe('gate');
+    expect(listWriteCallList(ctx)).not.toContain('mergePull');
+    expect((await ctx.gh.getIssue(story)).state).toBe('open');
   });
 });
 

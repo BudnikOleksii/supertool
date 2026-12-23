@@ -39,10 +39,10 @@ describe('afk.config.json', () => {
     expect(validateConfig(readRawConfig(), readSchema())).toEqual([]);
   });
 
-  it('keeps auto-merge off and the pilot story cap at 60 USD (T-64)', () => {
+  it('has auto-merge on and keeps the pilot story cap at 60 USD (T-64)', () => {
     const config = loadConfig();
 
-    expect(config.autoMerge).toBe(false);
+    expect(config.autoMerge).toBe(true);
     expect(config.budgets).toEqual({ dailyUsd: 150, storyUsd: 60 });
   });
 
