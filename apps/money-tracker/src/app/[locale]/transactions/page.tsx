@@ -25,22 +25,24 @@ import { TransactionSelectCheckbox } from '@supertool/features/src/bulk-delete/u
 import { MonthNavigator } from '@supertool/features/src/period-select/ui/MonthNavigator';
 import { TransactionRowActions } from '@supertool/features/src/transaction-delete/ui/TransactionRowActions';
 import { ExportMenu } from '@supertool/features/src/transactions-export/ui/ExportMenu';
+import { buildTransactionsSuspenseKey } from '@supertool/features/src/transactions-list/model/build-transactions-suspense-key';
+import { checkHasActiveFilters } from '@supertool/features/src/transactions-list/model/check-has-active-filters';
+import type { TransactionsSearchParams } from '@supertool/features/src/transactions-list/model/parse-transactions-search-params';
+import { parseTransactionsSearchParams } from '@supertool/features/src/transactions-list/model/parse-transactions-search-params';
+import type {
+  RenderRowActions,
+  RenderSelect,
+  RenderSelectionArea,
+} from '@supertool/features/src/transactions-list/ui/transaction-list-slots';
+import { TransactionFilters } from '@supertool/features/src/transactions-list/ui/TransactionFilters';
+import { TransactionListServer } from '@supertool/features/src/transactions-list/ui/TransactionListServer';
+import { TransactionListSkeleton } from '@supertool/features/src/transactions-list/ui/TransactionListSkeleton';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import type { RenderRowActions, RenderSelect } from './components/transaction-card/TransactionCard';
-import type { RenderSelectionArea } from './components/transaction-list-server/TransactionListServer';
-import type { TransactionsSearchParams } from './utils/parse-transactions-search-params';
-
 import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
-import { TransactionFilters } from './components/transaction-filters/TransactionFilters';
-import { TransactionListServer } from './components/transaction-list-server/TransactionListServer';
-import { TransactionListSkeleton } from './components/transaction-list-skeleton/TransactionListSkeleton';
 import styles from './page.module.scss';
-import { buildTransactionsSuspenseKey } from './utils/build-transactions-suspense-key';
-import { checkHasActiveFilters } from './utils/check-has-active-filters';
-import { parseTransactionsSearchParams } from './utils/parse-transactions-search-params';
 
 interface Props {
   params: Promise<{ locale: string }>;

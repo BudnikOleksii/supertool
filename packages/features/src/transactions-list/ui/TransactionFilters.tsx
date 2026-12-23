@@ -18,12 +18,12 @@ import { Button } from '@supertool/ui/src/button/Button';
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
 
-import type { TransactionsSearchParams } from '../../utils/parse-transactions-search-params';
+import type { TransactionsSearchParams } from '../model/parse-transactions-search-params';
 
-import { checkHasActiveFilters } from '../../utils/check-has-active-filters';
-import { ALL_OPTION_VALUE } from './constants';
-import { useSearchField } from './hooks/use-search-field';
-import { useTransactionFilters } from './hooks/use-transaction-filters';
+import { checkHasActiveFilters } from '../model/check-has-active-filters';
+import { ALL_OPTION_VALUE } from './transaction-filters/all-option-value';
+import { useSearchField } from './transaction-filters/use-search-field';
+import { useTransactionFilters } from './transaction-filters/use-transaction-filters';
 import styles from './TransactionFilters.module.scss';
 
 interface Props {

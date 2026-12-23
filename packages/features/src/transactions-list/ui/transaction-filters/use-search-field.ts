@@ -2,8 +2,6 @@ import { useCallback, useState } from 'react';
 
 import { useDebouncedCallback } from '@supertool/lib/src/debounce/use-debounced-callback';
 
-import { SEARCH_DEBOUNCE_MS } from '../constants';
-
 interface UseSearchFieldParams {
   urlSearch: string;
   onSearchChange: (value: string) => void;
@@ -17,6 +15,7 @@ interface SearchFieldState {
   sentSearchList: string[];
 }
 
+const SEARCH_DEBOUNCE_MS = 300;
 const NEXT_INDEX_OFFSET = 1;
 
 const getStateAfterSend = (state: SearchFieldState, value: string): SearchFieldState => {

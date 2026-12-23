@@ -26,10 +26,6 @@ vi.mock('./CategoryDetailList.module.scss', () => ({
 
 vi.mock('server-only', () => ({}));
 
-vi.mock('../../../../components/transaction-pagination/TransactionPagination', () => ({
-  TransactionPagination: () => null,
-}));
-
 const findAll = vi.fn<TransactionsApi['findAll']>();
 const TRANSACTIONS_API = createFakeBackendApi({ transactions: { findAll } }).transactions;
 const redirectMock = vi.mocked(redirect);
@@ -53,6 +49,8 @@ const PROPS = {
   locale: LOCALE,
   renderSelectionArea,
   renderSelect: ({ id }: { id: string }): string => `select ${id}`,
+  renderPagination: ({ page, limit, total }: Record<'page' | 'limit' | 'total', number>): string =>
+    `page ${String(page)} of ${String(total)} rows, ${String(limit)} a page`,
 };
 
 const buildTransaction = (over: Partial<TransactionResponseDto>): TransactionResponseDto => ({
@@ -98,6 +96,7 @@ describe('CategoryDetailList', () => {
     screen.getByRole('region', { name: 'rows t1, t2' });
     screen.getByText('select t1');
     screen.getByText('select t2');
+    screen.getByText('page 1 of 2 rows, 50 a page');
   });
 
   it('renders the empty state when the category has no transactions', async () => {

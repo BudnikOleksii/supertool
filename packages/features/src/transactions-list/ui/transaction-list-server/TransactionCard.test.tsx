@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 
-import type { RowActionsParams } from './TransactionCard';
+import type { RowActionsParams } from '../transaction-list-slots';
 
 import { TransactionCard } from './TransactionCard';
 

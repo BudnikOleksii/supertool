@@ -1,10 +1,14 @@
+import type { ReactNode } from 'react';
+
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ByCategoryNodeDto } from '@supertool/core/src/api-contract/types.gen';
+import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
+import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
-import { fetchTransactionsByCategory } from '../../../../../../actions/fetch-transactions-by-category';
 import { ByCategoryAccordion } from './ByCategoryAccordion';
 
 vi.mock('next-intl/server', () => ({
@@ -21,17 +25,24 @@ vi.mock('./ByCategoryAccordion.module.scss', () => ({
 }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  Link: ({ children }: { children: React.ReactNode }) => <a href="#test">{children}</a>,
+  Link: ({ children }: { children: ReactNode }) => <a href="#test">{children}</a>,
+  redirect: vi.fn(),
 }));
 
-vi.mock('../../../../../../actions/fetch-transactions-by-category', () => ({
-  fetchTransactionsByCategory: vi.fn(),
-}));
+vi.mock('server-only', () => ({}));
 
-const fetchTransactionsByCategoryMock = vi.mocked(fetchTransactionsByCategory);
+const getByCategory = vi.fn<AnalyticsApi['getByCategory']>();
+const ANALYTICS_API = createFakeBackendApi({ analytics: { getByCategory } }).analytics;
+const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' });
 
 const LOCALE = 'en';
-const PROPS = { dateFrom: '2025-02-01', dateTo: '2025-02-28', period: '2025-02', locale: LOCALE };
+const PROPS = {
+  analyticsApi: ANALYTICS_API,
+  dateFrom: '2025-02-01',
+  dateTo: '2025-02-28',
+  period: '2025-02',
+  locale: LOCALE,
+};
 
 const renderAccordion = ByCategoryAccordion;
 
@@ -69,10 +80,7 @@ describe('ByCategoryAccordion', () => {
   });
 
   it('renders each top-level category with its formatted total and count', async () => {
-    fetchTransactionsByCategoryMock.mockResolvedValue({
-      status: 'success',
-      byCategory: { categories: CATEGORY_LIST, currency: 'USD' },
-    });
+    getByCategory.mockResolvedValue({ categories: CATEGORY_LIST, currency: 'USD' });
 
     render(await renderAccordion(PROPS));
 
@@ -84,10 +92,7 @@ describe('ByCategoryAccordion', () => {
   });
 
   it('reveals child categories with their own totals when a parent is expanded', async () => {
-    fetchTransactionsByCategoryMock.mockResolvedValue({
-      status: 'success',
-      byCategory: { categories: CATEGORY_LIST, currency: 'USD' },
-    });
+    getByCategory.mockResolvedValue({ categories: CATEGORY_LIST, currency: 'USD' });
 
     render(await renderAccordion(PROPS));
 
@@ -98,10 +103,7 @@ describe('ByCategoryAccordion', () => {
   });
 
   it('renders the empty state when there are no categories', async () => {
-    fetchTransactionsByCategoryMock.mockResolvedValue({
-      status: 'success',
-      byCategory: { categories: [], currency: 'USD' },
-    });
+    getByCategory.mockResolvedValue({ categories: [], currency: 'USD' });
 
     render(await renderAccordion(PROPS));
 
@@ -109,10 +111,7 @@ describe('ByCategoryAccordion', () => {
   });
 
   it('renders the empty state when the user has no default currency', async () => {
-    fetchTransactionsByCategoryMock.mockResolvedValue({
-      status: 'success',
-      byCategory: { categories: CATEGORY_LIST, currency: '' },
-    });
+    getByCategory.mockResolvedValue({ categories: CATEGORY_LIST, currency: '' });
 
     render(await renderAccordion(PROPS));
 
@@ -120,7 +119,7 @@ describe('ByCategoryAccordion', () => {
   });
 
   it('renders the error state when the request fails', async () => {
-    fetchTransactionsByCategoryMock.mockResolvedValue({ status: 'error' });
+    getByCategory.mockRejectedValue(FAILURE);
 
     render(await renderAccordion(PROPS));
 

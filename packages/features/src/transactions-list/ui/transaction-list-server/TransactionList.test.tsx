@@ -8,7 +8,7 @@ import type {
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/format-transaction-date';
 
-import type { RowActionsParams } from '../transaction-card/TransactionCard';
+import type { RowActionsParams } from '../transaction-list-slots';
 
 import { TransactionList } from './TransactionList';
 

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
-import type { TransactionsSearchParams } from '../../utils/parse-transactions-search-params';
+import type { TransactionsSearchParams } from '../model/parse-transactions-search-params';
 
 import { TransactionFilters } from './TransactionFilters';
 

@@ -7,6 +7,7 @@ import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { getTransactionsByCategoryDetailPath } from '@supertool/config/src/routes/routes';
 import type { ByCategoryNodeDto } from '@supertool/core/src/api-contract/types.gen';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { buildCategoryHierarchy } from '@supertool/entities/src/category/model/category-hierarchy';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
@@ -20,10 +21,11 @@ import {
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { fetchTransactionsByCategory } from '../../../../../../actions/fetch-transactions-by-category';
+import { fetchTransactionsByCategory } from '../api/fetch-transactions-by-category';
 import styles from './ByCategoryAccordion.module.scss';
 
 interface Props {
+  analyticsApi: AnalyticsApi;
   dateFrom: string;
   dateTo: string;
   period: string;
@@ -53,10 +55,16 @@ const buildDetailHref = (
   query: { [PERIOD_SEARCH_PARAM]: period },
 });
 
-export const ByCategoryAccordion: FC<Props> = async ({ dateFrom, dateTo, period, locale }) => {
+export const ByCategoryAccordion: FC<Props> = async ({
+  analyticsApi,
+  dateFrom,
+  dateTo,
+  period,
+  locale,
+}) => {
   const translate = await getTranslations(I18N_NAMESPACE.transactionsByCategoryPage);
 
-  const result = await fetchTransactionsByCategory({ dateFrom, dateTo });
+  const result = await fetchTransactionsByCategory(analyticsApi, { dateFrom, dateTo }, locale);
 
   if (result.status === 'error') {
     return (

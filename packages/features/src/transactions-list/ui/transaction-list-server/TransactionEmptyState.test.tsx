@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -8,7 +10,7 @@ vi.mock('next-intl/server', () => ({
 }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  Link: ({ children }: { children: React.ReactNode }) => <a href="#test">{children}</a>,
+  Link: ({ children }: { children: ReactNode }) => <a href="#test">{children}</a>,
 }));
 
 const PERIOD = '2025-03';

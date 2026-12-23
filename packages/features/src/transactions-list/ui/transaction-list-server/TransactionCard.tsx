@@ -1,4 +1,4 @@
-import type { FC, ReactNode } from 'react';
+import type { FC } from 'react';
 
 import type { TransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
@@ -7,17 +7,9 @@ import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/f
 import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
+import type { RenderRowActions, RenderSelect } from '../transaction-list-slots';
+
 import styles from './TransactionCard.module.scss';
-
-export interface RowActionsParams {
-  id: string;
-  formattedAmount: string;
-  formattedDate: string;
-}
-
-export type RenderRowActions = (params: RowActionsParams) => ReactNode;
-
-export type RenderSelect = (params: { id: string }) => ReactNode;
 
 interface Props {
   transaction: TransactionResponseDto;

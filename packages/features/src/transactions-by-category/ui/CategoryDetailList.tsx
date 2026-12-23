@@ -17,7 +17,6 @@ import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { TransactionPagination } from '../../../../components/transaction-pagination/TransactionPagination';
 import styles from './CategoryDetailList.module.scss';
 
 interface RedirectWhenPageOutOfRangeParams {
@@ -62,6 +61,12 @@ export type RenderSelectionArea = (params: SelectionAreaParams) => ReactNode;
 
 export type RenderSelect = (params: { id: string }) => ReactNode;
 
+export type RenderPagination = (params: {
+  page: number;
+  limit: number;
+  total: number;
+}) => ReactNode;
+
 interface Props {
   transactionsApi: TransactionsApi;
   dateFrom: string;
@@ -72,6 +77,7 @@ interface Props {
   locale: string;
   renderSelectionArea: RenderSelectionArea;
   renderSelect: RenderSelect;
+  renderPagination: RenderPagination;
 }
 
 const EMPTY_COUNT = 0;
@@ -87,6 +93,7 @@ export const CategoryDetailList: FC<Props> = async ({
   locale,
   renderSelectionArea,
   renderSelect,
+  renderPagination,
 }) => {
   const translate = await getTranslations(I18N_NAMESPACE.transactionsByCategoryPage);
 
@@ -163,7 +170,7 @@ export const CategoryDetailList: FC<Props> = async ({
             </ul>
           </CardContent>
         </Card>
-        <TransactionPagination page={meta.page} limit={meta.limit} total={meta.total} />
+        {renderPagination(meta)}
       </div>
     ),
   });

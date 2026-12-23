@@ -1,8 +1,9 @@
+import 'server-only';
 import { cache } from 'react';
 
-import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
-import { resolveReadFailure } from '@supertool/app-shell/src/guards/resolve-read-failure';
 import type { ByCategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
+import { toReadFailure } from '@supertool/lib/src/i18n-navigation/to-read-failure';
 
 export interface FetchTransactionsByCategoryParams {
   dateFrom: string;
@@ -14,17 +15,20 @@ export type FetchTransactionsByCategoryResult =
   | { status: 'error' };
 
 export const fetchTransactionsByCategory = cache(
-  async (params: FetchTransactionsByCategoryParams): Promise<FetchTransactionsByCategoryResult> => {
+  async (
+    analyticsApi: AnalyticsApi,
+    params: FetchTransactionsByCategoryParams,
+    locale: string,
+  ): Promise<FetchTransactionsByCategoryResult> => {
     try {
-      const { backendApi } = await getServerPorts();
-      const byCategory = await backendApi.analytics.getByCategory({
+      const byCategory = await analyticsApi.getByCategory({
         dateFrom: params.dateFrom,
         dateTo: params.dateTo,
       });
 
       return { status: 'success', byCategory };
     } catch (error) {
-      return resolveReadFailure(error);
+      return toReadFailure(error, locale);
     }
   },
 );

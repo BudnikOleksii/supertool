@@ -11,10 +11,10 @@ import type {
 import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/format-transaction-date';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import type { RenderRowActions, RenderSelect } from '../transaction-card/TransactionCard';
+import type { RenderRowActions, RenderSelect } from '../transaction-list-slots';
 
-import { groupTransactionListByDate } from '../../utils/group-transaction-list-by-date';
-import { TransactionCard } from '../transaction-card/TransactionCard';
+import { groupTransactionListByDate } from '../../model/group-transaction-list-by-date';
+import { TransactionCard } from './TransactionCard';
 import styles from './TransactionList.module.scss';
 
 interface Props {

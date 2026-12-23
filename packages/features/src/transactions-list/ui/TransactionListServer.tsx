@@ -1,4 +1,4 @@
-import type { FC, ReactElement, ReactNode } from 'react';
+import type { FC, ReactElement } from 'react';
 
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { ROUTES } from '@supertool/config/src/routes/routes';
@@ -15,12 +15,12 @@ import type { TransactionViewParams } from '@supertool/entities/src/transaction/
 import { buildTransactionsRedirectQuery } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
-import type { RenderRowActions, RenderSelect } from '../transaction-card/TransactionCard';
+import type { RenderRowActions, RenderSelect, RenderSelectionArea } from './transaction-list-slots';
 
-import { TransactionEmptyState } from '../transaction-empty-state/TransactionEmptyState';
-import { TransactionError } from '../transaction-error/TransactionError';
-import { TransactionList } from '../transaction-list/TransactionList';
-import { TransactionPagination } from '../transaction-pagination/TransactionPagination';
+import { TransactionEmptyState } from './transaction-list-server/TransactionEmptyState';
+import { TransactionError } from './transaction-list-server/TransactionError';
+import { TransactionList } from './transaction-list-server/TransactionList';
+import { TransactionPagination } from './TransactionPagination';
 
 const EMPTY_COUNT = 0;
 
@@ -87,13 +87,6 @@ const renderEmptyTransactionState = ({
     />
   );
 };
-
-interface SelectionAreaParams {
-  visibleIdList: string[];
-  children: ReactNode;
-}
-
-export type RenderSelectionArea = (params: SelectionAreaParams) => ReactNode;
 
 interface Props {
   transactionsApi: TransactionsApi;
