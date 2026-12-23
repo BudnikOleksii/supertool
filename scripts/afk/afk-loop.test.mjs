@@ -1674,6 +1674,22 @@ describe('runLoop: auto-merge merges only what passed every gate', () => {
     expect(harness.deps.notify).not.toHaveBeenCalled();
   });
 
+  it('plans the merge in a dry run and writes nothing', async () => {
+    const harness = createAutoMergeHarness({ dryRun: true });
+    const story = seedHeldStory(harness.ctx, { phase: 'merge' });
+    const pr = seedStoryPull(harness.ctx, story);
+    const { output } = await runMain(
+      (list) => main(list, () => harness.deps),
+      ['team-lead', '--dry-run'],
+    );
+
+    expect(output.plannedCallList).toContainEqual({
+      call: 'mergePull',
+      argList: [pr, HEAD_SHA],
+    });
+    expect(harness.ctx.gh.store.writeList).toEqual([]);
+  });
+
   it('does not merge a head that moved after the gates passed, and reads the gates again', async () => {
     const harness = createAutoMergeHarness();
     const { ctx } = harness;
