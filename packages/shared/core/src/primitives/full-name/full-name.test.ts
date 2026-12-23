@@ -55,4 +55,8 @@ describe('splitFullName', () => {
   it('trims leading and trailing whitespace', () => {
     expect(splitFullName('  Ann Smith  ')).toEqual({ firstName: 'Ann', lastName: 'Smith' });
   });
+
+  it('trims the last name when several spaces separate it from the first name', () => {
+    expect(splitFullName('Ann  Smith')).toEqual({ firstName: 'Ann', lastName: 'Smith' });
+  });
 });
