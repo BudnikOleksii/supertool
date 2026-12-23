@@ -4,7 +4,7 @@ title: Fewer stops of the team lead (proposals of the pilot report)
 workstream: WS4
 status: review
 depends_on: [SDD-11]
-touches: [.claude/skills/afk-team-lead/, .claude/skills/afk-preamble/, .claude/agents/afk-*.md, .claude/settings.json (owner only), scripts/afk/, afk.config.json, docs/sdd/spec.md, docs/modernization/decisions.md]
+touches: [.claude/skills/afk-team-lead/, .claude/skills/afk-preamble/, .claude/agents/afk-*.md, .claude/settings.json (owner only), scripts/afk/, scripts/ops/, package.json, afk.config.json, docs/sdd/spec.md, docs/modernization/decisions.md]
 size: M
 human_gate: true
 ---

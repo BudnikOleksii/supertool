@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { stdout } from 'node:process';
+import { env, execPath, stdout } from 'node:process';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EXIT_CODE } from './changed-areas.mjs';
@@ -11,6 +11,7 @@ import {
   parsePlaceholderEnv,
   REPO_ROOT,
   runGates,
+  runProcess,
   STREAM_LIST,
 } from './run-gates.mjs';
 
@@ -18,7 +19,7 @@ const readRepoFile = (path) => readFileSync(join(REPO_ROOT, path), 'utf8');
 
 const prepareRunner = (failingName) =>
   vi.fn(async ({ argumentList: [name], logPath }) => {
-    writeFileSync(logPath, `log of ${name}\n`);
+    writeFileSync(logPath, `log of ${name}\n@supertool/api:${name}: cache bypass\n`);
 
     return name === failingName ? EXIT_CODE.FAILURE : EXIT_CODE.OK;
   });
@@ -89,8 +90,9 @@ describe('parseGateRequest', () => {
   it.each([
     [['tests'], 'unknown gate: tests'],
     [['test', '--no-verify'], 'unknown gate: --no-verify'],
-    [['--filter=@supertool/api'], 'turbo gates'],
-    [['fmt:check', '--filter=@supertool/api'], 'turbo gates'],
+    [['--filter=@supertool/api'], 'per-package gates'],
+    [['fmt:check', '--filter=@supertool/api'], 'per-package gates'],
+    [['stylelint', '--filter=@supertool/api'], 'per-package gates'],
   ])('refuses %j', (argumentList, problem) => {
     expect(parseGateRequest(argumentList).problem).toContain(problem);
   });
@@ -146,6 +148,42 @@ describe('runGates', () => {
     expect(output).toContain('log of lint');
     expect(output).not.toContain('log of test');
     expect(output).toContain('gates: failed: lint');
+  });
+
+  it('is red when turbo ran the task in no package', async () => {
+    const runCommand = vi.fn(async ({ logPath }) => {
+      writeFileSync(logPath, '@supertool/core:build: done\nNo tasks were executed: test: 0\n');
+
+      return EXIT_CODE.OK;
+    });
+    const argumentList = ['test', '--filter=@supertool/api'];
+
+    expect(await runGates({ argumentList, runCommand, logDirectory })).toBe(EXIT_CODE.FAILURE);
+    expect(output).toContain('no package ran this task');
+    expect(output).toContain('gates: failed: test');
+  });
+
+  it.each([
+    ['0', 'process.exitCode = 0', EXIT_CODE.OK],
+    ['another exit code', 'process.exitCode = 3', 3],
+    ['a signal', "process.kill(process.pid, 'SIGKILL')", EXIT_CODE.FAILURE],
+  ])('gives the result of a real command that ends with %s', async (_name, code, exitCode) => {
+    const logPath = join(logDirectory, 'real.log');
+    const argumentList = ['-e', `console.log('out'); ${code}`];
+
+    expect(await runProcess({ argumentList, logPath, childEnv: env, command: execPath })).toBe(
+      exitCode,
+    );
+    expect(readFileSync(logPath, 'utf8')).toContain('out');
+  });
+
+  it('is red when the command cannot start', async () => {
+    const logPath = join(logDirectory, 'real.log');
+    const command = join(logDirectory, 'missing');
+
+    expect(await runProcess({ argumentList: [], logPath, childEnv: env, command })).toBe(
+      EXIT_CODE.FAILURE,
+    );
   });
 
   it('starts nothing for a wrong request', async () => {

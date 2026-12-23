@@ -3,6 +3,7 @@ import { createWriteStream, mkdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { argv, env, exit, stdout } from 'node:process';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 
 import { EMPTY_LENGTH, EXIT_CODE } from './changed-areas.mjs';
 
@@ -12,6 +13,7 @@ const CI_WORKFLOW_PATH = join(REPO_ROOT, '.github', 'workflows', 'ci.yml');
 const LOG_DIRECTORY = join(REPO_ROOT, '.afk', 'gates');
 const ENV_BLOCK_PATTERN = /^env:\n(?<body>(?: {2}\S.*\n)+)/mu;
 const ENV_LINE_PATTERN = /^ {2}(?<name>[A-Z][A-Z\d_]*): (?<value>[^\s'"#$][^\s'"]*)$/u;
+const TASK_PATTERN = /^\S+?:(?<task>[a-z][a-z:-]*): /u;
 const FILTER_PREFIX = '--filter=';
 const FORCE_FLAG = '--force';
 const TAIL_LINE_COUNT = 60;
@@ -21,20 +23,21 @@ const MS_PER_SECOND = 1000;
 
 // Gates of one stream run one after another, the two streams side by side. The turbo tasks with
 // `dependsOn: ["^build"]` share a stream, so that no two of them build a package at once.
+// `isPerPackage`: packages have a turbo task of this name, so `--filter` narrows the gate.
 export const STREAM_LIST = [
   [
     { name: 'fmt:check' },
     { name: 'ai:check' },
     { name: 'i18n:parity' },
     { name: 'afk:specs', argumentList: ['check'] },
-    { name: 'lint', isTurbo: true },
+    { name: 'lint', isTurbo: true, isPerPackage: true },
     { name: 'stylelint', isTurbo: true },
     { name: 'lint:arch' },
   ],
   [
-    { name: 'build', isTurbo: true },
-    { name: 'type-check', isTurbo: true },
-    { name: 'test', isTurbo: true },
+    { name: 'build', isTurbo: true, isPerPackage: true },
+    { name: 'type-check', isTurbo: true, isPerPackage: true },
+    { name: 'test', isTurbo: true, isPerPackage: true },
   ],
 ];
 
@@ -80,8 +83,11 @@ export const parseGateRequest = (argumentList) => {
     (stream) => stream.length > EMPTY_LENGTH,
   );
 
-  if (filterList.length > EMPTY_LENGTH && streamList.flat().some(({ isTurbo }) => !isTurbo)) {
-    return { problem: `${FILTER_PREFIX} needs the names of turbo gates, for example "test"` };
+  if (
+    filterList.length > EMPTY_LENGTH &&
+    streamList.flat().some(({ isPerPackage }) => !isPerPackage)
+  ) {
+    return { problem: `${FILTER_PREFIX} needs the names of per-package gates, for example "test"` };
   }
 
   return { streamList, filterList };
@@ -97,10 +103,10 @@ const write = (text) => stdout.write(text);
 
 const formatDuration = (startedAt) => `${Math.round((Date.now() - startedAt) / MS_PER_SECOND)}s`;
 
-const runProcess = ({ argumentList, logPath, childEnv }) =>
+export const runProcess = ({ argumentList, logPath, childEnv, command = 'pnpm' }) =>
   new Promise((resolve) => {
     const log = createWriteStream(logPath);
-    const child = spawn('pnpm', argumentList, {
+    const child = spawn(command, argumentList, {
       cwd: REPO_ROOT,
       env: childEnv,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -119,15 +125,24 @@ const runProcess = ({ argumentList, logPath, childEnv }) =>
 const readTail = (logPath) =>
   readFileSync(logPath, 'utf8').trimEnd().split('\n').slice(-TAIL_LINE_COUNT).join('\n');
 
+// Turbo exits with 0 when no package in scope has the task, so the log has to show a run of it.
+// Such a line starts with the package and the task: "@supertool/api:test: …".
+const checkHasRun = ({ gate, logPath }) =>
+  !gate.isPerPackage ||
+  stripVTControlCharacters(readFileSync(logPath, 'utf8'))
+    .split('\n')
+    .some((line) => TASK_PATTERN.exec(line)?.groups.task === gate.name);
+
 const runGate = async ({ gate, filterList, childEnv, runCommand, logDirectory }) => {
   const argumentList = buildGateArgumentList({ gate, filterList });
   const logPath = join(logDirectory, `${gate.name.replaceAll(':', '-')}.log`);
   const startedAt = Date.now();
   const exitCode = await runCommand({ argumentList, logPath, childEnv });
-  const isGreen = exitCode === EXIT_CODE.OK;
+  const isEmpty = exitCode === EXIT_CODE.OK && !checkHasRun({ gate, logPath });
+  const isGreen = exitCode === EXIT_CODE.OK && !isEmpty;
 
   write(
-    `${isGreen ? 'ok  ' : 'FAIL'} ${gate.name.padEnd(NAME_COLUMN_WIDTH)} ${formatDuration(startedAt).padStart(DURATION_COLUMN_WIDTH)}  pnpm ${argumentList.join(' ')}\n`,
+    `${isGreen ? 'ok  ' : 'FAIL'} ${gate.name.padEnd(NAME_COLUMN_WIDTH)} ${formatDuration(startedAt).padStart(DURATION_COLUMN_WIDTH)}  pnpm ${argumentList.join(' ')}${isEmpty ? ' (no package ran this task)' : ''}\n`,
   );
 
   return { name: gate.name, isGreen, logPath };
