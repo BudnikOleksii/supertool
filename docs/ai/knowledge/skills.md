@@ -20,6 +20,8 @@ diff <(node -p 'Object.keys(require("./skills-lock.json").skills).sort().join("\
 | `review-comments` | local (carried config from the former reference repo, ED3) | Works through CodeRabbit and reviewer comments on a PR. | If an afk role (SDD) takes over review replies. |
 | `afk-preamble` | local | Shared rules loaded by every `afk-<role>` skill (T-17, T-26). | With the afk framework. |
 | `afk-code-reviewer` | local | The afk code-reviewer role; a stub until SDD-06. | SDD-06. |
+| `feature-slice` | local | Decisions and scaffold of a new slice in `packages/features`, with templates that lint clean (ARCH-07). | When the shape of a slice changes: the templates change in the same PR. |
+| `slice-migration` | local | The order of work for moving a scenario into a slice; every slice of ARCH-08 uses it (T-118). | After ARCH-09, when nothing is left to migrate. |
 | `story-cycle` | local | Deprecated; kept only as an idea source for the afk team-lead role. | SDD-05 removes it. |
 
 ## Removed on 2026-12-20

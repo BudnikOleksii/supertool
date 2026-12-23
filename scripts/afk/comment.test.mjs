@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { EXIT_CODE, runMain } from './cli.mjs';
 import { editAgentComment, main, postComment, prepareCommentBody } from './comment.mjs';
-import { parseMarker } from './markers.mjs';
+import { ORCHESTRATOR, parseMarker } from './markers.mjs';
 import { parseEnvNameList, readEnvNameList, REDACTED, redactText } from './redact.mjs';
 import { createTestContext, OUTSIDER_LOGIN, withMarker } from './testing/fixtures.mjs';
 
@@ -172,6 +172,10 @@ describe('postComment and editAgentComment', () => {
       'a comment by an outsider with a forged marker',
       { authorLogin: OUTSIDER_LOGIN, body: withMarker(STATUS_MARKER) },
     ],
+    [
+      'a comment whose marker cannot be read',
+      { body: '<!-- afk:role=team-lead agent=team-lead-1 kind=note -->\nold' },
+    ],
   ])('refuses to edit %s', async (_name, commentFieldMap) => {
     const ctx = createTestContext();
     const number = ctx.gh.seedIssue();
@@ -235,5 +239,86 @@ describe('comment.mjs command line', () => {
         )
       ).exitCode,
     ).toBe(EXIT_CODE.USAGE);
+  });
+});
+
+describe('comment.mjs from the orchestrator session', () => {
+  const run = (ctx, argList) => runMain((list) => main(list, () => ctx), argList);
+  const post = (ctx, number, extraArgList) =>
+    run(ctx, ['post', String(number), '--agent', 'orchestrator-1', ...extraArgList]);
+
+  it.each([
+    ['a story', (ctx) => ctx.gh.seedIssue({ labelList: ['story'] })],
+    ['a pull request', (ctx) => ctx.gh.seedPull()],
+  ])('posts a marked and redacted report on %s', async (_name, seed) => {
+    const ctx = createTestContext();
+    const number = seed(ctx);
+    const { exitCode } = await post(ctx, number, [
+      '--kind',
+      'report',
+      '--body',
+      `Re-ran the job with ${GITHUB_TOKEN}.`,
+    ]);
+
+    expect(exitCode).toBe(EXIT_CODE.OK);
+    expect(ctx.gh.listStoredComments(number)[0].body).toBe(
+      `<!-- afk:role=orchestrator agent=orchestrator-1 kind=report -->\nRe-ran the job with ${REDACTED}.`,
+    );
+  });
+
+  it.each([
+    ['a claim', ['--kind', 'claim']],
+    ['a status', ['--kind', 'status', '--set', 'phase=gate']],
+    ['a deviation', ['--kind', 'deviation', '--set', 'item=A1']],
+    ['a verdict', ['--kind', 'review', '--set', `sha=${'a'.repeat(40)}`, '--set', 'verdict=pass']],
+    ['a report turned into a deviation', ['--kind', 'report', '--set', 'kind=deviation']],
+    ['a report in the name of a role', ['--kind', 'report', '--set', 'role=code-reviewer']],
+  ])('refuses %s', async (_name, extraArgList) => {
+    const ctx = createTestContext();
+    const number = ctx.gh.seedIssue({ labelList: ['story'] });
+    const { exitCode, output } = await post(ctx, number, [...extraArgList, '--body', 'x']);
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
+    expect(output.error.message).toContain('orchestrator-1 is not a role');
+    expect(ctx.gh.store.writeList).toEqual([]);
+  });
+
+  it('knows one session only', async () => {
+    const ctx = createTestContext();
+    const { exitCode } = await run(ctx, [
+      'post',
+      String(ctx.gh.seedIssue()),
+      '--agent',
+      'orchestrator-2',
+      '--kind',
+      'report',
+      '--body',
+      'x',
+    ]);
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
+  });
+
+  it('edits its own comment and never the comment of a role, nor a role its comment', async () => {
+    const ctx = createTestContext();
+    const number = ctx.gh.seedIssue();
+    const own = ctx.gh.seedComment({ number, body: withMarker(ORCHESTRATOR, 'old') });
+    const foreign = ctx.gh.seedComment({ number, body: withMarker(STATUS_MARKER, 'old') });
+    const edit = (commentId, agent = 'orchestrator-1') =>
+      run(ctx, ['edit', String(commentId), '--agent', agent, '--kind', 'report', '--body', 'new']);
+
+    expect((await edit(own.id)).exitCode).toBe(EXIT_CODE.OK);
+
+    for (const refused of [await edit(foreign.id), await edit(own.id, 'team-lead-1')]) {
+      expect(refused).toMatchObject({
+        exitCode: EXIT_CODE.REFUSED,
+        output: { error: { code: 'not-its-own-comment' } },
+      });
+    }
+
+    expect(ctx.gh.listStoredComments(number).map(({ body }) => body)).toEqual([
+      withMarker(ORCHESTRATOR, 'new'),
+      foreign.body,
+    ]);
   });
 });

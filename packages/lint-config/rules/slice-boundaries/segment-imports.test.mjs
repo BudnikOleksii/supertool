@@ -10,6 +10,59 @@ const check = ({ segment, specifier, typeOnly = false, valueNameList = [WHOLE_MO
     valueNameList,
   });
 
+const checkTestFile = ({ segment, specifier }) =>
+  getSegmentImportProblem({
+    repoPath: `packages/features/src/transactions-export/${segment}/a.test.tsx`,
+    specifier,
+    typeOnly: false,
+    valueNameList: [WHOLE_MODULE],
+  });
+
+describe('the allow-list of getSegmentImportProblem', () => {
+  it.each([
+    ['ui', '@dnd-kit/core'],
+    ['ui', 'jotai'],
+    ['ui', 'zod'],
+    ['api', 'axios'],
+    ['api', 'react-hook-form'],
+    ['api', '@supertool/lib/src/debounce/use-debounced-callback'],
+    ['model', 'jotai'],
+    ['model', '@supertool/lib/src/action-state/action-state'],
+    ['model', 'node:fs'],
+  ])('rejects in %s the unlisted %s', (segment, specifier) => {
+    expect(check({ segment, specifier })).toContain('not in the list');
+  });
+
+  it.each([
+    ['ui', 'recharts'],
+    ['ui', '@hookform/resolvers/zod'],
+    ['ui', '@supertool/core/src/api-contract/types.gen'],
+    ['ui', '@supertool/entities/src/session/ui/ActionErrorMessage'],
+    ['api', 'server-only'],
+    ['api', 'next/cache'],
+    ['api', '@supertool/lib/src/action-state/to-action-state'],
+    ['model', 'zod'],
+    ['model', 'zustand'],
+    ['model', '@supertool/core/src/app-error/error-codes'],
+  ])('accepts in %s the listed %s', (segment, specifier) => {
+    expect(check({ segment, specifier })).toBeUndefined();
+  });
+
+  it('does not take a package for another one whose name it starts with', () => {
+    expect(check({ segment: 'model', specifier: 'zod-to-json-schema' })).toBeDefined();
+  });
+
+  it('lets a test import the test tools of its segment', () => {
+    expect(checkTestFile({ segment: 'ui', specifier: '@testing-library/react' })).toBeUndefined();
+    expect(
+      checkTestFile({ segment: 'api', specifier: '@supertool/port-fakes/src/x' }),
+    ).toBeUndefined();
+    expect(checkTestFile({ segment: 'model', specifier: 'vitest' })).toBeUndefined();
+    expect(checkTestFile({ segment: 'model', specifier: '@testing-library/react' })).toBeDefined();
+    expect(check({ segment: 'ui', specifier: '@testing-library/react' })).toBeDefined();
+  });
+});
+
 describe('getSegmentImportProblem', () => {
   it('keeps React, Next.js and next-intl out of model and lib', () => {
     ['react', 'react-dom/client', 'next/navigation', 'next-intl/server'].forEach((specifier) => {

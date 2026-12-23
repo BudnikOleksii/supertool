@@ -4,23 +4,18 @@ import type { FC } from 'react';
 
 import { useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
-import { useEffect, useState } from 'react';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { Select } from '@supertool/ui/src/select/Select';
 
 import { checkIsThemeOption, THEME_OPTION, THEME_OPTION_LIST } from './constants';
 import styles from './ThemeSwitcher.module.scss';
+import { useIsHydrated } from './use-is-hydrated';
 
 export const ThemeSwitcher: FC = () => {
   const translate = useTranslations(`${I18N_NAMESPACE.navigation}.themeSwitcher`);
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- hydration guard for next-themes; useSyncExternalStore replacement is follow-up DEP-02-F2
-    setMounted(true);
-  }, []);
+  const isHydrated = useIsHydrated();
 
   const handleThemeChange = (value: string) => {
     if (!checkIsThemeOption(value)) {
@@ -35,7 +30,7 @@ export const ThemeSwitcher: FC = () => {
     label: translate(themeOption),
   }));
 
-  if (!mounted) {
+  if (!isHydrated) {
     return (
       <span className={styles.placeholder}>
         <Select

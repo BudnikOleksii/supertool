@@ -1,5 +1,5 @@
 import { loadConfig } from '../config.mjs';
-import { formatMarker } from '../markers.mjs';
+import { formatMarker, ORCHESTRATOR } from '../markers.mjs';
 import { buildDeviationMarker, parseStoryItemList } from '../requirements.mjs';
 import { createFakeGh } from './fake-gh.mjs';
 
@@ -68,3 +68,13 @@ export const createDeviationMarker = (item, storyBody = STORY_BODY) =>
   });
 
 export const withMarker = (marker, text = 'body') => `${formatMarker(marker)}\n${text}`;
+
+// Comments from the owner's login that the owner did not type.
+export const MARKED_COMMENT_CASE_LIST = [
+  ['the orchestrator', withMarker(ORCHESTRATOR, 'Accepted as it is.')],
+  [
+    'a marker of an unknown kind',
+    '<!-- afk:role=orchestrator agent=orchestrator-1 kind=note -->\nAccepted as it is.',
+  ],
+  ['a marker with a typo', '<!-- afk:orchestrator -->\nAccepted as it is.'],
+];
