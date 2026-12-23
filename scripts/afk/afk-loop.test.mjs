@@ -504,7 +504,7 @@ describe('runLoop: queue and model', () => {
           role: 'team-lead',
           agent: 'team-lead-1',
           model: TEAM_LEAD_MODEL,
-          budgetUsd: 30,
+          budgetUsd: 15,
         }),
         cwd: harness.paths.worktreePath,
         timeoutMs: expect.any(Number),
@@ -908,6 +908,29 @@ describe('runLoop: kill switch and budgets', () => {
     });
     expect(harness.claudeCallList()).toEqual([]);
     expect(harness.deps.notify).toHaveBeenCalledOnce();
+  });
+
+  it('names the daily cap in the log line of the tick that did not run', async () => {
+    const harness = createHarness();
+
+    appendLogEntry(harness.paths.logDir, 'team-lead-1', {
+      at: harness.ctx.now().toISOString(),
+      item: 1,
+      costUsd: 150,
+    });
+    seedStory(harness.ctx);
+    await harness.run({ once: true });
+
+    const entry = readLogEntryList(harness.paths.logDir).at(-1);
+
+    expect(entry).toMatchObject({
+      agent: 'team-lead-1',
+      item: null,
+      phase: null,
+      costUsd: 0,
+      directive: "AFK-NEXT: stop today's cost 150.00 USD reached budgets.dailyUsd 150",
+    });
+    expect(harness.deps.writeLine).toHaveBeenCalledExactlyOnceWith(entry);
   });
 
   it('ignores the cost of earlier days', async () => {
