@@ -71,6 +71,11 @@ const omitFileList = (fileMap, omittedFileNameList) =>
     Object.entries(fileMap).filter(([fileName]) => !omittedFileNameList.includes(fileName)),
   );
 
+const prepareFileMapWithoutLocale = (locale) =>
+  Object.fromEntries(
+    Object.entries(prepareFileMap()).filter(([fileName]) => !fileName.startsWith(`${locale}/`)),
+  );
+
 const convertToSource = (content) =>
   typeof content === 'string' ? content : JSON.stringify(content);
 
@@ -106,7 +111,7 @@ const runParity = (fileMap, scriptPath = SCRIPT_PATH) => {
 };
 
 // The script finds the constants from its own location, so a copy inside the fixture reads the fixture's constants.
-const runCopiedParity = (constantSourceMap) => {
+const runCopiedParity = (constantSourceMap, fileMap = prepareFileMap()) => {
   for (const fileName of SCRIPT_FILE_LIST) {
     copyFileSync(new URL(fileName, import.meta.url), prepareFixturePath(join('scripts', fileName)));
   }
@@ -115,13 +120,24 @@ const runCopiedParity = (constantSourceMap) => {
     writeFileSync(prepareFixturePath(constantPath), source);
   }
 
-  return runParity(prepareFileMap(), join(fixtureRoot, 'scripts', 'check-i18n-parity.mjs'));
+  return runParity(fileMap, join(fixtureRoot, 'scripts', 'check-i18n-parity.mjs'));
 };
 
 const prepareConstantSourceMap = () => ({
   [THEME_CONSTANT_PATH]: readConstantSource(THEME_CONSTANT_PATH),
   [LOCALE_CONSTANT_PATH]: readConstantSource(LOCALE_CONSTANT_PATH),
 });
+
+const prepareConstantSourceMapWithFrench = () => {
+  const source = readConstantSource(LOCALE_CONSTANT_PATH);
+  const extendedSource = source.replace('} as const;', "  Fr: 'fr',\n} as const;");
+
+  expect(
+    parseConstantValueList({ source: extendedSource, constantName: 'LOCALE_CODE_LIST' }),
+  ).toEqual([...LOCALE_CODE_LIST, 'fr']);
+
+  return { ...prepareConstantSourceMap(), [LOCALE_CONSTANT_PATH]: extendedSource };
+};
 
 const getReportedLineList = ({ stderr }) =>
   stderr
@@ -258,6 +274,238 @@ describe('empty namespace files', () => {
   });
 });
 
+describe('empty namespace file next to an absent one', () => {
+  it('reports the missing file and the empty reference file', () => {
+    const actual = runParity({
+      ...omitFileList(prepareFileMap(), ['uk/home-page.json']),
+      'en/home-page.json': {},
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      `${join(MESSAGES_DIR, 'uk')}: file home-page.json is missing (present in en/)`,
+      `${join(MESSAGES_DIR, 'en', 'home-page.json')}: file is empty (another locale has no such file)`,
+    ]);
+  });
+
+  it('reports the extra file and that it is empty', () => {
+    const actual = runParity({
+      ...omitFileList(prepareFileMap(), ['en/home-page.json']),
+      'uk/home-page.json': {},
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      `${join(MESSAGES_DIR, 'uk')}: extra file home-page.json (absent from en/)`,
+      `${join(MESSAGES_DIR, 'uk', 'home-page.json')}: file is empty (another locale has no such file)`,
+    ]);
+  });
+
+  it('reports only the malformed file next to an empty one', () => {
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': {},
+      'uk/home-page.json': MULTILINE_MALFORMED_SOURCE,
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringMatching(/uk\/home-page\.json: .*is not valid JSON/u),
+    ]);
+  });
+});
+
+describe('absent reference directory', () => {
+  const MISSING_REFERENCE_PROBLEM = `${MESSAGES_DIR}: reference locale file en.json is missing`;
+
+  it('reports only the missing reference when the other locale is complete', () => {
+    const actual = runParity(prepareFileMapWithoutLocale('en'));
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([MISSING_REFERENCE_PROBLEM]);
+  });
+
+  it('reports only the missing reference when its directory is a plain file', () => {
+    const actual = runParity({ ...prepareFileMapWithoutLocale('en'), en: '' });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([MISSING_REFERENCE_PROBLEM]);
+  });
+
+  it('reports an empty file of another locale', () => {
+    const actual = runParity({ ...prepareFileMapWithoutLocale('en'), 'uk/home-page.json': {} });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      MISSING_REFERENCE_PROBLEM,
+      `${join(MESSAGES_DIR, 'uk', 'home-page.json')}: file is empty (another locale has no such file)`,
+    ]);
+  });
+
+  it('reports an empty section of another locale', () => {
+    const actual = runParity({
+      ...prepareFileMapWithoutLocale('en'),
+      'uk/home-page.json': { title: 'Home', section: {} },
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      MISSING_REFERENCE_PROBLEM,
+      expect.stringMatching(/uk\/home-page\.json: section "section" is empty/u),
+    ]);
+  });
+});
+
+describe('empty sections', () => {
+  const HOME_PAGE = { title: 'Home', subtitle: 'Welcome' };
+
+  it.each(['en', 'uk'])('reports a section that is empty in %s and absent elsewhere', (locale) => {
+    const actual = runParity({
+      ...prepareFileMap(),
+      [`${locale}/home-page.json`]: { ...HOME_PAGE, section: {} },
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      `${join(MESSAGES_DIR, locale, 'home-page.json')}: section "section" is empty (another locale does not have the same empty section)`,
+    ]);
+  });
+
+  it('reports a nested empty section with its full key path', () => {
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': { outer: { title: 'Outer', inner: {} } },
+      'uk/home-page.json': { outer: { title: 'Outer' } },
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringMatching(/en\/home-page\.json: section "outer\.inner" is empty/u),
+    ]);
+  });
+
+  it('reports the empty section next to the extra key of the other locale', () => {
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': { ...HOME_PAGE, section: {} },
+      'uk/home-page.json': { ...HOME_PAGE, section: { title: 'Section' } },
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringMatching(/en\/home-page\.json: section "section" is empty/u),
+      expect.stringMatching(/uk\/home-page\.json: extra key "section\.title"/u),
+    ]);
+  });
+
+  it('reports the missing file and the only, empty section of the present one', () => {
+    const actual = runParity({
+      ...omitFileList(prepareFileMap(), ['uk/home-page.json']),
+      'en/home-page.json': { section: {} },
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringContaining('file home-page.json is missing'),
+      expect.stringMatching(/en\/home-page\.json: section "section" is empty/u),
+    ]);
+  });
+
+  it('reports every empty section when only a third locale has keys in it', () => {
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': { ...HOME_PAGE, section: {} },
+      'uk/home-page.json': { ...HOME_PAGE, section: {} },
+      'fr/navigation.json': prepareNavigation(),
+      'fr/home-page.json': { ...HOME_PAGE, section: { title: 'Section' } },
+      'fr/sign-in-page.json': { title: 'Connexion', submit: 'Go' },
+    });
+
+    expect(actual.status).toBe(1);
+    expect(getProblemListOf(actual, 'section "section" is empty')).toEqual([
+      expect.stringContaining(join('en', 'home-page.json')),
+      expect.stringContaining(join('uk', 'home-page.json')),
+    ]);
+  });
+
+  it('passes when the section is empty in every locale', () => {
+    const homePage = { ...HOME_PAGE, section: {} };
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': homePage,
+      'uk/home-page.json': homePage,
+    });
+
+    expect(actual.status).toBe(0);
+  });
+
+  it('does not treat an empty array as a section', () => {
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': { ...HOME_PAGE, list: [] },
+    });
+
+    expect(actual.status).toBe(0);
+  });
+});
+
+describe('required locales', () => {
+  it('requires the directory of a locale that is only in the constant', () => {
+    const actual = runCopiedParity(prepareConstantSourceMapWithFrench());
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toContain(
+      `${MESSAGES_DIR}: locale directory fr/ is missing entirely`,
+    );
+  });
+
+  it('requires the flat file of a locale that is only in the constant', () => {
+    const messages = { navigation: prepareNavigation() };
+    const actual = runCopiedParity(prepareConstantSourceMapWithFrench(), {
+      'en.json': messages,
+      'uk.json': messages,
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toContain(
+      `${MESSAGES_DIR}: locale file fr.json is missing entirely`,
+    );
+  });
+
+  it('reports an absent directory of a locale in the constant', () => {
+    const actual = runCopiedParity(prepareConstantSourceMap(), prepareFileMapWithoutLocale('uk'));
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toContain(
+      `${MESSAGES_DIR}: locale directory uk/ is missing entirely`,
+    );
+  });
+
+  it.each([
+    {
+      state: 'is missing',
+      prepareSourceMap: () => omitFileList(prepareConstantSourceMap(), [LOCALE_CONSTANT_PATH]),
+    },
+    {
+      state: 'cannot be parsed',
+      prepareSourceMap: () => ({
+        ...prepareConstantSourceMap(),
+        [LOCALE_CONSTANT_PATH]: "export const LOCALE_CODE_LIST = ['en'];\n",
+      }),
+    },
+  ])('still requires uk/ when the constant $state', ({ prepareSourceMap }) => {
+    const actual = runCopiedParity(prepareSourceMap(), prepareFileMapWithoutLocale('uk'));
+
+    expect(actual.status).toBe(1);
+    expect(getReportedLineList(actual)).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining(`${LOCALE_CONSTANT_PATH}: `),
+        `${MESSAGES_DIR}: locale directory uk/ is missing entirely`,
+      ]),
+    );
+  });
+});
+
 describe('switcher constants', () => {
   it.each(SWITCHER_CASE_LIST)(
     'reports $constantName value "$value" without a message key',
@@ -374,5 +622,35 @@ describe('flat layout', () => {
     ]);
     expect(getProblemListOf(actual, 'is empty')).toEqual([expect.stringContaining('fr.json')]);
     expect(getProblemListOf(actual, 'present in')).toEqual([]);
+  });
+
+  it('reports the missing locale file and the empty reference file', () => {
+    const actual = runParity({ 'en.json': {} });
+
+    expect(actual.status).toBe(1);
+    expect(getProblemListOf(actual, 'locale file uk.json is missing entirely')).toHaveLength(1);
+    expect(getProblemListOf(actual, 'is empty')).toEqual([
+      `${join(MESSAGES_DIR, 'en.json')}: file is empty (another locale has no such file)`,
+    ]);
+  });
+
+  it('reports the missing reference file and the empty locale file', () => {
+    const actual = runParity({ 'uk.json': {} });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      `${MESSAGES_DIR}: reference locale file en.json is missing`,
+      `${join(MESSAGES_DIR, 'uk.json')}: file is empty (another locale has no such file)`,
+    ]);
+  });
+
+  it('reports a section that is empty in one locale file and absent in the other', () => {
+    const messages = { navigation: prepareNavigation() };
+    const actual = runParity({ 'en.json': { ...messages, section: {} }, 'uk.json': messages });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringMatching(/en\.json: section "section" is empty/u),
+    ]);
   });
 });
