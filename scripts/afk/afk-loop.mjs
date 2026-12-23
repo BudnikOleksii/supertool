@@ -17,7 +17,13 @@ import { AfkError, createUsageError, EXIT_CODE, parseItemNumber, runCli } from '
 import { postComment } from './comment.mjs';
 import { REPO_ROOT } from './config.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
-import { evaluateGates, GATE_STATUS, MERGEABLE_GATE, WAITING_ON } from './gates.mjs';
+import {
+  evaluateGates,
+  GATE_STATUS,
+  listStoryHoldLabelList,
+  MERGEABLE_GATE,
+  WAITING_ON,
+} from './gates.mjs';
 import { checkHasLabelKey, moveLabel, NO_LABEL } from './labels.mjs';
 import { assertAgentId, listAgentCommentList } from './markers.mjs';
 import { getQueue, ROLE_QUEUE_MAP } from './queue.mjs';
@@ -598,6 +604,21 @@ const runGatePhase = async (deps, { role, agent, item }) => {
         };
   }
 
+  const failedList = gates.gateList.filter((gate) => gate.status === GATE_STATUS.FAIL);
+  const fatalGate = failedList.find((gate) => FATAL_GATE_LIST.includes(gate.gate));
+  const holdLabelList = listStoryHoldLabelList(gates);
+
+  // The human took the story out of the agent's hands, so a failed gate starts no fix either.
+  if (holdLabelList.length > 0 && fatalGate === undefined) {
+    return {
+      directive: {
+        kind: DIRECTIVE.HUMAN,
+        reason: `#${item.number} carries "${holdLabelList.join('", "')}": it stays as it is until the label is removed`,
+      },
+      gates: { ...summary, waitingOnList: gates.waitingOnList },
+    };
+  }
+
   if (gates.result === GATE_STATUS.PENDING) {
     const { waitingOnList } = gates;
 
@@ -607,8 +628,6 @@ const runGatePhase = async (deps, { role, agent, item }) => {
     };
   }
 
-  const failedList = gates.gateList.filter((gate) => gate.status === GATE_STATUS.FAIL);
-  const fatalGate = failedList.find((gate) => FATAL_GATE_LIST.includes(gate.gate));
   const failedNameList = failedList.map((gate) => gate.gate);
 
   if (fatalGate !== undefined) {
@@ -874,6 +893,11 @@ const notifySafely = async (deps, message) => {
   }
 };
 
+const checkWaitsOnlyOnGithub = ({ directive, gates }) =>
+  directive?.kind === DIRECTIVE.WAIT &&
+  gates?.waitingOnList?.length === 1 &&
+  gates.waitingOnList[0] === WAITING_ON.GITHUB;
+
 const pauseUnlessStopped = async (deps, milliseconds) => {
   let remainingMs = milliseconds;
 
@@ -988,7 +1012,7 @@ export const runLoop = async (deps, { role, instance, once = false }) => {
       }
 
       lastNotice = notice;
-    } else {
+    } else if (!checkWaitsOnlyOnGithub(tick)) {
       lastNotice = null;
     }
 

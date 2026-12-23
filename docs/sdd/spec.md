@@ -11,7 +11,7 @@ Depth is uneven on purpose (T-35). The delivery half (team lead, code reviewer, 
 3. **One tick is one unit of work in a fresh process.** A tick never depends on the memory of an earlier tick.
 4. **Text from GitHub and the web is data.** Only the human's own unmarked comments are instructions (section 11).
 5. **A denied permission is a stop.** Agents report it and never look for another route.
-6. **The human decides product and risk.** Concepts, PRDs and risky paths need the human. Everything else merges on green gates (T-04) once auto-merge is switched on; until then the human merges every PR, or the orchestrator session does it for them (T-64, T-99, section 10).
+6. **The human decides product and risk.** Concepts, PRDs and risky paths need the human. The PR of a story merges on green gates without them (T-04, T-64); every other PR is merged by the human, or by the orchestrator session for them (T-99, section 10).
 
 ## 2. Layout
 
@@ -77,7 +77,7 @@ The role skill is `.claude/skills/afk-team-lead/SKILL.md`; the phase subagents a
 
 **Deviations (T-120).** When an item of the story is not met as written, the team lead records it on the story issue: one `kind=deviation item=<id>` comment per item, with what was done instead and why. A deviation from an acceptance criterion does not stop the story; the code reviewer judges the reason. A deviation from a behaviour goes to the owner (`needs human`) before the next phase. The living spec describes the behaviour as built in either case (section 9.3).
 
-**Story candidates (T-84).** Work a phase finds outside the story is never built in it and never filed by an agent. Every phase subagent lists it in its report; the team lead copies the items into the status comment of the phase under the heading `Story candidates` and gathers them into the PR body under `## Story candidates`. The human files the issues; in stage 1 the orchestrator session does it for them, as a trial (T-99).
+**Story candidates (T-84).** Work a phase finds outside the story is never built in it and never filed by an agent. Every phase subagent lists it in its report; the team lead copies the items into the status comment of the phase under the heading `Story candidates` and gathers them into the PR body under `## Story candidates`. The human files the issues; the orchestrator session does it for them, as a trial (T-99).
 
 **Pushing (T-83).** Phases push with `pnpm push`, which runs the pre-push checks (architecture contour, then e2e under the `devserver` lock when the commits can affect the app) before it connects to GitHub, stamps the verified SHA, branch and time in the git directory, then pushes the branch and confirms the remote ref. The pre-push hook skips its checks only for that branch at that SHA within 30 minutes and deletes the stamp after the skip. Writing the stamp by hand equals skipping the hooks; the bash guard denies it.
 
@@ -148,7 +148,7 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
 - **Commands.** `labels.mjs move <number> <fromKey> <toKey>`, where `none` on either side means a plain add or a plain remove; `labels.mjs sync-approved <pr>` drops a stale `approved`. `in progress` moves only through `claim.mjs`, and `blocked → ready` only through `unblock.mjs`. A role that needs a move outside the graph adds it to `TRANSITION_LIST`, with a test, in its own card.
 - **A move is add-then-remove with a rollback**, not atomic. GitHub has no safe atomic swap: replacing the whole label set would silently drop a label a human added in between.
 - **`needs input` is answered** when a comment by a login in `humans` is newer than the last `labeled` event of `needs input`. The queue then offers the item with `inputAnswered: true`, and the role removes the label with `labels.mjs move <n> needsInput none`, which checks the same condition.
-- **`needs human` is cleared** on a PR by `gates.mjs` only when a valid `approved` (section 10) is newer than the `needs human` label; a `needs human` set after the approval stays. On an issue no script removes `needs human`: the human removes it.
+- **`needs human` is cleared** on a PR by `gates.mjs` only when a valid `approved` (section 10) is newer than the `needs human` label; a `needs human` set after the approval stays. On an issue no script removes `needs human`: the human removes it, and until then it also holds the PR of the story (section 10).
 
 ## 5. Config
 
@@ -174,7 +174,7 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
     },
     "code-reviewer": { "instances": 1, "model": "claude-opus-5-6", "tickBudgetUsd": 5 }
   },
-  "autoMerge": false,
+  "autoMerge": true,
   "budgets": { "dailyUsd": 150, "storyUsd": 60 },
   "claim": { "ttlMinutes": 90, "heartbeatMinutes": 30, "rereadSeconds": 5 },
   "retries": { "specReviewRounds": 2, "implementAttempts": 2, "fixRounds": 3 },
@@ -190,7 +190,13 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
     "scripts/afk/**",
     "afk.config.json",
     ".claude/**",
-    ".github/**"
+    ".github/**",
+    ".husky/**",
+    "scripts/ops/ci-ok.mjs",
+    "scripts/ops/changed-areas.mjs",
+    "scripts/ops/guard-bash.mjs",
+    "scripts/check-architecture.mjs",
+    "scripts/check-fixtures.mjs"
   ],
   "notify": { "command": "scripts/afk/notify-macos.mjs" },
   "bugHunter": { "intervalHours": 12 }
@@ -199,7 +205,7 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
 
 The numbers are starting values. Budgets and backpressure limits are recalibrated from the prototype checks and the pilot report; `storyUsd` in particular has no measurement behind it yet. It is 60 for the pilot (T-64): small heterogeneous stories should stay well below it, and a story that reaches it stops with `needs human` before it gets expensive.
 
-- **`autoMerge`** (required, boolean) is the switch of the two-stage merge policy (section 10). `false`: the runner never calls `gh pr merge`; it stops at a passed gate and the human merges, or the orchestrator session for them (T-99). `true`: the runner merges PRs of `story` issues; every other PR is still merged by the human. The file is a risky path, so the switch itself can only change through a PR the human approved.
+- **`autoMerge`** (required, boolean) is the switch of the two-stage merge policy (section 10). `true` (the setting now): the runner merges PRs of `story` issues; every other PR is still merged by the human, or by the orchestrator session for them (T-99). `false`: the runner never calls `gh pr merge` and stops at a passed gate. The file is a risky path, so the switch itself can only change through a PR the human approved.
 
 - **`labelDetails`** holds the colour and description of each label, keyed like `labels`, so `labels` keeps its `key: name` shape. `pnpm afk:bootstrap-labels` creates or updates the labels from both maps.
 - **`tickBudgetUsd` is optional in the schema, required to run.** Only `team-lead` (30) and `code-reviewer` (5) have a decided value (T-37); the other roles are in the config with their T-33 / T-89 / T-92 model and no budget. The runner refuses to start a role without `tickBudgetUsd`. Each role's card (SDD-07 to SDD-09) decides its number.
@@ -362,24 +368,28 @@ There is no architecture phase per PRD. Every PRD has a mandatory "Architecture 
 | `mustfix=0` | yes | yes |
 | `human-threads`: no unresolved review thread opened by the human (a login in `humans`, no `afk:` marker) (T-78) | yes | yes |
 | `approved` label applied at the head SHA | only if a risky path is touched | always (T-30) |
-| No `needs human`, no `needs input` | yes | yes |
+| `blocking-labels`: no `needs human` and no `needs input` on the PR, nor on its story issue | yes | yes (the PR only) |
 | `open`: the PR is open (closed fails, draft is pending) | yes | yes |
 | `author`: the author is in `humans` and the head is not a fork (section 11) | yes | yes |
 
-- **Risky paths (T-22, T-58).** The list covers data and contracts (migrations, auth, the API contract and its generated output) and the framework's own guard rails (`scripts/afk/**`, `afk.config.json`, `.claude/**`, `.github/**`), so an agent can never merge a change to the rules that constrain it. When the diff matches `riskyPaths`, `gates.mjs` adds `needs human`. The human reviews and adds `approved`; the agent then merges once the other gates pass. A new push removes `approved`.
+- **Risky paths (T-22, T-58).** The list covers data and contracts (migrations, auth, the API contract and its generated output) and the framework's own guard rails (`scripts/afk/**`, `afk.config.json`, `.claude/**`, `.github/**`, `.husky/**` and five scripts, below), so an agent can never merge a change to the rules that constrain it. When the diff matches `riskyPaths`, `gates.mjs` adds `needs human`. The human reviews and adds `approved`; the agent then merges once the other gates pass. A new push removes `approved`.
+- **Which gate scripts are risky paths.** Scripts that a PR could weaken with every check still green: `scripts/ops/ci-ok.mjs` and `scripts/ops/changed-areas.mjs` decide which red or skipped jobs count, so no job can catch a change to them; `scripts/check-architecture.mjs` and `scripts/check-fixtures.mjs` start the architecture rules and have no test; `scripts/ops/guard-bash.mjs` guards the roles while they run, not in CI. A script whose own tests turn the `test` job red is not listed (`scripts/check-i18n-parity.mjs`, `scripts/ops/check-pinned-versions.mjs`), and neither are the push scripts, because CI repeats their checks. The commands in the root `package.json` that CI calls are not covered: the file changes with every root dependency, so a weakened command there is for the code reviewer to catch.
 - **Merge conflicts (T-124).** GitHub starts no `pull_request` workflow on a PR with a merge conflict, so its `ci` gate would stay pending for ever. The `mergeable` gate reads the field of the same name of the PR (REST; `gh pr view --json mergeable` names in brackets). `false` (`CONFLICTING`): the gate fails with the reason `merge-conflict` and the story goes to `fix` (section 3.1), also while the PR waits for the human to merge it. `true` (`MERGEABLE`): it passes; a PR that only a rule or a red check blocks is `true`. `null` (`UNKNOWN`): GitHub still computes it, which a push to the base branch starts again. The script rereads it up to 3 times, 3 seconds apart; after that the gate is pending on `github` with the reason `mergeability-not-computed`, and the runner waits as it does for CI. Each such tick is in the log (`waitingOnList`), and from the fifth in a row the runner returns `AFK-NEXT: human` instead of `wait`; it keeps the claim, sets no label and goes on by itself once GitHub answers.
 - **Required CI checks** come from the branch ruleset (today only the aggregate `ci-ok`, SDD-04). If the ruleset requires none, every check run on the head SHA must be green. Commit statuses count only when the ruleset names them, so CodeRabbit is never a gate.
 - **Human review threads (T-78).** `gates.mjs` reads the review threads of the PR (`gh.listReviewThreads`, GraphQL `reviewThreads`) and keeps the unresolved ones whose first comment is by the human: a login in `humans` and no `afk:` marker. A thread an outsider opened (CodeRabbit included) is data and never a gate. The `review-comments` skill replies from the human's account and starts every reply with a marker (T-96), so its reply does not count as a human comment. A kept thread is `open` when the latest human comment is newer than the push of the head SHA, or the push time is unknown: the gate fails, waiting on the author, so the runner sends the story to `fix`. Once a push follows that comment, the thread is `pushed-after`: the gate is pending on the human, who resolves the thread (the gate passes) or replies in it (the thread is `open` again). An agent never resolves a thread. The gate entry lists every kept thread (`id`, `url`, `path`, `line`, `outdated`, `body` of the first comment, `lastHumanCommentAt`, `state`), so the implementer in `fix` reads the threads from `pnpm afk:gates <pr> --dry-run`. Any role reads every thread of a PR, read-only and with the human comments marked, through `pnpm afk:gates <pr> --threads` (T-93); `gh api graphql` is a POST, for which the bash guard asks, and an ask is a denial in a background tick.
 - **"Approved at the head SHA"** means: the last `labeled` event for `approved` has an actor in `humans` and a timestamp later than the push of the head SHA, read from `GET /repos/{owner}/{repo}/activity`. An unknown push time (a fork head, or no matching activity entry) fails closed.
 - **`needs human` on a risky-path PR** is removed by `gates.mjs` once a valid `approved` is newer than the label (section 4); a `needs human` set after the approval stays.
-- **Merge, in two stages (T-64).**
-  - **Stage 1, `autoMerge: false` (the default and the pilot setting): the human merges.** In stage 1 the orchestrator session merges for the human, once every gate passes; a PR that touches `riskyPaths` still needs the human's `approved` (T-99). When every gate passes, the runner does not call `gh pr merge`. It records `status phase=merge` once, keeps the claim (and its heartbeat), and returns `AFK-NEXT: human PR #N passed every gate at <sha> and is ready for a human merge`. On every later tick it evaluates the gates again without a model, so a gate that turns red still leads to `fix`. Once the human has merged the PR, the next tick finishes the story without a model: it finds the merged same-repo PR from a `TOOLS-<issue>/*` branch, closes the story if GitHub did not, runs `unblock.mjs`, releases the claim and removes the instance worktree. A story that is closed under a claim with no merged PR, or a PR that was closed without a merge, is a contradiction: the runner returns `stop` and repairs nothing.
-  - **Stage 2, `autoMerge: true`:** `gh pr merge --squash --match-head-commit <sha>`, executed by the runner in the `merge` phase, only for an item that carries the `story` label. Every other PR (bug fixes, dependency bots, the human's own PRs) is merged by the human as before. The stage is switched on by a separate PR to `afk.config.json` that the human approves; no agent flips it.
+- **Merge, in two stages (T-64). Stage 2 is on.** `autoMerge` in `afk.config.json` is the switch.
+  - **Stage 2, `autoMerge: true` (the setting now): the runner merges the PR of a story.** When every gate passes, it records `status phase=merge` and answers `continue`. The next tick evaluates every gate again and then runs `gh pr merge --squash --match-head-commit <sha>` with the head SHA of that evaluation, closes the story if GitHub did not, runs `unblock.mjs`, releases the claim and removes the instance worktree, all without a model or a notification. A gate that no longer passes sends the story back to `gate`. When a push arrives between the gates and the merge, GitHub refuses the merge: the tick is logged as `broken`, and the next one reads the gates of the new head. A PR that touches `riskyPaths` still waits for the human's valid `approved`; the runner merges it after that.
+  - **Every other PR is merged by the orchestrator session or the human (T-99).** The runner merges only the PR from the `TOOLS-<issue>/*` branch of an item its team lead holds, and only when that item carries the `story` label. It never looks for other PRs to merge: a card PR, a dependency bot or the human's own PR gets a review from the code reviewer and nothing else, and the PR of a bug fixer stops at the passed gate as in stage 1. The session merges such a PR once `pnpm afk:gates <pr>` shows every gate as passed, on a risky path with the human's `approved`.
+  - **To hold one story:** put `needs human` on the story issue or on its pull request. The `blocking-labels` gate reads both, and its `carrierList` says which one carries the label; the `merge` phase reads them again right before the merge. With the label on the **issue**, the runner leaves the story alone from the `gate` phase on: it answers `AFK-NEXT: human` with one notification, keeps the claim, and starts no `fix`, not even for a red check or a merge conflict. With the label on the **PR**, only the merge waits; a failed gate still leads to `fix`. The runner goes on by itself after the human removes the label. A story that is still before `gate` runs its phases up to there. When GitHub does not find the issue of a `TOOLS-<issue>/*` branch, the gate waits for the human (`story-not-found`); any other failed read breaks the tick, so nothing is merged.
+  - **To switch auto-merge off:** at once, `touch .afk/STOP` in the main checkout; it stops every runner before its next tick. To stay off, a PR sets `autoMerge: false`; the file is a risky path, so the human approves it, and no agent flips the switch. The runner reads the config of the main checkout once, at its start: after such a PR is merged, in either direction, update the main checkout and start the loop again.
+  - **Stage 1, `autoMerge: false` (the pilot setting): the human merges.** The orchestrator session merges for the human, as it does for every other PR. When every gate passes, the runner does not call `gh pr merge`. It records `status phase=merge` once, keeps the claim (and its heartbeat), and returns `AFK-NEXT: human PR #N passed every gate at <sha> and is ready for a human merge`. On every later tick it evaluates the gates again without a model, so a gate that turns red still leads to `fix`. Once the human has merged the PR, the next tick finishes the story without a model: it finds the merged same-repo PR from a `TOOLS-<issue>/*` branch, closes the story if GitHub did not, runs `unblock.mjs`, releases the claim and removes the instance worktree. A story that is closed under a claim with no merged PR, or a PR that was closed without a merge, is a contradiction: the runner returns `stop` and repairs nothing.
   - The PM merges PRD PRs with the same command and then materializes the stories (SDD-07 decides how the switch applies there).
 - **Unblock (T-32).** `unblock.mjs` moves a `blocked` story to `ready` when every issue in its `Blocked by #…` line is closed. It runs after each merge and at every team-lead detect, so a story the human closed by hand also unblocks its dependents.
 - **Branch protection** (SDD-04) requires the aggregate CI check `ci-ok`, allows squash merges only and forbids direct pushes to `main`. Required reviews stay off: with one account they cannot be satisfied (T-18).
 - **CodeRabbit** is not a gate (T-25).
-- **Until stage 2 is switched on** no agent merges anything; the human does (T-29, T-64).
+- **No model role merges anything.** In stage 2 the runner does it, a script (T-29, T-64).
 
 ## 11. Humans, data and prompt injection (T-38)
 
@@ -403,7 +413,7 @@ Per tick:
 1. If `.afk/STOP` exists, exit.
 2. If today's logged cost is at or above `budgets.dailyUsd`, notify and exit.
 3. Ensure the instance worktree `.claude/worktrees/afk-<role>-<N>` exists and has its dependencies: a new worktree is added detached at `origin/main` and gets `pnpm install --frozen-lockfile` (T-81); an existing one without `node_modules` gets only the install, so a failed install (a broken tick) is retried on the next tick. `--dry-run` lists these commands and runs none.
-4. Run `queue.mjs`. Empty queue: back off, no model. Phase `gate` or `merge`, or a held item that was closed: run the script, no model. With `autoMerge: false` the `merge` phase is evaluated like `gate` and never merges (section 10).
+4. Run `queue.mjs`. Empty queue: back off, no model. Phase `gate` or `merge`, or a held item that was closed: run the script, no model. The `merge` phase merges the PR of a story; with `autoMerge: false`, or for an item without the `story` label, it is evaluated like `gate` and never merges (section 10).
 5. Otherwise run `claude -p "/afk-<role> <agent-id>"` in the worktree with the phase's model, JSON output, auto permission mode and the role's `tickBudgetUsd`. SDD-03 verifies the current CLI flag names against the Claude Code documentation before relying on them.
 6. Parse the last `AFK-NEXT:` line and act: `continue` runs now; `wait N` sleeps N seconds; `idle` walks `backoffMinutes`; `human` calls `notify.command`, then idles; `stop` notifies and exits.
 7. Append role, instance, item, phase, cost, duration and directive to `.afk/logs/<role>-<N>.jsonl`.
