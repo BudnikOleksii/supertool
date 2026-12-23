@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ExecuteTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-execute-transaction-import-action';
 import type { PreviewTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-preview-transaction-import-action';
 
-import { CategoriesStep } from './CategoriesStep';
+import { CategoriesStepWithImport } from './CategoriesStepWithImport';
 
 const { assignDefaultCategories, completeOnboarding, replace } = vi.hoisted(() => ({
   assignDefaultCategories: vi.fn(),
@@ -14,11 +14,6 @@ const { assignDefaultCategories, completeOnboarding, replace } = vi.hoisted(() =
 
 vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
   SessionExpiredMessage: () => 'session expired',
-}));
-
-vi.mock('@supertool/app-shell/src/server-actions/onboarding', () => ({
-  assignDefaultCategories,
-  completeOnboarding,
 }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
@@ -52,7 +47,9 @@ const REPORT = {
 
 const renderStep = (): void => {
   render(
-    <CategoriesStep
+    <CategoriesStepWithImport
+      assignDefaultsAction={assignDefaultCategories}
+      completeAction={completeOnboarding}
       previewImportAction={previewImportAction}
       executeImportAction={executeImportAction}
     />,
@@ -65,7 +62,7 @@ const selectValidFile = (): void => {
   });
 };
 
-describe('CategoriesStep', () => {
+describe('CategoriesStepWithImport', () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
@@ -184,7 +181,7 @@ const startImport = async (): Promise<void> => {
   await screen.findByRole('button', { name: 'importing' });
 };
 
-describe('CategoriesStep: one action at a time', () => {
+describe('CategoriesStepWithImport: one action at a time', () => {
   afterEach(() => {
     vi.resetAllMocks();
   });

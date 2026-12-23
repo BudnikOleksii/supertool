@@ -1,17 +1,14 @@
 import { useCallback, useState, useTransition } from 'react';
 
-import {
-  assignDefaultCategories,
-  completeOnboarding,
-} from '@supertool/app-shell/src/server-actions/onboarding';
-import { ROUTES } from '@supertool/config/src/routes/routes';
 import type {
   DefaultCategoriesResponseDto,
   TransactionImportResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import type { ErrorCode } from '@supertool/core/src/app-error/error-codes';
-import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
+
+import type { AssignDefaultCategoriesAction } from '../../api/create-assign-default-categories-action';
+import type { CompleteOnboardingAction } from '../../api/create-complete-onboarding-action';
 
 type OnboardingErrorCode = ErrorCode | typeof UNKNOWN_ERROR_CODE;
 
@@ -22,8 +19,17 @@ interface UnknownErrorState {
 
 const buildUnknownError = (): UnknownErrorState => ({ status: 'error', code: UNKNOWN_ERROR_CODE });
 
-export const useCategoriesStep = () => {
-  const router = useRouter();
+interface UseCategoriesStepParams {
+  assignDefaultsAction: AssignDefaultCategoriesAction;
+  completeAction: CompleteOnboardingAction;
+  onCompleted: () => void;
+}
+
+export const useCategoriesStep = ({
+  assignDefaultsAction,
+  completeAction,
+  onCompleted,
+}: UseCategoriesStepParams) => {
   const [isActionPending, startTransition] = useTransition();
   const [defaultsResult, setDefaultsResult] = useState<DefaultCategoriesResponseDto | null>(null);
   const [report, setReport] = useState<TransactionImportResponseDto | null>(null);
@@ -34,7 +40,7 @@ export const useCategoriesStep = () => {
     startTransition(async () => {
       setErrorCode(null);
 
-      const result = await assignDefaultCategories().catch(buildUnknownError);
+      const result = await assignDefaultsAction().catch(buildUnknownError);
 
       if (result.status === 'error') {
         setErrorCode(result.code);
@@ -44,13 +50,13 @@ export const useCategoriesStep = () => {
 
       setDefaultsResult(result.result);
     });
-  }, []);
+  }, [assignDefaultsAction]);
 
   const handleComplete = useCallback(() => {
     startTransition(async () => {
       setErrorCode(null);
 
-      const result = await completeOnboarding().catch(buildUnknownError);
+      const result = await completeAction().catch(buildUnknownError);
 
       if (result.status === 'error') {
         setErrorCode(result.code);
@@ -58,9 +64,9 @@ export const useCategoriesStep = () => {
         return;
       }
 
-      router.replace(ROUTES.dashboard);
+      onCompleted();
     });
-  }, [router]);
+  }, [completeAction, onCompleted]);
 
   return {
     isPending: isActionPending || isImportPending,

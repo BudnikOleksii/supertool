@@ -1,29 +1,44 @@
 'use client';
 
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { ROUTES } from '@supertool/config/src/routes/routes';
+import type { TransactionImportResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
-import type { ExecuteTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-execute-transaction-import-action';
-import type { PreviewTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-preview-transaction-import-action';
-import { ImportFlow } from '@supertool/features/src/transactions-import/ui/ImportFlow';
+import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import styles from './CategoriesStep.module.scss';
-import { useCategoriesStep } from './hooks/use-categories-step';
+import type { AssignDefaultCategoriesAction } from '../api/create-assign-default-categories-action';
+import type { CompleteOnboardingAction } from '../api/create-complete-onboarding-action';
 
-interface Props {
-  previewImportAction: PreviewTransactionImportAction;
-  executeImportAction: ExecuteTransactionImportAction;
+import { useCategoriesStep } from './categories-step/use-categories-step';
+import styles from './CategoriesStep.module.scss';
+
+export interface ImportSlotParams {
+  disabled: boolean;
+  onPendingChange: (isPending: boolean) => void;
+  onImported: (report: TransactionImportResponseDto) => void;
 }
 
-export const CategoriesStep: FC<Props> = ({ previewImportAction, executeImportAction }) => {
+interface Props {
+  assignDefaultsAction: AssignDefaultCategoriesAction;
+  completeAction: CompleteOnboardingAction;
+  renderImport: (params: ImportSlotParams) => ReactNode;
+}
+
+export const CategoriesStep: FC<Props> = ({
+  assignDefaultsAction,
+  completeAction,
+  renderImport,
+}) => {
   const translate = useTranslations(I18N_NAMESPACE.onboardingPage);
   const translateError = useTranslations(`${I18N_NAMESPACE.onboardingPage}.errors`);
+  const router = useRouter();
   const {
     isPending,
     isActionPending,
@@ -35,7 +50,13 @@ export const CategoriesStep: FC<Props> = ({ previewImportAction, executeImportAc
     handleComplete,
     handleImportPendingChange,
     handleImported,
-  } = useCategoriesStep();
+  } = useCategoriesStep({
+    assignDefaultsAction,
+    completeAction,
+    onCompleted: () => {
+      router.replace(ROUTES.dashboard);
+    },
+  });
 
   return (
     <div className={styles.container}>
@@ -69,16 +90,12 @@ export const CategoriesStep: FC<Props> = ({ previewImportAction, executeImportAc
         <Typography variant="body-m" fontWeight="medium">
           {translate('importSectionLabel')}
         </Typography>
-        {!report && (
-          <ImportFlow
-            previewAction={previewImportAction}
-            executeAction={executeImportAction}
-            variant="embedded"
-            disabled={isActionPending}
-            onPendingChange={handleImportPendingChange}
-            onImported={handleImported}
-          />
-        )}
+        {!report &&
+          renderImport({
+            disabled: isActionPending,
+            onPendingChange: handleImportPendingChange,
+            onImported: handleImported,
+          })}
       </div>
 
       {report && (

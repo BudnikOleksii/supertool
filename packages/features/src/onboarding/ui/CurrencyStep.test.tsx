@@ -3,18 +3,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ComboboxOption } from '@supertool/ui/src/combobox/Combobox';
 
+import type { UpdateDefaultCurrencyAction } from '../api/create-update-default-currency-action';
+
 import { CurrencyStep } from './CurrencyStep';
 
-const { updateDefaultCurrency, replace } = vi.hoisted(() => ({
-  updateDefaultCurrency: vi.fn(),
+const { replace } = vi.hoisted(() => ({
   replace: vi.fn(),
 }));
 
 vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
   SessionExpiredMessage: () => 'session expired',
 }));
-
-vi.mock('@supertool/app-shell/src/server-actions/onboarding', () => ({ updateDefaultCurrency }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   useRouter: () => ({ replace }),
@@ -50,13 +49,15 @@ vi.mock('@supertool/ui/src/combobox/Combobox', () => ({
   ),
 }));
 
+const updateDefaultCurrency = vi.fn<UpdateDefaultCurrencyAction>();
+
 describe('CurrencyStep', () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
 
   it('shows a validation error and does not call the action on an empty submit', async () => {
-    render(<CurrencyStep />);
+    render(<CurrencyStep updateCurrencyAction={updateDefaultCurrency} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'continueButton' }));
 
@@ -65,14 +66,14 @@ describe('CurrencyStep', () => {
   });
 
   it('pre-selects the saved currency when re-entering the step', () => {
-    render(<CurrencyStep defaultCurrency="UAH" />);
+    render(<CurrencyStep updateCurrencyAction={updateDefaultCurrency} defaultCurrency="UAH" />);
 
     expect(screen.getByLabelText('currency')).toHaveProperty('value', 'UAH');
   });
 
   it('persists the currency and advances to the categories step on success', async () => {
     updateDefaultCurrency.mockResolvedValue({ status: 'success' });
-    render(<CurrencyStep />);
+    render(<CurrencyStep updateCurrencyAction={updateDefaultCurrency} />);
 
     fireEvent.change(screen.getByLabelText('currency'), { target: { value: 'USD' } });
     fireEvent.click(screen.getByRole('button', { name: 'continueButton' }));
@@ -85,7 +86,7 @@ describe('CurrencyStep', () => {
 
   it('renders an action error and does not advance', async () => {
     updateDefaultCurrency.mockResolvedValue({ status: 'error', code: 'UNAUTHORIZED' });
-    render(<CurrencyStep />);
+    render(<CurrencyStep updateCurrencyAction={updateDefaultCurrency} />);
 
     fireEvent.change(screen.getByLabelText('currency'), { target: { value: 'USD' } });
     fireEvent.click(screen.getByRole('button', { name: 'continueButton' }));
@@ -96,7 +97,7 @@ describe('CurrencyStep', () => {
 
   it('disables the continue button while the action is pending', async () => {
     updateDefaultCurrency.mockReturnValue(new Promise(() => undefined));
-    render(<CurrencyStep />);
+    render(<CurrencyStep updateCurrencyAction={updateDefaultCurrency} />);
 
     fireEvent.change(screen.getByLabelText('currency'), { target: { value: 'USD' } });
     const continueButton = screen.getByRole('button', { name: 'continueButton' });

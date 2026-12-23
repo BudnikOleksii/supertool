@@ -4,12 +4,25 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import {
+  assignDefaultCategories,
+  completeOnboarding,
+  updateDefaultCurrency,
+} from '@supertool/app-shell/src/server-actions/onboarding';
+import {
   executeTransactionImport,
   previewTransactionImport,
 } from '@supertool/app-shell/src/server-actions/transactions-import';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { fetchProfile } from '@supertool/entities/src/session/api/fetch-profile';
+import type { OnboardingStep } from '@supertool/features/src/onboarding/model/onboarding-step';
+import {
+  checkIsOnboardingStep,
+  ONBOARDING_STEP,
+  ONBOARDING_STEP_SEARCH_PARAM,
+} from '@supertool/features/src/onboarding/model/onboarding-step';
+import { CurrencyStep } from '@supertool/features/src/onboarding/ui/CurrencyStep';
+import { StepIndicator } from '@supertool/features/src/onboarding/ui/StepIndicator';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import {
   Card,
@@ -19,12 +32,7 @@ import {
   CardTitle,
 } from '@supertool/ui/src/card/Card';
 
-import type { OnboardingStep } from './constants';
-
-import { CategoriesStep } from './components/categories-step/CategoriesStep';
-import { CurrencyStep } from './components/currency-step/CurrencyStep';
-import { StepIndicator } from './components/step-indicator/StepIndicator';
-import { checkIsOnboardingStep, ONBOARDING_STEP, ONBOARDING_STEP_SEARCH_PARAM } from './constants';
+import { CategoriesStepWithImport } from './CategoriesStepWithImport';
 import styles from './page.module.scss';
 
 interface Props {
@@ -92,9 +100,14 @@ const OnboardingPage: FC<Props> = async (props) => {
         </CardHeader>
         <CardContent className={styles.content}>
           {currentStep === ONBOARDING_STEP.currency ? (
-            <CurrencyStep defaultCurrency={profile.defaultCurrency ?? undefined} />
+            <CurrencyStep
+              updateCurrencyAction={updateDefaultCurrency}
+              defaultCurrency={profile.defaultCurrency ?? undefined}
+            />
           ) : (
-            <CategoriesStep
+            <CategoriesStepWithImport
+              assignDefaultsAction={assignDefaultCategories}
+              completeAction={completeOnboarding}
               previewImportAction={previewTransactionImport}
               executeImportAction={executeTransactionImport}
             />

@@ -6,9 +6,9 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { cn } from '@supertool/ui/src/lib/utils';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import type { OnboardingStep } from '../../constants';
+import type { OnboardingStep } from '../model/onboarding-step';
 
-import { ONBOARDING_STEP, ONBOARDING_STEP_LIST } from '../../constants';
+import { ONBOARDING_STEP, ONBOARDING_STEP_LIST } from '../model/onboarding-step';
 import styles from './StepIndicator.module.scss';
 
 interface Props {
