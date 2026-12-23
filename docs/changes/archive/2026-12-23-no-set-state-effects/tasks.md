@@ -48,9 +48,9 @@ Follow `docs/ai/knowledge/visual-qa.md`: the dev-server lock, the check of the c
 ## 4. Docs, archive and PR body
 
 - [x] 4.1 DEP-02-F2 in `DEP-02-lint-format-tooling.md`: the `apps/money-tracker` part is done in #187, without the keyed remount named there. The `packages/shell` part stays open as story 10.
-- [ ] 4.2 `ws4-sdd.md`, row 10b: add `**Done:** #187 (PR #<number>).` as in the rows above it. The PR number is added once the PR exists.
+- [x] 4.2 `ws4-sdd.md`, row 10b: add `**Done:** #187 (PR #<number>).` as in the rows above it. The PR number is added once the PR exists.
 - [x] 4.3 Move this folder to `docs/changes/archive/<YYYY-MM-DD>-no-set-state-effects/` and add one `../` to the two `../../modernization/` links in `proposal.md`. There is no delta to apply.
-- [ ] 4.4 PR body notes: every test with its mark, and for each guard the break and the failure it gave; the visual QA evidence; the changes against `main` from design §1; a true `Knowledge delta:` line (`none`, unless a living document had to change).
+- [x] 4.4 PR body notes: every test with its mark, and for each guard the break and the failure it gave; the visual QA evidence; the changes against `main` from design §1; a true `Knowledge delta:` line (`none`, unless a living document had to change).
 
 ## 5. Gates
 
