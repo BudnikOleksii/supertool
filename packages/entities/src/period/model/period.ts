@@ -26,6 +26,8 @@ const MONTHS_PER_YEAR = 12;
 const PERIOD_START_INDEX = 0;
 const PERIOD_LENGTH = 7;
 
+export const MIN_SELECTABLE_DATE = `${MIN_PERIOD}-${FIRST_DAY_OF_MONTH}`;
+
 const formatTwoDigits = (value: number): string => String(value).padStart(TWO_DIGITS, '0');
 
 const formatYear = (year: number): string => String(year).padStart(YEAR_DIGITS, '0');
@@ -101,8 +103,6 @@ export const getTrailingMonthsRange = (anchor: PeriodParts, monthCount: number):
     dateTo: getMonthDateRange(anchor).dateTo,
   };
 };
-
-export const MIN_SELECTABLE_DATE = `${MIN_PERIOD}-${FIRST_DAY_OF_MONTH}`;
 
 export const getMaxSelectableDate = (): string =>
   getMonthDateRange(parsePeriod(getMaxPeriod())).dateTo;
