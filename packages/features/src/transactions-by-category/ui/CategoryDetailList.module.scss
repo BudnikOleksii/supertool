@@ -76,11 +76,10 @@
   min-width: 0;
 }
 
-.category.category {
+.category {
   overflow: hidden;
   text-overflow: ellipsis;
 
-  font-weight: var(--font-weight-medium);
   color: var(--on-surface-variant);
   white-space: nowrap;
 }
