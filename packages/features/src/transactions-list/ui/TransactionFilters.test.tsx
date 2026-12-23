@@ -280,6 +280,33 @@ describe('TransactionFilters', () => {
   });
 });
 
+describe('TransactionFilters while the address keeps a stale category', () => {
+  const STALE_CATEGORY = { categoryId: 'deleted-category' };
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    searchParams.value = new URLSearchParams();
+  });
+
+  it('clears it again when another month arrives with it', () => {
+    const { arriveWith } = renderFilters(buildParams(STALE_CATEGORY));
+    expectLastQuery({ period: '2025-03', sortBy: 'date', sortOrder: 'desc' });
+
+    arriveWith(buildParams({ ...STALE_CATEGORY, period: '2025-04' }));
+
+    expectLastQuery({ period: '2025-04', sortBy: 'date', sortOrder: 'desc' });
+  });
+
+  it('clears it only once while the address stays the same', () => {
+    const { arriveWith } = renderFilters(buildParams(STALE_CATEGORY));
+
+    arriveWith(buildParams(STALE_CATEGORY));
+    arriveWith(buildParams());
+
+    expect(replace).toHaveBeenCalledOnce();
+  });
+});
+
 describe('TransactionFilters search box', () => {
   afterEach(() => {
     vi.clearAllMocks();
@@ -366,6 +393,8 @@ describe('TransactionFilters search field and its own URL updates', () => {
   it('keeps a trailing space when the trimmed value arrives', () => {
     const { arriveWith } = renderFilters(buildParams());
     changeSearch('cof ');
+
+    expect(getReplaceQuery()).toMatchObject({ search: 'cof' });
 
     arriveWith(buildParams({ search: 'cof' }));
 

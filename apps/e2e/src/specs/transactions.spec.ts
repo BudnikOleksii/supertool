@@ -21,6 +21,8 @@ const AMOUNT_PATTERN = /^UAH\s[\d,.]+$/;
 const PAGE_SIZE = 50;
 const ONE_ROW = 1;
 const UNKNOWN_TRANSACTION_ID = '00000000-0000-4000-8000-000000000000';
+const DELETED_CATEGORY_ID = '00000000-0000-4000-8000-000000000001';
+const ADDRESS_WITHOUT_CATEGORY = /\/transactions\?period=2024-02(?!.*categoryId)/;
 const INCOME_ROWS_OVER_ONE_PAGE = PAGE_SIZE + ONE_ROW - SAMPLE_INCOME_AMOUNT_LIST.length;
 
 const getAmountList = (page: Page): Locator =>
@@ -437,6 +439,28 @@ test.describe('transactions: the month navigator', () => {
 
     await expect(page).toHaveURL(/period=2024-01/);
     await expect(page.getByText('January 2024')).toBeVisible();
+  });
+
+  test('drops a deleted category when the month changes before the first drop has loaded', async ({
+    page,
+  }) => {
+    const pageLoad: { release?: () => void } = {};
+    const released = new Promise<void>((resolve) => {
+      pageLoad.release = resolve;
+    });
+    await page.route(ADDRESS_WITHOUT_CATEGORY, async (route) => {
+      await released;
+      await route.continue();
+    });
+    const firstDrop = page.waitForRequest(ADDRESS_WITHOUT_CATEGORY);
+
+    await page.goto(`/transactions?period=2024-02&categoryId=${DELETED_CATEGORY_ID}`);
+    await firstDrop;
+    await page.getByRole('button', { name: 'Next month' }).click();
+    pageLoad.release?.();
+
+    await expect(page).toHaveURL(/\/transactions\?period=2024-03$/);
+    await expect(getAmountList(page)).toHaveText(SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING);
   });
 
   test('stops at January 2000 and at December of next year', async ({ page }) => {

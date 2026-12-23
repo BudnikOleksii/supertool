@@ -3,7 +3,6 @@
 import type { FC } from 'react';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useEffectEvent } from 'react';
 
 import { TRANSACTION_SEARCH_MAX_LENGTH } from '@supertool/config/src/api-limits/transaction-search';
 import {
@@ -25,6 +24,7 @@ import { checkHasActiveFilters } from '../model/check-has-active-filters';
 import { getStaleCategoryId } from '../model/get-stale-category-id';
 import { useFilterQuery } from './transaction-filters/use-filter-query';
 import { useSearchField } from './transaction-filters/use-search-field';
+import { useStaleCategoryDrop } from './transaction-filters/use-stale-category-drop';
 import styles from './TransactionFilters.module.scss';
 
 interface Props {
@@ -82,16 +82,9 @@ export const TransactionFilters: FC<Props> = ({ categoryList, params }) => {
     },
   });
 
-  const staleCategoryId = getStaleCategoryId(categoryList, params);
-  const dropCategory = useEffectEvent(() => {
+  useStaleCategoryDrop(getStaleCategoryId(categoryList, params), () => {
     applyChange({ categoryId: NO_FILTER });
   });
-
-  useEffect(() => {
-    if (staleCategoryId !== undefined) {
-      dropCategory();
-    }
-  }, [staleCategoryId]);
 
   const { typeOptionList, sortByOptionList, sortOrderOptionList } =
     buildFilterOptionLists(translate);
