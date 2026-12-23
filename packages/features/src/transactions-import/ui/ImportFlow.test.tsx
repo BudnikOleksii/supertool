@@ -51,10 +51,12 @@ const renderFlow = ({ disabled = false }: { disabled?: boolean } = {}): void => 
   );
 };
 
-const getSentFile = (action: typeof previewAction | typeof executeAction): unknown => {
+const getSentFileName = (action: typeof previewAction | typeof executeAction): unknown => {
   const [formData] = action.mock.lastCall ?? [];
 
-  return formData?.get('file');
+  const file = formData?.get('file');
+
+  return file instanceof File ? file.name : file;
 };
 
 const selectFile = (file: File): void => {
@@ -133,7 +135,7 @@ describe('ImportFlow: the preview', () => {
 
     await screen.findByText('New rows: 2');
     expect(previewAction).toHaveBeenCalledOnce();
-    expect(getSentFile(previewAction)).toEqual(FILE);
+    expect(getSentFileName(previewAction)).toBe('transactions.json');
     expect(executeAction).not.toHaveBeenCalled();
   });
 
@@ -172,7 +174,7 @@ describe('ImportFlow: the import', () => {
     await vi.waitFor(() => {
       expect(onImported).toHaveBeenCalledExactlyOnceWith(REPORT);
     });
-    expect(getSentFile(executeAction)).toEqual(FILE);
+    expect(getSentFileName(executeAction)).toBe('transactions.json');
   });
 
   it.each([

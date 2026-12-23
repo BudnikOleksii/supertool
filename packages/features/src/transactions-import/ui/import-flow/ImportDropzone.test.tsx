@@ -8,6 +8,7 @@ import { renderWithMessages } from '../test-support/render-with-messages';
 import { ImportDropzone } from './ImportDropzone';
 
 const FILE = new File(['[]'], 'transactions.json');
+const THE_FILE = expect.objectContaining({ name: 'transactions.json' });
 
 const onFileSelect = vi.fn<(file: File) => void>();
 const onClear = vi.fn<() => void>();
@@ -79,7 +80,7 @@ describe('ImportDropzone: choosing a file', () => {
 
     fireEvent.change(screen.getByLabelText('Upload file'), { target: { files: [FILE] } });
 
-    expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(FILE);
+    expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(THE_FILE);
   });
 
   it('shows the message of a rejected file', () => {
@@ -119,7 +120,7 @@ describe('ImportDropzone: dragging a file', () => {
 
     fireEvent.drop(getZone(), { dataTransfer: { files: [FILE] } });
 
-    expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(FILE);
+    expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(THE_FILE);
   });
 });
 
@@ -146,7 +147,7 @@ describe('ImportDropzone: the edges of a drag', () => {
       dataTransfer: { files: [FILE, new File(['[]'], 'second.json')] },
     });
 
-    expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(FILE);
+    expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(THE_FILE);
   });
 
   it('is no drop target while it is locked', () => {

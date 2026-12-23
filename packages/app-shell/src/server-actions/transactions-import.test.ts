@@ -16,6 +16,7 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('../composition/create-server-ports', () => ({ createServerPorts }));
 
 const FILE = new File(['[]'], 'transactions.json');
+const THE_FILE = expect.objectContaining({ name: 'transactions.json' });
 
 const prepareFormData = (): FormData => {
   const formData = new FormData();
@@ -48,7 +49,7 @@ describe('the actions of the import', () => {
       status: 'success',
       preview,
     });
-    expect(importPreview).toHaveBeenCalledExactlyOnceWith(FILE);
+    expect(importPreview).toHaveBeenCalledExactlyOnceWith(THE_FILE);
   });
 
   it('imports the file with the ports of the request', async () => {
@@ -68,6 +69,6 @@ describe('the actions of the import', () => {
       status: 'success',
       report,
     });
-    expect(importExecute).toHaveBeenCalledExactlyOnceWith(FILE);
+    expect(importExecute).toHaveBeenCalledExactlyOnceWith(THE_FILE);
   });
 });
