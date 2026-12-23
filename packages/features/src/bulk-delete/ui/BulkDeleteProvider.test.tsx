@@ -4,6 +4,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transaction-bulk';
+
 import type { BulkDeleteTransactionsAction } from '../api/create-bulk-delete-transactions-action';
 import type { BulkDeleteResult } from '../model/bulk-delete-result';
 
@@ -33,6 +35,7 @@ const MESSAGES = {
   },
   session: { expired: 'The session is over. <link>Sign in</link> again.' },
 };
+const OVER_CAP_EXTRA = 1;
 const TOTAL_FAILURE: BulkDeleteResult = {
   status: 'success',
   deletedCount: 0,
@@ -44,12 +47,12 @@ const TOTAL_FAILURE: BulkDeleteResult = {
 
 const bulkDeleteAction = vi.fn<BulkDeleteTransactionsAction>();
 
-const renderRows = (): void => {
+const renderRows = (visibleIdList = ['a', 'b']): void => {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <BulkDeleteProvider
         bulkDeleteAction={bulkDeleteAction}
-        visibleIdList={['a', 'b']}
+        visibleIdList={visibleIdList}
         view={{ kind: 'byDate' }}
       >
         <TransactionSelectCheckbox id="a" />
@@ -148,6 +151,23 @@ describe('BulkDeleteProvider', () => {
     });
     expect(screen.queryByRole('region')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('the limit of a selection', () => {
+  it('is named when a page has more rows than one delete may hold', () => {
+    renderRows(
+      Array.from(
+        { length: MAX_BULK_DELETE_IDS + OVER_CAP_EXTRA },
+        (_value, index) => `id-${String(index)}`,
+      ),
+    );
+    selectFirstRow();
+
+    clickButton('Select all');
+
+    screen.getByRole('region', { name: `${String(MAX_BULK_DELETE_IDS)} selected` });
+    expect(screen.getByRole('alert').textContent).toBe(`Up to ${String(MAX_BULK_DELETE_IDS)}.`);
   });
 });
 

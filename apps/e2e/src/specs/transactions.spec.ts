@@ -198,6 +198,13 @@ const importIncomeRows = async (page: Page, rowCount: number): Promise<void> => 
   await expect(page.getByText(`Transactions imported: ${rowCount}`)).toBeVisible();
 };
 
+const editNote = async (page: Page, row: Locator, note: string): Promise<void> => {
+  await row.getByRole('link', { name: 'Edit' }).click();
+  await expect(page.getByRole('heading', { name: 'Edit transaction' })).toBeVisible();
+  await page.getByLabel('Note').fill(note);
+  await page.getByRole('button', { name: 'Save changes' }).click();
+};
+
 const confirmDelete = async (page: Page, row: Locator): Promise<void> => {
   await row.getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
@@ -241,9 +248,7 @@ test.describe('transactions: save inside a view of the list', () => {
 
   test('keeps the filter and the sort after an edit', async ({ page }) => {
     await page.goto(`/transactions?period=${SAMPLE_PERIOD}&type=income&sortBy=amount`);
-    await getRowByAmount(page, 'UAH 5,000.00').getByRole('link', { name: 'Edit' }).click();
-    await page.getByLabel('Note').fill('March salary');
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await editNote(page, getRowByAmount(page, 'UAH 5,000.00'), 'March salary');
 
     await expect(getRowByAmount(page, 'UAH 5,000.00')).toContainText('March salary');
     await expect(page).toHaveURL(/type=income/);
@@ -273,9 +278,7 @@ test.describe('transactions: save inside a view of the list', () => {
     await importIncomeRows(page, INCOME_ROWS_OVER_ONE_PAGE);
     await page.goto(`/transactions?period=${SAMPLE_PERIOD}&type=income&page=2`);
     const lastRow = page.getByRole('main').getByRole('listitem');
-    await lastRow.getByRole('link', { name: 'Edit' }).click();
-    await page.getByLabel('Note').fill('Last row');
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await editNote(page, lastRow, 'Last row');
 
     await expect(page).toHaveURL(/page=2/);
     await expect(lastRow).toHaveCount(ONE_ROW);

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Adding, editing, finding and deleting the transactions of a signed-in user. The baseline of deleting one transaction is complete; the baseline of the rest of the area is added by the ARCH-08 slice migrations.
+Adding, editing, finding and deleting the transactions of a signed-in user. The baseline covers the month navigator, the transaction form, deleting one transaction and deleting several at once; the list, its filters and the view by category are added by the last ARCH-08 migrations.
 
 ## Requirements
 
@@ -21,6 +21,7 @@ On the list of transactions, every row SHALL offer three actions without a hover
 - GIVEN a row of the list
 - WHEN the user chooses "Duplicate" or "Edit"
 - THEN the form of a new transaction that copies this one, or the edit form of this one, is opened
+- AND the form knows the type, category, text search and sort order of the list
 
 ### Requirement: A transaction is deleted only after a confirmation
 
@@ -113,3 +114,178 @@ The form that creates or edits a transaction SHALL accept a date only from 1 Jan
 - GIVEN the form of a transaction
 - WHEN the date is empty or not a calendar date
 - THEN the form shows only "Enter a valid date."
+
+### Requirement: The month navigator moves a list by a month or a year
+
+On the lists of transactions, by date and by category, the system SHALL show the month of the list with four steps: to the previous and the next month, and to the same month of the previous and the next year. A step SHALL keep the filters and the sort order and SHALL open the first page. A step that would leave January 2000 to December of the next calendar year SHALL be disabled and SHALL stay reachable with the keyboard. The name of the month SHALL start with a capital letter, and nothing else in the label SHALL be changed.
+
+#### Scenario: A step keeps the view
+
+- GIVEN page 3 of March 2025, filtered by a type and a category and sorted by amount
+- WHEN the user chooses "Previous month"
+- THEN the first page of February 2025 is shown with the same filters and sort order
+
+#### Scenario: A step over the end of a year
+
+- GIVEN the list of December 2025
+- WHEN the user chooses "Next month"
+- THEN the list of January 2026 is shown
+
+#### Scenario: A step of a year
+
+- GIVEN the list of March 2025
+- WHEN the user chooses "Next year"
+- THEN the list of March 2026 is shown
+
+#### Scenario: Two quick steps
+
+- GIVEN the list of March 2024
+- WHEN the user chooses "Previous month" twice before the first step has loaded
+- THEN the list of January 2024 is shown
+
+#### Scenario: The first and the last month
+
+- GIVEN the current year is 2026
+- WHEN the list of January 2000 or of December 2027 is shown
+- THEN the steps to an earlier, or to a later, month and year are disabled
+
+#### Scenario: The label in both languages
+
+- GIVEN the list of December 2024
+- WHEN it is shown in English and in Ukrainian
+- THEN the label says "December 2024" and "Грудень 2024 р."
+
+### Requirement: The transaction form creates, copies and edits a transaction
+
+The form SHALL ask for the type, a positive amount with at most two decimals, the currency, a category of the chosen type, the date and an optional note, and SHALL save nothing while a value is not valid. A new transaction SHALL start as an expense of today in the default currency of the user. A copy SHALL take every value of its source except the date, which SHALL be today. The edit form SHALL take every value of the transaction. While the form is being saved, its button SHALL be disabled. When the save fails, the form SHALL keep the typed values and show a message, or a link to sign-in when the session has ended.
+
+#### Scenario: The values of a new transaction
+
+- GIVEN a user whose default currency is USD
+- WHEN the user opens the form of a new transaction
+- THEN it is an expense in USD, dated today, without an amount and a category
+
+#### Scenario: Values that are missing
+
+- GIVEN the form of a new transaction
+- WHEN the user saves it without an amount and a category
+- THEN the form asks for a positive amount and for a category
+- AND no transaction is created
+
+#### Scenario: The type changes the categories
+
+- GIVEN a new expense with a chosen category
+- WHEN the user changes the type to income
+- THEN the picker offers only categories of income and the chosen category is cleared
+
+#### Scenario: A copy of a transaction
+
+- GIVEN a transaction dated 3 February 2025
+- WHEN the user duplicates it and saves the form
+- THEN a new transaction with the same type, amount, currency, category and note and the date of today is created
+- AND the source is unchanged
+
+#### Scenario: An edit of a transaction
+
+- GIVEN the edit form of a transaction, filled with its values
+- WHEN the user changes the amount and saves
+- THEN this transaction has the new amount
+
+#### Scenario: The save fails
+
+- GIVEN the edit form with a changed note
+- WHEN the save answers that the transaction no longer exists, or that the session has ended
+- THEN the form shows a message, or a link to sign-in, and keeps the changed note
+
+#### Scenario: The category does not fit the type
+
+- GIVEN a category whose type was changed elsewhere
+- WHEN the user saves a transaction with it
+- THEN nothing is saved and the form receives the reason
+
+### Requirement: After a save the user returns to the view of the list
+
+After a transaction is created or changed, the system SHALL show the list of the month of its date with the type, category, text search and sort order that the list had when the form was opened. It SHALL show the page that holds the transaction. When the filters hide the transaction, or the list cannot be read, it SHALL show the first page.
+
+#### Scenario: The view is kept
+
+- GIVEN a list filtered by type and sorted by amount
+- WHEN the user adds or edits a transaction from it
+- THEN the list of the month of the transaction is shown with the same filter and sort order
+
+#### Scenario: Many transactions on one date
+
+- GIVEN a list with more than one page of transactions that share a date
+- WHEN the user edits the one on page 2 without a change of its date
+- THEN page 2 is shown with this transaction
+
+#### Scenario: The filters hide the transaction
+
+- GIVEN a list filtered by a category
+- WHEN the user moves a transaction to another category
+- THEN the first page of the same filtered list is shown
+
+#### Scenario: The list cannot be read after the save
+
+- GIVEN an API that saves the transaction and then fails to answer
+- WHEN the user saves the form
+- THEN the first page of the same view is shown
+
+### Requirement: Several transactions are deleted at once after a confirmation
+
+On the lists of transactions, by date and inside one category, the user SHALL be able to select rows one by one, or all rows of the page, and delete them together. While at least one row is selected, a bar SHALL show their number and offer to select or deselect all, to clear the selection and to delete. The system SHALL ask for a confirmation that names the number of transactions, and SHALL delete nothing when the user cancels. The dialog SHALL NOT close while the delete runs. At most 100 transactions SHALL be deleted at once.
+
+#### Scenario: Selecting rows
+
+- GIVEN a list without a selection
+- WHEN the user selects a row and then chooses "Select all"
+- THEN every row of the page is selected, and "Deselect all" clears them again
+
+#### Scenario: The user confirms
+
+- GIVEN two selected rows
+- WHEN the user chooses "Delete" in the bar and confirms
+- THEN both transactions are deleted, the list no longer shows them and the bar is gone
+
+#### Scenario: The user cancels
+
+- GIVEN the open confirmation of a selection
+- WHEN the user cancels
+- THEN nothing is deleted and the rows stay selected
+
+#### Scenario: Escape while the delete runs
+
+- GIVEN a confirmed delete that has not been answered
+- WHEN the user presses Escape
+- THEN the dialog stays open and shows the result when it does not succeed
+
+#### Scenario: More rows than the limit
+
+- GIVEN 100 selected transactions
+- WHEN one more is selected
+- THEN it is not selected and the system names the limit
+
+### Requirement: A bulk delete says what it could not delete
+
+A transaction that no longer exists cannot be deleted. When only a part of the selection was deleted, the system SHALL close the dialog and show how many were deleted and how many were not. When none was deleted, the dialog SHALL stay open and say so. In both cases nothing SHALL stay selected, because a second try cannot succeed. When the request itself fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended, and the rows SHALL stay selected.
+
+#### Scenario: A part was deleted
+
+- GIVEN two selected rows, one of them deleted elsewhere
+- WHEN the user confirms the delete
+- THEN the dialog closes, a message says that one was deleted and one was not
+- AND no row is selected
+
+#### Scenario: None was deleted
+
+- GIVEN two selected rows, both deleted elsewhere
+- WHEN the user confirms the delete
+- THEN the dialog stays open and says that none could be deleted
+- AND no row is selected
+
+#### Scenario: The request fails
+
+- GIVEN two selected rows
+- WHEN the user confirms the delete and the request fails, or the session has ended
+- THEN the dialog stays open with a message, or with a link to sign-in
+- AND both rows stay selected

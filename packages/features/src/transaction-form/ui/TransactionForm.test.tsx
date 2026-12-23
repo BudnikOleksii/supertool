@@ -309,6 +309,22 @@ describe('TransactionForm', () => {
   });
 });
 
+describe('a new transaction', () => {
+  it('starts as an expense of today in the default currency', () => {
+    renderCreateForm();
+
+    expect(screen.getByRole('button', { name: 'Expense' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('combobox').textContent).toContain('USD');
+    expect(getInputValue('Date')).toBe(getTodayDate());
+    expect(getInputValue('Amount')).toBe('');
+    expect(screen.getByRole('button', { name: 'Category' }).textContent).toContain(
+      'Select a category',
+    );
+  });
+});
+
 describe('a save that fails', () => {
   it.each([
     ['the message of the code', 'NOT_FOUND', 'It could not be found.'],
