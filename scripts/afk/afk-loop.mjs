@@ -951,10 +951,19 @@ export const runLoop = async (deps, { role, instance, once = false }) => {
     const dailyCost = sumDailyCost(readLogEntryList(paths.logDir), ctx.now());
 
     if (dailyCost >= ctx.config.budgets.dailyUsd) {
-      await notifySafely(
-        deps,
-        `${agent} stopped: today's cost ${dailyCost.toFixed(2)} USD reached budgets.dailyUsd ${ctx.config.budgets.dailyUsd}`,
-      );
+      const reason = `today's cost ${dailyCost.toFixed(2)} USD reached budgets.dailyUsd ${ctx.config.budgets.dailyUsd}`;
+      const entry = toLogEntry({
+        at: ctx.now(),
+        role,
+        instance,
+        agent,
+        tick: { directive: { kind: DIRECTIVE.STOP, reason } },
+        durationMs: 0,
+      });
+
+      appendLogEntry(paths.logDir, agent, entry);
+      deps.writeLine(entry);
+      await notifySafely(deps, `${agent} stopped: ${reason}`);
 
       return finish(STOP_REASON.DAILY_CAP, EXIT_CODE.REFUSED, { dailyCostUsd: dailyCost });
     }
