@@ -1,6 +1,6 @@
 ---
 name: slice-migration
-description: 'Move one existing user scenario out of apps/money-tracker or the legacy packages/widgets into @supertool/features, with plan, commit order, own message namespace and baseline spec. Use for every slice of ARCH-08 and for any task that migrates frontend code into a slice.'
+description: 'Move one existing user scenario out of apps/money-tracker into @supertool/features, with plan, commit order, own message namespace and baseline spec. Use for every slice of ARCH-08 and for any task that migrates frontend code into a slice.'
 ---
 
 # Slice migration
