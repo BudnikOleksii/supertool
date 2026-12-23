@@ -106,6 +106,17 @@ describe('SignUpForm', () => {
     screen.getByRole('button', { name: 'Sign up' });
   });
 
+  it('blocks the untouched form', async () => {
+    renderForm();
+
+    fireEvent.click(getSubmitButton());
+
+    await screen.findByText('First name is required');
+    screen.getByText('Please enter a valid email address');
+    screen.getByText('Password must be at least 8 characters');
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
   it.each(INVALID_INPUT_LIST)('blocks %s', async (_name, overrides, text) => {
     renderForm();
 

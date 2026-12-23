@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test';
 
+import { prepareAccount, signIn } from '../support/account';
 import { accountTest } from '../support/account-test';
+
+const UKRAINIAN_SIGN_UP_LABEL = {
+  firstName: "Ім'я",
+  email: 'Електронна пошта',
+  password: 'Пароль',
+  submit: 'Зареєструватися',
+} as const;
 
 test.describe('locale switch: signed out', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -22,6 +30,29 @@ test.describe('locale switch: signed out', () => {
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeHidden();
+  });
+});
+
+test.describe('the language of a sign-up', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('opens the app in it at the next sign-in from a browser without cookies', async ({
+    page,
+  }) => {
+    const account = prepareAccount();
+
+    await page.goto('/uk/sign-up');
+    await page.getByLabel(UKRAINIAN_SIGN_UP_LABEL.firstName).fill(account.firstName);
+    await page.getByLabel(UKRAINIAN_SIGN_UP_LABEL.email).fill(account.email);
+    await page.getByLabel(UKRAINIAN_SIGN_UP_LABEL.password).fill(account.password);
+    await page.getByRole('button', { name: UKRAINIAN_SIGN_UP_LABEL.submit }).click();
+    await expect(page).toHaveURL(/\/uk\/onboarding/);
+    await page.context().clearCookies();
+
+    await signIn(page, account);
+
+    await expect(page).toHaveURL(/\/uk\/onboarding/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
   });
 });
 

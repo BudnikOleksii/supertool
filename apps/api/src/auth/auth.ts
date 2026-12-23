@@ -3,6 +3,9 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
+import type { LocaleCode } from '@supertool/config/src/i18n/locales';
+import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
+
 import { parseEnv } from '../app/env.schema';
 import { generateId } from '../database/generate-id';
 import { accounts } from '../database/schemas/accounts';
@@ -24,6 +27,9 @@ const env = parseEnv();
 export const authDatabasePool = new Pool({ connectionString: env.DATABASE_URL });
 
 const db = drizzle(authDatabasePool);
+
+const parseLocaleInput = (value: unknown): LocaleCode | undefined =>
+  LOCALE_CODE_LIST.find((localeCode) => localeCode === value);
 
 const trustedOrigins = env.AUTH_TRUSTED_ORIGINS.split(',')
   .map((origin) => origin.trim())
@@ -59,6 +65,13 @@ export const auth = betterAuth({
         type: 'string',
         required: false,
         input: true,
+      },
+      locale: {
+        type: 'string',
+        required: false,
+        input: true,
+        returned: false,
+        transform: { input: parseLocaleInput },
       },
     },
   },
