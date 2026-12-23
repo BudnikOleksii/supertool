@@ -3,6 +3,10 @@ import type { FC } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import {
+  executeTransactionImport,
+  previewTransactionImport,
+} from '@supertool/app-shell/src/server-actions/transactions-import';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { fetchProfile } from '@supertool/entities/src/session/api/fetch-profile';
@@ -90,7 +94,10 @@ const OnboardingPage: FC<Props> = async (props) => {
           {currentStep === ONBOARDING_STEP.currency ? (
             <CurrencyStep defaultCurrency={profile.defaultCurrency ?? undefined} />
           ) : (
-            <CategoriesStep />
+            <CategoriesStep
+              previewImportAction={previewTransactionImport}
+              executeImportAction={executeTransactionImport}
+            />
           )}
         </CardContent>
       </Card>

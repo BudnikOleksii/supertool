@@ -146,3 +146,9 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - A row that the filters of the view hide is saved, but the user does not see it: the first page of the view opens, without a word about it.
 - A selected row that is deleted with its own button stays in the count of the selection.
 - After a bulk delete that deleted nothing, the rows that are gone stay in the list until the next load.
+
+## Outcome of PR B (2026-12-23): `transactions-import`
+
+- The slice has two public components: `ImportFlow`, which a host embeds, and `TransactionsImport` for the import page. The onboarding step of the app renders `ImportFlow` and keeps its own report.
+- For PR G: the callbacks of `ImportFlow` cannot come from a server component. The slot of the `onboarding` slice therefore needs a small client component of the page (later of the surface) that passes `onImported` and `onPendingChange`.
+- DEBT-02 #14 to #19 and #21 to #23 are fixed, #20 is closed with a reason. The import engine did not change.

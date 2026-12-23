@@ -1,14 +1,16 @@
 import { useCallback, useState, useTransition } from 'react';
 
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import type { DefaultCategoriesResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import type {
+  DefaultCategoriesResponseDto,
+  TransactionImportResponseDto,
+} from '@supertool/core/src/api-contract/types.gen';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import type { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 
 import { assignDefaultCategories } from '../../../../../../actions/assign-default-categories';
 import { completeOnboarding } from '../../../../../../actions/complete-onboarding';
-import { useImportFlow } from '../../../../../../hooks/use-import-flow';
 
 type OnboardingErrorCode = ErrorCode | typeof UNKNOWN_ERROR_CODE;
 
@@ -21,9 +23,10 @@ const buildUnknownError = (): UnknownErrorState => ({ status: 'error', code: UNK
 
 export const useCategoriesStep = () => {
   const router = useRouter();
-  const importFlow = useImportFlow();
   const [isActionPending, startTransition] = useTransition();
   const [defaultsResult, setDefaultsResult] = useState<DefaultCategoriesResponseDto | null>(null);
+  const [report, setReport] = useState<TransactionImportResponseDto | null>(null);
+  const [isImportPending, setIsImportPending] = useState(false);
   const [errorCode, setErrorCode] = useState<OnboardingErrorCode | null>(null);
 
   const handleAssignDefaults = useCallback(() => {
@@ -59,12 +62,15 @@ export const useCategoriesStep = () => {
   }, [router]);
 
   return {
-    importFlow,
-    isPending: isActionPending || importFlow.isPending,
+    isPending: isActionPending || isImportPending,
+    isActionPending,
+    report,
     defaultsResult,
     errorCode,
-    hasCategoriesReady: defaultsResult !== null || importFlow.report !== null,
+    hasCategoriesReady: defaultsResult !== null || report !== null,
     handleAssignDefaults,
     handleComplete,
+    handleImportPendingChange: setIsImportPending,
+    handleImported: setReport,
   };
 };

@@ -1,0 +1,113 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES } from '@supertool/config/src/api-limits/transaction-import';
+import { AppError } from '@supertool/core/src/app-error/app-error';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
+import type { BackendApi } from '@supertool/core/src/ports/backend-api';
+import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
+
+import { createExecuteTransactionImportAction } from './create-execute-transaction-import-action';
+
+const { revalidatePath } = vi.hoisted(() => ({
+  revalidatePath: vi.fn(),
+}));
+
+vi.mock('next/cache', () => ({ revalidatePath }));
+
+vi.mock('server-only', () => ({}));
+
+const importExecute = vi.fn<BackendApi['transactions']['importExecute']>();
+const executeTransactionImport = createExecuteTransactionImportAction(
+  createFakeServerPorts({ backendApi: { transactions: { importExecute } } }),
+);
+
+const SINGLE_BYTE = 1;
+
+const prepareFormDataWithFile = (file: File): FormData => {
+  const formData = new FormData();
+
+  formData.append('file', file);
+
+  return formData;
+};
+
+const IMPORT_REPORT = {
+  inserted: 5,
+  skippedDuplicates: 2,
+  topLevelCategoriesCreated: 1,
+  childCategoriesCreated: 3,
+  nearDuplicateClusterList: [],
+};
+
+describe('createExecuteTransactionImportAction', () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('returns a validation error when the form data has no file', async () => {
+    const actual = await executeTransactionImport(new FormData());
+
+    expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
+    expect(importExecute).not.toHaveBeenCalled();
+  });
+
+  it('rejects an oversize file before calling the API', async () => {
+    const oversizeFile = new File(
+      ['a'.repeat(TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES + SINGLE_BYTE)],
+      'over.json',
+    );
+
+    const actual = await executeTransactionImport(prepareFormDataWithFile(oversizeFile));
+
+    expect(actual).toEqual({ status: 'error', code: 'fileTooLarge' });
+    expect(importExecute).not.toHaveBeenCalled();
+  });
+
+  it('returns the report and revalidates the affected routes on success', async () => {
+    importExecute.mockResolvedValue(IMPORT_REPORT);
+
+    const actual = await executeTransactionImport(
+      prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
+    );
+
+    expect(actual).toEqual({ status: 'success', report: IMPORT_REPORT });
+    expect(revalidatePath).toHaveBeenCalledWith('/transactions');
+    expect(revalidatePath).toHaveBeenCalledWith('/dashboard');
+    expect(revalidatePath).toHaveBeenCalledWith('/categories');
+  });
+
+  it('maps a 413 response to fileTooLarge and does not revalidate', async () => {
+    importExecute.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.InternalError,
+        message: 'Payload Too Large',
+        statusCode: HTTP_STATUS_CODE.PayloadTooLarge,
+      }),
+    );
+
+    const actual = await executeTransactionImport(
+      prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
+    );
+
+    expect(actual).toEqual({ status: 'error', code: 'fileTooLarge' });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('maps an API error code without revalidating', async () => {
+    importExecute.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.Unauthorized,
+        message: 'Unauthorized',
+        statusCode: HTTP_STATUS_CODE.Unauthorized,
+      }),
+    );
+
+    const actual = await executeTransactionImport(
+      prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
+    );
+
+    expect(actual).toEqual({ status: 'error', code: 'UNAUTHORIZED' });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
