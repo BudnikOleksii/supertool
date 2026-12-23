@@ -19,6 +19,7 @@ const CATEGORY_LIST = [
   buildCategory({ id: 'i1', name: 'Salary', type: 'income' }),
 ];
 
+const BILLS_INDEX = 0;
 const SALARY_INDEX = 1;
 
 const deleteAction = vi.fn<DeleteCategoryAction>();
@@ -70,6 +71,13 @@ describe('CategoryTree', () => {
     renderTree([]);
 
     screen.getByText('No categories yet');
+  });
+
+  it('opens the delete dialog when a delete action is clicked', () => {
+    renderTree();
+    clickDeleteOf(BILLS_INDEX);
+
+    screen.getByText('Delete category');
   });
 
   it('deletes the category whose button was clicked, after the confirmation', async () => {

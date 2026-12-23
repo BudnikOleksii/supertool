@@ -66,6 +66,13 @@ beforeAll(() => {
 });
 
 describe('CategoryForm', () => {
+  it('renders the name field and the create submit button', () => {
+    renderCreateForm();
+
+    screen.getByLabelText('Name');
+    screen.getByRole('button', { name: 'Create category' });
+  });
+
   it('shows a validation error and does not submit when the name is empty', async () => {
     renderCreateForm();
     clickButton('Create category');

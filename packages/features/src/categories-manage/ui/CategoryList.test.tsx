@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
@@ -53,6 +53,20 @@ describe('CategoryList', () => {
 
     screen.getByText('Food');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows an error instead of the category list when the categories fail', async () => {
+    findAll.mockResolvedValueOnce([buildCategory({ id: 'food', name: 'Food' })]);
+    await renderList();
+    screen.getByText('Food');
+    cleanup();
+
+    findAll.mockRejectedValue(new AppError({ code: UNKNOWN_ERROR_CODE, message: 'No answer' }));
+    await renderList();
+
+    expect(screen.getByRole('alert').textContent).toBe('readError');
+    expect(screen.queryByText('Food')).toBeNull();
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it('shows an error and not an empty list when the categories cannot be read', async () => {
