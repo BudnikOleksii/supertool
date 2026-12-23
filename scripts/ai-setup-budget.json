@@ -1,0 +1,4 @@
+{
+  "maxBytes": 17600,
+  "comment": "Bytes of the root AGENTS.md and CLAUDE.md plus the descriptions of all skills, commands and agents. The number may only go down; a raise needs a reason in the PR."
+}

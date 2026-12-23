@@ -19,7 +19,9 @@ const prepareNeeds = ({ switchedOffJobList = [], resultMap = {}, decisionResult 
   ),
 });
 
-const DOCS_ONLY_SWITCHED_OFF_JOB_LIST = JOB_LIST.filter((job) => job !== JOB.FMT_CHECK);
+const DOCS_ONLY_SWITCHED_OFF_JOB_LIST = JOB_LIST.filter(
+  (job) => ![JOB.FMT_CHECK, JOB.AI_SETUP].includes(job),
+);
 
 describe('getAggregateVerdict', () => {
   it('passes when every job ran and passed', () => {
@@ -100,6 +102,24 @@ describe('getAggregateVerdict', () => {
   it('fails when change detection produced no outputs and a job was skipped', () => {
     const needs = prepareNeeds({ resultMap: { [JOB.E2E]: 'skipped' } });
     needs[DECISION_JOB].outputs = {};
+
+    expect(getAggregateVerdict(needs).ok).toBe(false);
+  });
+});
+
+describe('getAggregateVerdict for ai-setup', () => {
+  it.each(['failure', 'cancelled', 'skipped'])('fails when ai-setup ended as %s', (result) => {
+    const actual = getAggregateVerdict(prepareNeeds({ resultMap: { [JOB.AI_SETUP]: result } }));
+
+    expect(actual.ok).toBe(false);
+    expect(actual.verdictList.filter((verdict) => !verdict.ok).map(({ job }) => job)).toEqual([
+      JOB.AI_SETUP,
+    ]);
+  });
+
+  it('fails when ai-setup is missing from the needs context', () => {
+    const needs = prepareNeeds({});
+    delete needs[JOB.AI_SETUP];
 
     expect(getAggregateVerdict(needs).ok).toBe(false);
   });

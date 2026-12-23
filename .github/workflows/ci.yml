@@ -41,6 +41,7 @@ jobs:
       lint: ${{ steps.changes.outputs.lint }}
       arch-contour: ${{ steps.changes.outputs.arch-contour }}
       fmt-check: ${{ steps.changes.outputs.fmt-check }}
+      ai-setup: ${{ steps.changes.outputs.ai-setup }}
       type-check: ${{ steps.changes.outputs.type-check }}
       stylelint: ${{ steps.changes.outputs.stylelint }}
       build: ${{ steps.changes.outputs.build }}
@@ -254,6 +255,25 @@ jobs:
         run: |
           pnpm i18n:parity
 
+  # AI-05: size budget, dead references, AGENTS/CLAUDE pairs, skill frontmatter and the skills lock.
+  # It always runs, because moving any file can leave a dead path in an instruction file.
+  ai-setup:
+    needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.ai-setup != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up environment
+        uses: ./.github/actions/setup-pnpm-node-deps
+        with:
+          node_version: ${{ needs.init-env.outputs.node_version }}
+
+      - name: Check the AI setup
+        run: |
+          pnpm ai:check
+
   client-drift:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.client-drift != 'false' }}
@@ -317,6 +337,7 @@ jobs:
         lint,
         arch-contour,
         fmt-check,
+        ai-setup,
         type-check,
         stylelint,
         build,

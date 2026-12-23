@@ -10,7 +10,7 @@ Long-form companion of the root `AGENTS.md` (hard rule 5: tests ship in the same
 | API integration specs | `apps/api/test/integration/<feature>.integration.spec.ts` | Vitest + Testcontainers (Postgres 16) | same command; needs Docker |
 | Frontend unit and component tests | `src/**/*.test.ts(x)` in `apps/money-tracker` and `packages/{entities,features,shell,app-shell,port-fakes}`, `packages/shared/{ui,lib,config,core}`, `packages/adapters/{auth,backend-api,env,error-reporter}` | Vitest + jsdom + Testing Library; `node` environment in the packages without React components, except `adapters/auth`, whose client runs in the browser | `pnpm --filter @supertool/<name> test` |
 | Story tests and the a11y gate | every story in `apps/storybook/src/stories/` | Vitest browser mode (headless Chromium) via `@storybook/addon-vitest`; axe violations fail | `pnpm turbo run test --filter=@supertool/storybook --force`; see `apps/storybook/AGENTS.md` |
-| Ops script tests | `scripts/ops/*.test.mjs`, `scripts/check-i18n-parity.test.mjs` | Vitest | `pnpm --filter @supertool/ops-scripts test` |
+| Ops script tests | `scripts/ops/*.test.mjs`, `scripts/check-ai-setup.test.mjs`, `scripts/check-i18n-parity.test.mjs` | Vitest | `pnpm --filter @supertool/ops-scripts test` |
 | Browser flows and visual baselines | `apps/e2e/src/specs/` | Playwright in a pinned container | the pre-push hook; see `apps/e2e/AGENTS.md` |
 
 `pnpm test` at the root runs every `test` task through turbo.
@@ -83,11 +83,11 @@ afterAll(async () => {
 
 - `apps/money-tracker/vitest.config.mts` sets `oxc: { jsx: 'react-jsx' }`: the app's tsconfig keeps JSX as `preserve` for Next.js, and Vitest needs it transformed.
 - Tests are co-located and named after the unit: `Button.test.tsx` next to `Button.tsx`, `format-amount.test.ts` next to `format-amount.ts`.
-- Server reads and server actions in `apps/money-tracker/src/actions/` are tested as plain functions next to the action file.
+- Server reads (`api/` segment of `packages/features` and `packages/entities`), action factories (`api/` segment of a slice) and their bindings (`packages/app-shell/src/server-actions/`) are tested as plain functions next to the file.
 - React Testing Library cannot render an async server component nested inside another one. Keep the inner component synchronous and pass it what it needs as props (`TransactionCard` inside the async `TransactionList`).
 - There is no `@testing-library/jest-dom`: use core Vitest matchers on DOM values (`getAttribute`, `hasAttribute`, `classList`, `toBeNull`).
 - Open-state tests of popups in jsdom: stub `HTMLElement.prototype.scrollIntoView`, `hasPointerCapture` and `releasePointerCapture` in `beforeAll`, then open with `fireEvent.click` or an `Enter` keydown; the content renders into the portal.
 
 ## Before you call it done
 
-`pnpm lint`, `pnpm fmt:check`, `pnpm type-check`, `pnpm stylelint`, `pnpm test`, `pnpm build`, and `pnpm i18n:parity` when messages or a switcher constant (`THEME_OPTION_LIST`, `LOCALE_CODE_LIST`) changed. CI runs the same gates plus `client-drift` and the e2e suite (`.github/workflows/ci.yml`).
+`pnpm lint`, `pnpm fmt:check`, `pnpm type-check`, `pnpm stylelint`, `pnpm test`, `pnpm build`, `pnpm ai:check`, and `pnpm i18n:parity` when messages or a switcher constant (`THEME_OPTION_LIST`, `LOCALE_CODE_LIST`) changed. CI runs the same gates plus `client-drift` and the e2e suite (`.github/workflows/ci.yml`).

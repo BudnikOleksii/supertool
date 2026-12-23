@@ -12,10 +12,13 @@ import {
 
 const getRunningJobList = (decision) => JOB_LIST.filter((job) => decision.jobs[job].run);
 
+const ALWAYS_JOB_LIST = [JOB.FMT_CHECK, JOB.AI_SETUP];
+
 const ANY_CODE_JOB_LIST = [
   JOB.LINT,
   JOB.ARCH_CONTOUR,
   JOB.FMT_CHECK,
+  JOB.AI_SETUP,
   JOB.TYPE_CHECK,
   JOB.BUILD,
   JOB.TEST,
@@ -24,7 +27,7 @@ const ANY_CODE_JOB_LIST = [
 
 describe('getJobDecision', () => {
   describe('one changed area', () => {
-    it('runs only fmt-check for a docs-only change', () => {
+    it('runs only the jobs that always run for a docs-only change', () => {
       const actual = getJobDecision([
         'docs/modernization/README.md',
         'CLAUDE.md',
@@ -33,12 +36,12 @@ describe('getJobDecision', () => {
         'docs/sdd/diagram.png',
       ]);
 
-      expect(getRunningJobList(actual)).toEqual([JOB.FMT_CHECK]);
+      expect(getRunningJobList(actual)).toEqual(ALWAYS_JOB_LIST);
       expect(actual.runEverything).toBe(false);
     });
 
-    it('runs only fmt-check for an empty diff', () => {
-      expect(getRunningJobList(getJobDecision([]))).toEqual([JOB.FMT_CHECK]);
+    it('runs only the jobs that always run for an empty diff', () => {
+      expect(getRunningJobList(getJobDecision([]))).toEqual(ALWAYS_JOB_LIST);
     });
 
     it('runs the code jobs and e2e, but not client-drift, for a single frontend package', () => {
@@ -68,6 +71,7 @@ describe('getJobDecision', () => {
         JOB.LINT,
         JOB.ARCH_CONTOUR,
         JOB.FMT_CHECK,
+        JOB.AI_SETUP,
         JOB.TYPE_CHECK,
         JOB.STYLELINT,
         JOB.BUILD,
@@ -97,6 +101,19 @@ describe('getJobDecision', () => {
       const actual = getJobDecision(['docker/web.Dockerfile']);
 
       expect(getRunningJobList(actual)).toEqual([...ANY_CODE_JOB_LIST, JOB.E2E]);
+    });
+  });
+
+  describe('ai-setup', () => {
+    it.each([
+      'docs/modernization/README.md',
+      'apps/api/src/users/users.service.ts',
+      'skills-lock.json',
+    ])('runs when only %s changes', (path) => {
+      expect(getJobDecision([path]).jobs[JOB.AI_SETUP]).toEqual({
+        run: true,
+        reason: REASON.ALWAYS,
+      });
     });
   });
 
@@ -204,7 +221,7 @@ describe('getJobDecision', () => {
     it('does not treat a Markdown file inside an app as an app change', () => {
       const actual = getJobDecision(['apps/api/README.md']);
 
-      expect(getRunningJobList(actual)).toEqual([JOB.FMT_CHECK]);
+      expect(getRunningJobList(actual)).toEqual(ALWAYS_JOB_LIST);
     });
 
     it('treats MDX and nested package manifests as code', () => {
@@ -213,7 +230,7 @@ describe('getJobDecision', () => {
     });
 
     it('ignores blank entries', () => {
-      expect(getRunningJobList(getJobDecision(['', '  ']))).toEqual([JOB.FMT_CHECK]);
+      expect(getRunningJobList(getJobDecision(['', '  ']))).toEqual(ALWAYS_JOB_LIST);
     });
   });
 });

@@ -25,7 +25,7 @@ pnpm generate:client                        # from the repo root: build the API,
 
 The layering and DI conventions below are machine-checked by the `api-boundaries/*` rules of the architecture contour (`pnpm lint:arch`, run by the pre-push hook and the CI job `arch-contour`; rows 30–34 of [target-architecture.md §14](../../docs/architecture/target-architecture.md#14-lint-rules-arch-02-and-arch-11), code in `packages/lint-config/rules/api-boundaries/`):
 
-- `layer-direction`: controllers never import repositories, services never import controllers, `drizzle-orm` only in `*.repository.ts` and `src/database/`, and in `src/modules/` and `src/shared/` only repositories import `src/database/` (except `src/database/schemas/enums`). Tests are exempt.
+- `layer-direction`: controllers never import repositories, services never import controllers, `drizzle-orm` only in `*.repository.ts` and `src/database/`, and in `src/modules/` and `src/shared/` only repositories import `src/database/` (except `src/database/schemas/enums.ts`). Tests are exempt.
 - `module-isolation`: `modules/<a>` imports from `modules/<b>` only its `*.module.ts` or a `*.service.ts` at the module root.
 - `explicit-inject`: every constructor parameter of an `@Injectable` / `@Controller` has `@Inject(X)`, and an injected class is never an `import type` (see "Dependency injection").
 - `money-string`: a money-named DTO property is never a number (a count named like money goes into the rule's `countPropertyList`).

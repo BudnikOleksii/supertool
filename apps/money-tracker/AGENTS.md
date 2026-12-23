@@ -20,8 +20,8 @@ pnpm --filter @supertool/money-tracker type-check
 ## Layout
 
 - `src/app/[locale]/` holds route files; each route keeps its own `components/`, `constants/` and `utils/` next to its `page.tsx`.
-- A user scenario that is migrated lives in `packages/features` ([packages/features/AGENTS.md](../../packages/features/AGENTS.md)): the page renders its `ui` entry and passes the action bound in `@supertool/app-shell/src/server-actions/` as a prop. The rest is still here:
-- `src/actions/` holds server reads, `src/components/` the components shared by several routes, `src/i18n/` the next-intl request config and message loading.
+- A user scenario that is migrated lives in `packages/features` ([packages/features/AGENTS.md](../../packages/features/AGENTS.md)): the page renders its `ui` entry and passes the action bound in `@supertool/app-shell/src/server-actions/` as a prop.
+- The app holds no server read of its own: reads are in the `api/` segment of a slice in `packages/features`, or in `packages/entities` when two or more slices use them. `src/components/` holds the components shared by several routes, `src/i18n/` the next-intl request config and message loading.
 - The route map is `@supertool/config/src/routes/routes`; `src/proxy.ts` is the auth and locale proxy; its session-cookie check comes from `createProxyPorts()`. It redirects a page request without a session cookie to sign-in, but lets a server action through: the API answers it with `UNAUTHORIZED` and the form keeps its values.
 - `next.config.ts` parses `API_URL` itself for the `/api/*` rewrite, with a localhost default (T-48). Code under `src/` never reads `process.env`; see [docs/ai/knowledge/ports.md](../../docs/ai/knowledge/ports.md).
 - Sign-in, sign-up, change-password and sign-out go through `usePorts().auth`; the root layout mounts `PortsProvider`. The app never imports better-auth.
@@ -35,9 +35,9 @@ pnpm --filter @supertool/money-tracker type-check
 - Give `<Suspense>` a `key` derived from the filters or `searchParams`, so the boundary resets when a filter changes (see `packages/features/src/transactions-list/model/build-transactions-suspense-key.ts`).
 - Read `searchParams` in `page.tsx` (server), parse them with a `parse*SearchParams` helper and pass the result to the server wrappers.
 
-## Reads and mutations (`src/actions/`)
+## Reads and mutations
 
-- Read functions (`fetch-*.ts`) are plain async functions without `'use server'`, importable by server components.
+- Readers (`api/fetch-*.ts` in `packages/features` and `packages/entities`) start with `import 'server-only'`, not with `'use server'`; server components call them.
 - A mutation is an action factory of a slice, bound in `packages/app-shell/src/server-actions/`; the app declares no server action of its own. It returns the discriminated `ActionState` (`@supertool/lib/src/action-state/action-state`).
 - Both call the API through `backendApi`: `(await getServerPorts()).backendApi` in a read, `(await createServerPorts()).backendApi` in the binding of a server action. A method resolves with data or throws `AppError`.
 - A mutation catches with `toActionState(error)` (`@supertool/lib/src/action-state/to-action-state`).

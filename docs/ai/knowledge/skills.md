@@ -2,11 +2,7 @@
 
 Every directory in `.claude/skills/` has exactly one entry in `skills-lock.json`, and the reverse. Third-party skills are vendored byte-for-byte from a pinned upstream commit; local skills are written here. Decided in card AI-08 (owner, 2026-12-20).
 
-Check that the lock and the directories agree:
-
-```bash
-diff <(node -p 'Object.keys(require("./skills-lock.json").skills).sort().join("\n")') <(ls .claude/skills | sort)
-```
+`pnpm ai:check` (CI job `ai-setup`) fails when the lock and the directories do not agree, and when a skill has no `name` or no `description`. The descriptions also count for the size budget in `scripts/ai-setup-budget.json`, which may only go down.
 
 ## Kept skills
 
@@ -20,6 +16,7 @@ diff <(node -p 'Object.keys(require("./skills-lock.json").skills).sort().join("\
 | `review-comments` | local (carried config from the former reference repo, ED3) | Works through CodeRabbit and reviewer comments on a PR. | If an afk role (SDD) takes over review replies. |
 | `afk-preamble` | local | Shared rules loaded by every `afk-<role>` skill (T-17, T-26). | With the afk framework. |
 | `afk-code-reviewer` | local | The afk code-reviewer role; a stub until SDD-06. | SDD-06. |
+| `afk-team-lead` | local | The afk team-lead role: one tick moves one story through one phase (SDD-05). | With the afk framework. |
 | `feature-slice` | local | Decisions and scaffold of a new slice in `packages/features`, with templates that lint clean (ARCH-07). | When the shape of a slice changes: the templates change in the same PR. |
 | `slice-migration` | local | The order of work for moving a scenario into a slice; every slice of ARCH-08 uses it (T-118). | After ARCH-09, when nothing is left to migrate. |
 | `story-cycle` | local | Deprecated; kept only as an idea source for the afk team-lead role. | SDD-05 removes it. |
