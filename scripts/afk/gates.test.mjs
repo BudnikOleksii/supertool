@@ -2,15 +2,18 @@ import { describe, expect, it } from 'vitest';
 
 import { EXIT_CODE, runMain } from './cli.mjs';
 import {
+  BLOCKING_LABELS_REASON,
   convertGlobToRegExp,
   evaluateCiGate,
   evaluateGates,
   GATE_STATUS,
   HUMAN_THREAD_STATE,
+  LABEL_CARRIER,
   listRiskyFileList,
   main,
   WAITING_ON,
 } from './gates.mjs';
+import { GhError } from './gh.mjs';
 import {
   createTestConfig,
   createTestContext,
@@ -306,6 +309,114 @@ describe('evaluateGates on a code pull request', () => {
     expect(getGate(await evaluateGates(ctx, { number: draft }), 'open').status).toBe(
       GATE_STATUS.PENDING,
     );
+  });
+});
+
+describe('evaluateGates: blocking labels of the story', () => {
+  const NEEDS_HUMAN = 'needs human';
+
+  const seedStoryPull = (ctx, { labelList = ['story'], pullLabelList = [] } = {}) => {
+    const story = ctx.gh.seedIssue({ labelList });
+    const number = seedGreenPull(ctx, {
+      headRef: `TOOLS-${story}/the-story`,
+      labelList: pullLabelList,
+    });
+
+    return { story, number };
+  };
+
+  const readBlockingLabelGate = async (ctx, number) =>
+    getGate(await evaluateGates(ctx, { number }), 'blocking-labels');
+
+  it.each([
+    { name: 'the story only', storyLabel: NEEDS_HUMAN, carrierList: [LABEL_CARRIER.STORY] },
+    { name: 'the pull request only', pullLabel: NEEDS_HUMAN, carrierList: [LABEL_CARRIER.PULL] },
+    {
+      name: 'both',
+      storyLabel: NEEDS_HUMAN,
+      pullLabel: NEEDS_HUMAN,
+      carrierList: [LABEL_CARRIER.PULL, LABEL_CARRIER.STORY],
+    },
+    {
+      name: 'the story, as needs input',
+      storyLabel: 'needs input',
+      carrierList: [LABEL_CARRIER.STORY],
+    },
+  ])('waits on the human for a label on $name', async ({ storyLabel, pullLabel, carrierList }) => {
+    const ctx = createTestContext();
+    const { story, number } = seedStoryPull(ctx, {
+      labelList: ['story', ...(storyLabel === undefined ? [] : [storyLabel])],
+      pullLabelList: pullLabel === undefined ? [] : [pullLabel],
+    });
+    const label = storyLabel ?? pullLabel;
+
+    expect(await readBlockingLabelGate(ctx, number)).toEqual({
+      gate: 'blocking-labels',
+      status: GATE_STATUS.PENDING,
+      waitingOn: WAITING_ON.HUMAN,
+      detail: {
+        blockingLabelList: [label],
+        carrierList: carrierList.map((on) => ({
+          on,
+          number: on === LABEL_CARRIER.STORY ? story : number,
+          label,
+        })),
+      },
+    });
+  });
+
+  it('passes a story without a blocking label', async () => {
+    const ctx = createTestContext();
+    const { number } = seedStoryPull(ctx);
+
+    expect((await readBlockingLabelGate(ctx, number)).status).toBe(GATE_STATUS.PASS);
+  });
+
+  it('does not read the labels of an issue that is not a story', async () => {
+    const ctx = createTestContext();
+    const { number } = seedStoryPull(ctx, { labelList: ['bug', NEEDS_HUMAN] });
+
+    expect((await readBlockingLabelGate(ctx, number)).status).toBe(GATE_STATUS.PASS);
+  });
+
+  it('waits on the human when GitHub does not find the issue of the branch', async () => {
+    const ctx = createTestContext();
+    const { story, number } = seedStoryPull(ctx);
+
+    seedPassingReview(ctx, number);
+    ctx.gh.store.issueMap.delete(story);
+
+    const result = await evaluateGates(ctx, { number });
+
+    expect(result).toMatchObject({
+      result: GATE_STATUS.PENDING,
+      waitingOnList: [WAITING_ON.HUMAN],
+    });
+    expect(getGate(result, 'blocking-labels').detail).toEqual({
+      blockingLabelList: [],
+      carrierList: [],
+      reason: BLOCKING_LABELS_REASON.STORY_NOT_FOUND,
+      story,
+    });
+  });
+
+  it('gives no result when the last read of the issue fails', async () => {
+    const ctx = createTestContext();
+    const { story, number } = seedStoryPull(ctx);
+    const { getIssue } = ctx.gh;
+    let readCount = 0;
+
+    ctx.gh.getIssue = async (target) => {
+      readCount += target === story ? 1 : 0;
+
+      if (readCount === 2) {
+        throw new GhError({ argList: ['api'], exitCode: 1, stderr: 'gh: HTTP 502' });
+      }
+
+      return getIssue(target);
+    };
+
+    await expect(evaluateGates(ctx, { number })).rejects.toThrow(/HTTP 502/);
   });
 });
 
