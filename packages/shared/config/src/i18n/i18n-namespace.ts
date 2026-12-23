@@ -10,6 +10,7 @@ export const I18N_NAMESPACE = {
   deleteAccount: 'deleteAccount',
   homePage: 'homePage',
   navigation: 'navigation',
+  onboarding: 'onboarding',
   onboardingPage: 'onboardingPage',
   periodSelect: 'periodSelect',
   profile: 'profile',

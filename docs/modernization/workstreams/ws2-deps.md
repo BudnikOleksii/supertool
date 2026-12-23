@@ -49,7 +49,7 @@ Radix is confined to `packages/ui`. The 12 `@radix-ui/react-*` packages (accordi
 - **TypeScript 7** (native `tsgo`): check support for `emitDecoratorMetadata` / `experimentalDecorators`, which NestJS DI needs. SWC under Vitest is unaffected. The answer goes into O-09.
 - **sass 2**: `@import` and global built-ins are removed. The SCSS token system needs a pass.
 - **@hookform/resolvers 7** and **zod 4.6**: resolver API changes affect every form.
-- **NestJS 12**: platform-express / Express 5 changes and DI changes. Integration tests (Testcontainers) are the safety net. Remember the 57P01 teardown flake: re-run, don't debug.
+- **NestJS 12**: platform-express / Express 5 changes and DI changes. Integration tests (Testcontainers) are the safety net. The `57P01` teardown flake is fixed (#184), so a red run is a real failure: do not re-run it away.
 - **Base UI ≠ Radix 1:1.**
   - `asChild` becomes the `render` prop / `useRender`.
   - Data attributes and CSS state selectors differ (`data-state=open` vs `data-open` etc.), so SCSS selectors change.

@@ -40,7 +40,7 @@ Each spec file, except `build-output.integration.spec.ts`, `database-outage.inte
 |---|---|
 | `postgres-container.ts` | `startPostgresContainer`, `buildDatabaseUrl`, `runMigrations`, `BOOT_TIMEOUT_MS` |
 | `integration-app.ts` | `configureTestEnvironment`, `bootIntegrationApp`, `stopIntegrationApp` |
-| `end-pool.ts` | `endPool(pool)`: ends a `pg` pool and waits until its connections are closed; rejects when one is still open after `POOL_CLOSE_TIMEOUT_MS` |
+| `end-pool.ts` | `endPool(pool)`: ends a `pg` pool and waits until its connections are closed; rejects when one is still open `POOL_CLOSE_TIMEOUT_MS` after `pool.end()` has resolved. A client that was never released keeps `pool.end()` itself waiting, and then the timeout of the hook ends the test |
 | `build-api.ts` | `buildApi()`: builds the API into a temporary directory and returns `outputDirectory` and `remove` |
 | `api-process.ts` | `startApiProcess(options)`: runs the built `main.js` as a child process with the given `NODE_ENV` and returns its output, its parsed log lines, `waitUntil`, `waitUntilHealthy`, `signInAsOperator` and `stop` |
 | `http-client.ts` | `createHttpClient(() => baseUrl)` with JSON request helpers |
