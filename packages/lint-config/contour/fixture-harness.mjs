@@ -29,6 +29,12 @@ const runLimited = prepareConcurrencyLimit(availableParallelism());
 
 const lintFixtures = (options) => runLimited(() => runArchitectureLint(options));
 
+const waitForEveryResult = async (promiseList) => {
+  await Promise.allSettled(promiseList);
+
+  return Promise.all(promiseList);
+};
+
 export const getCaseProblem = ({ checkId, kind, name, violationList }) => {
   if (kind === FIXTURE_KIND.BAD && !violationList.some(({ ruleId }) => ruleId === checkId)) {
     return `${checkId}: bad fixture "${name}" produced no error of this rule (false green)`;
@@ -60,7 +66,7 @@ export const getUnregisteredProblemList = ({ fixtureIdList, checkIdList }) =>
     .map((fixtureId) => `${fixtureId}: fixtures exist but no check with this id is registered`);
 
 export const checkFixtures = async ({ checkList, fixtureIdList, getCaseList }) => {
-  const reportList = await Promise.all(
+  const reportList = await waitForEveryResult(
     checkList.map(async (check) => {
       const { caseList, problemList = [] } = await getCaseList(check);
 
