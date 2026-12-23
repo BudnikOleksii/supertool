@@ -176,7 +176,7 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - **`transactions-list`:** `ui/TransactionListServer`, `ui/TransactionFilters`, `ui/TransactionPagination`, `ui/TransactionListSkeleton` and six files of `model/`; namespace `transactionsList`. The slots `renderSelectionArea`, `renderSelect` and `renderRowActions` stayed as they were.
   - DEBT-04 #7g: `model/get-empty-state` chooses the text and the target of the clear link.
   - The filters write to the URL on top of the change that still loads (`useOptimistic`, as in `period-select`), so a filter no longer drops a search on its way and the other way round.
-  - The search field forgets only the sent texts up to the one that arrives, so an unsent text survives in every order (left by the review of #191).
+  - The search field forgets only the sent texts up to the one that arrives, so an unsent text survives the arrival of every text that the field still waits for (left by the review of #191).
 - **`transactions-by-category`:** `ui/ByCategoryAccordion`, `ui/CategoryDetailList`, two skeletons, `api/fetch-transactions-by-category`; namespace `transactionsByCategory`. The pagination belongs to `transactions-list`, so the detail list takes it through a third slot, `renderPagination`.
   - DEBT-05 #14: done. DEBT-05 #5: closed for the accordion, no third level can appear after T-116.
 - **`transaction-form`:** the links to the form carry the month and the page too; "Cancel" and the redirect of a missing transaction return there. After a save no page is read when the type filter of the view hides the row (left by the review of #189).
