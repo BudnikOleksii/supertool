@@ -21,7 +21,7 @@ Tried on 2026-12-23 with a throwaway prototype in a scratch worktree: 14 compone
 - The hook also remembers the last seen `category?.id ?? null`. When it differs during a render, it stores the new one, and only if `category` is not `null` it prepares a fresh dialog state. This covers a switch and a reopening of the same category; closing leaves the content as it is.
 - Compare ids, not objects: a refreshed object of the same category must not remove a visible error.
 - `hasChildren` is decided at the opening. After a successful reassignment the refreshed `categoryList` no longer has the children, and the second field would disappear while the dialog closes. The option lists are still derived from the live `categoryList`, so no server list is copied into state.
-- The hook returns the name of the opened category for the texts. `open` and `handleConfirm` keep using the `category` prop, so a closing dialog cannot start a delete.
+- The hook returns the name of the opened category for the texts. While the dialog is open it reads the `category` prop, so a refreshed object still shows its current name; the remembered category is used only after the close. `open` and `handleConfirm` keep using the `category` prop, so a closing dialog cannot start a delete.
 
 Rejected: **a keyed remount**, the idea noted in DEP-02-F2. A key by id does not reset when the same category is reopened before the popup unmounts, so it needs a counter in render state anyway. It would also drop `isPending`, so "Delete" would be enabled during a running delete.
 

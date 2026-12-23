@@ -11,7 +11,7 @@ The story describes the agreed behaviour. In a few short windows `main` does not
 ## Source
 
 - Story: [issue #187](https://github.com/BudnikOleksii/supertool/issues/187). The behaviours, the scope and the acceptance criteria are there.
-- Origin: DEP-02-F2 in [`DEP-02`](../../modernization/tasks/DEP-02-lint-format-tooling.md), and story 10b of the pilot backlog in [`ws4-sdd.md`](../../modernization/workstreams/ws4-sdd.md).
+- Origin: DEP-02-F2 in [`DEP-02`](../../../modernization/tasks/DEP-02-lint-format-tooling.md), and story 10b of the pilot backlog in [`ws4-sdd.md`](../../../modernization/workstreams/ws4-sdd.md).
 
 ## Out of scope
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import { useCallback, useMemo, useState, useTransition } from 'react';
 
 import type {
   CategoryResponseDto,
@@ -143,33 +143,80 @@ const getDeletePayload = ({
   return { body: buildReassignment(transactionTargetId, hasChildren, childrenTargetId) };
 };
 
+interface DialogState {
+  openedCategory: CategoryResponseDto | null;
+  hasChildren: boolean;
+  mode: DeleteMode;
+  transactionTargetId: string;
+  childrenTargetId: string;
+  errorCode: string | null;
+}
+
+const prepareDialogState = (
+  category: CategoryResponseDto | null,
+  categoryList: CategoryResponseDto[],
+): DialogState => ({
+  openedCategory: category,
+  hasChildren: categoryList.some((candidate) => candidate.parentId === category?.id),
+  mode: 'confirm',
+  transactionTargetId: '',
+  childrenTargetId: '',
+  errorCode: null,
+});
+
+const useDialogState = (
+  category: CategoryResponseDto | null,
+  categoryList: CategoryResponseDto[],
+) => {
+  const categoryId = category?.id ?? null;
+  const [followedCategoryId, setFollowedCategoryId] = useState(categoryId);
+  const [dialogState, setDialogState] = useState(() => prepareDialogState(category, categoryList));
+
+  if (followedCategoryId !== categoryId) {
+    setFollowedCategoryId(categoryId);
+
+    if (category !== null) {
+      setDialogState(prepareDialogState(category, categoryList));
+    }
+  }
+
+  const updateDialogState = useCallback((changes: Partial<DialogState>) => {
+    setDialogState((current) => ({ ...current, ...changes }));
+  }, []);
+
+  return { dialogState, updateDialogState };
+};
+
 export const useDeleteCategory = ({
   category,
   categoryList,
   topLevelLabel,
   onClose,
 }: UseDeleteCategoryParams) => {
-  const [mode, setMode] = useState<DeleteMode>('confirm');
-  const [transactionTargetId, setTransactionTargetId] = useState('');
-  const [childrenTargetId, setChildrenTargetId] = useState('');
-  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const { dialogState, updateDialogState } = useDialogState(category, categoryList);
+  const { openedCategory, hasChildren, mode, transactionTargetId, childrenTargetId, errorCode } =
+    dialogState;
+  const shownCategory = category ?? openedCategory;
 
-  const { hasChildren, transactionTargetOptionList, childrenTargetOptionList } = useMemo(() => {
-    const lists = buildTargetOptionLists(category, categoryList, topLevelLabel);
-    const childExists = categoryList.some((candidate) => candidate.parentId === category?.id);
+  const targetOptionLists = useMemo(
+    () => buildTargetOptionLists(shownCategory, categoryList, topLevelLabel),
+    [shownCategory, categoryList, topLevelLabel],
+  );
 
-    return { hasChildren: childExists, ...lists };
-  }, [category, categoryList, topLevelLabel]);
+  const handleTransactionTargetChange = useCallback(
+    (targetId: string) => {
+      updateDialogState({ transactionTargetId: targetId });
+    },
+    [updateDialogState],
+  );
 
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- resets the dialog when another category is targeted; moving to a keyed remount is follow-up DEP-02-F2
-    setMode('confirm');
-    setTransactionTargetId('');
-    setChildrenTargetId('');
-    setErrorCode(null);
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- category id is the reset trigger, not a value read by the effect
-  }, [category?.id]);
+  const handleChildrenTargetChange = useCallback(
+    (targetId: string) => {
+      updateDialogState({ childrenTargetId: targetId });
+    },
+    [updateDialogState],
+  );
 
   const runDelete = useCallback(
     (targetId: string, reassignment: DeleteCategoryDto) => {
@@ -181,14 +228,16 @@ export const useDeleteCategory = ({
           return;
         }
 
-        setErrorCode(result.status === 'error' ? result.code : UNKNOWN_ERROR_CODE);
+        updateDialogState({
+          errorCode: result.status === 'error' ? result.code : UNKNOWN_ERROR_CODE,
+        });
 
         if (result.status === 'error' && result.code === 'UNPROCESSABLE_ENTITY') {
-          setMode('reassign');
+          updateDialogState({ mode: 'reassign' });
         }
       });
     },
-    [onClose],
+    [onClose, updateDialogState],
   );
 
   const handleConfirm = useCallback(() => {
@@ -197,31 +246,39 @@ export const useDeleteCategory = ({
     }
 
     if (mode === 'confirm' && hasChildren) {
-      setMode('reassign');
+      updateDialogState({ mode: 'reassign' });
       return;
     }
 
     const payload = getDeletePayload({ mode, hasChildren, transactionTargetId, childrenTargetId });
 
     if (payload.error !== undefined) {
-      setErrorCode(payload.error);
+      updateDialogState({ errorCode: payload.error });
       return;
     }
 
     runDelete(category.id, payload.body ?? {});
-  }, [category, mode, hasChildren, transactionTargetId, childrenTargetId, runDelete]);
-
-  return {
+  }, [
+    category,
     mode,
     hasChildren,
     transactionTargetId,
-    setTransactionTargetId,
     childrenTargetId,
-    setChildrenTargetId,
-    transactionTargetOptionList,
-    childrenTargetOptionList,
+    runDelete,
+    updateDialogState,
+  ]);
+
+  return {
+    ...targetOptionLists,
+    categoryName: shownCategory?.name ?? '',
+    mode,
+    hasChildren,
+    transactionTargetId,
+    childrenTargetId,
     errorCode,
     isPending,
+    handleTransactionTargetChange,
+    handleChildrenTargetChange,
     handleConfirm,
   };
 };

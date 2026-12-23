@@ -35,16 +35,17 @@ export const DeleteCategoryDialog: FC<Props> = ({ category, categoryList, onClos
   const translate = useTranslations(I18N_NAMESPACE.categoriesPage);
   const translateError = useTranslations(`${I18N_NAMESPACE.categoriesPage}.errors`);
   const {
+    categoryName,
     mode,
     hasChildren,
     transactionTargetId,
-    setTransactionTargetId,
     childrenTargetId,
-    setChildrenTargetId,
     transactionTargetOptionList,
     childrenTargetOptionList,
     errorCode,
     isPending,
+    handleTransactionTargetChange,
+    handleChildrenTargetChange,
     handleConfirm,
   } = useDeleteCategory({
     category,
@@ -53,7 +54,6 @@ export const DeleteCategoryDialog: FC<Props> = ({ category, categoryList, onClos
     onClose,
   });
 
-  const categoryName = category?.name ?? '';
   const isReassign = mode === 'reassign';
 
   return (
@@ -85,7 +85,7 @@ export const DeleteCategoryDialog: FC<Props> = ({ category, categoryList, onClos
                 <Combobox
                   optionList={transactionTargetOptionList}
                   value={transactionTargetId}
-                  onValueChange={setTransactionTargetId}
+                  onValueChange={handleTransactionTargetChange}
                   placeholder={translate('delete.reassignTransactionsPlaceholder')}
                   searchLabel={translate('form.parentSearchLabel')}
                   emptyMessage={translate('form.parentEmptyMessage')}
@@ -102,7 +102,7 @@ export const DeleteCategoryDialog: FC<Props> = ({ category, categoryList, onClos
                   <Combobox
                     optionList={childrenTargetOptionList}
                     value={childrenTargetId}
-                    onValueChange={setChildrenTargetId}
+                    onValueChange={handleChildrenTargetChange}
                     placeholder={translate('delete.reassignTransactionsPlaceholder')}
                     searchLabel={translate('form.parentSearchLabel')}
                     emptyMessage={translate('form.parentEmptyMessage')}
