@@ -2,7 +2,7 @@
 id: ARCH-08
 title: Wave 4 — migrate the 12 remaining feature slices (seven PRs)
 workstream: WS3
-status: in-progress
+status: done
 depends_on: [ARCH-07, ARCH-03]
 touches: [packages/features/src/<slice>/, packages/app-shell/src/server-actions/, apps/money-tracker/src/app/[locale]/<route>/, apps/money-tracker/src/actions/, apps/money-tracker/messages/, packages/widgets/ (legacy; auth unit), docs/specs/<capability>/]
 size: XL
@@ -69,6 +69,8 @@ This card is a **container**. Workers of the orchestrator session run it in seve
 - `features/**` has zero suppressions.
 - Every capability of T-56 has a `docs/specs/<capability>/spec.md` covering the migrated behaviour, and every scenario has a test.
 - Every debt row is closed or has an owner card.
+
+**Result (2026-12-23):** met by the seven PRs, with one exception to the first line. The components of the landing page stay in the route folder, because they are the surface `landing` of ARCH-09 and not a slice, and so does `src/components/read-failure-alert`, which only the routes use. `src/actions/` and `src/hooks/` are gone.
 
 ## Carried-over debt (from DEBT triage)
 Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item of the sub-task or slice named: fix it with a test while the code is moved, or close it with a one-line reason in the DEBT card. The full text of an item is in its DEBT card.

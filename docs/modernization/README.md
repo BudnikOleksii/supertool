@@ -96,7 +96,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [ARCH-05](tasks/ARCH-05-ports-adapters.md) | Ports & adapters: env + app-shell skeleton, error-reporter, backend-api (+ `api-contract` split), auth, port-fakes | ARCH-04 | L | done |
 | [ARCH-06](tasks/ARCH-06-entities.md) | Entities: period, category, transaction, session | ARCH-04, ARCH-05 | M | done |
 | [ARCH-07](tasks/ARCH-07-feature-slice-skill.md) | Feature-slice skill + two reference slices (`transactions-export`, `transaction-delete`) with baseline specs | ARCH-05, ARCH-06 | M | done |
-| [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate the 12 remaining feature slices (seven PRs, up to three in parallel), each with its baseline spec | ARCH-07, ARCH-03 | XL | in-progress |
+| [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate the 12 remaining feature slices (seven PRs, up to three in parallel), each with its baseline spec | ARCH-07, ARCH-03 | XL | done |
 | [ARCH-09](tasks/ARCH-09-widgets-surfaces-shell.md) | Widgets (`app-frame`), 7 surfaces, app-shell; thin `apps/money-tracker` | ARCH-08 | L | todo |
 | [ARCH-10](tasks/ARCH-10-close-contour.md) | Close the contour: delete legacy packages, suppressions, legacy rules | ARCH-09 | M | todo |
 | [ARCH-11](tasks/ARCH-11-api-boundaries.md) | API (NestJS) layer boundaries as lint rules | ARCH-02 | S | done |
@@ -113,7 +113,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [SDD-08](tasks/SDD-08-research-concept-roles.md) | Researcher + concept reviewer roles (idea index, backpressure) | SDD-07 | M | todo |
 | [SDD-09](tasks/SDD-09-bug-roles.md) | Bug hunter + bug fixer roles | SDD-05, ARCH-03 | M | todo |
 | [SDD-10](tasks/SDD-10-inbox-retro.md) | Human inbox, notifications, papercuts, retro agent | SDD-05 | M | todo |
-| [SDD-11](tasks/SDD-11-story-items-auto-merge.md) | Story items with a computed verdict; no `proposal.md`; merge conflicts seen by the runner; then `autoMerge: true` | SDD-06 | M | in-progress |
+| [SDD-11](tasks/SDD-11-story-items-auto-merge.md) | Story items with a computed verdict; no `proposal.md`; merge conflicts seen by the runner; then `autoMerge: true` | SDD-06 | M | done |
 | **Carried-over debt (open items of the BMAD ledger, saved by AI-03; triaged on 2026-12-21, T-66; the verdict of every item is in its card)** |||||
 | [DEBT-01](tasks/DEBT-01-auth-fetch-resilience.md) | Auth and fetch-edge resilience (frontend) (every item moved to its ARCH card or closed) | — | M | done |
 | [DEBT-02](tasks/DEBT-02-import-seed-engine.md) | Import and seed engine correctness (engine frozen until ARCH-10; UI items moved to ARCH-08) | ARCH-10 | L | blocked |

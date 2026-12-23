@@ -128,9 +128,9 @@ The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories
 | 9b | The API test suite does not end with an unhandled `57P01` error when a container stops | DEBT-03 #14 | S | Added by the owner on 2026-12-22, after 9a. Tests only. **Done:** #184 (PR #186). |
 | 10b | Refactor the suppressed `set-state-in-effect` effects of `apps/money-tracker` (`use-delete-category`, `TransactionFilters`) | DEP-02-F2 | S | UI story: visual QA in both themes under the dev-server lock. Split from 10 on 2026-12-22 and runs before it: two pull requests of ARCH-08 wait for it. ARCH-06 (#174) is merged, so it may start; that PR also fixed the sixth effect, `use-category-picker`. **Done:** #187 (PR #191). |
 | 10 | Refactor the suppressed `set-state-in-effect` effects of `packages/shell` (active submenu, both theme controls) | DEP-02-F2 | S | UI story: visual QA in both themes under the dev-server lock. It may start: ARCH-05 is merged. **Done:** #193 (PR #197). |
-| 12 | `name` has no double spaces, also when a part has inner or stored ones | SDD-11 replay (#111, behaviour 4) | S | Added by the owner on 2026-12-23. **Done:** #198. |
-| 13 | i18n parity: an empty message file next to an absent one, a nested empty section, and the locale list from `LOCALE_CODE_LIST` | SDD-11 replay (#135, behaviour 1); DEBT-07 #9, #10 | S | Added by the owner on 2026-12-23. **Done:** #206. |
-| 14 | The line of a pool error does not hold the `pg` client | DEBT-03 #15 | S | Added by the owner on 2026-12-23. **Done:** #207. |
+| 12 | `name` has no double spaces, also when a part has inner or stored ones | SDD-11 replay (#111, behaviour 4) | S | Added by the owner on 2026-12-23. **Done:** #198 (PR #204). |
+| 13 | i18n parity: an empty message file next to an absent one, a nested empty section, and the locale list from `LOCALE_CODE_LIST` | SDD-11 replay (#135, behaviour 1); DEBT-07 #9, #10 | S | Added by the owner on 2026-12-23. **Done:** #206 (PR #211). |
+| 14 | The line of a pool error does not hold the `pg` client | DEBT-03 #15 | S | Added by the owner on 2026-12-23. **Done:** #207 (PR #210). |
 | 11 | AI-setup guardrails in CI | AI-05 | S | The card becomes the story. **Risky path** (`.github/**`). It goes last, because it waits for the owner and must not block the queue. |
 
 Two stories outside the list came from the reviews of pilot PRs: #123 (reject a `null` first name, PR #133, done) and #145 (reject `null` for `locale`, `onboardingCompleted`, `defaultCurrency` and a category name; DEBT-04 #14–#16, T-97, PR #148, done).

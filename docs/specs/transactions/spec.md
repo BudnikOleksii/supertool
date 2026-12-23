@@ -334,6 +334,12 @@ The user SHALL be able to filter the list by type and by category, to search in 
 - WHEN the list is opened
 - THEN the category leaves the address
 
+#### Scenario: The month changes before the category has left the address
+
+- GIVEN an address with a category that does not exist, which is just being removed
+- WHEN the user opens the next month
+- THEN the address has the new month and no category
+
 #### Scenario: Two quick changes
 
 - GIVEN a list whose last filter or search is still loading
@@ -348,7 +354,7 @@ The user SHALL be able to filter the list by type and by category, to search in 
 
 ### Requirement: The search field never loses typed text to its own update
 
-The system SHALL send the search when the user pauses typing, without the spaces around it. While searches of the field still load, the arrival of one of them SHALL NOT change the text in the field. The field then no longer waits for that text or for any sent before its last sending; once it sends a search equal to the loaded one, it waits for none. A search that the field does not wait for counts as one from outside. A search that comes from outside, through a link, "back" or "forward", SHALL replace the text.
+The system SHALL send the search when the user pauses typing, without the spaces around it. While searches of the field still load, the arrival of one of them SHALL NOT change the text in the field. The field then no longer waits for that text or for any sent before its last sending; once it sends a search equal to the loaded one, it waits for none. A search that the field does not wait for counts as one from outside. A search that comes from outside, through a link, "back" or "forward", SHALL replace the text, unless the field holds the same text already, with or without spaces around it.
 
 #### Scenario: The user types on
 

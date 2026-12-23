@@ -40,7 +40,7 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 10 | The health endpoint answers HTTP 200 even when the database is down (the body says so). Probes and container healthchecks key on status codes. | 1-2 | `modules/health/` | done in #152: the endpoint answers 503 with the same body when the database is down, and the contract documents it |
 
 ## Items from the pilot stories (2026-12-22)
-Items 11 and 12 were found by the spec writer of story #152, items 13 to 17 by the workers of stories #157 and #162, items 18 and 19 in story #176, and item 20 by the reviewer of #186.
+Items 11 and 12 were found by the spec writer of story #152, items 13 to 17 by the workers of stories #157 and #162, items 18 and 19 in story #176, item 20 by the reviewer of #186, and item 21 in story #207.
 
 | # | Item | Where | Status |
 |---|---|---|---|
@@ -54,6 +54,7 @@ Items 11 and 12 were found by the spec writer of story #152, items 13 to 17 by t
 | 18 | A failed database query writes its parameters to the output, because Drizzle puts them into the error message. When the session lookup fails, the line holds the session token without its signature; better-auth refuses such a cookie, so the line alone gives no access. Other queries can write user data the same way. The requirement "The logs hold no session cookie" in `docs/specs/operations/spec.md` is about the headers and does not cover this. | `shared/filters/global-exception.filter.ts`, `auth/auth.ts` (the logger of better-auth) | register (trigger: the logs leave the machine, or the next story on the API logs) |
 | 19 | Requests to `/api/v1/auth/*` have no request line: better-auth answers before the request logger runs, so sign-in attempts, failed ones included, leave no trace in the request log. | `app/app.module.ts` | register (trigger: the runtime becomes public) |
 | 20 | `endPool` of the API tests counts `remove` events, not clients. A client that was already closing for its idle timeout, or one that errors while it closes, can lower the count for another one, and the helper then resolves a few milliseconds early. | `apps/api/test/helpers/end-pool.ts` | register (trigger: an unhandled `57P01` in the API suite) |
+| 21 | The line of an error of the main pool can hold a `req` object, although no request caused the error (`GET /api/v1/health` in the run that was read). Likely cause, not verified: the connection was opened inside that request, and its logging context is still active. It can mislead a reader; the secret headers in it are redacted. | `database/log-pool-errors.ts`, `app/logger-options.ts` | open: story candidate |
 
 ## Acceptance criteria
 - Every item is either fixed with a test, or closed with a one-line reason in this card.
