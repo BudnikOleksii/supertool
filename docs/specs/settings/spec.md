@@ -69,7 +69,7 @@ The system SHALL save the chosen language to the profile when a signed-in user s
 
 ### Requirement: The account is deleted after the user types the email
 
-The settings page SHALL offer to delete the account in a dialog that asks for the email of the account. The delete SHALL start only when the typed value is that email, with the button or with the Enter key, and SHALL be sent once while it runs. After it the user is on the sign-in page and cannot sign in with the old credentials. When the delete fails, the dialog SHALL stay open with a message, and the user can try again.
+The settings page SHALL offer to delete the account in a dialog that asks for the email of the account. The delete SHALL start only when the typed value is that email, with the button or with the Enter key, and SHALL be sent once: it can be sent again only after it failed. After it the user is on the sign-in page and cannot sign in with the old credentials. When the delete fails, the dialog SHALL stay open with a message, and the user can try again.
 
 #### Scenario: Another email is typed
 
@@ -87,7 +87,7 @@ The settings page SHALL offer to delete the account in a dialog that asks for th
 #### Scenario: Enter is pressed twice
 
 - GIVEN the open delete dialog with the email of the account
-- WHEN the user presses Enter again before the answer to the first request
+- WHEN the user presses Enter again before the sign-in page replaces the form
 - THEN one request is sent
 
 #### Scenario: The delete fails

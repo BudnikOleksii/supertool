@@ -179,6 +179,35 @@ describe('DeleteAccountSection: the Enter key', () => {
     await screen.findByText('Something went wrong.');
   });
 
+  it('does not send the delete again after the first one succeeded', async () => {
+    deleteAccount.mockResolvedValue({ status: 'success' });
+    renderSection();
+    openDialog();
+    typeEmail();
+
+    await submitWithEnter();
+    await waitFor(() => {
+      expect(getConfirmButton()).toHaveProperty('disabled', false);
+    });
+    await submitWithEnter();
+
+    expect(deleteAccount).toHaveBeenCalledOnce();
+  });
+
+  it('sends the delete again after the first one never reached the server', async () => {
+    deleteAccount.mockRejectedValueOnce(new Error('Failed to fetch'));
+    deleteAccount.mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' });
+    renderSection();
+    openDialog();
+    typeEmail();
+
+    await submitWithEnter();
+    await screen.findByText('Failed to delete account.');
+    await submitWithEnter();
+
+    await screen.findByRole('link', { name: 'Sign in' });
+  });
+
   it('sends the delete again after the first one failed', async () => {
     deleteAccount.mockResolvedValueOnce({ status: 'error', code: 'UNKNOWN' });
     deleteAccount.mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' });

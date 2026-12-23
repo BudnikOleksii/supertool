@@ -44,6 +44,11 @@ const useDeleteRequest = (deleteAction: DeleteAccountAction) => {
   const [isPending, startTransition] = useTransition();
   const isRunningRef = useRef(false);
 
+  const allowRetry = useCallback((failureCode: string): void => {
+    isRunningRef.current = false;
+    setErrorCode(failureCode);
+  }, []);
+
   const handleConfirm = useCallback((): void => {
     if (isRunningRef.current) {
       return;
@@ -56,16 +61,14 @@ const useDeleteRequest = (deleteAction: DeleteAccountAction) => {
         const result = await deleteAction({ locale });
 
         if (result.status === 'error') {
-          setErrorCode(result.code);
+          allowRetry(result.code);
         }
       } catch (error) {
         unstable_rethrow(error);
-        setErrorCode(DELETE_ACCOUNT_FAILED_CODE);
-      } finally {
-        isRunningRef.current = false;
+        allowRetry(DELETE_ACCOUNT_FAILED_CODE);
       }
     });
-  }, [deleteAction, locale]);
+  }, [deleteAction, locale, allowRetry]);
 
   const clearError = useCallback((): void => {
     setErrorCode(null);
