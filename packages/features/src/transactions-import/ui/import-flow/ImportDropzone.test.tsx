@@ -1,10 +1,10 @@
 import type { RenderResult } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 
-import { createEvent, fireEvent, screen } from '@testing-library/react';
+import { createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderWithMessages } from '../test-support/render-with-messages';
+import { TestMessages } from '../test-support/TestMessages';
 import { ImportDropzone } from './ImportDropzone';
 
 const FILE = new File(['[]'], 'transactions.json');
@@ -14,7 +14,7 @@ const onFileSelect = vi.fn<(file: File) => void>();
 const onClear = vi.fn<() => void>();
 
 const renderDropzone = (props: Partial<ComponentProps<typeof ImportDropzone>> = {}): RenderResult =>
-  renderWithMessages(
+  render(
     <ImportDropzone
       file={null}
       checkErrorKey={null}
@@ -23,6 +23,7 @@ const renderDropzone = (props: Partial<ComponentProps<typeof ImportDropzone>> = 
       onClear={onClear}
       {...props}
     />,
+    { wrapper: TestMessages },
   );
 
 interface FileDragResult {

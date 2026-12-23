@@ -1,12 +1,12 @@
 import type { ComponentProps } from 'react';
 
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ExecuteTransactionImportAction } from '../api/create-execute-transaction-import-action';
 import type { PreviewTransactionImportAction } from '../api/create-preview-transaction-import-action';
 
-import { renderWithMessages } from './test-support/render-with-messages';
+import { TestMessages } from './test-support/TestMessages';
 import { TransactionsImport } from './TransactionsImport';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
@@ -38,9 +38,9 @@ const executeAction = vi.fn<ExecuteTransactionImportAction>().mockResolvedValue(
 
 describe('TransactionsImport', () => {
   it('replaces the flow with the report after the import', async () => {
-    renderWithMessages(
-      <TransactionsImport previewAction={previewAction} executeAction={executeAction} />,
-    );
+    render(<TransactionsImport previewAction={previewAction} executeAction={executeAction} />, {
+      wrapper: TestMessages,
+    });
 
     fireEvent.change(screen.getByLabelText('Upload file'), {
       target: { files: [new File(['[]'], 'transactions.json')] },
