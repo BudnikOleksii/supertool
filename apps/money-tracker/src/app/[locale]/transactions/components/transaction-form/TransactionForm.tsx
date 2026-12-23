@@ -13,6 +13,7 @@ import type {
   TransactionResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
 import { CategoryPicker } from '@supertool/entities/src/category/ui/CategoryPicker';
+import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
 import { TRANSACTION_TYPE_LIST } from '@supertool/entities/src/transaction/model/transaction-type';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
@@ -28,7 +29,6 @@ import {
   FieldTitle,
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
-import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import { useTransactionForm } from './hooks/use-transaction-form';
 import styles from './TransactionForm.module.scss';

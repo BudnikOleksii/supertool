@@ -46,20 +46,30 @@ const CATEGORY_LIST: CategoryResponseDto[] = [
   buildCategory('salary', 'Salary', { type: 'income' }),
 ];
 
+const SHARED_LETTER_CATEGORY_LIST: CategoryResponseDto[] = [
+  buildCategory('groceries', 'Groceries'),
+  buildCategory('cafe', 'Cafe'),
+  buildCategory('clothes', 'Clothes'),
+  buildCategory('eating-home', 'Eating home'),
+  buildCategory('eating-out', 'Eating out'),
+];
+
 interface RenderOptions {
+  categoryList?: CategoryResponseDto[];
   value?: string;
   showAllOption?: boolean;
   onValueChange?: Mock;
 }
 
 const createPicker = ({
+  categoryList = CATEGORY_LIST,
   value = '',
   showAllOption = false,
   onValueChange = vi.fn(),
 }: RenderOptions): ReactElement => (
   <NextIntlClientProvider locale="en" messages={MESSAGES}>
     <CategoryPicker
-      categoryList={CATEGORY_LIST}
+      categoryList={categoryList}
       transactionType=""
       value={value}
       onValueChange={onValueChange}
@@ -256,6 +266,59 @@ describe('CategoryPicker panel alignment', () => {
   });
 });
 
+describe('CategoryPicker typed search', () => {
+  it('joins letters typed quickly and starts again after a pause', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    renderPicker({ categoryList: SHARED_LETTER_CATEGORY_LIST, value: 'groceries' });
+    openPicker();
+
+    pressKey('c');
+    pressKey('l');
+    expect(document.activeElement?.textContent).toBe('Clothes');
+
+    vi.advanceTimersByTime(TYPEAHEAD_PAUSE_MS);
+    pressKey('g');
+    expect(document.activeElement?.textContent).toBe('Groceries');
+  });
+
+  it('takes Space as a character while a search runs', () => {
+    renderPicker({ categoryList: SHARED_LETTER_CATEGORY_LIST, value: 'groceries' });
+    openPicker();
+
+    for (const key of 'eating') {
+      pressKey(key);
+    }
+    expect(document.activeElement?.textContent).toBe('Eating home');
+
+    expect(pressKey(' ')).toBe(false);
+    expect(document.activeElement?.textContent).toBe('Eating home');
+
+    pressKey('o');
+    expect(document.activeElement?.textContent).toBe('Eating out');
+  });
+
+  it('does not select on a Space that no option continues with', () => {
+    renderPicker({ categoryList: SHARED_LETTER_CATEGORY_LIST, value: 'groceries' });
+    openPicker();
+
+    pressKey('c');
+
+    expect(pressKey(' ')).toBe(false);
+    expect(document.activeElement?.textContent).toBe('Cafe');
+  });
+
+  it('leaves Space to the browser again after a pause in the search', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    renderPicker({ categoryList: SHARED_LETTER_CATEGORY_LIST, value: 'groceries' });
+    openPicker();
+
+    pressKey('c');
+    vi.advanceTimersByTime(TYPEAHEAD_PAUSE_MS);
+
+    expect(pressKey(' ')).toBe(true);
+  });
+});
+
 describe('CategoryPicker keyboard', () => {
   it.each([
     { name: 'ArrowDown moves to the next option', key: 'ArrowDown', from: 'food', to: 'transport' },
@@ -317,20 +380,6 @@ describe('CategoryPicker keyboard', () => {
     screen.getByRole('listbox', { name: 'Food' });
   });
 
-  it('joins letters typed quickly and starts again after a pause', () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    renderPicker({ value: 'groceries' });
-    openPicker();
-
-    pressKey('c');
-    pressKey('a');
-    expect(document.activeElement?.textContent).toBe('Cafe');
-
-    vi.advanceTimersByTime(TYPEAHEAD_PAUSE_MS);
-    pressKey('g');
-    expect(document.activeElement?.textContent).toBe('Groceries');
-  });
-
   it('moves between the lists with ArrowRight and ArrowLeft', () => {
     renderPicker({ value: 'groceries' });
     openPicker();
@@ -339,12 +388,13 @@ describe('CategoryPicker keyboard', () => {
     expect(document.activeElement).toBe(getMainOption('food'));
 
     pressKey('ArrowRight');
-    expect(screen.getByRole('listbox', { name: 'Food' }).contains(document.activeElement)).toBe(
-      true,
+    const [firstOption] = within(screen.getByRole('listbox', { name: 'Food' })).getAllByRole(
+      'option',
     );
+    expect(document.activeElement).toBe(firstOption);
   });
 
-  it('leaves key combinations and Space to the browser', () => {
+  it('leaves key combinations and a Space outside a search to the browser', () => {
     renderPicker({ value: 'groceries' });
     openPicker();
     const option = document.activeElement;

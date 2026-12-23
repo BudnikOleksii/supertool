@@ -60,7 +60,7 @@ When a read of the dashboard is answered with `UNAUTHORIZED`, the system SHALL r
 
 ### Requirement: The range of the dashboard stays between January 2000 and December of next year
 
-The system SHALL accept the `dateFrom` and `dateTo` of the dashboard URL only when both dates lie between 1 January 2000 and 31 December of the next calendar year. The system SHALL treat a range with a date outside these bounds like a range with a malformed date: it shows the month of the latest transaction, or the current month when there is no such month within the bounds or the month is in the future. The month navigator of the transaction lists has the same bounds.
+The system SHALL accept the `dateFrom` and `dateTo` of the dashboard URL only when both dates lie between 1 January 2000 and 31 December of the next calendar year. The system SHALL treat a range with a date outside these bounds like a range with a malformed date: it shows the month of the latest transaction, or the current month when there is no such month within the bounds or the month is in the future. The month navigator of the transaction lists has the same bounds. The date fields of the dashboard SHALL offer only dates within these bounds, and no range whose end is before its start.
 
 #### Scenario: A range that leaves the bounds
 
@@ -73,6 +73,12 @@ The system SHALL accept the `dateFrom` and `dateTo` of the dashboard URL only wh
 - GIVEN that the current year is 2026
 - WHEN the user opens the dashboard with `dateFrom=2000-01-01&dateTo=2027-12-31`
 - THEN the dashboard uses exactly this range
+
+#### Scenario: The date fields know the bounds
+
+- GIVEN that the current year is 2026 and the dashboard shows 2025-02-01 to 2025-02-28
+- WHEN the user opens the date fields
+- THEN "From" offers the dates 2000-01-01 to 2025-02-28 and "To" the dates 2025-02-01 to 2027-12-31
 
 #### Scenario: The latest transaction is older than the bounds
 

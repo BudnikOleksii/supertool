@@ -2,10 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   checkIsPeriodWithinBounds,
+  checkIsSelectableDate,
   checkIsSelectablePeriod,
   checkIsValidPeriod,
   getCurrentPeriod,
   getMaxPeriod,
+  getMaxSelectableDate,
   getMonthDateRange,
   getNextPeriod,
   getNextYearPeriod,
@@ -64,6 +66,27 @@ describe('the bounds of a period', () => {
     vi.setSystemTime(new Date('2026-06-15T12:00:00.000Z'));
 
     expect(checkIsSelectablePeriod(period)).toBe(isSelectable);
+  });
+
+  it.each([
+    ['1999-12-31', false],
+    ['2000-01-01', true],
+    ['2027-12-31', true],
+    ['2028-01-01', false],
+    ['2026-02-30', false],
+    ['', false],
+  ])('lets the date %s be selected: %s', (date, isSelectable) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-15T12:00:00.000Z'));
+
+    expect(checkIsSelectableDate(date)).toBe(isSelectable);
+  });
+
+  it('ends on the last day of the last month', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-15T12:00:00.000Z'));
+
+    expect(getMaxSelectableDate()).toBe('2027-12-31');
   });
 
   it('includes both ends', () => {

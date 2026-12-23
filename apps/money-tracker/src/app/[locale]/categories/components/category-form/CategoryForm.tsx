@@ -8,6 +8,7 @@ import { Controller } from 'react-hook-form';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
 import { TRANSACTION_TYPE_LIST } from '@supertool/entities/src/transaction/model/transaction-type';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
@@ -24,7 +25,6 @@ import {
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
-import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import styles from './CategoryForm.module.scss';
 import { useCategoryForm } from './hooks/use-category-form';

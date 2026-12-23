@@ -10,7 +10,7 @@ const { previewTransactionImport, executeTransactionImport } = vi.hoisted(() => 
   executeTransactionImport: vi.fn(),
 }));
 
-vi.mock('@supertool/widgets/src/action-error/ui/SessionExpiredMessage', () => ({
+vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
   SessionExpiredMessage: () => 'session expired',
 }));
 

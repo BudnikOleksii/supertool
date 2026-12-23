@@ -8,10 +8,10 @@ interface FindTypeaheadIndexParams {
   currentIndex: number;
 }
 
-const normalize = (text: string): string => text.trim().toLocaleLowerCase();
+const normalizeLabel = (label: string): string => label.trim().toLocaleLowerCase();
 
 const findIndexFrom = (labelList: string[], prefix: string, startIndex: number): number => {
-  const checkMatches = (label: string): boolean => normalize(label).startsWith(prefix);
+  const checkMatches = (label: string): boolean => normalizeLabel(label).startsWith(prefix);
   const indexAfterStart = labelList.findIndex(
     (label, index) => index >= startIndex && checkMatches(label),
   );
@@ -24,7 +24,7 @@ export const findTypeaheadIndex = ({
   query,
   currentIndex,
 }: FindTypeaheadIndexParams): number => {
-  const prefix = normalize(query);
+  const prefix = query.toLocaleLowerCase();
   const distinctCharacterList = [...new Set(prefix)];
   const [firstCharacter = ''] = distinctCharacterList;
 

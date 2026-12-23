@@ -5,6 +5,7 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,7 +21,6 @@ import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Field, FieldError, FieldLabel, FieldTitle } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
-import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import styles from './DeleteAccountSection.module.scss';
 import { DELETE_ACCOUNT_FAILED_CODE, useDeleteAccount } from './hooks/use-delete-account';

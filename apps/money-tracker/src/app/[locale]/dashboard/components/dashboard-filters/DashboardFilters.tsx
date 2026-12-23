@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { TransactionType } from '@supertool/core/src/api-contract/types.gen';
+import { MIN_SELECTABLE_DATE } from '@supertool/entities/src/period/model/period';
 import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
@@ -17,10 +18,11 @@ import { useDashboardFilters } from './hooks/use-dashboard-filters';
 interface Props {
   dateFrom: string;
   dateTo: string;
+  maxDate: string;
   type?: TransactionType | undefined;
 }
 
-export const DashboardFilters: FC<Props> = ({ dateFrom, dateTo, type }) => {
+export const DashboardFilters: FC<Props> = ({ dateFrom, dateTo, maxDate, type }) => {
   const translate = useTranslations(`${I18N_NAMESPACE.dashboardPage}.filters`);
   const { handleDateFromChange, handleDateToChange, handleTypeChange } = useDashboardFilters();
 
@@ -37,6 +39,7 @@ export const DashboardFilters: FC<Props> = ({ dateFrom, dateTo, type }) => {
         <Input
           type="date"
           value={dateFrom}
+          min={MIN_SELECTABLE_DATE}
           max={dateTo}
           onChange={(event: ChangeEvent<HTMLInputElement>) => {
             handleDateFromChange(event.target.value);
@@ -50,6 +53,7 @@ export const DashboardFilters: FC<Props> = ({ dateFrom, dateTo, type }) => {
           type="date"
           value={dateTo}
           min={dateFrom}
+          max={maxDate}
           onChange={(event: ChangeEvent<HTMLInputElement>) => {
             handleDateToChange(event.target.value);
           }}

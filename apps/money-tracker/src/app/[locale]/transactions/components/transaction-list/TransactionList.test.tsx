@@ -8,25 +8,12 @@ import type {
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/format-transaction-date';
 
+import type { RowActionsParams } from '../transaction-card/TransactionCard';
+
 import { TransactionList } from './TransactionList';
 
 vi.mock('next-intl/server', () => ({
   getTranslations: async () => (key: string) => key,
-}));
-
-vi.mock('../../../../../actions/delete-transaction', () => ({ deleteTransaction: vi.fn() }));
-
-vi.mock('next-intl', () => ({
-  useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
-  useLocale: () => 'en',
-}));
-
-vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  Link: ({ children, ...props }: React.ComponentProps<'a'>) => (
-    <a {...props} href="#test">
-      {children}
-    </a>
-  ),
 }));
 
 vi.mock('../../../../../components/bulk-delete/TransactionSelectCheckbox', () => ({
@@ -36,8 +23,8 @@ vi.mock('../../../../../components/bulk-delete/TransactionSelectCheckbox', () =>
 }));
 
 const LOCALE = 'en-US';
-const PERIOD = '2025-02';
-const PAGE = 1;
+
+const renderRowActions = ({ id }: RowActionsParams): string => `actions of ${id}`;
 
 const buildTransaction = (overrides: Partial<TransactionResponseDto>): TransactionResponseDto => ({
   id: 'transaction-1',
@@ -63,10 +50,8 @@ const renderList = async (
     await renderTransactionList({
       transactionList,
       locale: LOCALE,
-      period: PERIOD,
-      page: PAGE,
       sortBy,
-      sortOrder: 'desc',
+      renderRowActions,
     }),
   );
 };
@@ -115,22 +100,16 @@ describe('TransactionList', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(transactionList.length);
   });
 
-  it('exposes always-visible duplicate, edit and delete controls per card (touch reachability)', async () => {
-    const transactionList = [
-      buildTransaction({ id: 'transaction-1' }),
-      buildTransaction({ id: 'transaction-2', categoryParentName: null, categoryName: 'Salary' }),
-    ];
+  it.each(['date', 'amount'] as const)(
+    'shows the row actions of every card when sorted by %s',
+    async (sortBy) => {
+      await renderList(
+        [buildTransaction({ id: 'transaction-1' }), buildTransaction({ id: 'transaction-2' })],
+        sortBy,
+      );
 
-    await renderList(transactionList);
-
-    expect(screen.getAllByRole('link', { name: 'actions.copy' })).toHaveLength(
-      transactionList.length,
-    );
-    expect(screen.getAllByRole('link', { name: 'actions.edit' })).toHaveLength(
-      transactionList.length,
-    );
-    expect(screen.getAllByRole('button', { name: 'actions.delete' })).toHaveLength(
-      transactionList.length,
-    );
-  });
+      screen.getByText('actions of transaction-1');
+      screen.getByText('actions of transaction-2');
+    },
+  );
 });

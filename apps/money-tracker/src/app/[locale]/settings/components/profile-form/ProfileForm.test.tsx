@@ -7,7 +7,7 @@ import { ProfileForm } from './ProfileForm';
 
 const { updateProfile } = vi.hoisted(() => ({ updateProfile: vi.fn() }));
 
-vi.mock('@supertool/widgets/src/action-error/ui/SessionExpiredMessage', () => ({
+vi.mock('@supertool/entities/src/session/ui/SessionExpiredMessage', () => ({
   SessionExpiredMessage: () => 'session expired',
 }));
 

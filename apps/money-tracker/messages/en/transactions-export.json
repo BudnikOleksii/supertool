@@ -1,0 +1,11 @@
+{
+  "trigger": "Export",
+  "loading": "Exporting…",
+  "csv": "Export as CSV",
+  "json": "Export as JSON",
+  "truncated": "Only the first {limit, number} transactions were exported. Narrow the filters to get the rest.",
+  "errors": {
+    "VALIDATION_ERROR": "That export can’t be created. Please adjust the filters and try again.",
+    "UNKNOWN": "The export couldn’t be created. Please try again."
+  }
+}

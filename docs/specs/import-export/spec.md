@@ -2,9 +2,67 @@
 
 ## Purpose
 
-Importing transactions from a CSV or JSON file and exporting them to one. This file holds the requirements added by stories so far; the baseline requirements of the area are added by the ARCH-08 slice migrations.
+Importing transactions from a CSV or JSON file and exporting them to one. This file holds the requirements added by stories so far; the baseline of the export is complete, the baseline of the import is added by ARCH-08.
 
 ## Requirements
+
+### Requirement: The list of a month can be exported as a CSV or a JSON file
+
+On the list of transactions and on the list of one category, the system SHALL offer an export as CSV and as JSON. The export SHALL cover the month that the list shows. On the list of transactions it SHALL also apply the chosen type, category and sort order; on the list of one category it SHALL hold that category only. The browser SHALL save the file under the name the API gives it, or as `transactions.csv` or `transactions.json` when the API gives none.
+
+#### Scenario: The formats of the export
+
+- GIVEN a list of transactions
+- WHEN the user opens the export menu
+- THEN it offers CSV and JSON, in this order
+
+#### Scenario: The month is exported in the chosen format
+
+- GIVEN a month with transactions
+- WHEN the user chooses CSV or JSON
+- THEN a file of that format with the transactions of the month is downloaded
+
+#### Scenario: The export follows the filter of the list
+
+- GIVEN a list that is filtered by the type "Income"
+- WHEN the user exports it as JSON
+- THEN the file holds income only
+
+#### Scenario: The API gives no file name
+
+- GIVEN an answer of the API without a file name
+- WHEN the user exports the list as CSV or JSON
+- THEN the file is called `transactions.csv` or `transactions.json`
+
+#### Scenario: The export fails
+
+- GIVEN an export that the API rejects or does not answer
+- WHEN the user chooses a format
+- THEN a message under the export button says that the export could not be created
+- AND no file is downloaded
+
+### Requirement: An export that does not hold every transaction says so
+
+The API exports at most 10,000 transactions. When it cuts an export at this limit, the system SHALL still download the file and SHALL show a message under the export button that names the limit and asks the user to narrow the filters. The message SHALL disappear when the next export starts.
+
+#### Scenario: The export is cut
+
+- GIVEN a list with more than 10,000 transactions
+- WHEN the user exports it
+- THEN the file is downloaded
+- AND the message "Only the first 10,000 transactions were exported. Narrow the filters to get the rest." is shown
+
+#### Scenario: The export is complete
+
+- GIVEN a list with at most 10,000 transactions
+- WHEN the user exports it
+- THEN the file is downloaded and no message is shown
+
+#### Scenario: A complete export follows a cut one
+
+- GIVEN the message of a cut export
+- WHEN the user narrows the filters and exports again
+- THEN the message is gone
 
 ### Requirement: Text fields of the CSV export cannot start a spreadsheet formula
 

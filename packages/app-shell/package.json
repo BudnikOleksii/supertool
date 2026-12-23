@@ -18,6 +18,7 @@
     "@supertool/config": "workspace:*",
     "@supertool/core": "workspace:*",
     "@supertool/entities": "workspace:*",
+    "@supertool/features": "workspace:*",
     "@supertool/lib": "workspace:*",
     "server-only": "catalog:"
   },

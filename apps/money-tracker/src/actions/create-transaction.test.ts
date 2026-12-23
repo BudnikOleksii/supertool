@@ -90,6 +90,13 @@ describe('createTransaction', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('refuses a date that no list can show without calling the API', async () => {
+    const actual = await createTransaction({ ...VALID_VALUES, date: '2205-03-25' }, LOCALE);
+
+    expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('revalidates and redirects to the created month on success', async () => {
     create.mockResolvedValue(TRANSACTION);
     mockTransactionsBefore(NO_TRANSACTIONS_BEFORE);

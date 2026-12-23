@@ -71,7 +71,7 @@ The full list — one row per invariant with its rule ID and fixture names — i
 | 2 | ARCH-05 | `05a` env + app-shell skeleton; `05b` error-reporter, `05c` backend-api (+ `api-contract` split), `05d` auth; `05e` port-fakes | 05b–05d parallel after 05a |
 | 3 | ARCH-06 | Entities: period, category, transaction, session | Parallel per entity after the skeleton |
 | 4a | ARCH-07 | Feature-slice skill + reference slices `transactions-export`, then `transaction-delete` (T-51), each with its baseline spec | — |
-| 4b | ARCH-08 | The 12 remaining slices: group 1 (leaves), then group 2 (`transactions-list`, `transactions-by-category`, `onboarding`) | **Highly parallel** within a group, one slice per agent. This is the SDD pilot backlog |
+| 4b | ARCH-08 | The 12 remaining slices: group 1 (leaves), then group 2 (`transactions-list`, `transactions-by-category`, `onboarding`) | Seven PRs, up to three workers in parallel (T-118) |
 | 5 | ARCH-09 | `09a` widgets (`app-frame`), `09b` 7 surfaces, `09c` app-shell, `09d` thin app; delete `packages/shell` | Surfaces in parallel |
 | 6 | ARCH-10 | Close the contour: no legacy packages, no suppressions, `legacy-app` → `app`, remove legacy rules from AGENTS.md | — |
 | any | ARCH-11 | API layering rules (controller → service → repository; drizzle only in repositories; explicit `@Inject`; import fence) | Anytime after 02a |

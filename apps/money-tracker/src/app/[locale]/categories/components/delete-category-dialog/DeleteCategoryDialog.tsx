@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,7 +21,6 @@ import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
 import { Field, FieldContent, FieldLabel, FieldTitle } from '@supertool/ui/src/field/Field';
-import { ActionErrorMessage } from '@supertool/widgets/src/action-error/ui/ActionErrorMessage';
 
 import styles from './DeleteCategoryDialog.module.scss';
 import { useDeleteCategory } from './hooks/use-delete-category';

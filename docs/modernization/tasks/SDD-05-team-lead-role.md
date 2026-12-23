@@ -1,6 +1,6 @@
 ---
 id: SDD-05
-title: Team-lead role (story-cycle → issue-driven), piloted on small real stories, then ARCH slices
+title: Team-lead role (story-cycle → issue-driven), piloted on small real stories
 workstream: WS4
 status: in-progress
 depends_on: [SDD-03, SDD-04]
@@ -26,7 +26,7 @@ One `ready` story issue goes to a merged PR without a human in the loop, and sev
   5. Open the PR with `closes #N`. Return `AFK-NEXT: wait` for CI and reviews. Do fix rounds, at most 3, then `needs human`.
   6. When `gates.mjs` passes: with `autoMerge` off (the pilot, T-64 stage 1) the runner stops and the owner merges; the next tick closes the story if needed, runs `unblock.mjs` (T-32), releases the claim and removes the worktree. With `autoMerge` on (stage 2) the runner (not the model) squash-merges at the reviewed head SHA and does the same cleanup.
 - **Retry limits and safety** come from the spec.
-- **Pilot (T-63).** Turn 3–5 small, independent, real tasks into `story` issues: first "lint the root `*.mjs` scripts" (a DEP-02 follow-up; no UI, no risky path), then a `.github/**` task (the risky-path / `approved` branch) and a UI task (visual QA and the dev-server lock). ARCH-08 slices follow once ARCH-07 exists. Run 1 instance. A second instance is allowed only after prototype check 2 passed and the machine load of one full story is measured (T-35).
+- **Pilot (T-63).** Turn 3–5 small, independent, real tasks into `story` issues: first "lint the root `*.mjs` scripts" (a DEP-02 follow-up; no UI, no risky path), then a `.github/**` task (the risky-path / `approved` branch) and a UI task (visual QA and the dev-server lock). The ARCH-08 slices are not stories (T-118). Run 1 instance. A second instance is allowed only after prototype check 2 passed and the machine load of one full story is measured (T-35).
 - **Measure.** Prototype check 3 (median cost of the first three size-M stories against the 50 USD threshold). Cost per story, the number of fix rounds, and how often `needs human` happens. Write the numbers to `docs/sdd/pilot-report.md`.
 - **Retire `story-cycle`.** Delete the skill once the pilot passes.
 - **Move the remaining cards.** The remaining modernization cards become issues (README → "After SDD-05 lands").
@@ -41,7 +41,7 @@ The human watches the first story tick by tick (`--once`) before parallel runs a
 
 ## Owner decisions (2026-12-21, grilling)
 
-- **T-63 — pilot backlog.** The pilot does not wait for ARCH-08. Its first stories are 3–5 small independent real tasks: "lint the root `*.mjs` scripts" (a DEP-02 follow-up; no UI, no risky path), then a `.github/**` task (the risky-path / `approved` branch), then a UI task (visual QA and the dev-server lock). ARCH slices follow once ARCH-07 exists. **Consequence:** the stories are heterogeneous, so the median cost for prototype check 3 is less representative than it would be on uniform slices; read it as a first measurement, not as the budget for a slice. The skill therefore does not assume a story is an ARCH slice: the Inventory + Mapping in `tasks.md` and the baseline spec as the delta apply only when the story says it is a slice migration.
+- **T-63 — pilot backlog.** The pilot does not wait for ARCH-08. Its first stories are 3–5 small independent real tasks: "lint the root `*.mjs` scripts" (a DEP-02 follow-up; no UI, no risky path), then a `.github/**` task (the risky-path / `approved` branch), then a UI task (visual QA and the dev-server lock). The ARCH-08 slices are not stories (T-118). **Consequence:** the stories are heterogeneous, so the median cost for prototype check 3 is less representative than it would be on uniform slices; read it as a first measurement, not as the budget for a slice. The skill therefore does not assume a story is an ARCH slice: the Inventory + Mapping in `tasks.md` and the baseline spec as the delta apply only when the story says it is a slice migration.
 - **T-64 — auto-merge in two stages; pilot story cap.** Stage 1: the owner merges (`autoMerge: false`). Stage 2: auto-merge is switched on later by a separate owner-approved config PR and applies only to `story` issues handled by the afk runner; every other PR is merged by the owner as today. `budgets.storyUsd` is 60 for the pilot (was 150); `dailyUsd` stays 150.
 - The human gate stays: the owner watches the first story tick by tick (`--once`).
 

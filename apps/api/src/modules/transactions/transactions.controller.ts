@@ -34,10 +34,10 @@ import {
 } from '@nestjs/swagger';
 import { Session } from '@thallesp/nestjs-better-auth';
 
-import { EXPORT_TRUNCATED_HEADER } from '@supertool/config/src/api-limits/transaction-export';
 import { TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES } from '@supertool/config/src/api-limits/transaction-import';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
+import { EXPORT_TRUNCATED_HEADER } from '@supertool/core/src/primitives/http-header/export-truncated-header';
 
 import type { auth } from '../../auth/auth';
 

@@ -70,7 +70,7 @@ When the session of the user ended before a category is created, changed or dele
 
 ### Requirement: The category picker works with the keyboard
 
-The category picker of the transaction form and of the transaction filters SHALL open on ArrowDown on its closed trigger, with the focus on the selected category or, without a selection, on the first option. In an open list the system SHALL move the focus with ArrowDown and ArrowUp from one end to the other, with Home and End to the first and the last option, and with typed characters to the next option whose name starts with them. ArrowRight and ArrowLeft SHALL move the focus between the main categories and the subcategories, and Escape SHALL close the picker. None of these keys SHALL change the selected category.
+The category picker of the transaction form and of the transaction filters SHALL open on ArrowDown on its closed trigger, with the focus on the selected category or, without a selection, on the first option. In an open list the system SHALL move the focus with ArrowDown and ArrowUp from one end to the other, with Home and End to the first and the last option, and with typed characters to the next option whose name starts with them. A Space typed without a pause after another character SHALL be a character of the search and SHALL NOT select an option; at any other time Space SHALL select the option with the focus. ArrowRight and ArrowLeft SHALL move the focus between the main categories and the subcategories, and Escape SHALL close the picker. Except for that Space, none of these keys SHALL change the selected category.
 
 #### Scenario: ArrowDown opens the closed picker
 
@@ -107,9 +107,22 @@ The category picker of the transaction form and of the transaction filters SHALL
 
 #### Scenario: Letters typed quickly are one search
 
-- GIVEN the picker is open and the focus is in a list with "Groceries" and "Cafe"
-- WHEN the user types "c" and "a" without a pause, and "g" after a pause
-- THEN the focus is on "Cafe" and then on "Groceries"
+- GIVEN the picker is open and the focus is in a list with "Groceries", "Cafe" and "Clothes"
+- WHEN the user types "c" and "l" without a pause, and "g" after a pause
+- THEN the focus is on "Clothes" and then on "Groceries"
+
+#### Scenario: A Space inside a search is a character
+
+- GIVEN the picker is open and the focus is in a list with "Eating home" and "Eating out"
+- WHEN the user types "eating o" without a pause
+- THEN the focus is on "Eating out"
+- AND no category is selected by the Space
+
+#### Scenario: A Space after a pause is not part of a search
+
+- GIVEN the picker is open and the user typed "c" and then paused
+- WHEN the user presses Space
+- THEN the option with the focus is selected
 
 #### Scenario: The arrows move between the two lists
 

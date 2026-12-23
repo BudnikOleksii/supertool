@@ -110,6 +110,17 @@ describe('updateTransaction', () => {
     expect(update).not.toHaveBeenCalled();
   });
 
+  it('refuses a date that no list can show without calling the API', async () => {
+    const actual = await updateTransaction(
+      TRANSACTION_ID,
+      { ...VALID_VALUES, date: '1999-12-31' },
+      LOCALE,
+    );
+
+    expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it('revalidates and redirects to the transaction month on success', async () => {
     update.mockResolvedValue(TRANSACTION);
     mockTransactionsBefore(NO_TRANSACTIONS_BEFORE);

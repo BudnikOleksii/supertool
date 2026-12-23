@@ -148,7 +148,7 @@ packages/features/src/transactions-export/
 │   ├── create-export-transactions-action.ts
 │   └── create-export-transactions-action.test.ts
 └── model/
-    ├── export-format.ts
+    ├── export-filter-query.ts
     └── export-result.ts
 ```
 
@@ -190,7 +190,7 @@ Entities never import each other. Where a transaction row needs a category label
 | `transaction-delete` | Row actions, delete confirmation, delete action, redirect after delete | `ui`, `api` |
 | `bulk-delete` | Selection context, select checkbox, action bar, confirm dialog, bulk-delete action | `ui`, `api`, `model` |
 | `transactions-import` | Dropzone, preview, error and result panels, near-duplicate alert, the import flow hook, file checks, preview and execute actions | `ui`, `api`, `model` |
-| `transactions-export` | Export menu, download helper, export action, format types | `ui`, `api`, `model` |
+| `transactions-export` | Export menu, download helper, export action, result and filter types | `ui`, `api`, `model` |
 | `period-select` | Month navigator | `ui` |
 | `categories-manage` | Category tree, form, delete dialog, create/update/delete actions, form schema | `ui`, `api`, `model` |
 | `profile` | Profile form (names), update-profile, update-locale | `ui`, `api`, `model` |
@@ -279,7 +279,7 @@ export interface TransactionsApi {
   bulkDelete: (body: BulkDeleteTransactionsDto) => Promise<BulkDeleteResponseDto>;
   importPreview: (file: File) => Promise<TransactionImportPreviewResponseDto>;
   importExecute: (file: File) => Promise<TransactionImportResponseDto>;
-  export: (query: TransactionExportQuery) => Promise<ExportedFile>; // { content: Blob, fileName }
+  export: (query: TransactionExportQuery) => Promise<ExportedFile>; // { content: Blob, fileName, isTruncated }
 }
 
 export interface CategoriesApi {
@@ -467,13 +467,15 @@ export const createTransaction = async (input: TransactionFormValues): Promise<A
   createCreateTransactionAction(await createServerPorts())(input);
 ```
 
-**Recorded fallback.** If the prop threading proves too heavy in the ARCH-07 reference slices, the fallback is a server-ports package that `api` segments may import (one `'use server'` file per action inside the slice). Switching to it needs a new decision in `decisions.md` first. Considered and rejected: a global registration slot filled at server start (hidden state that fails at runtime, not at lint time).
+**Verdict (ARCH-07).** The prop threading is light enough, so the rule stays: in both reference slices the route hands the action to the component in one step. A list between them gets a slot, not the action. The count is in the ARCH-07 card.
+
+**Recorded fallback, not used.** If the prop threading had proved too heavy in the ARCH-07 reference slices, the fallback was a server-ports package that `api` segments may import (one `'use server'` file per action inside the slice). Switching to it needs a new decision in `decisions.md` first. Considered and rejected: a global registration slot filled at server start (hidden state that fails at runtime, not at lint time).
 
 Conventions for every server function:
 
 - A mutation returns `ActionState` (`idle | success | error` with a code), never throws across the server/client boundary for an expected outcome, and calls `revalidatePath` itself before returning.
 - A read returns a discriminated result (`{ status: 'success', … } | { status: 'error' }`) when the screen renders an inline error state, or throws `AppError` into the nearest `error.tsx` when it does not. A failed read is never returned as an empty list or as "not found": `toReadFailure(error, locale)` in `lib/src/i18n-navigation` (T-114) redirects an `UNAUTHORIZED` read to sign-in and answers `{ status: 'error' }` for every other `AppError`. A read that is not in a slice yet calls it through `resolveReadFailure(error)` in `app-shell/src/guards`.
-- An `UNAUTHORIZED` mutation does not redirect (T-113): the surface shows a message with a link to sign-in and keeps the typed values. The proxy lets a server action without a session cookie through, so that the API gives this answer. `ActionErrorMessage` in `widgets/src/action-error` renders it for every surface.
+- An `UNAUTHORIZED` mutation does not redirect (T-113): the surface shows a message with a link to sign-in and keeps the typed values. The proxy lets a server action without a session cookie through, so that the API gives this answer. `ActionErrorMessage` in `entities/src/session/ui` (T-117) renders it for every surface.
 - Input is validated in the action with the same zod schema from `model` that the form uses.
 - Route guards (`requireOnboardedProfile`: fetch the profile, redirect to sign-in or onboarding) live in `app-shell/src/guards` and are called by route files.
 
@@ -555,7 +557,7 @@ The provider tree (`NextIntlClientProvider`, the theme provider, `PortsProvider`
 ### Message namespaces (T-49)
 
 - Message files stay in the tool app: `apps/<tool>/messages/{en,uk}/<namespace>.json`. The en/uk key-parity gate and hard rule 4 are unchanged.
-- **One namespace per owner.** Each feature, widget and surface reads its own namespace and nothing else; the file is named after the owner (`transactions-list.json`, `app-frame.json`, `dashboard.json`). Entities with UI get one too (`category.json`). Truly generic strings (generic validation messages, "Cancel") live in one `common` namespace.
+- **One namespace per owner.** Each feature, widget and surface reads its own namespace and nothing else; the file is named after the owner (`transactions-list.json`, `app-frame.json`, `dashboard.json`). Entities with UI get one too (`category.json`, `session.json`). Truly generic strings (generic validation messages, "Cancel") live in one `common` namespace.
 - Today's per-page namespaces (`transactionsPage`, `settingsPage`, …) are re-cut slice by slice: a slice migration moves its keys into its own namespace in the same PR, in both locales.
 - The namespace registry (`I18N_NAMESPACE`) stays in `@supertool/config/src/i18n/`; the namespace → file map and the dynamic import of messages stay in the app, because only the app knows its `messages/` folder.
 - `model` and `lib` never import next-intl. They return keys or codes; `ui` translates. ICU interpolation only, no string concatenation.
