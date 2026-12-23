@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { stdout } from 'node:process';
 
 import { CHECK_LIST, getLintRuleIdList, getRepoCheckList } from '../rules/registry.mjs';
+import { compareLimitsWithBase, formatRaisedLimit } from './base-limits.mjs';
 import { getConfigProblemList } from './config-severity.mjs';
 import {
   countViolations,
@@ -20,6 +21,7 @@ export const FLAG = {
   SUMMARY: '--summary',
   LOWER_LIMITS: '--lower-limits',
   LIST: '--list',
+  COMPARE_LIMITS: '--compare-limits',
 };
 
 export const IGNORE_PATTERN_LIST = [
@@ -152,7 +154,34 @@ const runArchitectureChecks = async (repoCheckList) => {
   };
 };
 
+const runCompareLimits = (argumentList) => {
+  const base = argumentList[argumentList.indexOf(FLAG.COMPARE_LIMITS) + 1];
+
+  if (base === undefined || base.startsWith('-')) {
+    write(`lint:arch: ${FLAG.COMPARE_LIMITS} needs the base commit, for example HEAD^1`);
+
+    return 1;
+  }
+
+  const raisedLimitList = compareLimitsWithBase({ base, limits: readJson(LIMITS_PATH) });
+
+  if (raisedLimitList.length > 0) {
+    writeLineList(raisedLimitList.map((raisedLimit) => `  - ${formatRaisedLimit(raisedLimit)}`));
+    write(`lint:arch: ${raisedLimitList.length} limits are higher than in ${base}`);
+
+    return 1;
+  }
+
+  write(`lint:arch: no limit is higher than in ${base}`);
+
+  return 0;
+};
+
 export const main = async (argumentList) => {
+  if (argumentList.includes(FLAG.COMPARE_LIMITS)) {
+    return runCompareLimits(argumentList);
+  }
+
   const config = readJson(ARCHITECTURE_CONFIG_PATH);
   const limits = readJson(LIMITS_PATH);
   const ruleIdList = getLintRuleIdList(CHECK_LIST);

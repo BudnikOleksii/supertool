@@ -53,6 +53,21 @@ describe('createGh reads', () => {
     ]);
   });
 
+  it('reads a file at a commit and the merge base of a branch', async () => {
+    const { run, callList } = createRunner([
+      { stdout: { merge_base_commit: { sha: 'abc' } } },
+      { stdout: { content: 'eyJh\nIjoxfQ==\n', encoding: 'base64' } },
+    ]);
+    const gh = createGh({ run });
+
+    expect(await gh.getMergeBaseSha({ base: 'main', head: 'def' })).toBe('abc');
+    expect(await gh.getFileText({ path: 'package.json', ref: 'abc' })).toBe('{"a":1}');
+    expect(callList.map(({ argList }) => argList.at(-1))).toEqual([
+      'repos/{owner}/{repo}/compare/main...def',
+      'repos/{owner}/{repo}/contents/package.json?ref=abc',
+    ]);
+  });
+
   it('reads the review threads of a pull request through GraphQL across pages', async () => {
     const createPage = (nodeList) => ({
       data: { repository: { pullRequest: { reviewThreads: { nodes: nodeList } } } },

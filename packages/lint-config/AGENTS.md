@@ -12,12 +12,13 @@ A rule counts only when its bad fixtures fail (decision T-08). A rule without fi
 ```bash
 pnpm lint:arch:fixtures      # node scripts/check-fixtures.mjs: every bad fixture fails, every good one passes
 pnpm lint:arch               # run the rules over the repo and compare the counts with the limits
+pnpm lint:arch --compare-limits HEAD^1   # fail when a limit is higher than in that commit
 pnpm lint:arch:summary       # print count / limit per package and rule (add --list for every violation)
 pnpm lint:arch:lower-limits  # rewrite the limits downwards to the current counts; never raises, never adds
 pnpm --filter @supertool/lint-config test   # unit tests of the rules, the harness and the limits
 ```
 
-The pre-push hook and the CI job `arch-contour` run the first two and block.
+The pre-push hook and the CI job `arch-contour` run the first two and block; on a pull request the job also compares the limits with the base branch.
 
 ## Layout
 
@@ -60,7 +61,7 @@ contour/                            # the runner, the fixture harness, the limit
 
 `architecture-limits.json` holds the number of violations per package and rule that legacy code is allowed to keep. `pnpm lint:arch` fails when a count is **above** its limit (or has no limit), and also when it is **below**: lower the limit with `pnpm lint:arch:lower-limits` in the same PR. A limit for an unknown package or rule, or one that is not an integer of 1 or more, fails too.
 
-A limit is added by hand, and only in the PR that introduces the rule: run `pnpm lint:arch:summary`, copy the counts into the file, and list them in the PR. Nothing raises a limit afterwards. A rule for paths that do not exist yet starts with no limit, which means zero.
+A limit is added by hand, and only in the PR that introduces the rule: run `pnpm lint:arch:summary`, copy the counts into the file, and list them in the PR. Nothing raises a limit afterwards: on a pull request `arch-contour` compares the file with the base branch and fails on a higher number, and on a new entry of a rule whose fixtures the base already has (`contour/base-limits.mjs`). So a package that moves takes no limit along: fix its violations before the move. A rule for paths that do not exist yet starts with no limit, which means zero.
 
 Known weakness: the counts are not tied to lines, so fixing one violation and adding another in the same package and rule goes unnoticed.
 
