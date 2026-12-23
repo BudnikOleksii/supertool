@@ -4,6 +4,7 @@ import type { FC } from 'react';
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
+import { startTransition, useOptimistic } from 'react';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { formatPeriodLabel } from '@supertool/entities/src/period/model/format-period-label';
@@ -34,19 +35,25 @@ interface Props {
 }
 
 export const MonthNavigator: FC<Props> = ({ period, maxPeriod }) => {
-  const translate = useTranslations(`${I18N_NAMESPACE.navigation}.monthNav`);
+  const translate = useTranslations(I18N_NAMESPACE.periodSelect);
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const periodParts = parsePeriod(period);
+  const [shownPeriod, setShownPeriod] = useOptimistic(period);
+
+  const periodParts = parsePeriod(shownPeriod);
 
   const handleNavigate = (targetPeriod: string) => {
     const next = new URLSearchParams(searchParams.toString());
     next.set(PERIOD_SEARCH_PARAM, targetPeriod);
     next.delete(PAGE_SEARCH_PARAM);
-    router.replace({ pathname, query: Object.fromEntries(next) }, { scroll: false });
+
+    startTransition(() => {
+      setShownPeriod(targetPeriod);
+      router.replace({ pathname, query: Object.fromEntries(next) }, { scroll: false });
+    });
   };
 
   const prepareStep = (targetPeriod: string) => ({

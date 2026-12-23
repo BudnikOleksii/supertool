@@ -8,6 +8,7 @@ export const I18N_NAMESPACE = {
   homePage: 'homePage',
   navigation: 'navigation',
   onboardingPage: 'onboardingPage',
+  periodSelect: 'periodSelect',
   session: 'session',
   settingsPage: 'settingsPage',
   signInPage: 'signInPage',

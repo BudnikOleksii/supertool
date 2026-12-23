@@ -1,4 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps, FC } from 'react';
+
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import { startTransition, use, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MonthNavigator } from './MonthNavigator';
@@ -17,29 +21,70 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => searchParams.value,
 }));
 
-vi.mock('next-intl', () => ({
-  useLocale: () => 'en-US',
-  useTranslations: () => (key: string) => key,
-}));
-
 const MAX_PERIOD = '2027-12';
-const STEP_NAME_LIST = ['previous', 'previousYear', 'nextYear', 'next'];
+const MESSAGES = {
+  periodSelect: {
+    previous: 'Previous month',
+    previousYear: 'Previous year',
+    nextYear: 'Next year',
+    next: 'Next month',
+  },
+};
+const STEP_NAME_LIST = Object.values(MESSAGES.periodSelect);
 
 const getDisabledStepList = (): string[] =>
   STEP_NAME_LIST.filter(
     (name) => screen.getByRole('button', { name }).getAttribute('aria-disabled') === 'true',
   );
 
-describe('MonthNavigator', () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-    searchParams.value = new URLSearchParams();
+const renderNavigator = (
+  period: string,
+  Navigator: FC<ComponentProps<typeof MonthNavigator>> = MonthNavigator,
+): void => {
+  render(
+    <NextIntlClientProvider locale="en-US" messages={MESSAGES}>
+      <Navigator period={period} maxPeriod={MAX_PERIOD} />
+    </NextIntlClientProvider>,
+  );
+};
+
+const clickStep = (name: string): void => {
+  fireEvent.click(screen.getByRole('button', { name }));
+};
+
+const LoadingPage: FC<ComponentProps<typeof MonthNavigator>> = ({ period, maxPeriod }) => {
+  const [loadedPeriod, setLoadedPeriod] = useState<string | Promise<string>>(period);
+
+  replace.mockImplementation(() => {
+    startTransition(() => {
+      setLoadedPeriod(new Promise<string>(() => {}));
+    });
   });
 
-  it('navigates to the previous month', () => {
-    render(<MonthNavigator period="2025-03" maxPeriod={MAX_PERIOD} />);
+  return (
+    <MonthNavigator
+      period={typeof loadedPeriod === 'string' ? loadedPeriod : use(loadedPeriod)}
+      maxPeriod={maxPeriod}
+    />
+  );
+};
 
-    fireEvent.click(screen.getByRole('button', { name: 'previous' }));
+const clickStepInOwnTask = async (name: string): Promise<void> => {
+  await act(async () => {
+    clickStep(name);
+  });
+};
+
+afterEach(() => {
+  replace.mockReset();
+  searchParams.value = new URLSearchParams();
+});
+
+describe('MonthNavigator', () => {
+  it('navigates to the previous month', () => {
+    renderNavigator('2025-03');
+
+    clickStep('Previous month');
 
     expect(replace).toHaveBeenCalledWith(
       { pathname: '/transactions', query: { period: '2025-02' } },
@@ -48,9 +93,9 @@ describe('MonthNavigator', () => {
   });
 
   it('navigates to the next month', () => {
-    render(<MonthNavigator period="2025-03" maxPeriod={MAX_PERIOD} />);
+    renderNavigator('2025-03');
 
-    fireEvent.click(screen.getByRole('button', { name: 'next' }));
+    clickStep('Next month');
 
     expect(replace).toHaveBeenCalledWith(
       { pathname: '/transactions', query: { period: '2025-04' } },
@@ -59,9 +104,9 @@ describe('MonthNavigator', () => {
   });
 
   it('rolls over to the next January from December', () => {
-    render(<MonthNavigator period="2025-12" maxPeriod={MAX_PERIOD} />);
+    renderNavigator('2025-12');
 
-    fireEvent.click(screen.getByRole('button', { name: 'next' }));
+    clickStep('Next month');
 
     expect(replace).toHaveBeenCalledWith(
       { pathname: '/transactions', query: { period: '2026-01' } },
@@ -70,9 +115,9 @@ describe('MonthNavigator', () => {
   });
 
   it('jumps to the previous year while preserving the month', () => {
-    render(<MonthNavigator period="2025-03" maxPeriod={MAX_PERIOD} />);
+    renderNavigator('2025-03');
 
-    fireEvent.click(screen.getByRole('button', { name: 'previousYear' }));
+    clickStep('Previous year');
 
     expect(replace).toHaveBeenCalledWith(
       { pathname: '/transactions', query: { period: '2024-03' } },
@@ -81,9 +126,9 @@ describe('MonthNavigator', () => {
   });
 
   it('jumps to the next year while preserving the month', () => {
-    render(<MonthNavigator period="2025-03" maxPeriod={MAX_PERIOD} />);
+    renderNavigator('2025-03');
 
-    fireEvent.click(screen.getByRole('button', { name: 'nextYear' }));
+    clickStep('Next year');
 
     expect(replace).toHaveBeenCalledWith(
       { pathname: '/transactions', query: { period: '2026-03' } },
@@ -93,9 +138,9 @@ describe('MonthNavigator', () => {
 
   it('resets the page when jumping across a year', () => {
     searchParams.value = new URLSearchParams('page=4');
-    render(<MonthNavigator period="2025-03" maxPeriod={MAX_PERIOD} />);
+    renderNavigator('2025-03');
 
-    fireEvent.click(screen.getByRole('button', { name: 'nextYear' }));
+    clickStep('Next year');
 
     expect(replace).toHaveBeenCalledWith(
       { pathname: '/transactions', query: { period: '2026-03' } },
@@ -107,9 +152,9 @@ describe('MonthNavigator', () => {
     searchParams.value = new URLSearchParams(
       'type=expense&categoryId=cat-1&sortBy=amount&sortOrder=asc&page=3',
     );
-    render(<MonthNavigator period="2025-03" maxPeriod={MAX_PERIOD} />);
+    renderNavigator('2025-03');
 
-    fireEvent.click(screen.getByRole('button', { name: 'previous' }));
+    clickStep('Previous month');
 
     expect(replace).toHaveBeenCalledWith(
       {
@@ -125,29 +170,59 @@ describe('MonthNavigator', () => {
       { scroll: false },
     );
   });
+});
 
+describe('the bounds of the month navigator', () => {
   it.each([
-    ['2000-01', ['previous', 'previousYear']],
-    ['2000-02', ['previousYear']],
-    ['2000-12', ['previousYear']],
+    ['2000-01', ['Previous month', 'Previous year']],
+    ['2000-02', ['Previous year']],
+    ['2000-12', ['Previous year']],
     ['2001-01', []],
     ['2026-12', []],
-    ['2027-01', ['nextYear']],
-    ['2027-12', ['nextYear', 'next']],
+    ['2027-01', ['Next year']],
+    ['2027-12', ['Next year', 'Next month']],
   ])('at %s disables only the steps that leave the bounds: %j', (period, disabledStepList) => {
-    render(<MonthNavigator period={period} maxPeriod={MAX_PERIOD} />);
+    renderNavigator(period);
 
     expect(getDisabledStepList()).toEqual(disabledStepList);
   });
 
   it('keeps a disabled step focusable and ignores its click', () => {
-    render(<MonthNavigator period="2000-01" maxPeriod={MAX_PERIOD} />);
-    const previous = screen.getByRole('button', { name: 'previous' });
+    renderNavigator('2000-01');
+    const previous = screen.getByRole('button', { name: 'Previous month' });
 
     previous.focus();
     fireEvent.click(previous);
 
     expect(document.activeElement).toBe(previous);
     expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('a step while the last one still loads', () => {
+  it('counts from the month of the last step', async () => {
+    renderNavigator('2025-03', LoadingPage);
+
+    await clickStepInOwnTask('Previous month');
+    screen.getByText('February 2025');
+    await clickStepInOwnTask('Previous month');
+
+    screen.getByText('January 2025');
+    expect(replace).toHaveBeenLastCalledWith(
+      { pathname: '/transactions', query: { period: '2025-01' } },
+      { scroll: false },
+    );
+  });
+
+  it('stops at the bounds', async () => {
+    renderNavigator('2027-11', LoadingPage);
+
+    await clickStepInOwnTask('Next month');
+    await clickStepInOwnTask('Next month');
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith(
+      { pathname: '/transactions', query: { period: '2027-12' } },
+      { scroll: false },
+    );
   });
 });
