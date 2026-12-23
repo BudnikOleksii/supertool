@@ -4,7 +4,7 @@ title: Carried-over debt — design-system primitives and accessibility
 workstream: backlog
 status: todo
 depends_on: [DEP-09]
-touches: [packages/shared/ui/, apps/storybook/]
+touches: [packages/shared/ui/, apps/storybook/, apps/money-tracker/, apps/e2e/]
 size: M
 human_gate: false
 ---

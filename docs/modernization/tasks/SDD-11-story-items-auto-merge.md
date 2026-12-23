@@ -24,8 +24,8 @@ Four pull requests, in this order. Each touches `riskyPaths`, so each needs the 
 | Part | What | Status |
 |---|---|---|
 | 11a | Story items, the computed verdict, deviations on the story, the requirements version, the replay of past PRs | done (#164) |
-| 11b | Remove `proposal.md` from the change folder: it retells the issue. `No behaviour change` moves to `tasks.md`, the story candidates go to the status comment (they are copied there today) | todo |
-| 11c | The runner sees a merge conflict and sends the story to `fix`, which merges `main` (finding 4 in the SDD-05 card). Today no CI run starts on such a PR and the gate waits for ever | todo |
+| 11b | Remove `proposal.md` from the change folder: it retells the issue. `No behaviour change` moves to `tasks.md`, the story candidates go to the status comment (they are copied there today). The comments of the orchestrator get a marker. Decision: T-123 | in review (#178) |
+| 11c | The runner sees a merge conflict and sends the story to `fix`, which merges `main` (finding 4 in the SDD-05 card). Today no CI run starts on such a PR and the gate waits for ever. Decision: T-124 | in review (#179) |
 | 11d | `autoMerge: true` | todo |
 
 **Condition for 11d:** the replay below gives the expected verdicts, 11c is merged, and one live story that changes code passed with item statuses that nobody had to correct. #168 (PR #172) was the first live story and passed so, but all its behaviours are CI configuration; the owner asked for one more (2026-12-22).
@@ -83,4 +83,4 @@ Run on 2026-12-22 with `claude-opus-5-6`: 4.88 USD for the four. **Two of the fo
 ## Follow-ups
 - The hidden JSON of the review comment is the data source for a later review app; how to build that app is still to be discussed.
 - `scripts/afk/**` is not linted yet (DEBT-10).
-- Two gaps on `main` that the replay found: inner and stored double spaces in the composed `name` (#111, behaviour 4), and an empty message file next to an absent one (#135, behaviour 1). The owner decides whether they become stories.
+- Two gaps on `main` that the replay found: inner and stored double spaces in the composed `name` (#111, behaviour 4), and an empty message file next to an absent one (#135, behaviour 1). The owner made them pilot stories 12 and 13 (2026-12-23, `workstreams/ws4-sdd.md`).
