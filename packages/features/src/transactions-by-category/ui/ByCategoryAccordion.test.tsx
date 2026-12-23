@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +15,9 @@ vi.mock('next-intl/server', () => ({
   getTranslations: async () =>
     Object.assign(
       (key: string, values?: Record<string, unknown>) =>
-        values && 'count' in values ? `count:${String(values.count)}` : key,
+        values && 'count' in values
+          ? `count:${String(values.count)}`
+          : [key, ...Object.values(values ?? {})].join(' '),
       { has: () => true },
     ),
 }));
@@ -25,7 +27,11 @@ vi.mock('./ByCategoryAccordion.module.scss', () => ({
 }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  Link: ({ children }: { children: ReactNode }) => <a href="#test">{children}</a>,
+  Link: ({ children, ...props }: Pick<ComponentProps<'a'>, 'children' | 'aria-label'>) => (
+    <a aria-label={props['aria-label']} href="#test">
+      {children}
+    </a>
+  ),
   redirect: vi.fn(),
 }));
 
@@ -36,6 +42,7 @@ const ANALYTICS_API = createFakeBackendApi({ analytics: { getByCategory } }).ana
 const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'The API request failed' });
 
 const LOCALE = 'en';
+const ONE_ROW = 1;
 const PROPS = {
   analyticsApi: ANALYTICS_API,
   dateFrom: '2025-02-01',
@@ -110,12 +117,33 @@ describe('ByCategoryAccordion', () => {
     expect(screen.getByText('empty.title')).toBeTruthy();
   });
 
-  it('renders the empty state when the user has no default currency', async () => {
+  it('marks every top-level category with its type', async () => {
+    getByCategory.mockResolvedValue({ categories: CATEGORY_LIST, currency: 'USD' });
+
+    render(await renderAccordion(PROPS));
+
+    screen.getByRole('button', { name: /^Food\s*typeExpense/u });
+    expect(screen.getAllByText('typeIncome')).toHaveLength(ONE_ROW);
+  });
+
+  it('offers nothing to expand on a category without children', async () => {
+    getByCategory.mockResolvedValue({ categories: CATEGORY_LIST, currency: 'USD' });
+
+    render(await renderAccordion(PROPS));
+
+    expect(screen.getAllByRole('button')).toHaveLength(ONE_ROW);
+    expect(screen.queryByRole('button', { name: /Salary/u })).toBeNull();
+    screen.getByRole('link', { name: 'viewCategory Salary' });
+  });
+
+  it('asks for a default currency when the user has none', async () => {
     getByCategory.mockResolvedValue({ categories: CATEGORY_LIST, currency: '' });
 
     render(await renderAccordion(PROPS));
 
-    expect(screen.getByText('empty.title')).toBeTruthy();
+    screen.getByText('noCurrency.title');
+    screen.getByText('noCurrency.description');
+    expect(screen.queryByText('empty.title')).toBeNull();
   });
 
   it('renders the error state when the request fails', async () => {

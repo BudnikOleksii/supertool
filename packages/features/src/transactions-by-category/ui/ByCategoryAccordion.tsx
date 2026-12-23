@@ -11,6 +11,7 @@ import type { AnalyticsApi } from '@supertool/core/src/ports/backend-api';
 import { formatAmount } from '@supertool/core/src/primitives/money/format-amount';
 import { buildCategoryHierarchy } from '@supertool/entities/src/category/model/category-hierarchy';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
+import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import {
   Accordion,
@@ -22,6 +23,7 @@ import { Card, CardContent } from '@supertool/ui/src/card/Card';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { fetchTransactionsByCategory } from '../api/fetch-transactions-by-category';
+import { CategorySummary } from './by-category-accordion/CategorySummary';
 import styles from './ByCategoryAccordion.module.scss';
 
 interface Props {
@@ -62,7 +64,7 @@ export const ByCategoryAccordion: FC<Props> = async ({
   period,
   locale,
 }) => {
-  const translate = await getTranslations(I18N_NAMESPACE.transactionsByCategoryPage);
+  const translate = await getTranslations(I18N_NAMESPACE.transactionsByCategory);
 
   const result = await fetchTransactionsByCategory(analyticsApi, { dateFrom, dateTo }, locale);
 
@@ -83,8 +85,12 @@ export const ByCategoryAccordion: FC<Props> = async ({
     return (
       <Card>
         <CardContent className={styles.message}>
-          <Typography variant="title-s">{translate('empty.title')}</Typography>
-          <Typography variant="body-m">{translate('empty.description')}</Typography>
+          <Typography variant="title-s">
+            {translate(currency === NO_CURRENCY ? 'noCurrency.title' : 'empty.title')}
+          </Typography>
+          <Typography variant="body-m">
+            {translate(currency === NO_CURRENCY ? 'noCurrency.description' : 'empty.description')}
+          </Typography>
         </CardContent>
       </Card>
     );
@@ -114,16 +120,26 @@ export const ByCategoryAccordion: FC<Props> = async ({
     <Accordion type="multiple" className={styles.tree}>
       {topLevelList.map((parent) => {
         const childList = childrenByParentId.get(parent.id) ?? [];
+        const hasChildren = childList.length > EMPTY_LIST_LENGTH;
+        const isIncome = parent.type === TRANSACTION_TYPE.income;
+        const summary = (
+          <CategorySummary
+            categoryName={parent.categoryName}
+            isIncome={isIncome}
+            typeLabel={translate(isIncome ? 'typeIncome' : 'typeExpense')}
+          >
+            {renderMeta(parent)}
+          </CategorySummary>
+        );
 
         return (
           <AccordionItem key={parent.id} value={parent.id} className={styles.item}>
             <div className={styles.row}>
-              <AccordionTrigger className={styles.trigger}>
-                <span className={styles.triggerContent}>
-                  <span className={styles.name}>{parent.categoryName}</span>
-                  {renderMeta(parent)}
-                </span>
-              </AccordionTrigger>
+              {hasChildren ? (
+                <AccordionTrigger className={styles.trigger}>{summary}</AccordionTrigger>
+              ) : (
+                <div className={styles.plainRow}>{summary}</div>
+              )}
               <Link
                 href={buildDetailHref(parent.id, period)}
                 className={styles.detailLink}
@@ -132,8 +148,8 @@ export const ByCategoryAccordion: FC<Props> = async ({
                 <ChevronRight size={CHEVRON_SIZE} aria-hidden />
               </Link>
             </div>
-            <AccordionContent>
-              {childList.length > EMPTY_LIST_LENGTH ? (
+            {hasChildren && (
+              <AccordionContent>
                 <ul className={styles.childList}>
                   {childList.map((child) => (
                     <li key={child.id} className={styles.childRow}>
@@ -144,8 +160,8 @@ export const ByCategoryAccordion: FC<Props> = async ({
                     </li>
                   ))}
                 </ul>
-              ) : null}
-            </AccordionContent>
+              </AccordionContent>
+            )}
           </AccordionItem>
         );
       })}

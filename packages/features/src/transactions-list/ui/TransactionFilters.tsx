@@ -3,7 +3,7 @@
 import type { FC } from 'react';
 
 import { useTranslations } from 'next-intl';
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 import { TRANSACTION_SEARCH_MAX_LENGTH } from '@supertool/config/src/api-limits/transaction-search';
 import {
@@ -14,6 +14,7 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { CategoryPicker } from '@supertool/entities/src/category/ui/CategoryPicker';
 import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
+import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
@@ -21,15 +22,18 @@ import { Select } from '@supertool/ui/src/select/Select';
 import type { TransactionsSearchParams } from '../model/parse-transactions-search-params';
 
 import { checkHasActiveFilters } from '../model/check-has-active-filters';
-import { ALL_OPTION_VALUE } from './transaction-filters/all-option-value';
+import { getStaleCategoryId } from '../model/get-stale-category-id';
+import { useFilterQuery } from './transaction-filters/use-filter-query';
 import { useSearchField } from './transaction-filters/use-search-field';
-import { useTransactionFilters } from './transaction-filters/use-transaction-filters';
 import styles from './TransactionFilters.module.scss';
 
 interface Props {
   categoryList: CategoryResponseDto[];
   params: TransactionsSearchParams;
 }
+
+const ALL_OPTION_VALUE = 'all';
+const NO_FILTER = '';
 
 type TranslateFn = (key: string) => string;
 
@@ -61,36 +65,33 @@ const buildFilterOptionLists = (translate: TranslateFn): FilterOptionLists => ({
 });
 
 export const TransactionFilters: FC<Props> = ({ categoryList, params }) => {
-  const translate = useTranslations(`${I18N_NAMESPACE.transactionsPage}.filters`);
-  const {
-    handleTypeChange,
-    handleCategoryChange,
-    handleSearchChange,
-    handleSortByChange,
-    handleSortOrderChange,
-    handleClearFilters,
-  } = useTransactionFilters();
+  const translate = useTranslations(`${I18N_NAMESPACE.transactionsList}.filters`);
+  const router = useRouter();
+  const pathname = usePathname();
+  const applyChange = useFilterQuery((query) => {
+    router.replace({ pathname, query }, { scroll: false });
+  });
 
   const { searchTerm, handleTermChange, handleClear } = useSearchField({
     urlSearch: params.search ?? '',
-    onSearchChange: handleSearchChange,
-    onClear: handleClearFilters,
+    onSearchChange: (search) => {
+      applyChange({ search });
+    },
+    onClear: () => {
+      applyChange({ type: NO_FILTER, categoryId: NO_FILTER, search: NO_FILTER });
+    },
   });
 
-  const activeCategoryId = params.categoryId ?? '';
-  const isActiveCategoryValid =
-    activeCategoryId === '' ||
-    categoryList.some(
-      (category) =>
-        category.id === activeCategoryId &&
-        (params.type === undefined || category.type === params.type),
-    );
+  const staleCategoryId = getStaleCategoryId(categoryList, params);
+  const dropCategory = useEffectEvent(() => {
+    applyChange({ categoryId: NO_FILTER });
+  });
 
   useEffect(() => {
-    if (!isActiveCategoryValid) {
-      handleCategoryChange(ALL_OPTION_VALUE);
+    if (staleCategoryId !== undefined) {
+      dropCategory();
     }
-  }, [isActiveCategoryValid, handleCategoryChange]);
+  }, [staleCategoryId]);
 
   const { typeOptionList, sortByOptionList, sortOrderOptionList } =
     buildFilterOptionLists(translate);
@@ -112,7 +113,12 @@ export const TransactionFilters: FC<Props> = ({ categoryList, params }) => {
       <div className={styles.control}>
         <Select
           value={params.type ?? ALL_OPTION_VALUE}
-          onValueChange={handleTypeChange}
+          onValueChange={(value) => {
+            applyChange({
+              type: value === ALL_OPTION_VALUE ? NO_FILTER : value,
+              categoryId: NO_FILTER,
+            });
+          }}
           optionList={typeOptionList}
           ariaLabel={translate('typeLabel')}
         />
@@ -121,8 +127,10 @@ export const TransactionFilters: FC<Props> = ({ categoryList, params }) => {
         <CategoryPicker
           categoryList={categoryList}
           transactionType={params.type ?? ''}
-          value={params.categoryId ?? ''}
-          onValueChange={handleCategoryChange}
+          value={params.categoryId ?? NO_FILTER}
+          onValueChange={(categoryId) => {
+            applyChange({ categoryId });
+          }}
           ariaLabel={translate('categoryAll')}
           showAllOption
         />
@@ -130,7 +138,9 @@ export const TransactionFilters: FC<Props> = ({ categoryList, params }) => {
       <div className={styles.control}>
         <Select
           value={params.sortBy}
-          onValueChange={handleSortByChange}
+          onValueChange={(sortBy) => {
+            applyChange({ sortBy });
+          }}
           optionList={sortByOptionList}
           ariaLabel={translate('sortByLabel')}
         />
@@ -138,7 +148,9 @@ export const TransactionFilters: FC<Props> = ({ categoryList, params }) => {
       <div className={styles.control}>
         <Select
           value={params.sortOrder}
-          onValueChange={handleSortOrderChange}
+          onValueChange={(sortOrder) => {
+            applyChange({ sortOrder });
+          }}
           optionList={sortOrderOptionList}
           ariaLabel={translate('sortOrderLabel')}
         />

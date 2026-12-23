@@ -1,4 +1,7 @@
+import type { FC } from 'react';
+
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { startTransition, use, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
@@ -158,6 +161,42 @@ const expectSearchField = (value: string): void => {
   expect(screen.getByLabelText('searchLabel')).toHaveProperty('value', value);
 };
 
+const LoadingPage: FC<{ params: TransactionsSearchParams }> = ({ params }) => {
+  const [loadedParams, setLoadedParams] = useState<
+    TransactionsSearchParams | Promise<TransactionsSearchParams>
+  >(params);
+
+  replace.mockImplementation(() => {
+    startTransition(() => {
+      setLoadedParams(new Promise<TransactionsSearchParams>(() => {}));
+    });
+  });
+
+  return (
+    <TransactionFilters
+      categoryList={CATEGORY_LIST}
+      params={loadedParams instanceof Promise ? use(loadedParams) : loadedParams}
+    />
+  );
+};
+
+const selectTypeInOwnTask = async (value: string): Promise<void> => {
+  await act(async () => {
+    fireEvent.change(screen.getByLabelText('typeLabel'), { target: { value } });
+  });
+};
+
+const changeSearchInOwnTask = async (value: string): Promise<void> => {
+  typeSearch(value);
+  await act(async () => {
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_DELAY_MS);
+  });
+};
+
+const expectLastQuery = (query: Record<string, string>): void => {
+  expect(replace).toHaveBeenLastCalledWith({ pathname: '/transactions', query }, { scroll: false });
+};
+
 describe('TransactionFilters', () => {
   afterEach(() => {
     vi.clearAllMocks();
@@ -307,6 +346,23 @@ describe('TransactionFilters search field and its own URL updates', () => {
     expectSearchField('coffee');
   });
 
+  it('keeps the text typed back to an older update, whatever arrives after it', () => {
+    const { arriveWith } = renderFilters(buildParams());
+    changeSearch('cof');
+    changeSearch('coffee');
+    typeSearch('cof');
+
+    arriveWith(buildParams({ search: 'cof' }));
+    arriveWith(buildParams({ search: 'coffee' }));
+
+    expectSearchField('cof');
+    waitForDebounce();
+    expect(replace).toHaveBeenLastCalledWith(
+      expect.objectContaining({ query: expect.objectContaining({ search: 'cof' }) }),
+      { scroll: false },
+    );
+  });
+
   it('keeps a trailing space when the trimmed value arrives', () => {
     const { arriveWith } = renderFilters(buildParams());
     changeSearch('cof ');
@@ -411,5 +467,36 @@ describe('TransactionFilters search field and the clear control', () => {
 
     waitForDebounce();
     expect(replace).toHaveBeenCalledOnce();
+  });
+});
+
+describe('TransactionFilters while the last change still loads', () => {
+  const LOADED_QUERY = { period: '2025-03', sortBy: 'date', sortOrder: 'desc' };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setSearchParams(buildParams());
+    render(<LoadingPage params={buildParams()} />);
+  });
+
+  afterEach(() => {
+    replace.mockReset();
+    vi.useRealTimers();
+    searchParams.value = new URLSearchParams();
+  });
+
+  it('keeps the search when a filter changes', async () => {
+    await changeSearchInOwnTask('coffee');
+    await selectTypeInOwnTask('expense');
+
+    expectLastQuery({ ...LOADED_QUERY, search: 'coffee', type: 'expense' });
+    expectSearchField('coffee');
+  });
+
+  it('keeps the filter when a search is sent', async () => {
+    await selectTypeInOwnTask('expense');
+    await changeSearchInOwnTask('coffee');
+
+    expectLastQuery({ ...LOADED_QUERY, search: 'coffee', type: 'expense' });
   });
 });

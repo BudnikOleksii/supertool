@@ -76,7 +76,7 @@
   min-width: 0;
 }
 
-.category {
+.category.category {
   overflow: hidden;
   text-overflow: ellipsis;
 
@@ -91,7 +91,7 @@
   color: var(--on-surface-variant);
 }
 
-.message {
+.message.message {
   display: flex;
 
   flex-direction: column;

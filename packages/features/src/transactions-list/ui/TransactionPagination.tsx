@@ -17,7 +17,7 @@ interface Props {
 }
 
 export const TransactionPagination: FC<Props> = ({ page, limit, total }) => {
-  const translate = useTranslations(`${I18N_NAMESPACE.transactionsPage}.pagination`);
+  const translate = useTranslations(`${I18N_NAMESPACE.transactionsList}.pagination`);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();

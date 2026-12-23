@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+import type { TransactionsSearchParams } from '../../model/parse-transactions-search-params';
 
 import { TransactionEmptyState } from './TransactionEmptyState';
 
@@ -10,36 +12,55 @@ vi.mock('next-intl/server', () => ({
 }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  Link: ({ children }: { children: ReactNode }) => <a href="#test">{children}</a>,
+  Link: ({
+    href,
+    children,
+  }: Pick<ComponentProps<'a'>, 'children'> & {
+    href: { pathname: string; query: Record<string, string> };
+  }) => <a href={`${href.pathname}?${new URLSearchParams(href.query).toString()}`}>{children}</a>,
 }));
 
-const PERIOD = '2025-03';
+const PARAMS: TransactionsSearchParams = {
+  period: '2025-03',
+  page: 2,
+  sortBy: 'amount',
+  sortOrder: 'asc',
+};
+
+const renderEmptyState = async (filters: Partial<TransactionsSearchParams>): Promise<void> => {
+  const renderServerComponent = TransactionEmptyState;
+  render(await renderServerComponent({ params: { ...PARAMS, ...filters } }));
+};
 
 describe('TransactionEmptyState', () => {
-  it('renders the empty-month copy without a clear affordance', async () => {
-    const renderEmptyState = TransactionEmptyState;
-    render(await renderEmptyState({ variant: 'emptyMonth', period: PERIOD }));
+  it('says that the month is empty and offers nothing to clear', async () => {
+    await renderEmptyState({});
 
-    expect(screen.getByText('empty.title')).toBeTruthy();
-    expect(screen.getByText('empty.description')).toBeTruthy();
-    expect(screen.queryByText('noMatches.clear')).toBeNull();
+    screen.getByText('empty.title');
+    screen.getByText('empty.description');
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('renders the no-matches copy with a clear affordance', async () => {
-    const renderEmptyState = TransactionEmptyState;
-    render(await renderEmptyState({ variant: 'noMatches', period: PERIOD }));
+  it.each([{ type: 'expense' as const }, { categoryId: 'food' }])(
+    'says that nothing matches %j and links to the whole month',
+    async (filters) => {
+      await renderEmptyState(filters);
 
-    expect(screen.getByText('noMatches.title')).toBeTruthy();
-    expect(screen.getByText('noMatches.description')).toBeTruthy();
-    expect(screen.getByText('noMatches.clear')).toBeTruthy();
-  });
+      screen.getByText('noMatches.title');
+      screen.getByText('noMatches.description');
+      expect(screen.getByRole('link', { name: 'noMatches.clear' }).getAttribute('href')).toBe(
+        '/transactions?period=2025-03',
+      );
+    },
+  );
 
-  it('renders the no-search-matches copy with a clear-search affordance', async () => {
-    const renderEmptyState = TransactionEmptyState;
-    render(await renderEmptyState({ variant: 'noSearchMatches', period: PERIOD }));
+  it('says that nothing matches the search and links to the same view without it', async () => {
+    await renderEmptyState({ search: 'coffee', type: 'expense', categoryId: 'food' });
 
-    expect(screen.getByText('noSearchMatches.title')).toBeTruthy();
-    expect(screen.getByText('noSearchMatches.description')).toBeTruthy();
-    expect(screen.getByText('noSearchMatches.clear')).toBeTruthy();
+    screen.getByText('noSearchMatches.title');
+    screen.getByText('noSearchMatches.description');
+    expect(screen.getByRole('link', { name: 'noSearchMatches.clear' }).getAttribute('href')).toBe(
+      '/transactions?period=2025-03&sortBy=amount&sortOrder=asc&type=expense&categoryId=food',
+    );
   });
 });

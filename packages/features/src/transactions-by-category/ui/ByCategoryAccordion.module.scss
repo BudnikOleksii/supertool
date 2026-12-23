@@ -28,27 +28,19 @@
   padding-block: var(--spacing-3);
 }
 
-.triggerContent {
+.plainRow {
   display: flex;
 
   flex: 1;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--spacing-2);
 
   min-width: 0;
 
-  text-align: left;
-}
+  padding-block: var(--spacing-3);
+  padding-inline-end: var(--spacing-6);
 
-.name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-
-  font-weight: var(--font-weight-medium);
-  color: var(--on-surface);
-  white-space: nowrap;
+  font-family: var(--default-font-family);
+  font-size: var(--font-title-s-size);
+  line-height: var(--font-title-s-line-height);
 }
 
 .meta {
@@ -145,7 +137,7 @@
   white-space: nowrap;
 }
 
-.message {
+.message.message {
   display: flex;
 
   flex-direction: column;

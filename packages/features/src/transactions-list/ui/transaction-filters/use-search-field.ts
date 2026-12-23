@@ -30,10 +30,6 @@ const getStateAfterSend = (state: SearchFieldState, value: string): SearchFieldS
 };
 
 const getStateAfterUrlChange = (state: SearchFieldState, urlSearch: string): SearchFieldState => {
-  if (urlSearch === state.term.trim()) {
-    return { ...state, followedSearch: urlSearch, sentSearchList: [] };
-  }
-
   if (state.sentSearchList.includes(urlSearch)) {
     const arrivedIndex = state.sentSearchList.lastIndexOf(urlSearch);
 
@@ -42,6 +38,10 @@ const getStateAfterUrlChange = (state: SearchFieldState, urlSearch: string): Sea
       followedSearch: urlSearch,
       sentSearchList: state.sentSearchList.slice(arrivedIndex + NEXT_INDEX_OFFSET),
     };
+  }
+
+  if (urlSearch === state.term.trim()) {
+    return { ...state, followedSearch: urlSearch, sentSearchList: [] };
   }
 
   return { term: urlSearch, isUnsent: false, followedSearch: urlSearch, sentSearchList: [] };
@@ -65,7 +65,7 @@ export const useSearchField = ({ urlSearch, onSearchChange, onClear }: UseSearch
     }
 
     setState((current) => getStateAfterSend(current, value));
-    onSearchChange(value);
+    onSearchChange(value.trim());
   }, SEARCH_DEBOUNCE_MS);
 
   const handleTermChange = useCallback(
@@ -76,10 +76,10 @@ export const useSearchField = ({ urlSearch, onSearchChange, onClear }: UseSearch
     [sendAfterDebounce],
   );
 
-  const handleClear = useCallback(() => {
+  const handleClear = (): void => {
     setState((current) => getStateAfterSend({ ...current, term: '' }, ''));
     onClear();
-  }, [onClear]);
+  };
 
   return { searchTerm: state.term, handleTermChange, handleClear };
 };

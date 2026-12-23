@@ -8,7 +8,7 @@ import { Typography } from '@supertool/ui/src/typography/Typography';
 import styles from './TransactionError.module.scss';
 
 export const TransactionError: FC = async () => {
-  const translate = await getTranslations(I18N_NAMESPACE.transactionsPage);
+  const translate = await getTranslations(I18N_NAMESPACE.transactionsList);
 
   return (
     <div className={styles.container}>

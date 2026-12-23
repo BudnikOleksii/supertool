@@ -1,22 +1,16 @@
-import type { FC, ReactElement } from 'react';
+import type { FC } from 'react';
 
-import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
+import { DEFAULT_PAGE_SIZE } from '@supertool/config/src/api-limits/pagination';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import type {
-  SortOrder,
-  TransactionSortBy,
-  TransactionType,
-} from '@supertool/core/src/api-contract/types.gen';
 import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import { getMonthDateRange, parsePeriod } from '@supertool/entities/src/period/model/period';
-import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
 import { fetchTransactions } from '@supertool/entities/src/transaction/api/fetch-transactions';
-import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
-import { buildTransactionsRedirectQuery } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
+import type { TransactionsSearchParams } from '../model/parse-transactions-search-params';
 import type { RenderRowActions, RenderSelect, RenderSelectionArea } from './transaction-list-slots';
 
+import { buildListQuery } from '../model/build-list-query';
 import { TransactionEmptyState } from './transaction-list-server/TransactionEmptyState';
 import { TransactionError } from './transaction-list-server/TransactionError';
 import { TransactionList } from './transaction-list-server/TransactionList';
@@ -25,80 +19,32 @@ import { TransactionPagination } from './TransactionPagination';
 const EMPTY_COUNT = 0;
 
 interface RedirectWhenPageOutOfRangeParams {
-  page: number;
+  params: TransactionsSearchParams;
   total: number;
-  period: string;
-  view: TransactionViewParams;
   locale: string;
 }
 
 const redirectWhenPageOutOfRange = ({
-  page,
+  params,
   total,
-  period,
-  view,
   locale,
 }: RedirectWhenPageOutOfRangeParams): void => {
   const lastPage = Math.ceil(total / DEFAULT_PAGE_SIZE);
 
-  if (page <= lastPage) {
+  if (params.page <= lastPage) {
     return;
   }
 
   redirect({
-    href: {
-      pathname: ROUTES.transactions,
-      query: { [PERIOD_SEARCH_PARAM]: period, ...buildTransactionsRedirectQuery(lastPage, view) },
-    },
+    href: { pathname: ROUTES.transactions, query: buildListQuery({ ...params, page: lastPage }) },
     locale,
   });
 };
 
-interface EmptyStateParams {
-  period: string;
-  search?: string | undefined;
-  hasActiveFilters: boolean;
-  view: TransactionViewParams;
-}
-
-const renderEmptyTransactionState = ({
-  period,
-  search,
-  hasActiveFilters,
-  view,
-}: EmptyStateParams): ReactElement => {
-  if (search !== undefined) {
-    return (
-      <TransactionEmptyState
-        variant="noSearchMatches"
-        period={period}
-        clearQuery={{
-          [PERIOD_SEARCH_PARAM]: period,
-          ...buildTransactionsRedirectQuery(FIRST_PAGE, view),
-        }}
-      />
-    );
-  }
-
-  return (
-    <TransactionEmptyState
-      variant={hasActiveFilters ? 'noMatches' : 'emptyMonth'}
-      period={period}
-    />
-  );
-};
-
 interface Props {
   transactionsApi: TransactionsApi;
-  period: string;
-  page: number;
+  params: TransactionsSearchParams;
   locale: string;
-  type?: TransactionType | undefined;
-  categoryId?: string | undefined;
-  search?: string | undefined;
-  sortBy: TransactionSortBy;
-  sortOrder: SortOrder;
-  hasActiveFilters: boolean;
   renderSelectionArea: RenderSelectionArea;
   renderSelect: RenderSelect;
   renderRowActions: RenderRowActions;
@@ -106,34 +52,16 @@ interface Props {
 
 export const TransactionListServer: FC<Props> = async ({
   transactionsApi,
-  period,
-  page,
+  params,
   locale,
-  type,
-  categoryId,
-  search,
-  sortBy,
-  sortOrder,
-  hasActiveFilters,
   renderSelectionArea,
   renderSelect,
   renderRowActions,
 }) => {
-  const { dateFrom, dateTo } = getMonthDateRange(parsePeriod(period));
-
+  const { period, ...query } = params;
   const result = await fetchTransactions(
     transactionsApi,
-    {
-      dateFrom,
-      dateTo,
-      page,
-      limit: DEFAULT_PAGE_SIZE,
-      type,
-      categoryId,
-      search,
-      sortBy,
-      sortOrder,
-    },
+    { ...getMonthDateRange(parsePeriod(period)), ...query, limit: DEFAULT_PAGE_SIZE },
     locale,
   );
 
@@ -141,25 +69,13 @@ export const TransactionListServer: FC<Props> = async ({
     return <TransactionError />;
   }
 
-  const transactionList = result.transactions.data;
-  const { meta } = result.transactions;
+  const { data: transactionList, meta } = result.transactions;
 
   if (meta.total === EMPTY_COUNT) {
-    return renderEmptyTransactionState({
-      period,
-      search,
-      hasActiveFilters,
-      view: { type, categoryId, sortBy, sortOrder },
-    });
+    return <TransactionEmptyState params={params} />;
   }
 
-  redirectWhenPageOutOfRange({
-    page,
-    total: meta.total,
-    period,
-    view: { type, categoryId, search, sortBy, sortOrder },
-    locale,
-  });
+  redirectWhenPageOutOfRange({ params, total: meta.total, locale });
 
   return renderSelectionArea({
     visibleIdList: transactionList.map((transaction) => transaction.id),
@@ -168,7 +84,7 @@ export const TransactionListServer: FC<Props> = async ({
         <TransactionList
           transactionList={transactionList}
           locale={locale}
-          sortBy={sortBy}
+          sortBy={params.sortBy}
           renderSelect={renderSelect}
           renderRowActions={renderRowActions}
         />

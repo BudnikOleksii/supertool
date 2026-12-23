@@ -7,7 +7,6 @@ import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-
 import { bulkDeleteTransactions } from '@supertool/app-shell/src/server-actions/bulk-delete';
 import { deleteTransaction } from '@supertool/app-shell/src/server-actions/transaction-delete';
 import { exportTransactions } from '@supertool/app-shell/src/server-actions/transactions-export';
-import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
@@ -19,14 +18,13 @@ import {
   parsePeriod,
 } from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
-import { buildTransactionsRedirectQuery } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { BulkDeleteProvider } from '@supertool/features/src/bulk-delete/ui/BulkDeleteProvider';
 import { TransactionSelectCheckbox } from '@supertool/features/src/bulk-delete/ui/TransactionSelectCheckbox';
 import { MonthNavigator } from '@supertool/features/src/period-select/ui/MonthNavigator';
 import { TransactionRowActions } from '@supertool/features/src/transaction-delete/ui/TransactionRowActions';
 import { ExportMenu } from '@supertool/features/src/transactions-export/ui/ExportMenu';
+import { buildListQuery } from '@supertool/features/src/transactions-list/model/build-list-query';
 import { buildTransactionsSuspenseKey } from '@supertool/features/src/transactions-list/model/build-transactions-suspense-key';
-import { checkHasActiveFilters } from '@supertool/features/src/transactions-list/model/check-has-active-filters';
 import type { TransactionsSearchParams } from '@supertool/features/src/transactions-list/model/parse-transactions-search-params';
 import { parseTransactionsSearchParams } from '@supertool/features/src/transactions-list/model/parse-transactions-search-params';
 import type {
@@ -118,7 +116,7 @@ const TransactionsPage: FC<Props> = async (props) => {
             component={Link}
             href={{
               pathname: ROUTES.transactionsNew,
-              query: buildTransactionsRedirectQuery(FIRST_PAGE, params),
+              query: buildListQuery(params),
             }}
           >
             {translate('addTransaction')}
@@ -129,15 +127,8 @@ const TransactionsPage: FC<Props> = async (props) => {
       <Suspense key={buildTransactionsSuspenseKey(params)} fallback={transactionListFallback}>
         <TransactionListServer
           transactionsApi={backendApi.transactions}
-          period={params.period}
-          page={params.page}
+          params={params}
           locale={locale}
-          type={params.type}
-          categoryId={params.categoryId}
-          search={params.search}
-          sortBy={params.sortBy}
-          sortOrder={params.sortOrder}
-          hasActiveFilters={checkHasActiveFilters(params)}
           renderSelectionArea={renderSelectionArea}
           renderSelect={renderSelect}
           renderRowActions={prepareRenderRowActions(params)}

@@ -12,6 +12,7 @@ import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search
 import { fetchTransactions } from '@supertool/entities/src/transaction/api/fetch-transactions';
 import { formatTransactionDate } from '@supertool/entities/src/transaction/lib/format-transaction-date';
 import { PAGE_SEARCH_PARAM } from '@supertool/entities/src/transaction/model/search-params';
+import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Card, CardContent } from '@supertool/ui/src/card/Card';
@@ -81,7 +82,6 @@ interface Props {
 }
 
 const EMPTY_COUNT = 0;
-const INCOME_TYPE = 'income';
 
 export const CategoryDetailList: FC<Props> = async ({
   transactionsApi,
@@ -95,7 +95,7 @@ export const CategoryDetailList: FC<Props> = async ({
   renderSelect,
   renderPagination,
 }) => {
-  const translate = await getTranslations(I18N_NAMESPACE.transactionsByCategoryPage);
+  const translate = await getTranslations(I18N_NAMESPACE.transactionsByCategory);
 
   const result = await fetchTransactions(
     transactionsApi,
@@ -152,8 +152,16 @@ export const CategoryDetailList: FC<Props> = async ({
                       <Typography variant="body-m" fontWeight="semibold" className={styles.amount}>
                         {formatAmount(transaction.amount, transaction.currency, locale)}
                       </Typography>
-                      <Badge variant={transaction.type === INCOME_TYPE ? 'success' : 'secondary'}>
-                        {translate(transaction.type === INCOME_TYPE ? 'typeIncome' : 'typeExpense')}
+                      <Badge
+                        variant={
+                          transaction.type === TRANSACTION_TYPE.income ? 'success' : 'secondary'
+                        }
+                      >
+                        {translate(
+                          transaction.type === TRANSACTION_TYPE.income
+                            ? 'typeIncome'
+                            : 'typeExpense',
+                        )}
                       </Badge>
                     </div>
                     <div className={styles.secondary}>

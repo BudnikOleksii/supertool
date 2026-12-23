@@ -32,7 +32,7 @@ export const TransactionList: FC<Props> = async ({
   renderSelect,
   renderRowActions,
 }) => {
-  const translate = await getTranslations(I18N_NAMESPACE.transactionsPage);
+  const translate = await getTranslations(I18N_NAMESPACE.transactionsList);
 
   const renderCard = (transaction: TransactionResponseDto) => (
     <TransactionCard
