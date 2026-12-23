@@ -203,7 +203,7 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
 }
 ```
 
-The numbers are starting values, recalibrated from the prototype checks and the pilot report. `storyUsd` (30) and the `tickBudgetUsd` of the team lead (15) come from the pilot (T-64): its most expensive story cost 18.50 USD, review included, and its most expensive tick 11.48 USD. A story that reaches the cap stops with `needs human` before it gets expensive. The tick budget stays at half of the story cap or less, because a tick with an unknown cost is logged at that budget (section 13), and one such tick must not stop a story.
+The numbers are starting values, recalibrated from the prototype checks and the pilot report. `storyUsd` (30) and the `tickBudgetUsd` of the team lead (15) come from the pilot (T-64): the team-lead ticks of its most expensive story cost 17.49 USD (the cap does not count the review), and its most expensive tick 11.48 USD. A story that reaches the cap stops with `needs human` before it gets expensive. The tick budget stays at half of the story cap or less, because a tick with an unknown cost is logged at that budget (section 13), and one such tick must not stop a story on its own.
 
 - **`autoMerge`** (required, boolean) is the switch of the two-stage merge policy (section 10). `true` (the setting now): the runner merges PRs of `story` issues; every other PR is still merged by the human, or by the orchestrator session for them (T-99). `false`: the runner never calls `gh pr merge` and stops at a passed gate. The file is a risky path, so the switch itself can only change through a PR the human approved.
 
