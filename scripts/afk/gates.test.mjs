@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { EXIT_CODE, runMain } from './cli.mjs';
 import {
@@ -24,6 +24,18 @@ import {
   RISKY_PATH_CASE_LIST,
   withMarker,
 } from './testing/fixtures.mjs';
+
+// The gates read the workflow of the checkout. These tests bring their own, so that they do not
+// depend on the scripts that the CI of the repository runs.
+vi.mock('node:fs', async (importOriginal) => {
+  const fs = await importOriginal();
+
+  return {
+    ...fs,
+    readFileSync: (path, ...restList) =>
+      String(path).endsWith('ci.yml') ? 'run: pnpm lint\n' : fs.readFileSync(path, ...restList),
+  };
+});
 
 const HEAD_SHA = 'e'.repeat(40);
 const NEXT_SHA = 'f'.repeat(40);

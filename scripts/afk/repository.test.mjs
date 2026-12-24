@@ -136,22 +136,26 @@ describe('afk.config.json', () => {
   it('names the models, the tick budgets and the limits of the runner', () => {
     const { roles, claim, retries, backoffMinutes, backpressure } = loadConfig();
 
-    expect(roles['team-lead']).toEqual({
-      instances: 1,
-      model: 'claude-sonnet-5-6',
-      phaseModels: {
-        spec: 'claude-opus-5-6',
-        'spec-review': 'claude-opus-5-6',
-        implement: 'claude-opus-5-6',
-        review: 'claude-opus-5-6',
-        fix: 'claude-opus-5-6',
+    expect(roles).toEqual({
+      researcher: { instances: 1, model: 'claude-sonnet-5-6' },
+      'concept-reviewer': { instances: 1, model: 'claude-opus-5-6' },
+      'product-manager': { instances: 1, model: 'claude-opus-5-6' },
+      'prd-reviewer': { instances: 1, model: 'claude-opus-5-6' },
+      'team-lead': {
+        instances: 1,
+        model: 'claude-sonnet-5-6',
+        phaseModels: {
+          spec: 'claude-opus-5-6',
+          'spec-review': 'claude-opus-5-6',
+          implement: 'claude-opus-5-6',
+          review: 'claude-opus-5-6',
+          fix: 'claude-opus-5-6',
+        },
+        tickBudgetUsd: 15,
       },
-      tickBudgetUsd: 15,
-    });
-    expect(roles['code-reviewer']).toEqual({
-      instances: 1,
-      model: 'claude-opus-5-6',
-      tickBudgetUsd: 5,
+      'code-reviewer': { instances: 1, model: 'claude-opus-5-6', tickBudgetUsd: 5 },
+      'bug-hunter': { instances: 1, model: 'claude-sonnet-5-6' },
+      'bug-fixer': { instances: 1, model: 'claude-opus-5-6' },
     });
     expect(claim).toEqual({ ttlMinutes: 90, heartbeatMinutes: 30, rereadSeconds: 5 });
     expect(retries).toEqual({ specReviewRounds: 2, implementAttempts: 2, fixRounds: 3 });
