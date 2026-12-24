@@ -46,6 +46,9 @@ const FAILURE_LIST = [
   ['UNKNOWN', 'Something went wrong. Please try again.'],
 ] as const;
 
+const FIRST_FAILURE = 'An account with this email already exists';
+const TRY_COUNT = 2;
+
 const signUp = vi.fn<AuthGateway['signUp']>();
 const PORTS = createFakeClientPorts({ auth: { signUp } });
 const onSuccess = vi.fn<SignUpFormProps['onSuccess']>();
@@ -80,6 +83,15 @@ const waitForSubmitButton = async (state: { disabled: boolean }): Promise<void> 
   await waitFor(() => {
     expect(getSubmitButton().hasAttribute('disabled')).toBe(state.disabled);
   });
+};
+
+const submitFailedTry = async (): Promise<void> => {
+  signUp.mockResolvedValueOnce({ ok: false, code: 'USER_ALREADY_EXISTS' });
+  renderForm();
+  fillForm();
+  fireEvent.click(getSubmitButton());
+  await screen.findByText(FIRST_FAILURE);
+  await waitForSubmitButton({ disabled: false });
 };
 
 const watchConsole = () => {
@@ -252,6 +264,48 @@ describe('SignUpForm: one request at a time', () => {
 
     await waitForSubmitButton({ disabled: true });
     expect(signUp).toHaveBeenCalledOnce();
+  });
+});
+
+describe('SignUpForm: the next try after a failure', () => {
+  it('hides the old message when a field breaks a rule', async () => {
+    await submitFailedTry();
+
+    fillForm({ email: 'not-an-email' });
+    screen.getByText(FIRST_FAILURE);
+    fireEvent.click(getSubmitButton());
+
+    await screen.findByText('Please enter a valid email address');
+    await waitForSubmitButton({ disabled: false });
+    expect(screen.queryByText(FIRST_FAILURE)).toBeNull();
+    expect(signUp).toHaveBeenCalledOnce();
+  });
+
+  it('hides the old message while the new request runs', async () => {
+    const request = prepareDeferred<AuthResult>();
+    await submitFailedTry();
+
+    signUp.mockReturnValueOnce(request.promise);
+    fireEvent.click(getSubmitButton());
+    await waitFor(() => {
+      expect(signUp).toHaveBeenCalledTimes(TRY_COUNT);
+    });
+    await waitForSubmitButton({ disabled: true });
+    expect(screen.queryByText(FIRST_FAILURE)).toBeNull();
+
+    request.resolve({ ok: false, code: 'UNKNOWN' });
+    await waitForSubmitButton({ disabled: false });
+  });
+
+  it('shows only the message of the new failure', async () => {
+    await submitFailedTry();
+
+    signUp.mockResolvedValueOnce({ ok: false, code: 'UNKNOWN' });
+    fireEvent.click(getSubmitButton());
+
+    await screen.findByText('Something went wrong. Please try again.');
+    expect(screen.queryByText(FIRST_FAILURE)).toBeNull();
+    await waitForSubmitButton({ disabled: false });
   });
 });
 

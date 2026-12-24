@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC } from 'react';
+import type { FC, FormEventHandler } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
@@ -49,8 +49,6 @@ export const SignInForm: FC<SignInFormProps> = ({ onSuccess, submitLabel }) => {
   });
 
   const submit = handleSubmit(async (values) => {
-    setFormErrorKey(null);
-
     const result = await auth.signIn({
       email: values.email,
       password: values.password,
@@ -64,8 +62,14 @@ export const SignInForm: FC<SignInFormProps> = ({ onSuccess, submitLabel }) => {
     await onSuccess();
   });
 
+  const handleFormSubmit: FormEventHandler<HTMLFormElement> = async (event) => {
+    setFormErrorKey(null);
+
+    await submit(event);
+  };
+
   return (
-    <form method="post" onSubmit={submit} className={styles.form} noValidate>
+    <form method="post" onSubmit={handleFormSubmit} className={styles.form} noValidate>
       <FieldSet>
         <FieldGroup>
           <Field>

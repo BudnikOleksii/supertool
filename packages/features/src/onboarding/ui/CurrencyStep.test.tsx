@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import type { ComboboxOption } from '@supertool/ui/src/combobox/Combobox';
@@ -68,11 +68,17 @@ const waitForDisabled = async (expected: boolean): Promise<void> => {
   });
 };
 
-describe('CurrencyStep', () => {
-  afterEach(() => {
-    vi.resetAllMocks();
+const waitForMessage = async (text: string): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([text]);
   });
+};
 
+afterEach(() => {
+  vi.resetAllMocks();
+});
+
+describe('CurrencyStep', () => {
   it('asks for a currency and saves nothing without one', async () => {
     renderStep();
 
@@ -124,6 +130,44 @@ describe('CurrencyStep', () => {
     await waitForDisabled(true);
 
     saving.resolve({ status: 'error', code: 'UNKNOWN' });
+    await waitForDisabled(false);
+  });
+});
+
+describe('CurrencyStep: the next try after a failure', () => {
+  it('hides the old message while the new request runs', async () => {
+    const saving = prepareDeferred<ActionState>();
+    onTestFinished(async () => {
+      await act(async () => {
+        saving.resolve({ status: 'success' });
+        await Promise.resolve();
+      });
+    });
+    updateCurrencyAction
+      .mockResolvedValueOnce({ status: 'error', code: 'UNKNOWN' })
+      .mockReturnValueOnce(saving.promise);
+    renderStep();
+    submit('USD');
+    await screen.findByRole('alert');
+    await waitForDisabled(false);
+
+    submit();
+    await waitForDisabled(true);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows the message of the new failure', async () => {
+    updateCurrencyAction
+      .mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' })
+      .mockResolvedValueOnce({ status: 'error', code: 'UNKNOWN' });
+    renderStep();
+    submit('USD');
+    await waitForMessage('The session is over. Sign in again.');
+    await waitForDisabled(false);
+
+    submit();
+
+    await waitForMessage('Something went wrong. Please try again.');
     await waitForDisabled(false);
   });
 });

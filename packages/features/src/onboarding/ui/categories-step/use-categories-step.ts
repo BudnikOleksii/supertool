@@ -35,9 +35,8 @@ export const useCategoriesStep = ({
   const [errorCode, setErrorCode] = useState<AppErrorCode | null>(null);
 
   const handleAssignDefaults = (): void => {
+    setErrorCode(null);
     startTransition(async () => {
-      setErrorCode(null);
-
       const result = await assignDefaultsAction().catch(buildUnknownError);
 
       if (result.status === 'error') {
@@ -51,9 +50,8 @@ export const useCategoriesStep = ({
   };
 
   const handleComplete = (): void => {
+    setErrorCode(null);
     startTransition(async () => {
-      setErrorCode(null);
-
       const result = await completeAction().catch(buildUnknownError);
 
       if (result.status === 'error') {

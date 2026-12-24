@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC } from 'react';
+import type { FC, FormEventHandler } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
@@ -55,7 +55,7 @@ export const CurrencyStep: FC<Props> = ({ updateCurrencyAction, defaultCurrency 
     },
   });
 
-  const handleFormSubmit = (values: CurrencyStepValues) => {
+  const submit = handleSubmit((values) => {
     startTransition(async () => {
       const result = await updateCurrencyAction(values.defaultCurrency).catch(buildUnknownState);
 
@@ -67,10 +67,16 @@ export const CurrencyStep: FC<Props> = ({ updateCurrencyAction, defaultCurrency 
 
       router.replace(CATEGORIES_STEP_HREF);
     });
+  });
+
+  const handleFormSubmit: FormEventHandler<HTMLFormElement> = async (event) => {
+    setState({ status: 'idle' });
+
+    await submit(event);
   };
 
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)} className={styles.form} noValidate>
+    <form onSubmit={handleFormSubmit} className={styles.form} noValidate>
       <Field>
         <FieldLabel>{translate('currencyLabel')}</FieldLabel>
         <Controller

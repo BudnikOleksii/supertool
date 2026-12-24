@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactElement } from 'react';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 
@@ -42,6 +42,21 @@ const FAILURE_LIST = [
 
 const assignDefaultsAction = vi.fn<AssignDefaultCategoriesAction>();
 const completeAction = vi.fn<CompleteOnboardingAction>();
+
+const USE_DEFAULTS = 'Use default categories';
+const SKIP = 'Skip for now';
+
+const ACTION_BY_BUTTON = {
+  [USE_DEFAULTS]: assignDefaultsAction,
+  [SKIP]: completeAction,
+};
+
+const ACTION_PAIR_LIST = [
+  [USE_DEFAULTS, USE_DEFAULTS],
+  [USE_DEFAULTS, SKIP],
+  [SKIP, USE_DEFAULTS],
+  [SKIP, SKIP],
+] as const;
 
 const renderImport = ({
   disabled,
@@ -94,6 +109,23 @@ const expectDisabled = async (state: Record<string, boolean>): Promise<void> => 
 
     expect(Object.fromEntries(actual)).toEqual(state);
   });
+};
+
+const waitForMessage = async (text: string): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([text]);
+  });
+};
+
+const startFailedAction = async (
+  name: keyof typeof ACTION_BY_BUTTON,
+  code: 'UNAUTHORIZED' | 'UNKNOWN',
+): Promise<void> => {
+  ACTION_BY_BUTTON[name].mockResolvedValueOnce({ status: 'error', code });
+  renderStep();
+  click(name);
+  await screen.findByRole('alert');
+  await expectDisabled({ [USE_DEFAULTS]: false, [SKIP]: false });
 };
 
 afterEach(() => {
@@ -244,4 +276,39 @@ describe('CategoriesStep: one action at a time', () => {
     completion.resolve({ status: 'error', code: 'UNKNOWN' });
     await expectDisabled({ 'Use default categories': false, 'Start the import': false });
   });
+});
+
+describe('CategoriesStep: the next try after a failure', () => {
+  it.each(ACTION_PAIR_LIST)(
+    'hides the message of "%s" while "%s" runs',
+    async (failedName, nextName) => {
+      const request = prepareDeferred<{ status: 'error'; code: 'UNKNOWN' }>();
+      onTestFinished(async () => {
+        await act(async () => {
+          request.resolve({ status: 'error', code: 'UNKNOWN' });
+          await Promise.resolve();
+        });
+      });
+      await startFailedAction(failedName, 'UNKNOWN');
+
+      ACTION_BY_BUTTON[nextName].mockReturnValueOnce(request.promise);
+      click(nextName);
+      await expectDisabled({ [USE_DEFAULTS]: true, [SKIP]: true });
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
+
+  it.each([USE_DEFAULTS, SKIP] as const)(
+    'shows the message of the new failure of "%s"',
+    async (name) => {
+      await startFailedAction(name, 'UNAUTHORIZED');
+      await waitForMessage('The session is over. Sign in again.');
+
+      ACTION_BY_BUTTON[name].mockResolvedValueOnce({ status: 'error', code: 'UNKNOWN' });
+      click(name);
+
+      await waitForMessage('Something went wrong. Please try again.');
+      await expectDisabled({ [name]: false });
+    },
+  );
 });
