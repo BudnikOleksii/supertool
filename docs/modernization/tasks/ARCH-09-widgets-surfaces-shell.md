@@ -2,7 +2,8 @@
 id: ARCH-09
 title: Wave 5 — widgets (app-frame), 7 surfaces, app-shell; thin apps/money-tracker
 workstream: WS3
-status: todo
+status: issue
+issue: 235
 depends_on: [ARCH-08]
 touches: [packages/widgets/ (new layer), packages/surfaces/, packages/app-shell/, packages/shell/, packages/next-shared/, apps/money-tracker/]
 size: L

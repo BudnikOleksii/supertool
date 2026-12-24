@@ -2,7 +2,8 @@
 id: DEBT-08
 title: Carried-over product scope and process agreements from the BMAD backlog
 workstream: backlog
-status: todo
+status: issue
+issue: 244
 depends_on: [SDD-05]
 touches: [docs/modernization/]
 size: S

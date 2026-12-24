@@ -2,7 +2,8 @@
 id: DEBT-06
 title: Carried-over debt — design-system primitives and accessibility
 workstream: backlog
-status: todo
+status: issue
+issue: 242
 depends_on: [DEP-09]
 touches: [packages/shared/ui/, packages/features/src/transactions-import/, packages/features/src/onboarding/, apps/storybook/, apps/money-tracker/, apps/e2e/]
 size: M
@@ -54,7 +55,7 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 24 | The dialog that deletes a category does the same. | story #225 | `packages/features/src/categories-manage/ui/category-list/use-delete-category.ts` | added 2026-12-24: with item 23 |
 | 25 | The forms on `useActionState` (profile, transaction, category) keep the message of the last request until the next one ends, and a submit that breaks a rule of a field does not remove it. | story #225 | `packages/features/src/{profile,transaction-form,categories-manage}/ui/` | added 2026-12-24: with item 23 |
 | 26 | In the categories step of onboarding the message of a failed request can stand next to "Import complete". | story #225 | `packages/features/src/onboarding/ui/categories-step/use-categories-step.ts` | added 2026-12-24: with item 23 |
-| 27 | Only the home page sets a document title. The import and onboarding pages also have no level-one heading (`CardTitle` renders an `h2`), and the import preview skips a heading level when it shows the alert for similar names. axe reports all three. | visual QA of #230 | `apps/money-tracker/src/app/[locale]/`, `packages/features/src/transactions-import/ui/` | added 2026-12-24: do in this card; the titles need a message in both locales |
+| 27 | Only the home page sets a document title. Only the landing page and the category pages have a level-one heading: the other pages use `CardTitle` or a `title-l`, which render an `h2`. The import preview and the import result go from that `h2` to an `h4`. axe reports the first two on the import and onboarding pages, and the third on the preview. | visual QA of #230, review of #234 | `apps/money-tracker/src/app/[locale]/`, `packages/features/src/transactions-import/ui/` | added 2026-12-24: do in this card; the titles need a message in both locales |
 
 ## Acceptance criteria
 - Every item is either fixed with a test (and both-theme screenshots for visible changes), or closed with a one-line reason in this card.

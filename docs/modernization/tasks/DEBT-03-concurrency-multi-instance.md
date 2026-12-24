@@ -2,7 +2,8 @@
 id: DEBT-03
 title: Carried-over debt — concurrency, multi-instance readiness, security posture (API)
 workstream: backlog
-status: todo
+status: issue
+issue: 240
 depends_on: []
 touches: [apps/api/src/, docker/]
 size: M

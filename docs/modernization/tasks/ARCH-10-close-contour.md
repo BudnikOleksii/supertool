@@ -2,7 +2,8 @@
 id: ARCH-10
 title: Wave 6 — close the contour
 workstream: WS3
-status: todo
+status: issue
+issue: 236
 depends_on: [ARCH-09]
 touches: [packages/lint-config/architecture-limits.json, packages/lint-config/, AGENTS.md, "packages/*/AGENTS.md", docs/architecture/]
 size: M

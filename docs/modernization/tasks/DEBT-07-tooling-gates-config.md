@@ -2,7 +2,8 @@
 id: DEBT-07
 title: Carried-over debt — tooling, gates and runtime config
 workstream: backlog
-status: todo
+status: issue
+issue: 243
 depends_on: []
 touches: [scripts/, apps/api/tsconfig.json, apps/api/package.json, apps/money-tracker/src/i18n/, docker/, packages/lint-config/, AGENTS.md, .claude/settings.json (owner only)]
 size: S
