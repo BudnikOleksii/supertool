@@ -40,7 +40,7 @@ You run one phase of one story for the afk team lead, in a fresh context, unatte
   1. `git worktree add --detach .afk/scratch/old HEAD`. If an interrupted run left that worktree behind, clean it first, as above. Then `cp <path> .afk/scratch/old/<path>` for the test when it is not committed yet. A new directory needs `mkdir -p .afk/scratch/old/<directory>` before it; inside the registered worktree that is fine.
   2. The old code is the nearest version without the behaviour the test shows. If the whole feature is absent, the test fails for that reason and does not show that it catches the defect.
      - A fix you have not committed yet: leave the source files at `HEAD`.
-     - A commit of this branch: `git show <commit>^:<path> > .afk/scratch/old/<path>` for each source file the test covers.
+     - A commit of this branch: `git show <commit>^:<path> > .afk/scratch/old/<path>` for each source file the test covers, and `rm .afk/scratch/old/<path>` for a file that this commit added.
      - The story as a whole: the same with `origin/main:<path>`, and `rm .afk/scratch/old/<path>` for a file that `main` does not have.
      - A deliberate defect: put the current source file into the copy and edit it there.
   3. `pnpm --dir .afk/scratch/old install --frozen-lockfile`, then `pnpm --dir .afk/scratch/old turbo run build --filter=<package>^...`: the tests read the built packages. Both take seconds.

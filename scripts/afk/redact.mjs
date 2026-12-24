@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { AfkError, EXIT_CODE } from './cli.mjs';
 import { REPO_ROOT } from './config.mjs';
 
 export const REDACTED = '[REDACTED]';
-export const ENV_EXAMPLE_PATH = join(REPO_ROOT, '.env.example');
 export const MIN_ENV_VALUE_LENGTH = 6;
 
 const ENV_NAME_PATTERN = /^\s*(?:export\s+)?(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*=/;
@@ -51,8 +51,24 @@ export const parseEnvNameList = (envExampleText) =>
     .map((line) => ENV_NAME_PATTERN.exec(line)?.groups.name)
     .filter((name) => name !== undefined);
 
-export const readEnvNameList = (envExamplePath = ENV_EXAMPLE_PATH) =>
-  parseEnvNameList(readFileSync(envExamplePath, 'utf8'));
+const readEnvExample = (path, root) => {
+  try {
+    return readFileSync(join(root, path), 'utf8');
+  } catch (error) {
+    throw new AfkError({
+      code: 'invalid-config',
+      message: `project.envExamplePaths names "${path}", which cannot be read: ${error.message}`,
+      exitCode: EXIT_CODE.USAGE,
+    });
+  }
+};
+
+/*
+ * T-135: an empty list says that the repository has no such file. A missing file stops the script,
+ * because without its names a comment could carry a secret value.
+ */
+export const readEnvNameList = (config, root = REPO_ROOT) =>
+  config.project.envExamplePaths.flatMap((path) => parseEnvNameList(readEnvExample(path, root)));
 
 const listEnvValueList = (envNameList, env) =>
   [

@@ -34,6 +34,10 @@ const DIGITS_PATTERN = /^\d+$/;
 const SCRATCH_DIRECTORY = '.afk/scratch';
 const CHECKOUT_BRANCH_OPTION_PATTERN = /^(?:-[qflm]*[bBtd]|--(?:orphan|track|detach)(?:=|$))/;
 
+// A group of `git clean` ends at `e`, which takes the rest of the word or the next word.
+const CLEAN_DRY_RUN_PATTERN = /^(?:--dry-run|-[a-df-zA-Z]*n[a-zA-Z]*)$/;
+const CLEAN_EXCLUDE_OPTION_PATTERN = /^(?:-[a-df-zA-Z]*e|--e[a-z]*)$/;
+
 const SHELL_SET = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
 const PLAIN_WRAPPER_SET = new Set([
   'command',
@@ -83,6 +87,8 @@ const GIT_LOCATION_OPTION_PATTERN = /^--(?:git-dir|work-tree)(?:=|$)/;
 // `env -iC /other` and `sudo -iu dev`: a flag in front of the option that takes the value.
 const GROUPED_FLAG_PATTERN = /^-[0irtv]+(?=[A-Za-z])/;
 const ENV_DIRECTORY_OPTION_PATTERN = /^(?:-C|--chdir(?:=|$))/;
+// `env -S <text>` splits the text into a new command line. `--s…` is short for `--split-string`.
+const ENV_SPLIT_OPTION_PATTERN = /^(?:-S|--s)/;
 const OPTION_WRAPPER_MAP = new Map([
   ['env', { valueOptionSet: new Set(['-u', '-C', '-S', '--chdir']) }],
   ['sudo', { valueOptionSet: new Set(['-u', '-g']) }],
@@ -675,6 +681,19 @@ const skipWrapper = (remainingList) => {
 const checkChangesDirectory = ({ program, optionList }) =>
   program === 'env' && optionList.some((option) => ENV_DIRECTORY_OPTION_PATTERN.test(option));
 
+const checkSplitsString = ({ program, optionList }) =>
+  program === 'env' && optionList.some((option) => ENV_SPLIT_OPTION_PATTERN.test(option));
+
+const getPrefixVerdict = ({ assignmentList, wrapperList }) => {
+  if (assignmentList.some(checkIsHuskyOff)) {
+    return prepareVerdict(DECISION.DENY, 'HUSKY=0 switches the git hooks off');
+  }
+
+  return wrapperList.some(checkSplitsString)
+    ? prepareVerdict(DECISION.DENY, 'env -S makes a new command line that cannot be checked')
+    : NO_VERDICT;
+};
+
 const stripPrefix = (wordList) => {
   const remainingList = [...wordList];
   const assignmentList = [];
@@ -694,9 +713,7 @@ const stripPrefix = (wordList) => {
     wordList: remainingList,
     isElsewhere: wrapperList.some(checkChangesDirectory),
     hasGitLocation: assignmentList.some((value) => GIT_LOCATION_ASSIGNMENT_PATTERN.test(value)),
-    verdict: assignmentList.some(checkIsHuskyOff)
-      ? prepareVerdict(DECISION.DENY, 'HUSKY=0 switches the git hooks off')
-      : NO_VERDICT,
+    verdict: getPrefixVerdict({ assignmentList, wrapperList }),
   };
 };
 
@@ -973,8 +990,29 @@ const evaluateReset = ({ valueList }) =>
     ? prepareVerdict(DECISION.ASK, 'git reset --hard discards uncommitted work')
     : NO_VERDICT;
 
-const evaluateClean = ({ valueList }) =>
-  valueList.some(checkIsForceOption)
+/*
+ * A dry run deletes nothing, with `-f` too (T-134). `-n` counts only as an option of its own: not
+ * as the value of `-e`, not behind `--`, and not when a later word can switch it off.
+ */
+const checkIsDryRunClean = (subArgList) => {
+  const valueList = listValue(subArgList);
+  const separatorIndex = valueList.indexOf('--');
+  const optionList =
+    separatorIndex === NOT_FOUND_INDEX ? valueList : valueList.slice(FIRST_INDEX, separatorIndex);
+
+  return (
+    !subArgList.some(({ isDynamic }) => isDynamic) &&
+    !valueList.some((value) => value.startsWith('--no-')) &&
+    optionList.some(
+      (value, index) =>
+        CLEAN_DRY_RUN_PATTERN.test(value) &&
+        !CLEAN_EXCLUDE_OPTION_PATTERN.test(optionList[index - ONE_ARG] ?? ''),
+    )
+  );
+};
+
+const evaluateClean = ({ valueList, subArgList }) =>
+  valueList.some(checkIsForceOption) && !checkIsDryRunClean(subArgList)
     ? prepareVerdict(DECISION.ASK, 'git clean -f deletes untracked files')
     : NO_VERDICT;
 

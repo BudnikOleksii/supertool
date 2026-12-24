@@ -62,6 +62,7 @@ export const createTestConfig = (overrideMap = {}) => ({
 export const OTHER_PROJECT = {
   branchPrefix: 'DOCKET-',
   storyTestPattern: 'apps/web/stories/**/*.story.tsx',
+  envExamplePaths: [],
 };
 
 export const createClock = (startTime = START_TIME) => {
