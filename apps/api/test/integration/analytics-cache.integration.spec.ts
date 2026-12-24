@@ -29,6 +29,7 @@ const TOP_CATEGORIES_PATH = `/api/v1/analytics/top-categories?dateFrom=${WINDOW.
 const BY_CATEGORY_PATH = `/api/v1/analytics/by-category?dateFrom=${WINDOW.dateFrom}&dateTo=${WINDOW.dateTo}`;
 const OVER_RANGE_SUMMARY_PATH = '/api/v1/analytics/summary?dateFrom=2020-01-01&dateTo=2025-06-01';
 const TREND_PATH = '/api/v1/analytics/trend?dateFrom=2040-01-01&dateTo=2040-02-29';
+const MID_MONTH_END_TREND_PATH = '/api/v1/analytics/trend?dateFrom=2040-01-01&dateTo=2040-02-15';
 const MID_MONTH_TREND_PATH = '/api/v1/analytics/trend?dateFrom=2040-01-15&dateTo=2040-02-29';
 const CATEGORIES_PATH = '/api/v1/transaction-categories';
 const DEFAULTS_PATH = '/api/v1/transaction-categories/defaults';
@@ -114,17 +115,17 @@ const createCategory = async (
 
 const createTransaction = async (
   cookie: string,
-  input: { categoryId: string; amount: string },
+  input: { categoryId: string; amount: string; type?: string; date?: string },
 ): Promise<TransactionBody> =>
   readJson<TransactionBody>(
     await postJson(
       TRANSACTIONS_PATH,
       {
-        type: 'expense',
+        type: input.type ?? 'expense',
         amount: input.amount,
         currency: SEED_CURRENCY,
         categoryId: input.categoryId,
-        date: IN_WINDOW_DATE,
+        date: input.date ?? IN_WINDOW_DATE,
       },
       cookie,
     ),
@@ -133,6 +134,32 @@ const createTransaction = async (
 const seedExpense = async (cookie: string, name: string, amount: string): Promise<void> => {
   const category = await createCategory(cookie, name);
   await createTransaction(cookie, { categoryId: category.id, amount });
+};
+
+const seedIncomeAndExpense = async (
+  cookie: string,
+  dayList: { date: string; income: string; expense: string }[],
+): Promise<void> => {
+  const incomeCategory = await createCategory(cookie, 'Salary', 'income');
+  const expenseCategory = await createCategory(cookie, 'Food');
+
+  await Promise.all(
+    dayList.flatMap(({ date, income, expense }) => [
+      createTransaction(cookie, {
+        categoryId: incomeCategory.id,
+        amount: income,
+        type: 'income',
+        date,
+      }),
+      createTransaction(cookie, { categoryId: expenseCategory.id, amount: expense, date }),
+    ]),
+  );
+};
+
+const getTrend = async (cookie: string, path: string): Promise<TrendBody['trend']> => {
+  const body = await readJson<TrendBody>(await getJson(path, cookie));
+
+  return body.trend;
 };
 
 const getSummary = async (cookie: string): Promise<SummaryBody> =>
@@ -392,6 +419,45 @@ describe('trend window (Testcontainers Postgres, HTTP)', () => {
     expect(body.trend).toEqual([
       { month: '2040-01', income: '0.00', expense: '100.00' },
       { month: '2040-02', income: '0.00', expense: '0.00' },
+    ]);
+  });
+
+  it('counts a transaction on dateTo and leaves out a later one of the same month', async () => {
+    const cookie = await registerCurrencyUser('trend-mid-month-end');
+    await seedIncomeAndExpense(cookie, [
+      { date: '2040-02-10', income: '100.00', expense: '10.00' },
+      { date: '2040-02-15', income: '200.25', expense: '20.50' },
+      { date: '2040-02-20', income: '400.00', expense: '40.00' },
+    ]);
+
+    expect(await getTrend(cookie, MID_MONTH_END_TREND_PATH)).toEqual([
+      { month: '2040-01', income: '0.00', expense: '0.00' },
+      { month: '2040-02', income: '300.25', expense: '30.50' },
+    ]);
+  });
+
+  it('keeps the month of dateTo with zero amounts when all its transactions are later', async () => {
+    const cookie = await registerCurrencyUser('trend-only-later');
+    await seedIncomeAndExpense(cookie, [
+      { date: '2040-02-20', income: '400.00', expense: '40.00' },
+    ]);
+
+    expect(await getTrend(cookie, MID_MONTH_END_TREND_PATH)).toEqual([
+      { month: '2040-01', income: '0.00', expense: '0.00' },
+      { month: '2040-02', income: '0.00', expense: '0.00' },
+    ]);
+  });
+
+  it('counts the whole month when dateTo is its last day', async () => {
+    const cookie = await registerCurrencyUser('trend-month-end');
+    await seedIncomeAndExpense(cookie, [
+      { date: '2040-02-10', income: '100.00', expense: '10.00' },
+      { date: '2040-02-29', income: '200.25', expense: '20.50' },
+    ]);
+
+    expect(await getTrend(cookie, TREND_PATH)).toEqual([
+      { month: '2040-01', income: '0.00', expense: '0.00' },
+      { month: '2040-02', income: '300.25', expense: '30.50' },
     ]);
   });
 });

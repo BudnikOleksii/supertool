@@ -163,6 +163,7 @@ export class AnalyticsRepository {
       FROM months m
       LEFT JOIN transactions t
         ON date_trunc('month', t.date)::date = m.month_start
+        AND t.date <= ${query.dateTo}
         AND t.user_id = ${query.userId}
         AND t.currency = ${query.currency}
       GROUP BY m.month_start
