@@ -65,3 +65,5 @@ What a run does:
 ## Upgrading Playwright
 
 The version appears in three places that must match exactly: the `@playwright/test` catalog entry in `pnpm-workspace.yaml`, and the image tag and `playwright@<version>` in `docker-compose.yml`. After a bump run the suite; regenerate baselines only if the new browser build renders differently. `pnpm docker:clean` removes the Playwright images of the old version.
+
+`pnpm playwright-cli`, the browser of the visual QA (`docs/ai/knowledge/visual-qa.md`), is part of the same version, and `.playwright/cli.config.json` sets it up. It runs the headless Chromium of the machine, so after a bump that has to be installed again (`apps/storybook/AGENTS.md`). Its captures are never baselines.
