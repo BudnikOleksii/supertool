@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { EMPTY_LENGTH } from '../ops/changed-areas.mjs';
 import { readCiScriptChange, ROOT_MANIFEST } from './ci-scripts.mjs';
 import { createUsageError, EXIT_CODE, parseItemNumber, runCli } from './cli.mjs';
+import { NO_MUST_FIX } from './constants.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
 import {
   checkHasLabelKey,
@@ -202,7 +203,7 @@ const buildVerdictGateList = ({ latest, reviewerRole }) => {
   }
 
   const isPassVerdict = latest.marker.verdict === PASS_VERDICT;
-  const hasNoMustFix = Number.isInteger(mustFixCount) && mustFixCount === EMPTY_LENGTH;
+  const hasNoMustFix = Number.isInteger(mustFixCount) && mustFixCount === NO_MUST_FIX;
 
   return [
     {

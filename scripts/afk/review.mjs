@@ -1,5 +1,6 @@
 import { EMPTY_LENGTH } from '../ops/changed-areas.mjs';
 import { createRefusal, createUsageError } from './cli.mjs';
+import { NO_MUST_FIX } from './constants.mjs';
 import {
   checkIsForkHead,
   convertGlobToRegExp,
@@ -174,7 +175,7 @@ export const assertReviewMarker = (marker) => {
 
   const mustFixCount = Number(marker.mustfix);
 
-  if ((marker.verdict === VERDICT.PASS) !== (mustFixCount === EMPTY_LENGTH)) {
+  if ((marker.verdict === VERDICT.PASS) !== (mustFixCount === NO_MUST_FIX)) {
     throw createUsageError(
       `verdict=${marker.verdict} contradicts mustfix=${mustFixCount}: pass means no must-fix finding, changes means at least one`,
     );

@@ -1,6 +1,6 @@
 import { EMPTY_LENGTH } from '../ops/changed-areas.mjs';
 import { createUsageError } from './cli.mjs';
-import { FIRST_INDEX, FIRST_POSITION } from './constants.mjs';
+import { FIRST_INDEX, FIRST_POSITION, NO_MUST_FIX } from './constants.mjs';
 import { getItemKind, ITEM_KIND } from './requirements.mjs';
 
 export const ITEM_STATUS = {
@@ -43,6 +43,7 @@ const RESERVED_HEADING_PATTERN = /^#{1,3}\s+(?:code review|must-fix|story items)
 const EXCERPT_LENGTH = 140;
 const DATA_VERSION = 1;
 const BACKTICK_PAIR_SIZE = 2;
+const NO_REMAINDER = 0;
 
 const checkIsObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -334,7 +335,7 @@ export const evaluateStoryReview = ({
     blockingList,
     mustFixList: review.mustFixList,
     mustFixCount,
-    isPass: mustFixCount === EMPTY_LENGTH,
+    isPass: mustFixCount === NO_MUST_FIX,
     // Only the owner can settle these: a fix round would spend money and change nothing.
     waitsOnHuman:
       review.mustFixList.length === EMPTY_LENGTH &&
@@ -358,7 +359,7 @@ const toExcerpt = (text) => {
 
   // A cut inside `code` is closed again: an open backtick would break the row, and an
   // `@decorator` outside code would notify a GitHub user.
-  const hasOpenBacktick = excerpt.split('`').length % BACKTICK_PAIR_SIZE === EMPTY_LENGTH;
+  const hasOpenBacktick = excerpt.split('`').length % BACKTICK_PAIR_SIZE === NO_REMAINDER;
 
   return hasOpenBacktick ? `${excerpt}\`` : excerpt;
 };

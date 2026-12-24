@@ -83,6 +83,7 @@ const REPORT_KIND = 'report';
 const STORY_ROLE = 'team-lead';
 const OPEN_STATE = 'open';
 const NO_ROUND = 0;
+const NO_BROKEN_TICKS = 0;
 const SINGLE_ITEM_COUNT = 1;
 const USD_FRACTION_DIGITS = 2;
 const NO_PAUSE_MS = 0;
@@ -999,7 +1000,7 @@ const createLoopRun = ({ role, instance, once }) => ({
   instance,
   once,
   agent: `${role}-${instance}`,
-  state: { tickCount: 0, brokenCount: 0, backoffStep: FIRST_INDEX, lastNotice: null },
+  state: { tickCount: 0, brokenCount: NO_BROKEN_TICKS, backoffStep: FIRST_INDEX, lastNotice: null },
 });
 
 const finishLoop = ({ role, agent, state }, { reason, exitCode, ...fieldMap }) => ({
@@ -1075,7 +1076,7 @@ const runLoggedTick = async (deps, run) => {
 const stopAfterBrokenTicks = async (deps, run, { tick, entry }) => {
   const { agent, state } = run;
 
-  state.brokenCount = tick.broken === undefined ? EMPTY_LENGTH : state.brokenCount + COUNT_STEP;
+  state.brokenCount = tick.broken === undefined ? NO_BROKEN_TICKS : state.brokenCount + COUNT_STEP;
 
   if (state.brokenCount < BROKEN_TICK_LIMIT) {
     return null;
