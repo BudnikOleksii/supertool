@@ -246,6 +246,23 @@ describe('team-lead queue', () => {
     },
   );
 
+  it('hands on the UI and knowledge-delta lines of the last status (T-131)', async () => {
+    const ctx = createQueueContext();
+    const number = seedStory(ctx);
+
+    ctx.gh.seedComment({
+      number,
+      body: withMarker(
+        { role: 'team-lead', agent: AGENT_ONE, kind: 'status', phase: 'review', round: 1 },
+        'Implemented, all gates green.\n\nUI: no\nKNOWLEDGE-DELTA: docs/sdd/spec.md\nBUILD: ok',
+      ),
+    });
+
+    const { resume } = await getTeamLeadItem(ctx);
+
+    expect(resume.carriedLineList).toEqual(['UI: no', 'KNOWLEDGE-DELTA: docs/sdd/spec.md']);
+  });
+
   it('offers a fresh story without a resume phase', async () => {
     const ctx = createQueueContext();
 
@@ -546,6 +563,68 @@ describe('reviewer queues', () => {
     ctx.gh.seedComment({ number: prd, body: withMarker(createReviewMarker()) });
 
     expect(await getReviewItem(ctx, 'prd-reviewer')).toMatchObject({ number: prd });
+  });
+});
+
+const runQueue = (ctx, pinnedItem, argList = ['code-reviewer']) =>
+  runMain((list) => main(list, () => ({ ...ctx, pinnedItem })), argList);
+
+describe('the item of a tick (T-131)', () => {
+  it('offers only the pull request the runner started the tick for', async () => {
+    const ctx = createQueueContext();
+
+    ctx.gh.seedPull({ headSha: HEAD_SHA });
+    ctx.clock.advanceMinutes(1);
+
+    const second = ctx.gh.seedPull({ headSha: OTHER_SHA });
+    const { output } = await runQueue(ctx, String(second));
+
+    expect(output).toMatchObject({ pinnedItem: second, item: { number: second } });
+  });
+
+  it('offers no other one when that pull request left the queue', async () => {
+    const ctx = createQueueContext();
+    const reviewed = ctx.gh.seedPull({ headSha: HEAD_SHA });
+
+    ctx.gh.seedComment({ number: reviewed, body: withMarker(createReviewMarker()) });
+    ctx.gh.seedPull({ headSha: OTHER_SHA });
+
+    const { output } = await runQueue(ctx, String(reviewed));
+
+    expect(output).toMatchObject({
+      pinnedItem: reviewed,
+      item: null,
+      skippedList: [{ number: reviewed, reason: SKIP_REASON.REVIEWED }],
+    });
+  });
+
+  it('still returns the story the agent holds', async () => {
+    const ctx = createQueueContext();
+    const held = seedStory(ctx);
+    const other = seedStory(ctx);
+
+    await claimItem(ctx, { number: held, agent: AGENT_ONE });
+
+    const { output } = await runQueue(ctx, String(other), ['team-lead']);
+
+    expect(output.item).toMatchObject({ number: held, held: true });
+  });
+
+  it('offers the oldest item when no runner started it, and refuses a broken number', async () => {
+    const ctx = createQueueContext();
+    const oldest = ctx.gh.seedPull({ headSha: HEAD_SHA });
+
+    ctx.clock.advanceMinutes(1);
+    ctx.gh.seedPull({ headSha: OTHER_SHA });
+
+    const { output } = await runQueue(ctx, undefined);
+
+    expect(output.item.number).toBe(oldest);
+    expect(output).not.toHaveProperty('pinnedItem');
+
+    const { exitCode } = await runQueue(ctx, 'abc');
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
   });
 });
 
