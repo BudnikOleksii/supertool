@@ -449,6 +449,41 @@ describe('criteria.mjs', () => {
     expect(byIssue.output).toEqual(byPull.output);
   });
 
+  it('leaves the comments on the pull request out of a replay, which reviews an older commit', async () => {
+    const scene = createStoryContext();
+    const { ctx, story, pr } = scene;
+
+    ctx.gh.seedComment({ number: story, body: 'Also guard tabs.' });
+    ctx.gh.seedComment({ number: pr, body: 'The tabs are not guarded.' });
+    ctx.gh.seedReview({ number: pr, body: 'Nor the returns.' });
+
+    const { output } = await run(ctx, ['list', pr, '--replay']);
+
+    expect(output.itemList.slice(4)).toMatchObject([{ id: 'C1', text: 'Also guard tabs.' }]);
+
+    const bodyPath = join(fileDir, 'body.md');
+    const reviewPath = writeReviewFile({
+      requirementVersion: output.version,
+      itemList: [...DONE_ITEM_LIST, { id: 'C1', status: 'done', testList: [TEST] }],
+      mustFixList: [],
+    });
+
+    writeFileSync(bodyPath, BODY);
+
+    const check = await run(ctx, [
+      'check',
+      pr,
+      '--sha',
+      HEAD_SHA,
+      '--review-file',
+      reviewPath,
+      '--body-file',
+      bodyPath,
+    ]);
+
+    expect(check.output).toMatchObject({ ok: true, verdict: 'pass', mustfix: 0 });
+  });
+
   it('says that another pull request has no story', async () => {
     const { ctx } = createStoryContext();
     const pr = ctx.gh.seedPull({ headRef: 'TOOLS-SDD-11/x' });
@@ -482,10 +517,13 @@ describe('criteria.mjs', () => {
     expect(scene.ctx.gh.store.writeList).toEqual([]);
   });
 
-  it.each([[[]], [['list']], [['list', '1', '--issue', '2']], [['check', '1']]])(
-    'exits with the usage code for %j',
-    async (argList) => {
-      expect((await run(createTestContext(), argList)).exitCode).toBe(EXIT_CODE.USAGE);
-    },
-  );
+  it.each([
+    [[]],
+    [['list']],
+    [['list', '1', '--issue', '2']],
+    [['list', '--issue', '2', '--replay']],
+    [['check', '1']],
+  ])('exits with the usage code for %j', async (argList) => {
+    expect((await run(createTestContext(), argList)).exitCode).toBe(EXIT_CODE.USAGE);
+  });
 });

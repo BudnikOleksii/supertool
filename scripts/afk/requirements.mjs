@@ -202,21 +202,20 @@ const listPullCommentList = async (gh, number) => [
     .map(convertReviewToComment),
 ];
 
-// `pullNumber` is the pull request the caller asks about, open or merged; without it the open one
-// of the story is looked up, so that both ways give the same items and the same version.
-export const readStoryRequirements = async ({ gh, config }, { number, pullNumber }) => {
+// `pullNumberList` names the pull request the caller asks about, open or merged. Without it the open
+// one of the story is looked up, so while the story has one open pull request, both ways give the
+// same items and the same version.
+export const readStoryRequirements = async ({ gh, config }, { number, pullNumberList }) => {
   const issue = await readIssueOrNull(gh, number);
 
   if (issue === null || !checkIsStoryIssue(issue, config)) {
     return null;
   }
 
-  const pullNumberList =
-    pullNumber === undefined ? await listStoryPullNumberList(gh, number) : [pullNumber];
   const pullCommentList = [];
 
-  for (const storyPullNumber of pullNumberList) {
-    pullCommentList.push(...(await listPullCommentList(gh, storyPullNumber)));
+  for (const pullNumber of pullNumberList ?? (await listStoryPullNumberList(gh, number))) {
+    pullCommentList.push(...(await listPullCommentList(gh, pullNumber)));
   }
 
   return buildRequirements({
@@ -228,10 +227,14 @@ export const readStoryRequirements = async ({ gh, config }, { number, pullNumber
 };
 
 // The branch names the story, as it does for the runner: `null` for every other pull request.
-export const readPullRequirements = async (ctx, { pull }) => {
+// `isReplay`: the review of an older commit. The comments on the pull request are newer than it and
+// can name the very defect the replay has to find, so they are left out.
+export const readPullRequirements = async (ctx, { pull, isReplay = false }) => {
   const number = parseStoryBranch(pull.head.ref);
 
-  return number === null ? null : readStoryRequirements(ctx, { number, pullNumber: pull.number });
+  return number === null
+    ? null
+    : readStoryRequirements(ctx, { number, pullNumberList: isReplay ? [] : [pull.number] });
 };
 
 // `issue: null` is a branch that names an issue GitHub does not find, so its labels are unknown.

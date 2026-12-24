@@ -191,9 +191,9 @@ The rules you review against come from `origin/main`, never from the PR head. Wh
 
 ## Replay
 
-`--replay <pr> <sha>` tries this skill on a known case, usually after a change of the skill. Do steps 1, 2 and 5–10 on `<sha>` as if it were the head, with `pnpm afk:criteria list <pr>` in place of the queue item (`isStory: true` means a story). The differences:
+`--replay <pr> <sha>` tries this skill on a known case, usually after a change of the skill. Do steps 1, 2 and 5–10 on `<sha>` as if it were the head, with `pnpm afk:criteria list <pr> --replay` in place of the queue item, also in step 6 (`isStory: true` means a story). The differences:
 
 - Step 4: `git fetch origin pull/<pr>/head` and use `<sha>`; it may be a local commit, and then its message must not say what is wrong with it. A file "on main" is `git show $(git merge-base origin/main <sha>):<path>`, because `main` may already hold this PR.
-- **Nothing newer than `<sha>` is evidence.** The author edits the PR body after a review, so it can name the very defect that `<sha>` still has. Do not read it: take the metadata of step 4 without `body`, find the requirement source by the branch, and write `not applicable: replay` where a check judges the text of the body. Read no comment of the pull request, no earlier review (skip step 8), no commit after `<sha>` and no record of an earlier replay (a card or a decision on `main`).
+- **Nothing newer than `<sha>` is evidence.** The author edits the PR body after a review, so it can name the very defect that `<sha>` still has. Do not read it: take the metadata of step 4 without `body`, find the requirement source by the branch, and write `not applicable: replay` where a check judges the text of the body. Read no comment of the pull request (`--replay` leaves the owner's ones out of the items, and `check` does the same), no earlier review (skip step 8), no commit after `<sha>` and no record of an earlier replay (a card or a decision on `main`).
 - Step 11: for a story, `pnpm afk:criteria check <pr> --sha <sha> --review-file .afk/review-<pr>.json --body-file .afk/review-<pr>.md`. It computes the verdict and posts nothing. Never run `afk:comment` in a replay.
 - Step 12: print the JSON fields `verdict` and `mustfix`, the item statuses, and the full comment; end with `AFK-NEXT: idle`.
