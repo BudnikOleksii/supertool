@@ -132,7 +132,7 @@ The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories
 | 13 | i18n parity: an empty message file next to an absent one, a nested empty section, and the locale list from `LOCALE_CODE_LIST` | SDD-11 replay (#135, behaviour 1); DEBT-07 #9, #10 | S | Added by the owner on 2026-12-23. **Done:** #206 (PR #211). |
 | 14 | The line of a pool error does not hold the `pg` client | DEBT-03 #15 | S | Added by the owner on 2026-12-23. **Done:** #207 (PR #210). |
 | 11 | AI-setup guardrails in CI | AI-05 | S | The card becomes the story. **Risky path** (`.github/**`). It goes last, because it waits for the owner and must not block the queue. **Done:** #213 (PR #214). |
-| 15 | The build output test sees missing seed data | DEBT-04 #20 | S | Added by the owner on 2026-12-23. Tests only. |
+| 15 | The build output test sees missing seed data | DEBT-04 #20 | S | Added by the owner on 2026-12-23. Tests only. **Done:** #223. |
 | 16 | A form message goes away when the user tries again (onboarding, sign-in, sign-up) | DEBT-06 #20, #22 | S | Added by the owner on 2026-12-23. UI story: visual QA in both themes; the first UI story after SDD-12 12a. |
 | 17 | The trend counts nothing after `dateTo` | DEBT-04 #18 | S | Added by the owner on 2026-12-23. The item left open whether to document or to enforce; this story enforces. |
 | 18 | The import screen reads well on a phone | DEBT-06 #16, #17, #18 | S | Added by the owner on 2026-12-23. UI story. The import engine stays frozen (T-66). |
