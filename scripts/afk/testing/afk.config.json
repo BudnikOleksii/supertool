@@ -1,0 +1,133 @@
+{
+  "humans": ["owner-human"],
+  "project": {
+    "branchPrefix": "TOOLS-",
+    "storyTestPattern": "apps/storybook/src/stories/**/*.stories.tsx"
+  },
+  "labels": {
+    "idea": "idea",
+    "propose": "propose",
+    "initialConcept": "initial concept",
+    "approvedConcept": "approved concept",
+    "inDiscovery": "in discovery",
+    "needsInput": "needs input",
+    "prd": "PRD",
+    "approved": "approved",
+    "story": "story",
+    "ready": "ready",
+    "blocked": "blocked",
+    "inProgress": "in progress",
+    "bug": "bug",
+    "needsHuman": "needs human",
+    "papercut": "papercut"
+  },
+  "labelDetails": {
+    "idea": {
+      "color": "c5def5",
+      "description": "afk: permanent marker of every proposal, open or closed; the dedup index"
+    },
+    "propose": {
+      "color": "bfd4f2",
+      "description": "afk: proposal that waits for the concept review"
+    },
+    "initialConcept": {
+      "color": "fbca04",
+      "description": "afk: concept reviewed; waits for the human"
+    },
+    "approvedConcept": {
+      "color": "0e8a16",
+      "description": "afk: the human approved the concept (human only)"
+    },
+    "inDiscovery": {
+      "color": "1d76db",
+      "description": "afk: the product manager is researching and writing the PRD"
+    },
+    "needsInput": {
+      "color": "d93f0b",
+      "description": "afk: an agent asked a question and waits for the human answer"
+    },
+    "prd": {
+      "color": "5319e7",
+      "description": "afk: pull request that holds a PRD and its stories"
+    },
+    "approved": {
+      "color": "0e8a16",
+      "description": "afk: human approval for the current head SHA (human only)"
+    },
+    "story": {
+      "color": "0052cc",
+      "description": "afk: a story to implement"
+    },
+    "ready": {
+      "color": "2ea44f",
+      "description": "afk: every blocker is closed; the story can be claimed"
+    },
+    "blocked": {
+      "color": "6a737d",
+      "description": "afk: waits for the issues in its Blocked by line"
+    },
+    "inProgress": {
+      "color": "f9d0c4",
+      "description": "afk: claimed by an agent"
+    },
+    "bug": {
+      "color": "d73a4a",
+      "description": "afk: a bug with reproduction steps"
+    },
+    "needsHuman": {
+      "color": "b60205",
+      "description": "afk: retries exhausted or a risky path; a human must act"
+    },
+    "papercut": {
+      "color": "e99695",
+      "description": "afk: what got in an agent's way"
+    }
+  },
+  "roles": {
+    "researcher": { "instances": 1, "model": "claude-sonnet-5-6" },
+    "concept-reviewer": { "instances": 1, "model": "claude-opus-5-6" },
+    "product-manager": { "instances": 1, "model": "claude-opus-5-6" },
+    "prd-reviewer": { "instances": 1, "model": "claude-opus-5-6" },
+    "team-lead": {
+      "instances": 1,
+      "model": "claude-sonnet-5-6",
+      "phaseModels": {
+        "spec": "claude-opus-5-6",
+        "spec-review": "claude-opus-5-6",
+        "implement": "claude-opus-5-6",
+        "review": "claude-opus-5-6",
+        "fix": "claude-opus-5-6"
+      },
+      "tickBudgetUsd": 15
+    },
+    "code-reviewer": { "instances": 1, "model": "claude-opus-5-6", "tickBudgetUsd": 5 },
+    "bug-hunter": { "instances": 1, "model": "claude-sonnet-5-6" },
+    "bug-fixer": { "instances": 1, "model": "claude-opus-5-6" }
+  },
+  "autoMerge": false,
+  "budgets": { "dailyUsd": 150, "storyUsd": 30 },
+  "claim": { "ttlMinutes": 90, "heartbeatMinutes": 30, "rereadSeconds": 5 },
+  "retries": { "specReviewRounds": 2, "implementAttempts": 2, "fixRounds": 3 },
+  "backoffMinutes": [5, 10, 20, 30],
+  "backpressure": { "ideas": 5, "bugs": 10 },
+  "riskyPaths": [
+    "apps/api/src/database/migrations/**",
+    "apps/api/src/auth/**",
+    "packages/adapters/auth/**",
+    "**/api-contract/**",
+    "packages/adapters/backend-api/src/generated/**",
+    "**/openapi.json",
+    "scripts/afk/**",
+    "afk.config.json",
+    ".claude/**",
+    ".github/**",
+    ".husky/**",
+    "scripts/ops/ci-ok.mjs",
+    "scripts/ops/changed-areas.mjs",
+    "scripts/ops/guard-bash.mjs",
+    "scripts/check-architecture.mjs",
+    "scripts/check-fixtures.mjs"
+  ],
+  "notify": { "command": "scripts/afk/notify-macos.mjs" },
+  "bugHunter": { "intervalHours": 12 }
+}

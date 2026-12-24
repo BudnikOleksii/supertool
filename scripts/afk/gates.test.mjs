@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { EXIT_CODE, runMain } from './cli.mjs';
 import {
@@ -21,8 +21,21 @@ import {
   GATE_SCRIPT_LIST,
   MARKED_COMMENT_CASE_LIST,
   OUTSIDER_LOGIN,
+  RISKY_PATH_CASE_LIST,
   withMarker,
 } from './testing/fixtures.mjs';
+
+// The gates read the workflow of the checkout. These tests bring their own, so that they do not
+// depend on the scripts that the CI of the repository runs.
+vi.mock('node:fs', async (importOriginal) => {
+  const fs = await importOriginal();
+
+  return {
+    ...fs,
+    readFileSync: (path, ...restList) =>
+      String(path).endsWith('ci.yml') ? 'run: pnpm lint\n' : fs.readFileSync(path, ...restList),
+  };
+});
 
 const HEAD_SHA = 'e'.repeat(40);
 const NEXT_SHA = 'f'.repeat(40);
@@ -71,19 +84,7 @@ const REVIEW_COMMENTS_MARKER =
   '<!-- afk:role=review-comments agent=review-comments-1 kind=report -->';
 
 describe('risky paths', () => {
-  it.each([
-    ['apps/api/src/database/migrations/0007_add.sql', true],
-    ['apps/api/src/database/migrations/meta/_journal.json', true],
-    ['apps/api/src/auth/auth.module.ts', true],
-    ['apps/api/src/auth/guards/session.guard.ts', true],
-    ['packages/adapters/auth/src/index.ts', true],
-    ['packages/shared/core/src/api-contract/types.gen.ts', true],
-    ['packages/adapters/backend-api/src/generated/sdk.gen.ts', true],
-    ['apps/api/openapi.json', true],
-    ['apps/api/src/authors/authors.service.ts', false],
-    ['apps/money-tracker/src/app/page.tsx', false],
-    ['docs/auth/notes.md', false],
-  ])('%s → risky: %s', (fileName, expected) => {
+  it.each(RISKY_PATH_CASE_LIST)('%s → risky: %s', (fileName, expected) => {
     expect(listRiskyFileList([fileName], createTestConfig().riskyPaths).length > 0).toBe(expected);
   });
 
