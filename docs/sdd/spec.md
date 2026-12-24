@@ -427,7 +427,7 @@ Per tick:
 4. Run `queue.mjs`. Empty queue: back off, no model. Phase `gate` or `merge`, or a held item that was closed: run the script, no model. The `merge` phase merges the PR of a story; with `autoMerge: false`, or for an item without the `story` label, it is evaluated like `gate` and never merges (section 10).
 5. Otherwise run `claude -p "/afk-<role> <agent-id>"` in the worktree with the phase's model, JSON output, auto permission mode and the role's `tickBudgetUsd`. The tick is isolated (T-128, section 11):
    - `--setting-sources project` loads the settings of the repository only, so no user or local settings, skills, plugins or hooks;
-   - `--strict-mcp-config --mcp-config .mcp.json` allows the MCP servers of the worktree only; without that file the runner passes `--strict-mcp-config` alone, which allows none;
+   - `--strict-mcp-config --mcp-config .mcp.json` allows the MCP servers of the worktree only; without that file the runner passes `--strict-mcp-config` alone, which allows only the servers built into Claude Code;
    - `ENABLE_CLAUDEAI_MCP_SERVERS=false` in the environment of the tick switches the MCP servers of the signed-in account off;
    - `--effort medium` sets the effort level. The runner removes `CLAUDE_CODE_EFFORT_LEVEL` from the environment of the tick, because that variable wins over the flag.
 6. Parse the last `AFK-NEXT:` line and act: `continue` runs now; `wait N` sleeps N seconds; `idle` walks `backoffMinutes`; `human` calls `notify.command`, then idles; `stop` notifies and exits.

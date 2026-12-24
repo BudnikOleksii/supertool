@@ -558,6 +558,10 @@ describe('buildNotifyCommand', () => {
 });
 
 describe('runChildProcess', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('captures stdout, stderr and the exit code', async () => {
     const result = await runChildProcess({
       command: process.execPath,
@@ -578,8 +582,6 @@ describe('runChildProcess', () => {
       argList,
       env: { AFK_TEST_VALUE: 'given' },
     });
-
-    vi.unstubAllEnvs();
 
     expect(inherited.stdout).toBe('inherited');
     expect(given.stdout).toBe('given');
