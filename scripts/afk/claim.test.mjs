@@ -409,7 +409,11 @@ describe('takeoverClaim', () => {
     });
     const { number } = await seedStaleClaim(ctx);
 
-    ctx.gh.store.branchList.push(`DOCKET-${number}/some-story`, `DOCKET-${number}0/other`);
+    ctx.gh.store.branchList.push(
+      `DOCKET-${number}/some-story`,
+      `DOCKET-${number}0/other`,
+      `TOOLS-${number}/foreign`,
+    );
 
     expect(await takeoverClaim(ctx, { number, agent: AGENT_TWO })).toMatchObject({
       ok: true,
