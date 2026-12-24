@@ -23,6 +23,9 @@ const FAILURE_LIST = [
   ['UNKNOWN', 'Something went wrong. Please try again.'],
 ] as const;
 
+const FIRST_FAILURE = 'Invalid email or password';
+const TRY_COUNT = 2;
+
 const signIn = vi.fn<AuthGateway['signIn']>();
 const PORTS = createFakeClientPorts({ auth: { signIn } });
 const onSuccess = vi.fn<SignInFormProps['onSuccess']>();
@@ -53,6 +56,15 @@ const waitForSubmitButton = async (state: { disabled: boolean }): Promise<void> 
   await waitFor(() => {
     expect(getSubmitButton().hasAttribute('disabled')).toBe(state.disabled);
   });
+};
+
+const submitFailedTry = async (): Promise<void> => {
+  signIn.mockResolvedValueOnce({ ok: false, code: 'INVALID_EMAIL_OR_PASSWORD' });
+  renderForm();
+  fillCredentials(EMAIL, PASSWORD);
+  fireEvent.click(getSubmitButton());
+  await screen.findByText(FIRST_FAILURE);
+  await waitForSubmitButton({ disabled: false });
 };
 
 const watchConsole = () => {
@@ -160,6 +172,48 @@ describe('SignInForm: one request at a time', () => {
     expect(getSubmitButton().hasAttribute('disabled')).toBe(true);
 
     redirect.resolve(undefined);
+    await waitForSubmitButton({ disabled: false });
+  });
+});
+
+describe('SignInForm: the next try after a failure', () => {
+  it('hides the old message when a field breaks a rule', async () => {
+    await submitFailedTry();
+
+    fillCredentials('not-an-email', PASSWORD);
+    screen.getByText(FIRST_FAILURE);
+    fireEvent.click(getSubmitButton());
+
+    await screen.findByText('Please enter a valid email address');
+    await waitForSubmitButton({ disabled: false });
+    expect(screen.queryByText(FIRST_FAILURE)).toBeNull();
+    expect(signIn).toHaveBeenCalledOnce();
+  });
+
+  it('hides the old message while the new request runs', async () => {
+    const request = prepareDeferred<AuthResult>();
+    await submitFailedTry();
+
+    signIn.mockReturnValueOnce(request.promise);
+    fireEvent.click(getSubmitButton());
+    await waitFor(() => {
+      expect(signIn).toHaveBeenCalledTimes(TRY_COUNT);
+    });
+    await waitForSubmitButton({ disabled: true });
+    expect(screen.queryByText(FIRST_FAILURE)).toBeNull();
+
+    request.resolve({ ok: false, code: 'UNKNOWN' });
+    await waitForSubmitButton({ disabled: false });
+  });
+
+  it('shows only the message of the new failure', async () => {
+    await submitFailedTry();
+
+    signIn.mockResolvedValueOnce({ ok: false, code: 'TOO_MANY_REQUESTS' });
+    fireEvent.click(getSubmitButton());
+
+    await screen.findByText('Too many attempts. Please try again later.');
+    expect(screen.queryByText(FIRST_FAILURE)).toBeNull();
     await waitForSubmitButton({ disabled: false });
   });
 });
