@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util';
 
 import { getClaimState, getLastStatus } from './claim.mjs';
 import { createUsageError, runCli } from './cli.mjs';
+import { LAST_INDEX } from './constants.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
 import { checkIsForkHead } from './gates.mjs';
 import { checkHasLabelKey, checkIsInputAnswered, checkIsLabelAppliedByHuman } from './labels.mjs';
@@ -63,10 +64,10 @@ export const ROLE_QUEUE_MAP = {
 
 const CLOSED_STATE = 'closed';
 const GATE_PHASE = 'gate';
-const GATE_FIRST_PHASE_LIST = ['fix', GATE_PHASE, 'merge'];
+const GATE_FIRST_PHASE_SET = new Set(['fix', GATE_PHASE, 'merge']);
 
 export const buildResume = (lastStatus) => {
-  const isGateFirst = GATE_FIRST_PHASE_LIST.includes(lastStatus.phase);
+  const isGateFirst = GATE_FIRST_PHASE_SET.has(lastStatus.phase);
 
   return {
     phase: isGateFirst ? GATE_PHASE : lastStatus.phase,
@@ -106,7 +107,7 @@ const findHeldItem = async (ctx, { agent, includeClosed }) => {
   for (const item of inProgressList) {
     const commentList = await gh.listComments(item.number);
     const { holder, staleList } = getClaimState({ commentList, config, now: now() });
-    const ownClaim = holder ?? staleList.at(-1) ?? null;
+    const ownClaim = holder ?? staleList.at(LAST_INDEX) ?? null;
 
     if (ownClaim?.agent === agent) {
       const lastStatus = getLastStatus({ commentList, config });
@@ -146,73 +147,98 @@ const readPullReviewState = async (ctx, { item, commentList, role, queue }) => {
   };
 };
 
-const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
-  const { gh, config, now } = ctx;
-  const skip = (reason) => ({ skipped: { number: item.number, reason } });
+const skipItem = (item, reason) => ({ skipped: { number: item.number, reason } });
 
+const findItemSkipReason = ({ item, queue, config }) => {
   if (!checkIsTrustedLogin(item.user?.login, config.humans)) {
-    return skip(SKIP_REASON.UNTRUSTED_AUTHOR);
+    return SKIP_REASON.UNTRUSTED_AUTHOR;
   }
 
   if (item.draft === true) {
-    return skip(SKIP_REASON.DRAFT);
+    return SKIP_REASON.DRAFT;
   }
 
-  if (!queue.reviewsNeedsHuman && checkHasLabelKey(item, config, 'needsHuman')) {
-    return skip(SKIP_REASON.NEEDS_HUMAN);
-  }
+  return !queue.reviewsNeedsHuman && checkHasLabelKey(item, config, 'needsHuman')
+    ? SKIP_REASON.NEEDS_HUMAN
+    : null;
+};
 
-  const hasNeedsInput = checkHasLabelKey(item, config, 'needsInput');
-
-  if (hasNeedsInput && !(await checkIsInputAnswered(ctx, { number: item.number }))) {
-    return skip(SKIP_REASON.NEEDS_INPUT);
-  }
+const findLabelSkipReason = async (ctx, { item, queue }) => {
+  const { number } = item;
+  const labelKey = queue.humanOnlyLabelKey;
 
   if (
-    queue.humanOnlyLabelKey !== undefined &&
-    !(await checkIsLabelAppliedByHuman(ctx, {
-      number: item.number,
-      labelKey: queue.humanOnlyLabelKey,
-    }))
+    checkHasLabelKey(item, ctx.config, 'needsInput') &&
+    !(await checkIsInputAnswered(ctx, { number }))
   ) {
-    return skip(SKIP_REASON.NOT_HUMAN_LABELED);
+    return SKIP_REASON.NEEDS_INPUT;
   }
 
-  const commentList = await gh.listComments(item.number);
-  const claimState = getClaimState({ commentList, config, now: now() });
+  return labelKey !== undefined && !(await checkIsLabelAppliedByHuman(ctx, { number, labelKey }))
+    ? SKIP_REASON.NOT_HUMAN_LABELED
+    : null;
+};
 
-  if (claimState.holder !== null && claimState.holder.agent !== agent) {
-    return skip(SKIP_REASON.CLAIMED);
+const findClaimSkipReason = ({ item, agent, config, holder, staleClaim }) => {
+  if (holder !== null && holder.agent !== agent) {
+    return SKIP_REASON.CLAIMED;
   }
 
-  const staleClaim = claimState.staleList.at(-1) ?? null;
+  return checkHasLabelKey(item, config, 'inProgress') && holder === null && staleClaim === null
+    ? SKIP_REASON.ORPHAN_LABEL
+    : null;
+};
 
-  if (
-    checkHasLabelKey(item, config, 'inProgress') &&
-    claimState.holder === null &&
-    staleClaim === null
-  ) {
-    return skip(SKIP_REASON.ORPHAN_LABEL);
+const findPullSkipReason = ({ pullState, queue }) => {
+  if (pullState?.isForkHead) {
+    return SKIP_REASON.FORK_HEAD;
   }
 
+  if (queue.reviewsHeadSha && pullState?.isReviewed) {
+    return SKIP_REASON.REVIEWED;
+  }
+
+  // No verdict is possible without requirements, so no model starts; the gate waits on the human.
+  return pullState?.requirements?.hasCriteria === false ? SKIP_REASON.NO_CRITERIA : null;
+};
+
+const buildQueueItem = ({
+  item,
+  pullState,
+  mergeability,
+  hasNeedsInput,
+  lastStatus,
+  staleClaim,
+}) => {
+  const requirements = pullState?.requirements ?? null;
+
+  return {
+    ...summarizeItem(item),
+    held: false,
+    ...(pullState === null ? {} : { headSha: pullState.headSha }),
+    ...(mergeability === MERGEABILITY.UNKNOWN ? { mergeability } : {}),
+    ...(requirements === null
+      ? {}
+      : { story: requirements.story, requirementVersion: requirements.version }),
+    ...(pullState?.previousReview ? { previousReview: pullState.previousReview } : {}),
+    ...(hasNeedsInput ? { inputAnswered: true } : {}),
+    ...(lastStatus === null ? {} : { resume: buildResume(lastStatus) }),
+    ...(staleClaim === null
+      ? {}
+      : { takeover: { staleClaimCommentId: staleClaim.id, staleAgent: staleClaim.agent } }),
+  };
+};
+
+const evaluateFreeCandidate = async (ctx, { item, role, queue, commentList, staleClaim }) => {
+  const { config } = ctx;
   const pullState =
     queue.type === ITEM_TYPE.PULL
       ? await readPullReviewState(ctx, { item, commentList, role, queue })
       : null;
+  const skipReason = findPullSkipReason({ pullState, queue });
 
-  if (pullState?.isForkHead) {
-    return skip(SKIP_REASON.FORK_HEAD);
-  }
-
-  if (queue.reviewsHeadSha && pullState?.isReviewed) {
-    return skip(SKIP_REASON.REVIEWED);
-  }
-
-  const requirements = pullState?.requirements ?? null;
-
-  // No verdict is possible without requirements, so no model starts; the gate waits on the human.
-  if (requirements?.hasCriteria === false) {
-    return skip(SKIP_REASON.NO_CRITERIA);
+  if (skipReason !== null) {
+    return skipItem(item, skipReason);
   }
 
   const mergeability =
@@ -222,28 +248,55 @@ const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
 
   // The head has to change, so a verdict for it would be lost.
   if (mergeability === MERGEABILITY.CONFLICTING) {
-    return skip(SKIP_REASON.MERGE_CONFLICT);
+    return skipItem(item, SKIP_REASON.MERGE_CONFLICT);
   }
 
-  const lastStatus = queue.type === ITEM_TYPE.ISSUE ? getLastStatus({ commentList, config }) : null;
-
   return {
-    item: {
-      ...summarizeItem(item),
-      held: false,
-      ...(pullState === null ? {} : { headSha: pullState.headSha }),
-      ...(mergeability === MERGEABILITY.UNKNOWN ? { mergeability } : {}),
-      ...(requirements === null
-        ? {}
-        : { story: requirements.story, requirementVersion: requirements.version }),
-      ...(pullState?.previousReview ? { previousReview: pullState.previousReview } : {}),
-      ...(hasNeedsInput ? { inputAnswered: true } : {}),
-      ...(lastStatus === null ? {} : { resume: buildResume(lastStatus) }),
-      ...(staleClaim === null
-        ? {}
-        : { takeover: { staleClaimCommentId: staleClaim.id, staleAgent: staleClaim.agent } }),
-    },
+    item: buildQueueItem({
+      item,
+      pullState,
+      mergeability,
+      hasNeedsInput: checkHasLabelKey(item, config, 'needsInput'),
+      lastStatus: queue.type === ITEM_TYPE.ISSUE ? getLastStatus({ commentList, config }) : null,
+      staleClaim,
+    }),
   };
+};
+
+const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
+  const { gh, config, now } = ctx;
+  const itemSkipReason =
+    findItemSkipReason({ item, queue, config }) ??
+    (await findLabelSkipReason(ctx, { item, queue }));
+
+  if (itemSkipReason !== null) {
+    return skipItem(item, itemSkipReason);
+  }
+
+  const commentList = await gh.listComments(item.number);
+  const { holder, staleList } = getClaimState({ commentList, config, now: now() });
+  const staleClaim = staleList.at(LAST_INDEX) ?? null;
+  const claimSkipReason = findClaimSkipReason({ item, agent, config, holder, staleClaim });
+
+  return claimSkipReason === null
+    ? evaluateFreeCandidate(ctx, { item, role, queue, commentList, staleClaim })
+    : skipItem(item, claimSkipReason);
+};
+
+const findNextItem = async (ctx, { role, agent, queue }) => {
+  const skippedList = [];
+
+  for (const item of await listCandidateList(ctx, queue)) {
+    const evaluation = await evaluateCandidate(ctx, { item, role, agent, queue });
+
+    if (evaluation.item !== undefined) {
+      return { nextItem: evaluation.item, skippedList };
+    }
+
+    skippedList.push(evaluation.skipped);
+  }
+
+  return { nextItem: null, skippedList };
 };
 
 const listCandidateList = async ({ gh, config }, queue) => {
@@ -302,21 +355,10 @@ export const getQueue = async (ctx, { role, agent }) => {
     agent,
     includeClosed: queue.holdsClosedItems === true,
   });
-  const skippedList = [];
-  let nextItem = null;
-
-  if (heldItem === null) {
-    for (const item of await listCandidateList(ctx, queue)) {
-      const evaluation = await evaluateCandidate(ctx, { item, role, agent, queue });
-
-      if (evaluation.item !== undefined) {
-        nextItem = evaluation.item;
-        break;
-      }
-
-      skippedList.push(evaluation.skipped);
-    }
-  }
+  const { nextItem, skippedList } =
+    heldItem === null
+      ? await findNextItem(ctx, { role, agent, queue })
+      : { nextItem: null, skippedList: [] };
 
   return {
     ok: true,
@@ -326,6 +368,18 @@ export const getQueue = async (ctx, { role, agent }) => {
     skippedList,
     ...(unblock === null ? {} : { unblockedList: unblock.unblockedList }),
   };
+};
+
+const assertAgentOfRole = ({ agent, role, config }) => {
+  if (config.roles[role] === undefined) {
+    return;
+  }
+
+  const parsedAgent = assertAgentId(agent, config);
+
+  if (parsedAgent.role !== role) {
+    throw createUsageError(`agent "${agent}" does not belong to role "${role}"`);
+  }
 };
 
 export const main = async (argList, createCtx = createContext) => {
@@ -348,13 +402,7 @@ export const main = async (argList, createCtx = createContext) => {
   const ctx = createCtx({ dryRun: values['dry-run'] });
   const agent = values.agent ?? `${role}-1`;
 
-  if (ctx.config.roles[role] !== undefined) {
-    const parsedAgent = assertAgentId(agent, ctx.config);
-
-    if (parsedAgent.role !== role) {
-      throw createUsageError(`agent "${agent}" does not belong to role "${role}"`);
-    }
-  }
+  assertAgentOfRole({ agent, role, config: ctx.config });
 
   return { output: withDryRunReport(ctx, await getQueue(ctx, { role, agent })) };
 };

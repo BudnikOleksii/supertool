@@ -1,44 +1,54 @@
 import { performance } from 'node:perf_hooks';
 
+import { NEXT_INDEX_OFFSET, NOT_FOUND_INDEX } from '../../ops/changed-areas.mjs';
+import { EXIT_CODE } from '../cli.mjs';
+import { COUNT_STEP, FIRST_POSITION } from '../constants.mjs';
 import { DRY_RUN_COMMENT_ID, GhError } from '../gh.mjs';
+
+const { structuredClone } = globalThis;
 
 const FIRST_COMMENT_ID = 1000;
 const DEFAULT_REPO = 'owner-human/supertool';
 const DEFAULT_BASE_BRANCH = 'main';
-export const MERGE_BASE_SHA = 'b'.repeat(40);
+const SHA_LENGTH = 40;
+export const MERGE_BASE_SHA = 'b'.repeat(SHA_LENGTH);
+const DEFAULT_HEAD_SHA = 'a'.repeat(SHA_LENGTH);
+const NO_READ_LAG_MS = 0;
+const SINGLE_ITEM_COUNT = 1;
 const OPEN_STATE = 'open';
 const CLOSED_STATE = 'closed';
 
 const createNotFoundError = (description) =>
-  new GhError({ argList: ['api', description], exitCode: 1, stderr: 'gh: Not Found (HTTP 404)' });
+  new GhError({
+    argList: ['api', description],
+    exitCode: EXIT_CODE.FAILURE,
+    stderr: 'gh: Not Found (HTTP 404)',
+  });
 
 const checkIsSameName = (left, right) => left.toLowerCase() === right.toLowerCase();
 
-export const createFakeGh = ({
-  now = () => new Date(),
-  login = 'owner-human',
-  latency = async () => {},
-  readLagMs = 0,
-  repo = DEFAULT_REPO,
-} = {}) => {
-  const store = {
-    issueMap: new Map(),
-    pullMap: new Map(),
-    commentList: [],
-    eventMap: new Map(),
-    repoLabelList: [],
-    checkRunMap: new Map(),
-    statusMap: new Map(),
-    reviewThreadMap: new Map(),
-    reviewMap: new Map(),
-    requiredCheckList: [],
-    branchList: [],
-    fileTextMap: new Map(),
-    writeList: [],
-    nextCommentId: FIRST_COMMENT_ID,
-    nextNumber: 1,
-  };
+const exportComment = ({ committedAtMs: _committedAtMs, issueNumber: _issueNumber, ...comment }) =>
+  structuredClone(comment);
 
+const createStore = () => ({
+  issueMap: new Map(),
+  pullMap: new Map(),
+  commentList: [],
+  eventMap: new Map(),
+  repoLabelList: [],
+  checkRunMap: new Map(),
+  statusMap: new Map(),
+  reviewThreadMap: new Map(),
+  reviewMap: new Map(),
+  requiredCheckList: [],
+  branchList: [],
+  fileTextMap: new Map(),
+  writeList: [],
+  nextCommentId: FIRST_COMMENT_ID,
+  nextNumber: FIRST_POSITION,
+});
+
+const createStoreOperations = ({ store, now }) => {
   const getStoredIssue = (number) => {
     const issue = store.issueMap.get(number);
 
@@ -82,17 +92,11 @@ export const createFakeGh = ({
       committedAtMs: performance.now(),
     };
 
-    store.nextCommentId += 1;
+    store.nextCommentId += COUNT_STEP;
     store.commentList.push(comment);
 
     return comment;
   };
-
-  const exportComment = ({
-    committedAtMs: _committedAtMs,
-    issueNumber: _issueNumber,
-    ...comment
-  }) => structuredClone(comment);
 
   const findComment = (commentId) => {
     const comment = store.commentList.find((candidate) => candidate.id === commentId);
@@ -121,285 +125,314 @@ export const createFakeGh = ({
     }
   };
 
-  const createClient = (actorLogin, { dryRun = false } = {}) => {
-    const plannedCallList = [];
+  return {
+    getStoredIssue,
+    recordEvent,
+    applyLabel,
+    insertComment,
+    findComment,
+    closeStoredPull,
+  };
+};
 
-    const write = async (name, argList, apply, dryRunResult = null) => {
-      if (dryRun) {
-        plannedCallList.push({ call: name, argList });
+const createClient = ({ store, operations, latency, readLagMs, actorLogin, dryRun = false }) => {
+  const { getStoredIssue, recordEvent, applyLabel, insertComment, findComment, closeStoredPull } =
+    operations;
+  const plannedCallList = [];
 
-        return dryRunResult;
-      }
+  const write = async ({ call, argList, dryRunResult = null }, apply) => {
+    if (dryRun) {
+      plannedCallList.push({ call, argList });
 
-      await latency();
+      return dryRunResult;
+    }
 
-      const result = apply();
+    await latency();
 
-      store.writeList.push({ call: name, argList, actor: actorLogin });
-      await latency();
+    const result = apply();
 
-      return result;
-    };
+    store.writeList.push({ call, argList, actor: actorLogin });
+    await latency();
 
-    const read = async (apply) => {
-      await latency();
+    return result;
+  };
 
-      const result = structuredClone(apply());
+  const read = async (apply) => {
+    await latency();
 
-      await latency();
+    const result = structuredClone(apply());
 
-      return result;
-    };
+    await latency();
 
-    return {
-      dryRun,
-      plannedCallList,
+    return result;
+  };
 
-      listIssues: ({ labelList = [], state = OPEN_STATE } = {}) =>
-        read(() =>
-          [...store.issueMap.values()]
-            .filter(
-              (issue) =>
-                issue.state === state &&
-                labelList.every((labelName) =>
-                  issue.labels.some((label) => checkIsSameName(label.name, labelName)),
-                ),
-            )
-            .toSorted((left, right) => Date.parse(left.created_at) - Date.parse(right.created_at)),
-        ),
+  return {
+    dryRun,
+    plannedCallList,
 
-      getIssue: (number) => read(() => getStoredIssue(number)),
+    listIssues: ({ labelList = [], state = OPEN_STATE } = {}) =>
+      read(() =>
+        [...store.issueMap.values()]
+          .filter(
+            (issue) =>
+              issue.state === state &&
+              labelList.every((labelName) =>
+                issue.labels.some((label) => checkIsSameName(label.name, labelName)),
+              ),
+          )
+          .toSorted((left, right) => Date.parse(left.created_at) - Date.parse(right.created_at)),
+      ),
 
-      listComments: (number) =>
-        read(() =>
-          store.commentList
-            .filter(
-              (comment) =>
-                comment.issueNumber === number &&
-                performance.now() - comment.committedAtMs >= readLagMs,
-            )
-            .map(exportComment),
-        ),
+    getIssue: (number) => read(() => getStoredIssue(number)),
 
-      getComment: (commentId) => read(() => exportComment(findComment(commentId))),
+    listComments: (number) =>
+      read(() =>
+        store.commentList
+          .filter(
+            (comment) =>
+              comment.issueNumber === number &&
+              performance.now() - comment.committedAtMs >= readLagMs,
+          )
+          .map(exportComment),
+      ),
 
-      createComment: (number, body) =>
-        write(
-          'createComment',
-          [number, body],
-          () => {
-            getStoredIssue(number);
+    getComment: (commentId) => read(() => exportComment(findComment(commentId))),
 
-            return exportComment(insertComment({ number, actorLogin, body }));
-          },
-          { id: DRY_RUN_COMMENT_ID, body, dryRun: true },
-        ),
+    createComment: (number, body) =>
+      write(
+        {
+          call: 'createComment',
+          argList: [number, body],
+          dryRunResult: { id: DRY_RUN_COMMENT_ID, body, dryRun: true },
+        },
+        () => {
+          getStoredIssue(number);
 
-      updateComment: (commentId, body) =>
-        write(
-          'updateComment',
-          [commentId, body],
-          () => {
-            const comment = findComment(commentId);
+          return exportComment(insertComment({ number, actorLogin, body }));
+        },
+      ),
 
-            comment.body = body;
+    updateComment: (commentId, body) =>
+      write(
+        {
+          call: 'updateComment',
+          argList: [commentId, body],
+          dryRunResult: { id: commentId, body, dryRun: true },
+        },
+        () => {
+          const comment = findComment(commentId);
 
-            return exportComment(comment);
-          },
-          { id: commentId, body, dryRun: true },
-        ),
+          comment.body = body;
 
-      deleteComment: (commentId) =>
-        write('deleteComment', [commentId], () => {
-          store.commentList.splice(store.commentList.indexOf(findComment(commentId)), 1);
+          return exportComment(comment);
+        },
+      ),
 
+    deleteComment: (commentId) =>
+      write({ call: 'deleteComment', argList: [commentId] }, () => {
+        store.commentList.splice(
+          store.commentList.indexOf(findComment(commentId)),
+          SINGLE_ITEM_COUNT,
+        );
+
+        return null;
+      }),
+
+    addLabels: (number, labelList) =>
+      write({ call: 'addLabels', argList: [number, labelList] }, () => {
+        for (const labelName of labelList) {
+          applyLabel({ number, labelName, actorLogin });
+        }
+
+        return structuredClone(getStoredIssue(number).labels);
+      }),
+
+    removeLabel: (number, labelName) =>
+      write({ call: 'removeLabel', argList: [number, labelName] }, () => {
+        const issue = getStoredIssue(number);
+        const index = issue.labels.findIndex((label) => checkIsSameName(label.name, labelName));
+
+        if (index === NOT_FOUND_INDEX) {
+          throw createNotFoundError(`issues/${number}/labels/${labelName}`);
+        }
+
+        issue.labels.splice(index, SINGLE_ITEM_COUNT);
+        recordEvent({ number, event: 'unlabeled', labelName, actorLogin });
+
+        return structuredClone(issue.labels);
+      }),
+
+    listEvents: (number) => read(() => store.eventMap.get(number) ?? []),
+
+    listLabels: () => read(() => store.repoLabelList),
+
+    createLabel: (label) =>
+      write({ call: 'createLabel', argList: [label] }, () => {
+        store.repoLabelList.push({ ...label });
+
+        return label;
+      }),
+
+    updateLabel: (currentName, label) =>
+      write({ call: 'updateLabel', argList: [currentName, label] }, () => {
+        const index = store.repoLabelList.findIndex((candidate) =>
+          checkIsSameName(candidate.name, currentName),
+        );
+
+        if (index === NOT_FOUND_INDEX) {
+          throw createNotFoundError(`labels/${currentName}`);
+        }
+
+        store.repoLabelList[index] = { ...label };
+
+        return label;
+      }),
+
+    getPull: (number) =>
+      read(() => {
+        const pull = store.pullMap.get(number);
+
+        if (pull === undefined) {
+          throw createNotFoundError(`pulls/${number}`);
+        }
+
+        const [mergeable] = pull.mergeableList;
+
+        if (pull.mergeableList.length > SINGLE_ITEM_COUNT) {
+          pull.mergeableList.shift();
+        }
+
+        const { number: _number, pull_request: _pullRequest, ...issue } = getStoredIssue(number);
+
+        return {
+          number,
+          ...issue,
+          ...pull,
+          fileList: undefined,
+          pushedAtBySha: undefined,
+          closesList: undefined,
+          mergedAt: undefined,
+          mergeableList: undefined,
+          mergeable,
+        };
+      }),
+
+    listOpenPulls: () =>
+      read(() =>
+        [...store.pullMap.entries()]
+          .filter(([number]) => getStoredIssue(number).state === OPEN_STATE)
+          .map(([number, pull]) => ({
+            number,
+            user: getStoredIssue(number).user,
+            head: pull.head,
+            base: pull.base,
+            draft: pull.draft,
+          })),
+      ),
+
+    listRecentClosedPulls: () =>
+      read(() =>
+        [...store.pullMap.entries()]
+          .filter(([number]) => getStoredIssue(number).state === CLOSED_STATE)
+          .map(([number, pull]) => ({
+            number,
+            user: getStoredIssue(number).user,
+            head: pull.head,
+            base: pull.base,
+            merged_at: pull.mergedAt ?? null,
+          }))
+          .toSorted(
+            (left, right) =>
+              Date.parse(right.merged_at ?? '') - Date.parse(left.merged_at ?? '') ||
+              right.number - left.number,
+          ),
+      ),
+
+    mergePull: ({ number, headSha }) =>
+      write({ call: 'mergePull', argList: [number, headSha] }, () => {
+        const pull = store.pullMap.get(number);
+
+        if (pull === undefined || pull.head.sha !== headSha) {
+          throw new GhError({
+            argList: ['pr', 'merge', String(number)],
+            exitCode: 1,
+            stderr: 'head commit does not match',
+          });
+        }
+
+        closeStoredPull(number, { merged: true });
+
+        return 'merged';
+      }),
+
+    closeIssue: (number) =>
+      write({ call: 'closeIssue', argList: [number] }, () => {
+        getStoredIssue(number).state = 'closed';
+
+        return null;
+      }),
+
+    listPullFiles: (number) => read(() => store.pullMap.get(number)?.fileList ?? []),
+
+    getMergeBaseSha: () => read(() => MERGE_BASE_SHA),
+
+    getFileText: ({ path, ref }) =>
+      read(() => {
+        const text = store.fileTextMap.get(`${ref}:${path}`);
+
+        if (text === undefined) {
+          throw createNotFoundError(`contents/${path}?ref=${ref}`);
+        }
+
+        return text;
+      }),
+
+    listCheckRuns: (sha) => read(() => store.checkRunMap.get(sha) ?? []),
+
+    listStatuses: (sha) => read(() => store.statusMap.get(sha) ?? []),
+
+    getRequiredCheckList: () => read(() => store.requiredCheckList),
+
+    getHeadPushedAt: (pull) =>
+      read(() => {
+        if (pull.head.repo.full_name !== pull.base.repo.full_name) {
           return null;
-        }),
+        }
 
-      addLabels: (number, labelList) =>
-        write('addLabels', [number, labelList], () => {
-          for (const labelName of labelList) {
-            applyLabel({ number, labelName, actorLogin });
-          }
+        return store.pullMap.get(pull.number)?.pushedAtBySha[pull.head.sha] ?? null;
+      }),
 
-          return structuredClone(getStoredIssue(number).labels);
-        }),
+    listReviewThreads: (number) => read(() => store.reviewThreadMap.get(number) ?? []),
 
-      removeLabel: (number, labelName) =>
-        write('removeLabel', [number, labelName], () => {
-          const issue = getStoredIssue(number);
-          const index = issue.labels.findIndex((label) => checkIsSameName(label.name, labelName));
+    listReviews: (number) => read(() => store.reviewMap.get(number) ?? []),
 
-          if (index === -1) {
-            throw createNotFoundError(`issues/${number}/labels/${labelName}`);
-          }
+    listMatchingBranches: (prefix) =>
+      read(() => store.branchList.filter((branch) => branch.startsWith(prefix))),
 
-          issue.labels.splice(index, 1);
-          recordEvent({ number, event: 'unlabeled', labelName, actorLogin });
-
-          return structuredClone(issue.labels);
-        }),
-
-      listEvents: (number) => read(() => store.eventMap.get(number) ?? []),
-
-      listLabels: () => read(() => store.repoLabelList),
-
-      createLabel: (label) =>
-        write('createLabel', [label], () => {
-          store.repoLabelList.push({ ...label });
-
-          return label;
-        }),
-
-      updateLabel: (currentName, label) =>
-        write('updateLabel', [currentName, label], () => {
-          const index = store.repoLabelList.findIndex((candidate) =>
-            checkIsSameName(candidate.name, currentName),
-          );
-
-          if (index === -1) {
-            throw createNotFoundError(`labels/${currentName}`);
-          }
-
-          store.repoLabelList[index] = { ...label };
-
-          return label;
-        }),
-
-      getPull: (number) =>
-        read(() => {
-          const pull = store.pullMap.get(number);
-
-          if (pull === undefined) {
+    // The command `afk:pr-body` (T-77)
+    updatePullBody: (number, body) =>
+      write(
+        {
+          call: 'updatePullBody',
+          argList: [number, body],
+          dryRunResult: { number, body, dryRun: true },
+        },
+        () => {
+          if (!store.pullMap.has(number)) {
             throw createNotFoundError(`pulls/${number}`);
           }
 
-          const { number: _number, pull_request: _pullRequest, ...issue } = getStoredIssue(number);
+          getStoredIssue(number).body = body;
 
-          return {
-            number,
-            ...issue,
-            ...pull,
-            fileList: undefined,
-            pushedAtBySha: undefined,
-            closesList: undefined,
-            mergedAt: undefined,
-            mergeableList: undefined,
-            mergeable:
-              pull.mergeableList.length > 1 ? pull.mergeableList.shift() : pull.mergeableList[0],
-          };
-        }),
-
-      listOpenPulls: () =>
-        read(() =>
-          [...store.pullMap.entries()]
-            .filter(([number]) => getStoredIssue(number).state === OPEN_STATE)
-            .map(([number, pull]) => ({
-              number,
-              user: getStoredIssue(number).user,
-              head: pull.head,
-              base: pull.base,
-              draft: pull.draft,
-            })),
-        ),
-
-      listRecentClosedPulls: () =>
-        read(() =>
-          [...store.pullMap.entries()]
-            .filter(([number]) => getStoredIssue(number).state === CLOSED_STATE)
-            .map(([number, pull]) => ({
-              number,
-              user: getStoredIssue(number).user,
-              head: pull.head,
-              base: pull.base,
-              merged_at: pull.mergedAt ?? null,
-            }))
-            .toSorted(
-              (left, right) =>
-                Date.parse(right.merged_at ?? '') - Date.parse(left.merged_at ?? '') ||
-                right.number - left.number,
-            ),
-        ),
-
-      mergePull: ({ number, headSha }) =>
-        write('mergePull', [number, headSha], () => {
-          const pull = store.pullMap.get(number);
-
-          if (pull === undefined || pull.head.sha !== headSha) {
-            throw new GhError({
-              argList: ['pr', 'merge', String(number)],
-              exitCode: 1,
-              stderr: 'head commit does not match',
-            });
-          }
-
-          closeStoredPull(number, { merged: true });
-
-          return 'merged';
-        }),
-
-      closeIssue: (number) =>
-        write('closeIssue', [number], () => {
-          getStoredIssue(number).state = 'closed';
-
-          return null;
-        }),
-
-      listPullFiles: (number) => read(() => store.pullMap.get(number)?.fileList ?? []),
-
-      getMergeBaseSha: () => read(() => MERGE_BASE_SHA),
-
-      getFileText: ({ path, ref }) =>
-        read(() => {
-          const text = store.fileTextMap.get(`${ref}:${path}`);
-
-          if (text === undefined) {
-            throw createNotFoundError(`contents/${path}?ref=${ref}`);
-          }
-
-          return text;
-        }),
-
-      listCheckRuns: (sha) => read(() => store.checkRunMap.get(sha) ?? []),
-
-      listStatuses: (sha) => read(() => store.statusMap.get(sha) ?? []),
-
-      getRequiredCheckList: () => read(() => store.requiredCheckList),
-
-      getHeadPushedAt: (pull) =>
-        read(() => {
-          if (pull.head.repo.full_name !== pull.base.repo.full_name) {
-            return null;
-          }
-
-          return store.pullMap.get(pull.number)?.pushedAtBySha[pull.head.sha] ?? null;
-        }),
-
-      listReviewThreads: (number) => read(() => store.reviewThreadMap.get(number) ?? []),
-
-      listReviews: (number) => read(() => store.reviewMap.get(number) ?? []),
-
-      listMatchingBranches: (prefix) =>
-        read(() => store.branchList.filter((branch) => branch.startsWith(prefix))),
-
-      // afk:pr-body (T-77)
-      updatePullBody: (number, body) =>
-        write(
-          'updatePullBody',
-          [number, body],
-          () => {
-            if (!store.pullMap.has(number)) {
-              throw createNotFoundError(`pulls/${number}`);
-            }
-
-            getStoredIssue(number).body = body;
-
-            return { number, body };
-          },
-          { number, body, dryRun: true },
-        ),
-    };
+          return { number, body };
+        },
+      ),
   };
+};
+
+const createSeeder = ({ store, operations, now, login, repo }) => {
+  const { applyLabel, insertComment } = operations;
 
   const seedIssue = ({
     number = store.nextNumber,
@@ -422,7 +455,7 @@ export const createFakeGh = ({
       created_at: createdAt,
       ...(isPull ? { pull_request: {} } : {}),
     });
-    store.nextNumber = Math.max(store.nextNumber, number) + 1;
+    store.nextNumber = Math.max(store.nextNumber, number) + NEXT_INDEX_OFFSET;
 
     for (const labelName of labelList) {
       applyLabel({ number, labelName, actorLogin: labelActorLogin, at: createdAt });
@@ -439,7 +472,7 @@ export const createFakeGh = ({
   };
 
   const seedPull = ({
-    headSha = 'a'.repeat(40),
+    headSha = DEFAULT_HEAD_SHA,
     headRef = 'TOOLS-1/feature',
     headPushedAt = now().toISOString(),
     fileNameList = ['apps/money-tracker/src/app/page.tsx'],
@@ -479,13 +512,14 @@ export const createFakeGh = ({
   const seedReviewThread = ({
     number,
     path = 'apps/money-tracker/src/app/page.tsx',
-    line = 1,
+    line = FIRST_POSITION,
     isResolved = false,
     isOutdated = false,
     commentList = [{}],
   }) => {
     const threadList = store.reviewThreadMap.get(number) ?? [];
-    const id = `PRRT_${number}_${threadList.length + 1}`;
+    const threadNumber = threadList.length + FIRST_POSITION;
+    const id = `PRRT_${number}_${threadNumber}`;
     const thread = {
       id,
       isResolved,
@@ -496,7 +530,7 @@ export const createFakeGh = ({
         ({ login: authorLogin = login, body = 'please change this', createdAt }, index) => ({
           login: authorLogin,
           body,
-          url: `https://github.com/${repo}/pull/${number}#discussion_r${threadList.length + 1}${index}`,
+          url: `https://github.com/${repo}/pull/${number}#discussion_r${threadNumber}${index}`,
           createdAt: createdAt ?? now().toISOString(),
         }),
       ),
@@ -524,31 +558,37 @@ export const createFakeGh = ({
       ...(state === 'PENDING' ? {} : { submitted_at: submittedAt }),
     };
 
-    store.nextCommentId += 1;
+    store.nextCommentId += COUNT_STEP;
     store.reviewMap.set(number, [...(store.reviewMap.get(number) ?? []), review]);
 
     return structuredClone(review);
   };
 
-  const listStoredComments = (number) =>
-    store.commentList.filter((comment) => comment.issueNumber === number).map(exportComment);
+  return { seedIssue, setHead, seedPull, seedComment, seedLabel, seedReviewThread, seedReview };
+};
 
-  const getLabelNameList = (number) => getStoredIssue(number).labels.map((label) => label.name);
+export const createFakeGh = ({
+  now = () => new Date(),
+  login = 'owner-human',
+  latency = async () => {},
+  readLagMs = NO_READ_LAG_MS,
+  repo = DEFAULT_REPO,
+} = {}) => {
+  const store = createStore();
+  const operations = createStoreOperations({ store, now });
+  const createClientOf = (actorLogin, { dryRun = false } = {}) =>
+    createClient({ store, operations, latency, readLagMs, actorLogin, dryRun });
 
   return {
-    ...createClient(login),
+    ...createClientOf(login),
+    ...createSeeder({ store, operations, now, login, repo }),
     store,
-    closePull: (number, { merged = true } = {}) => closeStoredPull(number, { merged }),
-    as: (actorLogin) => createClient(actorLogin),
-    asDryRun: () => createClient(login, { dryRun: true }),
-    seedIssue,
-    seedPull,
-    setHead,
-    seedComment,
-    seedLabel,
-    seedReviewThread,
-    seedReview,
-    listStoredComments,
-    getLabelNameList,
+    closePull: (number, { merged = true } = {}) => operations.closeStoredPull(number, { merged }),
+    as: (actorLogin) => createClientOf(actorLogin),
+    asDryRun: () => createClientOf(login, { dryRun: true }),
+    listStoredComments: (number) =>
+      store.commentList.filter((comment) => comment.issueNumber === number).map(exportComment),
+    getLabelNameList: (number) =>
+      operations.getStoredIssue(number).labels.map((label) => label.name),
   };
 };

@@ -1,4 +1,7 @@
-import { stdout } from 'node:process';
+import process, { argv, stdout } from 'node:process';
+
+import { JSON_INDENT } from '../ops/changed-areas.mjs';
+import { FIRST_ARGUMENT_INDEX } from './constants.mjs';
 
 export const EXIT_CODE = {
   OK: 0,
@@ -8,7 +11,7 @@ export const EXIT_CODE = {
   PENDING: 4,
 };
 
-const JSON_INDENT = 2;
+const FIRST_ITEM_NUMBER = 1;
 const PARSE_ARGS_ERROR_PREFIX = 'ERR_PARSE_ARGS';
 
 export class AfkError extends Error {
@@ -30,7 +33,7 @@ export const createRefusal = (code, message, details) =>
 export const parseItemNumber = (value, name) => {
   const number = Number(value);
 
-  if (!Number.isInteger(number) || number <= 0) {
+  if (!Number.isInteger(number) || number < FIRST_ITEM_NUMBER) {
     throw createUsageError(`${name} must be a positive integer, got "${value}"`);
   }
 
@@ -72,7 +75,7 @@ export const runMain = async (main, argList) => {
 };
 
 export const runCli = async (main) => {
-  const { output, exitCode } = await runMain(main, process.argv.slice(2));
+  const { output, exitCode } = await runMain(main, argv.slice(FIRST_ARGUMENT_INDEX));
 
   stdout.write(`${JSON.stringify(output, null, JSON_INDENT)}\n`);
   process.exitCode = exitCode;

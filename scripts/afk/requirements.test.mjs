@@ -27,7 +27,35 @@ const DEVIATION_MARKER = createDeviationMarker('A1');
 const seedStory = (ctx, fieldMap = {}) =>
   ctx.gh.seedIssue({ labelList: STORY_LABEL_LIST, body: STORY_BODY, ...fieldMap });
 
-const readVersion = async (ctx, number) => (await readStoryRequirements(ctx, { number })).version;
+const readVersion = async (ctx, number) => {
+  const { version } = await readStoryRequirements(ctx, { number });
+
+  return version;
+};
+
+const seedCommentedPull = (ctx, { headRef, body }) => {
+  const number = ctx.gh.seedPull({ headRef });
+
+  ctx.gh.seedComment({ number, body });
+
+  return number;
+};
+
+const postDeviation = (ctx, number, extraArgList = ['--set', 'item=A1']) =>
+  runMain(
+    (argList) => runCommentMain(argList, () => ctx),
+    [
+      'post',
+      String(number),
+      '--agent',
+      'team-lead-1',
+      '--kind',
+      'deviation',
+      ...extraArgList,
+      '--body',
+      'B2 already holds on main.',
+    ],
+  );
 
 describe('parseStoryBranch', () => {
   it.each([
@@ -147,7 +175,9 @@ describe('readStoryRequirements', () => {
       body: withMarker({ ...DEVIATION_MARKER, item: 'B1' }, 'forged'),
     });
 
-    expect((await readStoryRequirements(ctx, { number })).deviationList).toEqual([
+    const { deviationList } = await readStoryRequirements(ctx, { number });
+
+    expect(deviationList).toEqual([
       { commentId: id, item: 'A1', isCurrent: true, text: 'B2 already holds on main.' },
     ]);
   });
@@ -178,9 +208,9 @@ describe('readStoryRequirements', () => {
       '- [ ] A new criterion.\n- [ ] Each',
     );
 
-    expect((await readStoryRequirements(ctx, { number })).deviationList).toMatchObject([
-      { item: 'A1', isCurrent: false },
-    ]);
+    const { deviationList } = await readStoryRequirements(ctx, { number });
+
+    expect(deviationList).toMatchObject([{ item: 'A1', isCurrent: false }]);
   });
 
   it('is null for an issue without the story label, a pull request and an unknown number', async () => {
@@ -200,7 +230,9 @@ describe('readStoryRequirements', () => {
 
     ctx.gh.seedComment({ number: pull, body: 'Thank you, but no.' });
 
-    expect((await readStoryRequirements(ctx, { number })).itemList).toHaveLength(4);
+    const { itemList } = await readStoryRequirements(ctx, { number });
+
+    expect(itemList).toHaveLength(4);
   });
 
   it('does not take a GitHub failure for a missing story', async () => {
@@ -279,12 +311,14 @@ describe('readPullRequirements', () => {
   it('finds the story by the branch prefix of the config', async () => {
     const ctx = createTestContext({ config: createTestConfig({ project: OTHER_PROJECT }) });
     const story = seedStory(ctx);
-    const number = ctx.gh.seedPull({ headRef: `DOCKET-${story}/guard` });
-    const foreignNumber = ctx.gh.seedPull({ headRef: `TOOLS-${story}/guard` });
-
-    ctx.gh.seedComment({ number, body: 'Also guard tabs.' });
-    ctx.gh.seedComment({ number: foreignNumber, body: 'Not about this story.' });
-
+    const number = seedCommentedPull(ctx, {
+      headRef: `DOCKET-${story}/guard`,
+      body: 'Also guard tabs.',
+    });
+    const foreignNumber = seedCommentedPull(ctx, {
+      headRef: `TOOLS-${story}/guard`,
+      body: 'Not about this story.',
+    });
     const requirements = await readPullRequirements(ctx, { pull: await ctx.gh.getPull(number) });
 
     expect(requirements).toMatchObject({ story });
@@ -310,26 +344,10 @@ describe('readPullRequirements', () => {
 });
 
 describe('comment.mjs post --kind deviation', () => {
-  const post = (ctx, number, extraArgList = ['--set', 'item=A1']) =>
-    runMain(
-      (argList) => runCommentMain(argList, () => ctx),
-      [
-        'post',
-        String(number),
-        '--agent',
-        'team-lead-1',
-        '--kind',
-        'deviation',
-        ...extraArgList,
-        '--body',
-        'B2 already holds on main.',
-      ],
-    );
-
   it('records the deviation on the story with the item in the marker', async () => {
     const ctx = createTestContext();
     const number = seedStory(ctx);
-    const { exitCode } = await post(ctx, number);
+    const { exitCode } = await postDeviation(ctx, number);
 
     expect(exitCode).toBe(EXIT_CODE.OK);
     expect(parseMarker(ctx.gh.listStoredComments(number)[0].body)).toEqual(DEVIATION_MARKER);
@@ -345,7 +363,7 @@ describe('comment.mjs post --kind deviation', () => {
 
     ctx.gh.seedComment({ number, body: 'Also guard tabs.' });
 
-    const { exitCode } = await post(ctx, number, extraArgList);
+    const { exitCode } = await postDeviation(ctx, number, extraArgList);
 
     expect(exitCode).toBe(EXIT_CODE.USAGE);
     expect(ctx.gh.store.writeList).toEqual([]);
@@ -369,7 +387,7 @@ describe('comment.mjs post --kind deviation', () => {
 
   it('refuses an issue that is not a story', async () => {
     const ctx = createTestContext();
-    const { output, exitCode } = await post(ctx, ctx.gh.seedIssue({ body: STORY_BODY }));
+    const { output, exitCode } = await postDeviation(ctx, ctx.gh.seedIssue({ body: STORY_BODY }));
 
     expect(exitCode).toBe(EXIT_CODE.REFUSED);
     expect(output.error.code).toBe(REQUIREMENT_REASON.NOT_A_STORY);

@@ -1,5 +1,7 @@
+import { Buffer } from 'node:buffer';
 import { spawn } from 'node:child_process';
 
+import { EMPTY_LENGTH } from '../ops/changed-areas.mjs';
 import { AfkError, EXIT_CODE } from './cli.mjs';
 
 export const DRY_RUN_COMMENT_ID = Number.MAX_SAFE_INTEGER;
@@ -84,7 +86,7 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
   const execute = async ({ argList, input }) => {
     const { exitCode, stdout, stderr } = await run({ argList, input });
 
-    if (exitCode !== 0) {
+    if (exitCode !== EXIT_CODE.OK) {
       throw new GhError({ argList, exitCode, stderr });
     }
 
@@ -95,7 +97,11 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
 
   const readPageList = (path) => execute({ argList: ['api', '--paginate', '--slurp', path] });
 
-  const readAll = async (path) => (await readPageList(path)).flat();
+  const readAll = async (path) => {
+    const pageList = await readPageList(path);
+
+    return pageList.flat();
+  };
 
   const write = async ({ method, path, body, dryRunResult = null }) => {
     const hasBody = body !== undefined;
@@ -121,7 +127,7 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
 
     const { exitCode, stdout, stderr } = await run({ argList });
 
-    if (exitCode !== 0) {
+    if (exitCode !== EXIT_CODE.OK) {
       throw new GhError({ argList, exitCode, stderr });
     }
 
@@ -132,11 +138,14 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
     dryRun,
     plannedCallList,
 
-    listIssues: ({ labelList = [], state = 'open' } = {}) =>
-      readAll(
-        `${REPO_PATH}/issues?state=${state}&sort=created&direction=asc&per_page=${PAGE_SIZE}` +
-          (labelList.length > 0 ? `&labels=${encodeLabelList(labelList)}` : ''),
-      ),
+    listIssues: ({ labelList = [], state = 'open' } = {}) => {
+      const labelQuery =
+        labelList.length > EMPTY_LENGTH ? `&labels=${encodeLabelList(labelList)}` : '';
+
+      return readAll(
+        `${REPO_PATH}/issues?state=${state}&sort=created&direction=asc&per_page=${PAGE_SIZE}${labelQuery}`,
+      );
+    },
 
     getIssue: (number) => read(`${REPO_PATH}/issues/${number}`),
 
@@ -211,8 +220,11 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
 
     listPullFiles: (number) => readAll(`${REPO_PATH}/pulls/${number}/files?per_page=${PAGE_SIZE}`),
 
-    getMergeBaseSha: async ({ base, head }) =>
-      (await read(`${REPO_PATH}/compare/${base}...${head}`)).merge_base_commit.sha,
+    getMergeBaseSha: async ({ base, head }) => {
+      const comparison = await read(`${REPO_PATH}/compare/${base}...${head}`);
+
+      return comparison.merge_base_commit.sha;
+    },
 
     getFileText: async ({ path, ref }) => {
       const { content } = await read(`${REPO_PATH}/contents/${path}?ref=${ref}`);
@@ -228,7 +240,11 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
       return pageList.flatMap((page) => page.check_runs);
     },
 
-    listStatuses: async (sha) => (await read(`${REPO_PATH}/commits/${sha}/status`)).statuses,
+    listStatuses: async (sha) => {
+      const { statuses } = await read(`${REPO_PATH}/commits/${sha}/status`);
+
+      return statuses;
+    },
 
     getRequiredCheckList: async (branch) => {
       const ruleList = await readAll(`${REPO_PATH}/rules/branches/${branch}?per_page=${PAGE_SIZE}`);
@@ -287,7 +303,7 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
       return refList.map((ref) => ref.ref.replace('refs/heads/', ''));
     },
 
-    // afk:pr-body (T-77)
+    // The command `afk:pr-body` (T-77)
     updatePullBody: (number, body) =>
       write({
         method: 'PATCH',

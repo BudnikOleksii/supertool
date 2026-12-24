@@ -1,5 +1,7 @@
 import { createUsageError } from './cli.mjs';
 
+const SAME_TIME_DIFFERENCE = 0;
+
 export const MARKER_KIND_LIST = [
   'claim',
   'takeover',
@@ -18,8 +20,10 @@ export const COMMENT_ORIGIN = {
   OUTSIDER: 'outsider',
 };
 
-// The interactive session that works for the owner is not a role: it holds no claim and gives no
-// verdict, so its marker only says who wrote the comment (T-123).
+/*
+ * The interactive session that works for the owner is not a role: it holds no claim and gives no
+ * verdict, so its marker only says who wrote the comment (T-123).
+ */
 export const ORCHESTRATOR = {
   role: 'orchestrator',
   agent: 'orchestrator-1',
@@ -27,10 +31,10 @@ export const ORCHESTRATOR = {
 };
 
 const MARKER_PREFIX = '<!-- afk:';
-const MARKER_LINE_PATTERN = /^<!-- afk:([^\n]*?) -->(?:\r?\n|$)/;
+const MARKER_LINE_PATTERN = /^<!-- afk:(?<entries>[^\n]*?) -->(?:\r?\n|$)/;
 const MARKER_KEY_PATTERN = /^[A-Za-z][A-Za-z0-9]*$/;
 const MARKER_VALUE_PATTERN = /^[A-Za-z0-9._:+@#/-]+$/;
-const AGENT_ID_PATTERN = /^(.+)-([1-9][0-9]*)$/;
+const AGENT_ID_PATTERN = /^(?<role>.+)-(?<instance>[1-9][0-9]*)$/;
 const REQUIRED_KEY_LIST = ['role', 'agent', 'kind'];
 
 export const parseAgentId = (agent) => {
@@ -40,7 +44,9 @@ export const parseAgentId = (agent) => {
     return null;
   }
 
-  return { role: match[1], instance: Number(match[2]) };
+  const { role, instance } = match.groups;
+
+  return { role, instance: Number(instance) };
 };
 
 export const assertAgentId = (agent, config) => {
@@ -65,7 +71,7 @@ export const assertAgentId = (agent, config) => {
   return parsed;
 };
 
-export const formatMarker = (marker) => {
+const assertMarkerFields = (marker) => {
   for (const requiredKey of REQUIRED_KEY_LIST) {
     if (marker[requiredKey] === undefined) {
       throw createUsageError(`marker is missing "${requiredKey}"`);
@@ -75,6 +81,10 @@ export const formatMarker = (marker) => {
   if (!MARKER_KIND_LIST.includes(marker.kind)) {
     throw createUsageError(`marker kind must be one of ${MARKER_KIND_LIST.join(', ')}`);
   }
+};
+
+export const formatMarker = (marker) => {
+  assertMarkerFields(marker);
 
   const extraEntryList = Object.entries(marker).filter(
     ([key, value]) => !REQUIRED_KEY_LIST.includes(key) && value !== undefined,
@@ -90,23 +100,23 @@ export const formatMarker = (marker) => {
   return `<!-- afk:${entryList.map(([key, value]) => `${key}=${value}`).join(' ')} -->`;
 };
 
-// `null` means unmarked, and only that: the comment may be the human's. A line that starts like a
-// marker and cannot be read (a typo, a kind this checkout does not know yet) was not typed by the
-// human either, so it gives a marker without keys, which matches no role and no kind.
+/*
+ * `null` means unmarked, and only that: the comment may be the human's. A line that starts like a
+ * marker and cannot be read (a typo, a kind this checkout does not know yet) was not typed by the
+ * human either, so it gives a marker without keys, which matches no role and no kind.
+ */
 export const parseMarker = (body) => {
-  const text = body ?? '';
-
-  if (!text.startsWith(MARKER_PREFIX)) {
+  if (!(body ?? '').startsWith(MARKER_PREFIX)) {
     return null;
   }
 
-  const match = MARKER_LINE_PATTERN.exec(text);
+  const match = MARKER_LINE_PATTERN.exec(body);
 
   if (match === null) {
     return {};
   }
 
-  const entryList = match[1]
+  const entryList = match.groups.entries
     .split(/\s+/)
     .map((token) => token.split('='))
     .filter(
@@ -149,11 +159,7 @@ export const classifyComment = (comment, humanList) => {
 export const compareCommentOrder = (left, right) => {
   const timeDifference = Date.parse(left.created_at) - Date.parse(right.created_at);
 
-  if (timeDifference !== 0) {
-    return timeDifference;
-  }
-
-  return left.id - right.id;
+  return timeDifference === SAME_TIME_DIFFERENCE ? left.id - right.id : timeDifference;
 };
 
 export const listAgentCommentList = (commentList, humanList) =>
@@ -168,6 +174,5 @@ export const listHumanCommentList = (commentList, humanList) =>
     .toSorted(compareCommentOrder);
 
 export const findLatestMarkerComment = (commentList, humanList, checkMatches) =>
-  listAgentCommentList(commentList, humanList)
-    .filter(({ marker }) => checkMatches(marker))
-    .at(-1) ?? null;
+  listAgentCommentList(commentList, humanList).findLast(({ marker }) => checkMatches(marker)) ??
+  null;

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
+import { EMPTY_LENGTH, NEXT_INDEX_OFFSET } from '../ops/changed-areas.mjs';
 import { createRefusal, createUsageError, parseItemNumber, runCli } from './cli.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
 import {
@@ -16,7 +17,8 @@ import { checkIsReviewMarker, createImmutableVerdictRefusal, prepareReview } fro
 
 const STDIN_FILE_DESCRIPTOR = 0;
 const STDIN_ALIAS = '-';
-const COMMAND_LIST = ['post', 'edit'];
+const KEY_START_INDEX = 0;
+const COMMAND_SET = new Set(['post', 'edit']);
 
 export const prepareCommentBody = ({ marker, body, redaction }) => {
   const { text, redactionCount } = redactText({ text: body, ...redaction });
@@ -66,11 +68,14 @@ const parseExtraEntryList = (setList) =>
   setList.map((entry) => {
     const separatorIndex = entry.indexOf('=');
 
-    if (separatorIndex <= 0) {
+    if (separatorIndex <= KEY_START_INDEX) {
       throw createUsageError(`--set expects key=value, got "${entry}"`);
     }
 
-    return [entry.slice(0, separatorIndex), entry.slice(separatorIndex + 1)];
+    return [
+      entry.slice(KEY_START_INDEX, separatorIndex),
+      entry.slice(separatorIndex + NEXT_INDEX_OFFSET),
+    ];
   });
 
 const buildMarker = ({ agent, kind, set }, config) => {
@@ -80,7 +85,7 @@ const buildMarker = ({ agent, kind, set }, config) => {
     return { role, agent, kind, ...Object.fromEntries(parseExtraEntryList(set)) };
   }
 
-  if (kind !== ORCHESTRATOR.kind || set.length > 0) {
+  if (kind !== ORCHESTRATOR.kind || set.length > EMPTY_LENGTH) {
     throw createUsageError(
       `${ORCHESTRATOR.agent} is not a role: it posts --kind ${ORCHESTRATOR.kind} only, without --set`,
     );
@@ -111,7 +116,7 @@ export const readReviewFile = (path) => {
   }
 };
 
-export const main = async (argList, createCtx = createContext) => {
+const parseCommand = (argList) => {
   const { values, positionals } = parseArgs({
     args: argList,
     allowPositionals: true,
@@ -127,46 +132,59 @@ export const main = async (argList, createCtx = createContext) => {
   });
   const [command, target] = positionals;
 
-  if (!COMMAND_LIST.includes(command) || target === undefined || values.agent === undefined) {
+  if (!COMMAND_SET.has(command) || target === undefined || values.agent === undefined) {
     throw createUsageError(
       'usage: comment.mjs post <issue-or-pr> | edit <comment-id> --agent <role>-<n> --kind <kind> [--set key=value] (--body <text> | --body-file <path>) [--dry-run]; kind=review is post only and needs --set sha=<head sha>, then --review-file <json> on the pull request of a story, or --set verdict=pass|changes --set mustfix=<count> on any other; kind=deviation needs --set item=<story item>; the orchestrator session posts with --agent orchestrator-1 --kind report',
     );
   }
 
-  const ctx = createCtx({ dryRun: values['dry-run'] });
-  const marker = buildMarker(values, ctx.config);
-  const body = readBody(values);
+  return { command, target, values };
+};
+
+const assertMarkerFitsCommand = ({ command, marker, reviewFile }) => {
   const isReview = checkIsReviewMarker(marker);
 
   if (isReview && command === 'edit') {
     throw createImmutableVerdictRefusal();
   }
 
-  if (!isReview && values['review-file'] !== undefined) {
+  if (!isReview && reviewFile !== undefined) {
     throw createUsageError('--review-file goes with --kind review only');
   }
 
-  const isDeviation = marker.kind === DEVIATION_KIND;
-
-  if (isDeviation && command === 'edit') {
+  if (marker.kind === DEVIATION_KIND && command === 'edit') {
     throw createUsageError(
       'a kind=deviation comment is not edited: it belongs to the wording of the item it names; post a new one',
     );
   }
+};
 
-  const deviationMarker = isDeviation
+const prepareDeviationMarker = async (ctx, { target, marker }) =>
+  marker.kind === DEVIATION_KIND
     ? await prepareDeviation(ctx, { number: parseItemNumber(target, 'issue'), marker })
     : null;
 
-  const review = isReview
+const prepareReviewComment = async (ctx, { target, marker, body, reviewFile }) =>
+  checkIsReviewMarker(marker)
     ? await prepareReview(ctx, {
         number: parseItemNumber(target, 'pr'),
         marker,
         body,
-        review:
-          values['review-file'] === undefined ? undefined : readReviewFile(values['review-file']),
+        review: reviewFile === undefined ? undefined : readReviewFile(reviewFile),
       })
     : null;
+
+export const main = async (argList, createCtx = createContext) => {
+  const { command, target, values } = parseCommand(argList);
+  const ctx = createCtx({ dryRun: values['dry-run'] });
+  const marker = buildMarker(values, ctx.config);
+  const body = readBody(values);
+  const reviewFile = values['review-file'];
+
+  assertMarkerFitsCommand({ command, marker, reviewFile });
+
+  const deviationMarker = await prepareDeviationMarker(ctx, { target, marker });
+  const review = await prepareReviewComment(ctx, { target, marker, body, reviewFile });
   const comment =
     command === 'post'
       ? await postComment(ctx, {

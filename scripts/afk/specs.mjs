@@ -2,8 +2,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { EMPTY_LENGTH, NEXT_INDEX_OFFSET, NOT_FOUND_INDEX } from '../ops/changed-areas.mjs';
 import { createUsageError, EXIT_CODE, runCli } from './cli.mjs';
 import { REPO_ROOT } from './config.mjs';
+import { FIRST_INDEX } from './constants.mjs';
 
 const SPECS_DIR = join('docs', 'specs');
 const CHANGES_DIR = join('docs', 'changes');
@@ -16,11 +18,11 @@ const NO_BEHAVIOUR_CHANGE_PATTERN = /^\s*No behaviour change\.?\s*$/m;
 const CHANGE_DIR_NAME_PATTERN = /^\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const CAPABILITY_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TITLE_PATTERN = /^# \S/;
-const REQUIREMENT_HEADING_PATTERN = /^### Requirement: (\S.*)$/;
-const SCENARIO_HEADING_PATTERN = /^#### Scenario: (\S.*)$/;
-const SECTION_HEADING_PATTERN = /^## (.+)$/;
+const REQUIREMENT_HEADING_PATTERN = /^### Requirement: (?<name>\S.*)$/;
+const SCENARIO_HEADING_PATTERN = /^#### Scenario: (?<name>\S.*)$/;
+const SECTION_HEADING_PATTERN = /^## (?<name>.+)$/;
 const NORMATIVE_KEYWORD_PATTERN = /\bSHALL\b/;
-const STEP_PATTERN = /^- (GIVEN|WHEN|THEN|AND) \S/;
+const STEP_PATTERN = /^- (?<step>GIVEN|WHEN|THEN|AND) \S/;
 const REQUIRED_STEP_LIST = ['GIVEN', 'WHEN', 'THEN'];
 const DELTA_SECTION_LIST = ['ADDED Requirements', 'MODIFIED Requirements', 'REMOVED Requirements'];
 const REMOVED_SECTION = 'REMOVED Requirements';
@@ -36,7 +38,7 @@ const splitSectionList = (text) => {
       current.lineList.push(line);
     } else {
       sectionList.push(current);
-      current = { name: heading[1].trim(), lineList: [] };
+      current = { name: heading.groups.name.trim(), lineList: [] };
     }
   }
 
@@ -51,7 +53,7 @@ const splitBlockList = (lineList, headingPattern) => {
     const heading = headingPattern.exec(line);
 
     if (heading !== null) {
-      current = { name: heading[1].trim(), lineList: [] };
+      current = { name: heading.groups.name.trim(), lineList: [] };
       blockList.push(current);
     } else if (current !== null) {
       current.lineList.push(line);
@@ -63,9 +65,11 @@ const splitBlockList = (lineList, headingPattern) => {
 
 const checkScenario = (scenario, requirementName) => {
   const stepList = scenario.lineList
-    .map((line) => STEP_PATTERN.exec(line.trim())?.[1])
+    .map((line) => STEP_PATTERN.exec(line.trim())?.groups.step)
     .filter((step) => step !== undefined && step !== 'AND');
-  const collapsedStepList = stepList.filter((step, index) => step !== stepList[index - 1]);
+  const collapsedStepList = stepList.filter(
+    (step, index) => step !== stepList[index - NEXT_INDEX_OFFSET],
+  );
   const hasStepsInOrder = collapsedStepList.join(' ') === REQUIRED_STEP_LIST.join(' ');
 
   if (!hasStepsInOrder) {
@@ -77,51 +81,47 @@ const checkScenario = (scenario, requirementName) => {
   return [];
 };
 
-const checkRequirementList = (lineList, { requiresBody }) => {
+const checkRequirementBody = ({ name, lineList }) => {
   const problemList = [];
-  const requirementList = splitBlockList(lineList, REQUIREMENT_HEADING_PATTERN);
-  const nameList = requirementList.map((requirement) => requirement.name);
+  const scenarioStartIndex = lineList.findIndex((line) => SCENARIO_HEADING_PATTERN.test(line));
+  const statementLineList =
+    scenarioStartIndex === NOT_FOUND_INDEX
+      ? lineList
+      : lineList.slice(FIRST_INDEX, scenarioStartIndex);
+  const scenarioList = splitBlockList(lineList, SCENARIO_HEADING_PATTERN);
 
-  for (const name of new Set(nameList.filter((item, index) => nameList.indexOf(item) !== index))) {
-    problemList.push(`Requirement "${name}" is declared more than once`);
+  if (!NORMATIVE_KEYWORD_PATTERN.test(statementLineList.join('\n'))) {
+    problemList.push(`Requirement "${name}": the statement must use SHALL`);
   }
 
-  if (!requiresBody) {
-    return { requirementCount: requirementList.length, problemList };
+  if (scenarioList.length === EMPTY_LENGTH) {
+    problemList.push(`Requirement "${name}": needs at least one "#### Scenario:"`);
   }
 
-  for (const requirement of requirementList) {
-    const scenarioStartIndex = requirement.lineList.findIndex((line) =>
-      SCENARIO_HEADING_PATTERN.test(line),
-    );
-    const statementLineList =
-      scenarioStartIndex === -1
-        ? requirement.lineList
-        : requirement.lineList.slice(0, scenarioStartIndex);
-    const scenarioList = splitBlockList(requirement.lineList, SCENARIO_HEADING_PATTERN);
-
-    if (!NORMATIVE_KEYWORD_PATTERN.test(statementLineList.join('\n'))) {
-      problemList.push(`Requirement "${requirement.name}": the statement must use SHALL`);
-    }
-
-    if (scenarioList.length === 0) {
-      problemList.push(`Requirement "${requirement.name}": needs at least one "#### Scenario:"`);
-    }
-
-    for (const scenario of scenarioList) {
-      problemList.push(...checkScenario(scenario, requirement.name));
-    }
-  }
-
-  return { requirementCount: requirementList.length, problemList };
+  return [...problemList, ...scenarioList.flatMap((scenario) => checkScenario(scenario, name))];
 };
 
-export const checkLivingSpec = (text) => {
+const checkRequirementList = (lineList, { requiresBody }) => {
+  const requirementList = splitBlockList(lineList, REQUIREMENT_HEADING_PATTERN);
+  const nameList = requirementList.map((requirement) => requirement.name);
+  const repeatedNameSet = new Set(
+    nameList.filter((item, index) => nameList.indexOf(item) !== index),
+  );
+
+  return {
+    requirementCount: requirementList.length,
+    problemList: [
+      ...[...repeatedNameSet].map((name) => `Requirement "${name}" is declared more than once`),
+      ...(requiresBody ? requirementList.flatMap(checkRequirementBody) : []),
+    ],
+  };
+};
+
+const checkSpecIntroduction = (sectionList) => {
   const problemList = [];
-  const sectionList = splitSectionList(text);
-  const preamble = sectionList[0].lineList.find((line) => line.trim() !== '');
+  const [{ lineList: preambleLineList }] = sectionList;
+  const preamble = preambleLineList.find((line) => line.trim() !== '');
   const purpose = sectionList.find((section) => section.name === 'Purpose');
-  const requirements = sectionList.find((section) => section.name === 'Requirements');
 
   if (preamble === undefined || !TITLE_PATTERN.test(preamble)) {
     problemList.push('The file must start with a "# <Capability>" title');
@@ -130,6 +130,14 @@ export const checkLivingSpec = (text) => {
   if (purpose === undefined || purpose.lineList.join('').trim() === '') {
     problemList.push('"## Purpose" is missing or empty');
   }
+
+  return problemList;
+};
+
+export const checkLivingSpec = (text) => {
+  const sectionList = splitSectionList(text);
+  const problemList = checkSpecIntroduction(sectionList);
+  const requirements = sectionList.find((section) => section.name === 'Requirements');
 
   if (requirements === undefined) {
     return [...problemList, '"## Requirements" is missing'];
@@ -140,7 +148,7 @@ export const checkLivingSpec = (text) => {
     { requiresBody: true },
   );
 
-  if (requirementCount === 0) {
+  if (requirementCount === EMPTY_LENGTH) {
     problemList.push('"## Requirements" needs at least one "### Requirement:"');
   }
 
@@ -153,7 +161,7 @@ export const checkDeltaSpec = (text) => {
     DELTA_SECTION_LIST.includes(section.name),
   );
 
-  if (deltaSectionList.length === 0) {
+  if (deltaSectionList.length === EMPTY_LENGTH) {
     return [
       `A delta needs at least one of: ${DELTA_SECTION_LIST.map((name) => `"## ${name}"`).join(', ')}`,
     ];
@@ -165,7 +173,7 @@ export const checkDeltaSpec = (text) => {
       { requiresBody: section.name !== REMOVED_SECTION },
     );
 
-    if (requirementCount === 0) {
+    if (requirementCount === EMPTY_LENGTH) {
       problemList.push(`"## ${section.name}" needs at least one "### Requirement:"`);
     }
 
@@ -206,46 +214,47 @@ const checkCapabilityName = ({ rootDir, dirPath, name }) => {
   ];
 };
 
-const checkChangeDir = ({ rootDir, changeDir, name }) => {
-  const problemList = [];
-  const displayDir = relative(rootDir, changeDir);
-  const deltaRootDir = join(changeDir, 'specs');
-  const capabilityList = listDirNameList(deltaRootDir);
-
-  if (!CHANGE_DIR_NAME_PATTERN.test(name)) {
-    problemList.push({ file: displayDir, problem: 'change folders are named <issue>-<slug>' });
-  }
-
-  if (!existsSync(join(changeDir, TASKS_FILE_NAME))) {
-    problemList.push({ file: join(displayDir, TASKS_FILE_NAME), problem: 'file is missing' });
-  }
-
-  const declaresNoBehaviourChange = [TASKS_FILE_NAME, LEGACY_PROPOSAL_FILE_NAME]
+const checkDeclaresNoBehaviourChange = (changeDir) =>
+  [TASKS_FILE_NAME, LEGACY_PROPOSAL_FILE_NAME]
     .map((fileName) => join(changeDir, fileName))
     .some(
       (filePath) =>
         existsSync(filePath) && NO_BEHAVIOUR_CHANGE_PATTERN.test(readFileSync(filePath, 'utf8')),
     );
 
-  if (capabilityList.length === 0 && !declaresNoBehaviourChange) {
+const checkCapabilityList = ({ rootDir, dirPath, capabilityList, check }) =>
+  capabilityList.flatMap((capability) => [
+    ...checkCapabilityName({ rootDir, dirPath, name: capability }),
+    ...checkSpecFile({ rootDir, filePath: join(dirPath, capability, SPEC_FILE_NAME), check }),
+  ]);
+
+const checkChangeDirName = ({ displayDir, name }) =>
+  CHANGE_DIR_NAME_PATTERN.test(name)
+    ? []
+    : [{ file: displayDir, problem: 'change folders are named <issue>-<slug>' }];
+
+const checkChangeDir = ({ rootDir, changeDir, name }) => {
+  const displayDir = relative(rootDir, changeDir);
+  const dirPath = join(changeDir, 'specs');
+  const capabilityList = listDirNameList(dirPath);
+
+  const problemList = checkChangeDirName({ displayDir, name });
+
+  if (!existsSync(join(changeDir, TASKS_FILE_NAME))) {
+    problemList.push({ file: join(displayDir, TASKS_FILE_NAME), problem: 'file is missing' });
+  }
+
+  if (capabilityList.length === EMPTY_LENGTH && !checkDeclaresNoBehaviourChange(changeDir)) {
     problemList.push({
       file: displayDir,
       problem: `needs a delta in specs/<capability>/${SPEC_FILE_NAME} or the line "No behaviour change" in ${TASKS_FILE_NAME}`,
     });
   }
 
-  for (const capability of capabilityList) {
-    problemList.push(
-      ...checkCapabilityName({ rootDir, dirPath: deltaRootDir, name: capability }),
-      ...checkSpecFile({
-        rootDir,
-        filePath: join(deltaRootDir, capability, SPEC_FILE_NAME),
-        check: checkDeltaSpec,
-      }),
-    );
-  }
-
-  return problemList;
+  return [
+    ...problemList,
+    ...checkCapabilityList({ rootDir, dirPath, capabilityList, check: checkDeltaSpec }),
+  ];
 };
 
 export const checkSpecTree = (rootDir = REPO_ROOT) => {
@@ -254,21 +263,19 @@ export const checkSpecTree = (rootDir = REPO_ROOT) => {
   const capabilityList = listDirNameList(specsDir);
   const changeList = listDirNameList(changesDir).filter((name) => name !== ARCHIVE_DIR_NAME);
   const problemList = [
-    ...capabilityList.flatMap((capability) => [
-      ...checkCapabilityName({ rootDir, dirPath: specsDir, name: capability }),
-      ...checkSpecFile({
-        rootDir,
-        filePath: join(specsDir, capability, SPEC_FILE_NAME),
-        check: checkLivingSpec,
-      }),
-    ]),
+    ...checkCapabilityList({
+      rootDir,
+      dirPath: specsDir,
+      capabilityList,
+      check: checkLivingSpec,
+    }),
     ...changeList.flatMap((name) =>
       checkChangeDir({ rootDir, changeDir: join(changesDir, name), name }),
     ),
   ];
 
   return {
-    ok: problemList.length === 0,
+    ok: problemList.length === EMPTY_LENGTH,
     specCount: capabilityList.length,
     changeCount: changeList.length,
     problemList,

@@ -20,6 +20,16 @@ const createRunner = (responseList) => {
   return { run, callList };
 };
 
+const createReviewThreadPage = (nodeList) => ({
+  data: { repository: { pullRequest: { reviewThreads: { nodes: nodeList } } } },
+});
+
+const runRefusedMerge = async () => ({
+  exitCode: 1,
+  stdout: '',
+  stderr: 'head commit mismatch',
+});
+
 describe('createGh reads', () => {
   it('lists issues oldest first with every label and flattens the pages', async () => {
     const { run, callList } = createRunner([{ stdout: [[{ number: 1 }], [{ number: 2 }]] }]);
@@ -81,13 +91,10 @@ describe('createGh reads', () => {
   });
 
   it('reads the review threads of a pull request through GraphQL across pages', async () => {
-    const createPage = (nodeList) => ({
-      data: { repository: { pullRequest: { reviewThreads: { nodes: nodeList } } } },
-    });
     const { run, callList } = createRunner([
       {
         stdout: [
-          createPage([
+          createReviewThreadPage([
             {
               id: 'PRRT_1',
               isResolved: false,
@@ -107,7 +114,7 @@ describe('createGh reads', () => {
               },
             },
           ]),
-          createPage([
+          createReviewThreadPage([
             {
               id: 'PRRT_2',
               isResolved: true,
@@ -152,7 +159,7 @@ describe('createGh reads', () => {
       },
     ]);
 
-    const { argList } = callList[0];
+    const [{ argList }] = callList;
 
     expect(argList.slice(0, 4)).toEqual(['api', 'graphql', '--paginate', '--slurp']);
     expect(argList.slice(6)).toEqual([
@@ -232,13 +239,13 @@ describe('createGh reads', () => {
 
   it('throws GhError and recognises a 404', async () => {
     const { run } = createRunner([{ exitCode: 1, stderr: 'gh: Not Found (HTTP 404)' }]);
-    const error = await createGh({ run })
+    const ghError = await createGh({ run })
       .getIssue(999)
-      .catch((caught) => caught);
+      .catch((error) => error);
 
-    expect(error).toBeInstanceOf(GhError);
-    expect(error.isNotFound).toBe(true);
-    expect(error.exitCode).toBe(EXIT_CODE.FAILURE);
+    expect(ghError).toBeInstanceOf(GhError);
+    expect(ghError.isNotFound).toBe(true);
+    expect(ghError.exitCode).toBe(EXIT_CODE.FAILURE);
   });
 });
 
@@ -367,11 +374,9 @@ describe('createGh pulls and merge', () => {
   });
 
   it('throws GhError when the merge is refused', async () => {
-    const run = async () => ({ exitCode: 1, stdout: '', stderr: 'head commit mismatch' });
+    const gh = createGh({ run: runRefusedMerge });
 
-    await expect(createGh({ run }).mergePull({ number: 7, headSha: 'abc' })).rejects.toThrow(
-      GhError,
-    );
+    await expect(gh.mergePull({ number: 7, headSha: 'abc' })).rejects.toThrow(GhError);
   });
 
   it('closes an issue as completed', async () => {

@@ -7,7 +7,8 @@ export const REDACTED = '[REDACTED]';
 export const ENV_EXAMPLE_PATH = join(REPO_ROOT, '.env.example');
 export const MIN_ENV_VALUE_LENGTH = 6;
 
-const ENV_NAME_PATTERN = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/;
+const ENV_NAME_PATTERN = /^\s*(?:export\s+)?(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*=/;
+const UNSPLIT_PART_COUNT = 1;
 const SECRET_ENV_NAME_PATTERN = /SECRET|PASSWORD|TOKEN|KEY/i;
 
 const SECRET_SHAPE_LIST = [
@@ -34,20 +35,20 @@ const SECRET_SHAPE_LIST = [
   },
   {
     name: 'bearer-token',
-    pattern: /\b(Bearer)\s+[A-Za-z0-9._~+/=-]{16,}/gi,
-    replacement: `$1 ${REDACTED}`,
+    pattern: /\b(?<prefix>Bearer)\s+[A-Za-z0-9._~+/=-]{16,}/gi,
+    replacement: `$<prefix> ${REDACTED}`,
   },
   {
     name: 'url-credentials',
-    pattern: /\b([a-z][a-z0-9+.-]*:\/\/)[^\s/:@]*:[^\s/@]+@/gi,
-    replacement: `$1${REDACTED}@`,
+    pattern: /\b(?<prefix>[a-z][a-z0-9+.-]*:\/\/)[^\s/:@]*:[^\s/@]+@/gi,
+    replacement: `$<prefix>${REDACTED}@`,
   },
 ];
 
 export const parseEnvNameList = (envExampleText) =>
   envExampleText
     .split('\n')
-    .map((line) => ENV_NAME_PATTERN.exec(line)?.[1])
+    .map((line) => ENV_NAME_PATTERN.exec(line)?.groups.name)
     .filter((name) => name !== undefined);
 
 export const readEnvNameList = (envExamplePath = ENV_EXAMPLE_PATH) =>
@@ -69,16 +70,13 @@ export const redactText = ({ text, envNameList = [], env = {} }) => {
   for (const envValue of listEnvValueList(envNameList, env)) {
     const partList = redactedText.split(envValue);
 
-    redactionCount += partList.length - 1;
+    redactionCount += partList.length - UNSPLIT_PART_COUNT;
     redactedText = partList.join(REDACTED);
   }
 
   for (const { pattern, replacement } of SECRET_SHAPE_LIST) {
-    redactedText = redactedText.replace(pattern, (...matchArgList) => {
-      redactionCount += 1;
-
-      return replacement.replace('$1', matchArgList[1]);
-    });
+    redactionCount += [...redactedText.matchAll(pattern)].length;
+    redactedText = redactedText.replace(pattern, replacement);
   }
 
   return { text: redactedText, redactionCount };

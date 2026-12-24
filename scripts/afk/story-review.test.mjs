@@ -76,6 +76,24 @@ const evaluate = ({
     storyTestPathPattern,
   });
 
+const evaluateBrokenReview = () =>
+  evaluate({
+    itemList: withItem({ id: 'A1', status: 'done' }).slice(1),
+    mustFixList: [{ title: '', detail: 'x', location: 'nowhere' }],
+  });
+
+const render = (fieldMap) => {
+  const requirements = fieldMap?.requirements ?? createRequirements();
+
+  return renderStoryReview({
+    body: '### Nits (0)\n\nNone.\n',
+    requirements,
+    evaluation: evaluate({ ...fieldMap, requirements }),
+  });
+};
+
+const readData = (text) => JSON.parse(/<!-- afk-data:(?<data>.*) -->$/.exec(text).groups.data);
+
 describe('evaluateStoryReview: verdict', () => {
   it('passes when every item is done and there is no finding', () => {
     expect(evaluate()).toMatchObject({ isPass: true, mustFixCount: 0, waitsOnHuman: false });
@@ -99,9 +117,11 @@ describe('evaluateStoryReview: verdict', () => {
   });
 
   it('does not block on a recorded deviation from an acceptance criterion', () => {
+    const requirements = createRequirements([createDeviation(1, 'A1')]);
+
     expect(
       evaluate({
-        requirements: createRequirements([createDeviation(1, 'A1')]),
+        requirements,
         itemList: withItem({ id: 'A1', status: 'deviated', note: 'main already holds B2' }),
       }),
     ).toMatchObject({ isPass: true, mustFixCount: 0 });
@@ -140,9 +160,11 @@ describe('evaluateStoryReview: verdict', () => {
   });
 
   it('takes an item amended by an owner comment, and a comment that asks for nothing', () => {
+    const requirements = createRequirements([createComment(1, 'Guard the amount too.')]);
+
     expect(
       evaluate({
-        requirements: createRequirements([createComment(1, 'Guard the amount too.')]),
+        requirements,
         itemList: [
           ...withItem({ ...DONE_ITEM_LIST[1], amendedBy: 'C1' }),
           { id: 'C1', status: 'not-a-requirement' },
@@ -332,16 +354,10 @@ describe('evaluateStoryReview: refusals', () => {
   });
 
   it('names every problem at once', () => {
-    const run = () =>
-      evaluate({
-        itemList: withItem({ id: 'A1', status: 'done' }).slice(1),
-        mustFixList: [{ title: '', detail: 'x', location: 'nowhere' }],
-      });
-
-    expect(run).toThrow('B1: has no status');
-    expect(run).toThrow('A1: done needs evidence');
-    expect(run).toThrow('mustFixList[0]: needs a title');
-    expect(run).toThrow('mustFixList[0]: "nowhere" is not path:line');
+    expect(evaluateBrokenReview).toThrow('B1: has no status');
+    expect(evaluateBrokenReview).toThrow('A1: done needs evidence');
+    expect(evaluateBrokenReview).toThrow('mustFixList[0]: needs a title');
+    expect(evaluateBrokenReview).toThrow('mustFixList[0]: "nowhere" is not path:line');
   });
 
   it.each([[null], [[]], [{ itemList: [] }], [{ itemList: [1], mustFixList: [] }]])(
@@ -366,17 +382,6 @@ describe('evaluateStoryReview: refusals', () => {
 });
 
 describe('renderStoryReview', () => {
-  const render = (fieldMap) => {
-    const requirements = fieldMap?.requirements ?? createRequirements();
-
-    return renderStoryReview({
-      body: '### Nits (0)\n\nNone.\n',
-      requirements,
-      evaluation: evaluate({ ...fieldMap, requirements }),
-    });
-  };
-  const readData = (text) => JSON.parse(/<!-- afk-data:(.*) -->$/.exec(text)[1]);
-
   it('writes the heading, the counts, the table and the body', () => {
     const text = render();
 
@@ -403,9 +408,11 @@ describe('renderStoryReview', () => {
   });
 
   it('tells the owner where to answer when only a deviation is open', () => {
+    const requirements = createRequirements([createDeviation(1, 'B2')]);
+
     expect(
       render({
-        requirements: createRequirements([createDeviation(1, 'B2')]),
+        requirements,
         itemList: withItem({ id: 'B2', status: 'deviated', note: 'guards the sign' }),
       }),
     ).toContain('**Waits on the owner.**');

@@ -235,6 +235,8 @@ describe('specs.mjs command line', () => {
   });
 
   it('exits with the usage code without the check command', async () => {
-    expect((await runMain(main, [])).exitCode).toBe(EXIT_CODE.USAGE);
+    const { exitCode } = await runMain(main, []);
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
   });
 });

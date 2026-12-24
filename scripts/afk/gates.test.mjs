@@ -25,8 +25,8 @@ import {
   withMarker,
 } from './testing/fixtures.mjs';
 
-// The gates read the workflow of the checkout. These tests bring their own, so that they do not
-// depend on the scripts that the CI of the repository runs.
+// The gates read the workflow of the checkout.
+// These tests bring their own, so that they do not depend on the scripts that CI runs.
 vi.mock('node:fs', async (importOriginal) => {
   const fs = await importOriginal();
 
@@ -77,7 +77,67 @@ const seedPassingReview = (ctx, number, fieldMap = {}) => {
   return comment;
 };
 
+const seedApproval = (ctx, number) => {
+  ctx.clock.advanceMinutes(5);
+  ctx.gh.seedLabel({ number, labelName: 'approved' });
+};
+
+const pushNextHead = (ctx, number, { minutesAfterPush = 5 } = {}) => {
+  ctx.clock.advanceMinutes(5);
+  ctx.gh.setHead(number, { sha: NEXT_SHA, pushedAt: ctx.clock.isoAfterMinutes(0) });
+  ctx.clock.advanceMinutes(minutesAfterPush);
+};
+
+const pushGreenHead = (ctx, number, options) => {
+  pushNextHead(ctx, number, options);
+  ctx.gh.store.checkRunMap.set(NEXT_SHA, createGreenRunList());
+};
+
 const getGate = (result, name) => result.gateList.find((gate) => gate.gate === name);
+
+const getGateResult = async (ctx, number) => {
+  const { result } = await evaluateGates(ctx, { number });
+
+  return result;
+};
+
+const seedStoryPull = (ctx, { labelList = ['story'], pullLabelList = [] } = {}) => {
+  const story = ctx.gh.seedIssue({ labelList });
+  const number = seedGreenPull(ctx, {
+    headRef: `TOOLS-${story}/the-story`,
+    labelList: pullLabelList,
+  });
+
+  return { story, number };
+};
+
+const readBlockingLabelGate = async (ctx, number) =>
+  getGate(await evaluateGates(ctx, { number }), 'blocking-labels');
+
+const seedPrdPull = (ctx) => {
+  const number = seedGreenPull(ctx, {
+    labelList: ['PRD'],
+    fileNameList: ['docs/product/prds/001-x/prd.md'],
+  });
+
+  seedPassingReview(ctx, number, { role: 'prd-reviewer', agent: 'prd-reviewer-1' });
+
+  return number;
+};
+
+const runGates = (ctx, argList) => runMain((list) => main(list, () => ctx), argList);
+
+const getExitCode = async (ctx, argList) => {
+  const { exitCode } = await runGates(ctx, argList);
+
+  return exitCode;
+};
+
+const runGatesWithDryRun = (ctx, argList) =>
+  runMain(
+    (list) => main(list, ({ dryRun }) => (dryRun ? { ...ctx, gh: ctx.gh.asDryRun() } : ctx)),
+    argList,
+  );
 
 // The marker line of `.claude/skills/review-comments/SKILL.md` (T-96).
 const REVIEW_COMMENTS_MARKER =
@@ -226,7 +286,7 @@ describe('evaluateGates on a code pull request', () => {
     const ctx = createTestContext();
     const number = seedGreenPull(ctx);
 
-    expect((await evaluateGates(ctx, { number })).result).toBe(GATE_STATUS.PENDING);
+    expect(await getGateResult(ctx, number)).toBe(GATE_STATUS.PENDING);
 
     seedPassingReview(ctx, number, { sha: NEXT_SHA });
 
@@ -272,7 +332,7 @@ describe('evaluateGates on a code pull request', () => {
     seedPassingReview(ctx, number);
     seedPassingReview(ctx, number, { verdict: 'changes', mustfix: 1 });
 
-    expect((await evaluateGates(ctx, { number })).result).toBe(GATE_STATUS.FAIL);
+    expect(await getGateResult(ctx, number)).toBe(GATE_STATUS.FAIL);
   });
 
   it('does not accept a verdict from the wrong reviewer role', async () => {
@@ -318,19 +378,6 @@ describe('evaluateGates on a code pull request', () => {
 describe('evaluateGates: blocking labels of the story', () => {
   const NEEDS_HUMAN = 'needs human';
 
-  const seedStoryPull = (ctx, { labelList = ['story'], pullLabelList = [] } = {}) => {
-    const story = ctx.gh.seedIssue({ labelList });
-    const number = seedGreenPull(ctx, {
-      headRef: `TOOLS-${story}/the-story`,
-      labelList: pullLabelList,
-    });
-
-    return { story, number };
-  };
-
-  const readBlockingLabelGate = async (ctx, number) =>
-    getGate(await evaluateGates(ctx, { number }), 'blocking-labels');
-
   it.each([
     { name: 'the story only', storyLabel: NEEDS_HUMAN, carrierList: [LABEL_CARRIER.STORY] },
     { name: 'the pull request only', pullLabel: NEEDS_HUMAN, carrierList: [LABEL_CARRIER.PULL] },
@@ -372,14 +419,18 @@ describe('evaluateGates: blocking labels of the story', () => {
     const ctx = createTestContext();
     const { number } = seedStoryPull(ctx);
 
-    expect((await readBlockingLabelGate(ctx, number)).status).toBe(GATE_STATUS.PASS);
+    const { status } = await readBlockingLabelGate(ctx, number);
+
+    expect(status).toBe(GATE_STATUS.PASS);
   });
 
   it('does not read the labels of an issue that is not a story', async () => {
     const ctx = createTestContext();
     const { number } = seedStoryPull(ctx, { labelList: ['bug', NEEDS_HUMAN] });
 
-    expect((await readBlockingLabelGate(ctx, number)).status).toBe(GATE_STATUS.PASS);
+    const { status } = await readBlockingLabelGate(ctx, number);
+
+    expect(status).toBe(GATE_STATUS.PASS);
   });
 
   it('waits on the human when GitHub does not find the issue of the branch', async () => {
@@ -454,8 +505,8 @@ describe('evaluateGates on a merge conflict', () => {
 
     seedPassingReview(ctx, mergeable);
 
-    expect((await evaluateGates(ctx, { number: conflicting })).result).toBe(GATE_STATUS.FAIL);
-    expect((await evaluateGates(ctx, { number: mergeable })).result).toBe(GATE_STATUS.PASS);
+    expect(await getGateResult(ctx, conflicting)).toBe(GATE_STATUS.FAIL);
+    expect(await getGateResult(ctx, mergeable)).toBe(GATE_STATUS.PASS);
   });
 
   it('is pending on GitHub, never a pass or a failure, while the answer stays unknown', async () => {
@@ -537,10 +588,7 @@ describe('evaluateGates on human review threads', () => {
     const number = seedGreenPull(ctx);
     const thread = ctx.gh.seedReviewThread({ number, isOutdated: true });
 
-    ctx.clock.advanceMinutes(5);
-    ctx.gh.setHead(number, { sha: NEXT_SHA, pushedAt: ctx.clock.isoAfterMinutes(0) });
-    ctx.gh.store.checkRunMap.set(NEXT_SHA, createGreenRunList());
-    ctx.clock.advanceMinutes(5);
+    pushGreenHead(ctx, number);
     seedPassingReview(ctx, number, { sha: NEXT_SHA });
 
     const waiting = await evaluateGates(ctx, { number });
@@ -569,9 +617,7 @@ describe('evaluateGates on human review threads', () => {
     const number = seedGreenPull(ctx);
     const thread = ctx.gh.seedReviewThread({ number });
 
-    ctx.clock.advanceMinutes(5);
-    ctx.gh.setHead(number, { sha: NEXT_SHA, pushedAt: ctx.clock.isoAfterMinutes(0) });
-    ctx.clock.advanceMinutes(5);
+    pushNextHead(ctx, number);
     ctx.gh.store.reviewThreadMap.get(number)[0].commentList.push({
       login: 'owner-human',
       body: `${REVIEW_COMMENTS_MARKER}\nFixed: the name is trimmed.`,
@@ -599,9 +645,7 @@ describe('evaluateGates on human review threads', () => {
       const thread = ctx.gh.seedReviewThread({ number });
 
       ctx.gh.seedReviewThread({ number, commentList: [{ body }] });
-      ctx.clock.advanceMinutes(5);
-      ctx.gh.setHead(number, { sha: NEXT_SHA, pushedAt: ctx.clock.isoAfterMinutes(0) });
-      ctx.clock.advanceMinutes(5);
+      pushNextHead(ctx, number);
       ctx.gh.store.reviewThreadMap.get(number)[0].commentList.push({
         login: 'owner-human',
         body,
@@ -693,7 +737,7 @@ describe('evaluateGates against hostile input', () => {
       body: withMarker(createReviewMarker()),
     });
 
-    expect((await evaluateGates(ctx, { number })).result).toBe(GATE_STATUS.FAIL);
+    expect(await getGateResult(ctx, number)).toBe(GATE_STATUS.FAIL);
   });
 
   it('does not treat approval-looking text from an outsider as approval', async () => {
@@ -799,10 +843,9 @@ describe('evaluateGates on risky paths', () => {
     expect(getGate(waiting, 'approved').status).toBe(GATE_STATUS.PENDING);
     expect(waiting.result).toBe(GATE_STATUS.PENDING);
 
-    ctx.clock.advanceMinutes(5);
-    ctx.gh.seedLabel({ number, labelName: 'approved' });
+    seedApproval(ctx, number);
 
-    expect((await evaluateGates(ctx, { number })).result).toBe(GATE_STATUS.PASS);
+    expect(await getGateResult(ctx, number)).toBe(GATE_STATUS.PASS);
   });
 
   it('catches a risky file that was renamed out of a risky path', async () => {
@@ -813,7 +856,9 @@ describe('evaluateGates on risky paths', () => {
       { filename: 'apps/api/src/users/session.ts', previous_filename: RISKY_FILE },
     ];
 
-    expect((await evaluateGates(ctx, { number })).riskyFileList).toEqual([RISKY_FILE]);
+    const { riskyFileList } = await evaluateGates(ctx, { number });
+
+    expect(riskyFileList).toEqual([RISKY_FILE]);
   });
 
   it('passes after the human adds approved, and clears the needs human it had set', async () => {
@@ -822,8 +867,7 @@ describe('evaluateGates on risky paths', () => {
 
     seedPassingReview(ctx, number);
     await evaluateGates(ctx, { number });
-    ctx.clock.advanceMinutes(5);
-    ctx.gh.seedLabel({ number, labelName: 'approved' });
+    seedApproval(ctx, number);
     ctx.clock.advanceMinutes(1);
 
     const result = await evaluateGates(ctx, { number });
@@ -854,10 +898,7 @@ describe('evaluateGates on risky paths', () => {
 
     seedPassingReview(ctx, number);
     ctx.gh.seedLabel({ number, labelName: 'approved' });
-    ctx.clock.advanceMinutes(5);
-    ctx.gh.setHead(number, { sha: NEXT_SHA, pushedAt: ctx.clock.isoAfterMinutes(0) });
-    ctx.gh.store.checkRunMap.set(NEXT_SHA, createGreenRunList());
-    ctx.clock.advanceMinutes(1);
+    pushGreenHead(ctx, number, { minutesAfterPush: 1 });
     seedPassingReview(ctx, number, { sha: NEXT_SHA });
 
     const result = await evaluateGates(ctx, { number });
@@ -921,10 +962,9 @@ describe('evaluateGates on the root package.json', () => {
       actionList: ['added-needs-human'],
     });
 
-    ctx.clock.advanceMinutes(5);
-    ctx.gh.seedLabel({ number, labelName: 'approved' });
+    seedApproval(ctx, number);
 
-    expect((await evaluateGates(ctx, { number })).result).toBe(GATE_STATUS.PASS);
+    expect(await getGateResult(ctx, number)).toBe(GATE_STATUS.PASS);
   });
 
   it.each([
@@ -955,17 +995,6 @@ describe('evaluateGates on the root package.json', () => {
 });
 
 describe('evaluateGates on a PRD pull request', () => {
-  const seedPrdPull = (ctx) => {
-    const number = seedGreenPull(ctx, {
-      labelList: ['PRD'],
-      fileNameList: ['docs/product/prds/001-x/prd.md'],
-    });
-
-    seedPassingReview(ctx, number, { role: 'prd-reviewer', agent: 'prd-reviewer-1' });
-
-    return number;
-  };
-
   it('always needs the human approved label, and does not add needs human for it', async () => {
     const ctx = createTestContext();
     const number = seedPrdPull(ctx);
@@ -984,7 +1013,7 @@ describe('evaluateGates on a PRD pull request', () => {
 
     ctx.gh.seedLabel({ number, labelName: 'approved' });
 
-    expect((await evaluateGates(ctx, { number })).result).toBe(GATE_STATUS.PASS);
+    expect(await getGateResult(ctx, number)).toBe(GATE_STATUS.PASS);
   });
 
   it('does not accept the code reviewer verdict', async () => {
@@ -1001,8 +1030,6 @@ describe('evaluateGates on a PRD pull request', () => {
 });
 
 describe('gates.mjs command line', () => {
-  const run = (ctx, argList) => runMain((list) => main(list, () => ctx), argList);
-
   it('maps pass, pending and fail to exit codes 0, 4 and 3', async () => {
     const ctx = createTestContext();
     const passing = seedGreenPull(ctx);
@@ -1012,33 +1039,27 @@ describe('gates.mjs command line', () => {
     seedPassingReview(ctx, passing);
     seedPassingReview(ctx, failing, { verdict: 'changes', mustfix: 1 });
 
-    expect((await run(ctx, [String(passing)])).exitCode).toBe(EXIT_CODE.OK);
-    expect((await run(ctx, [String(pending)])).exitCode).toBe(EXIT_CODE.PENDING);
-    expect((await run(ctx, [String(failing)])).exitCode).toBe(EXIT_CODE.REFUSED);
+    expect(await getExitCode(ctx, [String(passing)])).toBe(EXIT_CODE.OK);
+    expect(await getExitCode(ctx, [String(pending)])).toBe(EXIT_CODE.PENDING);
+    expect(await getExitCode(ctx, [String(failing)])).toBe(EXIT_CODE.REFUSED);
   });
 
   it('shows a merge conflict and writes nothing', async () => {
     const ctx = createTestContext();
     const number = seedGreenPull(ctx, { mergeableList: [false] });
-    const { output, exitCode } = await run(ctx, [String(number)]);
+    const { output, exitCode } = await runGates(ctx, [String(number)]);
 
     expect(exitCode).toBe(EXIT_CODE.REFUSED);
     expect(getGate(output, 'mergeable').detail.reason).toBe('merge-conflict');
     expect(ctx.gh.store.writeList).toEqual([]);
   });
 
-  const runWithRealContext = (ctx, argList) =>
-    runMain(
-      (list) => main(list, ({ dryRun }) => (dryRun ? { ...ctx, gh: ctx.gh.asDryRun() } : ctx)),
-      argList,
-    );
-
   it.each([[[]], [['--dry-run']]])(
     'only plans the needs human label without --sync (flags: %j)',
     async (flagList) => {
       const ctx = createTestContext();
       const number = seedGreenPull(ctx, { fileNameList: [RISKY_FILE] });
-      const { output } = await runWithRealContext(ctx, [String(number), ...flagList]);
+      const { output } = await runGatesWithDryRun(ctx, [String(number), ...flagList]);
 
       expect(output.dryRun).toBe(true);
       expect(output.actionList).toEqual([]);
@@ -1053,16 +1074,13 @@ describe('gates.mjs command line', () => {
     const ctx = createTestContext();
     const number = seedGreenPull(ctx, { fileNameList: [RISKY_FILE] });
 
-    ctx.clock.advanceMinutes(5);
-    ctx.gh.seedLabel({ number, labelName: 'approved' });
-    ctx.clock.advanceMinutes(5);
-    ctx.gh.setHead(number, { sha: NEXT_SHA, pushedAt: ctx.clock.isoAfterMinutes(0) });
-
-    await runWithRealContext(ctx, [String(number)]);
+    seedApproval(ctx, number);
+    pushNextHead(ctx, number, { minutesAfterPush: 0 });
+    await runGatesWithDryRun(ctx, [String(number)]);
 
     expect(ctx.gh.getLabelNameList(number)).toEqual(['approved']);
 
-    const { output } = await runWithRealContext(ctx, [String(number), '--sync']);
+    const { output } = await runGatesWithDryRun(ctx, [String(number), '--sync']);
 
     expect(output.dryRun).toBeUndefined();
     expect(output.actionList).toEqual(['removed-stale-approved', 'added-needs-human']);
@@ -1072,7 +1090,7 @@ describe('gates.mjs command line', () => {
   it.each(['--dry-run', '--threads'])('refuses --sync together with %s', async (flag) => {
     const ctx = createTestContext();
     const number = seedGreenPull(ctx, { fileNameList: [RISKY_FILE] });
-    const { exitCode } = await runWithRealContext(ctx, [String(number), '--sync', flag]);
+    const { exitCode } = await runGatesWithDryRun(ctx, [String(number), '--sync', flag]);
 
     expect(exitCode).toBe(EXIT_CODE.USAGE);
     expect(ctx.gh.getLabelNameList(number)).toEqual([]);
@@ -1093,7 +1111,7 @@ describe('gates.mjs command line', () => {
         { body: `${REVIEW_COMMENTS_MARKER}\nFixed.` },
       ],
     });
-    const { output, exitCode } = await run(ctx, [String(number), '--threads']);
+    const { output, exitCode } = await runGates(ctx, [String(number), '--threads']);
 
     expect(exitCode).toBe(EXIT_CODE.OK);
     expect(output).toEqual({
@@ -1119,6 +1137,6 @@ describe('gates.mjs command line', () => {
   });
 
   it('exits with the usage code without a pull request number', async () => {
-    expect((await run(createTestContext(), [])).exitCode).toBe(EXIT_CODE.USAGE);
+    expect(await getExitCode(createTestContext(), [])).toBe(EXIT_CODE.USAGE);
   });
 });

@@ -6,7 +6,7 @@ describe('buildOsascriptArgList', () => {
   it('passes title and message as script arguments, never inside the script text', () => {
     const argList = buildOsascriptArgList({
       title: 'afk team-lead-1',
-      message: 'needs "approved" on #12\\ end tell',
+      message: String.raw`needs "approved" on #12\ end tell`,
     });
 
     expect(argList).toEqual([
@@ -17,7 +17,7 @@ describe('buildOsascriptArgList', () => {
       '-e',
       'end run',
       'afk team-lead-1',
-      'needs "approved" on #12\\ end tell',
+      String.raw`needs "approved" on #12\ end tell`,
     ]);
   });
 });

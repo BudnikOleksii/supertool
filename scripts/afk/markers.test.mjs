@@ -136,10 +136,9 @@ describe('classifyComment', () => {
   });
 
   it('matches human logins without regard to case', () => {
-    expect(
-      classifyComment(createComment({ login: OWNER_LOGIN.toUpperCase(), body: 'ok' }), HUMAN_LIST)
-        .origin,
-    ).toBe(COMMENT_ORIGIN.HUMAN);
+    const comment = createComment({ login: OWNER_LOGIN.toUpperCase(), body: 'ok' });
+
+    expect(classifyComment(comment, HUMAN_LIST).origin).toBe(COMMENT_ORIGIN.HUMAN);
   });
 
   it('reads a marked comment by a human login as an agent comment', () => {

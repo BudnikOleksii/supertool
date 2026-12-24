@@ -65,7 +65,11 @@ const writeBodyFile = (text) => {
   return path;
 };
 
-const readPullBody = async (ctx, pr) => (await ctx.gh.getPull(pr)).body;
+const readPullBody = async (ctx, pr) => {
+  const { body } = await ctx.gh.getPull(pr);
+
+  return body;
+};
 
 describe('editPullBody', () => {
   it('replaces the body of a PR from the claimed story branch and adds the hidden marker', async () => {
@@ -135,8 +139,9 @@ describe('editPullBody', () => {
     seedClaim(ctx, { number: story, minutesAgo: ctx.config.claim.ttlMinutes + 5 });
 
     const pr = ctx.gh.seedPull({ headRef: `TOOLS-${story}/x` });
+    const { ok } = await editPullBody(ctx, { number: pr, agent: AGENT, body: NEW_BODY });
 
-    expect((await editPullBody(ctx, { number: pr, agent: AGENT, body: NEW_BODY })).ok).toBe(true);
+    expect(ok).toBe(true);
   });
 
   it('redacts secrets in the new body', async () => {
@@ -276,9 +281,8 @@ describe('pr-body.mjs command line', () => {
     ['an unknown option', ['7', '--agent', AGENT, '--body', 'x']],
   ])('exits with the usage code for %s', async (_name, argList) => {
     const ctx = createTestContext();
+    const { exitCode } = await runMain((args) => main(args, () => ctx), argList);
 
-    expect((await runMain((args) => main(args, () => ctx), argList)).exitCode).toBe(
-      EXIT_CODE.USAGE,
-    );
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
   });
 });

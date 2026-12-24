@@ -2,7 +2,7 @@
 id: DEBT-10
 title: Lint scripts/afk and the bash guard
 workstream: backlog
-status: issue
+status: done
 issue: 245
 depends_on: []
 touches: [scripts/afk/, scripts/ops/guard-bash.mjs, scripts/ops/guard-bash.test.mjs, .oxlintrc.json]
@@ -29,3 +29,10 @@ The last unlinted `*.mjs` files of the repo are linted: `scripts/afk/**` and `sc
 
 ## Verification
 `pnpm lint --force`, `pnpm test --force`.
+
+## Outcome (2026-12-24)
+- `.oxlintrc.json` un-ignores `scripts/afk/**/*.mjs`, no longer re-ignores the guard and its test, and both `overrides` entries name the afk paths. 656 findings (the merged work since the count of 2026-12-21 had changed the number) are fixed, with no inline disable.
+- `scripts/afk/constants.mjs` holds the constants that only the afk scripts share (`MS_PER_MINUTE`, `ISO_DATE_LENGTH`, index names); the process conventions still come from `scripts/ops/changed-areas.mjs` and `scripts/ops/machine-lock.mjs`.
+- **`guard-bash.mjs` needed more than named constants and statement splits.** The rules on function length, complexity and nesting also asked for smaller functions: the lexer closure became module-level functions over one state object, and the `switch` over git subcommands and the `if` chain over programs became lookup maps. What the guard allows, asks and blocks did not change. The guard imports no other script of the repository on purpose: a broken import would end the hook with an exit code that does not block the command.
+- Proof that behaviour is the same, besides the tests: the test files of `main`, unchanged, pass against the new scripts (764 afk tests, 149 guard tests). The old and the new guard gave the same verdict, reason, parsed segments and calls on 1,016,212 comparisons (11,174 commands that agents really ran, the strings of the guard tests, and 327,176 generated commands, each from three directories). The old and the new parsers of the afk scripts agreed on every generated text, and 16 read-only runs of the commands against the real repository gave the same output, except the time in one planned claim.
+- Test files changed only where a rule asked for it (helpers moved out of `describe`, long blocks split); the names of the tests and the number of `expect` calls are the same as on `main`.

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { EMPTY_LENGTH } from '../ops/changed-areas.mjs';
 import { AfkError, EXIT_CODE, runCli } from './cli.mjs';
 
 export const REPO_ROOT = join(import.meta.dirname, '..', '..');
@@ -47,7 +48,7 @@ const resolveSchema = (schema, rootSchema) => {
   return definition;
 };
 
-const validateString = (value, schema, pointer) => {
+const validateString = ({ value, schema, pointer }) => {
   const problemList = [];
 
   if (schema.minLength !== undefined && value.length < schema.minLength) {
@@ -65,7 +66,7 @@ const validateString = (value, schema, pointer) => {
   return problemList;
 };
 
-const validateNumber = (value, schema, pointer) => {
+const validateNumber = ({ value, schema, pointer }) => {
   if (schema.minimum !== undefined && value < schema.minimum) {
     return [`${pointer}: must be at least ${schema.minimum}`];
   }
@@ -73,7 +74,7 @@ const validateNumber = (value, schema, pointer) => {
   return [];
 };
 
-const validateArray = (value, schema, pointer, rootSchema) => {
+const validateArray = ({ value, schema, pointer, rootSchema }) => {
   const problemList = [];
 
   if (schema.minItems !== undefined && value.length < schema.minItems) {
@@ -87,7 +88,12 @@ const validateArray = (value, schema, pointer, rootSchema) => {
   if (schema.items !== undefined) {
     value.forEach((item, index) => {
       problemList.push(
-        ...validateAgainstSchema(item, schema.items, `${pointer}/${index}`, rootSchema),
+        ...validateNode({
+          value: item,
+          schema: schema.items,
+          pointer: `${pointer}/${index}`,
+          rootSchema,
+        }),
       );
     });
   }
@@ -95,32 +101,30 @@ const validateArray = (value, schema, pointer, rootSchema) => {
   return problemList;
 };
 
-const validateObject = (value, schema, pointer, rootSchema) => {
-  const problemList = [];
-  const propertyMap = schema.properties ?? {};
+const validateProperty = ({ key, value, schema, pointer, rootSchema }) => {
+  const { properties: propertyMap = {}, additionalProperties } = schema;
 
-  for (const requiredKey of schema.required ?? []) {
-    if (!Object.hasOwn(value, requiredKey)) {
-      problemList.push(`${pointer}/${requiredKey}: is required`);
-    }
+  if (Object.hasOwn(propertyMap, key)) {
+    return validateNode({ value, schema: propertyMap[key], pointer, rootSchema });
   }
 
-  for (const [key, child] of Object.entries(value)) {
-    const childPointer = `${pointer}/${key}`;
-
-    if (Object.hasOwn(propertyMap, key)) {
-      problemList.push(...validateAgainstSchema(child, propertyMap[key], childPointer, rootSchema));
-    } else if (schema.additionalProperties === false) {
-      problemList.push(`${childPointer}: is not an allowed property`);
-    } else if (typeof schema.additionalProperties === 'object') {
-      problemList.push(
-        ...validateAgainstSchema(child, schema.additionalProperties, childPointer, rootSchema),
-      );
-    }
+  if (additionalProperties === false) {
+    return [`${pointer}: is not an allowed property`];
   }
 
-  return problemList;
+  return typeof additionalProperties === 'object'
+    ? validateNode({ value, schema: additionalProperties, pointer, rootSchema })
+    : [];
 };
+
+const validateObject = ({ value, schema, pointer, rootSchema }) => [
+  ...(schema.required ?? [])
+    .filter((requiredKey) => !Object.hasOwn(value, requiredKey))
+    .map((requiredKey) => `${pointer}/${requiredKey}: is required`),
+  ...Object.entries(value).flatMap(([key, child]) =>
+    validateProperty({ key, value: child, schema, pointer: `${pointer}/${key}`, rootSchema }),
+  ),
+];
 
 const VALIDATOR_BY_TYPE = {
   string: validateString,
@@ -130,7 +134,7 @@ const VALIDATOR_BY_TYPE = {
   object: validateObject,
 };
 
-export const validateAgainstSchema = (value, schema, pointer = '', rootSchema = schema) => {
+const validateNode = ({ value, schema, pointer, rootSchema }) => {
   const resolvedSchema = resolveSchema(schema, rootSchema);
   const displayPointer = pointer === '' ? '/' : pointer;
 
@@ -148,25 +152,24 @@ export const validateAgainstSchema = (value, schema, pointer = '', rootSchema = 
     return [];
   }
 
-  return validate(value, resolvedSchema, pointer, rootSchema);
+  return validate({ value, schema: resolvedSchema, pointer, rootSchema });
 };
 
+export const validateAgainstSchema = (value, schema) =>
+  validateNode({ value, schema, pointer: '', rootSchema: schema });
+
+const listLabelKeyProblems = ({ labels, labelDetails }) => [
+  ...Object.keys(labels)
+    .filter((labelKey) => !Object.hasOwn(labelDetails, labelKey))
+    .map((labelKey) => `/labelDetails/${labelKey}: is required for label "${labelKey}"`),
+  ...Object.keys(labelDetails)
+    .filter((detailKey) => !Object.hasOwn(labels, detailKey))
+    .map((detailKey) => `/labelDetails/${detailKey}: has no matching key in /labels`),
+];
+
 export const checkConfigSemantics = (config) => {
-  const problemList = [];
-  const labelKeyList = Object.keys(config.labels);
+  const problemList = listLabelKeyProblems(config);
   const lowerCaseNameList = Object.values(config.labels).map((name) => name.toLowerCase());
-
-  for (const labelKey of labelKeyList) {
-    if (!Object.hasOwn(config.labelDetails, labelKey)) {
-      problemList.push(`/labelDetails/${labelKey}: is required for label "${labelKey}"`);
-    }
-  }
-
-  for (const detailKey of Object.keys(config.labelDetails)) {
-    if (!labelKeyList.includes(detailKey)) {
-      problemList.push(`/labelDetails/${detailKey}: has no matching key in /labels`);
-    }
-  }
 
   if (new Set(lowerCaseNameList).size !== lowerCaseNameList.length) {
     problemList.push('/labels: label names must be unique, ignoring case');
@@ -182,7 +185,7 @@ export const checkConfigSemantics = (config) => {
 export const validateConfig = (config, schema) => {
   const schemaProblemList = validateAgainstSchema(config, schema);
 
-  if (schemaProblemList.length > 0) {
+  if (schemaProblemList.length > EMPTY_LENGTH) {
     return schemaProblemList;
   }
 
@@ -205,7 +208,7 @@ export const loadConfig = ({ configPath = CONFIG_PATH, schemaPath = SCHEMA_PATH 
   const config = readJsonFile(configPath);
   const problemList = validateConfig(config, readJsonFile(schemaPath));
 
-  if (problemList.length > 0) {
+  if (problemList.length > EMPTY_LENGTH) {
     throw new AfkError({
       code: 'invalid-config',
       message: `${configPath} does not match its schema: ${problemList.join('; ')}`,

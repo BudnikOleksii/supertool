@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { EMPTY_LENGTH } from '../ops/changed-areas.mjs';
 import { REPO_ROOT } from './config.mjs';
 import { GhError } from './gh.mjs';
 
@@ -21,7 +22,7 @@ const INSTALL_SCRIPT_LIST = [
 
 export const readCiWorkflow = () => readFileSync(CI_WORKFLOW_PATH, 'utf8');
 
-// pnpm runs `pre<name>` and `post<name>` around a script on its own.
+// The package manager runs `pre<name>` and `post<name>` around a script on its own.
 export const listCiScriptNameList = (workflow) => {
   const commandList = [...workflow.matchAll(PNPM_COMMAND_PATTERN)].map(({ groups }) => groups.name);
 
@@ -64,8 +65,10 @@ const readManifest = async (gh, ref) => {
   }
 };
 
-// The root package.json is no risky path, because it changes with every root dependency. A pull
-// request is risky when it changes a script that CI runs, or when the file cannot be read (T-58).
+/*
+ * The root package.json is no risky path, because it changes with every root dependency. A pull
+ * request is risky when it changes a script that CI runs, or when the file cannot be read (T-58).
+ */
 export const readCiScriptChange = async ({ gh }, { pull, fileNameList }) => {
   if (!fileNameList.includes(ROOT_MANIFEST)) {
     return { isRisky: false, changedScriptList: [] };
@@ -79,7 +82,7 @@ export const readCiScriptChange = async ({ gh }, { pull, fileNameList }) => {
   });
 
   return {
-    isRisky: changedScriptList === null || changedScriptList.length > 0,
+    isRisky: changedScriptList === null || changedScriptList.length > EMPTY_LENGTH,
     changedScriptList,
   };
 };

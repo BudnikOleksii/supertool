@@ -91,6 +91,41 @@ const readVerdictGateList = async (ctx, number) => {
 
 const getGate = (result, name) => result.gateList.find((gate) => gate.gate === name);
 
+const getGateResult = async (ctx, number) => {
+  const { result } = await evaluateGates(ctx, { number });
+
+  return result;
+};
+
+const createPullScene = (pullFieldMap) => {
+  const ctx = createTestContext();
+
+  return { ctx, number: seedGreenPull(ctx, pullFieldMap) };
+};
+
+const createStaleVerdictScene = async () => {
+  const { ctx, number } = createPullScene();
+
+  await postVerdict(ctx, number);
+  pushNewHead(ctx, number);
+
+  return { ctx, number };
+};
+
+const getReviewQueue = (ctx) => getQueue(ctx, { role: ROLE, agent: AGENT });
+
+const getReviewItem = async (ctx) => {
+  const { item } = await getReviewQueue(ctx);
+
+  return item;
+};
+
+const getSkippedList = async (ctx, role) => {
+  const { skippedList } = await getQueue(ctx, { role, agent: `${role}-1` });
+
+  return skippedList;
+};
+
 describe('comment.mjs post --kind review', () => {
   it('posts one comment whose first line is the review marker bound to the head SHA', async () => {
     const ctx = createTestContext();
@@ -229,7 +264,9 @@ describe('comment.mjs post --kind review', () => {
     expect(output.error.code).toBe(code);
     expect(ctx.gh.listStoredComments(number)).toEqual([]);
   });
+});
 
+describe('comment.mjs post --kind review', () => {
   it('refuses a verdict from a role that is not a reviewer', async () => {
     const ctx = createTestContext();
     const number = seedGreenPull(ctx);
@@ -259,7 +296,7 @@ describe('comment.mjs post --kind review', () => {
     await postVerdict(ctx, number, CHANGES);
 
     const [stored] = ctx.gh.listStoredComments(number);
-    const [, , ...optionList] = createPostArgList(number);
+    const optionList = createPostArgList(number).slice(2);
     const { output, exitCode } = await runMain(
       (argList) => runCommentMain(argList, () => ctx),
       ['edit', String(stored.id), ...optionList],
@@ -309,7 +346,7 @@ describe('the verdict marker and gates.mjs', () => {
       { gate: 'verdict', status: GATE_STATUS.PASS, detail },
       { gate: 'mustfix', status: GATE_STATUS.PASS, detail },
     ]);
-    expect((await evaluateGates(ctx, { number })).result).toBe(GATE_STATUS.PASS);
+    expect(await getGateResult(ctx, number)).toBe(GATE_STATUS.PASS);
   });
 
   it('a changes verdict fails both gates and waits on the author', async () => {
@@ -334,12 +371,7 @@ describe('the verdict marker and gates.mjs', () => {
   });
 
   it('a new push turns the old verdict into pending on the reviewer until the new head is reviewed', async () => {
-    const ctx = createTestContext();
-    const number = seedGreenPull(ctx);
-
-    await postVerdict(ctx, number);
-    pushNewHead(ctx, number);
-
+    const { ctx, number } = await createStaleVerdictScene();
     const stale = await evaluateGates(ctx, { number });
 
     expect(stale.result).toBe(GATE_STATUS.PENDING);
@@ -356,7 +388,7 @@ describe('the verdict marker and gates.mjs', () => {
 
     await postVerdict(ctx, number, { ...CHANGES, sha: NEXT_SHA });
 
-    expect((await evaluateGates(ctx, { number })).result).toBe(GATE_STATUS.FAIL);
+    expect(await getGateResult(ctx, number)).toBe(GATE_STATUS.FAIL);
     expect(ctx.gh.listStoredComments(number)).toHaveLength(2);
   });
 
@@ -368,16 +400,13 @@ describe('the verdict marker and gates.mjs', () => {
     pushNewHead(ctx, number);
     await postVerdict(ctx, number, { sha: NEXT_SHA });
 
-    expect((await evaluateGates(ctx, { number })).result).toBe(GATE_STATUS.PASS);
+    expect(await getGateResult(ctx, number)).toBe(GATE_STATUS.PASS);
   });
 });
 
 describe('the verdict marker and queue.mjs', () => {
-  const getReviewQueue = (ctx) => getQueue(ctx, { role: ROLE, agent: AGENT });
-
   it('takes a reviewed head SHA out of the queue and offers the pull request again after a push', async () => {
-    const ctx = createTestContext();
-    const number = seedGreenPull(ctx);
+    const { ctx, number } = createPullScene();
     const first = await getReviewQueue(ctx);
 
     expect(first.item).toMatchObject({ number, headSha: HEAD_SHA });
@@ -391,7 +420,7 @@ describe('the verdict marker and queue.mjs', () => {
 
     pushNewHead(ctx, number);
 
-    expect((await getReviewQueue(ctx)).item).toMatchObject({
+    expect(await getReviewItem(ctx)).toMatchObject({
       number,
       headSha: NEXT_SHA,
       previousReview: {
@@ -418,10 +447,9 @@ describe('the verdict marker and queue.mjs', () => {
   });
 
   it('offers a needs human pull request until its head SHA has a verdict, and leaves the label alone', async () => {
-    const ctx = createTestContext();
-    const number = seedGreenPull(ctx, { labelList: ['needs human'] });
+    const { ctx, number } = createPullScene({ labelList: ['needs human'] });
 
-    expect((await getReviewQueue(ctx)).item).toMatchObject({ number, headSha: HEAD_SHA });
+    expect(await getReviewItem(ctx)).toMatchObject({ number, headSha: HEAD_SHA });
 
     await postVerdict(ctx, number);
 
@@ -433,7 +461,7 @@ describe('the verdict marker and queue.mjs', () => {
 
     pushNewHead(ctx, number);
 
-    expect((await getReviewQueue(ctx)).item).toMatchObject({ number, headSha: NEXT_SHA });
+    expect(await getReviewItem(ctx)).toMatchObject({ number, headSha: NEXT_SHA });
     expect(ctx.gh.store.writeList.map((write) => write.call)).toEqual(['createComment']);
   });
 
@@ -460,10 +488,10 @@ describe('the verdict marker and queue.mjs', () => {
     const prd = seedGreenPull(ctx, { labelList: ['PRD', 'needs human'] });
     const story = ctx.gh.seedIssue({ labelList: ['story', 'ready', 'needs human'] });
 
-    expect(
-      (await getQueue(ctx, { role: 'prd-reviewer', agent: 'prd-reviewer-1' })).skippedList,
-    ).toEqual([{ number: prd, reason: SKIP_REASON.NEEDS_HUMAN }]);
-    expect((await getQueue(ctx, { role: 'team-lead', agent: 'team-lead-1' })).skippedList).toEqual([
+    expect(await getSkippedList(ctx, 'prd-reviewer')).toEqual([
+      { number: prd, reason: SKIP_REASON.NEEDS_HUMAN },
+    ]);
+    expect(await getSkippedList(ctx, 'team-lead')).toEqual([
       { number: story, reason: SKIP_REASON.NEEDS_HUMAN },
     ]);
   });

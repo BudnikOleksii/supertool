@@ -10,8 +10,8 @@ import { ROLE_QUEUE_MAP } from './queue.mjs';
 import { readEnvNameList } from './redact.mjs';
 import { GATE_SCRIPT_LIST, RISKY_PATH_CASE_LIST } from './testing/fixtures.mjs';
 
-// The only tests about the values of this repository. A second repository writes its own version of
-// this file and takes every other test unchanged.
+// The only tests about the values of this repository.
+// A second repository writes its own version of this file and takes every other test unchanged.
 
 const SPEC_LABEL_NAME_MAP = {
   idea: 'idea',

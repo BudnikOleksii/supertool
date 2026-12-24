@@ -1,23 +1,40 @@
 import { parseArgs } from 'node:util';
 
+import { EMPTY_LENGTH } from '../ops/changed-areas.mjs';
 import { runCli } from './cli.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
 import { GhError } from './gh.mjs';
 import { moveLabel, TRANSITION_VIA } from './labels.mjs';
 import { checkIsTrustedLogin } from './markers.mjs';
 
-const BLOCKED_BY_LINE_PATTERN = /^[ \t>*_-]*Blocked by\b([^\n]*)$/gim;
-const ISSUE_REFERENCE_PATTERN = /(?<![\w/])#(\d+)\b/g;
+const BLOCKED_BY_LINE_PATTERN = /^[ \t>*_-]*Blocked by\b(?<blockers>[^\n]*)$/gim;
+const ISSUE_REFERENCE_PATTERN = /(?<![\w/])#(?<number>\d+)\b/g;
 const CLOSED_STATE = 'closed';
 const MISSING_STATE = 'missing';
 
 export const parseBlockerNumberList = (body) => {
-  const lineList = [...(body ?? '').matchAll(BLOCKED_BY_LINE_PATTERN)].map((match) => match[1]);
+  const lineList = [...(body ?? '').matchAll(BLOCKED_BY_LINE_PATTERN)].map(
+    ({ groups }) => groups.blockers,
+  );
   const numberList = lineList.flatMap((line) =>
-    [...line.matchAll(ISSUE_REFERENCE_PATTERN)].map((match) => Number(match[1])),
+    [...line.matchAll(ISSUE_REFERENCE_PATTERN)].map(({ groups }) => Number(groups.number)),
   );
 
   return [...new Set(numberList)];
+};
+
+const readIssueState = async (gh, number) => {
+  try {
+    const { state } = await gh.getIssue(number);
+
+    return state;
+  } catch (error) {
+    if (!(error instanceof GhError) || !error.isNotFound) {
+      throw error;
+    }
+
+    return MISSING_STATE;
+  }
 };
 
 const createBlockerStateReader = (gh) => {
@@ -25,67 +42,72 @@ const createBlockerStateReader = (gh) => {
 
   return async (number) => {
     if (!stateByNumber.has(number)) {
-      try {
-        stateByNumber.set(number, (await gh.getIssue(number)).state);
-      } catch (error) {
-        if (!(error instanceof GhError) || !error.isNotFound) {
-          throw error;
-        }
-
-        stateByNumber.set(number, MISSING_STATE);
-      }
+      stateByNumber.set(number, await readIssueState(gh, number));
     }
 
     return stateByNumber.get(number);
   };
 };
 
-export const unblockStories = async (ctx) => {
-  const { gh, config } = ctx;
-  const candidateList = (
-    await gh.listIssues({ labelList: [config.labels.story, config.labels.blocked] })
-  ).filter((issue) => issue.pull_request === undefined);
-  const readBlockerState = createBlockerStateReader(gh);
-  const unblockedList = [];
-  const stillBlockedList = [];
-  const skippedList = [];
+const listOpenBlockerList = async (blockerNumberList, readBlockerState) => {
+  const openBlockerList = [];
 
-  for (const issue of candidateList) {
-    if (!checkIsTrustedLogin(issue.user?.login, config.humans)) {
-      skippedList.push({ number: issue.number, reason: 'untrusted-author' });
-      continue;
+  for (const blockerNumber of blockerNumberList) {
+    const state = await readBlockerState(blockerNumber);
+
+    if (state !== CLOSED_STATE) {
+      openBlockerList.push(blockerNumber);
     }
-
-    const blockerNumberList = parseBlockerNumberList(issue.body);
-
-    if (blockerNumberList.length === 0) {
-      skippedList.push({ number: issue.number, reason: 'no-blockers-listed' });
-      continue;
-    }
-
-    const openBlockerList = [];
-
-    for (const blockerNumber of blockerNumberList) {
-      if ((await readBlockerState(blockerNumber)) !== CLOSED_STATE) {
-        openBlockerList.push(blockerNumber);
-      }
-    }
-
-    if (openBlockerList.length > 0) {
-      stillBlockedList.push({ number: issue.number, openBlockerList });
-      continue;
-    }
-
-    await moveLabel(ctx, {
-      number: issue.number,
-      from: 'blocked',
-      to: 'ready',
-      via: TRANSITION_VIA.UNBLOCK,
-    });
-    unblockedList.push({ number: issue.number, blockerNumberList });
   }
 
-  return { ok: true, unblockedList, stillBlockedList, skippedList };
+  return openBlockerList;
+};
+
+const listBlockedStoryList = async ({ gh, config }) => {
+  const issueList = await gh.listIssues({
+    labelList: [config.labels.story, config.labels.blocked],
+  });
+
+  return issueList.filter((issue) => issue.pull_request === undefined);
+};
+
+const unblockStory = async (ctx, { issue: { number, user, body }, readBlockerState }) => {
+  if (!checkIsTrustedLogin(user?.login, ctx.config.humans)) {
+    return { skipped: { number, reason: 'untrusted-author' } };
+  }
+
+  const blockerNumberList = parseBlockerNumberList(body);
+
+  if (blockerNumberList.length === EMPTY_LENGTH) {
+    return { skipped: { number, reason: 'no-blockers-listed' } };
+  }
+
+  const openBlockerList = await listOpenBlockerList(blockerNumberList, readBlockerState);
+
+  if (openBlockerList.length > EMPTY_LENGTH) {
+    return { stillBlocked: { number, openBlockerList } };
+  }
+
+  await moveLabel(ctx, { number, from: 'blocked', to: 'ready', via: TRANSITION_VIA.UNBLOCK });
+
+  return { unblocked: { number, blockerNumberList } };
+};
+
+export const unblockStories = async (ctx) => {
+  const candidateList = await listBlockedStoryList(ctx);
+  const readBlockerState = createBlockerStateReader(ctx.gh);
+  const resultList = [];
+
+  for (const issue of candidateList) {
+    resultList.push(await unblockStory(ctx, { issue, readBlockerState }));
+  }
+
+  return {
+    ok: true,
+    unblockedList: resultList.map(({ unblocked }) => unblocked).filter(Boolean),
+    stillBlockedList: resultList.map(({ stillBlocked }) => stillBlocked).filter(Boolean),
+    skippedList: resultList.map(({ skipped }) => skipped).filter(Boolean),
+  };
 };
 
 export const main = async (argList, createCtx = createContext) => {

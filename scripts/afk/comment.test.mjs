@@ -21,6 +21,11 @@ const PRIVATE_KEY = [
   `${KEY_BOUNDARY_DASHES}END OPENSSH PRIVATE KEY${KEY_BOUNDARY_DASHES}`,
 ].join('\n');
 
+const runComment = (ctx, argList) => runMain((list) => main(list, () => ctx), argList);
+
+const postAsOrchestrator = (ctx, number, extraArgList) =>
+  runComment(ctx, ['post', String(number), '--agent', 'orchestrator-1', ...extraArgList]);
+
 describe('redactText', () => {
   it.each([
     ['a classic GitHub token', `token is ${GITHUB_TOKEN}.`, `token is ${REDACTED}.`],
@@ -220,34 +225,31 @@ describe('comment.mjs command line', () => {
 
   it('exits with the usage code when the agent is missing or unknown', async () => {
     const ctx = createTestContext();
-    const createCtx = () => ctx;
+    const missing = await runComment(ctx, ['post', '1']);
+    const unknown = await runComment(ctx, [
+      'post',
+      '1',
+      '--agent',
+      'intern-1',
+      '--kind',
+      'status',
+      '--body',
+      'x',
+    ]);
 
-    expect((await runMain((argList) => main(argList, createCtx), ['post', '1'])).exitCode).toBe(
-      EXIT_CODE.USAGE,
-    );
-    expect(
-      (
-        await runMain(
-          (argList) => main(argList, createCtx),
-          ['post', '1', '--agent', 'intern-1', '--kind', 'status', '--body', 'x'],
-        )
-      ).exitCode,
-    ).toBe(EXIT_CODE.USAGE);
+    expect(missing.exitCode).toBe(EXIT_CODE.USAGE);
+    expect(unknown.exitCode).toBe(EXIT_CODE.USAGE);
   });
 });
 
 describe('comment.mjs from the orchestrator session', () => {
-  const run = (ctx, argList) => runMain((list) => main(list, () => ctx), argList);
-  const post = (ctx, number, extraArgList) =>
-    run(ctx, ['post', String(number), '--agent', 'orchestrator-1', ...extraArgList]);
-
   it.each([
     ['a story', (ctx) => ctx.gh.seedIssue({ labelList: ['story'] })],
     ['a pull request', (ctx) => ctx.gh.seedPull()],
   ])('posts a marked and redacted report on %s', async (_name, seed) => {
     const ctx = createTestContext();
     const number = seed(ctx);
-    const { exitCode } = await post(ctx, number, [
+    const { exitCode } = await postAsOrchestrator(ctx, number, [
       '--kind',
       'report',
       '--body',
@@ -270,7 +272,11 @@ describe('comment.mjs from the orchestrator session', () => {
   ])('refuses %s', async (_name, extraArgList) => {
     const ctx = createTestContext();
     const number = ctx.gh.seedIssue({ labelList: ['story'] });
-    const { exitCode, output } = await post(ctx, number, [...extraArgList, '--body', 'x']);
+    const { exitCode, output } = await postAsOrchestrator(ctx, number, [
+      ...extraArgList,
+      '--body',
+      'x',
+    ]);
 
     expect(exitCode).toBe(EXIT_CODE.USAGE);
     expect(output.error.message).toContain('orchestrator-1 is not a role');
@@ -279,7 +285,7 @@ describe('comment.mjs from the orchestrator session', () => {
 
   it('knows one session only', async () => {
     const ctx = createTestContext();
-    const { exitCode } = await run(ctx, [
+    const { exitCode } = await runComment(ctx, [
       'post',
       String(ctx.gh.seedIssue()),
       '--agent',
@@ -299,9 +305,20 @@ describe('comment.mjs from the orchestrator session', () => {
     const own = ctx.gh.seedComment({ number, body: withMarker(ORCHESTRATOR, 'old') });
     const foreign = ctx.gh.seedComment({ number, body: withMarker(STATUS_MARKER, 'old') });
     const edit = (commentId, agent = 'orchestrator-1') =>
-      run(ctx, ['edit', String(commentId), '--agent', agent, '--kind', 'report', '--body', 'new']);
+      runComment(ctx, [
+        'edit',
+        String(commentId),
+        '--agent',
+        agent,
+        '--kind',
+        'report',
+        '--body',
+        'new',
+      ]);
 
-    expect((await edit(own.id)).exitCode).toBe(EXIT_CODE.OK);
+    const { exitCode } = await edit(own.id);
+
+    expect(exitCode).toBe(EXIT_CODE.OK);
 
     for (const refused of [await edit(foreign.id), await edit(own.id, 'team-lead-1')]) {
       expect(refused).toMatchObject({

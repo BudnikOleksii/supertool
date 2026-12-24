@@ -25,9 +25,12 @@ describe('runMain', () => {
   });
 
   it('keeps an explicit exit code', async () => {
-    expect(
-      (await runMain(async () => ({ output: {}, exitCode: EXIT_CODE.PENDING }), [])).exitCode,
-    ).toBe(EXIT_CODE.PENDING);
+    const { exitCode } = await runMain(
+      async () => ({ output: {}, exitCode: EXIT_CODE.PENDING }),
+      [],
+    );
+
+    expect(exitCode).toBe(EXIT_CODE.PENDING);
   });
 
   it('turns a refusal into JSON with exit code 3', async () => {

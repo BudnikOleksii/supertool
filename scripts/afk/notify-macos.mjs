@@ -1,6 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { argv, platform, stderr } from 'node:process';
+import process, { argv, platform, stderr } from 'node:process';
 import { parseArgs } from 'node:util';
+
+import { EXIT_CODE } from './cli.mjs';
+import { FIRST_ARGUMENT_INDEX } from './constants.mjs';
 
 const MACOS_PLATFORM = 'darwin';
 const DEFAULT_TITLE = 'afk';
@@ -28,7 +31,7 @@ export const notifyMacos = (
 
   const result = run('osascript', buildOsascriptArgList({ title, message }), { stdio: 'ignore' });
 
-  if (result.error !== undefined || result.status !== 0) {
+  if (result.error !== undefined || result.status !== EXIT_CODE.OK) {
     writeError(`notify-macos: osascript failed: ${result.error?.message ?? result.status}\n`);
 
     return { sent: false, reason: 'osascript-failed' };
@@ -52,9 +55,9 @@ export const main = (argList, options) => {
 
 if (import.meta.main) {
   try {
-    main(argv.slice(2));
+    main(argv.slice(FIRST_ARGUMENT_INDEX));
   } catch (error) {
     stderr.write(`${error.message}\n`);
-    process.exitCode = 2;
+    process.exitCode = EXIT_CODE.USAGE;
   }
 }

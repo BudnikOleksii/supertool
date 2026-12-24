@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   appendLogEntry,
@@ -11,18 +11,26 @@ import {
   sumItemCost,
 } from './run-log.mjs';
 
+const rootList = [];
+
+afterEach(() => {
+  for (const root of rootList.splice(0)) {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+const createLogDir = () => {
+  const root = mkdtempSync(join(tmpdir(), 'afk-log-'));
+
+  rootList.push(root);
+
+  return join(root, 'logs');
+};
+
 describe('run log', () => {
-  let logDir;
-
-  beforeEach(() => {
-    logDir = join(mkdtempSync(join(tmpdir(), 'afk-log-')), 'logs');
-  });
-
-  afterEach(() => {
-    rmSync(join(logDir, '..'), { recursive: true, force: true });
-  });
-
   it('appends one JSON line per entry to the agent file, creating the directory', () => {
+    const logDir = createLogDir();
+
     appendLogEntry(logDir, 'team-lead-1', { item: 4, costUsd: 1.5 });
     appendLogEntry(logDir, 'team-lead-1', { item: 4, costUsd: 0 });
 
@@ -32,6 +40,8 @@ describe('run log', () => {
   });
 
   it('reads the entries of every runner and skips broken lines and other files', () => {
+    const logDir = createLogDir();
+
     appendLogEntry(logDir, 'team-lead-1', { item: 1 });
     appendLogEntry(logDir, 'code-reviewer-1', { item: 2 });
     writeFileSync(join(logDir, 'team-lead-2.jsonl'), '{"item":3}\nnot json\n\n42\n');
@@ -41,7 +51,9 @@ describe('run log', () => {
   });
 
   it('returns no entries when the log directory does not exist', () => {
-    expect(readLogEntryList(join(logDir, 'missing'))).toEqual([]);
+    const missingDir = join(createLogDir(), 'missing');
+
+    expect(readLogEntryList(missingDir)).toEqual([]);
   });
 });
 
