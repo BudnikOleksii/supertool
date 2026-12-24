@@ -486,10 +486,17 @@ describe('buildClaudeArgList', () => {
 });
 
 describe('buildClaudeEnv', () => {
-  it('keeps the environment and turns the MCP servers of the account off (#258)', () => {
+  it('keeps the environment and switches off what belongs to the owner (#258, #266)', () => {
     expect(buildClaudeEnv({ PATH: '/bin', ENABLE_CLAUDEAI_MCP_SERVERS: 'true' })).toEqual({
       PATH: '/bin',
       ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
+      CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+    });
+  });
+
+  it('switches the auto memory off, also when the shell of the runner forces it on (#266)', () => {
+    expect(buildClaudeEnv({ CLAUDE_CODE_DISABLE_AUTO_MEMORY: '0' })).toMatchObject({
+      CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
     });
   });
 
@@ -688,7 +695,7 @@ describe('main', () => {
             hasMcpConfig: false,
           }),
         ],
-        env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' },
+        env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' },
         devServerLock: false,
       },
       directive: null,

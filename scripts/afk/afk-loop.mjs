@@ -150,7 +150,10 @@ export const buildClaudeArgList = ({ role, agent, model, budgetUsd, hasMcpConfig
   ...(hasMcpConfig ? ['--mcp-config', MCP_CONFIG_FILE_NAME] : []),
 ];
 
-const CLAUDE_ENV_MAP = { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' };
+const CLAUDE_ENV_MAP = {
+  ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
+  CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+};
 
 export const buildClaudeEnv = ({ CLAUDE_CODE_EFFORT_LEVEL: _personalEffort, ...env }) => ({
   ...env,

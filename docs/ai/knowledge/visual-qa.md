@@ -26,7 +26,14 @@ Any change that touches `packages/shared/ui`, the UI of `packages/entities` or `
    - Sign in as the seeded operator (credentials in `apps/api/.env.example`). Pages open on the current month, which is empty; use `?period=2024-12`, the busiest seeded month.
    - Force a theme for a capture with `localStorage.setItem('theme', 'dark' | 'light')` and a reload, then check `document.documentElement.getAttribute('data-theme')`.
    - Before a screenshot or an axe run, disable transitions and animations (`*,*::before,*::after{transition:none!important;animation:none!important}`) and wait until CSS modules have applied (poll a known computed style): a capture taken right after load shows mid-transition colours, and axe on an unstyled page reports false passes.
-   - Capture with `playwright-cli` (allowed in `.claude/settings.json`). Named sessions (`playwright-cli -s=<name> …`) give independent browsers, so parallel captures do not collide. Its scratch directory `.playwright-cli/` is git-ignored: captures are evidence for the PR, never committed.
+   - Capture with `pnpm playwright-cli <command>` (allowed in `.claude/settings.json`), from the root of your checkout. It is the CLI of the Playwright version that `apps/e2e` pins, and `apps/e2e/.playwright/cli.config.json` makes it use the headless Chromium that `pnpm test` needs too (`apps/storybook/AGENTS.md` has the command that installs it once). `pnpm playwright-cli --help` lists the commands and names the file of its skill. The usual ones:
+     - `pnpm playwright-cli -s=<name> open <url>` opens a browser. Named sessions are independent, so parallel captures do not collide, and each checkout has its own.
+     - `… resize 1440 900` sets the desktop size; `open --device="Pixel 7" <url>` opens a mobile browser.
+     - `… snapshot` prints the page with the references that `fill` and `click` take; `… eval "<expression>"` runs a line of JavaScript in the page.
+     - `… screenshot --filename=.playwright-cli/<file>.png`, with `--full-page` for the whole page. Look at the file with the Read tool.
+     - `… close` closes the browser of the session.
+
+     Paths are relative to `apps/e2e`, so the captures are in its directory `.playwright-cli/`. It is git-ignored: captures are evidence for the PR, never committed.
 3. **The e2e visual baselines** for the six covered screens: `apps/e2e/src/specs/visual.spec.ts` compares them in both themes and both viewports against `apps/e2e/baselines/`. The pre-push hook runs it. After an intended UI change, update the baselines as `apps/e2e/AGENTS.md` describes and look at every changed PNG before committing. An unexpected diff is a regression until proven otherwise.
 
 ## Reporting

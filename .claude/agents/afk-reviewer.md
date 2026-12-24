@@ -33,7 +33,7 @@ Read `docs/ai/knowledge/visual-qa.md`: it says when visual QA is required and wh
 1. Ports `3000` and `3001` must be free (`lsof -i :3000`, `lsof -i :3001`). A foreign process on them: `VERDICT: blocked`. Never kill it.
 2. Start the app from **this worktree** on `:3000` (auth is pinned to that origin) with the API on `:3001`, the way `apps/e2e` does it: its `docker-compose.yml` database under your own compose project (`-p afk-<agent-id>`) and the constants of `apps/e2e/src/constants/environment.ts` as process environment. No `.env` file is read or written. Do not start it through `pnpm test:e2e`, `scripts/ops/e2e-run.mjs` or `machine-lock.mjs run devserver`: they wait for the lock the runner already holds (`UI: yes`).
 3. Confirm the process on `:3000` has its working directory in this worktree; a server of another checkout serves old code and voids the QA.
-4. Sign in as the seeded operator and capture every changed screen with `playwright-cli`, covering everything `visual-qa.md` lists under "What to capture". The captures stay in the git-ignored `.playwright-cli/` directory; look at each of them.
+4. Sign in as the seeded operator and capture every changed screen with `pnpm playwright-cli`, covering everything `visual-qa.md` lists under "What to capture". The captures stay in the git-ignored `.playwright-cli/` directory of `apps/e2e`; look at each of them.
 5. A broken layout, unreadable contrast, a missing translation in `en` or `uk`, or a state that does not work is a must-fix.
 6. Stop what you started: the servers, then `docker compose -p afk-<agent-id> down --volumes` and `pnpm docker:clean --project afk-<agent-id>`.
 
