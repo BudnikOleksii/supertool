@@ -5,6 +5,7 @@ import { FIRST_INDEX, ISO_DATE_LENGTH } from './constants.mjs';
 
 const LOG_FILE_EXTENSION = '.jsonl';
 export const NO_COST_USD = 0;
+const NO_TIME = 0;
 const MISSING_ERROR_CODE = 'ENOENT';
 
 export const getLogFilePath = (logDir, agent) => join(logDir, `${agent}${LOG_FILE_EXTENSION}`);
@@ -56,7 +57,20 @@ export const sumDailyCost = (entryList, now) => {
     .reduce((total, entry) => total + readCost(entry), NO_COST_USD);
 };
 
-export const sumItemCost = (entryList, number) =>
-  entryList
-    .filter((entry) => entry.item === number)
+const readTime = (entry) => Date.parse(entry.at ?? '') || NO_TIME;
+
+// The list joins the log files of several instances, so its order is not the order of the ticks.
+const getLastCapStopTime = (entryList) =>
+  Math.max(
+    NO_TIME,
+    ...entryList.filter((entry) => entry.storyCapReached === true).map((entry) => readTime(entry)),
+  );
+
+export const sumItemCost = (entryList, number, { startsAtCapStop = false } = {}) => {
+  const itemEntryList = entryList.filter((entry) => entry.item === number);
+  const startTime = startsAtCapStop ? getLastCapStopTime(itemEntryList) : NO_TIME;
+
+  return itemEntryList
+    .filter((entry) => startTime === NO_TIME || readTime(entry) > startTime)
     .reduce((total, entry) => total + readCost(entry), NO_COST_USD);
+};

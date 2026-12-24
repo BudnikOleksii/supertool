@@ -32,6 +32,7 @@ const HOOKS_PATH_PATTERN = /^core\.hookspath(?:=|$)/i;
 const GLOB_PATTERN = /[*?[]/;
 const DIGITS_PATTERN = /^\d+$/;
 const SCRATCH_DIRECTORY = '.afk/scratch';
+const CHECKOUT_BRANCH_OPTION_PATTERN = /^(?:-[qflm]*[bBtd]|--(?:orphan|track|detach)(?:=|$))/;
 
 const SHELL_SET = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
 const PLAIN_WRAPPER_SET = new Set([
@@ -76,8 +77,14 @@ const PUSH_VALUE_OPTION_SET = new Set([
 ]);
 const XARGS_VALUE_OPTION_SET = new Set(['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a']);
 const TIMEOUT_VALUE_OPTION_SET = new Set(['-s', '-k', '--signal', '--kill-after']);
+// Each of these makes git work on another checkout than the one of the current directory.
+const GIT_LOCATION_ASSIGNMENT_PATTERN = /^GIT_(?:DIR|WORK_TREE|COMMON_DIR)=/;
+const GIT_LOCATION_OPTION_PATTERN = /^--(?:git-dir|work-tree)(?:=|$)/;
+// `env -iC /other` and `sudo -iu dev`: a flag in front of the option that takes the value.
+const GROUPED_FLAG_PATTERN = /^-[0irtv]+(?=[A-Za-z])/;
+const ENV_DIRECTORY_OPTION_PATTERN = /^(?:-C|--chdir(?:=|$))/;
 const OPTION_WRAPPER_MAP = new Map([
-  ['env', { valueOptionSet: new Set(['-u', '-C', '-S']) }],
+  ['env', { valueOptionSet: new Set(['-u', '-C', '-S', '--chdir']) }],
   ['sudo', { valueOptionSet: new Set(['-u', '-g']) }],
   ['stdbuf', { valueOptionSet: new Set(['-u', '-g']) }],
   ['nice', { valueOptionSet: new Set(['-n']) }],
@@ -610,17 +617,24 @@ const checkIsAssignment = (value) => ASSIGNMENT_PATTERN.test(value);
 
 const checkIsHuskyOff = (value) => /^HUSKY=(?:0|false)$/.test(value);
 
+// Returns the names of the skipped options.
 const skipOptions = (remainingList, valueOptionSet) => {
+  const optionList = [];
+
   while (remainingList.at(FIRST_INDEX)?.value.startsWith('-')) {
-    const { value: option } = remainingList.shift();
+    const option = remainingList.shift().value.replace(GROUPED_FLAG_PATTERN, '-');
+
+    optionList.push(option);
 
     if (valueOptionSet.has(option)) {
       remainingList.shift();
     }
   }
+
+  return optionList;
 };
 
-// Returns whether one of the skipped assignments switches husky off.
+// Returns the skipped assignments.
 const skipAssignments = (remainingList) => {
   const commandIndex = remainingList.findIndex((word) => !checkIsAssignment(word.value));
   const assignmentList = remainingList.splice(
@@ -628,48 +642,59 @@ const skipAssignments = (remainingList) => {
     commandIndex === NOT_FOUND_INDEX ? remainingList.length : commandIndex,
   );
 
-  return assignmentList.some((word) => checkIsHuskyOff(word.value));
+  return listValue(assignmentList);
 };
 
 const skipWrapperOptions = (remainingList, { valueOptionSet, hasOperand = false }) => {
-  skipOptions(remainingList, valueOptionSet);
+  const optionList = skipOptions(remainingList, valueOptionSet);
 
   if (hasOperand) {
     remainingList.shift();
   }
+
+  return optionList;
 };
 
-// Returns whether the first word was a wrapper such as `env` or `sudo`.
+// Returns the options of the wrapper (`env`, `sudo`), or `null` when the first word is none.
 const skipWrapper = (remainingList) => {
   const [head] = remainingList;
   const optionWrapper = OPTION_WRAPPER_MAP.get(head?.value);
 
   if (optionWrapper === undefined && !PLAIN_WRAPPER_SET.has(head?.value)) {
-    return false;
+    return null;
   }
 
   remainingList.shift();
 
-  if (optionWrapper !== undefined) {
-    skipWrapperOptions(remainingList, optionWrapper);
-  }
+  const optionList =
+    optionWrapper === undefined ? [] : skipWrapperOptions(remainingList, optionWrapper);
 
-  return true;
+  return { program: head.value, optionList };
 };
+
+const checkChangesDirectory = ({ program, optionList }) =>
+  program === 'env' && optionList.some((option) => ENV_DIRECTORY_OPTION_PATTERN.test(option));
 
 const stripPrefix = (wordList) => {
   const remainingList = [...wordList];
-  let isHuskyOff = false;
+  const assignmentList = [];
+  const wrapperList = [];
   let isChanged = true;
 
   while (isChanged) {
-    isHuskyOff = skipAssignments(remainingList) || isHuskyOff;
-    isChanged = skipWrapper(remainingList);
+    assignmentList.push(...skipAssignments(remainingList));
+
+    const wrapper = skipWrapper(remainingList);
+
+    isChanged = wrapper !== null;
+    wrapperList.push(...(isChanged ? [wrapper] : []));
   }
 
   return {
     wordList: remainingList,
-    verdict: isHuskyOff
+    isElsewhere: wrapperList.some(checkChangesDirectory),
+    hasGitLocation: assignmentList.some((value) => GIT_LOCATION_ASSIGNMENT_PATTERN.test(value)),
+    verdict: assignmentList.some(checkIsHuskyOff)
       ? prepareVerdict(DECISION.DENY, 'HUSKY=0 switches the git hooks off')
       : NO_VERDICT,
   };
@@ -707,14 +732,18 @@ const checkOverridesHooksPath = ({ option, value }) => {
   );
 };
 
-const parseGitInvocation = (argList, cwd) => {
+// `gitCwd` is `null` when the guard cannot tell which checkout git works on.
+const parseGitInvocation = ({ argList, cwd, context }) => {
   const { optionList, position } = splitGitOptions(argList);
+  const isLocated =
+    !context.hasGitLocation &&
+    !optionList.some(({ option }) => GIT_LOCATION_OPTION_PATTERN.test(option));
   const gitCwd = optionList
     .filter(({ option, value }) => option === '-C' && value !== undefined)
     .reduce(
       (currentCwd, { value }) =>
         value.isDynamic || currentCwd === null ? null : resolve(currentCwd, value.value),
-      cwd,
+      isLocated ? cwd : null,
     );
 
   return {
@@ -891,11 +920,38 @@ const evaluateGitConfig = ({ valueList }) =>
     ? prepareVerdict(DECISION.DENY, 'changing core.hooksPath switches the git hooks off')
     : NO_VERDICT;
 
-const evaluateCheckout = ({ valueList }) => {
+const checkHasCheckoutPathOption = (valueList) =>
+  valueList.includes('--') ||
+  valueList.includes('.') ||
+  valueList.some(
+    (value) =>
+      checkIsForceOption(value) || value === '-p' || value.startsWith('--pathspec-from-file'),
+  );
+
+/*
+ * Without `--` git takes `<ref> <path>` and a single word that is a tracked path as paths too.
+ * An option that creates, tracks or detaches a branch leaves no room for a path.
+ */
+const checkIsPathCheckout = ({ subArgList, valueList, gitCwd, context }) => {
+  if (valueList.some((value) => CHECKOUT_BRANCH_OPTION_PATTERN.test(value))) {
+    return false;
+  }
+
+  const [target, ...restList] = valueList.filter((value) => !value.startsWith('-'));
+
+  return (
+    restList.length > EMPTY_LENGTH ||
+    (target !== undefined &&
+      gitCwd !== null &&
+      !subArgList.some(({ isDynamic }) => isDynamic) &&
+      context.checkIsTrackedPath(gitCwd, target))
+  );
+};
+
+const evaluateCheckout = ({ subArgList, valueList, gitCwd, context }) => {
   const isDestructive =
-    valueList.includes('--') ||
-    valueList.includes('.') ||
-    valueList.some((value) => checkIsForceOption(value) || value === '-p');
+    checkHasCheckoutPathOption(valueList) ||
+    checkIsPathCheckout({ subArgList, valueList, gitCwd, context });
 
   return isDestructive
     ? prepareVerdict(DECISION.ASK, 'git checkout of paths overwrites uncommitted work')
@@ -963,7 +1019,11 @@ const GIT_EVALUATOR_MAP = new Map([
 ]);
 
 const evaluateGit = ({ argList, cwd, context }) => {
-  const { gitCwd, subcommand, subArgList, verdict } = parseGitInvocation(argList, cwd);
+  const { gitCwd, subcommand, subArgList, verdict } = parseGitInvocation({
+    argList,
+    cwd,
+    context,
+  });
   const valueList = listValue(subArgList);
 
   if (verdict.decision !== DECISION.NONE) {
@@ -1266,14 +1326,19 @@ const PROGRAM_EVALUATOR_MAP = new Map([
   ['rm', evaluateRm],
 ]);
 
-const evaluateProgram = ({ program, argList, cwd, context }) => {
+const evaluateProgram = ({ program, ...invocation }) => {
   const evaluate = PROGRAM_EVALUATOR_MAP.get(program);
 
-  return evaluate === undefined ? NO_VERDICT : evaluate({ program, argList, cwd, context });
+  return evaluate === undefined ? NO_VERDICT : evaluate({ program, ...invocation });
 };
 
 const evaluateSegment = ({ wordList, redirectTargetList, cwd, context }) => {
-  const { wordList: commandWordList, verdict: prefixVerdict } = stripPrefix(wordList);
+  const {
+    wordList: commandWordList,
+    isElsewhere,
+    hasGitLocation,
+    verdict: prefixVerdict,
+  } = stripPrefix(wordList);
   const [programWord, ...argList] = commandWordList;
 
   if (programWord === undefined) {
@@ -1288,7 +1353,15 @@ const evaluateSegment = ({ wordList, redirectTargetList, cwd, context }) => {
 
   return protectedWriteVerdict.decision === DECISION.DENY
     ? protectedWriteVerdict
-    : pickStronger(prefixVerdict, evaluateProgram({ program, argList, cwd, context }));
+    : pickStronger(
+        prefixVerdict,
+        evaluateProgram({
+          program,
+          argList,
+          cwd: isElsewhere ? null : cwd,
+          context: { ...context, hasGitLocation: context.hasGitLocation || hasGitLocation },
+        }),
+      );
 };
 
 const getSegmentCwd = ({ wordList, cwd, home }) => {
@@ -1300,17 +1373,36 @@ const getSegmentCwd = ({ wordList, cwd, home }) => {
     : cwd;
 };
 
+// `export GIT_DIR=x`, and an assignment on its own, which a later `export GIT_DIR` can publish.
+const checkSetsGitLocation = ({ wordList }) => {
+  const { wordList: commandWordList, hasGitLocation } = stripPrefix(wordList);
+  const [program, ...valueList] = listValue(commandWordList);
+
+  return program === undefined
+    ? hasGitLocation
+    : PROGRAM_EVALUATOR_MAP.get(program) === evaluateExport &&
+        valueList.some((value) => GIT_LOCATION_ASSIGNMENT_PATTERN.test(value));
+};
+
 const evaluateSegmentList = ({ segmentList, cwd, context }) => {
+  const firstLocationIndex = segmentList.findIndex(checkSetsGitLocation);
   let currentCwd = cwd;
   let verdict = NO_VERDICT;
 
-  for (const { wordList, redirectTargetList, isNested } of segmentList) {
+  for (const [index, { wordList, redirectTargetList, isNested }] of segmentList.entries()) {
+    const isAfterLocation = firstLocationIndex !== NOT_FOUND_INDEX && index > firstLocationIndex;
+
     currentCwd = isNested
       ? currentCwd
       : getSegmentCwd({ wordList, cwd: currentCwd, home: context.home });
     verdict = pickStronger(
       verdict,
-      evaluateSegment({ wordList, redirectTargetList, cwd: currentCwd, context }),
+      evaluateSegment({
+        wordList,
+        redirectTargetList,
+        cwd: currentCwd,
+        context: { ...context, hasGitLocation: context.hasGitLocation || isAfterLocation },
+      }),
     );
 
     if (verdict.decision === DECISION.DENY) {
@@ -1330,6 +1422,34 @@ const tryParseScript = (command) => {
 };
 
 const PUSH_STAMP_PATTERN = /push-verified/iu;
+const PUSH_STAMP_ALL_PATTERN = new RegExp(PUSH_STAMP_PATTERN, 'giu');
+const LITERAL_WORD = '[A-Za-z0-9_./][A-Za-z0-9_./-]*';
+const LITERAL_TEXT = '[A-Za-z0-9_./][A-Za-z0-9_./ -]*';
+/*
+ * T-132: the one call that may name the push stamp is a single search for literal text, after an
+ * optional `cd`, with an optional cut of its result. The raw command has to match as a whole. No
+ * character in it means anything to the shell, so what the guard reads is what runs, and a line
+ * that the search prints holds the name, which the stamp file does not. That is why `-v`, `-e`,
+ * `-f`, `-O`, long options, a glob and an alternative in the pattern are left out.
+ */
+const STAMP_NAME_SEARCH_PATTERN = new RegExp(
+  [
+    `^(?:cd ${LITERAL_WORD} && )?(?:git )?grep`,
+    String.raw`(?: -(?:[EFHIachilnorswx]+|[ABCm] ?\d+))*`,
+    ` (?:'(?<single>${LITERAL_TEXT})'|"(?<double>${LITERAL_TEXT})"|(?<bare>${LITERAL_WORD}))`,
+    `(?: (?:--|${LITERAL_WORD}))*`,
+    '(?: 2>/dev/null)?',
+    String.raw`(?: \| (?:(?:head|tail)(?: -(?:n ?)?\d+)?|wc(?: -l)?))?$`,
+  ].join(''),
+);
+
+const countStampNames = (text) => text.match(PUSH_STAMP_ALL_PATTERN)?.length ?? EMPTY_LENGTH;
+
+const checkOnlySearchesStampName = (command) => {
+  const { single, double, bare } = STAMP_NAME_SEARCH_PATTERN.exec(command.trim())?.groups ?? {};
+
+  return countStampNames(single ?? double ?? bare ?? '') === countStampNames(command);
+};
 
 export const evaluateCommand = ({
   command,
@@ -1338,17 +1458,19 @@ export const evaluateCommand = ({
   getCurrentBranch,
   getRealPath = readRealPath,
   listWorktreePaths = listWorktreePathList,
+  checkIsTrackedPath = checkIsTrackedGitPath,
   isSoleSegment = true,
+  hasGitLocation = false,
   home = homedir(),
 }) => {
-  if (PUSH_STAMP_PATTERN.test(command)) {
+  const { segmentList, errorMessage } = tryParseScript(command);
+
+  if (PUSH_STAMP_PATTERN.test(command) && !checkOnlySearchesStampName(command)) {
     return prepareVerdict(
       DECISION.DENY,
-      'the push stamp is written only by pnpm push; touching it by hand is a --no-verify',
+      'the push stamp is written only by pnpm push; touching it by hand is a --no-verify (to find its name in the sources, run one plain grep or git grep as the whole call)',
     );
   }
-
-  const { segmentList, errorMessage } = tryParseScript(command);
 
   if (segmentList === undefined) {
     return prepareVerdict(
@@ -1365,7 +1487,9 @@ export const evaluateCommand = ({
       getCurrentBranch,
       getRealPath,
       listWorktreePaths,
+      checkIsTrackedPath,
       isSoleSegment: isSoleSegment && segmentList.length === SINGLE_COUNT,
+      hasGitLocation,
       home,
     },
   });
@@ -1389,6 +1513,9 @@ export const listWorktreePathList = (cwd) =>
     ?.split('\n')
     .filter((line) => line.startsWith('worktree '))
     .map((line) => line.slice('worktree '.length)) ?? null;
+
+export const checkIsTrackedGitPath = (cwd, path) =>
+  (runGit(cwd, ['ls-files', '--', path]) ?? '') !== '';
 
 export const readRealPath = (path) => {
   try {

@@ -19,6 +19,7 @@ You are the orchestrator of one tick. One tick is one phase transition of one st
 
 | `item` | Phase to run |
 |---|---|
+| `null`, with `pinnedItem` | none: the story of this tick left the queue. Return `AFK-NEXT: wait 60` |
 | `null` | none: return `AFK-NEXT: idle` |
 | `held: false`, with `takeover` | **takeover** (section 2) |
 | `held: false` | **claim** (section 2) |
@@ -61,8 +62,9 @@ Runs in your own context.
 4. **Next phase.**
    - fresh story: `spec`, `round=1`;
    - takeover: the `phase` and `round` of `lastStatus`;
-   - the queue item has `resume` (a human cleared `needs human` or `needs input`): `resume.phase` with the counters reset (`round=1`, and no round for `gate`). For a story whose last phase was `fix`, `gate` or `merge`, the queue already answers `resume.phase=gate` (T-79), so the runner evaluates the gates before any fix. The claim writes `resume.phase` as it is: it never re-reads a `kind=report` comment to judge a verdict again, and never turns a nit into a must-fix (T-94).
-5. Section 9 with that phase, then `AFK-NEXT: continue`.
+   - the queue item has `resume` (a human cleared `needs human` or `needs input`): `resume.phase` with the counters reset (`round=1`, and no round for `gate`). For a story whose last phase was `fix`, `gate` or `merge`, the queue already answers `resume.phase=gate` (T-79); the runner claims such a story itself and evaluates the gates before any fix (T-131), so you see it only as a takeover. The claim writes `resume.phase` as it is: it never re-reads a `kind=report` comment to judge a verdict again, and never turns a nit into a must-fix (T-94).
+5. **Carried lines.** When the queue item has `resume.carriedLineList`, or the takeover answered `lastStatus.carriedLineList`, copy each of its lines (`UI:`, `KNOWLEDGE-DELTA:`) as it is into the body of the new status. Without `UI: no` the runner takes the dev-server lock for a review that starts no app.
+6. Section 9 with that phase, then `AFK-NEXT: continue`.
 
 ## 3. spec
 

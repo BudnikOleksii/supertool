@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -15,6 +15,7 @@ import {
 
 const REPO = '/repo';
 const HOME = '/home/agent';
+const TRACKED_PATH_SET = new Set(['src', 'src/app.ts']);
 
 const prepareContext = ({ branch = 'TOOLS-AI-06/tighten-permissions', cwd = REPO } = {}) => ({
   cwd,
@@ -27,6 +28,7 @@ const prepareContext = ({ branch = 'TOOLS-AI-06/tighten-permissions', cwd = REPO
     `${REPO}/.afk/scratch/old-dto`,
     `${REPO}/.claude/worktrees/afk-team-lead-1`,
   ],
+  checkIsTrackedPath: (gitCwd, path) => gitCwd === REPO && TRACKED_PATH_SET.has(path),
 });
 
 const getDecision = (command, options) =>
@@ -162,6 +164,77 @@ describe('evaluateCommand: blocked', () => {
     expect(getDecision(command)).toBe(DECISION.DENY);
   });
 
+  it.each([
+    ['grep', `grep -rn "supertool-NAME" scripts docs`],
+    ['grep without a path', 'grep NAME'],
+    ['single quotes', "grep -rniE 'the NAME.json file' scripts"],
+    ['git grep', 'git grep -n NAME origin/main -- scripts'],
+    ['a short count', 'grep -A3 -m1 NAME scripts/a'],
+    ['context lines', 'grep -A 3 -m 1 NAME scripts/a'],
+    ['a cd in front', 'cd /repo/scripts && git grep -ln NAME'],
+    ['a cut result', 'grep -rn NAME scripts 2>/dev/null | head -5'],
+    ['a counted result', 'grep -rn NAME scripts | wc -l'],
+  ])('allows a text search for its name (T-132): %s', (_name, command) => {
+    expect(getDecision(command.replaceAll('NAME', 'push-verified'))).toBe(DECISION.NONE);
+  });
+
+  it.each([
+    ['the file as the searched one', 'grep sha .git/supertool-NAME.json'],
+    ['the file next to the pattern', 'grep NAME .git/supertool-NAME.json'],
+    ['a write next to the search', 'grep -rl NAME .git | xargs rm'],
+    ['a delete after the search', 'grep -rl NAME scripts; rm -f .git/x'],
+    ['a redirect of the search', 'grep -h NAME scripts/a > .git/x.json'],
+    ['a redirect into the file', 'grep -h sha scripts/a > .git/supertool-NAME.json'],
+    ['a variable with the name', 'grep NAME scripts; F=supertool-NAME.json cat scripts/a'],
+    ['a heredoc with the name', "grep NAME scripts; cat <<'EOF'\nNAME\nEOF"],
+    ['git grep that opens a program', 'git grep -Orm NAME'],
+    ['git grep with a long program option', 'git grep --open-files-in-pager=rm NAME'],
+    ['git with options before grep', 'git -c core.pager=rm grep NAME'],
+    ['a search behind a wrapper', 'sudo grep NAME scripts'],
+    ['a pattern glued to -e before the file', 'grep -esha .git/supertool-NAME.json'],
+    ['a glued pattern in a group', 'grep -rnesha .git/supertool-NAME.json'],
+    ['the file as the value of --include', 'grep -rh --include supertool-NAME.json sha .git'],
+    ['the file after an unknown option', 'grep --binary-files text supertool-NAME.json sha'],
+    ['a shortened long option', 'grep --inc supertool-NAME.json sha .git'],
+    ['a program option in a group', 'git grep --no-index -nOrm -esha .git/supertool-NAME.json'],
+    ['a program option in a group before the name', 'git grep -nOrm NAME'],
+    ['a pattern option after the file', 'grep sha -e NAME .git/x'],
+    ['a pattern with a variable in it', 'grep "$OPTION"NAME scripts'],
+    ['a brace list that becomes two words', 'grep {sha,.git/supertool-NAME.json}'],
+    ['a name after --', 'grep -n -- sha .git/supertool-NAME.json'],
+    ['a pattern file', 'grep -f supertool-NAME.json scripts/a'],
+    ['a glob in the pattern', 'grep -v .git/worktrees/*/supertool-NAME.json'],
+    ['a glob without an option', 'grep .git/worktrees/?/supertool-NAME.json'],
+    ['a glob in a path', 'grep NAME .git/*'],
+    ['a split name', 'grep -v push-ver""ified .git/supertool-NAME.json'],
+    ['an escaped name', String.raw`grep push-verifie\d .git/supertool-NAME.json`],
+    ['the lines without the name', 'grep -rhv NAME .git'],
+    ['the lines without the name, grouped', 'grep -rvh NAME .git'],
+    ['an alternative next to the name', 'grep -rhE "NAME|sha" .git'],
+    ['an alternative in a basic pattern', String.raw`grep -rh 'NAME\|sha' .git`],
+    ['an optional part of the name', "grep -rhE '(NAME)*' .git"],
+    ['an option after the path', 'grep -rh NAME .git -v'],
+    ['the files without the name', 'grep -rL NAME .git'],
+    ['a program option behind another flag', 'git grep -nO NAME'],
+    ['two patterns', 'grep -rh -e NAME -e sha .git'],
+    ['a quoted option', 'grep "-vNAME" .git/x'],
+    ['a home path', 'grep NAME ~/x'],
+    ['a second command', 'grep NAME scripts/a; git status'],
+    ['a second line', 'grep NAME scripts/a\ncat .git/x'],
+    ['another program in the pipe', 'grep -rl NAME .git | xargs cat'],
+    ['a file for the program in the pipe', 'grep NAME scripts/a | head .git/x'],
+    ['a read of the path a search found', 'cat $(git status --short --ignored | grep NAME)'],
+    ['a quoted read of the path a search found', 'cat "$(cat list | grep NAME)"'],
+    ['the same in backticks', 'cat `cat list | grep NAME`'],
+    ['a search in the path a search found', 'grep sha $(cat list | grep NAME)'],
+    ['a diff with the path a search found', 'git diff --no-index a $(cat list | grep NAME)'],
+    ['a cd to the path a search found', 'cd $(cat list | grep NAME) && cat x'],
+    ['a loop over the paths a search found', 'for f in $(cat list | grep NAME); do cat "$f"; done'],
+    ['a read of a variable next to the search', 'grep -n NAME scripts/a; cat "$FILE"'],
+  ])('still blocks %s', (_name, command) => {
+    expect(getDecision(command.replaceAll('NAME', 'push-verified'))).toBe(DECISION.DENY);
+  });
+
   it('still allows pnpm push, which writes the stamp itself', () => {
     expect(getDecision('pnpm push')).toBe(DECISION.NONE);
   });
@@ -192,6 +265,14 @@ describe('evaluateCommand: ask the owner', () => {
     ['git checkout -- path', 'git checkout -- src/app.ts'],
     ['git checkout .', 'git checkout .'],
     ['git checkout of a file from another ref', 'git checkout origin/main -- pnpm-lock.yaml'],
+    ['git checkout of a path without --', 'git checkout src/app.ts'],
+    ['git checkout of a directory without --', 'git checkout src'],
+    ['git checkout -p', 'git checkout -p'],
+    ['git checkout of one side of a conflict', 'git checkout --theirs src/app.ts'],
+    ['git checkout of a path from another ref', 'git checkout origin/main src/app.ts'],
+    ['git checkout of two paths', 'git checkout src/app.ts src/b.ts'],
+    ['git checkout of a list of paths', 'git checkout --pathspec-from-file=list.txt'],
+    ['git -C and checkout of a path', 'git -C /repo checkout src/app.ts'],
     ['git restore', 'git restore src/app.ts'],
     ['git reset --hard', 'git reset --hard origin/main'],
     ['git clean -fd', 'git clean -fd'],
@@ -327,6 +408,71 @@ describe('evaluateCommand: removing a scratch worktree (T-93)', () => {
   });
 });
 
+describe('evaluateCommand: git on another checkout (T-132)', () => {
+  it.each([
+    ['env -C', 'env -C /other git worktree remove --force .afk/scratch/old-dto'],
+    ['env --chdir=', 'env --chdir=/other git worktree remove --force .afk/scratch/old-dto'],
+    ['env --chdir', 'env --chdir /other git worktree remove --force .afk/scratch/old-dto'],
+    ['GIT_DIR', 'GIT_DIR=/other/.git git worktree remove --force .afk/scratch/old-dto'],
+    ['env GIT_DIR', 'env GIT_DIR=/other/.git git worktree remove --force .afk/scratch/old-dto'],
+    ['GIT_WORK_TREE', 'GIT_WORK_TREE=/other git worktree remove --force .afk/scratch/old-dto'],
+    ['GIT_COMMON_DIR', 'GIT_COMMON_DIR=/o git worktree remove --force .afk/scratch/old-dto'],
+    ['--git-dir=', 'git --git-dir=/other/.git worktree remove --force .afk/scratch/old-dto'],
+    ['--git-dir', 'git --git-dir /other/.git worktree remove --force .afk/scratch/old-dto'],
+    ['--work-tree', 'git --work-tree=/other worktree remove --force .afk/scratch/old-dto'],
+    [
+      'GIT_DIR before a shell',
+      "GIT_DIR=/o/.git bash -c 'git worktree remove --force .afk/scratch/old-dto'",
+    ],
+  ])('asks when %s points git at another checkout', (_name, command) => {
+    expect(getDecision(command)).toBe(DECISION.ASK);
+  });
+
+  it.each([
+    ['a bare push', 'GIT_DIR=/other/.git git push'],
+    ['a bare push after env -C', 'env -C /other git push'],
+    ['a bare push after env with grouped options', 'env -iC /other git push'],
+    ['a push behind grouped options of sudo', 'sudo -iu dev git push --no-verify'],
+    ['a bare push after an assignment and export', 'GIT_DIR=/o/.git; export GIT_DIR; git push'],
+    ['a bare push after export GIT_DIR', 'export GIT_DIR=/other/.git && git push'],
+    ['a bare push in a shell after GIT_DIR', "GIT_DIR=/other/.git bash -c 'git push'"],
+    ['a bare push in eval after GIT_DIR', "GIT_DIR=/other/.git eval 'git push'"],
+    ['rm -r after env -C', 'env -C /other rm -r build'],
+  ])('blocks what it can no longer place in a checkout: %s', (_name, command) => {
+    expect(getDecision(command)).toBe(DECISION.DENY);
+  });
+});
+
+describe('evaluateCommand: git checkout on a real repository (T-132)', () => {
+  afterEach(() => {
+    for (const root of rootList.splice(0)) {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('asks for a tracked path, a deleted one too, and lets a branch through', () => {
+    const root = createScratchRepository();
+    const decide = (command, cwd = root) =>
+      evaluateCommand({
+        command,
+        cwd,
+        home: HOME,
+        getToplevel,
+        getCurrentBranch: () => 'TOOLS-1/x',
+      }).decision;
+
+    writeFileSync(join(root, 'other/a.txt'), 'x');
+    runGit(root, ['add', 'other/a.txt']);
+    runGit(root, ['branch', 'feature']);
+    rmSync(join(root, 'other/a.txt'));
+
+    expect(decide('git checkout other/a.txt')).toBe(DECISION.ASK);
+    expect(decide('git checkout a.txt', join(root, 'other'))).toBe(DECISION.ASK);
+    expect(decide('git checkout feature')).toBe(DECISION.NONE);
+    expect(decide('git checkout untracked.txt')).toBe(DECISION.NONE);
+  });
+});
+
 describe('evaluateCommand: allowed', () => {
   it.each([
     ['a normal push of a card branch', 'git push -u origin TOOLS-AI-06/tighten-permissions'],
@@ -343,6 +489,10 @@ describe('evaluateCommand: allowed', () => {
     ],
     ['git checkout of a branch', 'git checkout TOOLS-X/y'],
     ['git checkout -b', 'git checkout -b TOOLS-X/y origin/main'],
+    ['git checkout --detach', 'git checkout --detach origin/main'],
+    ['git checkout -qb', 'git checkout -qb TOOLS-X/y origin/main'],
+    ['git checkout of a tracking branch', 'git checkout --track origin/TOOLS-X/y'],
+    ['git checkout of the last branch', 'git checkout -'],
     ['git switch', 'git switch main'],
     ['git restore --staged', 'git restore --staged file.ts'],
     ['git reset --soft', 'git reset --soft HEAD~1'],

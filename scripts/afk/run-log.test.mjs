@@ -74,4 +74,28 @@ describe('cost sums', () => {
     expect(sumItemCost(entryList, 4)).toBe(110);
     expect(sumItemCost(entryList, 6)).toBe(0);
   });
+
+  it('counts from the last cap stop of the same item only (T-130)', () => {
+    const stopAt = '2026-12-20T12:00:00.000Z';
+    const stoppedEntryList = [
+      { at: '2026-12-20T13:00:00.000Z', item: 4, costUsd: 1 },
+      { at: '2026-12-20T11:00:00.000Z', item: 4, costUsd: 20 },
+      { at: stopAt, item: 4, costUsd: 0.5, storyCapReached: true },
+      { at: '2026-12-20T10:00:00.000Z', item: 4, costUsd: 30, storyCapReached: true },
+      { at: '2026-12-20T14:00:00.000Z', item: 5, costUsd: 0, storyCapReached: true },
+    ];
+
+    expect(sumItemCost(stoppedEntryList, 4, { startsAtCapStop: true })).toBe(1);
+    expect(sumItemCost(stoppedEntryList, 4)).toBe(51.5);
+  });
+
+  it('counts an entry without a time until the story stopped at its cap', () => {
+    const undatedEntryList = [
+      { item: 4, costUsd: 3 },
+      { item: 5, storyCapReached: true, costUsd: 2 },
+    ];
+
+    expect(sumItemCost(undatedEntryList, 4, { startsAtCapStop: true })).toBe(3);
+    expect(sumItemCost(undatedEntryList, 5, { startsAtCapStop: true })).toBe(2);
+  });
 });
