@@ -41,6 +41,7 @@ export const RISKY_PATH_CASE_LIST = [
   ['packages/shared/core/src/api-contract/types.gen.ts', true],
   ['packages/adapters/backend-api/src/generated/sdk.gen.ts', true],
   ['apps/api/openapi.json', true],
+  ['.mcp.json', true],
   ['apps/api/src/authors/authors.service.ts', false],
   ['apps/money-tracker/src/app/page.tsx', false],
   ['docs/auth/notes.md', false],
