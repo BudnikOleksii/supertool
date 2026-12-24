@@ -32,7 +32,7 @@ const HOOKS_PATH_PATTERN = /^core\.hookspath(?:=|$)/i;
 const GLOB_PATTERN = /[*?[]/;
 const DIGITS_PATTERN = /^\d+$/;
 const SCRATCH_DIRECTORY = '.afk/scratch';
-const CHECKOUT_BRANCH_OPTION_PATTERN = /^(?:-[bBtd]|--(?:orphan|track|detach)(?:=|$))/;
+const CHECKOUT_BRANCH_OPTION_PATTERN = /^(?:-[qflm]*[bBtd]|--(?:orphan|track|detach)(?:=|$))/;
 
 const SHELL_SET = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
 const PLAIN_WRAPPER_SET = new Set([
@@ -1371,22 +1371,24 @@ const getSegmentCwd = ({ wordList, cwd, home }) => {
     : cwd;
 };
 
-const checkExportsGitLocation = ({ wordList }) => {
-  const [program, ...valueList] = listValue(stripPrefix(wordList).wordList);
+// `export GIT_DIR=x`, and an assignment on its own, which a later `export GIT_DIR` can publish.
+const checkSetsGitLocation = ({ wordList }) => {
+  const { wordList: commandWordList, hasGitLocation } = stripPrefix(wordList);
+  const [program, ...valueList] = listValue(commandWordList);
 
-  return (
-    PROGRAM_EVALUATOR_MAP.get(program) === evaluateExport &&
-    valueList.some((value) => GIT_LOCATION_ASSIGNMENT_PATTERN.test(value))
-  );
+  return program === undefined
+    ? hasGitLocation
+    : PROGRAM_EVALUATOR_MAP.get(program) === evaluateExport &&
+        valueList.some((value) => GIT_LOCATION_ASSIGNMENT_PATTERN.test(value));
 };
 
 const evaluateSegmentList = ({ segmentList, cwd, context }) => {
-  const firstExportIndex = segmentList.findIndex(checkExportsGitLocation);
+  const firstLocationIndex = segmentList.findIndex(checkSetsGitLocation);
   let currentCwd = cwd;
   let verdict = NO_VERDICT;
 
   for (const [index, { wordList, redirectTargetList, isNested }] of segmentList.entries()) {
-    const isAfterExport = firstExportIndex !== NOT_FOUND_INDEX && index > firstExportIndex;
+    const isAfterLocation = firstLocationIndex !== NOT_FOUND_INDEX && index > firstLocationIndex;
 
     currentCwd = isNested
       ? currentCwd
@@ -1397,7 +1399,7 @@ const evaluateSegmentList = ({ segmentList, cwd, context }) => {
         wordList,
         redirectTargetList,
         cwd: currentCwd,
-        context: { ...context, hasGitLocation: context.hasGitLocation || isAfterExport },
+        context: { ...context, hasGitLocation: context.hasGitLocation || isAfterLocation },
       }),
     );
 
@@ -1419,120 +1421,33 @@ const tryParseScript = (command) => {
 
 const PUSH_STAMP_PATTERN = /push-verified/iu;
 const PUSH_STAMP_ALL_PATTERN = new RegExp(PUSH_STAMP_PATTERN, 'giu');
-const SEARCH_PROGRAM_SET = new Set(['grep', 'egrep', 'fgrep']);
-const READ_PROGRAM_SET = new Set(['cd', 'cat', 'head', 'tail', 'wc', ...SEARCH_PROGRAM_SET]);
-const READ_GIT_COMMAND_SET = new Set(['grep', 'show', 'log', 'diff', 'status']);
-const PROGRAM_OPTION_PATTERN = /^(?:-O|--(?:open-files-in-pager|output|ext-diff))/;
+const LITERAL_WORD = '[A-Za-z0-9_./][A-Za-z0-9_./-]*';
+const LITERAL_TEXT = '[A-Za-z0-9_./][A-Za-z0-9_./ -]*';
 /*
- * The options of `grep` and `git grep` that take no separate value and start no program. Every
- * other option, a shortened one too, makes the guard unsure which word is the pattern.
+ * T-132: the one call that may name the push stamp is a single search for literal text, after an
+ * optional `cd`, with an optional cut of its result. The raw command has to match as a whole. No
+ * character in it means anything to the shell, so what the guard reads is what runs, and a line
+ * that the search prints holds the name, which the stamp file does not. That is why `-v`, `-e`,
+ * `-f`, `-O`, long options, a glob and an alternative in the pattern are left out.
  */
-const SEARCH_FLAGS = '[acEFGHhIilLnoPqrRsvwxz]';
-const LONG_SEARCH_FLAG_LIST = [
-  'cached',
-  'color',
-  'count',
-  'extended-regexp',
-  'files-with-matches',
-  'fixed-strings',
-  'ignore-case',
-  'line-number',
-  'no-color',
-  'no-messages',
-  'only-matching',
-  'perl-regexp',
-  'recursive',
-  'word-regexp',
-  '(?:color|context|exclude|exclude-dir|include|max-count)=.*',
-];
-const PLAIN_SEARCH_OPTION_PATTERN = new RegExp(
-  `^(?:-${SEARCH_FLAGS}+|-[ABCm]?\\d+|--(?:${LONG_SEARCH_FLAG_LIST.join('|')}))$`,
+const STAMP_NAME_SEARCH_PATTERN = new RegExp(
+  [
+    `^(?:cd ${LITERAL_WORD} && )?(?:git )?grep`,
+    String.raw`(?: -(?:[EFHIachilnorswx]+|[ABCm] ?\d+))*`,
+    ` (?:'(?<single>${LITERAL_TEXT})'|"(?<double>${LITERAL_TEXT})"|(?<bare>${LITERAL_WORD}))`,
+    `(?: (?:--|${LITERAL_WORD}))*`,
+    '(?: 2>/dev/null)?',
+    String.raw`(?: \| (?:(?:head|tail)(?: -(?:n ?)?\d+)?|wc(?: -l)?))?$`,
+  ].join(''),
 );
-const PATTERN_OPTION_PATTERN = new RegExp(`^(?:-${SEARCH_FLAGS}*e|--regexp)$`);
-const INLINE_PATTERN_OPTION = '--regexp=';
-const SEARCH_COUNT_OPTION_SET = new Set(['-A', '-B', '-C', '-m']);
-const NULL_DEVICE = '/dev/null';
-
-const checkIsPlainRead = ({ wordList, redirectTargetList }) => {
-  const [program, ...valueList] = listValue(wordList);
-  const isRead =
-    READ_PROGRAM_SET.has(program) ||
-    (program === 'git' && READ_GIT_COMMAND_SET.has(valueList.at(FIRST_INDEX)));
-
-  return (
-    isRead &&
-    !wordList.some(({ isDynamic }) => isDynamic) &&
-    !valueList.some((value) => PROGRAM_OPTION_PATTERN.test(value)) &&
-    redirectTargetList.every(({ value }) => value === NULL_DEVICE)
-  );
-};
-
-const listSearchWordList = ({ wordList }) => {
-  const [program, subcommand] = listValue(wordList);
-
-  if (SEARCH_PROGRAM_SET.has(program)) {
-    return wordList.slice(ONE_ARG);
-  }
-
-  return program === 'git' && subcommand === 'grep' ? wordList.slice(TWO_ARGS) : [];
-};
-
-const countLeadingSearchOptions = (valueList) => {
-  let position = 0;
-
-  while (position < valueList.length) {
-    if (SEARCH_COUNT_OPTION_SET.has(valueList[position])) {
-      position += TWO_ARGS;
-    } else if (PLAIN_SEARCH_OPTION_PATTERN.test(valueList[position])) {
-      position += ONE_ARG;
-    } else {
-      return position;
-    }
-  }
-
-  return position;
-};
-
-const checkIsKnownSearchWord = (value) =>
-  !value.startsWith('-') ||
-  value === '--' ||
-  SEARCH_COUNT_OPTION_SET.has(value) ||
-  PLAIN_SEARCH_OPTION_PATTERN.test(value);
-
-/*
- * The text a `grep` or a `git grep` looks for, an empty one when there is none or the guard is not
- * sure. The shell can turn a variable or a brace list into further words, so those count as unsure.
- */
-const getSearchPattern = (segment) => {
-  const searchWordList = listSearchWordList(segment);
-  const valueList = listValue(searchWordList);
-  const position = countLeadingSearchOptions(valueList);
-  const hasPatternOption = PATTERN_OPTION_PATTERN.test(valueList[position]);
-  const patternPosition = hasPatternOption ? position + ONE_ARG : position;
-  const pattern = valueList[patternPosition] ?? '';
-  const isKnown =
-    !searchWordList.some(({ isDynamic }) => isDynamic) &&
-    !pattern.includes('{') &&
-    (hasPatternOption || !pattern.startsWith('-') || pattern.startsWith(INLINE_PATTERN_OPTION)) &&
-    valueList.slice(patternPosition + ONE_ARG).every(checkIsKnownSearchWord);
-
-  return isKnown ? pattern : '';
-};
 
 const countStampNames = (text) => text.match(PUSH_STAMP_ALL_PATTERN)?.length ?? EMPTY_LENGTH;
 
-/*
- * T-132: a search for the name in the sources touches no stamp. Every command of the call has to
- * be a plain read of literal words, because `cat $(… | grep <name>)` reads the path that the search
- * printed. The name may stand only in the pattern of a search: counting the names also catches
- * one in a heredoc, a comment or an assignment, which no pattern holds.
- */
-const checkOnlySearchesStampName = (command, segmentList) =>
-  segmentList.every(checkIsPlainRead) &&
-  countStampNames(command) ===
-    segmentList
-      .map((segment) => countStampNames(getSearchPattern(segment)))
-      .reduce((total, count) => total + count, EMPTY_LENGTH);
+const checkOnlySearchesStampName = (command) => {
+  const { single, double, bare } = STAMP_NAME_SEARCH_PATTERN.exec(command.trim())?.groups ?? {};
+
+  return countStampNames(single ?? double ?? bare ?? '') === countStampNames(command);
+};
 
 export const evaluateCommand = ({
   command,
@@ -1548,10 +1463,10 @@ export const evaluateCommand = ({
 }) => {
   const { segmentList, errorMessage } = tryParseScript(command);
 
-  if (PUSH_STAMP_PATTERN.test(command) && !checkOnlySearchesStampName(command, segmentList ?? [])) {
+  if (PUSH_STAMP_PATTERN.test(command) && !checkOnlySearchesStampName(command)) {
     return prepareVerdict(
       DECISION.DENY,
-      'the push stamp is written only by pnpm push; touching it by hand is a --no-verify',
+      'the push stamp is written only by pnpm push; touching it by hand is a --no-verify (to find its name in the sources, run one plain grep or git grep as the whole call)',
     );
   }
 
