@@ -8,6 +8,7 @@ import { LockTimeoutError } from '../ops/machine-lock.mjs';
 import {
   BROKEN_TICK_LIMIT,
   buildClaudeArgList,
+  buildClaudeEnv,
   buildNotifyCommand,
   GATE_WAIT_SECONDS,
   getRuntimePaths,
@@ -43,6 +44,7 @@ const STORY_LABEL_LIST = ['story', 'ready'];
 const TEAM_LEAD_MODEL = 'claude-sonnet-5-6';
 const IMPLEMENT_MODEL = 'claude-opus-5-6';
 const REVIEW_MODEL = 'claude-opus-5-6';
+const MCP_CONFIG = '.mcp.json';
 
 const BODY_WITHOUT_CRITERIA = '## Behaviour\n\n1. The amount is never guarded.';
 
@@ -443,6 +445,7 @@ describe('buildClaudeArgList', () => {
         agent: 'code-reviewer-1',
         model: REVIEW_MODEL,
         budgetUsd: 5,
+        hasMcpConfig: true,
       }),
     ).toEqual([
       '-p',
@@ -457,7 +460,43 @@ describe('buildClaudeArgList', () => {
       REVIEW_MODEL,
       '--max-budget-usd',
       '5',
+      '--effort',
+      'medium',
+      '--setting-sources',
+      'project',
+      '--strict-mcp-config',
+      '--mcp-config',
+      MCP_CONFIG,
     ]);
+  });
+
+  it('allows no MCP server at all when the project has no .mcp.json (#258)', () => {
+    const argList = buildClaudeArgList({
+      role: 'code-reviewer',
+      agent: 'code-reviewer-1',
+      model: REVIEW_MODEL,
+      budgetUsd: 5,
+      hasMcpConfig: false,
+    });
+
+    expect(argList).toContain('--strict-mcp-config');
+    expect(argList).not.toContain('--mcp-config');
+    expect(argList).not.toContain(MCP_CONFIG);
+  });
+});
+
+describe('buildClaudeEnv', () => {
+  it('keeps the environment and turns the MCP servers of the account off (#258)', () => {
+    expect(buildClaudeEnv({ PATH: '/bin', ENABLE_CLAUDEAI_MCP_SERVERS: 'true' })).toEqual({
+      PATH: '/bin',
+      ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
+    });
+  });
+
+  it('drops a personal effort level, which would win over --effort (#258)', () => {
+    expect(buildClaudeEnv({ CLAUDE_CODE_EFFORT_LEVEL: 'max' })).not.toHaveProperty(
+      'CLAUDE_CODE_EFFORT_LEVEL',
+    );
   });
 });
 
@@ -519,6 +558,10 @@ describe('buildNotifyCommand', () => {
 });
 
 describe('runChildProcess', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('captures stdout, stderr and the exit code', async () => {
     const result = await runChildProcess({
       command: process.execPath,
@@ -526,6 +569,22 @@ describe('runChildProcess', () => {
     });
 
     expect(result).toMatchObject({ exitCode: 3, stdout: 'out', stderr: 'err', timedOut: false });
+  });
+
+  it('gives the child the environment it is called with, and its own one by default', async () => {
+    const argList = ['-e', 'process.stdout.write(String(process.env.AFK_TEST_VALUE))'];
+
+    vi.stubEnv('AFK_TEST_VALUE', 'inherited');
+
+    const inherited = await runChildProcess({ command: process.execPath, argList });
+    const given = await runChildProcess({
+      command: process.execPath,
+      argList,
+      env: { AFK_TEST_VALUE: 'given' },
+    });
+
+    expect(inherited.stdout).toBe('inherited');
+    expect(given.stdout).toBe('given');
   });
 
   it('kills a process that outlives its timeout', async () => {
@@ -626,8 +685,10 @@ describe('main', () => {
             agent: 'code-reviewer-1',
             model: REVIEW_MODEL,
             budgetUsd: 5,
+            hasMcpConfig: false,
           }),
         ],
+        env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' },
         devServerLock: false,
       },
       directive: null,
@@ -636,6 +697,20 @@ describe('main', () => {
     expect(harness.processCallList).toEqual([]);
     expect(existsSync(harness.paths.worktreePath)).toBe(false);
     expect(existsSync(harness.paths.logDir)).toBe(false);
+  });
+
+  it('plans with the .mcp.json of the main checkout while the worktree does not exist (#258)', async () => {
+    const harness = createHarness({ role: 'code-reviewer', dryRun: true });
+
+    harness.ctx.gh.seedPull({ headSha: HEAD_SHA });
+    writeFileSync(join(harness.root, MCP_CONFIG), '{}');
+
+    const { output } = await runMain(
+      (argList) => main(argList, createDepsFor(harness)),
+      ['code-reviewer', '--dry-run'],
+    );
+
+    expect(output.modelCommand.command.slice(-2)).toEqual(['--mcp-config', MCP_CONFIG]);
   });
 });
 
@@ -676,8 +751,10 @@ describe('runLoop: queue and model', () => {
           agent: 'team-lead-1',
           model: TEAM_LEAD_MODEL,
           budgetUsd: 15,
+          hasMcpConfig: false,
         }),
         cwd: harness.paths.worktreePath,
+        env: buildClaudeEnv(process.env),
         timeoutMs: expect.any(Number),
       },
     ]);
@@ -692,6 +769,23 @@ describe('runLoop: queue and model', () => {
         sessionId: 'session-1',
       }),
     ]);
+  });
+
+  it('gives the tick the MCP servers of its own worktree, not of the main checkout (#258)', async () => {
+    const harness = createHarness();
+
+    seedStory(harness.ctx);
+    writeFileSync(join(harness.root, MCP_CONFIG), '{}');
+    await harness.run({ once: true });
+
+    seedStory(harness.ctx);
+    writeFileSync(join(harness.paths.worktreePath, MCP_CONFIG), '{}');
+    await harness.run({ once: true });
+
+    const [withoutConfig, withConfig] = harness.claudeCallList();
+
+    expect(withoutConfig.argList).not.toContain('--mcp-config');
+    expect(withConfig.argList.slice(-2)).toEqual(['--mcp-config', MCP_CONFIG]);
   });
 
   it('uses the phase model of a held item', async () => {
