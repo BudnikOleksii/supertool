@@ -1,7 +1,9 @@
 import { parseArgs } from 'node:util';
 
+import { MS_PER_SECOND } from '../ops/machine-lock.mjs';
 import { createUsageError, EXIT_CODE, parseItemNumber, runCli } from './cli.mjs';
 import { editComment, postComment } from './comment.mjs';
+import { LAST_INDEX, MS_PER_MINUTE } from './constants.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
 import { checkHasLabelKey, moveLabel, NO_LABEL, TRANSITION_VIA } from './labels.mjs';
 import {
@@ -27,11 +29,9 @@ const CLAIM_KIND = 'claim';
 const TAKEOVER_KIND = 'takeover';
 const REPORT_KIND = 'report';
 const STATUS_KIND = 'status';
-const CLAIM_KIND_LIST = [CLAIM_KIND, TAKEOVER_KIND];
+const CLAIM_KIND_SET = new Set([CLAIM_KIND, TAKEOVER_KIND]);
 const OPEN_STATE = 'open';
-const MS_PER_SECOND = 1000;
-const MS_PER_MINUTE = 60_000;
-const COMMAND_LIST = ['claim', 'heartbeat', 'takeover', 'release', 'reap'];
+const COMMAND_SET = new Set(['claim', 'heartbeat', 'takeover', 'release', 'reap']);
 
 const convertToClaim = ({ comment, marker }) => ({
   id: comment.id,
@@ -62,7 +62,7 @@ const summarizeClaim = (claim) => {
 export const getClaimState = ({ commentList, config, now }) => {
   const ttlMs = config.claim.ttlMinutes * MS_PER_MINUTE;
   const claimList = listAgentCommentList(commentList, config.humans)
-    .filter(({ marker }) => CLAIM_KIND_LIST.includes(marker.kind))
+    .filter(({ marker }) => CLAIM_KIND_SET.has(marker.kind))
     .map(convertToClaim);
   const supersededIdSet = new Set(
     claimList
@@ -78,9 +78,10 @@ export const getClaimState = ({ commentList, config, now }) => {
     .filter((claim) => !supersededIdSet.has(claim.id))
     .toSorted(compareCommentOrder);
   const liveList = activeList.filter(checkIsLive);
+  const [holder = null] = liveList;
 
   return {
-    holder: liveList[0] ?? null,
+    holder,
     liveList,
     staleList: activeList.filter((claim) => !checkIsLive(claim)),
     supersededList: claimList.filter((claim) => supersededIdSet.has(claim.id)),
@@ -112,10 +113,9 @@ const includeOwnComment = ({ commentList, posted, config, now }) => {
     return commentList;
   }
 
-  return [
-    ...commentList,
-    { created_at: now.toISOString(), user: { login: config.humans[0] }, ...posted },
-  ];
+  const [login] = config.humans;
+
+  return [...commentList, { created_at: now.toISOString(), user: { login }, ...posted }];
 };
 
 const readClaimState = async ({ gh, config, now }, number) => {
@@ -124,7 +124,7 @@ const readClaimState = async ({ gh, config, now }, number) => {
   return { commentList, ...getClaimState({ commentList, config, now: now() }) };
 };
 
-const acquire = async (ctx, { number, role, agent, kind, prev, body }) => {
+const postClaim = async (ctx, { number, role, agent, kind, prev, body }) => {
   const { gh, config, now, sleep } = ctx;
   const postedAt = now();
   const posted = await postComment(ctx, {
@@ -145,12 +145,10 @@ const acquire = async (ctx, { number, role, agent, kind, prev, body }) => {
   });
   const { holder } = getClaimState({ commentList, config, now: now() });
 
-  if (holder?.id !== posted.id) {
-    await gh.deleteComment(posted.id);
+  return { posted, commentList, holder };
+};
 
-    return { ok: false, reason: CLAIM_REASON.LOST, winner: summarizeClaim(holder) };
-  }
-
+const addInProgressLabel = async (ctx, { number, claimCommentId }) => {
   try {
     await moveLabel(ctx, {
       number,
@@ -159,10 +157,23 @@ const acquire = async (ctx, { number, role, agent, kind, prev, body }) => {
       via: TRANSITION_VIA.CLAIM,
     });
   } catch (error) {
-    await gh.deleteComment(posted.id);
+    await ctx.gh.deleteComment(claimCommentId);
 
     throw error;
   }
+};
+
+const acquire = async (ctx, claim) => {
+  const { number, agent, kind } = claim;
+  const { posted, commentList, holder } = await postClaim(ctx, claim);
+
+  if (holder?.id !== posted.id) {
+    await ctx.gh.deleteComment(posted.id);
+
+    return { ok: false, reason: CLAIM_REASON.LOST, winner: summarizeClaim(holder) };
+  }
+
+  await addInProgressLabel(ctx, { number, claimCommentId: posted.id });
 
   return { ok: true, number, agent, kind, claimCommentId: posted.id, commentList };
 };
@@ -182,37 +193,42 @@ const refreshClaim = async (ctx, { claim }) => {
 const findOwnClaim = (state, agent) =>
   [...state.liveList, ...state.staleList].findLast((claim) => claim.agent === agent) ?? null;
 
-export const claimItem = async (ctx, { number, agent }) => {
-  const { role } = assertAgentId(agent, ctx.config);
+const refreshOwnClaim = async (ctx, { number, claim }) => {
+  const refreshed = await refreshClaim(ctx, { claim });
+
+  return { ...refreshed, number };
+};
+
+const refuseClosedItem = async (ctx, number) => {
   const issue = await ctx.gh.getIssue(number);
 
-  if (issue.state !== OPEN_STATE) {
-    return { ok: false, number, reason: CLAIM_REASON.CLOSED };
-  }
+  return issue.state === OPEN_STATE ? null : { ok: false, number, reason: CLAIM_REASON.CLOSED };
+};
 
-  const state = await readClaimState(ctx, number);
+const createHeldRefusal = ({ number, holder }) => ({
+  ok: false,
+  number,
+  reason: CLAIM_REASON.HELD,
+  holder: summarizeClaim(holder),
+});
 
-  if (state.holder !== null && state.holder.agent !== agent) {
-    return {
-      ok: false,
-      number,
-      reason: CLAIM_REASON.HELD,
-      holder: summarizeClaim(state.holder),
-    };
-  }
-
+const claimFreeItem = async (ctx, { number, role, agent, state }) => {
   const ownClaim = findOwnClaim(state, agent);
 
   if (ownClaim !== null) {
-    return { ...(await refreshClaim(ctx, { claim: ownClaim })), number, resumed: true };
+    const refreshed = await refreshOwnClaim(ctx, { number, claim: ownClaim });
+
+    return { ...refreshed, resumed: true };
   }
 
-  if (state.staleList.length > 0) {
+  const staleClaim = state.staleList.at(LAST_INDEX);
+
+  if (staleClaim !== undefined) {
     return {
       ok: false,
       number,
       reason: CLAIM_REASON.STALE_CLAIM,
-      staleClaim: summarizeClaim(state.staleList.at(-1)),
+      staleClaim: summarizeClaim(staleClaim),
     };
   }
 
@@ -225,6 +241,23 @@ export const claimItem = async (ctx, { number, agent }) => {
   });
 
   return { number, ...result };
+};
+
+export const claimItem = async (ctx, { number, agent }) => {
+  const { role } = assertAgentId(agent, ctx.config);
+  const closedRefusal = await refuseClosedItem(ctx, number);
+
+  if (closedRefusal !== null) {
+    return closedRefusal;
+  }
+
+  const state = await readClaimState(ctx, number);
+
+  if (state.holder !== null && state.holder.agent !== agent) {
+    return createHeldRefusal({ number, holder: state.holder });
+  }
+
+  return claimFreeItem(ctx, { number, role, agent, state });
 };
 
 export const heartbeatClaim = async (ctx, { number, agent }) => {
@@ -245,44 +278,17 @@ export const heartbeatClaim = async (ctx, { number, agent }) => {
   }
 
   if (state.holder !== null && state.holder.id !== ownClaim.id) {
-    return {
-      ok: false,
-      number,
-      reason: CLAIM_REASON.HELD,
-      holder: summarizeClaim(state.holder),
-    };
+    return createHeldRefusal({ number, holder: state.holder });
   }
 
-  return { ...(await refreshClaim(ctx, { claim: ownClaim })), number };
+  return refreshOwnClaim(ctx, { number, claim: ownClaim });
 };
 
-export const takeoverClaim = async (ctx, { number, agent }) => {
-  const { role } = assertAgentId(agent, ctx.config);
-  const issue = await ctx.gh.getIssue(number);
-
-  if (issue.state !== OPEN_STATE) {
-    return { ok: false, number, reason: CLAIM_REASON.CLOSED };
-  }
-
-  const state = await readClaimState(ctx, number);
-
-  if (state.holder !== null) {
-    return {
-      ok: false,
-      number,
-      reason: CLAIM_REASON.HELD,
-      holder: summarizeClaim(state.holder),
-    };
-  }
-
-  const staleClaim = state.staleList.at(-1);
-
-  if (staleClaim === undefined) {
-    return { ok: false, number, reason: CLAIM_REASON.NOTHING_TO_TAKE_OVER };
-  }
-
+const takeOverStaleClaim = async (ctx, { number, role, agent, staleClaim }) => {
   if (staleClaim.agent === agent) {
-    return { ...(await refreshClaim(ctx, { claim: staleClaim })), number, resumed: true };
+    const refreshed = await refreshOwnClaim(ctx, { number, claim: staleClaim });
+
+    return { ...refreshed, resumed: true };
   }
 
   const { commentList, ...result } = await acquire(ctx, {
@@ -306,6 +312,44 @@ export const takeoverClaim = async (ctx, { number, agent }) => {
   };
 };
 
+export const takeoverClaim = async (ctx, { number, agent }) => {
+  const { role } = assertAgentId(agent, ctx.config);
+  const closedRefusal = await refuseClosedItem(ctx, number);
+
+  if (closedRefusal !== null) {
+    return closedRefusal;
+  }
+
+  const { holder, staleList } = await readClaimState(ctx, number);
+
+  if (holder !== null) {
+    return createHeldRefusal({ number, holder });
+  }
+
+  const staleClaim = staleList.at(LAST_INDEX);
+
+  return staleClaim === undefined
+    ? { ok: false, number, reason: CLAIM_REASON.NOTHING_TO_TAKE_OVER }
+    : takeOverStaleClaim(ctx, { number, role, agent, staleClaim });
+};
+
+const removeInProgressLabel = async (ctx, { number, agent, state }) => {
+  const isHeldByAnother = state.liveList.some((claim) => claim.agent !== agent);
+  const issue = await ctx.gh.getIssue(number);
+  const shouldRemoveLabel = !isHeldByAnother && checkHasLabelKey(issue, ctx.config, 'inProgress');
+
+  if (shouldRemoveLabel) {
+    await moveLabel(ctx, {
+      number,
+      from: 'inProgress',
+      to: NO_LABEL,
+      via: TRANSITION_VIA.CLAIM,
+    });
+  }
+
+  return shouldRemoveLabel;
+};
+
 export const releaseClaim = async (ctx, { number, agent, reason }) => {
   assertAgentId(agent, ctx.config);
 
@@ -324,60 +368,51 @@ export const releaseClaim = async (ctx, { number, agent, reason }) => {
     body: `${stripMarker(ownClaim.body).trimEnd()}\n\nReleased by ${agent}${releaseNote}.`,
   });
 
-  const isHeldByAnother = state.liveList.some((claim) => claim.agent !== agent);
-  const issue = await ctx.gh.getIssue(number);
-  const shouldRemoveLabel = !isHeldByAnother && checkHasLabelKey(issue, ctx.config, 'inProgress');
+  const labelRemoved = await removeInProgressLabel(ctx, { number, agent, state });
 
-  if (shouldRemoveLabel) {
-    await moveLabel(ctx, {
-      number,
-      from: 'inProgress',
-      to: NO_LABEL,
-      via: TRANSITION_VIA.CLAIM,
-    });
+  return { ok: true, number, agent, claimCommentId: ownClaim.id, labelRemoved };
+};
+
+const readReapReport = async (ctx, { number, title }) => {
+  const { holder, staleList, commentList } = await readClaimState(ctx, number);
+  const staleClaim = staleList.at(LAST_INDEX);
+
+  if (holder !== null) {
+    return {};
   }
 
+  if (staleClaim === undefined) {
+    return { orphanLabel: { number, title } };
+  }
+
+  const heartbeatMs = Date.parse(staleClaim.at ?? staleClaim.created_at);
+
   return {
-    ok: true,
-    number,
-    agent,
-    claimCommentId: ownClaim.id,
-    labelRemoved: shouldRemoveLabel,
+    staleClaim: {
+      number,
+      title,
+      ...summarizeClaim(staleClaim),
+      minutesSinceHeartbeat: Math.floor((ctx.now().getTime() - heartbeatMs) / MS_PER_MINUTE),
+      lastStatus: getLastStatus({ commentList, config: ctx.config }),
+    },
   };
 };
 
 export const reapClaims = async (ctx) => {
-  const { gh, config, now } = ctx;
+  const { gh, config } = ctx;
   const itemList = await gh.listIssues({ labelList: [config.labels.inProgress] });
-  const staleClaimList = [];
-  const orphanLabelList = [];
+  const reportList = [];
 
   for (const item of itemList) {
-    const state = await readClaimState(ctx, item.number);
-
-    if (state.holder !== null) {
-      continue;
-    }
-
-    const staleClaim = state.staleList.at(-1);
-
-    if (staleClaim === undefined) {
-      orphanLabelList.push({ number: item.number, title: item.title });
-      continue;
-    }
-
-    staleClaimList.push({
-      number: item.number,
-      title: item.title,
-      ...summarizeClaim(staleClaim),
-      minutesSinceHeartbeat: Math.floor(
-        (now().getTime() - Date.parse(staleClaim.at ?? staleClaim.created_at)) / MS_PER_MINUTE,
-      ),
-      lastStatus: getLastStatus({ commentList: state.commentList, config }),
-    });
+    reportList.push(await readReapReport(ctx, item));
   }
 
-  return { ok: true, ttlMinutes: config.claim.ttlMinutes, staleClaimList, orphanLabelList };
+  return {
+    ok: true,
+    ttlMinutes: config.claim.ttlMinutes,
+    staleClaimList: reportList.map(({ staleClaim }) => staleClaim).filter(Boolean),
+    orphanLabelList: reportList.map(({ orphanLabel }) => orphanLabel).filter(Boolean),
+  };
 };
 
 const ACTION_MAP = {
@@ -390,28 +425,7 @@ const ACTION_MAP = {
 const USAGE =
   'usage: claim.mjs claim|heartbeat|takeover|release <issue-or-pr> --agent <role>-<n> [--reason <text>] [--dry-run] | reap';
 
-export const main = async (argList, createCtx = createContext) => {
-  const { values, positionals } = parseArgs({
-    args: argList,
-    allowPositionals: true,
-    options: {
-      agent: { type: 'string' },
-      reason: { type: 'string' },
-      'dry-run': { type: 'boolean', default: false },
-    },
-  });
-  const [command, target] = positionals;
-
-  if (!COMMAND_LIST.includes(command)) {
-    throw createUsageError(USAGE);
-  }
-
-  const ctx = createCtx({ dryRun: values['dry-run'] });
-
-  if (command === 'reap') {
-    return { output: await reapClaims(ctx) };
-  }
-
+const runItemCommand = async (ctx, { command, target, values }) => {
   if (target === undefined || values.agent === undefined) {
     throw createUsageError(USAGE);
   }
@@ -426,6 +440,29 @@ export const main = async (argList, createCtx = createContext) => {
     output: withDryRunReport(ctx, result),
     exitCode: result.ok ? EXIT_CODE.OK : EXIT_CODE.REFUSED,
   };
+};
+
+export const main = async (argList, createCtx = createContext) => {
+  const { values, positionals } = parseArgs({
+    args: argList,
+    allowPositionals: true,
+    options: {
+      agent: { type: 'string' },
+      reason: { type: 'string' },
+      'dry-run': { type: 'boolean', default: false },
+    },
+  });
+  const [command, target] = positionals;
+
+  if (!COMMAND_SET.has(command)) {
+    throw createUsageError(USAGE);
+  }
+
+  const ctx = createCtx({ dryRun: values['dry-run'] });
+
+  return command === 'reap'
+    ? { output: await reapClaims(ctx) }
+    : runItemCommand(ctx, { command, target, values });
 };
 
 if (import.meta.main) {

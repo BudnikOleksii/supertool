@@ -26,10 +26,7 @@ const readRequirements = async (ctx, { target, issue, isReplay }) => {
   return readPullRequirements(ctx, { pull, isReplay });
 };
 
-// `check` computes the verdict of a review file and prints the comment without posting it, for any
-// commit of the pull request, also of a merged one: that is how a change of the reviewer is tried
-// on past pull requests. So it is always a replay, and `list --replay` gives the items for it.
-export const main = async (argList, createCtx = createContext) => {
+const parseCommand = (argList) => {
   const { values, positionals } = parseArgs({
     args: argList,
     allowPositionals: true,
@@ -53,17 +50,10 @@ export const main = async (argList, createCtx = createContext) => {
     throw createUsageError(USAGE);
   }
 
-  const ctx = createCtx({ dryRun: true });
-  const requirements = await readRequirements(ctx, {
-    target,
-    issue: values.issue,
-    isReplay: isCheck || values.replay,
-  });
+  return { target, values, isList };
+};
 
-  if (isList) {
-    return { output: { ok: true, isStory: requirements !== null, ...requirements } };
-  }
-
+const checkReview = (ctx, { target, values, requirements }) => {
   if (requirements === null) {
     throw createRefusal(
       REQUIREMENT_REASON.NOT_A_STORY,
@@ -80,7 +70,28 @@ export const main = async (argList, createCtx = createContext) => {
 
   const { text } = redactText({ text: body, ...ctx.redaction });
 
-  return { output: { ok: true, ...markerFieldMap, body: text } };
+  return { ok: true, ...markerFieldMap, body: text };
+};
+
+/*
+ * `check` computes the verdict of a review file and prints the comment without posting it, for any
+ * commit of the pull request, also of a merged one: that is how a change of the reviewer is tried
+ * on past pull requests. So it is always a replay, and `list --replay` gives the items for it.
+ */
+export const main = async (argList, createCtx = createContext) => {
+  const { target, values, isList } = parseCommand(argList);
+  const ctx = createCtx({ dryRun: true });
+  const requirements = await readRequirements(ctx, {
+    target,
+    issue: values.issue,
+    isReplay: !isList || values.replay,
+  });
+
+  return {
+    output: isList
+      ? { ok: true, isStory: requirements !== null, ...requirements }
+      : checkReview(ctx, { target, values, requirements }),
+  };
 };
 
 if (import.meta.main) {

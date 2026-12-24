@@ -82,5 +82,5 @@ Run on 2026-12-22 with `claude-opus-5-6`: 4.88 USD for the four. **Two of the fo
 
 ## Follow-ups
 - The hidden JSON of the review comment is the data source for a later review app; how to build that app is still to be discussed.
-- `scripts/afk/**` is not linted yet (DEBT-10).
+- `scripts/afk/**` was not linted; DEBT-10 did it.
 - Two gaps on `main` that the replay found: inner and stored double spaces in the composed `name` (#111, behaviour 4), and an empty message file next to an absent one (#135, behaviour 1). The owner made them pilot stories 12 and 13 (2026-12-23, `workstreams/ws4-sdd.md`); both are done (#198, #206).

@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { getClaimState } from './claim.mjs';
 import { createRefusal, createUsageError, parseItemNumber, runCli } from './cli.mjs';
 import { prepareCommentBody } from './comment.mjs';
+import { LAST_INDEX } from './constants.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
 import { checkIsForkHead } from './gates.mjs';
 import { assertAgentId, checkIsTrustedLogin, stripMarker } from './markers.mjs';
@@ -31,12 +32,12 @@ const findOwnClaim = ({ holder, staleList }, agent) => {
     return holder.agent === agent ? holder : null;
   }
 
-  const latestStale = staleList.at(-1);
+  const latestStale = staleList.at(LAST_INDEX);
 
   return latestStale?.agent === agent ? latestStale : null;
 };
 
-const assertEditablePull = (ctx, pull) => {
+const assertTrustedOpenPull = ({ config }, pull) => {
   const { number } = pull;
 
   if (pull.state !== OPEN_STATE) {
@@ -47,30 +48,28 @@ const assertEditablePull = (ctx, pull) => {
     throw createRefusal(PR_BODY_REASON.FORK_HEAD, `#${number} comes from a fork`);
   }
 
-  if (!checkIsTrustedLogin(pull.user?.login, ctx.config.humans)) {
+  if (!checkIsTrustedLogin(pull.user?.login, config.humans)) {
     throw createRefusal(
       PR_BODY_REASON.UNTRUSTED_AUTHOR,
       `#${number} was opened by ${pull.user?.login}, who is not in humans`,
     );
   }
+};
 
-  const issue = parseStoryBranch(pull.head.ref, ctx.config);
+const getStoryNumber = ({ config }, { number, head }) => {
+  const issue = parseStoryBranch(head.ref, config);
 
   if (issue === null) {
     throw createRefusal(
       PR_BODY_REASON.NOT_A_STORY_BRANCH,
-      `the head branch "${pull.head.ref}" of #${number} is not a ${ctx.config.project.branchPrefix}<issue>/* branch`,
+      `the head branch "${head.ref}" of #${number} is not a ${config.project.branchPrefix}<issue>/* branch`,
     );
   }
 
   return issue;
 };
 
-export const editPullBody = async (ctx, { number, agent, body }) => {
-  const { gh, config, now } = ctx;
-  const { role } = assertAgentId(agent, config);
-  const pull = await gh.getPull(number);
-  const issue = assertEditablePull(ctx, pull);
+const assertClaimedByAgent = async ({ gh, config, now }, { issue, agent, branch }) => {
   const claimState = getClaimState({
     commentList: await gh.listComments(issue),
     config,
@@ -81,24 +80,40 @@ export const editPullBody = async (ctx, { number, agent, body }) => {
   if (findOwnClaim(claimState, agent) === null) {
     throw createRefusal(
       PR_BODY_REASON.NOT_CLAIMED,
-      `#${issue} (the story of ${pull.head.ref}) is not claimed by ${agent}`,
+      `#${issue} (the story of ${branch}) is not claimed by ${agent}`,
       { holder: claimState.holder?.agent ?? null },
     );
   }
+};
 
+const readBodyText = (body) => {
   const text = stripMarker(body.trimStart()).trim();
 
   if (text === '') {
     throw createRefusal(PR_BODY_REASON.EMPTY_BODY, 'the new PR body is empty');
   }
 
+  return text;
+};
+
+export const editPullBody = async (ctx, { number, agent, body }) => {
+  const { role } = assertAgentId(agent, ctx.config);
+  const pull = await ctx.gh.getPull(number);
+
+  assertTrustedOpenPull(ctx, pull);
+
+  const issue = getStoryNumber(ctx, pull);
+
+  await assertClaimedByAgent(ctx, { issue, agent, branch: pull.head.ref });
+
+  const text = readBodyText(body);
   const prepared = prepareCommentBody({
-    marker: { role, agent, kind: BODY_KIND, issue, at: now().toISOString() },
+    marker: { role, agent, kind: BODY_KIND, issue, at: ctx.now().toISOString() },
     body: `${text}\n`,
     redaction: ctx.redaction,
   });
 
-  await gh.updatePullBody(number, prepared.body);
+  await ctx.gh.updatePullBody(number, prepared.body);
 
   return {
     ok: true,

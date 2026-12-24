@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { createRefusal, createUsageError } from './cli.mjs';
+import { FIRST_INDEX, FIRST_POSITION } from './constants.mjs';
 import { GhError } from './gh.mjs';
 import { checkHasLabelKey } from './labels.mjs';
 import { listAgentCommentList, listHumanCommentList, stripMarker } from './markers.mjs';
@@ -19,12 +20,12 @@ export const REQUIREMENT_REASON = {
   NOT_A_STORY: 'not-a-story',
 };
 
-const STORY_BRANCH_REST_PATTERN = /^([1-9][0-9]*)\/./;
-const HEADING_PATTERN = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
+const STORY_BRANCH_REST_PATTERN = /^(?<number>[1-9][0-9]*)\/./;
+const HEADING_PATTERN = /^(?<marks>#{1,6})\s+(?<title>.+?)\s*#*\s*$/;
 const SECTION_LEVEL = 2;
 const FENCE_PATTERN = /^\s*(?:```|~~~)/;
-const TOP_LEVEL_ITEM_PATTERN = /^(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.*)$/;
-const CHECKBOX_PATTERN = /^(\s*[-*+]\s+)\[[ xX]\]/gm;
+const TOP_LEVEL_ITEM_PATTERN = /^(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(?<text>.*)$/;
+const CHECKBOX_PATTERN = /^(?<bullet>\s*[-*+]\s+)\[[ xX]\]/gm;
 const TRAILING_SPACE_PATTERN = /[^\S\n]+$/gm;
 const INDENT_PATTERN = /^\s/;
 const VERSION_LENGTH = 12;
@@ -36,7 +37,7 @@ const SECTION_PATTERN_BY_KIND = {
   [ITEM_KIND.ACCEPTANCE]: /^acceptance criteria\b/i,
 };
 
-export const getItemKind = (id) => id.charAt(0);
+export const getItemKind = (id) => id.charAt(FIRST_INDEX);
 
 export const getStoryBranchPrefix = (config, number) => `${config.project.branchPrefix}${number}/`;
 
@@ -50,64 +51,79 @@ export const parseStoryBranch = (ref, config) => {
 
   const match = STORY_BRANCH_REST_PATTERN.exec(ref.slice(branchPrefix.length));
 
-  return match === null ? null : Number(match[1]);
+  return match === null ? null : Number(match.groups.number);
 };
 
 const normalizeText = (text) =>
   (text ?? '').replaceAll('\r\n', '\n').replace(TRAILING_SPACE_PATTERN, '').trim();
 
-// A requirement is one top-level list item of the section; indented lines and lines right below it
-// belong to it. Fenced blocks are examples, not requirements.
-const parseSectionItemList = (body, sectionPattern) => {
+const listUnfencedLineList = (text) => {
+  let isInFence = false;
+
+  return text.split('\n').filter((line) => {
+    const isFence = FENCE_PATTERN.test(line);
+
+    if (isFence) {
+      isInFence = !isInFence;
+    }
+
+    return !isFence && !isInFence;
+  });
+};
+
+const createSectionReader = (sectionPattern) => {
   const textList = [];
   let isInSection = false;
-  let isInFence = false;
   let isItemOpen = false;
   let isAfterBlank = false;
 
-  for (const line of normalizeText(body).split('\n')) {
-    if (FENCE_PATTERN.test(line)) {
-      isInFence = !isInFence;
-      continue;
+  const readHeading = ({ marks, title }) => {
+    isItemOpen = false;
+
+    if (marks.length <= SECTION_LEVEL) {
+      isInSection = marks.length === SECTION_LEVEL && sectionPattern.test(title);
     }
+  };
 
-    if (isInFence) {
-      continue;
-    }
-
-    const heading = HEADING_PATTERN.exec(line);
-
-    if (heading !== null) {
-      isItemOpen = false;
-
-      if (heading[1].length <= SECTION_LEVEL) {
-        isInSection = heading[1].length === SECTION_LEVEL && sectionPattern.test(heading[2]);
-      }
-
-      continue;
-    }
-
-    if (!isInSection) {
-      continue;
-    }
-
-    if (line === '') {
-      isAfterBlank = true;
-      continue;
-    }
-
+  const readTextLine = (line) => {
     const item = TOP_LEVEL_ITEM_PATTERN.exec(line);
 
     if (item !== null) {
-      textList.push(item[1].trim());
+      textList.push(item.groups.text.trim());
       isItemOpen = true;
     } else if (isItemOpen && (!isAfterBlank || INDENT_PATTERN.test(line))) {
       textList.push(`${textList.pop()} ${line.trim()}`);
     } else {
       isItemOpen = false;
     }
+  };
 
-    isAfterBlank = false;
+  const readLine = (line) => {
+    const heading = HEADING_PATTERN.exec(line);
+
+    if (heading !== null) {
+      readHeading(heading.groups);
+    } else if (isInSection) {
+      if (line !== '') {
+        readTextLine(line);
+      }
+
+      isAfterBlank = line === '';
+    }
+  };
+
+  return { readLine, textList };
+};
+
+/*
+ * A requirement is one top-level list item of the section; indented lines and lines right below it
+ * belong to it. Fenced blocks are examples, not requirements.
+ */
+const parseSectionItemList = (body, sectionPattern) => {
+  const { readLine, textList } = createSectionReader(sectionPattern);
+
+  for (const line of listUnfencedLineList(normalizeText(body))) {
+    readLine(line);
   }
 
   return textList.filter((text) => text !== '');
@@ -116,15 +132,18 @@ const parseSectionItemList = (body, sectionPattern) => {
 export const parseStoryItemList = (body) =>
   Object.entries(SECTION_PATTERN_BY_KIND).flatMap(([kind, sectionPattern]) =>
     parseSectionItemList(body, sectionPattern).map((text, index) => ({
-      id: `${kind}${index + 1}`,
+      id: `${kind}${index + FIRST_POSITION}`,
       text,
     })),
   );
 
-const hashText = (text) => createHash('sha256').update(text).digest('hex').slice(0, VERSION_LENGTH);
+const hashText = (text) =>
+  createHash('sha256').update(text).digest('hex').slice(FIRST_INDEX, VERSION_LENGTH);
 
-// An id is only a position in the list. The hash of the item keeps a deviation from passing to
-// another requirement when the owner inserts or rewords one.
+/*
+ * An id is only a position in the list. The hash of the item keeps a deviation from passing to
+ * another requirement when the owner inserts or rewords one.
+ */
 export const buildDeviationMarker = ({ marker, itemList }) => ({
   ...marker,
   of: hashText(itemList.find(({ id }) => id === marker.item).text),
@@ -137,19 +156,21 @@ const buildVersion = ({ body, ownerItemList, deviationList }) =>
   hashText(
     JSON.stringify([
       // A ticked checkbox is progress, not a change of the requirement.
-      normalizeText(body).replace(CHECKBOX_PATTERN, '$1[ ]'),
+      normalizeText(body).replace(CHECKBOX_PATTERN, '$<bullet>[ ]'),
       ownerItemList.map(({ commentId, text }) => [commentId, text]),
       deviationList.map(({ commentId, item, text }) => [commentId, item, text]),
     ]),
   );
 
-// `pullCommentList` holds the comments on the pull request of the story: the owner's count like the
-// ones on the issue, in one order of time (T-127). Deviations stay on the issue.
+/*
+ * `pullCommentList` holds the comments on the pull request of the story: the owner's count like the
+ * ones on the issue, in one order of time (T-127). Deviations stay on the issue.
+ */
 export const buildRequirements = ({ issue, commentList, pullCommentList = [], humanList }) => {
   const storyItemList = parseStoryItemList(issue.body);
   const ownerItemList = listHumanCommentList([...commentList, ...pullCommentList], humanList).map(
     (comment, index) => ({
-      id: `${ITEM_KIND.OWNER_COMMENT}${index + 1}`,
+      id: `${ITEM_KIND.OWNER_COMMENT}${index + FIRST_POSITION}`,
       text: normalizeText(comment.body),
       commentId: comment.id,
     }),
@@ -187,17 +208,22 @@ const readIssueOrNull = async (gh, number) => {
 const checkIsStoryIssue = (issue, config) =>
   issue.pull_request === undefined && checkHasLabelKey(issue, config, 'story');
 
-const listStoryPullNumberList = async ({ gh, config }, number) =>
-  (await gh.listOpenPulls())
+const listStoryPullNumberList = async ({ gh, config }, number) => {
+  const pullList = await gh.listOpenPulls();
+
+  return pullList
     .filter(
       ({ head, base }) =>
         parseStoryBranch(head.ref, config) === number &&
         head.repo?.full_name === base.repo?.full_name,
     )
     .map((pull) => pull.number);
+};
 
-// The summary of a review is a comment to the human who wrote it, but GitHub keeps it apart. The
-// line comments of a review are threads, which have their own gate (T-78).
+/*
+ * The summary of a review is a comment to the human who wrote it, but GitHub keeps it apart. The
+ * line comments of a review are threads, which have their own gate (T-78).
+ */
 const convertReviewToComment = ({ id, user, body, submitted_at: createdAt }) => ({
   id,
   user,
@@ -205,16 +231,23 @@ const convertReviewToComment = ({ id, user, body, submitted_at: createdAt }) => 
   created_at: createdAt,
 });
 
-const listPullCommentList = async (gh, number) => [
-  ...(await gh.listComments(number)),
-  ...(await gh.listReviews(number))
-    .filter(({ body, state }) => state !== PENDING_REVIEW_STATE && normalizeText(body) !== '')
-    .map(convertReviewToComment),
-];
+const listPullCommentList = async (gh, number) => {
+  const commentList = await gh.listComments(number);
+  const reviewList = await gh.listReviews(number);
 
-// `pullNumberList` names the pull request the caller asks about, open or merged. Without it the open
-// one of the story is looked up, so while the story has one open pull request, both ways give the
-// same items and the same version.
+  return [
+    ...commentList,
+    ...reviewList
+      .filter(({ body, state }) => state !== PENDING_REVIEW_STATE && normalizeText(body) !== '')
+      .map(convertReviewToComment),
+  ];
+};
+
+/*
+ * `pullNumberList` names the pull request the caller asks about, open or merged. Without it the open
+ * one of the story is looked up, so while the story has one open pull request, both ways give the
+ * same items and the same version.
+ */
 export const readStoryRequirements = async ({ gh, config }, { number, pullNumberList }) => {
   const issue = await readIssueOrNull(gh, number);
 
@@ -237,9 +270,11 @@ export const readStoryRequirements = async ({ gh, config }, { number, pullNumber
   });
 };
 
-// The branch names the story, as it does for the runner: `null` for every other pull request.
-// `isReplay`: the review of an older commit. The comments on the pull request are newer than it and
-// can name the very defect the replay has to find, so they are left out.
+/*
+ * The branch names the story, as it does for the runner: `null` for every other pull request.
+ * `isReplay`: the review of an older commit. The comments on the pull request are newer than it and
+ * can name the very defect the replay has to find, so they are left out.
+ */
 export const readPullRequirements = async (ctx, { pull, isReplay = false }) => {
   const number = parseStoryBranch(pull.head.ref, ctx.config);
 

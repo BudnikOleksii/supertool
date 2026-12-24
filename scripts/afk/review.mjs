@@ -1,4 +1,6 @@
+import { EMPTY_LENGTH } from '../ops/changed-areas.mjs';
 import { createRefusal, createUsageError } from './cli.mjs';
+import { NO_MUST_FIX } from './constants.mjs';
 import {
   checkIsForkHead,
   convertGlobToRegExp,
@@ -173,7 +175,7 @@ export const assertReviewMarker = (marker) => {
 
   const mustFixCount = Number(marker.mustfix);
 
-  if ((marker.verdict === VERDICT.PASS) !== (mustFixCount === 0)) {
+  if ((marker.verdict === VERDICT.PASS) !== (mustFixCount === NO_MUST_FIX)) {
     throw createUsageError(
       `verdict=${marker.verdict} contradicts mustfix=${mustFixCount}: pass means no must-fix finding, changes means at least one`,
     );
@@ -211,15 +213,17 @@ const assertNoRefusal = (reviewState, { number, marker }) => {
 const assertNoComputedKey = (marker) => {
   const keyList = COMPUTED_KEY_LIST.filter((key) => marker[key] !== undefined);
 
-  if (keyList.length > 0) {
+  if (keyList.length > EMPTY_LENGTH) {
     throw createUsageError(
       `with --review-file the script computes ${keyList.join(', ')}; do not pass it with --set`,
     );
   }
 };
 
-// The verdict of a story: the item statuses and the must-fix findings come from the review file,
-// the count, the verdict and the comment are computed.
+/*
+ * The verdict of a story: the item statuses and the must-fix findings come from the review file,
+ * the count, the verdict and the comment are computed.
+ */
 export const buildStoryReview = (ctx, { requirements, sha, body, review }) => {
   assertHasCriteria(requirements);
   assertStoryBody(body);
@@ -253,23 +257,16 @@ export const buildStoryReview = (ctx, { requirements, sha, body, review }) => {
   };
 };
 
-export const prepareReview = async (ctx, { number, marker, body, review }) => {
-  const isStoryReview = review !== undefined;
-
+const assertMarkerFitsReview = ({ marker, isStoryReview }) => {
   if (isStoryReview) {
     assertReviewTarget(marker);
     assertNoComputedKey(marker);
   } else {
     assertReviewMarker(marker);
   }
+};
 
-  assertReviewBody(body);
-
-  const reviewState = await getReviewState(ctx, { number, role: marker.role });
-  const { requirements } = reviewState;
-
-  assertNoRefusal(reviewState, { number, marker });
-
+const assertReviewFitsPull = ({ number, requirements, isStoryReview }) => {
   if (isStoryReview !== (requirements !== null)) {
     throw createUsageError(
       isStoryReview
@@ -277,28 +274,49 @@ export const prepareReview = async (ctx, { number, marker, body, review }) => {
         : `pull request ${number} implements story #${requirements.story}; its verdict needs --review-file <json>`,
     );
   }
+};
+
+const buildReviewComment = ({ number, marker, body, previousReview }) => {
+  const mustFixCount = assertReviewMarker(marker);
+
+  assertReviewBody(body);
+
+  return {
+    marker,
+    body,
+    report: {
+      pr: number,
+      headSha: marker.sha,
+      verdict: marker.verdict,
+      mustfix: mustFixCount,
+      marker: formatMarker(marker),
+      previousReview,
+    },
+  };
+};
+
+export const prepareReview = async (ctx, { number, marker, body, review }) => {
+  const isStoryReview = review !== undefined;
+
+  assertMarkerFitsReview({ marker, isStoryReview });
+  assertReviewBody(body);
+
+  const reviewState = await getReviewState(ctx, { number, role: marker.role });
+  const { requirements, previousReview } = reviewState;
+
+  assertNoRefusal(reviewState, { number, marker });
+  assertReviewFitsPull({ number, requirements, isStoryReview });
 
   const story = isStoryReview
     ? buildStoryReview(ctx, { requirements, sha: marker.sha, body, review })
     : null;
-  const fullMarker = { ...marker, ...story?.markerFieldMap };
-  const fullBody = story?.body ?? body;
-  const mustFixCount = assertReviewMarker(fullMarker);
 
-  assertReviewBody(fullBody);
-
-  return {
-    marker: fullMarker,
-    body: fullBody,
-    report: {
-      pr: number,
-      headSha: marker.sha,
-      verdict: fullMarker.verdict,
-      mustfix: mustFixCount,
-      marker: formatMarker(fullMarker),
-      previousReview: reviewState.previousReview,
-    },
-  };
+  return buildReviewComment({
+    number,
+    marker: { ...marker, ...story?.markerFieldMap },
+    body: story?.body ?? body,
+    previousReview,
+  });
 };
 
 export const createImmutableVerdictRefusal = () =>

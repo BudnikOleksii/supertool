@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util';
 
 import { createRefusal, createUsageError, parseItemNumber, runCli } from './cli.mjs';
+import { LAST_INDEX } from './constants.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
 import { checkIsTrustedLogin, listHumanCommentList } from './markers.mjs';
 
@@ -64,7 +65,7 @@ export const findLastLabelEvent = (eventList, labelName) =>
         event.label?.name?.toLowerCase() === labelName.toLowerCase(),
     )
     .toSorted((left, right) => Date.parse(left.created_at) - Date.parse(right.created_at))
-    .at(-1) ?? null;
+    .at(LAST_INDEX) ?? null;
 
 export const checkIsLabelAppliedByHuman = async ({ gh, config }, { number, labelKey }) => {
   const labelEvent = findLastLabelEvent(await gh.listEvents(number), config.labels[labelKey]);
@@ -84,6 +85,18 @@ export const checkIsInputAnswered = async ({ gh, config }, { number }) => {
   return listHumanCommentList(await gh.listComments(number), config.humans).some(
     (comment) => Date.parse(comment.created_at) > askedAt,
   );
+};
+
+const evaluateApprovalTime = (approval, headPushedAt) => {
+  if (headPushedAt === null) {
+    return { ...approval, valid: false, reason: APPROVAL_REASON.UNKNOWN_PUSH_TIME };
+  }
+
+  if (Date.parse(approval.labeledAt) <= Date.parse(headPushedAt)) {
+    return { ...approval, headPushedAt, valid: false, reason: APPROVAL_REASON.STALE };
+  }
+
+  return { ...approval, headPushedAt, valid: true, reason: APPROVAL_REASON.VALID };
 };
 
 export const getApprovalState = async ({ gh, config }, { pull, eventList }) => {
@@ -111,17 +124,7 @@ export const getApprovalState = async ({ gh, config }, { pull, eventList }) => {
     return { ...approval, valid: false, reason: APPROVAL_REASON.UNTRUSTED_ACTOR };
   }
 
-  const headPushedAt = await gh.getHeadPushedAt(pull);
-
-  if (headPushedAt === null) {
-    return { ...approval, valid: false, reason: APPROVAL_REASON.UNKNOWN_PUSH_TIME };
-  }
-
-  if (Date.parse(approval.labeledAt) <= Date.parse(headPushedAt)) {
-    return { ...approval, headPushedAt, valid: false, reason: APPROVAL_REASON.STALE };
-  }
-
-  return { ...approval, headPushedAt, valid: true, reason: APPROVAL_REASON.VALID };
+  return evaluateApprovalTime(approval, await gh.getHeadPushedAt(pull));
 };
 
 export const syncApproved = async (ctx, { number, pull, eventList }) => {
@@ -208,9 +211,7 @@ const applyTransition = async ({ gh, config }, { number, from, to }) => {
   }
 };
 
-export const moveLabel = async (ctx, { number, from, to, via = TRANSITION_VIA.CLI }) => {
-  const { gh, config } = ctx;
-
+const assertMovableLabels = ({ from, to, config }) => {
   assertLabelKey(from, config);
   assertLabelKey(to, config);
 
@@ -220,17 +221,16 @@ export const moveLabel = async (ctx, { number, from, to, via = TRANSITION_VIA.CL
       `"${config.labels[to]}" is set by a human only; scripts and agents never add it`,
     );
   }
+};
 
-  const transition = findTransition({ from, to, via });
-  const item = await gh.getIssue(number);
+const assertItemFitsTransition = ({ item, number, transition, config }) => {
+  const { from, to, conflictKeyList = [] } = transition;
 
   if (from !== NO_LABEL && !checkHasLabelKey(item, config, from)) {
     throw createRefusal('from-label-missing', `#${number} does not carry "${config.labels[from]}"`);
   }
 
-  const conflictKey = (transition.conflictKeyList ?? []).find((labelKey) =>
-    checkHasLabelKey(item, config, labelKey),
-  );
+  const conflictKey = conflictKeyList.find((labelKey) => checkHasLabelKey(item, config, labelKey));
 
   if (conflictKey !== undefined) {
     throw createRefusal(
@@ -238,20 +238,36 @@ export const moveLabel = async (ctx, { number, from, to, via = TRANSITION_VIA.CL
       `#${number} carries "${config.labels[conflictKey]}", which excludes "${config.labels[to]}"`,
     );
   }
+};
+
+const assertGuardPasses = async (ctx, { item, number, transition }) => {
+  const { from, to, guard } = transition;
+  const isPassed =
+    guard === undefined || (await GUARD_CHECK_MAP[guard](ctx, { number, item })) === true;
+
+  if (!isPassed) {
+    throw createRefusal(
+      'guard-failed',
+      `${from} -> ${to} on #${number} needs the guard "${guard}"`,
+    );
+  }
+};
+
+export const moveLabel = async (ctx, { number, from, to, via = TRANSITION_VIA.CLI }) => {
+  const { gh, config } = ctx;
+
+  assertMovableLabels({ from, to, config });
+
+  const transition = findTransition({ from, to, via });
+  const item = await gh.getIssue(number);
+
+  assertItemFitsTransition({ item, number, transition, config });
 
   if (from === NO_LABEL && checkHasLabelKey(item, config, to)) {
     return { ok: true, number, from, to, changed: false };
   }
 
-  if (
-    transition.guard !== undefined &&
-    !(await GUARD_CHECK_MAP[transition.guard](ctx, { number, item }))
-  ) {
-    throw createRefusal(
-      'guard-failed',
-      `${from} -> ${to} on #${number} needs the guard "${transition.guard}"`,
-    );
-  }
+  await assertGuardPasses(ctx, { item, number, transition });
 
   await applyTransition(ctx, { number, from, to });
 
@@ -260,6 +276,22 @@ export const moveLabel = async (ctx, { number, from, to, via = TRANSITION_VIA.CL
 
 const USAGE =
   'usage: labels.mjs move <issue-or-pr> <from-key|none> <to-key|none> [--dry-run] | sync-approved <pr> [--dry-run]';
+
+const runMove = async (ctx, { target, from, to }) => {
+  const result = await moveLabel(ctx, {
+    number: parseItemNumber(target, 'issue-or-pr'),
+    from,
+    to,
+  });
+
+  return { output: withDryRunReport(ctx, result) };
+};
+
+const runSyncApproved = async (ctx, { target }) => {
+  const result = await syncApproved(ctx, { number: parseItemNumber(target, 'pr') });
+
+  return { output: withDryRunReport(ctx, { ok: true, ...result }) };
+};
 
 export const main = async (argList, createCtx = createContext) => {
   const { values, positionals } = parseArgs({
@@ -270,21 +302,11 @@ export const main = async (argList, createCtx = createContext) => {
   const [command, target, from, to] = positionals;
 
   if (command === 'move' && to !== undefined) {
-    const ctx = createCtx({ dryRun: values['dry-run'] });
-    const result = await moveLabel(ctx, {
-      number: parseItemNumber(target, 'issue-or-pr'),
-      from,
-      to,
-    });
-
-    return { output: withDryRunReport(ctx, result) };
+    return runMove(createCtx({ dryRun: values['dry-run'] }), { target, from, to });
   }
 
   if (command === 'sync-approved' && target !== undefined) {
-    const ctx = createCtx({ dryRun: values['dry-run'] });
-    const result = await syncApproved(ctx, { number: parseItemNumber(target, 'pr') });
-
-    return { output: withDryRunReport(ctx, { ok: true, ...result }) };
+    return runSyncApproved(createCtx({ dryRun: values['dry-run'] }), { target });
   }
 
   throw createUsageError(USAGE);

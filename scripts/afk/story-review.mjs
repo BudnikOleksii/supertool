@@ -1,4 +1,6 @@
+import { EMPTY_LENGTH } from '../ops/changed-areas.mjs';
 import { createUsageError } from './cli.mjs';
+import { FIRST_INDEX, FIRST_POSITION, NO_MUST_FIX } from './constants.mjs';
 import { getItemKind, ITEM_KIND } from './requirements.mjs';
 
 export const ITEM_STATUS = {
@@ -10,9 +12,11 @@ export const ITEM_STATUS = {
   NOT_A_REQUIREMENT: 'not-a-requirement',
 };
 
-// Evidence without a line. `CI`: a job decides it, and the `ci` gate reads the job. `DIFF`: only
-// the diff as a whole shows it (nothing changed, nothing was added). `REPORT`: neither the diff nor
-// CI can show it (a visual QA); the reviewer repeats what the team lead reported, unverified.
+/*
+ * Evidence without a line. `CI`: a job decides it, and the `ci` gate reads the job. `DIFF`: only
+ * the diff as a whole shows it (nothing changed, nothing was added). `REPORT`: neither the diff nor
+ * CI can show it (a visual QA); the reviewer repeats what the team lead reported, unverified.
+ */
 export const EVIDENCE = {
   CI: 'CI',
   DIFF: 'DIFF',
@@ -21,21 +25,25 @@ export const EVIDENCE = {
 
 export const WAIT_HUMAN = 'human';
 
-const GAP_STATUS_LIST = [ITEM_STATUS.PARTIAL, ITEM_STATUS.MISSING, ITEM_STATUS.UNCLEAR];
+const GAP_STATUS_SET = new Set([ITEM_STATUS.PARTIAL, ITEM_STATUS.MISSING, ITEM_STATUS.UNCLEAR]);
 const STATUS_LIST = Object.values(ITEM_STATUS);
 const EVIDENCE_LIST = Object.values(EVIDENCE);
 const NOTED_EVIDENCE_LIST = [EVIDENCE.DIFF, EVIDENCE.REPORT];
 const REVIEW_KEY_LIST = ['requirementVersion', 'itemList', 'mustFixList'];
 const ITEM_KEY_LIST = ['id', 'status', 'evidenceList', 'testList', 'note', 'amendedBy'];
 const MUST_FIX_KEY_LIST = ['title', 'detail', 'location'];
-const LOCATION_PATTERN = /^([^\s:]+):([1-9][0-9]*)(?:-([1-9][0-9]*))?$/;
+const LOCATION_PATTERN = /^(?<path>[^\s:]+):(?<start>[1-9][0-9]*)(?:-(?<end>[1-9][0-9]*))?$/;
 const TEST_PATH_PATTERN = /(?:\.(?:spec|test)|(?:^|\/)(?:e2e|test|tests)\/.*)\.[cm]?[jt]sx?$/;
-// Code a test file can exercise. Anything else (a workflow, a Dockerfile, a JSON config) is only
-// ever run by a CI job.
+/*
+ * Code a test file can exercise. Anything else (a workflow, a Dockerfile, a JSON config) is only
+ * ever run by a CI job.
+ */
 const TESTABLE_PATH_PATTERN = /\.(?:[cm]?[jt]sx?|s?css|sql|sh)$/;
 const RESERVED_HEADING_PATTERN = /^#{1,3}\s+(?:code review|must-fix|story items)\b/im;
 const EXCERPT_LENGTH = 140;
 const DATA_VERSION = 1;
+const BACKTICK_PAIR_SIZE = 2;
+const NO_REMAINDER = 0;
 
 const checkIsObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -44,20 +52,34 @@ const checkIsTextList = (value) => Array.isArray(value) && value.every(checkIsTe
 const checkIsLocation = (evidence) => !EVIDENCE_LIST.includes(evidence);
 const checkIsTestLocation = (evidence) => evidence !== EVIDENCE.CI;
 const getLocationPath = (location) => location.replace(/:[0-9-]+$/, '');
-// `storyTestPathPattern` matches the stories a CI job runs as tests (T-122); no job runs a story
-// anywhere else.
+/*
+ * `storyTestPathPattern` matches the stories a CI job runs as tests (T-122); no job runs a story
+ * anywhere else.
+ */
 const createTestPathCheck = (storyTestPathPattern) => (path) =>
   TEST_PATH_PATTERN.test(path) || storyTestPathPattern.test(path);
 const listUnknownKeys = (value, keyList) =>
   Object.keys(value).filter((key) => !keyList.includes(key));
 
 export const checkIsBlockingItem = ({ id, status }) =>
-  GAP_STATUS_LIST.includes(status) ||
+  GAP_STATUS_SET.has(status) ||
   (status === ITEM_STATUS.DEVIATED && getItemKind(id) === ITEM_KIND.BEHAVIOUR);
 
 // The final newline ends the last line; it does not start another one.
 const countLines = (content) =>
-  content === '' ? 0 : content.replace(/\n$/, '').split('\n').length;
+  content === '' ? EMPTY_LENGTH : content.replace(/\n$/, '').split('\n').length;
+
+const parseLocation = (location) => {
+  const match = LOCATION_PATTERN.exec(location);
+
+  if (match === null) {
+    return null;
+  }
+
+  const { path, start, end = start } = match.groups;
+
+  return { path, startLine: Number(start), endLine: Number(end) };
+};
 
 const createLocationCheck = ({ sha, readFile }) => {
   const lineCountByPath = new Map();
@@ -72,26 +94,23 @@ const createLocationCheck = ({ sha, readFile }) => {
   };
 
   return (location) => {
-    const match = LOCATION_PATTERN.exec(location);
+    const parsed = parseLocation(location);
 
-    if (match === null) {
+    if (parsed === null) {
       return `"${location}" is not path:line`;
     }
 
-    const startLine = Number(match[2]);
-    const endLine = Number(match[3] ?? match[2]);
-
-    if (startLine > endLine) {
+    if (parsed.startLine > parsed.endLine) {
       return `"${location}" starts after its end`;
     }
 
-    const lineCount = getLineCount(match[1]);
+    const lineCount = getLineCount(parsed.path);
 
     if (lineCount === null) {
-      return `"${match[1]}" does not exist at the reviewed commit`;
+      return `"${parsed.path}" does not exist at the reviewed commit`;
     }
 
-    return endLine > lineCount
+    return parsed.endLine > lineCount
       ? `"${location}" is past the end of the file (${lineCount} lines)`
       : null;
   };
@@ -100,11 +119,11 @@ const createLocationCheck = ({ sha, readFile }) => {
 const listDoneBehaviourProblems = ({ evidenceList, testList, hasNote }) => {
   const codeList = evidenceList.filter(checkIsLocation);
 
-  if (codeList.length === 0) {
+  if (codeList.length === EMPTY_LENGTH) {
     return ['a done behaviour needs the path:line of the code in evidenceList'];
   }
 
-  if (testList.length === 0) {
+  if (testList.length === EMPTY_LENGTH) {
     return ['a done behaviour needs the path:line of a test in testList'];
   }
 
@@ -126,43 +145,30 @@ const listDoneBehaviourProblems = ({ evidenceList, testList, hasNote }) => {
   ];
 };
 
-const listStatusProblems = ({ item, evidenceList, testList, deviationList }) => {
-  const kind = getItemKind(item.id);
-  const hasNote = checkIsText(item.note);
+const listNotARequirementProblems = ({ kind }) =>
+  kind === ITEM_KIND.OWNER_COMMENT ? [] : ['not-a-requirement is only for an owner comment (C)'];
 
-  if (!STATUS_LIST.includes(item.status)) {
-    return [`status must be one of ${STATUS_LIST.join(', ')}, got "${item.status}"`];
-  }
+const listDeviatedProblems = ({ item, kind, deviationList, hasNote }) => [
+  ...(kind === ITEM_KIND.OWNER_COMMENT
+    ? ['an owner comment cannot be deviated from; use partial or missing']
+    : []),
+  ...(deviationList.some((deviation) => deviation.item === item.id && deviation.isCurrent)
+    ? []
+    : [
+        'no kind=deviation comment on the story names this item in its current wording; use partial or missing',
+      ]),
+  ...(hasNote ? [] : ['deviated needs a note: why the reason holds']),
+];
 
-  if (item.status === ITEM_STATUS.NOT_A_REQUIREMENT) {
-    return kind === ITEM_KIND.OWNER_COMMENT
-      ? []
-      : ['not-a-requirement is only for an owner comment (C)'];
-  }
+const listGapProblems = ({ item, hasNote }) =>
+  hasNote ? [] : [`${item.status} needs a note: what is missing and where you looked`];
 
-  if (item.status === ITEM_STATUS.DEVIATED) {
-    return [
-      ...(kind === ITEM_KIND.OWNER_COMMENT
-        ? ['an owner comment cannot be deviated from; use partial or missing']
-        : []),
-      ...(deviationList.some((deviation) => deviation.item === item.id && deviation.isCurrent)
-        ? []
-        : [
-            'no kind=deviation comment on the story names this item in its current wording; use partial or missing',
-          ]),
-      ...(hasNote ? [] : ['deviated needs a note: why the reason holds']),
-    ];
-  }
-
-  if (GAP_STATUS_LIST.includes(item.status)) {
-    return hasNote ? [] : [`${item.status} needs a note: what is missing and where you looked`];
-  }
-
+const listDoneProblems = ({ kind, evidenceList, testList, hasNote }) => {
   if (kind === ITEM_KIND.BEHAVIOUR) {
     return listDoneBehaviourProblems({ evidenceList, testList, hasNote });
   }
 
-  if (evidenceList.length + testList.length === 0) {
+  if (evidenceList.length + testList.length === EMPTY_LENGTH) {
     return [`done needs evidence: path:line, ${EVIDENCE_LIST.join(' or ')}`];
   }
 
@@ -171,6 +177,30 @@ const listStatusProblems = ({ item, evidenceList, testList, deviationList }) => 
     : NOTED_EVIDENCE_LIST.filter((evidence) => evidenceList.includes(evidence)).map(
         (evidence) => `${evidence} needs a note: what it shows`,
       );
+};
+
+const PROBLEM_LISTER_BY_STATUS = {
+  [ITEM_STATUS.DONE]: listDoneProblems,
+  [ITEM_STATUS.PARTIAL]: listGapProblems,
+  [ITEM_STATUS.MISSING]: listGapProblems,
+  [ITEM_STATUS.UNCLEAR]: listGapProblems,
+  [ITEM_STATUS.DEVIATED]: listDeviatedProblems,
+  [ITEM_STATUS.NOT_A_REQUIREMENT]: listNotARequirementProblems,
+};
+
+const listStatusProblems = ({ item, evidenceList, testList, deviationList }) => {
+  if (!STATUS_LIST.includes(item.status)) {
+    return [`status must be one of ${STATUS_LIST.join(', ')}, got "${item.status}"`];
+  }
+
+  return PROBLEM_LISTER_BY_STATUS[item.status]({
+    item,
+    kind: getItemKind(item.id),
+    evidenceList,
+    testList,
+    deviationList,
+    hasNote: checkIsText(item.note),
+  });
 };
 
 const listItemProblems = ({ item, requirements, checkLocation, checkIsTestPath }) => {
@@ -239,7 +269,7 @@ const listMustFixProblems = ({ mustFix, index, checkLocation }) => {
 };
 
 const assertNoProblems = (problemList) => {
-  if (problemList.length > 0) {
+  if (problemList.length > EMPTY_LENGTH) {
     throw createUsageError(`the review file is not valid:\n- ${problemList.join('\n- ')}`);
   }
 };
@@ -259,8 +289,10 @@ const assertReviewShape = (review) => {
   assertNoProblems(listUnknownKeys(review, REVIEW_KEY_LIST).map((key) => `unknown key "${key}"`));
 };
 
-// The model gives each item a status with its evidence; whether the list is complete, how many
-// must-fix findings there are and what the verdict is are computed here.
+/*
+ * The model gives each item a status with its evidence; whether the list is complete, how many
+ * must-fix findings there are and what the verdict is are computed here.
+ */
 export const evaluateStoryReview = ({
   review,
   requirements,
@@ -272,12 +304,12 @@ export const evaluateStoryReview = ({
 
   const checkLocation = createLocationCheck({ sha, readFile });
   const checkIsTestPath = createTestPathCheck(storyTestPathPattern);
-  const knownIdList = requirements.itemList.map(({ id }) => id);
+  const knownIdSet = new Set(requirements.itemList.map(({ id }) => id));
 
   assertNoProblems([
     ...listCoverageProblems({ itemList: review.itemList, requirements }),
     ...review.itemList
-      .filter(({ id }) => knownIdList.includes(id))
+      .filter(({ id }) => knownIdSet.has(id))
       .flatMap((item) =>
         listItemProblems({ item, requirements, checkLocation, checkIsTestPath }).map(
           (problem) => `${item.id}: ${problem}`,
@@ -303,11 +335,11 @@ export const evaluateStoryReview = ({
     blockingList,
     mustFixList: review.mustFixList,
     mustFixCount,
-    isPass: mustFixCount === 0,
+    isPass: mustFixCount === NO_MUST_FIX,
     // Only the owner can settle these: a fix round would spend money and change nothing.
     waitsOnHuman:
-      review.mustFixList.length === 0 &&
-      blockingList.length > 0 &&
+      review.mustFixList.length === EMPTY_LENGTH &&
+      blockingList.length > EMPTY_LENGTH &&
       blockingList.every(({ status }) => status === ITEM_STATUS.DEVIATED),
   };
 };
@@ -323,11 +355,13 @@ const toExcerpt = (text) => {
     return line;
   }
 
-  const excerpt = `${line.slice(0, EXCERPT_LENGTH).trimEnd()}…`;
+  const excerpt = `${line.slice(FIRST_INDEX, EXCERPT_LENGTH).trimEnd()}…`;
 
   // A cut inside `code` is closed again: an open backtick would break the row, and an
   // `@decorator` outside code would notify a GitHub user.
-  return excerpt.split('`').length % 2 === 0 ? `${excerpt}\`` : excerpt;
+  const hasOpenBacktick = excerpt.split('`').length % BACKTICK_PAIR_SIZE === NO_REMAINDER;
+
+  return hasOpenBacktick ? `${excerpt}\`` : excerpt;
 };
 
 const formatLocation = (evidence) => (checkIsLocation(evidence) ? `\`${evidence}\`` : evidence);
@@ -335,7 +369,7 @@ const formatLocation = (evidence) => (checkIsLocation(evidence) ? `\`${evidence}
 const formatEvidence = ({ evidenceList, testList }) =>
   [
     evidenceList.map(formatLocation).join(', '),
-    testList.length === 0 ? '' : `test ${testList.map(formatLocation).join(', ')}`,
+    testList.length === EMPTY_LENGTH ? '' : `test ${testList.map(formatLocation).join(', ')}`,
   ]
     .filter((part) => part !== '')
     .join('; ');
@@ -349,7 +383,7 @@ const formatItemRow = (item) =>
 
 const formatStatusSummary = (itemList) =>
   STATUS_LIST.map((status) => [status, itemList.filter((item) => item.status === status).length])
-    .filter(([, count]) => count > 0)
+    .filter(([, count]) => count > EMPTY_LENGTH)
     .map(([status, count]) => `${count} \`${status}\``)
     .join(', ');
 
@@ -364,13 +398,15 @@ const formatMustFixList = ({ blockingList, mustFixList }) => {
     ),
   ];
 
-  return lineList.length === 0
+  return lineList.length === EMPTY_LENGTH
     ? 'None.'
-    : lineList.map((line, index) => `${index + 1}. ${line}`).join('\n');
+    : lineList.map((line, index) => `${index + FIRST_POSITION}. ${line}`).join('\n');
 };
 
-// Hidden in the comment for a later reader (a review app). `<` and `>` are escaped, so no text
-// inside can end the HTML comment.
+/*
+ * Hidden in the comment for a later reader (a review app). `<` and `>` are escaped, so no text
+ * inside can end the HTML comment.
+ */
 const formatData = ({ requirements, evaluation }) => {
   const data = {
     version: DATA_VERSION,

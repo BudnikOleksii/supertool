@@ -23,6 +23,43 @@ const GRILL_MARKER = { role: 'product-manager', agent: 'product-manager-1', kind
 const OLD_SHA = 'a'.repeat(40);
 const NEW_SHA = 'b'.repeat(40);
 
+const seedQuestion = (ctx) => {
+  const number = ctx.gh.seedIssue({ labelList: ['in discovery'] });
+
+  ctx.gh.seedComment({ number, body: withMarker(GRILL_MARKER, '1. Which currency?') });
+  ctx.clock.advanceMinutes(1);
+  ctx.gh.seedLabel({ number, labelName: 'needs input' });
+  ctx.clock.advanceMinutes(1);
+
+  return number;
+};
+
+const seedApprovedPull = (ctx, { actorLogin } = {}) => {
+  const number = ctx.gh.seedPull({
+    headSha: OLD_SHA,
+    headPushedAt: ctx.clock.isoAfterMinutes(0),
+  });
+
+  ctx.clock.advanceMinutes(5);
+  ctx.gh.seedLabel({ number, labelName: 'approved', actorLogin });
+  ctx.clock.advanceMinutes(5);
+
+  return number;
+};
+
+const seedNeedsHumanPull = (ctx) => {
+  const number = ctx.gh.seedPull({
+    headSha: OLD_SHA,
+    headPushedAt: ctx.clock.isoAfterMinutes(0),
+  });
+
+  ctx.clock.advanceMinutes(1);
+  ctx.gh.seedLabel({ number, labelName: 'needs human' });
+  ctx.clock.advanceMinutes(1);
+
+  return number;
+};
+
 describe('transition graph', () => {
   it('never leads to a human-only label', () => {
     expect(
@@ -116,7 +153,9 @@ describe('moveLabel', () => {
     const ctx = createTestContext();
     const number = ctx.gh.seedIssue({ labelList: ['needs human'] });
 
-    expect((await moveLabel(ctx, { number, from: 'none', to: 'needsHuman' })).changed).toBe(false);
+    const { changed } = await moveLabel(ctx, { number, from: 'none', to: 'needsHuman' });
+
+    expect(changed).toBe(false);
     expect(ctx.gh.store.writeList).toEqual([]);
   });
 
@@ -142,17 +181,6 @@ describe('moveLabel', () => {
 });
 
 describe('needs input', () => {
-  const seedQuestion = (ctx) => {
-    const number = ctx.gh.seedIssue({ labelList: ['in discovery'] });
-
-    ctx.gh.seedComment({ number, body: withMarker(GRILL_MARKER, '1. Which currency?') });
-    ctx.clock.advanceMinutes(1);
-    ctx.gh.seedLabel({ number, labelName: 'needs input' });
-    ctx.clock.advanceMinutes(1);
-
-    return number;
-  };
-
   it('stays until a human answers after the label was applied', async () => {
     const ctx = createTestContext();
     const number = seedQuestion(ctx);
@@ -211,19 +239,6 @@ describe('needs input', () => {
 });
 
 describe('approved', () => {
-  const seedApprovedPull = (ctx, { actorLogin } = {}) => {
-    const number = ctx.gh.seedPull({
-      headSha: OLD_SHA,
-      headPushedAt: ctx.clock.isoAfterMinutes(0),
-    });
-
-    ctx.clock.advanceMinutes(5);
-    ctx.gh.seedLabel({ number, labelName: 'approved', actorLogin });
-    ctx.clock.advanceMinutes(5);
-
-    return number;
-  };
-
   it('is valid when a human applied it after the head SHA was pushed', async () => {
     const ctx = createTestContext();
     const number = seedApprovedPull(ctx);
@@ -262,7 +277,9 @@ describe('approved', () => {
     const ctx = createTestContext();
     const number = seedApprovedPull(ctx);
 
-    expect((await syncApproved(ctx, { number })).removed).toBe(false);
+    const { removed } = await syncApproved(ctx, { number });
+
+    expect(removed).toBe(false);
     expect(ctx.gh.getLabelNameList(number)).toEqual(['approved']);
   });
 
@@ -283,14 +300,7 @@ describe('approved', () => {
 
   it('lets needs human be cleared only after a valid human approval', async () => {
     const ctx = createTestContext();
-    const number = ctx.gh.seedPull({
-      headSha: OLD_SHA,
-      headPushedAt: ctx.clock.isoAfterMinutes(0),
-    });
-
-    ctx.clock.advanceMinutes(1);
-    ctx.gh.seedLabel({ number, labelName: 'needs human' });
-    ctx.clock.advanceMinutes(1);
+    const number = seedNeedsHumanPull(ctx);
 
     await expect(moveLabel(ctx, { number, from: 'needsHuman', to: 'none' })).rejects.toMatchObject({
       code: 'guard-failed',
@@ -351,9 +361,8 @@ describe('labels.mjs command line', () => {
 
   it('exits with the usage code without a command', async () => {
     const ctx = createTestContext();
+    const { exitCode } = await runMain((argList) => main(argList, () => ctx), []);
 
-    expect((await runMain((argList) => main(argList, () => ctx), [])).exitCode).toBe(
-      EXIT_CODE.USAGE,
-    );
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
   });
 });

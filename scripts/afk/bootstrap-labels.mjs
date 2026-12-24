@@ -9,32 +9,35 @@ export const LABEL_ACTION = {
   UNCHANGED: 'unchanged',
 };
 
+const planLabel = ({ labelKey, wanted, existing }) => {
+  if (existing === undefined) {
+    return { labelKey, action: LABEL_ACTION.CREATE, wanted };
+  }
+
+  const current = {
+    name: existing.name,
+    color: existing.color.toLowerCase(),
+    description: existing.description ?? '',
+  };
+  const isUnchanged =
+    current.name === wanted.name &&
+    current.color === wanted.color &&
+    current.description === wanted.description;
+
+  return isUnchanged
+    ? { labelKey, action: LABEL_ACTION.UNCHANGED, wanted }
+    : { labelKey, action: LABEL_ACTION.UPDATE, wanted, current };
+};
+
 export const planLabelList = (config, existingLabelList) =>
   Object.entries(config.labels).map(([labelKey, name]) => {
     const { color, description } = config.labelDetails[labelKey];
-    const wanted = { name, color, description };
-    const existing = existingLabelList.find(
-      (label) => label.name.toLowerCase() === name.toLowerCase(),
-    );
 
-    if (existing === undefined) {
-      return { labelKey, action: LABEL_ACTION.CREATE, wanted };
-    }
-
-    const current = {
-      name: existing.name,
-      color: existing.color.toLowerCase(),
-      description: existing.description ?? '',
-    };
-    const isUnchanged =
-      current.name === name && current.color === color && current.description === description;
-
-    return {
+    return planLabel({
       labelKey,
-      action: isUnchanged ? LABEL_ACTION.UNCHANGED : LABEL_ACTION.UPDATE,
-      wanted,
-      ...(isUnchanged ? {} : { current }),
-    };
+      wanted: { name, color, description },
+      existing: existingLabelList.find((label) => label.name.toLowerCase() === name.toLowerCase()),
+    });
   });
 
 export const bootstrapLabels = async ({ gh, config }) => {

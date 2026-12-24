@@ -32,6 +32,36 @@ const prepareContext = ({ branch = 'TOOLS-AI-06/tighten-permissions', cwd = REPO
 const getDecision = (command, options) =>
   evaluateCommand({ ...prepareContext(options), command }).decision;
 
+const rootList = [];
+
+const runGit = (root, argList) =>
+  execFileSync('git', ['-C', root, ...argList], { stdio: 'ignore' });
+
+const createScratchRepository = () => {
+  const directory = mkdtempSync(join(tmpdir(), 'guard-scratch-'));
+  const root = realpathSync(directory);
+
+  rootList.push(root);
+  runGit(root, ['init', '-q']);
+  runGit(root, [
+    '-c',
+    'user.name=t',
+    '-c',
+    'user.email=t@t',
+    'commit',
+    '-q',
+    '--allow-empty',
+    '-m',
+    'x',
+  ]);
+  runGit(root, ['worktree', 'add', '-q', '--detach', '.afk/scratch/old-dto']);
+  mkdirSync(join(root, '.afk/scratch/plain'));
+  mkdirSync(join(root, 'other'));
+  symlinkSync(join(root, 'other'), join(root, '.afk/scratch/link'));
+
+  return root;
+};
+
 describe('parseScript', () => {
   it('splits compound commands and drops redirect targets', () => {
     const segmentList = parseScript('cd /repo && git status 2>&1 | head -5 > out.txt; echo done');
@@ -252,22 +282,14 @@ describe('evaluateCommand: removing a scratch worktree (T-93)', () => {
   });
 
   describe('on a real repository', () => {
-    let root;
-
-    afterEach(() => rmSync(root, { recursive: true, force: true }));
+    afterEach(() => {
+      for (const root of rootList.splice(0)) {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
 
     it('passes only a registered scratch worktree, never a plain directory or a link', () => {
-      root = realpathSync(mkdtempSync(join(tmpdir(), 'guard-scratch-')));
-      const git = (...argList) =>
-        execFileSync('git', ['-C', root, ...argList], { stdio: 'ignore' });
-
-      git('init', '-q');
-      git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'x');
-      git('worktree', 'add', '-q', '--detach', '.afk/scratch/old-dto');
-      mkdirSync(join(root, '.afk/scratch/plain'));
-      mkdirSync(join(root, 'other'));
-      symlinkSync(join(root, 'other'), join(root, '.afk/scratch/link'));
-
+      const root = createScratchRepository();
       const decide = (command) =>
         evaluateCommand({
           command,

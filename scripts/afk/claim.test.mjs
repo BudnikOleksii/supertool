@@ -46,6 +46,44 @@ const createClaimComment = ({ id, createdAt, authorLogin = 'owner-human', ...mar
   body: withMarker(createClaimMarker(markerFieldMap)),
 });
 
+const seedClaimedIssue = async (ctx, { agent = AGENT_ONE, ...fieldMap } = {}) => {
+  const number = ctx.gh.seedIssue(fieldMap);
+  const { claimCommentId } = await claimItem(ctx, { number, agent });
+
+  return { number, claimCommentId };
+};
+
+const seedStaleClaim = async (ctx) => {
+  const { number, claimCommentId } = await seedClaimedIssue(ctx, { labelList: ['story', 'ready'] });
+
+  ctx.gh.seedComment({
+    number,
+    body: withMarker({
+      role: 'team-lead',
+      agent: AGENT_ONE,
+      kind: 'status',
+      phase: 'implement',
+      round: 1,
+    }),
+  });
+  ctx.gh.store.branchList.push(`TOOLS-${number}/some-story`, 'TOOLS-999/other');
+  ctx.clock.advanceMinutes(TTL_MINUTES + 1);
+
+  return { number, claimCommentId };
+};
+
+const seedOrphanLabel = (ctx) => {
+  const number = ctx.gh.seedIssue({ title: 'orphan label', labelList: ['in progress'] });
+
+  ctx.gh.seedComment({
+    number,
+    authorLogin: OUTSIDER_LOGIN,
+    body: withMarker(createClaimMarker({ agent: AGENT_THREE })),
+  });
+
+  return number;
+};
+
 describe('getClaimState', () => {
   const config = createRaceConfig(createTestConfig(), INSTANCE_COUNT);
   const now = new Date('2026-12-20T10:10:00.000Z');
@@ -267,7 +305,9 @@ describe('claimItem', () => {
       body: withMarker(createClaimMarker({ agent: AGENT_TWO })),
     });
 
-    expect((await claimItem(ctx, { number, agent: AGENT_ONE })).ok).toBe(true);
+    const { ok } = await claimItem(ctx, { number, agent: AGENT_ONE });
+
+    expect(ok).toBe(true);
   });
 
   it('refuses an item that another agent holds, without posting', async () => {
@@ -383,26 +423,6 @@ describe('heartbeatClaim', () => {
 });
 
 describe('takeoverClaim', () => {
-  const seedStaleClaim = async (ctx) => {
-    const number = ctx.gh.seedIssue({ labelList: ['story', 'ready'] });
-    const { claimCommentId } = await claimItem(ctx, { number, agent: AGENT_ONE });
-
-    ctx.gh.seedComment({
-      number,
-      body: withMarker({
-        role: 'team-lead',
-        agent: AGENT_ONE,
-        kind: 'status',
-        phase: 'implement',
-        round: 1,
-      }),
-    });
-    ctx.gh.store.branchList.push(`TOOLS-${number}/some-story`, 'TOOLS-999/other');
-    ctx.clock.advanceMinutes(TTL_MINUTES + 1);
-
-    return { number, claimCommentId };
-  };
-
   it('looks for the branch with the prefix of the config', async () => {
     const ctx = createTestContext({
       config: createRaceConfig(createTestConfig({ project: OTHER_PROJECT }), INSTANCE_COUNT),
@@ -500,8 +520,9 @@ describe('takeoverClaim', () => {
 describe('releaseClaim', () => {
   it('turns the claim marker into a report and removes in progress', async () => {
     const ctx = createClaimContext();
-    const number = ctx.gh.seedIssue({ labelList: ['story', 'ready'] });
-    const { claimCommentId } = await claimItem(ctx, { number, agent: AGENT_ONE });
+    const { number, claimCommentId } = await seedClaimedIssue(ctx, {
+      labelList: ['story', 'ready'],
+    });
     const result = await releaseClaim(ctx, { number, agent: AGENT_ONE, reason: 'needs input' });
     const [comment] = ctx.gh.listStoredComments(number);
 
@@ -515,7 +536,10 @@ describe('releaseClaim', () => {
     expect(parseMarker(comment.body).kind).toBe('report');
     expect(comment.body).toContain('Released by team-lead-1: needs input.');
     expect(ctx.gh.getLabelNameList(number)).toEqual(['story', 'ready']);
-    expect((await claimItem(ctx, { number, agent: AGENT_TWO })).ok).toBe(true);
+
+    const { ok } = await claimItem(ctx, { number, agent: AGENT_TWO });
+
+    expect(ok).toBe(true);
   });
 
   it('reports no-claim when the agent holds nothing', async () => {
@@ -532,23 +556,12 @@ describe('releaseClaim', () => {
 describe('reapClaims', () => {
   it('lists stale claims and in progress labels without a claim, and leaves live ones out', async () => {
     const ctx = createClaimContext();
-    const staleNumber = ctx.gh.seedIssue({ title: 'stale story' });
+    const { number: staleNumber } = await seedClaimedIssue(ctx, { title: 'stale story' });
 
-    await claimItem(ctx, { number: staleNumber, agent: AGENT_ONE });
     ctx.clock.advanceMinutes(TTL_MINUTES + 10);
+    await seedClaimedIssue(ctx, { title: 'live story', agent: AGENT_TWO });
 
-    const liveNumber = ctx.gh.seedIssue({ title: 'live story' });
-
-    await claimItem(ctx, { number: liveNumber, agent: AGENT_TWO });
-
-    const orphanNumber = ctx.gh.seedIssue({ title: 'orphan label', labelList: ['in progress'] });
-
-    ctx.gh.seedComment({
-      number: orphanNumber,
-      authorLogin: OUTSIDER_LOGIN,
-      body: withMarker(createClaimMarker({ agent: AGENT_THREE })),
-    });
-
+    const orphanNumber = seedOrphanLabel(ctx);
     const writeCountBefore = ctx.gh.store.writeList.length;
     const result = await reapClaims(ctx);
 
@@ -612,10 +625,14 @@ describe('claim.mjs command line', () => {
 
   it('exits with the usage code for an unknown command or a missing agent', async () => {
     const ctx = createClaimContext();
-    const run = (argList) => runMain((list) => main(list, () => ctx), argList);
+    const getExitCode = async (argList) => {
+      const { exitCode } = await runMain((list) => main(list, () => ctx), argList);
 
-    expect((await run(['steal', '1', '--agent', AGENT_ONE])).exitCode).toBe(EXIT_CODE.USAGE);
-    expect((await run(['claim', '1'])).exitCode).toBe(EXIT_CODE.USAGE);
-    expect((await run(['claim', 'abc', '--agent', AGENT_ONE])).exitCode).toBe(EXIT_CODE.USAGE);
+      return exitCode;
+    };
+
+    expect(await getExitCode(['steal', '1', '--agent', AGENT_ONE])).toBe(EXIT_CODE.USAGE);
+    expect(await getExitCode(['claim', '1'])).toBe(EXIT_CODE.USAGE);
+    expect(await getExitCode(['claim', 'abc', '--agent', AGENT_ONE])).toBe(EXIT_CODE.USAGE);
   });
 });

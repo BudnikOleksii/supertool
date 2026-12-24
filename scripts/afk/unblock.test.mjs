@@ -65,9 +65,9 @@ describe('unblockStories', () => {
       body: 'No dependencies named.',
     });
 
-    expect((await unblockStories(ctx)).skippedList).toEqual([
-      { number: story, reason: 'no-blockers-listed' },
-    ]);
+    const { skippedList } = await unblockStories(ctx);
+
+    expect(skippedList).toEqual([{ number: story, reason: 'no-blockers-listed' }]);
   });
 
   it('never unblocks from the body of an issue opened by an outsider', async () => {
@@ -79,9 +79,9 @@ describe('unblockStories', () => {
       body: `Blocked by #${closed}`,
     });
 
-    expect((await unblockStories(ctx)).skippedList).toEqual([
-      { number: story, reason: 'untrusted-author' },
-    ]);
+    const { skippedList } = await unblockStories(ctx);
+
+    expect(skippedList).toEqual([{ number: story, reason: 'untrusted-author' }]);
     expect(ctx.gh.getLabelNameList(story)).toEqual(BLOCKED_LABEL_LIST);
   });
 
@@ -97,9 +97,9 @@ describe('unblockStories', () => {
       body: `Correction: Blocked by #${closed}`,
     });
 
-    expect((await unblockStories(ctx)).stillBlockedList).toEqual([
-      { number: story, openBlockerList: [open] },
-    ]);
+    const { stillBlockedList } = await unblockStories(ctx);
+
+    expect(stillBlockedList).toEqual([{ number: story, openBlockerList: [open] }]);
   });
 
   it('is idempotent', async () => {
@@ -110,8 +110,9 @@ describe('unblockStories', () => {
     await unblockStories(ctx);
 
     const writeCount = ctx.gh.store.writeList.length;
+    const { unblockedList } = await unblockStories(ctx);
 
-    expect((await unblockStories(ctx)).unblockedList).toEqual([]);
+    expect(unblockedList).toEqual([]);
     expect(ctx.gh.store.writeList).toHaveLength(writeCount);
   });
 });

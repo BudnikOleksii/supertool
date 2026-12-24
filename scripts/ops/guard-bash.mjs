@@ -12,9 +12,23 @@ const EXIT_BLOCK = 2;
 const MAIN_BRANCH = 'main';
 const BRANCH_REF_PREFIX = 'refs/heads/';
 const PLACEHOLDER = '\u0000';
+/*
+ * The guard imports no other script of the repository: a broken import would end the hook with
+ * an exit code that does not block the command.
+ */
+const EMPTY_LENGTH = 0;
+const SINGLE_COUNT = 1;
+const FIRST_INDEX = 0;
+const LAST_INDEX = -1;
+const NOT_FOUND_INDEX = -1;
+const ONE_CHAR = 1;
+const TWO_CHARS = 2;
+const THREE_CHARS = 3;
+const ONE_ARG = 1;
+const TWO_ARGS = 2;
 
 const ASSIGNMENT_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*=/;
-const HOOKS_PATH_PATTERN = /^core\.hookspath(=|$)/i;
+const HOOKS_PATH_PATTERN = /^core\.hookspath(?:=|$)/i;
 const GLOB_PATTERN = /[*?[]/;
 const DIGITS_PATTERN = /^\d+$/;
 const SCRATCH_DIRECTORY = '.afk/scratch';
@@ -41,7 +55,7 @@ const PLAIN_WRAPPER_SET = new Set([
 const KILL_SET = new Set(['kill', 'pkill', 'killall']);
 const DESTINATION_WRITER_SET = new Set(['cp', 'install', 'rsync', 'ln']);
 const ANY_ARG_WRITER_SET = new Set(['mv', 'tee', 'truncate', 'dd', 'touch', 'chmod']);
-const PROTECTED_FILE_PATTERN = /(^|\/)(\.claude\/settings[^/]*\.json|\.env[^/]*)$/;
+const PROTECTED_FILE_PATTERN = /(?:^|\/)(?:\.claude\/settings[^/]*\.json|\.env[^/]*)$/;
 const GIT_GLOBAL_VALUE_OPTION_SET = new Set([
   '-C',
   '-c',
@@ -62,6 +76,14 @@ const PUSH_VALUE_OPTION_SET = new Set([
 ]);
 const XARGS_VALUE_OPTION_SET = new Set(['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a']);
 const TIMEOUT_VALUE_OPTION_SET = new Set(['-s', '-k', '--signal', '--kill-after']);
+const OPTION_WRAPPER_MAP = new Map([
+  ['env', { valueOptionSet: new Set(['-u', '-C', '-S']) }],
+  ['sudo', { valueOptionSet: new Set(['-u', '-g']) }],
+  ['stdbuf', { valueOptionSet: new Set(['-u', '-g']) }],
+  ['nice', { valueOptionSet: new Set(['-n']) }],
+  ['timeout', { valueOptionSet: TIMEOUT_VALUE_OPTION_SET, hasOperand: true }],
+  ['xargs', { valueOptionSet: XARGS_VALUE_OPTION_SET }],
+]);
 const DOCKER_DIRECT_DELETE_SET = new Set(['rm', 'rmi']);
 const DOCKER_OBJECT_SET = new Set([
   'container',
@@ -84,6 +106,8 @@ const DOCKER_GLOBAL_VALUE_OPTION_SET = new Set([
 ]);
 const PNPM_VALUE_OPTION_SET = new Set(['--filter', '-F', '-C', '--dir', '--workspace-root']);
 const GH_FIELD_OPTION_SET = new Set(['-f', '-F', '--field', '--raw-field', '--input']);
+
+const GH_REPO_OPTION_SET = new Set(['-R', '--repo']);
 
 const GH_READ_ONLY_MAP = {
   pr: new Set(['view', 'list', 'checks', 'diff', 'status', 'create']),
@@ -127,651 +151,692 @@ const NO_VERDICT = prepareVerdict(DECISION.NONE, '');
 const pickStronger = (left, right) =>
   DECISION_RANK[right.decision] > DECISION_RANK[left.decision] ? right : left;
 
-const createLexer = (text) => {
-  const segmentList = [];
-  let index = 0;
+const findQuoteEnd = ({ text, quote, start, description }) => {
+  const end = text.indexOf(quote, start);
 
-  const findClosing = (open, close, start) => {
-    let depth = 1;
-    let position = start;
+  if (end === NOT_FOUND_INDEX) {
+    throw new ParseError(`unterminated ${description}`);
+  }
 
-    while (position < text.length) {
-      const char = text[position];
-
-      if (char === '\\') {
-        position += 2;
-        continue;
-      }
-
-      if (char === "'") {
-        const end = text.indexOf("'", position + 1);
-
-        if (end === -1) {
-          throw new ParseError('unterminated single quote');
-        }
-
-        position = end + 1;
-        continue;
-      }
-
-      if (char === open) {
-        depth += 1;
-      } else if (char === close) {
-        depth -= 1;
-
-        if (depth === 0) {
-          return position;
-        }
-      }
-
-      position += 1;
-    }
-
-    throw new ParseError(`unterminated ${open}`);
-  };
-
-  const parseNested = (innerText) => {
-    for (const segment of parseScript(innerText)) {
-      segmentList.push({ ...segment, isNested: true });
-    }
-  };
-
-  const readSubstitution = () => {
-    if (text[index + 2] === '(') {
-      const end = findClosing('(', ')', index + 3);
-      index = text[end + 1] === ')' ? end + 2 : end + 1;
-
-      return;
-    }
-
-    const end = findClosing('(', ')', index + 2);
-    parseNested(text.slice(index + 2, end));
-    index = end + 1;
-  };
-
-  const readBacktick = () => {
-    let end = index + 1;
-
-    while (end < text.length && text[end] !== '`') {
-      end += text[end] === '\\' ? 2 : 1;
-    }
-
-    if (end >= text.length) {
-      throw new ParseError('unterminated backtick');
-    }
-
-    parseNested(text.slice(index + 1, end).replaceAll('\\`', '`'));
-    index = end + 1;
-  };
-
-  let wordList = [];
-  let redirectTargetList = [];
-  let buffer = '';
-  let isWordStarted = false;
-  let isDynamic = false;
-  let isRedirectTarget = false;
-  let pendingHeredocList = [];
-
-  const endWord = () => {
-    if (!isWordStarted) {
-      return;
-    }
-
-    if (isRedirectTarget) {
-      redirectTargetList.push({ value: buffer, isDynamic });
-      isRedirectTarget = false;
-    } else {
-      wordList.push({ value: buffer, isDynamic });
-    }
-
-    buffer = '';
-    isWordStarted = false;
-    isDynamic = false;
-  };
-
-  const endSegment = () => {
-    endWord();
-
-    if (wordList.length > 0 || redirectTargetList.length > 0) {
-      segmentList.push({ wordList, redirectTargetList, isNested: false });
-    }
-
-    wordList = [];
-    redirectTargetList = [];
-  };
-
-  const skipHeredocBodies = () => {
-    for (const { delimiter, isTabStripped } of pendingHeredocList) {
-      let isClosed = false;
-
-      while (index < text.length) {
-        const lineEnd = text.indexOf('\n', index);
-        const line = text.slice(index, lineEnd === -1 ? text.length : lineEnd);
-        index = lineEnd === -1 ? text.length : lineEnd + 1;
-
-        if ((isTabStripped ? line.replace(/^\t+/, '') : line) === delimiter) {
-          isClosed = true;
-          break;
-        }
-      }
-
-      if (!isClosed) {
-        throw new ParseError(`unterminated heredoc ${delimiter}`);
-      }
-    }
-
-    pendingHeredocList = [];
-  };
-
-  const readHeredocDelimiter = () => {
-    while (text[index] === ' ' || text[index] === '\t') {
-      index += 1;
-    }
-
-    let delimiter = '';
-
-    while (index < text.length && !/[\s;&|<>()]/.test(text[index])) {
-      const char = text[index];
-
-      if (char === "'" || char === '"') {
-        const end = text.indexOf(char, index + 1);
-
-        if (end === -1) {
-          throw new ParseError('unterminated heredoc delimiter quote');
-        }
-
-        delimiter += text.slice(index + 1, end);
-        index = end + 1;
-        continue;
-      }
-
-      if (char === '\\') {
-        delimiter += text[index + 1] ?? '';
-        index += 2;
-        continue;
-      }
-
-      delimiter += char;
-      index += 1;
-    }
-
-    if (delimiter === '') {
-      throw new ParseError('heredoc without a delimiter');
-    }
-
-    return delimiter;
-  };
-
-  const readDoubleQuoted = () => {
-    index += 1;
-
-    while (index < text.length) {
-      const char = text[index];
-
-      if (char === '"') {
-        index += 1;
-
-        return;
-      }
-
-      if (char === '\\') {
-        const next = text[index + 1];
-        buffer += '$`"\\\n'.includes(next) ? next : `\\${next ?? ''}`;
-        index += 2;
-        continue;
-      }
-
-      if (char === '$' && text[index + 1] === '(') {
-        isDynamic = true;
-        buffer += PLACEHOLDER;
-        readSubstitution();
-        continue;
-      }
-
-      if (char === '`') {
-        isDynamic = true;
-        buffer += PLACEHOLDER;
-        readBacktick();
-        continue;
-      }
-
-      if (char === '$') {
-        isDynamic = true;
-      }
-
-      buffer += char;
-      index += 1;
-    }
-
-    throw new ParseError('unterminated double quote');
-  };
-
-  const readRedirect = () => {
-    if (DIGITS_PATTERN.test(buffer) && !isDynamic) {
-      buffer = '';
-      isWordStarted = false;
-    } else {
-      endWord();
-    }
-
-    index += 1;
-
-    if (text[index] === '>' || text[index] === '|') {
-      index += 1;
-    }
-
-    if (text[index] === '&') {
-      index += 1;
-
-      if (/[\d-]/.test(text[index] ?? '')) {
-        while (/[\d-]/.test(text[index] ?? '')) {
-          index += 1;
-        }
-
-        return;
-      }
-    }
-
-    isRedirectTarget = true;
-  };
-
-  const run = () => {
-    while (index < text.length) {
-      const char = text[index];
-      const next = text[index + 1];
-
-      if (char === ' ' || char === '\t') {
-        endWord();
-        index += 1;
-        continue;
-      }
-
-      if (char === '\n') {
-        endSegment();
-        index += 1;
-        skipHeredocBodies();
-        continue;
-      }
-
-      if (char === '#' && !isWordStarted) {
-        const lineEnd = text.indexOf('\n', index);
-        index = lineEnd === -1 ? text.length : lineEnd;
-        continue;
-      }
-
-      if (char === '\\') {
-        if (next === '\n') {
-          index += 2;
-          continue;
-        }
-
-        buffer += next ?? '';
-        isWordStarted = true;
-        index += 2;
-        continue;
-      }
-
-      if (char === "'") {
-        const end = text.indexOf("'", index + 1);
-
-        if (end === -1) {
-          throw new ParseError('unterminated single quote');
-        }
-
-        buffer += text.slice(index + 1, end);
-        isWordStarted = true;
-        index = end + 1;
-        continue;
-      }
-
-      if (char === '"') {
-        isWordStarted = true;
-        readDoubleQuoted();
-        continue;
-      }
-
-      if (char === '$' && next === '(') {
-        isWordStarted = true;
-        isDynamic = true;
-        buffer += PLACEHOLDER;
-        readSubstitution();
-        continue;
-      }
-
-      if (char === '`') {
-        isWordStarted = true;
-        isDynamic = true;
-        buffer += PLACEHOLDER;
-        readBacktick();
-        continue;
-      }
-
-      if (char === '$') {
-        isWordStarted = true;
-        isDynamic = true;
-        buffer += char;
-        index += 1;
-        continue;
-      }
-
-      if (char === '<') {
-        if (next === '<' && text[index + 2] === '<') {
-          endWord();
-          index += 3;
-          isRedirectTarget = true;
-          continue;
-        }
-
-        if (next === '<') {
-          endWord();
-          const isTabStripped = text[index + 2] === '-';
-          index += isTabStripped ? 3 : 2;
-          pendingHeredocList.push({ delimiter: readHeredocDelimiter(), isTabStripped });
-          continue;
-        }
-
-        endWord();
-        index += next === '(' ? 0 : 1;
-
-        if (next === '(') {
-          const end = findClosing('(', ')', index + 2);
-          parseNested(text.slice(index + 2, end));
-          index = end + 1;
-          continue;
-        }
-
-        isRedirectTarget = true;
-        continue;
-      }
-
-      if (char === '>') {
-        if (next === '(') {
-          endWord();
-          const end = findClosing('(', ')', index + 2);
-          parseNested(text.slice(index + 2, end));
-          index = end + 1;
-          continue;
-        }
-
-        readRedirect();
-        continue;
-      }
-
-      if (char === '&' && next === '>') {
-        endWord();
-        index += text[index + 2] === '>' ? 3 : 2;
-        isRedirectTarget = true;
-        continue;
-      }
-
-      if (char === ';' || char === '&' || char === '|' || char === '(' || char === ')') {
-        endSegment();
-        index += 1;
-        continue;
-      }
-
-      buffer += char;
-      isWordStarted = true;
-      index += 1;
-    }
-
-    endSegment();
-
-    if (pendingHeredocList.length > 0) {
-      throw new ParseError('heredoc without a body');
-    }
-
-    return segmentList;
-  };
-
-  return { run };
+  return end;
 };
 
-export const parseScript = (text) => createLexer(text).run();
+const skipInsideParentheses = (text, position) => {
+  if (text[position] === '\\') {
+    return position + TWO_CHARS;
+  }
 
-const checkIsAssignment = (value) => ASSIGNMENT_PATTERN.test(value);
+  return text[position] === "'"
+    ? findQuoteEnd({
+        text,
+        quote: "'",
+        start: position + ONE_CHAR,
+        description: 'single quote',
+      }) + ONE_CHAR
+    : position + ONE_CHAR;
+};
 
-const checkIsHuskyOff = (value) => /^HUSKY=(0|false)$/.test(value);
+const findClosingParenthesis = (text, start) => {
+  let openCount = 1;
+  let position = start;
 
-const stripPrefix = (wordList) => {
-  const remainingList = [...wordList];
-  let verdict = NO_VERDICT;
-
-  const skipOptions = (valueOptionSet = new Set()) => {
-    while (remainingList[0]?.value.startsWith('-')) {
-      const option = remainingList.shift().value;
-
-      if (valueOptionSet.has(option)) {
-        remainingList.shift();
-      }
-    }
-  };
-
-  const skipAssignments = () => {
-    while (remainingList[0] && checkIsAssignment(remainingList[0].value)) {
-      const assignment = remainingList.shift().value;
-
-      if (checkIsHuskyOff(assignment)) {
-        verdict = prepareVerdict(DECISION.DENY, 'HUSKY=0 switches the git hooks off');
-      }
-    }
-  };
-
-  let isChanged = true;
-
-  while (isChanged && remainingList.length > 0) {
-    isChanged = true;
-    skipAssignments();
-    const head = remainingList[0]?.value;
-
-    if (head === undefined) {
-      break;
+  while (position < text.length) {
+    if (text[position] === '(') {
+      openCount += ONE_CHAR;
+    } else if (text[position] === ')') {
+      openCount -= ONE_CHAR;
     }
 
-    if (PLAIN_WRAPPER_SET.has(head)) {
-      remainingList.shift();
-    } else if (head === 'env') {
-      remainingList.shift();
-      skipOptions(new Set(['-u', '-C', '-S']));
-    } else if (head === 'sudo' || head === 'stdbuf') {
-      remainingList.shift();
-      skipOptions(new Set(['-u', '-g']));
-    } else if (head === 'nice') {
-      remainingList.shift();
-      skipOptions(new Set(['-n']));
-    } else if (head === 'timeout') {
-      remainingList.shift();
-      skipOptions(TIMEOUT_VALUE_OPTION_SET);
-      remainingList.shift();
-    } else if (head === 'xargs') {
-      remainingList.shift();
-      skipOptions(XARGS_VALUE_OPTION_SET);
-    } else {
-      isChanged = false;
+    if (openCount === EMPTY_LENGTH) {
+      return position;
+    }
+
+    position = skipInsideParentheses(text, position);
+  }
+
+  throw new ParseError('unterminated (');
+};
+
+const findLineEnd = (text, start) => {
+  const lineEnd = text.indexOf('\n', start);
+
+  return lineEnd === NOT_FOUND_INDEX ? text.length : lineEnd;
+};
+
+const createLexer = (text) => ({
+  text,
+  index: 0,
+  segmentList: [],
+  wordList: [],
+  redirectTargetList: [],
+  buffer: '',
+  isWordStarted: false,
+  isDynamic: false,
+  isRedirectTarget: false,
+  pendingHeredocList: [],
+});
+
+const parseNested = (lexer, innerText) => {
+  for (const segment of parseScript(innerText)) {
+    lexer.segmentList.push({ ...segment, isNested: true });
+  }
+};
+
+// Reads `$(…)`, `<(…)` and `>(…)`: the index is on the first of the two opening characters.
+const readNestedScript = (lexer) => {
+  const { text, index } = lexer;
+  const end = findClosingParenthesis(text, index + TWO_CHARS);
+
+  parseNested(lexer, text.slice(index + TWO_CHARS, end));
+  lexer.index = end + ONE_CHAR;
+};
+
+const readSubstitution = (lexer) => {
+  const { text, index } = lexer;
+
+  if (text[index + TWO_CHARS] !== '(') {
+    readNestedScript(lexer);
+
+    return;
+  }
+
+  const end = findClosingParenthesis(text, index + THREE_CHARS);
+
+  lexer.index = end + (text[end + ONE_CHAR] === ')' ? TWO_CHARS : ONE_CHAR);
+};
+
+const readBacktick = (lexer) => {
+  const { text, index } = lexer;
+  let end = index + ONE_CHAR;
+
+  while (end < text.length && text[end] !== '`') {
+    end += text[end] === '\\' ? TWO_CHARS : ONE_CHAR;
+  }
+
+  if (end >= text.length) {
+    throw new ParseError('unterminated backtick');
+  }
+
+  parseNested(lexer, text.slice(index + ONE_CHAR, end).replaceAll('\\`', '`'));
+  lexer.index = end + ONE_CHAR;
+};
+
+const readDynamicPart = (lexer, readPart) => {
+  lexer.isWordStarted = true;
+  lexer.isDynamic = true;
+  lexer.buffer += PLACEHOLDER;
+  readPart(lexer);
+};
+
+const readPlainChar = (lexer) => {
+  const char = lexer.text[lexer.index];
+
+  lexer.isWordStarted = true;
+  lexer.isDynamic ||= char === '$';
+  lexer.buffer += char;
+  lexer.index += ONE_CHAR;
+};
+
+const endWord = (lexer) => {
+  if (!lexer.isWordStarted) {
+    return;
+  }
+
+  const word = { value: lexer.buffer, isDynamic: lexer.isDynamic };
+
+  if (lexer.isRedirectTarget) {
+    lexer.redirectTargetList.push(word);
+    lexer.isRedirectTarget = false;
+  } else {
+    lexer.wordList.push(word);
+  }
+
+  lexer.buffer = '';
+  lexer.isWordStarted = false;
+  lexer.isDynamic = false;
+};
+
+const endSegment = (lexer) => {
+  endWord(lexer);
+
+  const { wordList, redirectTargetList } = lexer;
+
+  if (wordList.length > EMPTY_LENGTH || redirectTargetList.length > EMPTY_LENGTH) {
+    lexer.segmentList.push({ wordList, redirectTargetList, isNested: false });
+  }
+
+  lexer.wordList = [];
+  lexer.redirectTargetList = [];
+};
+
+const readLine = (lexer) => {
+  const { text, index } = lexer;
+  const lineEnd = findLineEnd(text, index);
+
+  lexer.index = Math.min(lineEnd + ONE_CHAR, text.length);
+
+  return text.slice(index, lineEnd);
+};
+
+const skipHeredocBody = (lexer, { delimiter, isTabStripped }) => {
+  while (lexer.index < lexer.text.length) {
+    const line = readLine(lexer);
+
+    if ((isTabStripped ? line.replace(/^\t+/, '') : line) === delimiter) {
+      return;
     }
   }
 
-  return { wordList: remainingList, verdict };
+  throw new ParseError(`unterminated heredoc ${delimiter}`);
+};
+
+const skipHeredocBodies = (lexer) => {
+  for (const heredoc of lexer.pendingHeredocList) {
+    skipHeredocBody(lexer, heredoc);
+  }
+
+  lexer.pendingHeredocList = [];
+};
+
+const readQuotedDelimiterPart = (lexer) => {
+  const { text, index } = lexer;
+  const start = index + ONE_CHAR;
+  const end = findQuoteEnd({
+    text,
+    quote: text[index],
+    start,
+    description: 'heredoc delimiter quote',
+  });
+
+  lexer.index = end + ONE_CHAR;
+
+  return text.slice(start, end);
+};
+
+const readDelimiterPart = (lexer) => {
+  const { text, index } = lexer;
+  const char = text[index];
+
+  if (char === "'" || char === '"') {
+    return readQuotedDelimiterPart(lexer);
+  }
+
+  if (char === '\\') {
+    lexer.index += TWO_CHARS;
+
+    return text[index + ONE_CHAR] ?? '';
+  }
+
+  lexer.index += ONE_CHAR;
+
+  return char;
+};
+
+const readHeredocDelimiter = (lexer) => {
+  const { text } = lexer;
+  let delimiter = '';
+
+  while (text[lexer.index] === ' ' || text[lexer.index] === '\t') {
+    lexer.index += ONE_CHAR;
+  }
+
+  while (lexer.index < text.length && !/[\s;&|<>()]/.test(text[lexer.index])) {
+    delimiter += readDelimiterPart(lexer);
+  }
+
+  if (delimiter === '') {
+    throw new ParseError('heredoc without a delimiter');
+  }
+
+  return delimiter;
+};
+
+const readQuotedEscape = (lexer) => {
+  const next = lexer.text[lexer.index + ONE_CHAR];
+
+  lexer.buffer += '$`"\\\n'.includes(next) ? next : `\\${next ?? ''}`;
+  lexer.index += TWO_CHARS;
+};
+
+const readDollar = (lexer) => {
+  if (lexer.text[lexer.index + ONE_CHAR] === '(') {
+    readDynamicPart(lexer, readSubstitution);
+  } else {
+    readPlainChar(lexer);
+  }
+};
+
+const readBacktickPart = (lexer) => readDynamicPart(lexer, readBacktick);
+
+const QUOTED_READER_BY_CHAR = new Map([
+  ['\\', readQuotedEscape],
+  ['$', readDollar],
+  ['`', readBacktickPart],
+]);
+
+const readDoubleQuoted = (lexer) => {
+  const { text } = lexer;
+
+  lexer.isWordStarted = true;
+  lexer.index += ONE_CHAR;
+
+  while (lexer.index < text.length && text[lexer.index] !== '"') {
+    const readPart = QUOTED_READER_BY_CHAR.get(text[lexer.index]) ?? readPlainChar;
+
+    readPart(lexer);
+  }
+
+  if (lexer.index >= text.length) {
+    throw new ParseError('unterminated double quote');
+  }
+
+  lexer.index += ONE_CHAR;
+};
+
+// A digit right before the `>` is a file descriptor, not a word.
+const endWordBeforeRedirect = (lexer) => {
+  if (DIGITS_PATTERN.test(lexer.buffer) && !lexer.isDynamic) {
+    lexer.buffer = '';
+    lexer.isWordStarted = false;
+  } else {
+    endWord(lexer);
+  }
+};
+
+// Skips the `&1` or `&-` of a redirect; `false` when the target is a file.
+const skipDescriptorTarget = (lexer) => {
+  const { text } = lexer;
+
+  if (text[lexer.index] !== '&') {
+    return false;
+  }
+
+  lexer.index += ONE_CHAR;
+
+  const start = lexer.index;
+
+  while (/[\d-]/.test(text[lexer.index] ?? '')) {
+    lexer.index += ONE_CHAR;
+  }
+
+  return lexer.index > start;
+};
+
+const readRedirect = (lexer) => {
+  const { text } = lexer;
+
+  endWordBeforeRedirect(lexer);
+  lexer.index += ONE_CHAR;
+
+  if (text[lexer.index] === '>' || text[lexer.index] === '|') {
+    lexer.index += ONE_CHAR;
+  }
+
+  if (!skipDescriptorTarget(lexer)) {
+    lexer.isRedirectTarget = true;
+  }
+};
+
+const readBlank = (lexer) => {
+  endWord(lexer);
+  lexer.index += ONE_CHAR;
+};
+
+const readSeparator = (lexer) => {
+  endSegment(lexer);
+  lexer.index += ONE_CHAR;
+};
+
+const readLineBreak = (lexer) => {
+  readSeparator(lexer);
+  skipHeredocBodies(lexer);
+};
+
+const readHash = (lexer) => {
+  if (lexer.isWordStarted) {
+    readPlainChar(lexer);
+  } else {
+    lexer.index = findLineEnd(lexer.text, lexer.index);
+  }
+};
+
+const readEscape = (lexer) => {
+  const next = lexer.text[lexer.index + ONE_CHAR];
+
+  if (next !== '\n') {
+    lexer.buffer += next ?? '';
+    lexer.isWordStarted = true;
+  }
+
+  lexer.index += TWO_CHARS;
+};
+
+const readSingleQuoted = (lexer) => {
+  const { text } = lexer;
+  const start = lexer.index + ONE_CHAR;
+  const end = findQuoteEnd({ text, quote: "'", start, description: 'single quote' });
+
+  lexer.buffer += text.slice(start, end);
+  lexer.isWordStarted = true;
+  lexer.index = end + ONE_CHAR;
+};
+
+const readHeredocStart = (lexer) => {
+  const isTabStripped = lexer.text[lexer.index + TWO_CHARS] === '-';
+
+  lexer.index += isTabStripped ? THREE_CHARS : TWO_CHARS;
+  lexer.pendingHeredocList.push({ delimiter: readHeredocDelimiter(lexer), isTabStripped });
+};
+
+const readRedirectTarget = (lexer, operatorLength) => {
+  lexer.index += operatorLength;
+  lexer.isRedirectTarget = true;
+};
+
+const readInput = (lexer) => {
+  const { text, index } = lexer;
+
+  endWord(lexer);
+
+  if (text.startsWith('<<<', index)) {
+    readRedirectTarget(lexer, THREE_CHARS);
+  } else if (text.startsWith('<<', index)) {
+    readHeredocStart(lexer);
+  } else if (text.startsWith('<(', index)) {
+    readNestedScript(lexer);
+  } else {
+    readRedirectTarget(lexer, ONE_CHAR);
+  }
+};
+
+const readOutput = (lexer) => {
+  if (lexer.text[lexer.index + ONE_CHAR] === '(') {
+    endWord(lexer);
+    readNestedScript(lexer);
+  } else {
+    readRedirect(lexer);
+  }
+};
+
+const readAmpersand = (lexer) => {
+  const { text, index } = lexer;
+
+  if (text[index + ONE_CHAR] === '>') {
+    endWord(lexer);
+    readRedirectTarget(lexer, text[index + TWO_CHARS] === '>' ? THREE_CHARS : TWO_CHARS);
+  } else {
+    readSeparator(lexer);
+  }
+};
+
+const READER_BY_CHAR = new Map([
+  [' ', readBlank],
+  ['\t', readBlank],
+  ['\n', readLineBreak],
+  ['#', readHash],
+  ['\\', readEscape],
+  ["'", readSingleQuoted],
+  ['"', readDoubleQuoted],
+  ['$', readDollar],
+  ['`', readBacktickPart],
+  ['<', readInput],
+  ['>', readOutput],
+  ['&', readAmpersand],
+  [';', readSeparator],
+  ['|', readSeparator],
+  ['(', readSeparator],
+  [')', readSeparator],
+]);
+
+export const parseScript = (text) => {
+  const lexer = createLexer(text);
+
+  while (lexer.index < text.length) {
+    const readPart = READER_BY_CHAR.get(text[lexer.index]) ?? readPlainChar;
+
+    readPart(lexer);
+  }
+
+  endSegment(lexer);
+
+  if (lexer.pendingHeredocList.length > EMPTY_LENGTH) {
+    throw new ParseError('heredoc without a body');
+  }
+
+  return lexer.segmentList;
+};
+
+const checkIsAssignment = (value) => ASSIGNMENT_PATTERN.test(value);
+
+const checkIsHuskyOff = (value) => /^HUSKY=(?:0|false)$/.test(value);
+
+const skipOptions = (remainingList, valueOptionSet) => {
+  while (remainingList.at(FIRST_INDEX)?.value.startsWith('-')) {
+    const { value: option } = remainingList.shift();
+
+    if (valueOptionSet.has(option)) {
+      remainingList.shift();
+    }
+  }
+};
+
+// Returns whether one of the skipped assignments switches husky off.
+const skipAssignments = (remainingList) => {
+  const commandIndex = remainingList.findIndex((word) => !checkIsAssignment(word.value));
+  const assignmentList = remainingList.splice(
+    FIRST_INDEX,
+    commandIndex === NOT_FOUND_INDEX ? remainingList.length : commandIndex,
+  );
+
+  return assignmentList.some((word) => checkIsHuskyOff(word.value));
+};
+
+const skipWrapperOptions = (remainingList, { valueOptionSet, hasOperand = false }) => {
+  skipOptions(remainingList, valueOptionSet);
+
+  if (hasOperand) {
+    remainingList.shift();
+  }
+};
+
+// Returns whether the first word was a wrapper such as `env` or `sudo`.
+const skipWrapper = (remainingList) => {
+  const [head] = remainingList;
+  const optionWrapper = OPTION_WRAPPER_MAP.get(head?.value);
+
+  if (optionWrapper === undefined && !PLAIN_WRAPPER_SET.has(head?.value)) {
+    return false;
+  }
+
+  remainingList.shift();
+
+  if (optionWrapper !== undefined) {
+    skipWrapperOptions(remainingList, optionWrapper);
+  }
+
+  return true;
+};
+
+const stripPrefix = (wordList) => {
+  const remainingList = [...wordList];
+  let isHuskyOff = false;
+  let isChanged = true;
+
+  while (isChanged) {
+    isHuskyOff = skipAssignments(remainingList) || isHuskyOff;
+    isChanged = skipWrapper(remainingList);
+  }
+
+  return {
+    wordList: remainingList,
+    verdict: isHuskyOff
+      ? prepareVerdict(DECISION.DENY, 'HUSKY=0 switches the git hooks off')
+      : NO_VERDICT,
+  };
 };
 
 const listValue = (wordList) => wordList.map((word) => word.value);
 
 const checkHasShortFlag = (value, flag) =>
-  /^-[A-Za-z]+$/.test(value) && !value.startsWith('--') && value.slice(1).includes(flag);
+  /^-[A-Za-z]+$/.test(value) && !value.startsWith('--') && value.slice(ONE_CHAR).includes(flag);
 
 const normalizeBranchName = (refName) =>
   refName.startsWith(BRANCH_REF_PREFIX) ? refName.slice(BRANCH_REF_PREFIX.length) : refName;
 
-const parseGitInvocation = (argList, cwd) => {
-  let gitCwd = cwd;
+const splitGitOptions = (argList) => {
+  const optionList = [];
   let position = 0;
-  let verdict = NO_VERDICT;
 
   while (position < argList.length && argList[position].value.startsWith('-')) {
-    const option = argList[position].value;
-    const [optionName, inlineValue] = option.split(/=(.*)/s);
+    const { value: option } = argList[position];
     const hasSeparateValue = GIT_GLOBAL_VALUE_OPTION_SET.has(option);
-    const value = hasSeparateValue ? argList[position + 1] : undefined;
 
-    if (option === '-C' && value) {
-      gitCwd = value.isDynamic || gitCwd === null ? null : resolve(gitCwd, value.value);
-    }
-
-    if (
-      (option === '-c' && value && HOOKS_PATH_PATTERN.test(value.value)) ||
-      (optionName === '--config-env' && HOOKS_PATH_PATTERN.test(inlineValue ?? value?.value ?? ''))
-    ) {
-      verdict = prepareVerdict(
-        DECISION.DENY,
-        'overriding core.hooksPath switches the git hooks off',
-      );
-    }
-
-    position += hasSeparateValue ? 2 : 1;
+    optionList.push({ option, value: hasSeparateValue ? argList[position + ONE_ARG] : undefined });
+    position += hasSeparateValue ? TWO_ARGS : ONE_ARG;
   }
+
+  return { optionList, position };
+};
+
+const checkOverridesHooksPath = ({ option, value }) => {
+  const [optionName, inlineValue] = option.split(/=(?<inlineValue>.*)/s);
+
+  return (
+    (option === '-c' && value !== undefined && HOOKS_PATH_PATTERN.test(value.value)) ||
+    (optionName === '--config-env' && HOOKS_PATH_PATTERN.test(inlineValue ?? value?.value ?? ''))
+  );
+};
+
+const parseGitInvocation = (argList, cwd) => {
+  const { optionList, position } = splitGitOptions(argList);
+  const gitCwd = optionList
+    .filter(({ option, value }) => option === '-C' && value !== undefined)
+    .reduce(
+      (currentCwd, { value }) =>
+        value.isDynamic || currentCwd === null ? null : resolve(currentCwd, value.value),
+      cwd,
+    );
 
   return {
     gitCwd,
     subcommand: argList[position]?.value,
-    subArgList: argList.slice(position + 1),
-    verdict,
+    subArgList: argList.slice(position + ONE_ARG),
+    verdict: optionList.some(checkOverridesHooksPath)
+      ? prepareVerdict(DECISION.DENY, 'overriding core.hooksPath switches the git hooks off')
+      : NO_VERDICT,
   };
 };
 
-const evaluateCommit = (valueList) => {
-  for (let position = 0; position < valueList.length; position += 1) {
+const readCommitFlags = (value) => {
+  for (const flag of value.slice(ONE_CHAR)) {
+    if (flag === 'n') {
+      return { isNoVerify: true, hasSeparateValue: false };
+    }
+
+    if (COMMIT_VALUE_SHORT_SET.has(flag)) {
+      return { isNoVerify: false, hasSeparateValue: value.endsWith(flag) };
+    }
+  }
+
+  return { isNoVerify: false, hasSeparateValue: false };
+};
+
+const evaluateCommit = ({ valueList }) => {
+  let position = 0;
+
+  while (position < valueList.length && valueList[position] !== '--') {
     const value = valueList[position];
+    const isShortFlagGroup = value.startsWith('-') && !value.startsWith('--');
+    const { isNoVerify, hasSeparateValue } = readCommitFlags(isShortFlagGroup ? value : '');
 
-    if (value === '--') {
-      break;
+    if (isNoVerify) {
+      return prepareVerdict(DECISION.DENY, 'git commit -n skips the git hooks (--no-verify)');
     }
 
-    if (value.startsWith('--') || !value.startsWith('-') || value === '-') {
-      continue;
-    }
-
-    for (const flag of value.slice(1)) {
-      if (flag === 'n') {
-        return prepareVerdict(DECISION.DENY, 'git commit -n skips the git hooks (--no-verify)');
-      }
-
-      if (COMMIT_VALUE_SHORT_SET.has(flag)) {
-        if (value.endsWith(flag)) {
-          position += 1;
-        }
-
-        break;
-      }
-    }
+    position += hasSeparateValue ? TWO_ARGS : ONE_ARG;
   }
 
   return NO_VERDICT;
 };
 
-const evaluatePush = ({ valueList, gitCwd, getCurrentBranch }) => {
-  const positionalList = [];
+const checkIsForcePushOption = (value) =>
+  value.startsWith('--force-with-lease') ||
+  PUSH_FORCE_LONG_SET.has(value) ||
+  checkHasShortFlag(value, 'f');
 
-  for (let position = 0; position < valueList.length; position += 1) {
+const readPushArguments = (valueList) => {
+  const positionalList = [];
+  let position = 0;
+
+  while (position < valueList.length && valueList[position] !== '--') {
     const value = valueList[position];
 
-    if (value === '--') {
-      positionalList.push(...valueList.slice(position + 1));
-      break;
-    }
-
-    if (
-      value.startsWith('--force-with-lease') ||
-      PUSH_FORCE_LONG_SET.has(value) ||
-      checkHasShortFlag(value, 'f')
-    ) {
-      return prepareVerdict(DECISION.DENY, 'force-push is never allowed');
-    }
-
-    if (PUSH_VALUE_OPTION_SET.has(value)) {
-      position += 1;
-      continue;
+    if (checkIsForcePushOption(value)) {
+      return { isForced: true, positionalList };
     }
 
     if (!value.startsWith('-')) {
       positionalList.push(value);
     }
+
+    position += PUSH_VALUE_OPTION_SET.has(value) ? TWO_ARGS : ONE_ARG;
   }
 
-  const refspecList = positionalList.slice(1);
+  return {
+    isForced: false,
+    positionalList: [...positionalList, ...valueList.slice(position + ONE_ARG)],
+  };
+};
+
+const listPushTargetList = (refspecList, currentBranch) =>
+  refspecList.length === EMPTY_LENGTH
+    ? [currentBranch]
+    : refspecList.map((refspec) => {
+        const target = refspec.includes(':')
+          ? refspec.slice(refspec.lastIndexOf(':') + ONE_CHAR)
+          : refspec;
+
+        return target === 'HEAD' ? currentBranch : normalizeBranchName(target);
+      });
+
+const evaluatePush = ({ valueList, gitCwd, context }) => {
+  const { isForced, positionalList } = readPushArguments(valueList);
+  const refspecList = positionalList.slice(ONE_ARG);
+
+  if (isForced) {
+    return prepareVerdict(DECISION.DENY, 'force-push is never allowed');
+  }
 
   if (refspecList.some((refspec) => refspec.startsWith('+'))) {
     return prepareVerdict(DECISION.DENY, 'a +refspec is a force-push');
   }
 
-  const currentBranch = gitCwd === null ? null : getCurrentBranch(gitCwd);
-  const targetList =
-    refspecList.length === 0
-      ? [currentBranch]
-      : refspecList.map((refspec) => {
-          const target = refspec.includes(':')
-            ? refspec.slice(refspec.lastIndexOf(':') + 1)
-            : refspec;
+  const currentBranch = gitCwd === null ? null : context.getCurrentBranch(gitCwd);
 
-          return target === 'HEAD' ? currentBranch : normalizeBranchName(target);
-        });
-
-  if (targetList.includes(MAIN_BRANCH)) {
+  if (listPushTargetList(refspecList, currentBranch).includes(MAIN_BRANCH)) {
     return prepareVerdict(DECISION.DENY, 'pushing to main is never allowed; open a PR');
   }
 
-  if (refspecList.length === 0 && gitCwd === null) {
-    return prepareVerdict(DECISION.DENY, 'cannot tell which branch a bare git push targets');
-  }
-
-  return NO_VERDICT;
+  return refspecList.length === EMPTY_LENGTH && gitCwd === null
+    ? prepareVerdict(DECISION.DENY, 'cannot tell which branch a bare git push targets')
+    : NO_VERDICT;
 };
 
-// T-93: a reviewer's scratch worktree (`.afk/scratch/<name>` of the current checkout) is
-// throw-away by definition, so `git worktree remove --force` may drop it. It must be the only
-// command of the call, one literal direct child of that directory, with no `..` and no symlink
-// on the way, and itself a registered worktree: git matches an unregistered argument against
-// the last path components of the other worktrees, which could pick a live one.
-const checkIsScratchWorktree = ({
-  subArgList,
-  gitCwd,
-  getToplevel,
-  getRealPath,
-  listWorktreePaths,
-  isSoleSegment,
-}) => {
+const listPathWordList = (subArgList) => {
   const optionEnd = subArgList.findIndex((word) => word.value === '--');
-  const pathList = subArgList.filter(
+
+  return subArgList.filter(
     (word, index) =>
       word.value !== '--' &&
-      ((optionEnd !== -1 && index > optionEnd) || !word.value.startsWith('-')),
+      ((optionEnd !== NOT_FOUND_INDEX && index > optionEnd) || !word.value.startsWith('-')),
   );
+};
 
-  if (!isSoleSegment || pathList.length !== 1 || gitCwd === null) {
-    return false;
-  }
+const checkIsLiteralPath = ({ value, isDynamic }) =>
+  !isDynamic && !value.startsWith('~') && !value.split('/').includes('..');
 
-  const [pathWord] = pathList;
-
-  if (
-    pathWord.isDynamic ||
-    pathWord.value.startsWith('~') ||
-    pathWord.value.split('/').includes('..')
-  ) {
-    return false;
-  }
-
-  const toplevel = getToplevel(gitCwd);
-
-  if (toplevel === null) {
-    return false;
-  }
-
-  const target = resolve(gitCwd, pathWord.value);
-
-  if (dirname(target) !== resolve(toplevel, SCRATCH_DIRECTORY)) {
-    return false;
-  }
-
+const checkIsRegisteredWorktree = ({ target, toplevel, gitCwd, context }) => {
+  const { getRealPath, listWorktreePaths } = context;
   const realToplevel = getRealPath(toplevel);
   const realTarget = getRealPath(target);
 
@@ -786,8 +851,118 @@ const checkIsScratchWorktree = ({
   return (listWorktreePaths(gitCwd) ?? []).some((path) => getRealPath(path) === realTarget);
 };
 
+/*
+ * T-93: a reviewer's scratch worktree (`.afk/scratch/<name>` of the current checkout) is
+ * throw-away by definition, so `git worktree remove --force` may drop it. It must be the only
+ * command of the call, one literal direct child of that directory, with no `..` and no symlink
+ * on the way, and itself a registered worktree: git matches an unregistered argument against
+ * the last path components of the other worktrees, which could pick a live one.
+ */
+const checkIsScratchWorktree = ({ pathList, gitCwd, context }) => {
+  const [pathWord] = pathList;
+
+  if (
+    !context.isSoleSegment ||
+    pathList.length !== SINGLE_COUNT ||
+    gitCwd === null ||
+    !checkIsLiteralPath(pathWord)
+  ) {
+    return false;
+  }
+
+  const toplevel = context.getToplevel(gitCwd);
+
+  if (toplevel === null) {
+    return false;
+  }
+
+  const target = resolve(gitCwd, pathWord.value);
+
+  return (
+    dirname(target) === resolve(toplevel, SCRATCH_DIRECTORY) &&
+    checkIsRegisteredWorktree({ target, toplevel, gitCwd, context })
+  );
+};
+
+const checkIsForceOption = (value) => value === '--force' || checkHasShortFlag(value, 'f');
+
+const evaluateGitConfig = ({ valueList }) =>
+  valueList.some((value) => HOOKS_PATH_PATTERN.test(value)) && !valueList.includes('--get')
+    ? prepareVerdict(DECISION.DENY, 'changing core.hooksPath switches the git hooks off')
+    : NO_VERDICT;
+
+const evaluateCheckout = ({ valueList }) => {
+  const isDestructive =
+    valueList.includes('--') ||
+    valueList.includes('.') ||
+    valueList.some((value) => checkIsForceOption(value) || value === '-p');
+
+  return isDestructive
+    ? prepareVerdict(DECISION.ASK, 'git checkout of paths overwrites uncommitted work')
+    : NO_VERDICT;
+};
+
+const evaluateRestore = ({ valueList }) => {
+  const isStagedOnly =
+    valueList.some((value) => value === '--staged' || value === '-S') &&
+    !valueList.some((value) => value === '--worktree' || value === '-W');
+
+  return isStagedOnly
+    ? NO_VERDICT
+    : prepareVerdict(DECISION.ASK, 'git restore overwrites uncommitted work');
+};
+
+const evaluateReset = ({ valueList }) =>
+  valueList.includes('--hard')
+    ? prepareVerdict(DECISION.ASK, 'git reset --hard discards uncommitted work')
+    : NO_VERDICT;
+
+const evaluateClean = ({ valueList }) =>
+  valueList.some(checkIsForceOption)
+    ? prepareVerdict(DECISION.ASK, 'git clean -f deletes untracked files')
+    : NO_VERDICT;
+
+const evaluateStash = ({ valueList: [action] }) =>
+  ['list', 'show'].includes(action)
+    ? NO_VERDICT
+    : prepareVerdict(DECISION.ASK, 'the stash stack is shared by every worktree');
+
+const evaluateWorktree = ({ valueList, subArgList, gitCwd, context }) => {
+  const [action] = valueList;
+  const isForceRemove = action === 'remove' && valueList.some(checkIsForceOption);
+  const pathList = listPathWordList(subArgList.slice(ONE_ARG));
+
+  return isForceRemove && !checkIsScratchWorktree({ pathList, gitCwd, context })
+    ? prepareVerdict(DECISION.ASK, 'git worktree remove --force discards uncommitted work')
+    : NO_VERDICT;
+};
+
+const evaluateBranch = ({ valueList }) => {
+  const isDelete =
+    valueList.includes('--delete') || valueList.some((value) => checkHasShortFlag(value, 'd'));
+  const isForceDelete =
+    valueList.some((value) => checkHasShortFlag(value, 'D')) ||
+    (isDelete && valueList.some(checkIsForceOption));
+
+  return isForceDelete
+    ? prepareVerdict(DECISION.ASK, 'git branch -D deletes unmerged work')
+    : NO_VERDICT;
+};
+
+const GIT_EVALUATOR_MAP = new Map([
+  ['commit', evaluateCommit],
+  ['push', evaluatePush],
+  ['config', evaluateGitConfig],
+  ['checkout', evaluateCheckout],
+  ['restore', evaluateRestore],
+  ['reset', evaluateReset],
+  ['clean', evaluateClean],
+  ['stash', evaluateStash],
+  ['worktree', evaluateWorktree],
+  ['branch', evaluateBranch],
+]);
+
 const evaluateGit = ({ argList, cwd, context }) => {
-  const { getCurrentBranch } = context;
   const { gitCwd, subcommand, subArgList, verdict } = parseGitInvocation(argList, cwd);
   const valueList = listValue(subArgList);
 
@@ -799,113 +974,49 @@ const evaluateGit = ({ argList, cwd, context }) => {
     return prepareVerdict(DECISION.DENY, '--no-verify skips the git hooks');
   }
 
-  switch (subcommand) {
-    case 'commit':
-      return evaluateCommit(valueList);
-    case 'push':
-      return evaluatePush({ valueList, gitCwd, getCurrentBranch });
-    case 'config':
-      return valueList.some((value) => HOOKS_PATH_PATTERN.test(value)) &&
-        !valueList.includes('--get')
-        ? prepareVerdict(DECISION.DENY, 'changing core.hooksPath switches the git hooks off')
-        : NO_VERDICT;
-    case 'checkout': {
-      const isDestructive =
-        valueList.includes('--') ||
-        valueList.includes('.') ||
-        valueList.some(
-          (value) => value === '--force' || checkHasShortFlag(value, 'f') || value === '-p',
-        );
+  const evaluate = GIT_EVALUATOR_MAP.get(subcommand);
 
-      return isDestructive
-        ? prepareVerdict(DECISION.ASK, 'git checkout of paths overwrites uncommitted work')
-        : NO_VERDICT;
-    }
-    case 'restore': {
-      const isStagedOnly =
-        valueList.some((value) => value === '--staged' || value === '-S') &&
-        !valueList.some((value) => value === '--worktree' || value === '-W');
-
-      return isStagedOnly
-        ? NO_VERDICT
-        : prepareVerdict(DECISION.ASK, 'git restore overwrites uncommitted work');
-    }
-    case 'reset':
-      return valueList.includes('--hard')
-        ? prepareVerdict(DECISION.ASK, 'git reset --hard discards uncommitted work')
-        : NO_VERDICT;
-    case 'clean':
-      return valueList.some((value) => value === '--force' || checkHasShortFlag(value, 'f'))
-        ? prepareVerdict(DECISION.ASK, 'git clean -f deletes untracked files')
-        : NO_VERDICT;
-    case 'stash':
-      return ['list', 'show'].includes(valueList[0])
-        ? NO_VERDICT
-        : prepareVerdict(DECISION.ASK, 'the stash stack is shared by every worktree');
-    case 'worktree': {
-      const isForceRemove =
-        valueList[0] === 'remove' &&
-        valueList.some((value) => value === '--force' || checkHasShortFlag(value, 'f'));
-      const isScratch =
-        isForceRemove &&
-        checkIsScratchWorktree({ ...context, subArgList: subArgList.slice(1), gitCwd });
-
-      return isForceRemove && !isScratch
-        ? prepareVerdict(DECISION.ASK, 'git worktree remove --force discards uncommitted work')
-        : NO_VERDICT;
-    }
-    case 'branch': {
-      const isForceDelete =
-        valueList.some((value) => checkHasShortFlag(value, 'D')) ||
-        ((valueList.includes('--delete') ||
-          valueList.some((value) => checkHasShortFlag(value, 'd'))) &&
-          (valueList.includes('--force') ||
-            valueList.some((value) => checkHasShortFlag(value, 'f'))));
-
-      return isForceDelete
-        ? prepareVerdict(DECISION.ASK, 'git branch -D deletes unmerged work')
-        : NO_VERDICT;
-    }
-    default:
-      return NO_VERDICT;
-  }
+  return evaluate === undefined ? NO_VERDICT : evaluate({ valueList, subArgList, gitCwd, context });
 };
 
+const readInlineGhMethod = (value) => {
+  if (value.startsWith('--method=')) {
+    return value.slice('--method='.length);
+  }
+
+  return value.startsWith('-X') && value.length > '-X'.length
+    ? value.slice('-X'.length)
+    : undefined;
+};
+
+const checkIsGhFieldOption = (value) =>
+  GH_FIELD_OPTION_SET.has(value) ||
+  [...GH_FIELD_OPTION_SET].some((option) => value.startsWith(`${option}=`)) ||
+  /^-[fF].+/.test(value);
+
 const getGhApiMethod = (valueList) => {
-  let method;
+  let method = null;
   let hasField = false;
+  let position = 0;
 
-  for (let position = 0; position < valueList.length; position += 1) {
+  while (position < valueList.length) {
     const value = valueList[position];
+    const hasSeparateValue = value === '-X' || value === '--method';
 
-    if (value === '-X' || value === '--method') {
-      method = valueList[position + 1];
-      position += 1;
-    } else if (value.startsWith('--method=')) {
-      method = value.slice('--method='.length);
-    } else if (value.startsWith('-X') && value.length > 2) {
-      method = value.slice(2);
-    } else if (
-      GH_FIELD_OPTION_SET.has(value) ||
-      [...GH_FIELD_OPTION_SET].some((option) => value.startsWith(`${option}=`)) ||
-      /^-[fF].+/.test(value)
-    ) {
-      hasField = true;
-    }
+    method = hasSeparateValue
+      ? valueList[position + ONE_ARG]
+      : (readInlineGhMethod(value) ?? method);
+    hasField ||= checkIsGhFieldOption(value);
+    position += hasSeparateValue ? TWO_ARGS : ONE_ARG;
   }
 
   return (method ?? (hasField ? 'POST' : 'GET')).toUpperCase();
 };
 
-const evaluateGh = (argList) => {
+const evaluateGh = ({ argList }) => {
   const valueList = listValue(argList).filter(
     (value, position, list) =>
-      !(
-        value === '-R' ||
-        value === '--repo' ||
-        list[position - 1] === '-R' ||
-        list[position - 1] === '--repo'
-      ),
+      !GH_REPO_OPTION_SET.has(value) && !GH_REPO_OPTION_SET.has(list[position - ONE_ARG]),
   );
   const [top, sub] = valueList;
 
@@ -914,29 +1025,33 @@ const evaluateGh = (argList) => {
   }
 
   if (top === 'api') {
-    return getGhApiMethod(valueList.slice(1)) === 'GET'
+    return getGhApiMethod(valueList.slice(ONE_ARG)) === 'GET'
       ? NO_VERDICT
       : prepareVerdict(DECISION.ASK, 'a non-GET gh api call writes to GitHub');
   }
 
+  const name = `gh ${top} ${sub ?? ''}`.trim();
+
   return GH_READ_ONLY_MAP[top]?.has(sub)
     ? NO_VERDICT
-    : prepareVerdict(
-        DECISION.ASK,
-        `gh ${top} ${sub ?? ''}`.trim() + ' writes to GitHub or is not on the read-only list',
-      );
+    : prepareVerdict(DECISION.ASK, `${name} writes to GitHub or is not on the read-only list`);
 };
 
-const evaluateDocker = (argList) => {
-  const valueList = listValue(argList);
+const findCommandPosition = (valueList, valueOptionSet) => {
   let position = 0;
 
   while (valueList[position]?.startsWith('-')) {
-    position += DOCKER_GLOBAL_VALUE_OPTION_SET.has(valueList[position]) ? 2 : 1;
+    position += valueOptionSet.has(valueList[position]) ? TWO_ARGS : ONE_ARG;
   }
 
+  return position;
+};
+
+const evaluateDocker = ({ argList }) => {
+  const valueList = listValue(argList);
+  const position = findCommandPosition(valueList, DOCKER_GLOBAL_VALUE_OPTION_SET);
   const sub = valueList[position];
-  const verb = valueList[position + 1];
+  const verb = valueList[position + ONE_ARG];
 
   if (
     DOCKER_DIRECT_DELETE_SET.has(sub) ||
@@ -967,20 +1082,11 @@ const evaluateScriptGuard = (scriptKey, valueList) => {
   return isSafe ? NO_VERDICT : prepareVerdict(DECISION.ASK, guard.reason);
 };
 
-const evaluatePnpm = (argList) => {
+const evaluatePnpm = ({ argList }) => {
   const valueList = listValue(argList);
-  let position = 0;
-
-  while (valueList[position]?.startsWith('-')) {
-    position += PNPM_VALUE_OPTION_SET.has(valueList[position]) ? 2 : 1;
-  }
-
-  if (valueList[position] === 'run') {
-    position += 1;
-  }
-
+  const firstPosition = findCommandPosition(valueList, PNPM_VALUE_OPTION_SET);
+  const position = valueList[firstPosition] === 'run' ? firstPosition + ONE_ARG : firstPosition;
   const command = valueList[position];
-  const restList = valueList.slice(position + 1);
 
   if ((command === 'install' || command === 'i') && valueList.includes('--fix-lockfile')) {
     return prepareVerdict(
@@ -989,36 +1095,77 @@ const evaluatePnpm = (argList) => {
     );
   }
 
-  return command === undefined ? NO_VERDICT : evaluateScriptGuard(command, restList);
+  return command === undefined
+    ? NO_VERDICT
+    : evaluateScriptGuard(command, valueList.slice(position + ONE_ARG));
 };
 
-const expandHome = (path, home) =>
-  path === '~' ? home : path.startsWith('~/') ? `${home}${path.slice(1)}` : path;
+const expandHome = (path, home) => {
+  if (path === '~') {
+    return home;
+  }
+
+  return path.startsWith('~/') ? `${home}${path.slice(ONE_CHAR)}` : path;
+};
 
 const checkIsInside = (path, root) => path.startsWith(`${root}${sep}`);
 
-const evaluateRm = ({ argList, cwd, getToplevel, home }) => {
-  const targetList = [];
-  let isRecursive = false;
-  let isOptionEnd = false;
+const checkIsOption = ({ value }) => value.startsWith('-') && value !== '-';
 
-  for (const word of argList) {
-    if (!isOptionEnd && word.value === '--') {
-      isOptionEnd = true;
-    } else if (!isOptionEnd && word.value.startsWith('--')) {
-      isRecursive ||= word.value === '--recursive';
-    } else if (!isOptionEnd && word.value.startsWith('-') && word.value.length > 1) {
-      isRecursive ||= /[rR]/.test(word.value);
-    } else {
-      targetList.push(word);
-    }
+const checkIsRecursiveOption = ({ value }) =>
+  value.startsWith('--') ? value === '--recursive' : /[rR]/.test(value);
+
+const readRmArguments = (argList) => {
+  const separatorIndex = argList.findIndex((word) => word.value === '--');
+  const optionEnd = separatorIndex === NOT_FOUND_INDEX ? argList.length : separatorIndex;
+  const leadingList = argList.slice(FIRST_INDEX, optionEnd);
+
+  return {
+    isRecursive: leadingList.some((word) => checkIsOption(word) && checkIsRecursiveOption(word)),
+    targetList: [
+      ...leadingList.filter((word) => !checkIsOption(word)),
+      ...argList.slice(optionEnd + ONE_ARG),
+    ],
+  };
+};
+
+const checkIsRemovablePath = ({ path, cwd, toplevel }) => {
+  const globIndex = path.search(GLOB_PATTERN);
+
+  if (globIndex === NOT_FOUND_INDEX) {
+    return checkIsInside(resolve(cwd, path === '' ? '.' : path), toplevel);
   }
+
+  const fixedPart = path.slice(FIRST_INDEX, path.lastIndexOf('/', globIndex) + ONE_CHAR);
+  const absolutePath = resolve(cwd, fixedPart === '' ? '.' : fixedPart);
+
+  return absolutePath === toplevel || checkIsInside(absolutePath, toplevel);
+};
+
+const evaluateRmTarget = ({ word, cwd, toplevel, home }) => {
+  if (word.isDynamic) {
+    return prepareVerdict(
+      DECISION.DENY,
+      'rm -r with a variable or substitution in the path cannot be checked',
+    );
+  }
+
+  return checkIsRemovablePath({ path: expandHome(word.value, home), cwd, toplevel })
+    ? NO_VERDICT
+    : prepareVerdict(
+        DECISION.DENY,
+        `rm -r outside the current checkout (${toplevel}) is never allowed: ${word.value}`,
+      );
+};
+
+const evaluateRm = ({ argList, cwd, context }) => {
+  const { isRecursive, targetList } = readRmArguments(argList);
 
   if (!isRecursive) {
     return NO_VERDICT;
   }
 
-  const toplevel = cwd === null ? null : getToplevel(cwd);
+  const toplevel = cwd === null ? null : context.getToplevel(cwd);
 
   if (toplevel === null) {
     return prepareVerdict(
@@ -1027,34 +1174,11 @@ const evaluateRm = ({ argList, cwd, getToplevel, home }) => {
     );
   }
 
-  for (const word of targetList) {
-    if (word.isDynamic) {
-      return prepareVerdict(
-        DECISION.DENY,
-        'rm -r with a variable or substitution in the path cannot be checked',
-      );
-    }
-
-    const expandedPath = expandHome(word.value, home);
-    const globIndex = expandedPath.search(GLOB_PATTERN);
-    const isGlob = globIndex !== -1;
-    const fixedPart = isGlob
-      ? expandedPath.slice(0, expandedPath.lastIndexOf('/', globIndex) + 1)
-      : expandedPath;
-    const absolutePath = resolve(cwd, fixedPart === '' ? '.' : fixedPart);
-    const isAllowed = isGlob
-      ? absolutePath === toplevel || checkIsInside(absolutePath, toplevel)
-      : checkIsInside(absolutePath, toplevel);
-
-    if (!isAllowed) {
-      return prepareVerdict(
-        DECISION.DENY,
-        `rm -r outside the current checkout (${toplevel}) is never allowed: ${word.value}`,
-      );
-    }
-  }
-
-  return NO_VERDICT;
+  return (
+    targetList
+      .map((word) => evaluateRmTarget({ word, cwd, toplevel, home: context.home }))
+      .find(({ decision }) => decision === DECISION.DENY) ?? NO_VERDICT
+  );
 };
 
 const getNextCwd = ({ argList, cwd, home }) => {
@@ -1087,7 +1211,7 @@ const evaluateProtectedWrite = ({ program, argList, redirectTargetList }) => {
   const writtenList = [
     ...redirectTargetList,
     ...(ANY_ARG_WRITER_SET.has(program) || isSedInPlace ? argList : []),
-    ...(DESTINATION_WRITER_SET.has(program) ? positionalList.slice(-1) : []),
+    ...(DESTINATION_WRITER_SET.has(program) ? positionalList.slice(LAST_INDEX) : []),
   ];
 
   return writtenList.some((word) => checkIsProtectedFile(word.value))
@@ -1095,7 +1219,60 @@ const evaluateProtectedWrite = ({ program, argList, redirectTargetList }) => {
     : NO_VERDICT;
 };
 
-const evaluateSegment = ({ wordList, redirectTargetList = [], cwd, context }) => {
+const evaluateShell = ({ program, argList, cwd, context }) => {
+  const flagIndex = argList.findIndex((word) => /^-[A-Za-z]*c[A-Za-z]*$/.test(word.value));
+  const script = flagIndex === NOT_FOUND_INDEX ? undefined : argList[flagIndex + ONE_ARG];
+
+  if (script === undefined) {
+    return NO_VERDICT;
+  }
+
+  return script.isDynamic
+    ? prepareVerdict(DECISION.DENY, `${program} -c with a variable script cannot be checked`)
+    : evaluateCommand({ ...context, command: script.value, cwd });
+};
+
+const evaluateEval = ({ argList, cwd, context }) =>
+  argList.some((word) => word.isDynamic)
+    ? prepareVerdict(DECISION.DENY, 'eval with a variable cannot be checked')
+    : evaluateCommand({ ...context, command: listValue(argList).join(' '), cwd });
+
+const evaluateExport = ({ argList }) =>
+  argList.some((word) => checkIsHuskyOff(word.value))
+    ? prepareVerdict(DECISION.DENY, 'HUSKY=0 switches the git hooks off')
+    : NO_VERDICT;
+
+const evaluateNode = ({ argList }) => {
+  const [scriptPath, ...restList] = listValue(argList);
+
+  return scriptPath === undefined ? NO_VERDICT : evaluateScriptGuard(scriptPath, restList);
+};
+
+const evaluateKill = () =>
+  prepareVerdict(DECISION.ASK, 'killing a process may hit another worktree or the owner');
+
+const PROGRAM_EVALUATOR_MAP = new Map([
+  ...[...SHELL_SET].map((program) => [program, evaluateShell]),
+  ...[...KILL_SET].map((program) => [program, evaluateKill]),
+  ['eval', evaluateEval],
+  ['export', evaluateExport],
+  ['declare', evaluateExport],
+  ['typeset', evaluateExport],
+  ['git', evaluateGit],
+  ['gh', evaluateGh],
+  ['docker', evaluateDocker],
+  ['pnpm', evaluatePnpm],
+  ['node', evaluateNode],
+  ['rm', evaluateRm],
+]);
+
+const evaluateProgram = ({ program, argList, cwd, context }) => {
+  const evaluate = PROGRAM_EVALUATOR_MAP.get(program);
+
+  return evaluate === undefined ? NO_VERDICT : evaluate({ program, argList, cwd, context });
+};
+
+const evaluateSegment = ({ wordList, redirectTargetList, cwd, context }) => {
   const { wordList: commandWordList, verdict: prefixVerdict } = stripPrefix(wordList);
   const [programWord, ...argList] = commandWordList;
 
@@ -1109,71 +1286,47 @@ const evaluateSegment = ({ wordList, redirectTargetList = [], cwd, context }) =>
   const program = basename(programWord.value);
   const protectedWriteVerdict = evaluateProtectedWrite({ program, argList, redirectTargetList });
 
-  if (protectedWriteVerdict.decision === DECISION.DENY) {
-    return protectedWriteVerdict;
+  return protectedWriteVerdict.decision === DECISION.DENY
+    ? protectedWriteVerdict
+    : pickStronger(prefixVerdict, evaluateProgram({ program, argList, cwd, context }));
+};
+
+const getSegmentCwd = ({ wordList, cwd, home }) => {
+  const { wordList: commandWordList } = stripPrefix(wordList);
+  const [programWord, ...argList] = commandWordList;
+
+  return programWord?.value === 'cd' || programWord?.value === 'pushd'
+    ? getNextCwd({ argList, cwd, home })
+    : cwd;
+};
+
+const evaluateSegmentList = ({ segmentList, cwd, context }) => {
+  let currentCwd = cwd;
+  let verdict = NO_VERDICT;
+
+  for (const { wordList, redirectTargetList, isNested } of segmentList) {
+    currentCwd = isNested
+      ? currentCwd
+      : getSegmentCwd({ wordList, cwd: currentCwd, home: context.home });
+    verdict = pickStronger(
+      verdict,
+      evaluateSegment({ wordList, redirectTargetList, cwd: currentCwd, context }),
+    );
+
+    if (verdict.decision === DECISION.DENY) {
+      return verdict;
+    }
   }
 
-  const evaluate = () => {
-    if (SHELL_SET.has(program)) {
-      const flagIndex = argList.findIndex((word) => /^-[A-Za-z]*c[A-Za-z]*$/.test(word.value));
-      const script = flagIndex === -1 ? undefined : argList[flagIndex + 1];
+  return verdict;
+};
 
-      if (script === undefined) {
-        return NO_VERDICT;
-      }
-
-      return script.isDynamic
-        ? prepareVerdict(DECISION.DENY, `${program} -c with a variable script cannot be checked`)
-        : evaluateCommand({ ...context, command: script.value, cwd });
-    }
-
-    if (program === 'eval') {
-      return argList.some((word) => word.isDynamic)
-        ? prepareVerdict(DECISION.DENY, 'eval with a variable cannot be checked')
-        : evaluateCommand({ ...context, command: listValue(argList).join(' '), cwd });
-    }
-
-    if (program === 'export' || program === 'declare' || program === 'typeset') {
-      return argList.some((word) => checkIsHuskyOff(word.value))
-        ? prepareVerdict(DECISION.DENY, 'HUSKY=0 switches the git hooks off')
-        : NO_VERDICT;
-    }
-
-    if (program === 'git') {
-      return evaluateGit({ argList, cwd, context });
-    }
-
-    if (program === 'gh') {
-      return evaluateGh(argList);
-    }
-
-    if (program === 'docker') {
-      return evaluateDocker(argList);
-    }
-
-    if (program === 'pnpm') {
-      return evaluatePnpm(argList);
-    }
-
-    if (program === 'node' && argList[0]) {
-      return evaluateScriptGuard(argList[0].value, listValue(argList.slice(1)));
-    }
-
-    if (program === 'rm') {
-      return evaluateRm({ argList, cwd, getToplevel: context.getToplevel, home: context.home });
-    }
-
-    if (KILL_SET.has(program)) {
-      return prepareVerdict(
-        DECISION.ASK,
-        'killing a process may hit another worktree or the owner',
-      );
-    }
-
-    return NO_VERDICT;
-  };
-
-  return pickStronger(prefixVerdict, evaluate());
+const tryParseScript = (command) => {
+  try {
+    return { segmentList: parseScript(command) };
+  } catch (error) {
+    return { errorMessage: error.message };
+  }
 };
 
 const PUSH_STAMP_PATTERN = /push-verified/iu;
@@ -1188,8 +1341,6 @@ export const evaluateCommand = ({
   isSoleSegment = true,
   home = homedir(),
 }) => {
-  let segmentList;
-
   if (PUSH_STAMP_PATTERN.test(command)) {
     return prepareVerdict(
       DECISION.DENY,
@@ -1197,48 +1348,27 @@ export const evaluateCommand = ({
     );
   }
 
-  try {
-    segmentList = parseScript(command);
-  } catch (error) {
+  const { segmentList, errorMessage } = tryParseScript(command);
+
+  if (segmentList === undefined) {
     return prepareVerdict(
       DECISION.DENY,
-      `the command could not be parsed safely (${error.message})`,
+      `the command could not be parsed safely (${errorMessage})`,
     );
   }
 
-  const context = {
-    getToplevel,
-    getCurrentBranch,
-    getRealPath,
-    listWorktreePaths,
-    isSoleSegment: isSoleSegment && segmentList.length === 1,
-    home,
-  };
-  let currentCwd = cwd ?? null;
-  let verdict = NO_VERDICT;
-
-  for (const { wordList, redirectTargetList, isNested } of segmentList) {
-    const head = stripPrefix(wordList).wordList[0]?.value;
-
-    if (!isNested && (head === 'cd' || head === 'pushd')) {
-      currentCwd = getNextCwd({
-        argList: stripPrefix(wordList).wordList.slice(1),
-        cwd: currentCwd,
-        home,
-      });
-    }
-
-    verdict = pickStronger(
-      verdict,
-      evaluateSegment({ wordList, redirectTargetList, cwd: currentCwd, context }),
-    );
-
-    if (verdict.decision === DECISION.DENY) {
-      return verdict;
-    }
-  }
-
-  return verdict;
+  return evaluateSegmentList({
+    segmentList,
+    cwd: cwd ?? null,
+    context: {
+      getToplevel,
+      getCurrentBranch,
+      getRealPath,
+      listWorktreePaths,
+      isSoleSegment: isSoleSegment && segmentList.length === SINGLE_COUNT,
+      home,
+    },
+  });
 };
 
 const runGit = (cwd, argList) => {
@@ -1295,14 +1425,22 @@ export const formatHookOutput = (verdict) => {
   return { exitCode: 0, stdoutText: '', stderrText: '' };
 };
 
-export const main = (inputText) => {
-  let input;
-
+const tryParseInput = (inputText) => {
   try {
-    input = JSON.parse(inputText);
+    return { input: JSON.parse(inputText) };
   } catch {
+    return null;
+  }
+};
+
+export const main = (inputText) => {
+  const parsed = tryParseInput(inputText);
+
+  if (parsed === null) {
     return formatHookOutput(prepareVerdict(DECISION.DENY, 'the hook input is not valid JSON'));
   }
+
+  const { input } = parsed;
 
   if (input?.tool_name !== 'Bash') {
     return formatHookOutput(NO_VERDICT);
@@ -1329,7 +1467,9 @@ const readStdin = async () => {
   return text;
 };
 
-if (argv[1] !== undefined && import.meta.url === pathToFileURL(argv[1]).href) {
+const [, scriptPath] = argv;
+
+if (scriptPath !== undefined && import.meta.url === pathToFileURL(scriptPath).href) {
   try {
     const { exitCode, stdoutText, stderrText } = main(await readStdin());
     stdout.write(stdoutText);

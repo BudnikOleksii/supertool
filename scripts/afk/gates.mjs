@@ -1,12 +1,13 @@
 import { parseArgs } from 'node:util';
 
+import { EMPTY_LENGTH } from '../ops/changed-areas.mjs';
 import { readCiScriptChange, ROOT_MANIFEST } from './ci-scripts.mjs';
 import { createUsageError, EXIT_CODE, parseItemNumber, runCli } from './cli.mjs';
+import { NO_MUST_FIX } from './constants.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
 import {
   checkHasLabelKey,
   findLastLabelEvent,
-  getApprovalState,
   moveLabel,
   NO_LABEL,
   syncApproved,
@@ -79,7 +80,7 @@ const REVIEW_KIND = 'review';
 const PASS_VERDICT = 'pass';
 const OPEN_STATE = 'open';
 const COMPLETED_STATUS = 'completed';
-const GREEN_CONCLUSION_LIST = ['success', 'skipped', 'neutral'];
+const GREEN_CONCLUSION_SET = new Set(['success', 'skipped', 'neutral']);
 const SUCCESS_STATE = 'success';
 const PENDING_STATE = 'pending';
 const GLOB_SPECIAL_CHARACTER_PATTERN = /[.+?^${}()|[\]\\]/g;
@@ -94,7 +95,7 @@ const EXIT_CODE_BY_RESULT = {
 
 export const convertGlobToRegExp = (glob) => {
   const pattern = glob
-    .replace(GLOB_SPECIAL_CHARACTER_PATTERN, '\\$&')
+    .replace(GLOB_SPECIAL_CHARACTER_PATTERN, String.raw`\$&`)
     .replaceAll('**/', ANY_DIRECTORY_TOKEN)
     .replaceAll('**', ANY_PATH_TOKEN)
     .replaceAll('*', '[^/]*')
@@ -117,7 +118,7 @@ const convertCheckRunToState = (checkRun) => {
     return GATE_STATUS.PENDING;
   }
 
-  return GREEN_CONCLUSION_LIST.includes(checkRun.conclusion) ? GATE_STATUS.PASS : GATE_STATUS.FAIL;
+  return GREEN_CONCLUSION_SET.has(checkRun.conclusion) ? GATE_STATUS.PASS : GATE_STATUS.FAIL;
 };
 
 const convertCommitStatusToState = (commitStatus) => {
@@ -144,14 +145,14 @@ export const evaluateCiGate = ({ requiredCheckList, checkRunList, commitStatusLi
     ]),
     ...checkRunList.map((checkRun) => [checkRun.name, convertCheckRunToState(checkRun)]),
   ]);
-  const hasRequiredList = requiredCheckList.length > 0;
+  const hasRequiredList = requiredCheckList.length > EMPTY_LENGTH;
   const nameList = hasRequiredList ? requiredCheckList : checkRunList.map(({ name }) => name);
   const checkList = [...new Set(nameList)].map((name) => ({
     name,
     status: stateByName.get(name) ?? GATE_STATUS.PENDING,
   }));
   const status =
-    checkList.length === 0
+    checkList.length === EMPTY_LENGTH
       ? GATE_STATUS.PENDING
       : mergeStatusList(checkList.map((check) => check.status));
 
@@ -183,6 +184,41 @@ const getStaleReason = ({ latest, headSha }) => {
   return latest.marker.sha === headSha
     ? VERDICT_REASON.OTHER_REQUIREMENTS
     : VERDICT_REASON.OTHER_SHA;
+};
+
+const buildVerdictGateList = ({ latest, reviewerRole }) => {
+  const mustFixCount = Number(latest.marker.mustfix);
+  const detail = {
+    reviewerRole,
+    commentId: latest.comment.id,
+    verdict: latest.marker.verdict ?? null,
+    mustfix: latest.marker.mustfix ?? null,
+  };
+
+  if (latest.marker.wait === WAIT_HUMAN) {
+    return createPendingVerdictGateList({
+      waitingOn: WAITING_ON.HUMAN,
+      detail: { ...detail, reason: VERDICT_REASON.WAITS_ON_OWNER },
+    });
+  }
+
+  const isPassVerdict = latest.marker.verdict === PASS_VERDICT;
+  const hasNoMustFix = Number.isInteger(mustFixCount) && mustFixCount === NO_MUST_FIX;
+
+  return [
+    {
+      gate: 'verdict',
+      status: isPassVerdict ? GATE_STATUS.PASS : GATE_STATUS.FAIL,
+      ...(isPassVerdict ? {} : { waitingOn: WAITING_ON.AUTHOR }),
+      detail,
+    },
+    {
+      gate: 'mustfix',
+      status: hasNoMustFix ? GATE_STATUS.PASS : GATE_STATUS.FAIL,
+      ...(hasNoMustFix ? {} : { waitingOn: WAITING_ON.AUTHOR }),
+      detail,
+    },
+  ];
 };
 
 export const evaluateVerdictGates = ({
@@ -220,55 +256,27 @@ export const evaluateVerdictGates = ({
     });
   }
 
-  const mustFixCount = Number(latest.marker.mustfix);
-  const detail = {
-    reviewerRole,
-    commentId: latest.comment.id,
-    verdict: latest.marker.verdict ?? null,
-    mustfix: latest.marker.mustfix ?? null,
-  };
-
-  if (latest.marker.wait === WAIT_HUMAN) {
-    return createPendingVerdictGateList({
-      waitingOn: WAITING_ON.HUMAN,
-      detail: { ...detail, reason: VERDICT_REASON.WAITS_ON_OWNER },
-    });
-  }
-
-  const isPassVerdict = latest.marker.verdict === PASS_VERDICT;
-  const hasNoMustFix = Number.isInteger(mustFixCount) && mustFixCount === 0;
-
-  return [
-    {
-      gate: 'verdict',
-      status: isPassVerdict ? GATE_STATUS.PASS : GATE_STATUS.FAIL,
-      ...(isPassVerdict ? {} : { waitingOn: WAITING_ON.AUTHOR }),
-      detail,
-    },
-    {
-      gate: 'mustfix',
-      status: hasNoMustFix ? GATE_STATUS.PASS : GATE_STATUS.FAIL,
-      ...(hasNoMustFix ? {} : { waitingOn: WAITING_ON.AUTHOR }),
-      detail,
-    },
-  ];
+  return buildVerdictGateList({ latest, reviewerRole });
 };
 
-// An agent replies from the human's account, so the login alone does not make a comment human:
-// the reply carries the `afk:` marker (T-96).
+/*
+ * An agent replies from the human's account, so the login alone does not make a comment human:
+ * the reply carries the `afk:` marker (T-96).
+ */
 const checkIsHumanThreadComment = (comment, config) =>
   checkIsTrustedLogin(comment?.login, config.humans) && parseMarker(comment.body) === null;
 
 export const listHumanThreadList = ({ threadList, config }) =>
   threadList.filter(
-    (thread) => !thread.isResolved && checkIsHumanThreadComment(thread.commentList[0], config),
+    ({ isResolved, commentList: [firstComment] }) =>
+      !isResolved && checkIsHumanThreadComment(firstComment, config),
   );
 
 const summarizeHumanThread = ({ thread, config, headPushedAt }) => {
   const [firstComment] = thread.commentList;
-  const lastHumanComment = thread.commentList
-    .filter((comment) => checkIsHumanThreadComment(comment, config))
-    .at(-1);
+  const lastHumanComment = thread.commentList.findLast((comment) =>
+    checkIsHumanThreadComment(comment, config),
+  );
   const isPushedAfter =
     headPushedAt !== null && Date.parse(headPushedAt) > Date.parse(lastHumanComment.createdAt);
 
@@ -291,11 +299,11 @@ export const evaluateHumanThreadGate = ({ humanThreadList, config, headPushedAt 
   const openCount = threadList.filter((thread) => thread.state === HUMAN_THREAD_STATE.OPEN).length;
   const detail = { headPushedAt, openCount, threadList };
 
-  if (threadList.length === 0) {
+  if (threadList.length === EMPTY_LENGTH) {
     return { gate: 'human-threads', status: GATE_STATUS.PASS, detail };
   }
 
-  return openCount > 0
+  return openCount > EMPTY_LENGTH
     ? { gate: 'human-threads', status: GATE_STATUS.FAIL, waitingOn: WAITING_ON.AUTHOR, detail }
     : { gate: 'human-threads', status: GATE_STATUS.PENDING, waitingOn: WAITING_ON.HUMAN, detail };
 };
@@ -305,7 +313,8 @@ const readHumanThreadGate = async ({ gh, config }, { pull }) => {
     threadList: await gh.listReviewThreads(pull.number),
     config,
   });
-  const headPushedAt = humanThreadList.length === 0 ? null : await gh.getHeadPushedAt(pull);
+  const headPushedAt =
+    humanThreadList.length === EMPTY_LENGTH ? null : await gh.getHeadPushedAt(pull);
 
   return evaluateHumanThreadGate({ humanThreadList, config, headPushedAt });
 };
@@ -384,8 +393,7 @@ const evaluateApprovedGate = ({ isRequired, approval }) => {
 };
 
 const syncNeedsHuman = async (ctx, { pull, eventList, isRisky, approval }) => {
-  const { config } = ctx;
-  const hasNeedsHuman = checkHasLabelKey(pull, config, 'needsHuman');
+  const hasNeedsHuman = checkHasLabelKey(pull, ctx.config, 'needsHuman');
 
   if (isRisky && !approval.valid && !hasNeedsHuman) {
     await moveLabel(ctx, {
@@ -398,7 +406,7 @@ const syncNeedsHuman = async (ctx, { pull, eventList, isRisky, approval }) => {
     return { hasNeedsHuman: true, action: 'added-needs-human' };
   }
 
-  const needsHumanEvent = findLastLabelEvent(eventList, config.labels.needsHuman);
+  const needsHumanEvent = findLastLabelEvent(eventList, ctx.config.labels.needsHuman);
   const isClearedByApproval =
     hasNeedsHuman &&
     approval.valid &&
@@ -438,7 +446,7 @@ const evaluateBlockingLabelGate = ({ pull, story, config, hasNeedsHuman }) => {
           hasNeedsHuman: checkHasLabelKey(story.issue, config, 'needsHuman'),
         })),
   ];
-  const isClear = carrierList.length === 0 && !isStoryMissing;
+  const isClear = carrierList.length === EMPTY_LENGTH && !isStoryMissing;
 
   return {
     gate: BLOCKING_LABELS_GATE,
@@ -460,26 +468,29 @@ export const listStoryHoldLabelList = ({ gateList }) =>
     .detail.carrierList.filter(({ on }) => on === LABEL_CARRIER.STORY)
     .map(({ label }) => label);
 
-export const evaluateGates = async (ctx, { number }) => {
-  const { gh, config } = ctx;
-  const pull = await rereadUntilMergeabilityKnown(ctx, { pull: await gh.getPull(number) });
-  const headSha = pull.head.sha;
-  const type = checkHasLabelKey(pull, config, 'prd') ? PULL_TYPE.PRD : PULL_TYPE.CODE;
-  const eventList = await gh.listEvents(number);
-  const fileList = await gh.listPullFiles(number);
+const readRisk = async (ctx, { pull }) => {
+  const fileList = await ctx.gh.listPullFiles(pull.number);
   const fileNameList = fileList
     .flatMap((file) => [file.filename, file.previous_filename])
     .filter(Boolean);
   const ciScriptChange = await readCiScriptChange(ctx, { pull, fileNameList });
   const riskyFileList = [
-    ...listRiskyFileList(fileNameList, config.riskyPaths),
+    ...listRiskyFileList(fileNameList, ctx.config.riskyPaths),
     ...(ciScriptChange.isRisky ? [ROOT_MANIFEST] : []),
   ];
-  const isRisky = riskyFileList.length > 0;
-  const approvalSync = await syncApproved(ctx, { number, pull, eventList });
-  const approval = approvalSync.approval;
-  const needsHumanSync = await syncNeedsHuman(ctx, { pull, eventList, isRisky, approval });
-  const gateList = [
+
+  return {
+    isRisky: riskyFileList.length > EMPTY_LENGTH,
+    riskyFileList,
+    changedCiScriptList: ciScriptChange.changedScriptList,
+  };
+};
+
+const readGateList = async (ctx, { pull, type, isRisky, approval, hasNeedsHuman }) => {
+  const { gh, config } = ctx;
+  const headSha = pull.head.sha;
+
+  return [
     evaluateOpenGate(pull),
     evaluateAuthorGate(pull, config),
     evaluateMergeableGate(pull),
@@ -489,7 +500,7 @@ export const evaluateGates = async (ctx, { number }) => {
       commitStatusList: await gh.listStatuses(headSha),
     }),
     ...evaluateVerdictGates({
-      commentList: await gh.listComments(number),
+      commentList: await gh.listComments(pull.number),
       config,
       headSha,
       reviewerRole: REVIEWER_ROLE_BY_TYPE[type],
@@ -501,18 +512,36 @@ export const evaluateGates = async (ctx, { number }) => {
       pull,
       story: await readPullStory(ctx, { pull }),
       config,
-      hasNeedsHuman: needsHumanSync.hasNeedsHuman,
+      hasNeedsHuman,
     }),
   ];
+};
+
+export const evaluateGates = async (ctx, { number }) => {
+  const { gh, config } = ctx;
+  const pull = await rereadUntilMergeabilityKnown(ctx, { pull: await gh.getPull(number) });
+  const type = checkHasLabelKey(pull, config, 'prd') ? PULL_TYPE.PRD : PULL_TYPE.CODE;
+  const eventList = await gh.listEvents(number);
+  const { isRisky, riskyFileList, changedCiScriptList } = await readRisk(ctx, { pull });
+  const approvalSync = await syncApproved(ctx, { number, pull, eventList });
+  const { approval } = approvalSync;
+  const needsHumanSync = await syncNeedsHuman(ctx, { pull, eventList, isRisky, approval });
+  const gateList = await readGateList(ctx, {
+    pull,
+    type,
+    isRisky,
+    approval,
+    hasNeedsHuman: needsHumanSync.hasNeedsHuman,
+  });
 
   return {
     ok: true,
     pr: number,
     type,
-    headSha,
+    headSha: pull.head.sha,
     risky: isRisky,
     riskyFileList,
-    changedCiScriptList: ciScriptChange.changedScriptList,
+    changedCiScriptList,
     result: mergeStatusList(gateList.map((gate) => gate.status)),
     waitingOnList: [...new Set(gateList.map((gate) => gate.waitingOn).filter(Boolean))],
     gateList,
@@ -523,26 +552,34 @@ export const evaluateGates = async (ctx, { number }) => {
   };
 };
 
-// The sanctioned read path to review threads (T-93): GraphQL is a POST, which the bash guard
-// denies to roles that may call `gh api` with GET only. Reads only; syncs no label.
-export const listThreadReport = async ({ gh, config }, { number }) => ({
-  ok: true,
-  pr: number,
-  threadList: (await gh.listReviewThreads(number)).map((thread) => ({
-    id: thread.id,
-    path: thread.path,
-    line: thread.line,
-    resolved: thread.isResolved,
-    outdated: thread.isOutdated,
-    commentList: thread.commentList.map((comment) => ({
-      ...comment,
-      human: checkIsHumanThreadComment(comment, config),
-    })),
-  })),
-});
+/*
+ * The sanctioned read path to review threads (T-93): GraphQL is a POST, which the bash guard
+ * denies to roles that may call `gh api` with GET only. Reads only; syncs no label.
+ */
+export const listThreadReport = async ({ gh, config }, { number }) => {
+  const threadList = await gh.listReviewThreads(number);
 
-// Read-only by default (T-95): only `--sync` writes the labels. The runner calls `evaluateGates`
-// with its own context, so its sync does not pass through here.
+  return {
+    ok: true,
+    pr: number,
+    threadList: threadList.map((thread) => ({
+      id: thread.id,
+      path: thread.path,
+      line: thread.line,
+      resolved: thread.isResolved,
+      outdated: thread.isOutdated,
+      commentList: thread.commentList.map((comment) => ({
+        ...comment,
+        human: checkIsHumanThreadComment(comment, config),
+      })),
+    })),
+  };
+};
+
+/*
+ * Read-only by default (T-95): only `--sync` writes the labels. The runner calls `evaluateGates`
+ * with its own context, so its sync does not pass through here.
+ */
 export const main = async (argList, createCtx = createContext) => {
   const { values, positionals } = parseArgs({
     args: argList,

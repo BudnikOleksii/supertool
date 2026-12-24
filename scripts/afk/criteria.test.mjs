@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { EXIT_CODE, runMain } from './cli.mjs';
 import { main as runCommentMain } from './comment.mjs';
@@ -36,15 +36,23 @@ const DONE_ITEM_LIST = [
   { id: 'A2', status: 'done', evidenceList: ['CI'] },
 ];
 
-let fileDir;
-
-beforeEach(() => {
-  fileDir = mkdtempSync(join(tmpdir(), 'afk-criteria-'));
-});
+const rootList = [];
 
 afterEach(() => {
-  rmSync(fileDir, { recursive: true, force: true });
+  for (const root of rootList.splice(0)) {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
+
+const writeScratchFile = (name, text) => {
+  const root = mkdtempSync(join(tmpdir(), 'afk-criteria-'));
+  const path = join(root, name);
+
+  rootList.push(root);
+  writeFileSync(path, text);
+
+  return path;
+};
 
 const replaceItem = (item) =>
   DONE_ITEM_LIST.map((candidate) => (candidate.id === item.id ? item : candidate));
@@ -79,20 +87,19 @@ const createStoryContext = ({
   return { ctx, story, pr };
 };
 
-const writeReviewFile = (review) => {
-  const path = join(fileDir, 'review.json');
+const writeReviewFile = (review) =>
+  writeScratchFile('review.json', typeof review === 'string' ? review : JSON.stringify(review));
 
-  writeFileSync(path, typeof review === 'string' ? review : JSON.stringify(review));
+const createReview = async ({ ctx, story }, fieldMap = {}) => {
+  const { version } = await readStoryRequirements(ctx, { number: story });
 
-  return path;
+  return {
+    requirementVersion: version,
+    itemList: DONE_ITEM_LIST,
+    mustFixList: [],
+    ...fieldMap,
+  };
 };
-
-const createReview = async ({ ctx, story }, fieldMap = {}) => ({
-  requirementVersion: (await readStoryRequirements(ctx, { number: story })).version,
-  itemList: DONE_ITEM_LIST,
-  mustFixList: [],
-  ...fieldMap,
-});
 
 const postReview = ({ ctx, pr }, { review, setList = [], extraArgList = [] }) =>
   runMain(
@@ -118,10 +125,69 @@ const recordDeviation = ({ ctx, story }, item) =>
     body: withMarker(createDeviationMarker(item), 'The guard also covers the sign.'),
   });
 
-const getVerdictGate = async ({ ctx, pr }) =>
-  (await evaluateGates(ctx, { number: pr })).gateList.find(({ gate }) => gate === 'verdict');
+const createReviewedScene = async () => {
+  const scene = createStoryContext();
+
+  await postReview(scene, { review: await createReview(scene) });
+
+  return scene;
+};
+
+const createGuardItemList = (testPath) =>
+  replaceItem({ ...DONE_ITEM_LIST[0], testList: [`${testPath}:1`] });
+
+const seedLater = (ctx, seed, fieldMap) => {
+  ctx.clock.advanceMinutes(1);
+
+  return seed(fieldMap).id;
+};
+
+const getGateResult = async ({ ctx, pr }) => {
+  const { result } = await evaluateGates(ctx, { number: pr });
+
+  return result;
+};
+
+const getVerdictGate = async ({ ctx, pr }) => {
+  const { gateList } = await evaluateGates(ctx, { number: pr });
+
+  return gateList.find(({ gate }) => gate === 'verdict');
+};
+
+const getVerdictStatus = async (scene) => {
+  const { status } = await getVerdictGate(scene);
+
+  return status;
+};
 
 const getReviewQueue = ({ ctx }) => getQueue(ctx, { role: ROLE, agent: AGENT });
+
+const getReviewItem = async (scene) => {
+  const { item } = await getReviewQueue(scene);
+
+  return item;
+};
+
+const getSkippedList = async (scene) => {
+  const { skippedList } = await getReviewQueue(scene);
+
+  return skippedList;
+};
+
+const runCriteria = (ctx, argList) =>
+  runMain((list) => runCriteriaMain(list, () => ctx), argList.map(String));
+
+const checkReview = ({ ctx, pr }, { review, body }) =>
+  runCriteria(ctx, [
+    'check',
+    pr,
+    '--sha',
+    HEAD_SHA,
+    '--review-file',
+    writeReviewFile(review),
+    '--body-file',
+    writeScratchFile('body.md', body),
+  ]);
 
 describe('comment.mjs post --kind review on the pull request of a story', () => {
   it('computes the verdict, posts the table and opens the gate', async () => {
@@ -144,7 +210,7 @@ describe('comment.mjs post --kind review on the pull request of a story', () => 
     });
     expect(comment.body).toContain('### Story items');
     expect(comment.body).toContain(BODY);
-    expect((await evaluateGates(scene.ctx, { number: scene.pr })).result).toBe(GATE_STATUS.PASS);
+    expect(await getGateResult(scene)).toBe(GATE_STATUS.PASS);
   });
 
   it('turns a missing item into changes, whatever the model thinks of it', async () => {
@@ -170,12 +236,11 @@ describe('comment.mjs post --kind review on the pull request of a story', () => 
       branchPrefix: OTHER_PROJECT.branchPrefix,
       fileMap: { [ownStory]: 'story', [otherStory]: 'story' },
     });
-    const createItemList = (path) => replaceItem({ ...DONE_ITEM_LIST[0], testList: [`${path}:1`] });
     const refused = await postReview(scene, {
-      review: await createReview(scene, { itemList: createItemList(otherStory) }),
+      review: await createReview(scene, { itemList: createGuardItemList(otherStory) }),
     });
     const accepted = await postReview(scene, {
-      review: await createReview(scene, { itemList: createItemList(ownStory) }),
+      review: await createReview(scene, { itemList: createGuardItemList(ownStory) }),
     });
 
     expect(refused.output.error.message).toContain(`"${otherStory}:1" in testList is not a test`);
@@ -184,13 +249,10 @@ describe('comment.mjs post --kind review on the pull request of a story', () => 
 
   it('refuses a comment that the item table pushes over the limit', async () => {
     const scene = createStoryContext();
+    const note = 'x'.repeat(MAX_REVIEW_BODY_LENGTH);
     const { output, exitCode } = await postReview(scene, {
       review: await createReview(scene, {
-        itemList: replaceItem({
-          id: 'B2',
-          status: 'missing',
-          note: 'x'.repeat(MAX_REVIEW_BODY_LENGTH),
-        }),
+        itemList: replaceItem({ id: 'B2', status: 'missing', note }),
       }),
     });
 
@@ -255,16 +317,16 @@ describe('comment.mjs post --kind review on the pull request of a story', () => 
 
 describe('a verdict belongs to one version of the requirements', () => {
   it('goes stale when the story changes, and the reviewer gets the same head again', async () => {
-    const scene = createStoryContext();
+    const scene = await createReviewedScene();
 
-    await postReview(scene, { review: await createReview(scene) });
-
-    expect((await getReviewQueue(scene)).skippedList).toEqual([
+    expect(await getSkippedList(scene)).toEqual([
       { number: scene.pr, reason: SKIP_REASON.REVIEWED },
     ]);
 
-    scene.ctx.clock.advanceMinutes(1);
-    scene.ctx.gh.seedComment({ number: scene.story, body: 'Also guard tabs.' });
+    seedLater(scene.ctx, scene.ctx.gh.seedComment, {
+      number: scene.story,
+      body: 'Also guard tabs.',
+    });
 
     const { version } = await readStoryRequirements(scene.ctx, { number: scene.story });
 
@@ -273,7 +335,7 @@ describe('a verdict belongs to one version of the requirements', () => {
       waitingOn: WAITING_ON.REVIEWER,
       detail: { reviewedSha: HEAD_SHA, reason: VERDICT_REASON.OTHER_REQUIREMENTS },
     });
-    expect((await getReviewQueue(scene)).item).toMatchObject({
+    expect(await getReviewItem(scene)).toMatchObject({
       number: scene.pr,
       headSha: HEAD_SHA,
       story: scene.story,
@@ -292,7 +354,7 @@ describe('a verdict belongs to one version of the requirements', () => {
     });
 
     expect(exitCode).toBe(EXIT_CODE.OK);
-    expect((await getVerdictGate(scene)).status).toBe(GATE_STATUS.PASS);
+    expect(await getVerdictStatus(scene)).toBe(GATE_STATUS.PASS);
   });
 
   it.each([
@@ -301,21 +363,21 @@ describe('a verdict belongs to one version of the requirements', () => {
   ])(
     'goes stale with %s of the owner on the pull request, which becomes an item',
     async (_name, seed) => {
-      const scene = createStoryContext();
+      const scene = await createReviewedScene();
 
-      await postReview(scene, { review: await createReview(scene) });
+      expect(await getVerdictStatus(scene)).toBe(GATE_STATUS.PASS);
 
-      expect((await getVerdictGate(scene)).status).toBe(GATE_STATUS.PASS);
-
-      scene.ctx.clock.advanceMinutes(1);
-      seed(scene.ctx.gh, { number: scene.pr, body: 'Also guard tabs.' });
+      seedLater(scene.ctx, (fieldMap) => seed(scene.ctx.gh, fieldMap), {
+        number: scene.pr,
+        body: 'Also guard tabs.',
+      });
 
       expect(await getVerdictGate(scene)).toMatchObject({
         status: GATE_STATUS.PENDING,
         waitingOn: WAITING_ON.REVIEWER,
         detail: { reviewedSha: HEAD_SHA, reason: VERDICT_REASON.OTHER_REQUIREMENTS },
       });
-      expect((await getReviewQueue(scene)).item).toMatchObject({ number: scene.pr });
+      expect(await getReviewItem(scene)).toMatchObject({ number: scene.pr });
 
       const withoutStatus = await postReview(scene, { review: await createReview(scene) });
 
@@ -359,12 +421,11 @@ describe('a verdict belongs to one version of the requirements', () => {
       (gh, number) => gh.seedComment({ number, body: withMarker(ORCHESTRATOR, 'Merged.') }),
     ],
   ])('stays with a comment on the pull request by %s', async (_name, seed) => {
-    const scene = createStoryContext();
+    const scene = await createReviewedScene();
 
-    await postReview(scene, { review: await createReview(scene) });
     seed(scene.ctx.gh, scene.pr);
 
-    expect((await getVerdictGate(scene)).status).toBe(GATE_STATUS.PASS);
+    expect(await getVerdictStatus(scene)).toBe(GATE_STATUS.PASS);
   });
 
   it('asks for a new verdict when the last one names no requirements', async () => {
@@ -382,8 +443,11 @@ describe('a verdict belongs to one version of the requirements', () => {
       }),
     });
 
-    expect((await getVerdictGate(scene)).waitingOn).toBe(WAITING_ON.REVIEWER);
-    expect((await getReviewQueue(scene)).item.number).toBe(scene.pr);
+    const { waitingOn } = await getVerdictGate(scene);
+    const { number } = await getReviewItem(scene);
+
+    expect(waitingOn).toBe(WAITING_ON.REVIEWER);
+    expect(number).toBe(scene.pr);
   });
 });
 
@@ -405,7 +469,9 @@ describe('a deviation from a behaviour', () => {
 
     scene.ctx.gh.seedComment({ number: scene.story, body: 'Accepted: guard the sign too.' });
 
-    expect((await getVerdictGate(scene)).waitingOn).toBe(WAITING_ON.REVIEWER);
+    const { waitingOn } = await getVerdictGate(scene);
+
+    expect(waitingOn).toBe(WAITING_ON.REVIEWER);
 
     await postReview(scene, {
       review: await createReview(scene, {
@@ -416,7 +482,7 @@ describe('a deviation from a behaviour', () => {
       }),
     });
 
-    expect((await evaluateGates(scene.ctx, { number: scene.pr })).result).toBe(GATE_STATUS.PASS);
+    expect(await getGateResult(scene)).toBe(GATE_STATUS.PASS);
   });
 });
 
@@ -444,13 +510,10 @@ describe('a story without acceptance criteria', () => {
 });
 
 describe('criteria.mjs', () => {
-  const run = (ctx, argList) =>
-    runMain((list) => runCriteriaMain(list, () => ctx), argList.map(String));
-
   it('lists the items of a story by the pull request or by the issue', async () => {
     const { ctx, story, pr } = createStoryContext();
-    const byPull = await run(ctx, ['list', pr]);
-    const byIssue = await run(ctx, ['list', '--issue', story]);
+    const byPull = await runCriteria(ctx, ['list', pr]);
+    const byIssue = await runCriteria(ctx, ['list', '--issue', story]);
 
     expect(byPull.output).toMatchObject({ ok: true, isStory: true, story, hasCriteria: true });
     expect(byPull.output.itemList.map(({ id }) => id)).toEqual(['B1', 'B2', 'A1', 'A2']);
@@ -459,18 +522,13 @@ describe('criteria.mjs', () => {
 
   it('numbers the comments on the story and on its pull request in one order for both forms', async () => {
     const { ctx, story, pr } = createStoryContext();
-    const seedLater = (seed, fieldMap) => {
-      ctx.clock.advanceMinutes(1);
-
-      return seed(fieldMap).id;
-    };
     const commentIdList = [
-      seedLater(ctx.gh.seedComment, { number: pr, body: 'Guard tabs.' }),
-      seedLater(ctx.gh.seedComment, { number: story, body: 'Not the tabs.' }),
-      seedLater(ctx.gh.seedReview, { number: pr, body: 'The tabs after all.' }),
+      seedLater(ctx, ctx.gh.seedComment, { number: pr, body: 'Guard tabs.' }),
+      seedLater(ctx, ctx.gh.seedComment, { number: story, body: 'Not the tabs.' }),
+      seedLater(ctx, ctx.gh.seedReview, { number: pr, body: 'The tabs after all.' }),
     ];
-    const byPull = await run(ctx, ['list', pr]);
-    const byIssue = await run(ctx, ['list', '--issue', story]);
+    const byPull = await runCriteria(ctx, ['list', pr]);
+    const byIssue = await runCriteria(ctx, ['list', '--issue', story]);
 
     expect(byPull.output.itemList.slice(4)).toEqual([
       { id: 'C1', text: 'Guard tabs.', commentId: commentIdList[0] },
@@ -481,36 +539,27 @@ describe('criteria.mjs', () => {
   });
 
   it('leaves the comments on the pull request out of a replay, which reviews an older commit', async () => {
-    const scene = createStoryContext();
-    const { ctx, story, pr } = scene;
+    const { ctx, story, pr } = createStoryContext();
 
     ctx.gh.seedComment({ number: story, body: 'Also guard tabs.' });
     ctx.gh.seedComment({ number: pr, body: 'The tabs are not guarded.' });
     ctx.gh.seedReview({ number: pr, body: 'Nor the returns.' });
 
-    const { output } = await run(ctx, ['list', pr, '--replay']);
+    const { output } = await runCriteria(ctx, ['list', pr, '--replay']);
 
     expect(output.itemList.slice(4)).toMatchObject([{ id: 'C1', text: 'Also guard tabs.' }]);
 
-    const bodyPath = join(fileDir, 'body.md');
-    const reviewPath = writeReviewFile({
-      requirementVersion: output.version,
-      itemList: [...DONE_ITEM_LIST, { id: 'C1', status: 'done', testList: [TEST] }],
-      mustFixList: [],
-    });
-
-    writeFileSync(bodyPath, BODY);
-
-    const check = await run(ctx, [
-      'check',
-      pr,
-      '--sha',
-      HEAD_SHA,
-      '--review-file',
-      reviewPath,
-      '--body-file',
-      bodyPath,
-    ]);
+    const check = await checkReview(
+      { ctx, pr },
+      {
+        review: {
+          requirementVersion: output.version,
+          itemList: [...DONE_ITEM_LIST, { id: 'C1', status: 'done', testList: [TEST] }],
+          mustFixList: [],
+        },
+        body: BODY,
+      },
+    );
 
     expect(check.output).toMatchObject({ ok: true, verdict: 'pass', mustfix: 0 });
   });
@@ -519,27 +568,21 @@ describe('criteria.mjs', () => {
     const { ctx } = createStoryContext();
     const pr = ctx.gh.seedPull({ headRef: 'TOOLS-SDD-11/x' });
 
-    expect((await run(ctx, ['list', pr])).output).toEqual({ ok: true, isStory: false });
+    const { output } = await runCriteria(ctx, ['list', pr]);
+
+    expect(output).toEqual({ ok: true, isStory: false });
   });
 
   it('checks a review of a merged pull request and writes nothing', async () => {
     const scene = createStoryContext();
-    const bodyPath = join(fileDir, 'body.md');
-    const reviewPath = writeReviewFile(await createReview(scene));
+    const review = await createReview(scene);
 
-    writeFileSync(bodyPath, `${BODY}\n\npostgres://supertool:hunter2@localhost:5432/supertool`);
     scene.ctx.gh.closePull(scene.pr);
 
-    const { output, exitCode } = await run(scene.ctx, [
-      'check',
-      scene.pr,
-      '--sha',
-      HEAD_SHA,
-      '--review-file',
-      reviewPath,
-      '--body-file',
-      bodyPath,
-    ]);
+    const { output, exitCode } = await checkReview(scene, {
+      review,
+      body: `${BODY}\n\npostgres://supertool:hunter2@localhost:5432/supertool`,
+    });
 
     expect(exitCode).toBe(EXIT_CODE.OK);
     expect(output).toMatchObject({ ok: true, verdict: 'pass', mustfix: 0 });
@@ -555,6 +598,8 @@ describe('criteria.mjs', () => {
     [['list', '--issue', '2', '--replay']],
     [['check', '1']],
   ])('exits with the usage code for %j', async (argList) => {
-    expect((await run(createTestContext(), argList)).exitCode).toBe(EXIT_CODE.USAGE);
+    const { exitCode } = await runCriteria(createTestContext(), argList);
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
   });
 });

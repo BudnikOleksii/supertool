@@ -9,6 +9,8 @@
         "$TURBO_ROOT$/.env.example",
         "$TURBO_ROOT$/.github/workflows/ci.yml",
         "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/scripts/ops/changed-areas.mjs",
+        "$TURBO_ROOT$/scripts/ops/machine-lock.mjs",
         "$TURBO_ROOT$/apps/storybook/.storybook/main.ts",
         "$TURBO_ROOT$/docs/specs/**",
         "$TURBO_ROOT$/docs/changes/**"

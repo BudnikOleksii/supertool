@@ -24,13 +24,13 @@
     "!scripts/check-ai-setup.test.mjs",
     "!scripts/check-i18n-parity.mjs",
     "!scripts/check-i18n-parity.test.mjs",
-    "scripts/ops/guard-bash.mjs",
-    "scripts/ops/guard-bash.test.mjs"
+    "!scripts/afk/**/*.mjs"
   ],
   "overrides": [
     {
       "files": [
         "scripts/ops/**/*.mjs",
+        "scripts/afk/**/*.mjs",
         "scripts/check-ai-setup.mjs",
         "scripts/check-ai-setup.test.mjs",
         "scripts/check-i18n-parity.mjs",
@@ -41,6 +41,7 @@
     {
       "files": [
         "scripts/ops/**/*.test.mjs",
+        "scripts/afk/**/*.test.mjs",
         "scripts/check-ai-setup.test.mjs",
         "scripts/check-i18n-parity.test.mjs"
       ],

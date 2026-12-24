@@ -1,3 +1,5 @@
+import { COUNT_STEP } from './constants.mjs';
+
 export const MERGEABILITY = {
   MERGEABLE: 'mergeable',
   CONFLICTING: 'conflicting',
@@ -9,8 +11,10 @@ export const MERGEABILITY_REREAD_MS = 3000;
 
 const OPEN_STATE = 'open';
 
-// REST `mergeable`: `false` is `CONFLICTING` in `gh pr view --json mergeable`, and `null` means
-// that GitHub still computes it. A PR blocked by a rule or a red check is `true`.
+/*
+ * REST `mergeable`: `false` is `CONFLICTING` in `gh pr view --json mergeable`, and `null` means
+ * that GitHub still computes it. A PR blocked by a rule or a red check is `true`.
+ */
 export const getMergeability = (pull) => {
   if (pull.mergeable === true) {
     return MERGEABILITY.MERGEABLE;
@@ -24,7 +28,7 @@ export const getMergeability = (pull) => {
 export const rereadUntilMergeabilityKnown = async ({ gh, sleep }, { pull }) => {
   let current = pull;
 
-  for (let reread = 0; reread < MERGEABILITY_REREAD_COUNT; reread += 1) {
+  for (let reread = 0; reread < MERGEABILITY_REREAD_COUNT; reread += COUNT_STEP) {
     if (current.state !== OPEN_STATE || getMergeability(current) !== MERGEABILITY.UNKNOWN) {
       return current;
     }

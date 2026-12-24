@@ -125,7 +125,7 @@ This table is an index. The status of an open card is its GitHub issue (T-21): t
 | [DEBT-07](tasks/DEBT-07-tooling-gates-config.md) | Tooling, gates and runtime config | — | S | [#243](https://github.com/BudnikOleksii/supertool/issues/243) |
 | [DEBT-08](tasks/DEBT-08-deferred-product-scope.md) | Deferred product scope and process agreements | SDD-05 | S | [#244](https://github.com/BudnikOleksii/supertool/issues/244) |
 | [DEBT-09](tasks/DEBT-09-storybook-a11y-gate.md) | Storybook a11y gate with `@storybook/addon-vitest` | DEP-09 | S | done |
-| [DEBT-10](tasks/DEBT-10-lint-afk-and-guard-scripts.md) | Lint `scripts/afk` and the bash guard (after the first pilot story) | — | M | [#245](https://github.com/BudnikOleksii/supertool/issues/245) |
+| [DEBT-10](tasks/DEBT-10-lint-afk-and-guard-scripts.md) | Lint `scripts/afk` and the bash guard (after the first pilot story) | — | M | done |
 | **Bugs (found by the e2e suite; become `bug` issues after SDD-05)** |||||
 | [BUG-01](tasks/BUG-01-e2e-found-defects.md) | Stale list after a partial bulk delete and after rename → delete; duplicate-email sign-up shows a generic error | ARCH-03 | M | done |
 
@@ -164,4 +164,4 @@ Sections: Goal · Context · Scope / Out of scope · Steps · Acceptance criteri
 
 ## Cards and issues
 
-The cards that were open on 2026-12-24 have one issue each, with the label `story` and without `ready`, so the team lead does not take them. To hand one to the team lead, split it into stories of size S or M and give each its own issue with the lists `## Behaviour` and `## Acceptance criteria` (`docs/sdd/spec.md` §3.4). DEBT-10 is not for the team lead. The closed cards are the archive.
+The cards that were open on 2026-12-24 have one issue each, with the label `story` and without `ready`, so the team lead does not take them. To hand one to the team lead, split it into stories of size S or M and give each its own issue with the lists `## Behaviour` and `## Acceptance criteria` (`docs/sdd/spec.md` §3.4). The closed cards are the archive.
