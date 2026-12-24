@@ -24,7 +24,7 @@ The last unlinted `*.mjs` files of the repo are linted: `scripts/afk/**` and `sc
 
 ## Acceptance criteria
 - `pnpm lint --force` is green with no `*.mjs` ignore left for these paths, and no new inline disable without a reason.
-- `pnpm --filter @supertool/afk test` and the guard tests pass unchanged.
+- `pnpm --filter afk test` and the guard tests pass unchanged.
 - The owner reviewed the `guard-bash.mjs` diff.
 
 ## Verification

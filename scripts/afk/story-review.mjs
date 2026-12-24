@@ -29,9 +29,6 @@ const REVIEW_KEY_LIST = ['requirementVersion', 'itemList', 'mustFixList'];
 const ITEM_KEY_LIST = ['id', 'status', 'evidenceList', 'testList', 'note', 'amendedBy'];
 const MUST_FIX_KEY_LIST = ['title', 'detail', 'location'];
 const LOCATION_PATTERN = /^([^\s:]+):([1-9][0-9]*)(?:-([1-9][0-9]*))?$/;
-// The glob of `apps/storybook/.storybook/main.ts`: the `storybook` job runs each of these stories as a
-// test (T-122), and no job runs a story anywhere else.
-const STORY_TEST_PATH_PATTERN = /^apps\/storybook\/src\/stories\/.*\.stories\.tsx$/;
 const TEST_PATH_PATTERN = /(?:\.(?:spec|test)|(?:^|\/)(?:e2e|test|tests)\/.*)\.[cm]?[jt]sx?$/;
 // Code a test file can exercise. Anything else (a workflow, a Dockerfile, a JSON config) is only
 // ever run by a CI job.
@@ -47,8 +44,10 @@ const checkIsTextList = (value) => Array.isArray(value) && value.every(checkIsTe
 const checkIsLocation = (evidence) => !EVIDENCE_LIST.includes(evidence);
 const checkIsTestLocation = (evidence) => evidence !== EVIDENCE.CI;
 const getLocationPath = (location) => location.replace(/:[0-9-]+$/, '');
-const checkIsTestPath = (path) =>
-  TEST_PATH_PATTERN.test(path) || STORY_TEST_PATH_PATTERN.test(path);
+// `storyTestPathPattern` matches the stories a CI job runs as tests (T-122); no job runs a story
+// anywhere else.
+const createTestPathCheck = (storyTestPathPattern) => (path) =>
+  TEST_PATH_PATTERN.test(path) || storyTestPathPattern.test(path);
 const listUnknownKeys = (value, keyList) =>
   Object.keys(value).filter((key) => !keyList.includes(key));
 
@@ -174,7 +173,7 @@ const listStatusProblems = ({ item, evidenceList, testList, deviationList }) => 
       );
 };
 
-const listItemProblems = ({ item, requirements, checkLocation }) => {
+const listItemProblems = ({ item, requirements, checkLocation, checkIsTestPath }) => {
   const { evidenceList = [], testList = [] } = item;
 
   if (!checkIsTextList(evidenceList) || !checkIsTextList(testList)) {
@@ -262,10 +261,17 @@ const assertReviewShape = (review) => {
 
 // The model gives each item a status with its evidence; whether the list is complete, how many
 // must-fix findings there are and what the verdict is are computed here.
-export const evaluateStoryReview = ({ review, requirements, sha, readFile }) => {
+export const evaluateStoryReview = ({
+  review,
+  requirements,
+  sha,
+  readFile,
+  storyTestPathPattern,
+}) => {
   assertReviewShape(review);
 
   const checkLocation = createLocationCheck({ sha, readFile });
+  const checkIsTestPath = createTestPathCheck(storyTestPathPattern);
   const knownIdList = requirements.itemList.map(({ id }) => id);
 
   assertNoProblems([
@@ -273,7 +279,7 @@ export const evaluateStoryReview = ({ review, requirements, sha, readFile }) => 
     ...review.itemList
       .filter(({ id }) => knownIdList.includes(id))
       .flatMap((item) =>
-        listItemProblems({ item, requirements, checkLocation }).map(
+        listItemProblems({ item, requirements, checkLocation, checkIsTestPath }).map(
           (problem) => `${item.id}: ${problem}`,
         ),
       ),

@@ -41,6 +41,12 @@ export const createTestConfig = (overrideMap = {}) => ({
   ...overrideMap,
 });
 
+// The values of another repository: every script has to read them from the config.
+export const OTHER_PROJECT = {
+  branchPrefix: 'DOCKET-',
+  storyTestPattern: 'apps/web/stories/**/*.story.tsx',
+};
+
 export const createClock = (startTime = START_TIME) => {
   let currentMs = Date.parse(startTime);
 

@@ -58,7 +58,7 @@ export const PACKAGE_TYPE_BY_NAME = {
   '@supertool/lint-config': TOOLING,
   '@supertool/stylelint-config': TOOLING,
   '@supertool/typescript-config': TOOLING,
-  '@supertool/afk': TOOLING,
+  afk: TOOLING,
   '@supertool/ops-scripts': TOOLING,
   supertool: TOOLING,
 };

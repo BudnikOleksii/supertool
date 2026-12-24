@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { REPO_ROOT } from './config.mjs';
+import { loadConfig, REPO_ROOT } from './config.mjs';
+import { convertGlobToRegExp } from './gates.mjs';
 import { buildRequirements } from './requirements.mjs';
 import { assertStoryBody, evaluateStoryReview, renderStoryReview } from './story-review.mjs';
 import {
@@ -31,6 +32,8 @@ const FILE_MAP = {
   'apps/storybook/src/stories/Button.stories.tsx': 'one\ntwo\n',
   'packages/shared/ui/src/button/Button.stories.tsx': 'one\n',
 };
+const STORYBOOK_CONFIG_DIR = 'apps/storybook/.storybook';
+const { storyTestPattern } = loadConfig().project;
 const { readFile } = createFakeGit(FILE_MAP);
 
 const createComment = (id, body) => ({
@@ -66,12 +69,14 @@ const evaluate = ({
   itemList = DONE_ITEM_LIST,
   mustFixList = [],
   requirements = createRequirements(),
+  storyTestPathPattern = convertGlobToRegExp(storyTestPattern),
 } = {}) =>
   evaluateStoryReview({
     review: { requirementVersion: requirements.version, itemList, mustFixList },
     requirements,
     sha: SHA,
     readFile,
+    storyTestPathPattern,
   });
 
 describe('evaluateStoryReview: verdict', () => {
@@ -138,12 +143,11 @@ describe('evaluateStoryReview: verdict', () => {
   });
 
   it('knows the stories by the glob that Storybook runs', () => {
-    const storybookConfig = readFileSync(
-      join(REPO_ROOT, 'apps/storybook/.storybook/main.ts'),
-      'utf8',
-    );
+    const storybookConfig = readFileSync(join(REPO_ROOT, STORYBOOK_CONFIG_DIR, 'main.ts'), 'utf8');
 
-    expect(storybookConfig).toContain("stories: ['../src/stories/**/*.stories.tsx'],");
+    expect(storybookConfig).toContain(
+      `stories: ['${relative(STORYBOOK_CONFIG_DIR, storyTestPattern)}'],`,
+    );
   });
 
   it('takes an item amended by an owner comment, and a comment that asks for nothing', () => {

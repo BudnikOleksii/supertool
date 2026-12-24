@@ -1,7 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { AfkError, EXIT_CODE } from './cli.mjs';
+import { AfkError, EXIT_CODE, runMain } from './cli.mjs';
 import {
   CONFIG_PATH,
   loadConfig,
@@ -35,6 +37,15 @@ const SPEC_LABEL_NAME_MAP = {
 const readSchema = () => JSON.parse(readFileSync(SCHEMA_PATH, 'utf8'));
 const readRawConfig = () => JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
 
+const validateBranchPrefix = (branchPrefix) => {
+  const rawConfig = readRawConfig();
+
+  return validateConfig(
+    { ...rawConfig, project: { ...rawConfig.project, branchPrefix } },
+    readSchema(),
+  );
+};
+
 describe('afk.config.json', () => {
   it('matches its schema', () => {
     expect(validateConfig(readRawConfig(), readSchema())).toEqual([]);
@@ -45,6 +56,13 @@ describe('afk.config.json', () => {
 
     expect(config.autoMerge).toBe(true);
     expect(config.budgets).toEqual({ dailyUsd: 150, storyUsd: 30 });
+  });
+
+  it('names the branch prefix and the story tests of this project', () => {
+    expect(loadConfig().project).toEqual({
+      branchPrefix: 'TOOLS-',
+      storyTestPattern: 'apps/storybook/src/stories/**/*.stories.tsx',
+    });
   });
 
   it('requires autoMerge to be a boolean', () => {
@@ -146,6 +164,52 @@ describe('validateConfig', () => {
     ]);
   });
 
+  it('requires the project block and both of its keys', () => {
+    const { project: _project, ...withoutProject } = readRawConfig();
+
+    expect(validateConfig(withoutProject, readSchema())).toEqual(['/project: is required']);
+    expect(validateConfig({ ...withoutProject, project: {} }, readSchema())).toEqual([
+      '/project/branchPrefix: is required',
+      '/project/storyTestPattern: is required',
+    ]);
+  });
+
+  it.each(['TOOLS-', 'DOCKET-', 'A.B-', 'story/', 'v2', '(a+|b)$', '#', '@'])(
+    'accepts the branch prefix "%s"',
+    (branchPrefix) => {
+      expect(validateBranchPrefix(branchPrefix)).toEqual([]);
+    },
+  );
+
+  it.each([
+    '',
+    ' ',
+    'MY TOOL-',
+    'A\u0007-',
+    'A~',
+    'A^',
+    'A:',
+    'A?',
+    'A*',
+    'A[',
+    'A\\',
+    'A..B-',
+    'A@{',
+    '-A',
+    '/A',
+    '.A',
+    'a//b',
+    'a/.b',
+    'a.lock/',
+  ])('rejects the branch prefix "%s", which git does not take', (branchPrefix) => {
+    const problemList = validateBranchPrefix(branchPrefix);
+
+    expect(problemList.length).toBeGreaterThan(0);
+    expect(problemList.every((problem) => problem.startsWith('/project/branchPrefix: '))).toBe(
+      true,
+    );
+  });
+
   it('rejects a label colour that is not six lowercase hex digits', () => {
     const rawConfig = readRawConfig();
     const config = {
@@ -182,6 +246,28 @@ describe('validateAgainstSchema', () => {
 });
 
 describe('loadConfig', () => {
+  it.each([
+    ['a missing project block', undefined, '/project: is required'],
+    [
+      'an empty branch prefix',
+      { ...readRawConfig().project, branchPrefix: '' },
+      '/project/branchPrefix: must be at least 1 characters long',
+    ],
+  ])('stops a script at the start on %s and names the key', async (_name, project, problem) => {
+    const root = mkdtempSync(join(tmpdir(), 'afk-config-'));
+    const configPath = join(root, 'afk.config.json');
+
+    writeFileSync(configPath, JSON.stringify({ ...readRawConfig(), project }));
+
+    const { output, exitCode } = await runMain(() => loadConfig({ configPath }), []);
+
+    rmSync(root, { recursive: true, force: true });
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
+    expect(output.error.code).toBe('invalid-config');
+    expect(output.error.message).toContain(problem);
+  });
+
   it('throws a usage-class error when the file is missing', () => {
     expect(() => loadConfig({ configPath: '/nonexistent/afk.config.json' })).toThrowError(AfkError);
 

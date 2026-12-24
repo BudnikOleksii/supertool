@@ -188,6 +188,13 @@ describe('createGh reads', () => {
     );
   });
 
+  it('escapes a branch prefix for the URL and keeps its slashes', async () => {
+    const { run, callList } = createRunner([{ stdout: [{ ref: 'refs/heads/a#b%/12/x' }] }]);
+
+    expect(await createGh({ run }).listMatchingBranches('a#b%/12/')).toEqual(['a#b%/12/x']);
+    expect(callList[0].argList.at(-1)).toContain('/git/matching-refs/heads/a%23b%25/12/');
+  });
+
   it('finds the push time of the head SHA in the branch activity', async () => {
     const pull = {
       head: { sha: 'new', ref: 'TOOLS-1/x', repo: { full_name: 'o/r' } },

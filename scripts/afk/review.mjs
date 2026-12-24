@@ -1,5 +1,11 @@
 import { createRefusal, createUsageError } from './cli.mjs';
-import { checkIsForkHead, PULL_TYPE, REVIEWER_ROLE_BY_TYPE, VERDICT_REASON } from './gates.mjs';
+import {
+  checkIsForkHead,
+  convertGlobToRegExp,
+  PULL_TYPE,
+  REVIEWER_ROLE_BY_TYPE,
+  VERDICT_REASON,
+} from './gates.mjs';
 import { checkHasLabelKey } from './labels.mjs';
 import { checkIsTrustedLogin, findLatestMarkerComment, formatMarker } from './markers.mjs';
 import {
@@ -231,6 +237,7 @@ export const buildStoryReview = (ctx, { requirements, sha, body, review }) => {
     requirements,
     sha,
     readFile: ctx.git.readFile,
+    storyTestPathPattern: convertGlobToRegExp(ctx.config.project.storyTestPattern),
   });
 
   return {

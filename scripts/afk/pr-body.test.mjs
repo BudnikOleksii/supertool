@@ -6,7 +6,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { EXIT_CODE, runMain } from './cli.mjs';
 import { parseMarker } from './markers.mjs';
 import { editPullBody, main, PR_BODY_REASON } from './pr-body.mjs';
-import { createTestContext, OUTSIDER_LOGIN, withMarker } from './testing/fixtures.mjs';
+import {
+  createTestConfig,
+  createTestContext,
+  OTHER_PROJECT,
+  OUTSIDER_LOGIN,
+  withMarker,
+} from './testing/fixtures.mjs';
 
 const AGENT = 'team-lead-1';
 const NEW_BODY = '## Summary\n- fixed\n\nKnowledge delta: docs/sdd/spec.md\n\nCloses #1';
@@ -85,6 +91,24 @@ describe('editPullBody', () => {
       at: ctx.clock.now().toISOString(),
     });
     expect(body.split('\n').slice(1).join('\n')).toBe(`${NEW_BODY}\n`);
+  });
+
+  it('knows a story branch by the prefix of the config, and names it in the refusal', async () => {
+    const ctx = createTestContext({ config: createTestConfig({ project: OTHER_PROJECT }) });
+    const { story, pr } = seedStoryWithPull(ctx);
+    const ownPr = ctx.gh.seedPull({ headRef: `DOCKET-${story}/the-story` });
+
+    expect(await editPullBody(ctx, { number: ownPr, agent: AGENT, body: NEW_BODY })).toMatchObject({
+      ok: true,
+      issue: story,
+      branch: `DOCKET-${story}/the-story`,
+    });
+    await expect(
+      editPullBody(ctx, { number: pr, agent: AGENT, body: NEW_BODY }),
+    ).rejects.toMatchObject({
+      code: PR_BODY_REASON.NOT_A_STORY_BRANCH,
+      message: `the head branch "TOOLS-${story}/the-story" of #${pr} is not a DOCKET-<issue>/* branch`,
+    });
   });
 
   it('keeps one marker when the new body was copied from the marked old one', async () => {

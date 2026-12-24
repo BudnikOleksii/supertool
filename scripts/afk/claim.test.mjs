@@ -17,6 +17,7 @@ import {
   createTestConfig,
   createTestContext,
   OUTSIDER_LOGIN,
+  OTHER_PROJECT,
   START_TIME,
   withMarker,
 } from './testing/fixtures.mjs';
@@ -401,6 +402,24 @@ describe('takeoverClaim', () => {
 
     return { number, claimCommentId };
   };
+
+  it('looks for the branch with the prefix of the config', async () => {
+    const ctx = createTestContext({
+      config: createRaceConfig(createTestConfig({ project: OTHER_PROJECT }), INSTANCE_COUNT),
+    });
+    const { number } = await seedStaleClaim(ctx);
+
+    ctx.gh.store.branchList.push(
+      `DOCKET-${number}/some-story`,
+      `DOCKET-${number}0/other`,
+      `TOOLS-${number}/foreign`,
+    );
+
+    expect(await takeoverClaim(ctx, { number, agent: AGENT_TWO })).toMatchObject({
+      ok: true,
+      branchList: [`DOCKET-${number}/some-story`],
+    });
+  });
 
   it('posts kind=takeover with prev and continues from the branch and last status', async () => {
     const ctx = createClaimContext();
