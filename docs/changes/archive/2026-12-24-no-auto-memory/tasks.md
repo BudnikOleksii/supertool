@@ -23,5 +23,5 @@ Only the way afk starts a tick and the tool of the visual QA change. No living s
 ## 4. Proof, docs and gates
 
 - [x] 4.1 Isolated runs without the memory: the index is not in the context of a tick and of its subagent, and one captures a screen in both themes.
-- [x] 4.2 `docs/sdd/spec.md` §11 and §12, and T-130 in `decisions.md`.
+- [x] 4.2 `docs/sdd/spec.md` §11 and §12, and T-133 in `decisions.md`.
 - [x] 4.3 `pnpm afk:specs check` and `pnpm gates`.
