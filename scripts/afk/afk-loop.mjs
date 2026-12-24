@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
-import { execPath, stderr, stdout } from 'node:process';
+import { env as processEnv, execPath, stderr, stdout } from 'node:process';
 import { clearTimeout, setTimeout } from 'node:timers';
 import { setTimeout as wait } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
@@ -76,6 +76,8 @@ const AFK_DIR_NAME = '.afk';
 const STOP_FILE_NAME = 'STOP';
 const LOG_DIR_NAME = 'logs';
 const NODE_MODULES_DIR_NAME = 'node_modules';
+const MCP_CONFIG_FILE_NAME = '.mcp.json';
+const TICK_EFFORT = 'medium';
 const INSTALL_COMMAND = ['pnpm', 'install', '--frozen-lockfile'];
 const INSTALL_TIMEOUT_MS = 600_000;
 const STATUS_KIND = 'status';
@@ -122,7 +124,12 @@ export const resolveMainRoot = (workingDir = REPO_ROOT) =>
     }).trim(),
   );
 
-export const buildClaudeArgList = ({ role, agent, model, budgetUsd }) => [
+/*
+ * A tick loads the setup of the project only (spec §12, T-128): no user settings, skills, plugins
+ * or hooks, and no MCP server outside `.mcp.json`.
+ * `--mcp-config` takes several values, so it stays last.
+ */
+export const buildClaudeArgList = ({ role, agent, model, budgetUsd, hasMcpConfig }) => [
   '-p',
   `/afk-${role} ${agent}`,
   '--output-format',
@@ -135,7 +142,20 @@ export const buildClaudeArgList = ({ role, agent, model, budgetUsd }) => [
   model,
   '--max-budget-usd',
   String(budgetUsd),
+  '--effort',
+  TICK_EFFORT,
+  '--setting-sources',
+  'project',
+  '--strict-mcp-config',
+  ...(hasMcpConfig ? ['--mcp-config', MCP_CONFIG_FILE_NAME] : []),
 ];
+
+const CLAUDE_ENV_MAP = { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' };
+
+export const buildClaudeEnv = ({ CLAUDE_CODE_EFFORT_LEVEL: _personalEffort, ...env }) => ({
+  ...env,
+  ...CLAUDE_ENV_MAP,
+});
 
 const parseJsonObject = (text) => {
   try {
@@ -191,9 +211,9 @@ const checkIsUiReview = async ({ gh }, item) => {
 export const getPhaseModel = (roleConfig, phase) =>
   roleConfig.phaseModels?.[phase] ?? roleConfig.model;
 
-export const runChildProcess = ({ command, argList, cwd, timeoutMs }) =>
+export const runChildProcess = ({ command, argList, cwd, env, timeoutMs }) =>
   new Promise((resolve) => {
-    const child = spawn(command, argList, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(command, argList, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
     const stdoutChunkList = [];
     const stderrChunkList = [];
     let timedOut = false;
@@ -832,6 +852,7 @@ const runModel = async (deps, { argList, lock }) => {
       command: 'claude',
       argList,
       cwd: deps.paths.worktreePath,
+      env: buildClaudeEnv(processEnv),
       timeoutMs: TICK_TIMEOUT_MS,
     });
   } finally {
@@ -839,10 +860,20 @@ const runModel = async (deps, { argList, lock }) => {
   }
 };
 
+// Only a dry run comes here without a worktree: it plans with the file of the main checkout.
+const checkHasMcpConfig = ({ worktreePath, mainRoot }) =>
+  existsSync(join(existsSync(worktreePath) ? worktreePath : mainRoot, MCP_CONFIG_FILE_NAME));
+
 const runModelTick = async (deps, { role, agent, item, phase }) => {
   const { tickBudgetUsd, ...roleConfig } = deps.ctx.config.roles[role];
   const model = getPhaseModel(roleConfig, phase);
-  const argList = buildClaudeArgList({ role, agent, model, budgetUsd: tickBudgetUsd });
+  const argList = buildClaudeArgList({
+    role,
+    agent,
+    model,
+    budgetUsd: tickBudgetUsd,
+    hasMcpConfig: checkHasMcpConfig(deps.paths),
+  });
   const devServerLock = checkNeedsDevServer(role, phase) && (await checkIsUiReview(deps.ctx, item));
 
   if (deps.dryRun) {
@@ -850,7 +881,7 @@ const runModelTick = async (deps, { role, agent, item, phase }) => {
 
     return {
       directive: null,
-      plan: { model, command, cwd: deps.paths.worktreePath, devServerLock },
+      plan: { model, command, env: CLAUDE_ENV_MAP, cwd: deps.paths.worktreePath, devServerLock },
     };
   }
 
