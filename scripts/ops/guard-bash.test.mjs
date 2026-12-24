@@ -178,6 +178,7 @@ describe('evaluateCommand: blocked', () => {
       'a search with a cut result',
       'grep -rn NAME scripts 2>/dev/null | head -5; git status --short',
     ],
+    ['the text a search printed', 'cat <(grep NAME scripts/a)'],
   ])('allows a text search for its name (T-132): %s', (_name, command) => {
     expect(getDecision(command.replaceAll('NAME', 'push-verified'))).toBe(DECISION.NONE);
   });
@@ -207,6 +208,14 @@ describe('evaluateCommand: blocked', () => {
     ['a brace list that becomes two words', 'grep {sha,.git/supertool-NAME.json}'],
     ['a name after --', 'grep -n -- sha .git/supertool-NAME.json'],
     ['a pattern file', 'grep -f supertool-NAME.json scripts/a'],
+    ['a read of the path a search found', 'cat $(git status --short --ignored | grep NAME)'],
+    ['a quoted read of the path a search found', 'cat "$(cat list | grep NAME)"'],
+    ['the same in backticks', 'cat `cat list | grep NAME`'],
+    ['a search in the path a search found', 'grep sha $(cat list | grep NAME)'],
+    ['a diff with the path a search found', 'git diff --no-index a $(cat list | grep NAME)'],
+    ['a cd to the path a search found', 'cd $(cat list | grep NAME) && cat x'],
+    ['a loop over the paths a search found', 'for f in $(cat list | grep NAME); do cat "$f"; done'],
+    ['a read of a variable next to the search', 'grep -n NAME scripts/a; cat "$FILE"'],
   ])('still blocks %s', (_name, command) => {
     expect(getDecision(command.replaceAll('NAME', 'push-verified'))).toBe(DECISION.DENY);
   });

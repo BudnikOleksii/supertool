@@ -1461,6 +1461,7 @@ const checkIsPlainRead = ({ wordList, redirectTargetList }) => {
 
   return (
     isRead &&
+    !wordList.some(({ isDynamic }) => isDynamic) &&
     !valueList.some((value) => PROGRAM_OPTION_PATTERN.test(value)) &&
     redirectTargetList.every(({ value }) => value === NULL_DEVICE)
   );
@@ -1522,8 +1523,9 @@ const countStampNames = (text) => text.match(PUSH_STAMP_ALL_PATTERN)?.length ?? 
 
 /*
  * T-132: a search for the name in the sources touches no stamp. Every command of the call has to
- * be a plain read, and the name may stand only in the pattern of a search: counting the names
- * also catches one in a heredoc, a comment or an assignment, which no pattern holds.
+ * be a plain read of literal words, because `cat $(… | grep <name>)` reads the path that the search
+ * printed. The name may stand only in the pattern of a search: counting the names also catches
+ * one in a heredoc, a comment or an assignment, which no pattern holds.
  */
 const checkOnlySearchesStampName = (command, segmentList) =>
   segmentList.every(checkIsPlainRead) &&
