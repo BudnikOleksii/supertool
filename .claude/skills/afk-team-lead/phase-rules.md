@@ -14,7 +14,7 @@ You run one phase of one story for the afk team lead, in a fresh context, unatte
 ## What a subagent never does
 
 - Post or edit a GitHub comment, move a label, touch the claim, open or merge a PR. The orchestrator does the write-back.
-- Force-push, rebase a pushed branch, push to `main`, push with `--no-verify`, run `pnpm test:e2e` as a step.
+- Force-push, rebase a pushed branch, push to `main`, push with `--no-verify`, run the e2e suite as a step (the push runs it).
 - Edit `afk.config.json`, `.claude/settings*.json`, `.env*`, or weaken a lint rule, a test or a gate to get green.
 - Work around a denied permission: never retry the command in another form, never look for another route. What to do instead (T-125):
   - **A side step**, on which your result does not rest (an optional experiment, a cleanup, an extra look): drop it, finish the phase, and list it under a `Denied` heading of your report with the command and what stayed unverified or was left behind (for a container, its compose project and ports). End with your contract line as usual, `pass` or `changes`: the story goes on.
@@ -36,6 +36,13 @@ You run one phase of one story for the afk team lead, in a fresh context, unatte
   - create a second checkout only as a registered worktree: `git worktree add --detach .afk/scratch/<name> <ref>` (never `mkdir` one by hand);
   - clean, before you report: `git worktree remove --force .afk/scratch/<name>` for each worktree you added, as a call with nothing else in it, then `rm -r .afk/scratch`. The guard allows that `--force` only for a registered worktree that is a direct child of `.afk/scratch/`, with no `..` and no symlink; a plain directory is never removed with `git worktree remove` (git would match another worktree by its last path component).
   Never `rm -r` or `git worktree remove --force` any other path.
+- **Old or broken code runs only in a scratch worktree.** A test written before its code fails here, in this worktree, and that is enough. Once the code exists, never put an older version of a tracked file or a deliberate defect into this worktree to see a test fail, not even for one run: the way back is denied (`git checkout -- <path>` and `git restore` overwrite uncommitted work), and `pnpm push` refuses the dirty tree. The `fix` round of #230 stopped on this with finished work. Do it in a copy that you throw away, under the scratch rule above:
+  1. `git worktree add --detach .afk/scratch/old HEAD`, then `cp <path> .afk/scratch/old/<path>` for each file that is not committed yet.
+  2. The old code: `git show origin/main:<path> > .afk/scratch/old/<path>` for each source file the test covers, and `rm .afk/scratch/old/<path>` for one that `main` does not have. A deliberate defect: edit the file in the copy.
+  3. `pnpm --dir .afk/scratch/old install --frozen-lockfile`, then `pnpm --dir .afk/scratch/old turbo run build --filter=<package>^...`: the tests read the built packages. Both take seconds.
+  4. `pnpm --dir .afk/scratch/old --filter <package> exec vitest run <file>`. One e2e spec, in `implement` and `fix` only (in `review` the runner holds the lock it waits for): `pnpm --dir .afk/scratch/old --filter @supertool/e2e test:e2e --build src/specs/<name>.spec.ts`.
+  5. Clean as above, and say in your report which tests failed on the old code.
+  The one exception is a merge conflict, where a generated file starts from the version of `main` and is regenerated.
 - Docker: start compose projects under your own name (`docker compose -p afk-<agent-id> …`) and remove what you started before you report (`docker compose -p afk-<agent-id> down --volumes`, then `pnpm docker:clean --project afk-<agent-id>`). Never remove a container, volume or image you did not create, and never kill a process you did not start.
 
 ## Report
