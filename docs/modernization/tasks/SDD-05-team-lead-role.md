@@ -2,9 +2,9 @@
 id: SDD-05
 title: Team-lead role (story-cycle → issue-driven), piloted on small real stories
 workstream: WS4
-status: in-progress
+status: done
 depends_on: [SDD-03, SDD-04]
-touches: [.claude/skills/afk-team-lead/, .claude/agents/afk-*.md, .claude/skills/afk-preamble/, scripts/afk/afk-loop.mjs, scripts/afk/queue.mjs, scripts/afk/gh.mjs, afk.config.json, docs/sdd/spec.md, .claude/skills/story-cycle/ (delete at the end)]
+touches: [.claude/skills/afk-team-lead/, .claude/agents/afk-*.md, .claude/skills/afk-preamble/, scripts/afk/afk-loop.mjs, scripts/afk/queue.mjs, scripts/afk/gh.mjs, afk.config.json, docs/sdd/spec.md, .claude/skills/story-cycle/]
 size: L
 human_gate: true
 ---
@@ -132,14 +132,13 @@ For the `.github/**` story the gate adds `needs human` to the PR and answers `AF
 
 **Record.** Each tick is one row for prototype check 1 (`docs/sdd/prototype-checks.md`): permission stops, hangs and invalid directives show as `broken` in the log. The first `wait 180` gate tick is the CI-wait row of check 3.
 
-## What is left
+## Outcome
 
-The pilot, its report and stage 2 (`autoMerge: true`, #202) are done; the last pilot story was #213 (2026-12-23). Of the last two items of the scope, one keeps this card open:
-
-- Delete `.claude/skills/story-cycle/` with its rows in `docs/ai/knowledge/skills.md` and `skills-lock.json`, and the entry `example/` of `EXCEPTION_LIST` in `scripts/check-ai-setup.mjs`, which only that skill needs. It is a risky path, so the owner approves it.
-- Done on 2026-12-24: the 15 open cards have issues, #235 to #249 (README → "Cards and issues"). With the item above, this card is `done`.
-
-Prototype check 1 is not passed in full (see the pilot report); SDD-12 removes the cause.
+- The pilot, its report and stage 2 (`autoMerge: true`, #202) are done; the last pilot story was #213 (2026-12-23).
+- The 15 cards that were still open have issues since 2026-12-24, #235 to #249 (README → "Cards and issues").
+- `.claude/skills/story-cycle/` is deleted, with its rows in `docs/ai/knowledge/skills.md` and `skills-lock.json` and the exception that only it needed in `scripts/check-ai-setup.mjs`.
+- Prototype check 1 still waits for a `fix` phase in a series without a stop ([prototype-checks.md](../../sdd/prototype-checks.md)).
+- The findings and follow-ups below that say "Open" or name a candidate fix are row 22 of [DEBT-07](DEBT-07-tooling-gates-config.md).
 
 ## Pilot, first two stories (2026-12-21)
 

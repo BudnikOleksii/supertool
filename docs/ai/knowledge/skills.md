@@ -19,7 +19,6 @@ Every directory in `.claude/skills/` has exactly one entry in `skills-lock.json`
 | `afk-team-lead` | local | The afk team-lead role: one tick moves one story through one phase (SDD-05). | With the afk framework. |
 | `feature-slice` | local | Decisions and scaffold of a new slice in `packages/features`, with templates that lint clean (ARCH-07). | When the shape of a slice changes: the templates change in the same PR. |
 | `slice-migration` | local | The order of work for moving a scenario into a slice; every slice of ARCH-08 uses it (T-118). | After ARCH-09, when nothing is left to migrate. |
-| `story-cycle` | local | Deprecated; kept only as an idea source for the afk team-lead role. | SDD-05 removes it. |
 
 ## Removed on 2026-12-20
 

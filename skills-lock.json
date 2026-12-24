@@ -53,10 +53,6 @@
       "source": "homegrown (migration of a scenario into a feature slice, ARCH-07)",
       "sourceType": "local"
     },
-    "story-cycle": {
-      "source": "homegrown (deprecated BMAD story pipeline; SDD-05 removes it)",
-      "sourceType": "local"
-    },
     "vercel-composition-patterns": {
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",

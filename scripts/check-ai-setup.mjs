@@ -26,7 +26,6 @@ const EXCEPTION_LIST = [
   { path: '.playwright-cli/', reason: 'git-ignored output of playwright-cli' },
   { path: 'node_modules/next/dist/docs/', reason: 'part of the installed Next.js package' },
   { path: 'types/', reason: 'a directory name that the slice rules forbid' },
-  { path: 'example/', reason: 'a local directory that story-cycle must not touch' },
 ];
 
 const SKILL_FILE_PATTERN = /^\.claude\/skills\/[^/]+\/SKILL\.md$/u;

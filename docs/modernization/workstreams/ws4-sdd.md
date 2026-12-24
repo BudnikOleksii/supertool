@@ -103,7 +103,7 @@ Packaging as a plugin (`plugins/afk/` + local marketplace) is a later, optional 
 
 ## Relationship to existing skills
 
-- `story-cycle` is the seed of the team-lead role. It stays usable until SDD-05 is merged and then is deleted.
+- `story-cycle` is the seed of the team-lead role. SDD-05 deleted it on 2026-12-24.
 - `review-comments` and `create-pr` are absorbed into the team lead / code reviewer, or kept as shared skills.
 - `fix-issue` / `review-pr` are absorbed into the bug fixer / code reviewer.
 - The cards of `docs/modernization/tasks/` that were still open have GitHub issues since 2026-12-24 (#235 to #249).
