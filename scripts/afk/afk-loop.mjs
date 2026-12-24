@@ -152,7 +152,10 @@ export const buildClaudeArgList = ({ role, agent, model, budgetUsd, hasMcpConfig
   ...(hasMcpConfig ? ['--mcp-config', MCP_CONFIG_FILE_NAME] : []),
 ];
 
-const CLAUDE_ENV_MAP = { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' };
+const CLAUDE_ENV_MAP = {
+  ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
+  CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+};
 
 // T-131: the queue of the tick offers this item only, so the role works on the item that is logged.
 const buildTickEnvMap = (item) => ({

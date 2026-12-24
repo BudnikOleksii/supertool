@@ -30,6 +30,7 @@
     "gates": "node scripts/ops/run-gates.mjs",
     "ai:check": "node scripts/check-ai-setup.mjs",
     "check:pinned-versions": "node scripts/ops/check-pinned-versions.mjs",
+    "playwright-cli": "pnpm --filter @supertool/e2e exec playwright cli",
     "afk:queue": "node scripts/afk/queue.mjs",
     "afk:claim": "node scripts/afk/claim.mjs",
     "afk:labels": "node scripts/afk/labels.mjs",

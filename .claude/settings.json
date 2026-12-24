@@ -90,7 +90,7 @@
       "Bash(docker volume ls *)",
       "Bash(docker system df *)",
       "Bash(npm view *)",
-      "Bash(playwright-cli *)",
+      "Bash(pnpm playwright-cli *)",
       "Bash(lsof *)",
       "Bash(curl -s http://localhost:*)",
       "Bash(cat *)",
