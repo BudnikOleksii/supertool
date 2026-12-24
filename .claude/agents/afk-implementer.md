@@ -17,7 +17,7 @@ Uncommitted files in the worktree are the leftovers of an interrupted tick of th
 
 ## Mode implement
 
-1. Read the story, each owner comment by its id, the change folder (`tasks.md`, the delta, `design.md`; an older folder also has a `proposal.md`), and on a later round or attempt the findings comment by its id. An owner comment newer than the change folder that changes what to build wins over the folder: implement it, update the folder or the living spec to match, and say so in the report. After the first round the change folder is already under `docs/changes/archive/`.
+1. Read the story, each owner comment by its id, the change folder (`tasks.md`, the delta, `design.md`; an older folder also has a `proposal.md`), and on a later round or attempt the findings comment by its id. An owner comment that changes what to build wins over the folder: implement it, update the folder or the living spec to match, and say so in the report. After the first round the change folder is already under `docs/changes/archive/`.
 2. `pnpm install --frozen-lockfile`.
 3. Work through `tasks.md` in order, test first: write the failing test of a scenario, see it fail for the right reason, write the code, see it pass. Every scenario of the delta ends with at least one test. Tick the task (`- [x]`) when it is done. Where tests live and how to write them: `docs/ai/knowledge/testing.md`.
 4. Run every gate of `phase-rules.md` and fix what fails. Never loosen a rule, delete a test or add a suppression to get green.

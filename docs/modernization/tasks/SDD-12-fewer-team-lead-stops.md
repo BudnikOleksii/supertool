@@ -98,5 +98,3 @@ The owner changed these lines of `.claude/settings.json` on 2026-12-23:
 ### The owner's comments (2026-12-24, T-127)
 
 Added by the owner after the three parts: a comment the owner leaves is always carried out. It wins over the body of the story, and the owner's comments on the pull request of a story are items of the story, also when they come after a `pass`.
-
-**What is left:** the next five stories (the last two criteria).

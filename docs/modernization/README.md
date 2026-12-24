@@ -59,7 +59,7 @@ Key cross-workstream edges:
 
 ## Task board
 
-This table is an index. The status of an open card is its GitHub issue (T-21): the issue holds the status and the discussion, and the card stays the specification. A card without an issue is closed; only SDD-05 still waits for its last pull request. New work starts as an issue, not as a card.
+This table is an index. The status of an open card is its GitHub issue (T-21): the issue holds the status and the discussion, and the card stays the specification. A card without an issue is closed. New work starts as an issue, not as a card; the one exception is a dependency major that needs code changes, which gets a DEP card (T-59).
 
 | ID | Title | Depends on | Size | Status |
 |---|---|---|---|---|
@@ -105,7 +105,7 @@ This table is an index. The status of an open card is its GitHub issue (T-21): t
 | [SDD-02](tasks/SDD-02-plugin-core-scripts.md) | afk skeleton (project skills, no plugin) + deterministic state scripts (queue, claim, labels, gates) | SDD-01 | L | done |
 | [SDD-03](tasks/SDD-03-runner.md) | `afk-loop` runner: `claude -p` per tick, AFK-NEXT, backoff, kill switch, budget | SDD-02 | M | done |
 | [SDD-04](tasks/SDD-04-github-bootstrap.md) | GitHub bootstrap: labels, branch protection, merge policy, identity | SDD-01 | S | done |
-| [SDD-05](tasks/SDD-05-team-lead-role.md) | Team-lead role (story-cycle → issue-driven), piloted on small real stories | SDD-03, SDD-04 | L | in-progress |
+| [SDD-05](tasks/SDD-05-team-lead-role.md) | Team-lead role (story-cycle → issue-driven), piloted on small real stories | SDD-03, SDD-04 | L | done |
 | [SDD-06](tasks/SDD-06-code-reviewer-role.md) | Own background code reviewer (verdict per head SHA, possibly Codex); replaces CodeRabbit | SDD-02 | M | done |
 | [AI-09](tasks/AI-09-remove-coderabbit.md) | Remove CodeRabbit (config, mentions, process) | SDD-06 | S | [#237](https://github.com/BudnikOleksii/supertool/issues/237) |
 | [AI-10](tasks/AI-10-ai-usage-analytics.md) | Local analytics of AI usage: cost, time, model, skill, phase (hooks + report); cost per phase of the Opus 5.6 map (T-89) | SDD-05 | M | [#238](https://github.com/BudnikOleksii/supertool/issues/238) |
@@ -160,7 +160,7 @@ human_gate: false       # true = needs human approval of a plan/decision before 
 ---
 ```
 
-Sections: Goal · Context · Scope / Out of scope · Steps · Acceptance criteria · Verification · Follow-ups.
+Sections: Goal · Context · Scope / Out of scope · Steps · Acceptance criteria · Verification · Follow-ups · Outcome (when it is done).
 
 ## Cards and issues
 
