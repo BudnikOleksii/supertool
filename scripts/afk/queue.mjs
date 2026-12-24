@@ -1,9 +1,9 @@
 import { parseArgs } from 'node:util';
 
 import { getClaimState, getLastStatus } from './claim.mjs';
-import { createUsageError, runCli } from './cli.mjs';
+import { createUsageError, parseItemNumber, runCli } from './cli.mjs';
 import { LAST_INDEX } from './constants.mjs';
-import { createContext, withDryRunReport } from './context.mjs';
+import { createContext, PINNED_ITEM_ENV_NAME, withDryRunReport } from './context.mjs';
 import { checkIsForkHead } from './gates.mjs';
 import { checkHasLabelKey, checkIsInputAnswered, checkIsLabelAppliedByHuman } from './labels.mjs';
 import { assertAgentId, checkIsTrustedLogin } from './markers.mjs';
@@ -73,6 +73,9 @@ export const buildResume = (lastStatus) => {
     phase: isGateFirst ? GATE_PHASE : lastStatus.phase,
     ...(isGateFirst && lastStatus.phase !== GATE_PHASE ? { lastPhase: lastStatus.phase } : {}),
     statusCommentId: lastStatus.commentId,
+    ...(lastStatus.carriedLineList === undefined
+      ? {}
+      : { carriedLineList: lastStatus.carriedLineList }),
   };
 };
 
@@ -283,10 +286,13 @@ const evaluateCandidate = async (ctx, { item, role, agent, queue }) => {
     : skipItem(item, claimSkipReason);
 };
 
-const findNextItem = async (ctx, { role, agent, queue }) => {
+const findNextItem = async (ctx, { role, agent, queue, pinnedItem }) => {
+  const candidateList = await listCandidateList(ctx, queue);
   const skippedList = [];
 
-  for (const item of await listCandidateList(ctx, queue)) {
+  for (const item of candidateList.filter(
+    ({ number }) => pinnedItem === null || number === pinnedItem,
+  )) {
     const evaluation = await evaluateCandidate(ctx, { item, role, agent, queue });
 
     if (evaluation.item !== undefined) {
@@ -331,7 +337,11 @@ const getBackpressure = async ({ gh, config }, { limitKey, labelKeyList }) => {
   return { openCount: numberSet.size, limit, mustWait: numberSet.size >= limit };
 };
 
-export const getQueue = async (ctx, { role, agent }) => {
+/*
+ * T-131: `pinnedItem` is the item the runner started the tick for. Without it the role would read
+ * the queue a second time and could work on another item than the one its cost is logged under.
+ */
+export const getQueue = async (ctx, { role, agent, pinnedItem = null }) => {
   const queue = ROLE_QUEUE_MAP[role];
 
   if (queue === undefined || ctx.config.roles[role] === undefined) {
@@ -357,13 +367,14 @@ export const getQueue = async (ctx, { role, agent }) => {
   });
   const { nextItem, skippedList } =
     heldItem === null
-      ? await findNextItem(ctx, { role, agent, queue })
+      ? await findNextItem(ctx, { role, agent, queue, pinnedItem })
       : { nextItem: null, skippedList: [] };
 
   return {
     ok: true,
     role,
     agent,
+    ...(pinnedItem === null ? {} : { pinnedItem }),
     item: heldItem ?? nextItem,
     skippedList,
     ...(unblock === null ? {} : { unblockedList: unblock.unblockedList }),
@@ -404,7 +415,10 @@ export const main = async (argList, createCtx = createContext) => {
 
   assertAgentOfRole({ agent, role, config: ctx.config });
 
-  return { output: withDryRunReport(ctx, await getQueue(ctx, { role, agent })) };
+  const pinnedItem =
+    ctx.pinnedItem === undefined ? null : parseItemNumber(ctx.pinnedItem, PINNED_ITEM_ENV_NAME);
+
+  return { output: withDryRunReport(ctx, await getQueue(ctx, { role, agent, pinnedItem })) };
 };
 
 if (import.meta.main) {

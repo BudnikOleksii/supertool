@@ -138,7 +138,7 @@ For the `.github/**` story the gate adds `needs human` to the PR and answers `AF
 - The 15 cards that were still open have issues since 2026-12-24, #235 to #249 (README → "Cards and issues").
 - `.claude/skills/story-cycle/` is deleted, with its rows in `docs/ai/knowledge/skills.md` and `skills-lock.json` and the exception that only it needed in `scripts/check-ai-setup.mjs`.
 - Prototype check 1 is not passed: it still needs a `fix` phase in a series without a stop ([prototype-checks.md](../../sdd/prototype-checks.md)).
-- The findings and follow-ups below that say "Open" or name a candidate fix are row 22 of [DEBT-07](DEBT-07-tooling-gates-config.md).
+- The findings and follow-ups below that say "Open" or named a candidate fix were row 22 of [DEBT-07](DEBT-07-tooling-gates-config.md).
 
 ## Pilot, first two stories (2026-12-21)
 
@@ -219,8 +219,8 @@ One tick at a time (`--once`), a dry-run before each, `autoMerge: false`. The su
 ### Findings
 
 1. **A push to a PR while a reviewer tick starts can waste the tick.** The role reads the queue itself, after the runner did. A push to #141 at that moment made it pick a head whose pull ref GitHub had not updated yet, and it ended without a verdict (0.58 USD). Rule for the orchestrator session: do not push while a reviewer tick starts.
-2. **The runner logs a reviewer tick under the wrong item in that case.** It logs the item of its own queue read; the lost tick stands under #142, although the role worked on #141. Open: hand the picked item to the role, or log the item the role reports. It changes `scripts/afk/**`, so an owner-reviewed PR takes it.
-3. **The bash guard ended a reviewer tick on a read.** On #146 the code reviewer ran a `grep` whose pattern contained the file name of the push stamp. The guard denies every command that names it, reads included (T-83), so the tick ended without a verdict (0.61 USD). The second tick passed, after a note in the PR body named the cause. Open: let the reviewer skill say so, or let the guard allow plain reads. Both are risky paths, so an owner-reviewed PR takes it.
+2. **The runner logs a reviewer tick under the wrong item in that case.** It logs the item of its own queue read; the lost tick stands under #142, although the role worked on #141. **Fixed** (T-131): the queue of the tick offers only the item the runner picked.
+3. **The bash guard ended a reviewer tick on a read.** On #146 the code reviewer ran a `grep` whose pattern contained the file name of the push stamp. The guard denies every command that names it, reads included (T-83), so the tick ended without a verdict (0.61 USD). The second tick passed, after a note in the PR body named the cause. **Fixed** (T-132): the guard lets a text search for the name through; reading the file itself stays denied.
 
 ## Pilot, stories #145 to #168 (2026-12-22)
 
@@ -273,11 +273,11 @@ At least 57 % of the memory stayed free and swap did not grow. Memory allows a s
 
 ## Follow-ups and open questions
 
-- **A resumed `gate` still costs a model tick.** The runner spends a paid model claim tick on an item resumed as `gate` (T-79). Fix: `runTick` claims and runs `runGatePhase` without a model.
+- **A resumed `gate` still costs a model tick.** The runner spent a paid model claim tick on an item resumed as `gate` (T-79). **Fixed** (T-131): `runTick` claims it and reads the gates without a model.
 - **Subagents under `claude -p --permission-mode auto --permission-prompts none`:** verified on the pilot (every phase subagent ran headless on #104 and #111).
 - **The visual-QA stack worked on #187** (2026-12-23, production build, 46 captures). Before that story it was unverified: the reviewer is told to start the app the way `apps/e2e` does (its compose database and the constants of `apps/e2e/src/constants/environment.ts` as process environment, no `.env`), because the instance worktree has no `.env` and `e2e-run.mjs` would wait for the lock the runner already holds. If a later UI story shows that this is too loose for a model, add a script that starts and stops that stack under an already-held lock.
 - **Gates in a worktree without `.env`.** `pnpm type-check --force` fails there on `@supertool/api#build` (`emit-openapi` parses the environment at build time); it passed in this card's worktree only with the public placeholders of the `env:` block of `.github/workflows/ci.yml` exported. `phase-rules.md` tells the subagents to do the same. A script that runs the gates with those placeholders would make this deterministic instead of a model step.
-- **A story that hit the story cap** hits it again right after the human removes `needs human`, because the logged cost stays. The human raises `budgets.storyUsd` or splits the story. Decide whether the cap should count only ticks after the last human intervention.
+- **A story that hit the story cap** hits it again right after the human removes `needs human`, because the logged cost stays. **Decided** (T-130): after a cap stop, removing the label gives the story the cap once more.
 - **Does the code reviewer's cost count against the story cap?** (from SDD-03, still open.)
 - **After `AFK-NEXT: human` the runner idles with the backoff** (up to 30 min), so the cleanup after a human merge can lag that long in loop mode; `--once` runs it at once.
 - **`listRecentClosedPulls` reads the 100 most recently updated closed PRs.** A human merge older than that is not found and the runner stops; acceptable for one repo and one runner.
@@ -288,7 +288,7 @@ At least 57 % of the memory stayed free and swap did not grow. Memory allows a s
 None of these blocks the pilot. They change `scripts/afk/**`, `.claude/**` or the bash guard, so an owner-reviewed PR takes them, not a team-lead story. The guard item touches the same file as DEBT-10: do not run the two in parallel.
 
 - **Done (T-95): `pnpm afk:gates` reads by default.** The command writes labels only with `--sync`. The runner calls `evaluateGates` directly, so its own sync did not change. `Bash(pnpm afk:gates *)` in `.claude/settings.json` still allows the flag to a role; only the written rule forbids it there.
-- **A run killed in the middle is charged 0.** `isStartupFailure` in `scripts/afk/afk-loop.mjs` is true for every non-zero exit without output and without a timeout, so also for a process that a signal ended after real model work (`exitCode` is `null` then). `costUnknown: true` still flags it and the broken-tick stop bounds it. Candidate fix: charge the tick budget when `signal` is set.
-- **The scratch-worktree allowance follows only `git -C`.** `guard-bash.mjs` reads the worktree list for the directory of `git -C`, but ignores `--git-dir`, a `GIT_DIR=…` prefix and `env -C <dir>`, so git can act on another checkout than the one the guard checked. The loss is limited to a worktree with the same scratch path. Candidate fix: ask whenever one of the three is present.
-- **A resume after a passed `implement` loses two lines.** Section 10, step 0 of the team-lead skill says that a passing result needs nothing carried over. The `phase=review` status carries `UI:` and `KNOWLEDGE-DELTA:`, and the resume claim writes a newer status without them. The runner reads a missing `UI:` as `yes`, which is safe, but a `UI: no` story then takes the `devserver` lock for nothing. Candidate fix: the claim copies the two lines, and step 0 says so.
+- **A run killed in the middle is charged 0.** `isStartupFailure` in `scripts/afk/afk-loop.mjs` is true for every non-zero exit without output and without a timeout, so also for a process that a signal ended after real model work (`exitCode` is `null` then). `costUnknown: true` still flags it and the broken-tick stop bounds it. **Fixed** (T-131): a run that a signal ended is charged its tick budget.
+- **The scratch-worktree allowance follows only `git -C`.** `guard-bash.mjs` reads the worktree list for the directory of `git -C`, but ignores `--git-dir`, a `GIT_DIR=…` prefix and `env -C <dir>`, so git can act on another checkout than the one the guard checked. The loss is limited to a worktree with the same scratch path. **Fixed** (T-132).
+- **A resume after a passed `implement` loses two lines.** Section 10, step 0 of the team-lead skill says that a passing result needs nothing carried over. The `phase=review` status carries `UI:` and `KNOWLEDGE-DELTA:`, and the resume claim writes a newer status without them. The runner reads a missing `UI:` as `yes`, which is safe, but a `UI: no` story then takes the `devserver` lock for nothing. **Fixed** (T-131): the queue hands the two lines on and the claim copies them.
 - **Done (T-96): thread replies of the `review-comments` skill carry the `afk:` marker.** They are posted from the owner's account, so without it `pnpm afk:gates <pr> --threads` listed them as `human: true`. The `human-threads` gate checked the login only and now ignores marked comments too.

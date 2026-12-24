@@ -6,6 +6,9 @@ import { createGh } from './gh.mjs';
 import { createGit } from './git.mjs';
 import { readEnvNameList } from './redact.mjs';
 
+// Set by the runner for a tick (T-131). Only the queue command reads it, never the runner.
+export const PINNED_ITEM_ENV_NAME = 'AFK_ITEM';
+
 export const createContext = ({ dryRun = false } = {}) => ({
   config: loadConfig(),
   gh: createGh({ dryRun }),
@@ -13,6 +16,7 @@ export const createContext = ({ dryRun = false } = {}) => ({
   now: () => new Date(),
   sleep: (milliseconds) => wait(milliseconds),
   redaction: { envNameList: readEnvNameList(), env },
+  pinnedItem: env[PINNED_ITEM_ENV_NAME],
 });
 
 export const withDryRunReport = (ctx, output) => {

@@ -500,6 +500,11 @@ describe('buildClaudeEnv', () => {
     });
   });
 
+  it('names the item of the tick, and never one inherited from outside (T-131)', () => {
+    expect(buildClaudeEnv({ AFK_ITEM: '7' }, { item: 142 })).toMatchObject({ AFK_ITEM: '142' });
+    expect(buildClaudeEnv({ AFK_ITEM: '7' }, { item: null })).not.toHaveProperty('AFK_ITEM');
+  });
+
   it('drops a personal effort level, which would win over --effort (#258)', () => {
     expect(buildClaudeEnv({ CLAUDE_CODE_EFFORT_LEVEL: 'max' })).not.toHaveProperty(
       'CLAUDE_CODE_EFFORT_LEVEL',
@@ -695,7 +700,11 @@ describe('main', () => {
             hasMcpConfig: false,
           }),
         ],
-        env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' },
+        env: {
+          ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
+          CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+          AFK_ITEM: String(pr),
+        },
         devServerLock: false,
       },
       directive: null,
@@ -761,7 +770,7 @@ describe('runLoop: queue and model', () => {
           hasMcpConfig: false,
         }),
         cwd: harness.paths.worktreePath,
-        env: buildClaudeEnv(process.env),
+        env: { ...buildClaudeEnv(process.env), AFK_ITEM: String(story) },
         timeoutMs: expect.any(Number),
       },
     ]);
@@ -1077,6 +1086,33 @@ describe('runLoop: AFK-NEXT', () => {
     expect(harness.logList()[0]).toMatchObject({ costUsd: 0, costUnknown: true });
   });
 
+  it.each([
+    ['a signal ended it', { exitCode: null, signal: 'SIGKILL' }],
+    ['it caught the signal and exited with 128 + n', { exitCode: 143, signal: null }],
+    ['the lowest code of a signal', { exitCode: 129, signal: null }],
+    ['the runner stopped it', { exitCode: 1, signal: null, timedOut: true }],
+  ])('charges a killed run at the tick budget: %s (T-131)', async (_name, response) => {
+    const harness = createHarness({ claudeList: [{ stdout: '', ...response }] });
+    const { tickBudgetUsd } = harness.ctx.config.roles['team-lead'];
+
+    seedStory(harness.ctx);
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0]).toMatchObject({ costUsd: tickBudgetUsd, costUnknown: true });
+  });
+
+  it.each([
+    ['could not start', { exitCode: null, stderr: 'spawn claude ENOENT' }],
+    ['failed by itself with the code 128', { exitCode: 128, stderr: 'fatal' }],
+  ])('does not charge a command that %s (T-131)', async (_name, response) => {
+    const harness = createHarness({ claudeList: [{ signal: null, stdout: '', ...response }] });
+
+    seedStory(harness.ctx);
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0]).toMatchObject({ costUsd: 0, costUnknown: true });
+  });
+
   it('does not flag a tick whose cost the CLI reported', async () => {
     const harness = createHarness({ claudeList: [{ stdout: createClaudeOutput({ costUsd: 0 }) }] });
 
@@ -1234,6 +1270,249 @@ describe('runLoop: kill switch and budgets', () => {
       /^AFK-NEXT: human #\d+: logged cost 150\.00 USD/,
     );
     expect(harness.deps.notify).toHaveBeenCalledOnce();
+  });
+});
+
+const stopAtCap = async ({ laterCostUsd = null } = {}) => {
+  const harness = createHarness();
+  const { storyUsd } = harness.ctx.config.budgets;
+  const story = seedHeldStory(harness.ctx, { phase: 'implement' });
+  const logCost = (agent, costUsd) => {
+    appendLogEntry(harness.paths.logDir, agent, {
+      at: harness.ctx.clock.now().toISOString(),
+      item: story,
+      costUsd,
+    });
+    harness.ctx.clock.advanceMinutes(1);
+  };
+
+  // The second log file sorts after the first one, although its entry is older.
+  logCost('team-lead-2', storyUsd);
+  await harness.run({ once: true });
+  harness.ctx.clock.advanceMinutes(1);
+
+  if (laterCostUsd !== null) {
+    logCost('team-lead-1', laterCostUsd);
+  }
+
+  return { harness, story, storyUsd };
+};
+
+describe('runLoop: a story after its cap stop (T-130)', () => {
+  it('works on after the human removed needs human, and counts from the stop', async () => {
+    const { harness, story } = await stopAtCap();
+
+    await harness.ctx.gh.removeLabel(story, 'needs human');
+    await harness.run({ once: true });
+
+    const stopList = harness.logList().filter((entry) => Object.hasOwn(entry, 'storyCapReached'));
+
+    expect(stopList).toEqual([
+      expect.objectContaining({
+        item: story,
+        storyCapReached: true,
+        directive: expect.stringMatching(/removing "needs human" allows 30 USD more$/),
+      }),
+    ]);
+    expect(harness.claudeCallList()).toHaveLength(1);
+  });
+
+  it('stops again once the ticks after the stop cost the cap once more', async () => {
+    const { storyUsd } = createTestConfig().budgets;
+    const { harness, story } = await stopAtCap({ laterCostUsd: storyUsd });
+
+    await harness.ctx.gh.removeLabel(story, 'needs human');
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toEqual([]);
+    expect(harness.ctx.gh.getLabelNameList(story)).toContain('needs human');
+  });
+
+  it('counts everything while needs human is still there', async () => {
+    const { harness, story } = await stopAtCap();
+
+    // A release that failed leaves the claim, and a held item is offered with any label.
+    seedClaim(harness.ctx, { number: story });
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toEqual([]);
+  });
+
+  it('does not start the count again after another stop', async () => {
+    const harness = createHarness();
+    const { storyUsd } = harness.ctx.config.budgets;
+    const story = seedStory(harness.ctx);
+
+    appendLogEntry(harness.paths.logDir, 'team-lead-1', {
+      at: harness.ctx.clock.now().toISOString(),
+      item: story,
+      costUsd: storyUsd,
+      directive: `AFK-NEXT: human #${story}: a command was denied`,
+    });
+    harness.ctx.clock.advanceMinutes(1);
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toEqual([]);
+  });
+});
+
+const seedReleasedStory = (ctx, { phase, round, body = STORY_BODY }) => {
+  const story = seedStory(ctx, { body });
+
+  ctx.gh.seedComment({
+    number: story,
+    body: withMarker({
+      role: 'team-lead',
+      agent: 'team-lead-1',
+      kind: 'status',
+      phase,
+      ...(round === undefined ? {} : { round }),
+    }),
+  });
+  ctx.clock.advanceMinutes(1);
+
+  return story;
+};
+
+describe('runLoop: a story that resumes at the gates (T-131)', () => {
+  it.each(['fix', 'gate', 'merge'])(
+    'claims it and reads the gates without a model after %s',
+    async (phase) => {
+      const harness = createHarness();
+      const story = seedReleasedStory(harness.ctx, { phase, round: 2 });
+
+      seedStoryPull(harness.ctx, story, { green: null });
+      await harness.run({ once: true });
+
+      expect(harness.claudeCallList()).toEqual([]);
+      expect(harness.ctx.gh.getLabelNameList(story)).toContain('in progress');
+      expect(listStatusMarkerList(harness.ctx, story).at(-1)).toMatchObject({ phase: 'gate' });
+      expect(listStatusMarkerList(harness.ctx, story).at(-1)).not.toHaveProperty('round');
+      expect(harness.logList()[0]).toMatchObject({
+        item: story,
+        costUsd: 0,
+        directive: `AFK-NEXT: wait ${GATE_WAIT_SECONDS}`,
+      });
+    },
+  );
+
+  it('starts the fix rounds again when a gate still fails', async () => {
+    const harness = createHarness();
+    const story = seedReleasedStory(harness.ctx, { phase: 'fix', round: 3 });
+
+    seedStoryPull(harness.ctx, story, { green: false });
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toEqual([]);
+    expect(listStatusMarkerList(harness.ctx, story).at(-1)).toMatchObject({
+      phase: 'fix',
+      round: '1',
+    });
+  });
+
+  it('reads the gates of a story over its cap, because that costs nothing', async () => {
+    const harness = createHarness();
+    const story = seedReleasedStory(harness.ctx, { phase: 'gate' });
+
+    appendLogEntry(harness.paths.logDir, 'team-lead-1', {
+      at: harness.ctx.clock.now().toISOString(),
+      item: story,
+      costUsd: harness.ctx.config.budgets.storyUsd,
+    });
+    seedStoryPull(harness.ctx, story, { green: null });
+    await harness.run({ once: true });
+
+    expect(harness.ctx.gh.getLabelNameList(story)).not.toContain('needs human');
+  });
+
+  it('writes nothing and starts no model when another instance claims the story first', async () => {
+    const harness = createHarness();
+    const story = seedReleasedStory(harness.ctx, { phase: 'gate' });
+    const statusCount = listStatusMarkerList(harness.ctx, story).length;
+    const earlier = new Date(harness.ctx.clock.now().getTime() - 1000).toISOString();
+
+    seedStoryPull(harness.ctx, story, { green: false });
+    harness.ctx.sleep = async () => {
+      harness.ctx.gh.seedComment({
+        number: story,
+        body: withMarker({ role: 'team-lead', agent: 'team-lead-2', kind: 'claim', at: earlier }),
+        createdAt: earlier,
+      });
+    };
+    await harness.run({ once: true });
+
+    expect(listStatusMarkerList(harness.ctx, story)).toHaveLength(statusCount);
+    expect(harness.claudeCallList()).toEqual([]);
+    expect(harness.logList()[0]).toMatchObject({ costUsd: 0, directive: 'AFK-NEXT: continue' });
+  });
+
+  it('names the phase before the gates in the status', async () => {
+    const harness = createHarness();
+    const story = seedReleasedStory(harness.ctx, { phase: 'fix' });
+
+    seedStoryPull(harness.ctx, story, { green: null });
+    await harness.run({ once: true });
+
+    expect(harness.ctx.gh.listStoredComments(story).at(-1).body).toContain(
+      'The last phase was fix.',
+    );
+  });
+
+  it('asks for the acceptance criteria before it resumes', async () => {
+    const harness = createHarness();
+    const story = seedReleasedStory(harness.ctx, { phase: 'gate', body: BODY_WITHOUT_CRITERIA });
+
+    seedStoryPull(harness.ctx, story, { green: null });
+    await harness.run({ once: true });
+
+    expect(harness.ctx.gh.getLabelNameList(story)).toContain('needs human');
+    expect(harness.ctx.gh.getLabelNameList(story)).not.toContain('in progress');
+  });
+
+  it('leaves an answer to needs input to the model', async () => {
+    const harness = createHarness();
+    const story = seedReleasedStory(harness.ctx, { phase: 'gate' });
+
+    harness.ctx.gh.seedLabel({ number: story, labelName: 'needs input' });
+    harness.ctx.clock.advanceMinutes(1);
+    harness.ctx.gh.seedComment({ number: story, body: 'Yes, keep the old amount.' });
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toHaveLength(1);
+  });
+
+  it('leaves another phase and the takeover of a stale claim to the model', async () => {
+    const harness = createHarness();
+    const story = seedReleasedStory(harness.ctx, { phase: 'review' });
+
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toHaveLength(1);
+
+    const staleHarness = createHarness({ config: createTwoInstanceConfig() });
+
+    seedHeldStory(staleHarness.ctx, { agent: 'team-lead-2', phase: 'gate' });
+    staleHarness.ctx.clock.advanceMinutes(staleHarness.ctx.config.claim.ttlMinutes + 1);
+    await staleHarness.run({ once: true });
+
+    expect(staleHarness.claudeCallList()).toHaveLength(1);
+    expect(harness.ctx.gh.getLabelNameList(story)).not.toContain('in progress');
+  });
+
+  it('plans the claim in a dry run and writes nothing', async () => {
+    const harness = createHarness({ dryRun: true });
+    const story = seedReleasedStory(harness.ctx, { phase: 'gate' });
+
+    seedStoryPull(harness.ctx, story, { green: null });
+
+    const { output } = await runMain(
+      (argList) => main(argList, createDepsFor(harness)),
+      ['team-lead', '--dry-run'],
+    );
+
+    expect(output).toMatchObject({ item: story, gates: { result: 'pending' } });
+    expect(output).not.toHaveProperty('modelCommand');
+    expect(listWriteCallList(harness.ctx)).toEqual([]);
   });
 });
 

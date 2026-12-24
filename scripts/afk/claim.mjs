@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 
+import { EMPTY_LENGTH } from '../ops/changed-areas.mjs';
 import { MS_PER_SECOND } from '../ops/machine-lock.mjs';
 import { createUsageError, EXIT_CODE, parseItemNumber, runCli } from './cli.mjs';
 import { editComment, postComment } from './comment.mjs';
@@ -31,6 +32,8 @@ const REPORT_KIND = 'report';
 const STATUS_KIND = 'status';
 const CLAIM_KIND_SET = new Set([CLAIM_KIND, TAKEOVER_KIND]);
 const OPEN_STATE = 'open';
+// What the implementer reported and later phases read: a status written by a claim has to keep it.
+const CARRIED_LINE_PATTERN = /^[ \t]*(?:UI|KNOWLEDGE-DELTA):.*$/gim;
 const COMMAND_SET = new Set(['claim', 'heartbeat', 'takeover', 'release', 'reap']);
 
 const convertToClaim = ({ comment, marker }) => ({
@@ -88,6 +91,9 @@ export const getClaimState = ({ commentList, config, now }) => {
   };
 };
 
+const listCarriedLineList = (body) =>
+  (body.match(CARRIED_LINE_PATTERN) ?? []).map((line) => line.trim());
+
 export const getLastStatus = ({ commentList, config }) => {
   const latest = findLatestMarkerComment(
     commentList,
@@ -99,12 +105,15 @@ export const getLastStatus = ({ commentList, config }) => {
     return null;
   }
 
+  const carriedLineList = listCarriedLineList(latest.comment.body);
+
   return {
     commentId: latest.comment.id,
     agent: latest.marker.agent,
     phase: latest.marker.phase ?? null,
     round: latest.marker.round === undefined ? null : Number(latest.marker.round),
     attempt: latest.marker.attempt === undefined ? null : Number(latest.marker.attempt),
+    ...(carriedLineList.length === EMPTY_LENGTH ? {} : { carriedLineList }),
   };
 };
 
