@@ -114,7 +114,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [SDD-09](tasks/SDD-09-bug-roles.md) | Bug hunter + bug fixer roles | SDD-05, ARCH-03 | M | todo |
 | [SDD-10](tasks/SDD-10-inbox-retro.md) | Human inbox, notifications, papercuts, retro agent | SDD-05 | M | todo |
 | [SDD-11](tasks/SDD-11-story-items-auto-merge.md) | Story items with a computed verdict; no `proposal.md`; merge conflicts seen by the runner; then `autoMerge: true` | SDD-06 | M | done |
-| [SDD-12](tasks/SDD-12-fewer-team-lead-stops.md) | Fewer stops of the team lead: a denied side step does not stop a finished phase; tighter budgets; one gate script | SDD-11 | M | review |
+| [SDD-12](tasks/SDD-12-fewer-team-lead-stops.md) | Fewer stops of the team lead: a denied side step does not stop a finished phase; tighter budgets; one gate script | SDD-11 | M | done |
 | **Carried-over debt (open items of the BMAD ledger, saved by AI-03; triaged on 2026-12-21, T-66; the verdict of every item is in its card)** |||||
 | [DEBT-01](tasks/DEBT-01-auth-fetch-resilience.md) | Auth and fetch-edge resilience (frontend) (every item moved to its ARCH card or closed; #14 waits for its trigger) | — | M | done |
 | [DEBT-02](tasks/DEBT-02-import-seed-engine.md) | Import and seed engine correctness (engine frozen until ARCH-10; UI items moved to ARCH-08) | ARCH-10 | L | blocked |
