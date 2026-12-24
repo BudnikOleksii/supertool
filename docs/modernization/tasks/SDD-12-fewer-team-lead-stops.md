@@ -50,7 +50,7 @@ Proposals 6 (`dailyUsd` stays at 150) and 7 (one team-lead instance) keep what i
 | #223 (15) | 6 | 4.16 | 0.86 | 0 | 0 | merged, PR #224 |
 | #225 (16, UI) | 6 | 7.12 | 1.27 | 0 | 1, in `review` | merged, PR #226 |
 | #227 (17) | 6 | 5.29 | 0.97 | 0 | 1, in `implement` | merged, PR #228 |
-| #230 (18, UI) | 9 | 9.49 | 2.82 | 0 (one other stop, in `fix`) | 1, in `review` | merged, PR #231, after the owner accepted a deviation from `A2` and one fix round |
+| #230 (18, UI) | 9 | 9.48 | 2.82 | 0 (one other stop, in `fix`) | 1, in `review` | merged, PR #231, after the owner accepted a deviation from `A2` and one fix round |
 | #232 (19) | 8 | 6.53 | 0.75 | 0 | 0 | merged, PR #233 |
 
 - The criterion holds: 32 ticks in a row, three denied side steps, and every story went on to its next phase. Before 12a each of the three would have stopped its story. The one stop, in the `fix` round of #230 after those 32 ticks, was not a side step: the command it needed was denied (the last point).
