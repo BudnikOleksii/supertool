@@ -29,7 +29,7 @@ One `ready` story issue goes to a merged PR without a human in the loop, and sev
 - **Pilot (T-63).** Turn 3–5 small, independent, real tasks into `story` issues: first "lint the root `*.mjs` scripts" (a DEP-02 follow-up; no UI, no risky path), then a `.github/**` task (the risky-path / `approved` branch) and a UI task (visual QA and the dev-server lock). The ARCH-08 slices are not stories (T-118). Run 1 instance. A second instance is allowed only after prototype check 2 passed and the machine load of one full story is measured (T-35).
 - **Measure.** Prototype check 3 (median cost of the first three size-M stories against the 50 USD threshold). Cost per story, the number of fix rounds, and how often `needs human` happens. Write the numbers to `docs/sdd/pilot-report.md`.
 - **Retire `story-cycle`.** Delete the skill once the pilot passes.
-- **Move the remaining cards.** The remaining modernization cards become issues (README → "After SDD-05 lands").
+- **Move the remaining cards.** The remaining modernization cards become issues (README → "Cards and issues").
 
 ## Human gate
 The human watches the first story tick by tick (`--once`) before parallel runs are allowed.
@@ -134,10 +134,10 @@ For the `.github/**` story the gate adds `needs human` to the PR and answers `AF
 
 ## What is left
 
-The pilot, its report and stage 2 (`autoMerge: true`, #202) are done; the last pilot story was #213 (2026-12-23). Two items of the scope keep this card open:
+The pilot, its report and stage 2 (`autoMerge: true`, #202) are done; the last pilot story was #213 (2026-12-23). Of the last two items of the scope, one keeps this card open:
 
 - Delete `.claude/skills/story-cycle/` with its rows in `docs/ai/knowledge/skills.md` and `skills-lock.json`, and the entry `example/` of `EXCEPTION_LIST` in `scripts/check-ai-setup.mjs`, which only that skill needs. It is a risky path, so the owner approves it.
-- Move the remaining cards to issues (README → "After SDD-05 lands"), then set this card to `done`.
+- Done on 2026-12-24: the 15 open cards have issues, #235 to #249 (README → "Cards and issues"). With the item above, this card is `done`.
 
 Prototype check 1 is not passed in full (see the pilot report); SDD-12 removes the cause.
 

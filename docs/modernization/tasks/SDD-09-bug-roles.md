@@ -2,7 +2,8 @@
 id: SDD-09
 title: Bug hunter + bug fixer roles
 workstream: WS4
-status: todo
+status: issue
+issue: 248
 depends_on: [SDD-05, ARCH-03]
 touches: [.claude/skills/afk-{bug-hunter,bug-fixer}/, .claude/commands/fix-issue.md (delete at the end)]
 size: M

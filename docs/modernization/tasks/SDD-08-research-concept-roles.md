@@ -2,7 +2,8 @@
 id: SDD-08
 title: Researcher + concept reviewer roles (idea index, rotation, backpressure)
 workstream: WS4
-status: todo
+status: issue
+issue: 247
 depends_on: [SDD-07]
 touches: [.claude/skills/afk-{researcher,concept-reviewer}/, afk.config.json]
 size: M
