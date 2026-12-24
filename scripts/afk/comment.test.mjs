@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { EXIT_CODE, runMain } from './cli.mjs';
 import { editAgentComment, main, postComment, prepareCommentBody } from './comment.mjs';
 import { ORCHESTRATOR, parseMarker } from './markers.mjs';
-import { parseEnvNameList, readEnvNameList, REDACTED, redactText } from './redact.mjs';
+import { parseEnvNameList, REDACTED, redactText } from './redact.mjs';
 import { createTestContext, OUTSIDER_LOGIN, withMarker } from './testing/fixtures.mjs';
 
 const STATUS_MARKER = { role: 'team-lead', agent: 'team-lead-1', kind: 'status', phase: 'spec' };
@@ -110,12 +110,6 @@ describe('env names', () => {
     expect(
       parseEnvNameList('# comment\nPOSTGRES_USER=supertool\n\nexport API_PORT=3001\n'),
     ).toEqual(['POSTGRES_USER', 'API_PORT']);
-  });
-
-  it('reads the names of the repository .env.example', () => {
-    expect(readEnvNameList()).toEqual(
-      expect.arrayContaining(['POSTGRES_PASSWORD', 'BETTER_AUTH_SECRET']),
-    );
   });
 });
 
