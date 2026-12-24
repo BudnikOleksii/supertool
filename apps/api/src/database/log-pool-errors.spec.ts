@@ -9,12 +9,18 @@ const ERROR_MESSAGE = 'terminating connection due to administrator command';
 const ADMIN_SHUTDOWN_CODE = '57P01';
 const ERROR_RESPONSE_LENGTH = 116;
 const ERROR_LEVEL = 50;
+const LINE_KEY_LIST = ['level', 'time', 'pid', 'hostname', 'context', 'err', 'pool', 'msg'];
+const REQUEST_BINDINGS = {
+  req: { id: 1, url: '/api/v1/health' },
+  requestField: 'request-field-value',
+};
 const CLIENT_PROCESS_ID = 707_155_713;
 const CLIENT_SECRET_KEY = 918_273_645;
 
 interface LogLine {
   level: number;
   context: string;
+  msg: string;
   pool: string;
   err: { type: string; message: string; stack: string; code?: string; client?: unknown };
 }
@@ -25,10 +31,10 @@ const stream = {
     rawLineList.push(line);
   },
 };
-const logger = new Logger(
-  new PinoLogger({ pinoHttp: [buildLoggerOptions({ NODE_ENV: 'production' }), stream] }),
-  {},
-);
+const pinoLogger = new PinoLogger({
+  pinoHttp: [buildLoggerOptions({ NODE_ENV: 'production' }), stream],
+});
+const logger = new Logger(pinoLogger, {});
 
 const buildPoolErrorWithClient = (): { error: DatabaseError; client: Client } => {
   const client = Object.assign(new Client(), {
@@ -131,4 +137,24 @@ describe('logPoolErrors', () => {
     });
     expect(line.err).not.toHaveProperty('code');
   });
+
+  it.each(['main', 'auth'] as const)(
+    'writes no field of the request that is active when the %s pool reports an error',
+    (poolName) => {
+      const pool = new Pool();
+      const { error } = buildPoolErrorWithClient();
+      logPoolErrors(pool, poolName, logger);
+
+      pinoLogger.runInContext(
+        () => {
+          pool.emit('error', error);
+        },
+        { bindings: REQUEST_BINDINGS },
+      );
+
+      const line = getOnlyLine();
+      expect(new Set(Object.keys(line))).toEqual(new Set(LINE_KEY_LIST));
+      expect(line).toMatchObject({ pool: poolName, msg: ERROR_MESSAGE });
+    },
+  );
 });
