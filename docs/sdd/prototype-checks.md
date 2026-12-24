@@ -17,6 +17,7 @@ Three questions have to be answered by running code before the team-lead pilot (
 | 2026-12-22 | 48 in a row (#135 to #162) | all: claim, spec, spec-review, implement, review, pr, fix; with Testcontainers runs and long subagents | 0 | 0 | 0 | open: no visual QA in the series |
 | 2026-12-23 | 9 (#187, the first UI story) | all but fix; visual QA in `implement` and `review` | 3 | 0 | 0 | not passed: both ticks with visual QA ended with a denied side command |
 | 2026-12-24 | 32 in a row (#223, #225, #227, #230, #232) | all but fix; visual QA in two stories, Testcontainers runs and long subagents | 0 | 0 | 0 | open: no `fix` phase in the series |
+| 2026-12-24 | 3 (#230, after the owner's decision) | claim, fix | 1 | 0 | 0 | not passed: `fix` finished its work but could not push it, because a `git checkout` of paths was denied. The series starts again |
 
 ## Check 2 — claim reliability
 
