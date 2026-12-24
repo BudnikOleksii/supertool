@@ -2,7 +2,8 @@
 id: DEBT-06
 title: Carried-over debt — design-system primitives and accessibility
 workstream: backlog
-status: todo
+status: issue
+issue: 242
 depends_on: [DEP-09]
 touches: [packages/shared/ui/, packages/features/src/transactions-import/, packages/features/src/onboarding/, apps/storybook/, apps/money-tracker/, apps/e2e/]
 size: M
@@ -50,6 +51,11 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 20 | In both onboarding steps the message of a failed request stays visible while the next request runs, and goes away only when that one ends. | visual QA of ARCH-08 PR G | `packages/features/src/onboarding/ui/` | done in #225: both steps clear the message before the next request starts |
 | 21 | In the view by category the totals stand right after the names and not in a column on the right: the heading that `AccordionItem` puts around the trigger does not fill the row. The last category has no line at its bottom: `AccordionItem` removes the border of its last item. | visual QA of ARCH-08 PR F | `packages/shared/ui/src/accordion/Accordion.tsx`, `packages/features/src/transactions-by-category/ui/ByCategoryAccordion.module.scss` | added 2026-12-23: do in this card, or earlier with the next visible change of the view by category |
 | 22 | In the sign-in and sign-up form the message of a failed request stays visible when the next submit breaks a rule of a field, for example "Invalid email or password" next to "Please enter a valid email address". `ChangePasswordForm` clears it since DEBT-01 #9. | ARCH-08 PR E | `packages/features/src/auth/ui/` | done in #225: both forms clear the message in their own submit handler, before the fields are checked |
+| 23 | The dialog that deletes a transaction keeps the message of a failed request while the next request runs. | story #225 | `packages/features/src/transaction-delete/ui/transaction-row-actions/use-delete-transaction.ts` | added 2026-12-24: do in this card, the way #225 did it for onboarding |
+| 24 | The dialog that deletes a category does the same. | story #225 | `packages/features/src/categories-manage/ui/category-list/use-delete-category.ts` | added 2026-12-24: with item 23 |
+| 25 | The forms on `useActionState` (profile, transaction, category) keep the message of the last request until the next one ends, and a submit that breaks a rule of a field does not remove it. | story #225 | `packages/features/src/{profile,transaction-form,categories-manage}/ui/` | added 2026-12-24: with item 23 |
+| 26 | In the categories step of onboarding the message of a failed request can stand next to "Import complete". | story #225 | `packages/features/src/onboarding/ui/categories-step/use-categories-step.ts` | added 2026-12-24: with item 23 |
+| 27 | Only the home page sets a document title. Only the landing page and the category pages have a level-one heading: the other pages use `CardTitle` or a `title-l`, which render an `h2`. The import preview and the import result go from that `h2` to an `h4`. axe reports the first two on the import and onboarding pages, and the third on the preview. | visual QA of #230, review of #234 | `apps/money-tracker/src/app/[locale]/`, `packages/features/src/transactions-import/ui/` | added 2026-12-24: do in this card; the titles need a message in both locales |
 
 ## Acceptance criteria
 - Every item is either fixed with a test (and both-theme screenshots for visible changes), or closed with a one-line reason in this card.

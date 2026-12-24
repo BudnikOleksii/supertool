@@ -2,7 +2,8 @@
 id: SDD-10
 title: Human inbox, notifications, papercuts, retro agent
 workstream: WS4
-status: todo
+status: issue
+issue: 249
 depends_on: [SDD-05]
 touches: [.claude/skills/afk-{inbox,retro}/, scripts/afk/]
 size: M

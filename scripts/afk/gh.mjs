@@ -278,6 +278,8 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
       );
     },
 
+    listReviews: (number) => readAll(`${REPO_PATH}/pulls/${number}/reviews?per_page=${PAGE_SIZE}`),
+
     listMatchingBranches: async (prefix) => {
       const refList = await readAll(`${REPO_PATH}/git/matching-refs/heads/${prefix}`);
 

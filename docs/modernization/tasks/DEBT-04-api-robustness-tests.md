@@ -2,7 +2,8 @@
 id: DEBT-04
 title: Carried-over debt — API robustness and test hardening
 workstream: backlog
-status: todo
+status: issue
+issue: 241
 depends_on: []
 touches: [apps/api/src/modules/, apps/api/src/shared/dtos/, apps/api/test/]
 size: M

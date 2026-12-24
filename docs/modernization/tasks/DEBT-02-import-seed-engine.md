@@ -2,7 +2,8 @@
 id: DEBT-02
 title: Carried-over debt — import and seed engine correctness
 workstream: backlog
-status: blocked
+status: issue
+issue: 239
 depends_on: [ARCH-10]
 touches: [apps/api/src/database/seeds/, apps/api/src/modules/transactions/, packages/features/src/transactions-import/]
 size: L

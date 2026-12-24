@@ -2,7 +2,7 @@
 id: SDD-12
 title: Fewer stops of the team lead (proposals of the pilot report)
 workstream: WS4
-status: review
+status: done
 depends_on: [SDD-11]
 touches: [.claude/skills/afk-team-lead/, .claude/skills/afk-preamble/, .claude/agents/afk-*.md, .claude/settings.json (owner only), scripts/afk/, scripts/ops/, package.json, afk.config.json, docs/sdd/spec.md, docs/modernization/decisions.md]
 size: M
@@ -43,6 +43,21 @@ Proposals 6 (`dailyUsd` stays at 150) and 7 (one team-lead instance) keep what i
 
 ## Outcome
 
+### The next five stories (2026-12-24)
+
+| Story | Ticks | Team lead, USD | Review, USD | Stops by a denied side step | Denied side steps | Result |
+|---|---|---|---|---|---|---|
+| #223 (15) | 6 | 4.16 | 0.86 | 0 | 0 | merged, PR #224 |
+| #225 (16, UI) | 6 | 7.12 | 1.27 | 0 | 1, in `review` | merged, PR #226 |
+| #227 (17) | 6 | 5.29 | 0.97 | 0 | 1, in `implement` | merged, PR #228 |
+| #230 (18, UI) | 6 | 7.22 | 1.61 | 0 | 1, in `review` | PR #231 waits for the owner (deviation from `A2`), then a fix round |
+| #232 (19) | 8 | 6.53 | 0.75 | 0 | 0 | merged, PR #233 |
+
+- The criterion holds: 32 ticks in a row, three denied side steps, and every story went on to its next phase. Before 12a each of the three would have stopped its story.
+- Two of the three denied commands listed `.next/BUILD_ID` (`ls` with a path in `.next`). The rule `Read(**/.next)` of 12c denies that on purpose. The third ended a process that the agent had started itself.
+- Prototype check 1 has its row in [prototype-checks.md](../../sdd/prototype-checks.md). It stays open for one reason: no story of the series needed a `fix` phase yet.
+- #230 waits for the owner because of a requirement and not because of a tool: the kind of stop this card wants to keep.
+
 ### 12b (2026-12-23, T-64)
 A runner that the daily cap stops appends one log line, for example `AFK-NEXT: stop today's cost 150.00 USD reached budgets.dailyUsd 150`, with cost 0 and no item. Before, the log ended with the last real tick. `storyUsd` is 30 and the `tickBudgetUsd` of the team lead is 15. By the logs, the team-lead ticks of the most expensive story cost 17.49 USD, and the most expensive tick 11.48.
 
@@ -79,5 +94,9 @@ The owner changed these lines of `.claude/settings.json` on 2026-12-23:
 
 - in `deny`: `Read(**/.next/**)` → `Read(**/.next)`, `Read(.idea/**)` → `Read(.idea)`, `Read(.turbo/**)` → `Read(.turbo)`, `Read(.vscode/**)` → `Read(.vscode)`;
 - in `allow`: `Bash(pnpm gates)` and `Bash(pnpm gates *)` are new.
+
+### The owner's comments (2026-12-24, T-127)
+
+Added by the owner after the three parts: a comment the owner leaves is always carried out. It wins over the body of the story, and the owner's comments on the pull request of a story are items of the story, also when they come after a `pass`.
 
 **What is left:** the next five stories (the last two criteria).

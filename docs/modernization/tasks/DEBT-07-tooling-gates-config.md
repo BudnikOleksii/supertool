@@ -2,7 +2,8 @@
 id: DEBT-07
 title: Carried-over debt — tooling, gates and runtime config
 workstream: backlog
-status: todo
+status: issue
+issue: 243
 depends_on: []
 touches: [scripts/, apps/api/tsconfig.json, apps/api/package.json, apps/money-tracker/src/i18n/, docker/, packages/lint-config/, AGENTS.md, .claude/settings.json (owner only)]
 size: S
@@ -53,6 +54,7 @@ Non-blocking review findings, checked against `main` at `38fd237` on 2026-12-22.
 | 18 | The `commit-msg` hook runs `commitlint --edit` without the file name that git passes, so it reads `COMMIT_EDITMSG`. A clean `git merge` writes its message to `MERGE_MSG` only: in a new worktree the hook fails with "No commit message file found", and in an older one it checks the message of the commit before. | trial merges of ARCH-08 (2026-12-23) | `.husky/commit-msg`, `package.json` | open: pass `"$1"` to commitlint, with a merge in a new worktree as the proof |
 | 19 | Nothing but the reviewer sees a raised number in `architecture-limits.json`: `pnpm lint:arch` compares the counts with the file of the same commit. | #202 | `packages/lint-config/architecture-limits.json` | done (2026-12-23): `pnpm lint:arch --compare-limits HEAD^1` runs in the CI job `arch-contour` on every pull request that needs the job. It blocks none of the 20 earlier commits that changed the file |
 | 20 | A pull request could weaken a script of the root `package.json` that CI runs, for example `lint`, with every check still green; the file is not in `riskyPaths`. | #202 | `scripts/afk/gates.mjs`, `package.json` | done (2026-12-23): such a change needs `approved` (T-58, spec §10); a dependency or another script does not |
+| 21 | An e2e test failed once in CI and passed when the job ran again: "keeps the typed profile name" found `TesterRenamed` in the field instead of `Renamed`. Probably `fill()` ran before React hydrated the form; not reproduced. | CI of #224 (2026-12-24) | `apps/e2e/src/specs/expired-session.spec.ts` | open: reproduce it first (a slowed page), then wait for the hydrated form; no retry and no longer timeout |
 
 ## Acceptance criteria
 - Every item is either fixed, moved into the card named under "Natural home" (edit that card), or closed with a one-line reason here.

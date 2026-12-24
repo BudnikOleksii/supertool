@@ -2,7 +2,8 @@
 id: AI-09
 title: Remove CodeRabbit (config, mentions, process)
 workstream: WS1
-status: todo
+status: issue
+issue: 237
 depends_on: [SDD-06]
 touches: [.coderabbit.yaml, CLAUDE.md, AGENTS.md, .claude/skills/review-comments/, .claude/skills/create-pr/, .claude/skills/story-cycle/, docs/]
 size: S

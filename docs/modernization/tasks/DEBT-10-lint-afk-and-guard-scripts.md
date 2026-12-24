@@ -2,7 +2,8 @@
 id: DEBT-10
 title: Lint scripts/afk and the bash guard
 workstream: backlog
-status: todo
+status: issue
+issue: 245
 depends_on: []
 touches: [scripts/afk/, scripts/ops/guard-bash.mjs, scripts/ops/guard-bash.test.mjs, .oxlintrc.json]
 size: M

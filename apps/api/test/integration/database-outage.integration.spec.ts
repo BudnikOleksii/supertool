@@ -23,6 +23,7 @@ const OPERATOR = { email: 'operator@example.com', password: 'outage-spec-operato
 const POOL_ERROR_CONTEXT = 'PostgreSQL pool error';
 const PING_FAILED_CONTEXT = 'Database ping failed';
 const ADMIN_SHUTDOWN_CODE = '57P01';
+const HEALTH_URL = '/api/v1/health';
 const REFUSED_CONNECTION_CAUSE = 'not currently accepting connections';
 const BOTH_POOLS_CONNECTION_COUNT = 2;
 const LOG_TIMEOUT_MS = 10_000;
@@ -37,6 +38,9 @@ interface LogLine {
   context?: string;
   pool?: string;
   err?: { type: string; message: string; stack: string; code?: string; client?: unknown };
+  req?: { id: number; url: string };
+  res?: { statusCode: number };
+  responseTime?: number;
 }
 
 let container: StartedTestContainer | undefined = undefined;
@@ -115,6 +119,10 @@ const expectErrorWithoutClient = ({ err }: LogLine): void => {
   expect(err).not.toHaveProperty('client');
 };
 
+const expectNoRequest = ({ pool, req }: LogLine): void => {
+  expect({ pool, req }).toEqual({ pool, req: undefined });
+};
+
 const expectDegradedHealth = async (): Promise<void> => {
   const response = await getApiProcess().fetchHealth();
   expect(response.status).toBe(HTTP_STATUS_CODE.ServiceUnavailable);
@@ -130,6 +138,26 @@ const expectOnePingFailureWithCause = async (): Promise<void> => {
   const lineList = getLogLineList(PING_FAILED_CONTEXT);
   expect(lineList).toHaveLength(1);
   expect(lineList[0]?.err?.message).toContain(REFUSED_CONNECTION_CAUSE);
+};
+
+const getRequestLine = (requestId: number | undefined): LogLine | undefined =>
+  getApiProcess()
+    .getLogLineList<LogLine>()
+    .find((line) => line.responseTime !== undefined && line.req?.id === requestId);
+
+const expectPingFailureNamesItsRequest = async (): Promise<void> => {
+  const pingFailureRequest = getLogLineList(PING_FAILED_CONTEXT)[0]?.req;
+  expect(pingFailureRequest?.url).toBe(HEALTH_URL);
+
+  await getApiProcess().waitUntil(
+    'the request line of the failed ping',
+    LOG_TIMEOUT_MS,
+    () => getRequestLine(pingFailureRequest?.id) !== undefined,
+  );
+  expect(getRequestLine(pingFailureRequest?.id)).toMatchObject({
+    req: { url: HEALTH_URL },
+    res: { statusCode: HTTP_STATUS_CODE.ServiceUnavailable },
+  });
 };
 
 beforeAll(async () => {
@@ -177,7 +205,10 @@ describe('the built API when its database goes away', () => {
       const lineList = getLogLineList(POOL_ERROR_CONTEXT).slice(previousCount);
       expect(lineList).toHaveLength(endedCount);
       expect(new Set(lineList.map((line) => line.pool))).toEqual(new Set(['main', 'auth']));
-      lineList.forEach(expectErrorWithoutClient);
+      lineList.forEach((line) => {
+        expectErrorWithoutClient(line);
+        expectNoRequest(line);
+      });
     },
     BOOT_TIMEOUT_MS,
   );
@@ -191,6 +222,7 @@ describe('the built API when its database goes away', () => {
         await endConnections();
         await expectDegradedHealth();
         await expectOnePingFailureWithCause();
+        await expectPingFailureNamesItsRequest();
       } finally {
         await queryAsAdmin('ALTER DATABASE test ALLOW_CONNECTIONS true');
       }
