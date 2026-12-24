@@ -42,6 +42,18 @@ describe('createGh reads', () => {
     ]);
   });
 
+  it('lists the reviews of a pull request across pages', async () => {
+    const { run, callList } = createRunner([{ stdout: [[{ id: 1 }], [{ id: 2 }]] }]);
+
+    expect(await createGh({ run }).listReviews(7)).toEqual([{ id: 1 }, { id: 2 }]);
+    expect(callList[0].argList).toEqual([
+      'api',
+      '--paginate',
+      '--slurp',
+      'repos/{owner}/{repo}/pulls/7/reviews?per_page=100',
+    ]);
+  });
+
   it('collects check runs across pages', async () => {
     const { run } = createRunner([
       { stdout: [{ check_runs: [{ name: 'lint' }] }, { check_runs: [{ name: 'test' }] }] },

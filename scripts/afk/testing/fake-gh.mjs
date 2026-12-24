@@ -30,6 +30,7 @@ export const createFakeGh = ({
     checkRunMap: new Map(),
     statusMap: new Map(),
     reviewThreadMap: new Map(),
+    reviewMap: new Map(),
     requiredCheckList: [],
     branchList: [],
     fileTextMap: new Map(),
@@ -376,6 +377,8 @@ export const createFakeGh = ({
 
       listReviewThreads: (number) => read(() => store.reviewThreadMap.get(number) ?? []),
 
+      listReviews: (number) => read(() => store.reviewMap.get(number) ?? []),
+
       listMatchingBranches: (prefix) =>
         read(() => store.branchList.filter((branch) => branch.startsWith(prefix))),
 
@@ -505,6 +508,28 @@ export const createFakeGh = ({
     return structuredClone(thread);
   };
 
+  const seedReview = ({
+    number,
+    authorLogin = login,
+    body = '',
+    state = 'COMMENTED',
+    submittedAt = now().toISOString(),
+  }) => {
+    const review = {
+      id: store.nextCommentId,
+      user: { login: authorLogin },
+      body,
+      state,
+      // GitHub sends no `submitted_at` for a review that is not submitted yet.
+      ...(state === 'PENDING' ? {} : { submitted_at: submittedAt }),
+    };
+
+    store.nextCommentId += 1;
+    store.reviewMap.set(number, [...(store.reviewMap.get(number) ?? []), review]);
+
+    return structuredClone(review);
+  };
+
   const listStoredComments = (number) =>
     store.commentList.filter((comment) => comment.issueNumber === number).map(exportComment);
 
@@ -522,6 +547,7 @@ export const createFakeGh = ({
     seedComment,
     seedLabel,
     seedReviewThread,
+    seedReview,
     listStoredComments,
     getLabelNameList,
   };

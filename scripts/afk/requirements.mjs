@@ -28,6 +28,7 @@ const CHECKBOX_PATTERN = /^(\s*[-*+]\s+)\[[ xX]\]/gm;
 const TRAILING_SPACE_PATTERN = /[^\S\n]+$/gm;
 const INDENT_PATTERN = /^\s/;
 const VERSION_LENGTH = 12;
+const PENDING_REVIEW_STATE = 'PENDING';
 const DEVIATION_ITEM_PATTERN = /^[AB][1-9][0-9]*$/;
 
 const SECTION_PATTERN_BY_KIND = {
@@ -133,13 +134,17 @@ const buildVersion = ({ body, ownerItemList, deviationList }) =>
     ]),
   );
 
-export const buildRequirements = ({ issue, commentList, humanList }) => {
+// `pullCommentList` holds the comments on the pull request of the story: the owner's count like the
+// ones on the issue, in one order of time (T-127). Deviations stay on the issue.
+export const buildRequirements = ({ issue, commentList, pullCommentList = [], humanList }) => {
   const storyItemList = parseStoryItemList(issue.body);
-  const ownerItemList = listHumanCommentList(commentList, humanList).map((comment, index) => ({
-    id: `${ITEM_KIND.OWNER_COMMENT}${index + 1}`,
-    text: normalizeText(comment.body),
-    commentId: comment.id,
-  }));
+  const ownerItemList = listHumanCommentList([...commentList, ...pullCommentList], humanList).map(
+    (comment, index) => ({
+      id: `${ITEM_KIND.OWNER_COMMENT}${index + 1}`,
+      text: normalizeText(comment.body),
+      commentId: comment.id,
+    }),
+  );
   const deviationList = listAgentCommentList(commentList, humanList)
     .filter(({ marker }) => marker.kind === DEVIATION_KIND)
     .map(({ comment, marker }) => ({
@@ -173,16 +178,51 @@ const readIssueOrNull = async (gh, number) => {
 const checkIsStoryIssue = (issue, config) =>
   issue.pull_request === undefined && checkHasLabelKey(issue, config, 'story');
 
-export const readStoryRequirements = async ({ gh, config }, { number }) => {
+const listStoryPullNumberList = async (gh, number) =>
+  (await gh.listOpenPulls())
+    .filter(
+      ({ head, base }) =>
+        parseStoryBranch(head.ref) === number && head.repo?.full_name === base.repo?.full_name,
+    )
+    .map((pull) => pull.number);
+
+// The summary of a review is a comment to the human who wrote it, but GitHub keeps it apart. The
+// line comments of a review are threads, which have their own gate (T-78).
+const convertReviewToComment = ({ id, user, body, submitted_at: createdAt }) => ({
+  id,
+  user,
+  body,
+  created_at: createdAt,
+});
+
+const listPullCommentList = async (gh, number) => [
+  ...(await gh.listComments(number)),
+  ...(await gh.listReviews(number))
+    .filter(({ body, state }) => state !== PENDING_REVIEW_STATE && normalizeText(body) !== '')
+    .map(convertReviewToComment),
+];
+
+// `pullNumber` is the pull request the caller asks about, open or merged; without it the open one
+// of the story is looked up, so that both ways give the same items and the same version.
+export const readStoryRequirements = async ({ gh, config }, { number, pullNumber }) => {
   const issue = await readIssueOrNull(gh, number);
 
   if (issue === null || !checkIsStoryIssue(issue, config)) {
     return null;
   }
 
+  const pullNumberList =
+    pullNumber === undefined ? await listStoryPullNumberList(gh, number) : [pullNumber];
+  const pullCommentList = [];
+
+  for (const storyPullNumber of pullNumberList) {
+    pullCommentList.push(...(await listPullCommentList(gh, storyPullNumber)));
+  }
+
   return buildRequirements({
     issue,
     commentList: await gh.listComments(number),
+    pullCommentList,
     humanList: config.humans,
   });
 };
@@ -191,7 +231,7 @@ export const readStoryRequirements = async ({ gh, config }, { number }) => {
 export const readPullRequirements = async (ctx, { pull }) => {
   const number = parseStoryBranch(pull.head.ref);
 
-  return number === null ? null : readStoryRequirements(ctx, { number });
+  return number === null ? null : readStoryRequirements(ctx, { number, pullNumber: pull.number });
 };
 
 // `issue: null` is a branch that names an issue GitHub does not find, so its labels are unknown.

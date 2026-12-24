@@ -178,6 +178,16 @@ describe('readStoryRequirements', () => {
     expect(await readStoryRequirements(ctx, { number: 999 })).toBeNull();
   });
 
+  it('reads no comment of a fork that uses the branch name of the story', async () => {
+    const ctx = createTestContext();
+    const number = seedStory(ctx);
+    const pull = ctx.gh.seedPull({ headRef: `TOOLS-${number}/guard`, isFork: true });
+
+    ctx.gh.seedComment({ number: pull, body: 'Thank you, but no.' });
+
+    expect((await readStoryRequirements(ctx, { number })).itemList).toHaveLength(4);
+  });
+
   it('does not take a GitHub failure for a missing story', async () => {
     const ctx = createTestContext();
     const gh = {
@@ -249,6 +259,19 @@ describe('readPullRequirements', () => {
 
     expect(await readPullRequirements(ctx, { pull })).toMatchObject({ story });
     expect(await readPullRequirements(ctx, { pull: cardPull })).toBeNull();
+  });
+
+  it('reads the comments of a merged pull request too', async () => {
+    const ctx = createTestContext();
+    const story = seedStory(ctx);
+    const number = ctx.gh.seedPull({ headRef: `TOOLS-${story}/guard` });
+
+    ctx.gh.seedComment({ number, body: 'Also guard tabs.' });
+    ctx.gh.closePull(number);
+
+    const { itemList } = await readPullRequirements(ctx, { pull: await ctx.gh.getPull(number) });
+
+    expect(itemList.at(-1)).toMatchObject({ id: 'C1', text: 'Also guard tabs.' });
   });
 });
 
