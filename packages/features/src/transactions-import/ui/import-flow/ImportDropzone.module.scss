@@ -1,3 +1,5 @@
+@use "@supertool/ui/src/styles/breakpoints";
+
 .fileInput.fileInput {
   position: absolute;
 
@@ -61,6 +63,7 @@
 .fileCard {
   display: flex;
 
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-3);
@@ -70,6 +73,10 @@
   background: var(--surface-container-low);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-md);
+
+  @include breakpoints.media-m {
+    flex-wrap: nowrap;
+  }
 }
 
 .fileMeta {
@@ -92,6 +99,11 @@
 .fileActions {
   display: flex;
 
-  flex-shrink: 0;
+  flex-wrap: wrap;
   gap: var(--spacing-2);
+
+  @include breakpoints.media-m {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+  }
 }

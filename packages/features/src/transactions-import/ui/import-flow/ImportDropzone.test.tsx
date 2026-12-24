@@ -8,12 +8,16 @@ import { TestMessages } from '../test-support/TestMessages';
 import { ImportDropzone } from './ImportDropzone';
 
 const FILE = new File(['[]'], 'transactions.json');
+const MEDIUM_FILE_SIZE_BYTES = 1_500_000;
 const THE_FILE = expect.objectContaining({ name: 'transactions.json' });
 
 const onFileSelect = vi.fn<(file: File) => void>();
 const onClear = vi.fn<() => void>();
 
-const renderDropzone = (props: Partial<ComponentProps<typeof ImportDropzone>> = {}): RenderResult =>
+const renderDropzone = (
+  props: Partial<ComponentProps<typeof ImportDropzone>> = {},
+  locale: ComponentProps<typeof TestMessages>['locale'] = 'en',
+): RenderResult =>
   render(
     <ImportDropzone
       file={null}
@@ -23,7 +27,7 @@ const renderDropzone = (props: Partial<ComponentProps<typeof ImportDropzone>> = 
       onClear={onClear}
       {...props}
     />,
-    { wrapper: TestMessages },
+    { wrapper: ({ children }) => <TestMessages locale={locale}>{children}</TestMessages> },
   );
 
 interface FileDragResult {
@@ -88,7 +92,7 @@ describe('ImportDropzone: choosing a file', () => {
     renderDropzone({ checkErrorKey: 'fileTooLarge' });
 
     expect(screen.getByRole('alert').textContent).toBe(
-      'The file is larger than 5.2 MB. Choose a smaller file.',
+      'The file is larger than 5.2\u00A0MB. Choose a smaller file.',
     );
   });
 
@@ -102,6 +106,31 @@ describe('ImportDropzone: choosing a file', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove file' }));
     expect(onClear).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ImportDropzone: a size and its unit', () => {
+  it.each([
+    { locale: 'en', size: '5.2\u00A0MB' },
+    { locale: 'uk', size: '5,2\u00A0МБ' },
+  ] as const)('are joined by a no-break space in the hint in $locale', ({ locale, size }) => {
+    renderDropzone({}, locale);
+
+    expect(screen.getByText(/^Accepted formats/).textContent).toBe(
+      `Accepted formats: .json, .csv — up to ${size}`,
+    );
+  });
+
+  it.each([
+    { locale: 'en', size: '1.5\u00A0MB' },
+    { locale: 'uk', size: '1,5\u00A0МБ' },
+  ] as const)('are joined by a no-break space next to the file name in $locale', (testCase) => {
+    const file = new File([new Uint8Array(MEDIUM_FILE_SIZE_BYTES)], 'transactions.json');
+    renderDropzone({ file }, testCase.locale);
+
+    expect(screen.getByText('transactions.json').nextElementSibling?.textContent).toBe(
+      testCase.size,
+    );
   });
 });
 

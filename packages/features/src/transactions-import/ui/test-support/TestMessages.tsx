@@ -45,8 +45,12 @@ const MESSAGES = {
   session: { expired: 'The session is over. <link>Sign in</link> again.' },
 };
 
-export const TestMessages: FC<PropsWithChildren> = ({ children }) => (
-  <NextIntlClientProvider locale="en" messages={MESSAGES}>
+interface Props extends PropsWithChildren {
+  locale?: 'en' | 'uk';
+}
+
+export const TestMessages: FC<Props> = ({ children, locale = 'en' }) => (
+  <NextIntlClientProvider locale={locale} messages={MESSAGES}>
     {children}
   </NextIntlClientProvider>
 );
