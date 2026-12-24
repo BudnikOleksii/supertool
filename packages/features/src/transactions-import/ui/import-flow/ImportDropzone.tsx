@@ -63,7 +63,7 @@ export const ImportDropzone: FC<Props> = ({
         onChange={handleInputChange}
       />
       {file ? (
-        <div className={styles.fileCard}>
+        <div className={styles.fileCard} data-testid="import-file-card">
           <div className={styles.fileMeta}>
             <Typography variant="body-m" fontWeight="medium" className={styles.fileName}>
               {file.name}

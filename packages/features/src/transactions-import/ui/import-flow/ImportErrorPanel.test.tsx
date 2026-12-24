@@ -13,7 +13,7 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
 describe('ImportErrorPanel', () => {
   it.each([
     ['VALIDATION_ERROR', 'The file could not be imported.'],
-    ['fileTooLarge', 'The file is larger than 5.2 MB. Choose a smaller file.'],
+    ['fileTooLarge', 'The file is larger than 5.2\u00A0MB. Choose a smaller file.'],
     ['CONFLICT', 'Something went wrong. Please try again.'],
   ] as const)('shows the message of %s', (code, text) => {
     render(<ImportErrorPanel error={{ status: 'error', code }} />, { wrapper: TestMessages });

@@ -1,7 +1,7 @@
-import type { Locator } from '@playwright/test';
-
 import { expect, test } from '@playwright/test';
 
+import { PHONE_VIEWPORT } from '../constants/viewport';
+import { checkIsInside, getBox } from '../support/element-box';
 import { forceTheme } from '../support/force-theme';
 
 const LATEST_SEEDED_MONTH = {
@@ -12,7 +12,6 @@ const LATEST_SEEDED_MONTH = {
 const RECENT_TRANSACTION_COUNT = 5;
 const YEARS_TO_LEAVE_BOUNDS = 2;
 const YEAR_OUT_OF_BOUNDS_LIST = ['1999', String(new Date().getFullYear() + YEARS_TO_LEAVE_BOUNDS)];
-const PHONE_VIEWPORT = { width: 390, height: 844 };
 const INCOME_COLOR_BY_THEME = { light: 'rgb(27, 110, 45)', dark: 'rgb(126, 232, 150)' };
 const PLACED_TOOLTIP_CLASS_REGEXP = /recharts-tooltip-wrapper-(?:left|right)/;
 const PLOT_POINT_LIST = [
@@ -20,27 +19,6 @@ const PLOT_POINT_LIST = [
   { month: 'last', share: 0.98 },
 ];
 const DECEMBER_RANGE_QUERY = 'dateFrom=2024-12-01&dateTo=2024-12-31';
-
-const getBox = async (locator: Locator) => {
-  const box = await locator.boundingBox();
-
-  if (box === null) {
-    throw new Error('The element has no size');
-  }
-
-  return box;
-};
-
-const checkIsInside = async (inner: Locator, outer: Locator): Promise<boolean> => {
-  const [innerBox, outerBox] = await Promise.all([getBox(inner), getBox(outer)]);
-
-  return (
-    innerBox.x >= outerBox.x &&
-    innerBox.y >= outerBox.y &&
-    innerBox.x + innerBox.width <= outerBox.x + outerBox.width &&
-    innerBox.y + innerBox.height <= outerBox.y + outerBox.height
-  );
-};
 
 test.describe('dashboard', () => {
   test('opens on the latest month that has transactions', async ({ page }) => {
