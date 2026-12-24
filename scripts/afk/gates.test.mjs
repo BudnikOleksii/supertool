@@ -41,6 +41,7 @@ const HEAD_SHA = 'e'.repeat(40);
 const NEXT_SHA = 'f'.repeat(40);
 const REQUIRED_CHECK_LIST = ['lint', 'test'];
 const RISKY_FILE = 'apps/api/src/auth/auth.service.ts';
+const APPROVED_ONLY_FILE_LIST = [...GATE_SCRIPT_LIST, '.mcp.json'];
 
 const createGreenRunList = (nameList = REQUIRED_CHECK_LIST) =>
   nameList.map((name) => ({ name, status: 'completed', conclusion: 'success' }));
@@ -832,7 +833,7 @@ describe('evaluateGates on risky paths', () => {
     expect(ctx.gh.getLabelNameList(number)).toEqual(['needs human']);
   });
 
-  it.each(GATE_SCRIPT_LIST)('waits for approved when only %s changes', async (fileName) => {
+  it.each(APPROVED_ONLY_FILE_LIST)('waits for approved when only %s changes', async (fileName) => {
     const ctx = createTestContext();
     const number = seedGreenPull(ctx, { fileNameList: [fileName] });
 

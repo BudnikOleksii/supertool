@@ -120,6 +120,7 @@
     "scripts/afk/**",
     "afk.config.json",
     ".claude/**",
+    ".mcp.json",
     ".github/**",
     ".husky/**",
     "scripts/ops/ci-ok.mjs",
