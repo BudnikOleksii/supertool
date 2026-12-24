@@ -1,0 +1,53 @@
+import { useState, useTransition } from 'react';
+
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+
+import type {
+  DeleteTransactionAction,
+  DeleteTransactionInput,
+} from '../../api/create-delete-transaction-action';
+
+interface UseDeleteTransactionParams {
+  deleteAction: DeleteTransactionAction;
+  input: DeleteTransactionInput;
+}
+
+interface UseDeleteTransactionResult {
+  isOpen: boolean;
+  isPending: boolean;
+  errorCode: string | null;
+  handleOpenChange: (isNextOpen: boolean) => void;
+  handleConfirm: () => void;
+}
+
+export const useDeleteTransaction = ({
+  deleteAction,
+  input,
+}: UseDeleteTransactionParams): UseDeleteTransactionResult => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const handleOpenChange = (isNextOpen: boolean): void => {
+    setIsOpen(isNextOpen);
+
+    if (isNextOpen) {
+      setErrorCode(null);
+    }
+  };
+
+  const handleConfirm = (): void => {
+    startTransition(async () => {
+      const result = await deleteAction(input);
+
+      if (result.status === 'success') {
+        setIsOpen(false);
+        return;
+      }
+
+      setErrorCode(result.status === 'error' ? result.code : UNKNOWN_ERROR_CODE);
+    });
+  };
+
+  return { isOpen, isPending, errorCode, handleOpenChange, handleConfirm };
+};

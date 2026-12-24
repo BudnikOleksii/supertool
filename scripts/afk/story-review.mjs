@@ -32,7 +32,7 @@ const LOCATION_PATTERN = /^([^\s:]+):([1-9][0-9]*)(?:-([1-9][0-9]*))?$/;
 const TEST_PATH_PATTERN = /(?:\.(?:spec|test)|(?:^|\/)(?:e2e|test|tests)\/.*)\.[cm]?[jt]sx?$/;
 // Code a test file can exercise. Anything else (a workflow, a Dockerfile, a JSON config) is only
 // ever run by a CI job.
-const TESTABLE_PATH_PATTERN = /\.(?:[cm]?[jt]sx?|s?css)$/;
+const TESTABLE_PATH_PATTERN = /\.(?:[cm]?[jt]sx?|s?css|sql|sh)$/;
 const RESERVED_HEADING_PATTERN = /^#{1,3}\s+(?:code review|must-fix|story items)\b/im;
 const EXCERPT_LENGTH = 140;
 const DATA_VERSION = 1;
@@ -44,6 +44,10 @@ const checkIsTextList = (value) => Array.isArray(value) && value.every(checkIsTe
 const checkIsLocation = (evidence) => !EVIDENCE_LIST.includes(evidence);
 const checkIsTestLocation = (evidence) => evidence !== EVIDENCE.CI;
 const getLocationPath = (location) => location.replace(/:[0-9-]+$/, '');
+// `storyTestPathPattern` matches the stories a CI job runs as tests (T-122); no job runs a story
+// anywhere else.
+const createTestPathCheck = (storyTestPathPattern) => (path) =>
+  TEST_PATH_PATTERN.test(path) || storyTestPathPattern.test(path);
 const listUnknownKeys = (value, keyList) =>
   Object.keys(value).filter((key) => !keyList.includes(key));
 
@@ -169,7 +173,7 @@ const listStatusProblems = ({ item, evidenceList, testList, deviationList }) => 
       );
 };
 
-const listItemProblems = ({ item, requirements, checkLocation }) => {
+const listItemProblems = ({ item, requirements, checkLocation, checkIsTestPath }) => {
   const { evidenceList = [], testList = [] } = item;
 
   if (!checkIsTextList(evidenceList) || !checkIsTextList(testList)) {
@@ -197,7 +201,7 @@ const listItemProblems = ({ item, requirements, checkLocation }) => {
       .map(checkLocation)
       .filter((problem) => problem !== null),
     ...testLocationList
-      .filter((location) => !TEST_PATH_PATTERN.test(getLocationPath(location)))
+      .filter((location) => !checkIsTestPath(getLocationPath(location)))
       .map((location) => `"${location}" in testList is not a test file`),
   ];
 };
@@ -257,10 +261,17 @@ const assertReviewShape = (review) => {
 
 // The model gives each item a status with its evidence; whether the list is complete, how many
 // must-fix findings there are and what the verdict is are computed here.
-export const evaluateStoryReview = ({ review, requirements, sha, readFile }) => {
+export const evaluateStoryReview = ({
+  review,
+  requirements,
+  sha,
+  readFile,
+  storyTestPathPattern,
+}) => {
   assertReviewShape(review);
 
   const checkLocation = createLocationCheck({ sha, readFile });
+  const checkIsTestPath = createTestPathCheck(storyTestPathPattern);
   const knownIdList = requirements.itemList.map(({ id }) => id);
 
   assertNoProblems([
@@ -268,7 +279,7 @@ export const evaluateStoryReview = ({ review, requirements, sha, readFile }) => 
     ...review.itemList
       .filter(({ id }) => knownIdList.includes(id))
       .flatMap((item) =>
-        listItemProblems({ item, requirements, checkLocation }).map(
+        listItemProblems({ item, requirements, checkLocation, checkIsTestPath }).map(
           (problem) => `${item.id}: ${problem}`,
         ),
       ),
@@ -388,7 +399,7 @@ export const renderStoryReview = ({ body, requirements, evaluation }) =>
     `Story #${requirements.story}: ${evaluation.itemList.length} items, ${formatStatusSummary(evaluation.itemList)}. Requirements version \`${requirements.version}\`.`,
     ...(evaluation.waitsOnHuman
       ? [
-          `**Waits on the owner.** The only open point is a deviation from the agreed behaviour. A comment on #${requirements.story} that accepts it, or an edit of the story, starts a new review.`,
+          `**Waits on the owner.** The only open point is a deviation from the agreed behaviour. A comment on #${requirements.story} or on this pull request that accepts it, or an edit of the story, starts a new review.`,
         ]
       : []),
     `### Must-fix (${evaluation.mustFixCount})`,

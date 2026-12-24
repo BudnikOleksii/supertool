@@ -1,10 +1,10 @@
 ---
 id: SDD-05
-title: Team-lead role (story-cycle → issue-driven), piloted on small real stories, then ARCH slices
+title: Team-lead role (story-cycle → issue-driven), piloted on small real stories
 workstream: WS4
-status: in-progress
+status: done
 depends_on: [SDD-03, SDD-04]
-touches: [.claude/skills/afk-team-lead/, .claude/agents/afk-*.md, .claude/skills/afk-preamble/, scripts/afk/afk-loop.mjs, scripts/afk/queue.mjs, scripts/afk/gh.mjs, afk.config.json, docs/sdd/spec.md, .claude/skills/story-cycle/ (delete at the end)]
+touches: [.claude/skills/afk-team-lead/, .claude/agents/afk-*.md, .claude/skills/afk-preamble/, scripts/afk/afk-loop.mjs, scripts/afk/queue.mjs, scripts/afk/gh.mjs, afk.config.json, docs/sdd/spec.md, .claude/skills/story-cycle/]
 size: L
 human_gate: true
 ---
@@ -26,10 +26,10 @@ One `ready` story issue goes to a merged PR without a human in the loop, and sev
   5. Open the PR with `closes #N`. Return `AFK-NEXT: wait` for CI and reviews. Do fix rounds, at most 3, then `needs human`.
   6. When `gates.mjs` passes: with `autoMerge` off (the pilot, T-64 stage 1) the runner stops and the owner merges; the next tick closes the story if needed, runs `unblock.mjs` (T-32), releases the claim and removes the worktree. With `autoMerge` on (stage 2) the runner (not the model) squash-merges at the reviewed head SHA and does the same cleanup.
 - **Retry limits and safety** come from the spec.
-- **Pilot (T-63).** Turn 3–5 small, independent, real tasks into `story` issues: first "lint the root `*.mjs` scripts" (a DEP-02 follow-up; no UI, no risky path), then a `.github/**` task (the risky-path / `approved` branch) and a UI task (visual QA and the dev-server lock). ARCH-08 slices follow once ARCH-07 exists. Run 1 instance. A second instance is allowed only after prototype check 2 passed and the machine load of one full story is measured (T-35).
+- **Pilot (T-63).** Turn 3–5 small, independent, real tasks into `story` issues: first "lint the root `*.mjs` scripts" (a DEP-02 follow-up; no UI, no risky path), then a `.github/**` task (the risky-path / `approved` branch) and a UI task (visual QA and the dev-server lock). The ARCH-08 slices are not stories (T-118). Run 1 instance. A second instance is allowed only after prototype check 2 passed and the machine load of one full story is measured (T-35).
 - **Measure.** Prototype check 3 (median cost of the first three size-M stories against the 50 USD threshold). Cost per story, the number of fix rounds, and how often `needs human` happens. Write the numbers to `docs/sdd/pilot-report.md`.
 - **Retire `story-cycle`.** Delete the skill once the pilot passes.
-- **Move the remaining cards.** The remaining modernization cards become issues (README → "After SDD-05 lands").
+- **Move the remaining cards.** The remaining modernization cards become issues (README → "Cards and issues").
 
 ## Human gate
 The human watches the first story tick by tick (`--once`) before parallel runs are allowed.
@@ -41,7 +41,7 @@ The human watches the first story tick by tick (`--once`) before parallel runs a
 
 ## Owner decisions (2026-12-21, grilling)
 
-- **T-63 — pilot backlog.** The pilot does not wait for ARCH-08. Its first stories are 3–5 small independent real tasks: "lint the root `*.mjs` scripts" (a DEP-02 follow-up; no UI, no risky path), then a `.github/**` task (the risky-path / `approved` branch), then a UI task (visual QA and the dev-server lock). ARCH slices follow once ARCH-07 exists. **Consequence:** the stories are heterogeneous, so the median cost for prototype check 3 is less representative than it would be on uniform slices; read it as a first measurement, not as the budget for a slice. The skill therefore does not assume a story is an ARCH slice: the Inventory + Mapping in `tasks.md` and the baseline spec as the delta apply only when the story says it is a slice migration.
+- **T-63 — pilot backlog.** The pilot does not wait for ARCH-08. Its first stories are 3–5 small independent real tasks: "lint the root `*.mjs` scripts" (a DEP-02 follow-up; no UI, no risky path), then a `.github/**` task (the risky-path / `approved` branch), then a UI task (visual QA and the dev-server lock). The ARCH-08 slices are not stories (T-118). **Consequence:** the stories are heterogeneous, so the median cost for prototype check 3 is less representative than it would be on uniform slices; read it as a first measurement, not as the budget for a slice. The skill therefore does not assume a story is an ARCH slice: the Inventory + Mapping in `tasks.md` and the baseline spec as the delta apply only when the story says it is a slice migration.
 - **T-64 — auto-merge in two stages; pilot story cap.** Stage 1: the owner merges (`autoMerge: false`). Stage 2: auto-merge is switched on later by a separate owner-approved config PR and applies only to `story` issues handled by the afk runner; every other PR is merged by the owner as today. `budgets.storyUsd` is 60 for the pilot (was 150); `dailyUsd` stays 150.
 - The human gate stays: the owner watches the first story tick by tick (`--once`).
 
@@ -79,7 +79,7 @@ Headless use: the Claude Code subagent documentation (read 2026-12-21) says that
 
 ### Auto-merge switch (T-64)
 
-`autoMerge` in `afk.config.json`: required boolean, **`false`**. `afk.config.json` is a risky path, so switching it on needs a PR with the owner's `approved`.
+`autoMerge` in `afk.config.json`: required boolean, `false` during the pilot, **`true`** since #202. `afk.config.json` is a risky path, so switching it on needs a PR with the owner's `approved`.
 
 | Situation                                                          | Runner behaviour (no model, 0 USD)                                                                                                                                                                                                                                         |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -126,18 +126,19 @@ Code: `scripts/afk/afk-loop.mjs` (`checkMayAutoMerge`, `findMergedStoryPull`, th
 
 For the `.github/**` story the gate adds `needs human` to the PR and answers `AFK-NEXT: human PR #<pr> waits on a human`: review the PR, add the `approved` label (after the last push), run the gate tick again, then merge. For the UI story the `review` tick does the visual QA under the `devserver` lock; a `UI: no` review runs without the lock (T-80).
 
-**Cost caps.** One tick: 30 USD (`roles.team-lead.tickBudgetUsd`; the CLI may pass it by one response). One story: 60 USD (`budgets.storyUsd`, the sum of the team-lead ticks logged for the issue; at the cap the runner sets `needs human` and releases). One day, all runners: 150 USD (`budgets.dailyUsd`). `gate`, the finish tick and an empty queue cost 0.
+**Cost caps.** One tick: 15 USD (`roles.team-lead.tickBudgetUsd`; the CLI may pass it by one response). One story: 30 USD (`budgets.storyUsd`, the sum of the team-lead ticks logged for the issue; at the cap the runner sets `needs human` and releases). One day, all runners: 150 USD (`budgets.dailyUsd`). `gate`, the finish tick and an empty queue cost 0.
 
-**Stop.** From the main checkout: `mkdir -p .afk && touch .afk/STOP`. Every runner exits before its next tick and within 60 s of a sleep; a tick that is already running finishes its phase (interrupt the runner with Ctrl-C to cut it; the next tick resumes the same phase from the status marker and the uncommitted files in the worktree). `rm .afk/STOP` to go on. To take a story away from the agent: add `needs human` to the issue.
+**Stop.** From the main checkout: `mkdir -p .afk && touch .afk/STOP`. Every runner exits before its next tick and within 60 s of a sleep; a tick that is already running finishes its phase (interrupt the runner with Ctrl-C to cut it; the next tick resumes the same phase from the status marker and the uncommitted files in the worktree). `rm .afk/STOP` to go on. To take a story away from the agent: add `needs human` to the issue. No runner claims it then; a story that is already claimed runs up to the `gate` phase and stays there until you remove the label (spec §10).
 
 **Record.** Each tick is one row for prototype check 1 (`docs/sdd/prototype-checks.md`): permission stops, hangs and invalid directives show as `broken` in the log. The first `wait 180` gate tick is the CI-wait row of check 3.
 
-## What is left
+## Outcome
 
-- **Owner:** review and merge this PR (it touches risky paths: `scripts/afk/**`, `afk.config.json`, `.claude/**`); create the pilot issues (T-63); run the first story tick by tick as above.
-- **Pilot:** prototype check 1 (10 clean ticks covering every model-driven phase) and the CI-wait and story rows of check 3; 3–5 stories; then `docs/sdd/pilot-report.md` (cost per story, fix rounds, how often `needs human` happens).
-- **After the pilot passes:** delete `.claude/skills/story-cycle/`; move the remaining cards to issues (README → "After SDD-05 lands"); set this card to `done`.
-- **Stage 2:** a separate owner-approved PR that sets `autoMerge: true`.
+- The pilot, its report and stage 2 (`autoMerge: true`, #202) are done; the last pilot story was #213 (2026-12-23).
+- The 15 cards that were still open have issues since 2026-12-24, #235 to #249 (README → "Cards and issues").
+- `.claude/skills/story-cycle/` is deleted, with its rows in `docs/ai/knowledge/skills.md` and `skills-lock.json` and the exception that only it needed in `scripts/check-ai-setup.mjs`.
+- Prototype check 1 is not passed: it still needs a `fix` phase in a series without a stop ([prototype-checks.md](../../sdd/prototype-checks.md)).
+- The findings and follow-ups below that say "Open" or name a candidate fix are row 22 of [DEBT-07](DEBT-07-tooling-gates-config.md).
 
 ## Pilot, first two stories (2026-12-21)
 
@@ -212,8 +213,8 @@ One tick at a time (`--once`), a dry-run before each, `autoMerge: false`. The su
 - **#138 is the first story in which every phase passed the first time.** On #143 the spec review sent the spec back once (1.80 USD for the second round). It was worth it: the first spec would have added a 63rd import of `@supertool/shared` in `apps/api` against a limit of 62, and `pnpm lint:arch` would have failed in `implement`. The limit is still full (62 of 62), so the issue of an API story that may need a new import says so.
 - **T-93 holds.** On #138 the reviewer added a scratch worktree under `.afk/scratch/`, ran the new tests on the old code and removed it with `--force`, with no denial.
 - **T-94 was not tested in these stories:** no side step was denied after a passed phase. It worked twice on #162: a denied side step after a passed `spec` and after a passed `review` did not repeat the phase. Each stop still cost another claim tick (0.24 and 0.39 USD; the second one also opened the PR) and a human to clear the label.
-- **Prototype check 1 lacks only visual QA.** The 18 model ticks from the last resume of #135 to the end of #143 ran without a permission stop, a hang or an invalid directive, and cover every model-driven phase, `fix` included. The check also asks for a visual-QA pass, which backlog story 10 brings.
-- **`docs/sdd/pilot-report.md` is not written yet.** It waits for visual QA (backlog story 10). The other missing branch, a risky path, ran on #152: the PR changed the generated client and was merged with the owner's `approved`. Stories 8a and 9 run it again on `apps/api/src/auth/**` and `.github/**`.
+- **Prototype check 1 lacks only visual QA.** The 18 model ticks from the last resume of #135 to the end of #143 ran without a permission stop, a hang or an invalid directive, and cover every model-driven phase, `fix` included. The check also asks for a visual-QA pass, which backlog story 10b brings.
+- **[docs/sdd/pilot-report.md](../../sdd/pilot-report.md) is written** (after backlog story 10b, the first with visual QA). The other branch that was missing, a risky path, ran on #152: the PR changed the generated client and was merged with the owner's `approved`. Stories 8a and 9 run it again on `apps/api/src/auth/**` and `.github/**`.
 
 ### Findings
 
@@ -246,17 +247,35 @@ At least 57 % of the memory stayed free and swap did not grow. Memory allows a s
 
 ### Findings of stories #145 to #168
 
-4. **Nothing in the runner sees a merge conflict.** PR #156 (story #152) conflicted with `main` in `docs/modernization/decisions.md`: a docs PR had changed the T-99 row, and the story added T-100 right below it. GitHub starts no `pull_request` CI run on such a PR and `gates.mjs` does not read `mergeable`, so the `ci` gate would stay `pending` for ever. The reviewer tick was also spent on a head that had to change. The orchestrator merged `main` by hand. Open: a conflict makes the gate fail, so that `fix` merges `main`; it changes `scripts/afk/**`, so an owner-reviewed PR takes it. Until then: check `gh pr view <pr> --json mergeable` before a reviewer tick.
+4. **Nothing in the runner sees a merge conflict.** PR #156 (story #152) conflicted with `main` in `docs/modernization/decisions.md`: a docs PR had changed the T-99 row, and the story added T-100 right below it. GitHub starts no `pull_request` CI run on such a PR and `gates.mjs` did not read `mergeable`, so the `ci` gate would have stayed `pending` for ever. The reviewer tick was also spent on a head that had to change. The orchestrator merged `main` by hand. It happened again on PR #172 (story #168), which conflicted in `ws4-sdd.md` in the `pr` phase and got no CI run until the agent merged `main` itself. Fixed by part 11c of the SDD-11 card (T-124, PR #179): a conflict fails the gate `mergeable`, and the story goes to `fix`.
 5. **Neighbouring rows of `decisions.md` conflict.** Git sees a conflict when one PR edits a row and another adds one next to it. A number range per session keeps two sessions apart only while neither of them edits the last row of the other's range, and it does not help inside one range. Rule for the orchestrator session: no docs PR changes the last decision row of the range while a story is open that may take a new number.
 6. **A worker cannot remove a container that it started with plain `docker run`.** The spec writer of #162 did so to reproduce a crash; the guard refused `docker rm`, and the story stopped with `needs human` although the phase had passed. The orchestrator removed the container. Rule for a story that needs a scratch database: Testcontainers or a named compose project.
 7. **A worktree inside the repository hides a missing dependency.** Module lookup goes up from `.claude/worktrees/<name>` to the `node_modules` of the main checkout. On PR #163 a package without `@types/node` passed `type-check` in its worktree and failed in CI. Until a worktree lives outside the repository: a change that adds a package or a dependency trusts the CI result, not the local one.
-8. **An agent cannot collect evidence that needs a second CI run.** The guard denies `gh run rerun`. A criterion that asks for a rerun, as in #168, always stops the story: leave it out, or plan the rerun for the orchestrator.
+8. **An agent cannot collect evidence that needs a second CI run.** The guard denies `gh run rerun`. A criterion that asks for a rerun, as in #168, stops the story unless a later push gives a second run: leave it out, or plan the rerun for the orchestrator.
+
+## Pilot, stories #176, #184 and #187 (2026-12-23)
+
+| Story | PR | Paid team-lead ticks | Team lead USD | Reviewer USD | Fix rounds | `needs human` |
+|---|---|---|---|---|---|---|
+| #176 no session cookie in the API logs | #181 | 6 | 6.86 | 0.92 (1 tick) | 0 | 0 |
+| #184 `57P01` in the API test suite | #186 | 7 | 7.64 | 1.40 (1 tick) | 0 | 1 (guard denial) |
+| #187 no effect that sets state (UI) | #191 | 9 | 10.72 | 1.43 (1 tick) | 0 | 3 (guard denials) |
+
+#187 is the first story with visual QA: 46 captures on a production build, under the dev-server lock. The totals of all 15 stories, the causes of the stops and the proposals are in the [pilot report](../../sdd/pilot-report.md).
+
+### Findings of stories #176 to #187
+
+9. **`eval` stops a story.** The gates need the placeholder environment of `ci.yml` in a worktree without `.env`, and the agents build that command with `eval`, which the guard refuses. It stopped #184 in `implement` and #187 in `review`. Fixed by `pnpm gates` (T-126, proposal 1 of the report).
+10. **`cd` into a path with `[locale]` matches the rule `Read(**/.next/**)` of `.claude/settings.json`**, so Claude Code denied two reads of #187. It is not a rule of `guard-bash.mjs`. The cause and the tested lines are in the SDD-12 card, part 12c. **Fixed** (#221).
+11. **A denied side step stops a story whose phase has passed.** All four stops of these stories were of this kind (T-94 keeps the phase result, but a human still clears the label). Proposal 2 of the report.
+12. **The daily cap looks like an idle queue.** On 2026-12-22 a reviewer tick did nothing, because 150 USD were spent; the log line did not say so. The cap counts UTC days. Proposal 4 of the report.
+13. **The cleanup tick finds nothing right after a merge.** GitHub lists the closed PR with a delay of some seconds. Rule for the orchestrator session: wait about 30 s after the merge, run the tick, and check that the queue is empty before the next story.
 
 ## Follow-ups and open questions
 
 - **A resumed `gate` still costs a model tick.** The runner spends a paid model claim tick on an item resumed as `gate` (T-79). Fix: `runTick` claims and runs `runGatePhase` without a model.
 - **Subagents under `claude -p --permission-mode auto --permission-prompts none`:** verified on the pilot (every phase subagent ran headless on #104 and #111).
-- **The visual-QA stack is unverified.** The reviewer is told to start the app the way `apps/e2e` does (its compose database and the constants of `apps/e2e/src/constants/environment.ts` as process environment, no `.env`), because the instance worktree has no `.env` and `e2e-run.mjs` would wait for the lock the runner already holds. If the UI story shows this is too loose for a model, add a script that starts and stops that stack under an already-held lock.
+- **The visual-QA stack worked on #187** (2026-12-23, production build, 46 captures). Before that story it was unverified: the reviewer is told to start the app the way `apps/e2e` does (its compose database and the constants of `apps/e2e/src/constants/environment.ts` as process environment, no `.env`), because the instance worktree has no `.env` and `e2e-run.mjs` would wait for the lock the runner already holds. If a later UI story shows that this is too loose for a model, add a script that starts and stops that stack under an already-held lock.
 - **Gates in a worktree without `.env`.** `pnpm type-check --force` fails there on `@supertool/api#build` (`emit-openapi` parses the environment at build time); it passed in this card's worktree only with the public placeholders of the `env:` block of `.github/workflows/ci.yml` exported. `phase-rules.md` tells the subagents to do the same. A script that runs the gates with those placeholders would make this deterministic instead of a model step.
 - **A story that hit the story cap** hits it again right after the human removes `needs human`, because the logged cost stays. The human raises `budgets.storyUsd` or splits the story. Decide whether the cap should count only ticks after the last human intervention.
 - **Does the code reviewer's cost count against the story cap?** (from SDD-03, still open.)

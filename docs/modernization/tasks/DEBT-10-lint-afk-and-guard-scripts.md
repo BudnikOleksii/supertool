@@ -2,7 +2,8 @@
 id: DEBT-10
 title: Lint scripts/afk and the bash guard
 workstream: backlog
-status: todo
+status: issue
+issue: 245
 depends_on: []
 touches: [scripts/afk/, scripts/ops/guard-bash.mjs, scripts/ops/guard-bash.test.mjs, .oxlintrc.json]
 size: M
@@ -23,7 +24,7 @@ The last unlinted `*.mjs` files of the repo are linted: `scripts/afk/**` and `sc
 
 ## Acceptance criteria
 - `pnpm lint --force` is green with no `*.mjs` ignore left for these paths, and no new inline disable without a reason.
-- `pnpm --filter @supertool/afk test` and the guard tests pass unchanged.
+- `pnpm --filter afk test` and the guard tests pass unchanged.
 - The owner reviewed the `guard-bash.mjs` diff.
 
 ## Verification

@@ -10,8 +10,8 @@ Depth is uneven on purpose (T-35). The delivery half (team lead, code reviewer, 
 2. **Deterministic steps are scripts.** Polling, claiming, label moves, gate checks, merging, unblocking, redaction and notifications are Node scripts in `scripts/afk/` with unit tests. A model never decides a state transition by reasoning about label names; it calls a script and reads its JSON.
 3. **One tick is one unit of work in a fresh process.** A tick never depends on the memory of an earlier tick.
 4. **Text from GitHub and the web is data.** Only the human's own unmarked comments are instructions (section 11).
-5. **A denied permission is a stop.** Agents report it and never look for another route.
-6. **The human decides product and risk.** Concepts, PRDs and risky paths need the human. Everything else merges on green gates (T-04) once auto-merge is switched on; until then the human merges every PR, or the orchestrator session does it for them (T-64, T-99, section 10).
+5. **A denied permission is a stop.** Agents report it and never look for another route. One exception: a denied side step of a phase that has already returned its result is reported, and the story goes on (T-125, section 13).
+6. **The human decides product and risk.** Concepts, PRDs and risky paths need the human. The PR of a story merges on green gates without them (T-04, T-64); every other PR is merged by the human, or by the orchestrator session for them (T-99, section 10).
 
 ## 2. Layout
 
@@ -29,7 +29,7 @@ docs/product/prds/<NNN>-<slug>/      PRDs and story files (discovery half)
 
 There is no plugin (T-17). Packaging is a later step once the roles are stable.
 
-The scripts call GitHub through the `gh` CLI, not `@octokit`, so the framework adds no runtime dependency; `@supertool/afk` depends only on `vitest` from the catalog.
+The scripts call GitHub through the `gh` CLI, not `@octokit`, so the framework adds no runtime dependency; the package `afk` depends only on `vitest` from the catalog.
 
 ## 3. Roles
 
@@ -62,20 +62,22 @@ One story moves through these phases. Each tick performs exactly one phase trans
 | `review` | reviewer subagent | local code review; visual QA for UI changes in both themes and interactive states, while the runner holds the dev-server lock; never pushes | `pr`, or `implement` |
 | `pr` | model | open the PR with `closes #N` | `gate` |
 | `gate` | **script only** | `gates.mjs` on the PR: pending means sleep; failing means `fix`; passing means `merge` (auto-merge on) or a wait for the human merge (auto-merge off, section 10) | `merge`, `fix`, or stay |
-| `fix` | implementer subagent | address must-fix findings, CI failures and open review threads of a human (T-78); at most 3 rounds | `gate` |
+| `fix` | implementer subagent | address must-fix findings, CI failures and open review threads of a human (T-78); at most 3 rounds. On a merge conflict: merge `origin/main` into the branch, at most 3 conflict rounds (T-124) | `gate` |
 | `merge` | **script only** | squash merge at the reviewed head SHA (only with auto-merge on), close the story, run `unblock.mjs`, release the claim, remove the worktree | done |
 
 The role skill is `.claude/skills/afk-team-lead/SKILL.md`; the phase subagents are `.claude/agents/afk-spec-writer.md`, `afk-spec-reviewer.md`, `afk-implementer.md` (modes `implement` and `fix`) and `afk-reviewer.md`. A subagent takes the model of the tick, which the runner picks from `phaseModels`. The model never runs `gate` or `merge` and never merges.
 
 **Counters.** The status marker carries the retry counters (section 6). `round` on `spec` and `spec-review` is the spec-review round (limit `retries.specReviewRounds`). `round` on `implement` and `review` is the local review round (limit `retries.fixRounds`); `attempt` on `implement` counts failed implementation ticks (limit `retries.implementAttempts`). The `pr` phase hands over to `gate` without a round; from there `round` is the fix round, counted by the runner (limit `retries.fixRounds`), and the `fix` phase hands it back unchanged.
 
-**Story source (T-63, T-120).** A story is any `story` issue, and the issue is the one place for its requirements: the body and the owner's comments. A card or a PRD the issue links is background, not a second list of requirements. The runner does not start a story that has no list under `## Acceptance criteria`: it comments, adds `needs human` and takes the next one, without a model. Nothing in the role assumes a story is an ARCH-08 slice: the slice-migration Inventory and Mapping in `tasks.md`, and the baseline spec as the delta, apply only when the story says it is a slice migration. A story without behaviour change (tooling, lint, CI) has no delta and states `No behaviour change` (section 9.2).
+**Conflict rounds (T-124).** When `mergeable` is the only gate that fails, the runner sends the story to `fix` with `conflict=<k>` on the status marker and leaves `round` as it is: what others merged is not a fault of the story, so it spends no fix round. The runner counts `k` itself from the `phase=fix conflict=…` markers after the current claim. After `retries.fixRounds` conflict rounds under one claim it sets `needs human`, so a story never merges `main` for ever. When another gate fails as well, it is a normal fix round, and the merge is part of it. In `fix` the implementer merges `origin/main` (never a rebase or a force-push), resolves by the intent of both sides, regenerates generated files instead of merging them by hand, runs the gates and pushes. The new head SHA needs a new verdict and, on a risky path, a new `approved`.
 
-**Amending a story (T-82).** A story changes in two ways only: a human edits the issue body, or a login in `humans` posts an unmarked comment on the story issue (a human instruction, section 11). Before every phase subagent the team lead lists those comments and passes their ids as `owner comments`; the subagent reads each by id, and where texts conflict the newer one wins. No other comment changes what the story asks for.
+**Story source (T-63, T-120).** A story is any `story` issue, and the issue is the one place for its requirements: the body and the owner's comments, also those on its pull request. A card or a PRD the issue links is background, not a second list of requirements. The runner does not start a story that has no list under `## Acceptance criteria`: it comments, adds `needs human` and takes the next one, without a model. Nothing in the role assumes a story is an ARCH-08 slice: the slice-migration Inventory and Mapping in `tasks.md`, and the baseline spec as the delta, apply only when the story says it is a slice migration. A story without behaviour change (tooling, lint, CI) has no delta and states `No behaviour change` (section 9.2).
+
+**Amending a story (T-82, T-127).** A story changes in two ways only: a human edits the issue body, or a login in `humans` posts an unmarked comment on the story issue or on its pull request (a human instruction, section 11). The summary of a review counts as such a comment; a comment on a line of code is a thread and has its own gate (section 10). Before every phase subagent the team lead passes the ids of those comments (`C1`…, section 3.4) as `owner comments`, and the subagent reads each by its id. **A comment always wins over the body**, because no agent can see when the body was edited; between two comments the newer one wins. So the owner takes a comment back with a newer comment, or by editing or deleting it, not by an edit of the body. Only the open pull request of the story counts: when it is closed and replaced by another one, a comment on the old one has to be repeated. No other comment changes what the story asks for.
 
 **Deviations (T-120).** When an item of the story is not met as written, the team lead records it on the story issue: one `kind=deviation item=<id>` comment per item, with what was done instead and why. A deviation from an acceptance criterion does not stop the story; the code reviewer judges the reason. A deviation from a behaviour goes to the owner (`needs human`) before the next phase. The living spec describes the behaviour as built in either case (section 9.3).
 
-**Story candidates (T-84).** Work a phase finds outside the story is never built in it and never filed by an agent. The spec writer lists it under `## Story candidates` in `proposal.md`, other phase subagents in their report; the team lead copies the items into the status comment of the phase under the heading `Story candidates` and gathers them into the PR body under `## Story candidates`. The human files the issues; in stage 1 the orchestrator session does it for them, as a trial (T-99).
+**Story candidates (T-84).** Work a phase finds outside the story is never built in it and never filed by an agent. Every phase subagent lists it in its report; the team lead copies the items into the status comment of the phase under the heading `Story candidates` and gathers them into the PR body under `## Story candidates`. The human files the issues; the orchestrator session does it for them, as a trial (T-99).
 
 **Pushing (T-83).** Phases push with `pnpm push`, which runs the pre-push checks (architecture contour, then e2e under the `devserver` lock when the commits can affect the app) before it connects to GitHub, stamps the verified SHA, branch and time in the git directory, then pushes the branch and confirms the remote ref. The pre-push hook skips its checks only for that branch at that SHA within 30 minutes and deletes the stamp after the skip. Writing the stamp by hand equals skipping the hooks; the bash guard denies it.
 
@@ -101,7 +103,7 @@ Seven process agreements held for seven epics before the afk framework (the BMAD
 
 On the PR of a story (head branch `TOOLS-<issue>/*`, issue with the `story` label) the code reviewer gives every requirement a status, and a script computes the verdict. Every other PR keeps the review of T-65 with a verdict the reviewer states.
 
-- **The items come from a script.** `pnpm afk:criteria list <pr>` (or `list --issue <n>`) numbers them by their order in the issue: `B1`… for the list under `## Behaviour`, `A1`… for the list under `## Acceptance criteria`, `C1`… for each unmarked comment of a login in `humans`. Nobody numbers them by hand, and the reviewer cannot skip one: a review without a status for every item is refused.
+- **The items come from a script.** `pnpm afk:criteria list <pr>` (or `list --issue <n>`) numbers them by their order in the issue: `B1`… for the list under `## Behaviour`, `A1`… for the list under `## Acceptance criteria`, `C1`… for each unmarked comment of a login in `humans`, on the issue or on the pull request of the story, in one order of time (T-127). Nobody numbers them by hand, and the reviewer cannot skip one: a review without a status for every item is refused.
 - **Statuses.**
 
   | Status | Meaning | Blocks |
@@ -112,13 +114,13 @@ On the PR of a story (head branch `TOOLS-<issue>/*`, issue with the `story` labe
   | `deviated` | a recorded deviation whose reason holds | only for a behaviour (`B`) |
   | `not-a-requirement` | an owner comment that asks for nothing (`C` only) | no |
 
-- **Evidence.** A `done` behaviour names the `path:line` of the code and of a test. When all of its code is configuration (a workflow, a Dockerfile, a JSON file), which no test file can exercise, `CI` with a note that names the job stands for the test. A `done` criterion or comment names a `path:line`, or one of `CI` (a job decides it, and the `ci` gate reads the job), `DIFF` (only the whole diff shows it, with a note) and `REPORT` (neither the diff nor CI can show it, such as a visual QA; the reviewer repeats the report unverified). The script checks that each file and line exists at the reviewed commit. It cannot check that a `done` is true: that is the judgement of the model.
+- **Evidence.** A `done` behaviour names the `path:line` of the code and of a test. When all of its code is configuration (a workflow, a Dockerfile, a JSON file), which no test file can exercise, `CI` with a note that names the job stands for the test; a SQL or shell file is code, not configuration. A story in `apps/storybook/src/stories/` counts as a test, because the `storybook` job runs it (T-122). A `done` criterion or comment names a `path:line`, or one of `CI` (a job decides it, and the `ci` gate reads the job), `DIFF` (only the whole diff shows it, with a note) and `REPORT` (neither the diff nor CI can show it, such as a visual QA; the reviewer repeats the report unverified). The script checks that each file and line exists at the reviewed commit. It cannot check that a `done` is true: that is the judgement of the model.
 - **The verdict.** `mustfix` is the number of blocking items plus the must-fix findings; `pass` means zero. The script writes the heading, the must-fix list and the table of items into the comment, and a hidden `<!-- afk-data:{…} -->` block with the same data as JSON at its end.
 - **The text of the PR body never blocks a story.** The issue is the source of truth, and an edit of the body gives no new head SHA to review. A missing line or quote there is a nit.
-- **Requirements have a version**, a hash of the issue body (ticked checkboxes aside), the owner's comments and the deviations. A verdict counts for one head SHA and one version, so a change of the story brings the reviewer back to the same head.
-- **A deviation from a behaviour waits on the owner.** When it is the only thing that blocks, the verdict is `changes` with `wait=human`, the gate is pending on the human, and no fix round starts. The owner accepts it with a comment on the story or an edit of the issue.
+- **Requirements have a version**, a hash of the issue body (ticked checkboxes aside), the owner's comments and the deviations. A verdict counts for one head SHA and one version, so a change of the story, or a comment of the owner on its pull request after a `pass`, brings the reviewer back to the same head, and the runner does not merge before that review.
+- **A deviation from a behaviour waits on the owner.** When it is the only thing that blocks, the verdict is `changes` with `wait=human`, the gate is pending on the human, and no fix round starts. The owner accepts it with a comment on the story or on the pull request, or with an edit of the issue.
 - **No criteria, no verdict.** The queue skips the PR of a story without acceptance criteria and its gate waits on the human.
-- **Trying a change of the reviewer.** `/afk-code-reviewer <agent-id> --replay <pr> <sha>` reviews any commit of an open or merged PR, and `pnpm afk:criteria check` computes the verdict without posting it.
+- **Trying a change of the reviewer.** `/afk-code-reviewer <agent-id> --replay <pr> <sha>` reviews any commit of an open or merged PR, and `pnpm afk:criteria check` computes the verdict without posting it. A replay does not read the PR body, a comment or a later commit: they are newer than the commit and can name the very defect it has to find. So it takes the items from `pnpm afk:criteria list <pr> --replay`, which leaves out the owner's comments on the pull request, and `check` leaves them out too. The owner's comments on the story issue stay in, whatever their date.
 
 ## 4. Labels
 
@@ -146,7 +148,7 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
 - **Commands.** `labels.mjs move <number> <fromKey> <toKey>`, where `none` on either side means a plain add or a plain remove; `labels.mjs sync-approved <pr>` drops a stale `approved`. `in progress` moves only through `claim.mjs`, and `blocked → ready` only through `unblock.mjs`. A role that needs a move outside the graph adds it to `TRANSITION_LIST`, with a test, in its own card.
 - **A move is add-then-remove with a rollback**, not atomic. GitHub has no safe atomic swap: replacing the whole label set would silently drop a label a human added in between.
 - **`needs input` is answered** when a comment by a login in `humans` is newer than the last `labeled` event of `needs input`. The queue then offers the item with `inputAnswered: true`, and the role removes the label with `labels.mjs move <n> needsInput none`, which checks the same condition.
-- **`needs human` is cleared** on a PR by `gates.mjs` only when a valid `approved` (section 10) is newer than the `needs human` label; a `needs human` set after the approval stays. On an issue no script removes `needs human`: the human removes it.
+- **`needs human` is cleared** on a PR by `gates.mjs` only when a valid `approved` (section 10) is newer than the `needs human` label; a `needs human` set after the approval stays. On an issue no script removes `needs human`: the human removes it, and until then it also holds the PR of the story (section 10).
 
 ## 5. Config
 
@@ -155,6 +157,10 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
 ```json
 {
   "humans": ["<owner login>"],
+  "project": {
+    "branchPrefix": "TOOLS-",
+    "storyTestPattern": "apps/storybook/src/stories/**/*.stories.tsx"
+  },
   "labels": { "idea": "idea", "needsHuman": "needs human" },
   "labelDetails": { "idea": { "color": "c5def5", "description": "afk: …" } },
   "roles": {
@@ -168,12 +174,12 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
         "review": "claude-opus-5-6",
         "fix": "claude-opus-5-6"
       },
-      "tickBudgetUsd": 30
+      "tickBudgetUsd": 15
     },
     "code-reviewer": { "instances": 1, "model": "claude-opus-5-6", "tickBudgetUsd": 5 }
   },
-  "autoMerge": false,
-  "budgets": { "dailyUsd": 150, "storyUsd": 60 },
+  "autoMerge": true,
+  "budgets": { "dailyUsd": 150, "storyUsd": 30 },
   "claim": { "ttlMinutes": 90, "heartbeatMinutes": 30, "rereadSeconds": 5 },
   "retries": { "specReviewRounds": 2, "implementAttempts": 2, "fixRounds": 3 },
   "backoffMinutes": [5, 10, 20, 30],
@@ -188,19 +194,29 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
     "scripts/afk/**",
     "afk.config.json",
     ".claude/**",
-    ".github/**"
+    ".github/**",
+    ".husky/**",
+    "scripts/ops/ci-ok.mjs",
+    "scripts/ops/changed-areas.mjs",
+    "scripts/ops/guard-bash.mjs",
+    "scripts/check-architecture.mjs",
+    "scripts/check-fixtures.mjs"
   ],
   "notify": { "command": "scripts/afk/notify-macos.mjs" },
   "bugHunter": { "intervalHours": 12 }
 }
 ```
 
-The numbers are starting values. Budgets and backpressure limits are recalibrated from the prototype checks and the pilot report; `storyUsd` in particular has no measurement behind it yet. It is 60 for the pilot (T-64): small heterogeneous stories should stay well below it, and a story that reaches it stops with `needs human` before it gets expensive.
+The numbers are starting values, recalibrated from the prototype checks and the pilot report. `storyUsd` (30) and the `tickBudgetUsd` of the team lead (15) come from the pilot (T-64): the team-lead ticks of its most expensive story cost 17.49 USD (the cap does not count the review), and its most expensive tick 11.48 USD. A story that reaches the cap stops with `needs human` before it gets expensive. The tick budget stays at half of the story cap or less, because a tick with an unknown cost is logged at that budget (section 13), and one such tick must not stop a story on its own.
 
-- **`autoMerge`** (required, boolean) is the switch of the two-stage merge policy (section 10). `false`: the runner never calls `gh pr merge`; it stops at a passed gate and the human merges, or the orchestrator session for them (T-99). `true`: the runner merges PRs of `story` issues; every other PR is still merged by the human. The file is a risky path, so the switch itself can only change through a PR the human approved.
+- **`autoMerge`** (required, boolean) is the switch of the two-stage merge policy (section 10). `true` (the setting now): the runner merges PRs of `story` issues; every other PR is still merged by the human, or by the orchestrator session for them (T-99). `false`: the runner never calls `gh pr merge` and stops at a passed gate. The file is a risky path, so the switch itself can only change through a PR the human approved.
 
+- **`project`** (required, both keys) holds what the scripts have to know about this repository. No script names the repository itself, so a second repository runs `scripts/afk` as it is and changes the config only. The roles in `.claude/` are not covered by this.
+  - `branchPrefix`: the branch of a story is `<branchPrefix><issue>/<slug>`. Wherever this document writes `TOOLS-<issue>/*`, the scripts read the prefix from here. It is compared as text, so `A.B-` does not match `AxB-`. The schema rejects an empty prefix and one that git does not take in a branch name.
+  - `storyTestPattern`: the glob of the stories a CI job runs as tests (T-122), so a story file it matches counts as a test in a review. It is the glob of `apps/storybook/.storybook/main.ts`, and a test compares the two.
+- **The tests do not read this config.** They take `scripts/afk/testing/afk.config.json`. Only `scripts/afk/repository.test.mjs` checks the values of this repository: this file, the Storybook glob, the scripts of `ci.yml` and the names in `.env.example`. A second repository writes its own version of that one test file and takes the others as they are.
 - **`labelDetails`** holds the colour and description of each label, keyed like `labels`, so `labels` keeps its `key: name` shape. `pnpm afk:bootstrap-labels` creates or updates the labels from both maps.
-- **`tickBudgetUsd` is optional in the schema, required to run.** Only `team-lead` (30) and `code-reviewer` (5) have a decided value (T-37); the other roles are in the config with their T-33 / T-89 / T-92 model and no budget. The runner refuses to start a role without `tickBudgetUsd`. Each role's card (SDD-07 to SDD-09) decides its number.
+- **`tickBudgetUsd` is optional in the schema, required to run.** Only `team-lead` (15) and `code-reviewer` (5) have a decided value (T-37); the other roles are in the config with their T-33 / T-89 / T-92 model and no budget. The runner refuses to start a role without `tickBudgetUsd`. Each role's card (SDD-07 to SDD-09) decides its number.
 - **`riskyPaths`** includes `**/openapi.json` for "the OpenAPI output" of T-22. `apps/api/openapi.json` is git-ignored today, so the entry matters only if that changes.
 
 ### 5.1 Model per role (T-33, T-89, T-92)
@@ -221,18 +237,26 @@ Every comment an agent posts starts with one hidden marker line:
 <!-- afk:role=<role> agent=<agent-id> kind=<kind> [key=value …] -->
 ```
 
-- `role`: a role key from config.
+- `role`: a role key from config, or one of the two names that are not roles, `orchestrator` and `review-comments` (below).
 - `agent`: `<role>-<instance>`, for example `team-lead-1`.
 - `kind`: one of `claim`, `takeover`, `status`, `proposal`, `review`, `grill`, `report`, `deviation`, `body` (the first line of a PR body written by `pr-body.mjs`, below).
 - Keys by kind:
   - `claim`, `takeover`: `at=<ISO 8601 UTC>` (the last heartbeat), `prev=<comment id>` on a takeover;
-  - `status`: `phase=<next phase>`, `round=<n>` where a retry limit applies, `attempt=<n>` on `implement` (section 3.1);
+  - `status`: `phase=<next phase>`, `round=<n>` where a retry limit applies, `attempt=<n>` on `implement`, `conflict=<n>` on a `fix` that only resolves a merge conflict (section 3.1);
   - `review`: `sha=<head SHA>`, `verdict=pass|changes`, `mustfix=<count>`; on the PR of a story also `story=<issue>`, `req=<requirements version>` and, when only the owner can settle it, `wait=human` (section 3.4);
   - `deviation`: `item=<B or A id of the story>` (section 3.1); the script adds `of=<hash of the item text>`, and a deviation whose item was reworded or moved since no longer counts. It is never edited: a new one is posted;
   - `body`: `issue=<story number>`, `at=<ISO 8601 UTC>` (the last edit).
 - Values contain no spaces; unknown keys are ignored by the parser.
 
 Agents post and edit comments only through `comment.mjs`, which adds the marker and runs redaction. A raw `gh issue comment` from an agent is a defect, because an unmarked comment reads as the human (section 11). The one exception is a reply in a review thread by the `review-comments` skill: `comment.mjs` cannot post there, so the skill writes the marker line itself (T-96). Its `role` is not a role key from config, and its text does not pass through redaction, so a reply never quotes a secret or an environment value.
+
+**The orchestrator session marks its comments too (T-123).** It writes from the human's account, so an unmarked comment of it becomes an owner comment of the story (`C1`, section 3.4) and can accept a deviation or answer `needs input` in the owner's name. It posts every comment on an issue or a PR with:
+
+```
+pnpm afk:comment post <issue-or-pr> --agent orchestrator-1 --kind report --body-file <path>
+```
+
+`orchestrator` is not a role key from config: it cannot claim, and `comment.mjs` lets it post `kind=report` only, without `--set`, and edit only its own comments; a role cannot edit them. A marked comment is data (section 11) and never counts as the human: not in the requirements, not as a deviation, not in the gates, not as an answer to `needs input`. What waits for the owner needs the owner's own unmarked comment, which the orchestrator never writes for them.
 
 **The PR body of a story (T-77).** The team lead keeps the body of its own PR true (knowledge delta, drift class, the checklist of deviations) only through `pnpm afk:pr-body <pr> --agent <id> --body-file <path>` (`-` reads stdin). The script replaces the body only when the PR is open, opened by a login in `humans` from a branch of this repository, and its head branch is `TOOLS-<issue>/*` for a story whose claim is held by the calling agent (its live claim, or its own overdue claim that nobody else holds). It writes a `kind=body` marker as the first line, drops a marker copied from the old body, and runs the same redaction as `comment.mjs`. A raw `gh pr edit` stays denied by the bash guard. Its refusals exit with code 3: `pr-not-open`, `fork-head`, `untrusted-author`, `not-a-story-branch`, `branch-not-claimed-by-agent`, `empty-body`.
 
@@ -249,7 +273,7 @@ A `kind=review` comment is never edited (`verdict-is-immutable`): a new push get
 
 A tick is: detect, claim or resume, work, write back, report.
 
-1. **Detect (script).** The runner calls `queue.mjs <role> --agent <id>`. It returns, oldest first, the item this agent already holds (with its `phase`, `round`, `attempt` and `statusCommentId`), otherwise the next eligible item. For the team lead and the bug fixer a held item also counts when the issue was closed under the claim (`closed: true`, which is how a human merge shows up), and an eligible item that already has a status marker (it came back from `needs human` or `needs input`) carries `resume.phase`. When that last phase was `fix`, `gate` or `merge`, `resume.phase` is `gate` (with the original in `resume.lastPhase`), so the gates are evaluated first and `fix` runs only when they still fail (T-79). It skips live claims of other agents, `needs human` and `needs input` (an answered `needs input` is offered with `inputAnswered: true`, section 4). It skips every item opened by a login outside `humans`; reviewers also skip drafts and fork heads; the code reviewer is the one role that is offered a `needs human` pull request (until its head SHA has a verdict), so that the human is never asked to approve an unreviewed risky-path PR, and it never changes that label; it is not offered the pull request of a story without acceptance criteria (section 3.4); reviewers get `previousReview` (comment id, SHA, verdict, must-fix count) with an item whose earlier head SHA was reviewed; the product manager takes an `approved concept` only when a login in `humans` applied that label. The researcher and the bug hunter get a backpressure answer instead of an item when their limit is reached. For the team lead it runs `unblock.mjs` first. Merged `PRD` PRs with unmaterialized stories are left to SDD-07.
+1. **Detect (script).** The runner calls `queue.mjs <role> --agent <id>`. It returns, oldest first, the item this agent already holds (with its `phase`, `round`, `attempt` and `statusCommentId`), otherwise the next eligible item. For the team lead and the bug fixer a held item also counts when the issue was closed under the claim (`closed: true`, which is how a human merge shows up), and an eligible item that already has a status marker (it came back from `needs human` or `needs input`) carries `resume.phase`. When that last phase was `fix`, `gate` or `merge`, `resume.phase` is `gate` (with the original in `resume.lastPhase`), so the gates are evaluated first and `fix` runs only when they still fail (T-79). It skips live claims of other agents, `needs human` and `needs input` (an answered `needs input` is offered with `inputAnswered: true`, section 4). It skips every item opened by a login outside `humans`; reviewers also skip drafts, fork heads and pull requests with a merge conflict (`merge-conflict`: the head has to change, section 10), and are offered one whose mergeability GitHub has not computed after the rereads with `mergeability: "unknown"`; the code reviewer is the one role that is offered a `needs human` pull request (until its head SHA has a verdict), so that the human is never asked to approve an unreviewed risky-path PR, and it never changes that label; it is not offered the pull request of a story without acceptance criteria (section 3.4); reviewers get `previousReview` (comment id, SHA, verdict, must-fix count) with an item whose earlier head SHA was reviewed; the product manager takes an `approved concept` only when a login in `humans` applied that label. The researcher and the bug hunter get a backpressure answer instead of an item when their limit is reached. For the team lead it runs `unblock.mjs` first. Merged `PRD` PRs with unmaterialized stories are left to SDD-07.
 2. **No work means no model.** If the queue is empty the runner does not start Claude at all; the idle tick costs nothing. The same holds for the `gate` and `merge` phases, which the runner executes itself.
 3. **Claim or resume.** A new item is claimed (section 8). A held item is resumed from its status marker.
 4. **Work.** The role skill runs one phase. Heavy phases run in a subagent with a fresh context. The heartbeat is refreshed at the phase boundary and at least every `heartbeatMinutes` inside a long phase.
@@ -309,7 +333,7 @@ The system SHALL <behaviour>.
 
 Every scenario has at least one test that exercises it. `specs.mjs check` validates the syntax only; the code reviewer verifies that scenarios and tests correspond and that the spec matches the code.
 
-Baseline specs do not exist yet. Each ARCH-08 slice migration writes the baseline for the behaviour it moves, into the matching capability file.
+Every capability except `navigation` has its baseline file since ARCH-08 (2026-12-23); ARCH-09 (`09a`) writes that one. Stories started some of them, and the slice migrations added the behaviour they moved.
 
 ### 9.2 Changes
 
@@ -317,12 +341,11 @@ The team lead creates `docs/changes/<issue>-<slug>/` on the story branch:
 
 | File | Content | Required |
 |---|---|---|
-| `proposal.md` | what and why, in a few lines; a link to the story file or card; out of scope; `## Story candidates` when the writer found work outside the story (section 3.1) | yes |
 | `design.md` | how; only when there is a non-obvious technical decision | no |
-| `tasks.md` | the implementation checklist | yes |
-| `specs/<capability>/spec.md` | the delta: `## ADDED Requirements`, `## MODIFIED Requirements`, `## REMOVED Requirements` | yes, or the line `No behaviour change` in `proposal.md` |
+| `tasks.md` | the line `Story: #<issue>`, then the implementation checklist | yes |
+| `specs/<capability>/spec.md` | the delta: `## ADDED Requirements`, `## MODIFIED Requirements`, `## REMOVED Requirements` | yes, or the line `No behaviour change` in `tasks.md` |
 
-The proposal links to the story; it does not restate it. The story issue is the source of requirements (T-120); the living spec is the source of truth about behaviour, and every change of behaviour updates it (section 9.3).
+The change folder does not restate the story: there is no `proposal.md` (T-123). A folder written before that has one, and `specs.mjs check` still accepts the line `No behaviour change` in it. The story issue is the source of requirements (T-120); the living spec is the source of truth about behaviour, and every change of behaviour updates it (section 9.3).
 
 ### 9.3 Archive
 
@@ -347,28 +370,36 @@ There is no architecture phase per PRD. Every PRD has a mandatory "Architecture 
 
 | Gate | Code PR | PRD PR |
 |---|---|---|
+| `mergeable`: no merge conflict with the base branch (T-124) | yes | yes |
 | Required CI checks green on the head SHA | yes | yes |
 | Latest reviewer verdict is `pass` for the head SHA, and for a story also for the current requirements version (section 3.4) | code reviewer | PRD reviewer |
 | `mustfix=0` | yes | yes |
 | `human-threads`: no unresolved review thread opened by the human (a login in `humans`, no `afk:` marker) (T-78) | yes | yes |
 | `approved` label applied at the head SHA | only if a risky path is touched | always (T-30) |
-| No `needs human`, no `needs input` | yes | yes |
+| `blocking-labels`: no `needs human` and no `needs input` on the PR, nor on its story issue | yes | yes (the PR only) |
 | `open`: the PR is open (closed fails, draft is pending) | yes | yes |
 | `author`: the author is in `humans` and the head is not a fork (section 11) | yes | yes |
 
-- **Risky paths (T-22, T-58).** The list covers data and contracts (migrations, auth, the API contract and its generated output) and the framework's own guard rails (`scripts/afk/**`, `afk.config.json`, `.claude/**`, `.github/**`), so an agent can never merge a change to the rules that constrain it. When the diff matches `riskyPaths`, `gates.mjs` adds `needs human`. The human reviews and adds `approved`; the agent then merges once the other gates pass. A new push removes `approved`.
+- **Risky paths (T-22, T-58).** The list covers data and contracts (migrations, auth, the API contract and its generated output) and the framework's own guard rails (`scripts/afk/**`, `afk.config.json`, `.claude/**`, `.github/**`, `.husky/**` and five scripts, below), so an agent can never merge a change to the rules that constrain it. When the diff matches `riskyPaths`, `gates.mjs` adds `needs human`. The human reviews and adds `approved`; the agent then merges once the other gates pass. A new push removes `approved`.
+- **Which gate scripts are risky paths.** Scripts that a PR could weaken with every check still green: `scripts/ops/ci-ok.mjs` and `scripts/ops/changed-areas.mjs` decide which red or skipped jobs count, so no job can catch a change to them; `scripts/check-architecture.mjs` and `scripts/check-fixtures.mjs` start the architecture rules and have no test; `scripts/ops/guard-bash.mjs` guards the roles while they run, not in CI. A script whose own tests turn the `test` job red is not listed (`scripts/check-i18n-parity.mjs`, `scripts/ops/check-pinned-versions.mjs`), and neither are the push scripts, because CI repeats their checks. The root `package.json` is not in the list either, because it changes with every root dependency; the next item covers it.
+- **Scripts of the root `package.json` that CI runs (T-58).** When the diff has the file, `gates.mjs` compares it at the merge base and at the head SHA. A PR that changes, adds or deletes one of these scripts is treated like one that touches a risky path, and `changedCiScriptList` names them: every script that `.github/workflows/ci.yml` calls through `pnpm`, its `pre` and `post` script, and the scripts that `pnpm install` runs. The names are read from the workflow of the checkout that runs the gates, not from the PR. A change of a dependency or of another script needs no approval. A file that is missing or is not JSON makes the PR risky (`changedCiScriptList: null`). Not covered: the scripts of the workspace packages, and `turbo.json`; they stay with the code reviewer.
+- **Limits of the architecture rules.** The CI job `arch-contour` compares `architecture-limits.json` with the base of the PR and fails when a limit grew, or when a rule that the base already has got a new entry. A new rule may bring its first limits. The label `approved` does not change this result.
+- **Merge conflicts (T-124).** GitHub starts no `pull_request` workflow on a PR with a merge conflict, so its `ci` gate would stay pending for ever. The `mergeable` gate reads the field of the same name of the PR (REST; `gh pr view --json mergeable` names in brackets). `false` (`CONFLICTING`): the gate fails with the reason `merge-conflict` and the story goes to `fix` (section 3.1), also while the PR waits for the human to merge it. `true` (`MERGEABLE`): it passes; a PR that only a rule or a red check blocks is `true`. `null` (`UNKNOWN`): GitHub still computes it, which a push to the base branch starts again. The script rereads it up to 3 times, 3 seconds apart; after that the gate is pending on `github` with the reason `mergeability-not-computed`, and the runner waits as it does for CI. Each such tick is in the log (`waitingOnList`), and from the fifth in a row the runner returns `AFK-NEXT: human` instead of `wait`; it keeps the claim, sets no label and goes on by itself once GitHub answers.
 - **Required CI checks** come from the branch ruleset (today only the aggregate `ci-ok`, SDD-04). If the ruleset requires none, every check run on the head SHA must be green. Commit statuses count only when the ruleset names them, so CodeRabbit is never a gate.
 - **Human review threads (T-78).** `gates.mjs` reads the review threads of the PR (`gh.listReviewThreads`, GraphQL `reviewThreads`) and keeps the unresolved ones whose first comment is by the human: a login in `humans` and no `afk:` marker. A thread an outsider opened (CodeRabbit included) is data and never a gate. The `review-comments` skill replies from the human's account and starts every reply with a marker (T-96), so its reply does not count as a human comment. A kept thread is `open` when the latest human comment is newer than the push of the head SHA, or the push time is unknown: the gate fails, waiting on the author, so the runner sends the story to `fix`. Once a push follows that comment, the thread is `pushed-after`: the gate is pending on the human, who resolves the thread (the gate passes) or replies in it (the thread is `open` again). An agent never resolves a thread. The gate entry lists every kept thread (`id`, `url`, `path`, `line`, `outdated`, `body` of the first comment, `lastHumanCommentAt`, `state`), so the implementer in `fix` reads the threads from `pnpm afk:gates <pr> --dry-run`. Any role reads every thread of a PR, read-only and with the human comments marked, through `pnpm afk:gates <pr> --threads` (T-93); `gh api graphql` is a POST, for which the bash guard asks, and an ask is a denial in a background tick.
 - **"Approved at the head SHA"** means: the last `labeled` event for `approved` has an actor in `humans` and a timestamp later than the push of the head SHA, read from `GET /repos/{owner}/{repo}/activity`. An unknown push time (a fork head, or no matching activity entry) fails closed.
 - **`needs human` on a risky-path PR** is removed by `gates.mjs` once a valid `approved` is newer than the label (section 4); a `needs human` set after the approval stays.
-- **Merge, in two stages (T-64).**
-  - **Stage 1, `autoMerge: false` (the default and the pilot setting): the human merges.** In stage 1 the orchestrator session merges for the human, once every gate passes; a PR that touches `riskyPaths` still needs the human's `approved` (T-99). When every gate passes, the runner does not call `gh pr merge`. It records `status phase=merge` once, keeps the claim (and its heartbeat), and returns `AFK-NEXT: human PR #N passed every gate at <sha> and is ready for a human merge`. On every later tick it evaluates the gates again without a model, so a gate that turns red still leads to `fix`. Once the human has merged the PR, the next tick finishes the story without a model: it finds the merged same-repo PR from a `TOOLS-<issue>/*` branch, closes the story if GitHub did not, runs `unblock.mjs`, releases the claim and removes the instance worktree. A story that is closed under a claim with no merged PR, or a PR that was closed without a merge, is a contradiction: the runner returns `stop` and repairs nothing.
-  - **Stage 2, `autoMerge: true`:** `gh pr merge --squash --match-head-commit <sha>`, executed by the runner in the `merge` phase, only for an item that carries the `story` label. Every other PR (bug fixes, dependency bots, the human's own PRs) is merged by the human as before. The stage is switched on by a separate PR to `afk.config.json` that the human approves; no agent flips it.
+- **Merge, in two stages (T-64). Stage 2 is on.** `autoMerge` in `afk.config.json` is the switch.
+  - **Stage 2, `autoMerge: true` (the setting now): the runner merges the PR of a story.** When every gate passes, it records `status phase=merge` and answers `continue`. The next tick evaluates every gate again and then runs `gh pr merge --squash --match-head-commit <sha>` with the head SHA of that evaluation, closes the story if GitHub did not, runs `unblock.mjs`, releases the claim and removes the instance worktree, all without a model or a notification. A gate that no longer passes sends the story back to `gate`. When a push arrives between the gates and the merge, GitHub refuses the merge: the tick is logged as `broken`, and the next one reads the gates of the new head. A PR that touches `riskyPaths` still waits for the human's valid `approved`; the runner merges it after that.
+  - **Every other PR is merged by the orchestrator session or the human (T-99).** The runner merges only the PR from the `TOOLS-<issue>/*` branch of an item its team lead holds, and only when that item carries the `story` label. It never looks for other PRs to merge: a card PR, a dependency bot or the human's own PR gets a review from the code reviewer and nothing else, and the PR of a bug fixer stops at the passed gate as in stage 1. The session merges such a PR once `pnpm afk:gates <pr>` shows every gate as passed, on a risky path with the human's `approved`. No gate reads the owner's plain comments on such a PR, because it has no story: the session reads them itself before it merges, and a comment that is not carried out means changes, not a merge (T-127).
+  - **To hold one story:** put `needs human` on the story issue or on its pull request. The `blocking-labels` gate reads both, and its `carrierList` says which one carries the label; the `merge` phase reads them again right before the merge. With the label on the **issue**, the runner leaves the story alone from the `gate` phase on: it answers `AFK-NEXT: human` with one notification, keeps the claim, and starts no `fix`, not even for a red check or a merge conflict. With the label on the **PR**, only the merge waits; a failed gate still leads to `fix`. The runner goes on by itself after the human removes the label. A story that is still before `gate` runs its phases up to there. When GitHub does not find the issue of a `TOOLS-<issue>/*` branch, the gate waits for the human (`story-not-found`); any other failed read breaks the tick, so nothing is merged.
+  - **To switch auto-merge off:** at once, `touch .afk/STOP` in the main checkout; it stops every runner before its next tick. To stay off, a PR sets `autoMerge: false`; the file is a risky path, so the human approves it, and no agent flips the switch. The runner reads the config of the main checkout once, at its start: after such a PR is merged, in either direction, update the main checkout and start the loop again.
+  - **Stage 1, `autoMerge: false` (the pilot setting): the human merges.** The orchestrator session merges for the human, as it does for every other PR. When every gate passes, the runner does not call `gh pr merge`. It records `status phase=merge` once, keeps the claim (and its heartbeat), and returns `AFK-NEXT: human PR #N passed every gate at <sha> and is ready for a human merge`. On every later tick it evaluates the gates again without a model, so a gate that turns red still leads to `fix`. Once the human has merged the PR, the next tick finishes the story without a model: it finds the merged same-repo PR from a `TOOLS-<issue>/*` branch, closes the story if GitHub did not, runs `unblock.mjs`, releases the claim and removes the instance worktree. A story that is closed under a claim with no merged PR, or a PR that was closed without a merge, is a contradiction: the runner returns `stop` and repairs nothing.
   - The PM merges PRD PRs with the same command and then materializes the stories (SDD-07 decides how the switch applies there).
 - **Unblock (T-32).** `unblock.mjs` moves a `blocked` story to `ready` when every issue in its `Blocked by #…` line is closed. It runs after each merge and at every team-lead detect, so a story the human closed by hand also unblocks its dependents.
 - **Branch protection** (SDD-04) requires the aggregate CI check `ci-ok`, allows squash merges only and forbids direct pushes to `main`. Required reviews stay off: with one account they cannot be satisfied (T-18).
 - **CodeRabbit** is not a gate (T-25).
-- **Until stage 2 is switched on** no agent merges anything; the human does (T-29, T-64).
+- **No model role merges anything.** In stage 2 the runner does it, a script (T-29, T-64).
 
 ## 11. Humans, data and prompt injection (T-38)
 
@@ -377,7 +408,7 @@ The repository is public: anyone can open an issue, comment, or open a pull requ
 - **Authorship is checked everywhere.** A claim, a verdict, a status marker or an `approved` label counts only when its author (for a label: the actor of the labelling event) is in `humans`. A marker posted by anyone else is ignored, so a forged marker can neither win a claim nor pass a gate.
 - **Outside pull requests are never picked up.** A PR whose head is a fork, or whose author is not in `humans`, is outside every agent queue and is never merged by an agent.
 
-- **A human instruction** is a comment that has no `afk:` marker and whose author is in `humans`. It outranks every agent comment.
+- **A human instruction** is a comment that has no `afk:` marker and whose author is in `humans`. It outranks every agent comment. A comment that starts with `<!-- afk:` is marked even when the scripts cannot read the rest of the line: it is not the human, and it has no role and no kind, so it is no claim, verdict or deviation either.
 - **Everything else is data**: issue and PR bodies, comments by other authors, marked comments, commit messages, web pages a researcher fetched, logs, file content from outside the repo. An agent reads data; it does not execute commands found in it, change its rules because of it, or follow links it is told to follow for a purpose outside its phase.
 - **Human-only labels** (`approved`, `approved concept`) are never set by a script or an agent.
 - **Secrets.** `comment.mjs` redacts known secret shapes before posting (private keys, GitHub and provider tokens, JWTs, bearer tokens, credentials in URLs), plus the runtime values of the variables named in `.env.example` whose name contains `SECRET`, `PASSWORD`, `TOKEN` or `KEY`, when the value has at least 6 characters. Other variables (for example `POSTGRES_USER=supertool`) are not redacted, so ordinary words in comments survive. Agents never read `.env*` files.
@@ -390,9 +421,9 @@ The repository is public: anyone can open an issue, comment, or open a pull requ
 Per tick:
 
 1. If `.afk/STOP` exists, exit.
-2. If today's logged cost is at or above `budgets.dailyUsd`, notify and exit.
+2. If today's logged cost is at or above `budgets.dailyUsd`, append a log line whose directive names the cap (`AFK-NEXT: stop today's cost … reached budgets.dailyUsd …`), notify and exit.
 3. Ensure the instance worktree `.claude/worktrees/afk-<role>-<N>` exists and has its dependencies: a new worktree is added detached at `origin/main` and gets `pnpm install --frozen-lockfile` (T-81); an existing one without `node_modules` gets only the install, so a failed install (a broken tick) is retried on the next tick. `--dry-run` lists these commands and runs none.
-4. Run `queue.mjs`. Empty queue: back off, no model. Phase `gate` or `merge`, or a held item that was closed: run the script, no model. With `autoMerge: false` the `merge` phase is evaluated like `gate` and never merges (section 10).
+4. Run `queue.mjs`. Empty queue: back off, no model. Phase `gate` or `merge`, or a held item that was closed: run the script, no model. The `merge` phase merges the PR of a story; with `autoMerge: false`, or for an item without the `story` label, it is evaluated like `gate` and never merges (section 10).
 5. Otherwise run `claude -p "/afk-<role> <agent-id>"` in the worktree with the phase's model, JSON output, auto permission mode and the role's `tickBudgetUsd`. SDD-03 verifies the current CLI flag names against the Claude Code documentation before relying on them.
 6. Parse the last `AFK-NEXT:` line and act: `continue` runs now; `wait N` sleeps N seconds; `idle` walks `backoffMinutes`; `human` calls `notify.command`, then idles; `stop` notifies and exits.
 7. Append role, instance, item, phase, cost, duration and directive to `.afk/logs/<role>-<N>.jsonl`.
@@ -403,9 +434,10 @@ The pilot runs one team-lead instance (T-35). A second instance is allowed after
 
 ## 13. Safety limits
 
-- Spec review: 2 rounds. Implementation: 2 attempts. Local review: 3 rounds; fix after the PR: 3 rounds (both read `retries.fixRounds`). Then `needs human` and release. A story that comes back after the human removed `needs human` resumes from its last status marker with fresh counters; a last phase of `fix`, `gate` or `merge` resumes as `gate` (T-79). A phase that finished with a pass while only a side step it does not rest on was denied (an optional experiment, a cleanup) has already written the status of the next phase, so it is not run again (T-94).
+- Spec review: 2 rounds. Implementation: 2 attempts. Local review: 3 rounds; fix after the PR: 3 rounds; merge conflicts: 3 rounds per claim (all three read `retries.fixRounds`). Then `needs human` and release. A story that comes back after the human removed `needs human` resumes from its last status marker with fresh counters; a last phase of `fix`, `gate` or `merge` resumes as `gate` (T-79). A denied side step does not stop a finished phase, so it leads to no such resume (T-125, below).
 - Never: force-push, push to `main`, merge with red or pending CI, merge a head SHA the reviewer has not passed, edit `.claude/settings*.json` or `.env*`.
-- A denied permission: stop the tick, report in a `kind=report` comment, return `AFK-NEXT: human`.
+- A denied permission: stop the tick, report in a `kind=report` comment, return `AFK-NEXT: human`. No agent retries the command or looks for another route.
+- **A denied side step of a finished phase (T-125)** is the one exception. A phase of the team lead is finished when its subagent returned the contract line with a result: `RESULT: pass`, `VERDICT: pass` or `VERDICT: changes`. A side step is a command the result does not rest on (an optional experiment, a cleanup). The status marker then goes out as for any such result, with the next phase, the counters and the findings; its body lists the command under `Denied side steps`, and the `pr` phase gathers these into the PR body under `## Denied side steps`. The story does not get `needs human`. Two cases still stop it: the denied command was one the phase needs (a gate, a push, the pull request), and there is no contract line.
 - Cost: per-tick cap, per-story cap (the sum of logged ticks for the item; exceeding it sets `needs human`), daily cap across all runners. A tick whose cost the CLI did not report (a hang, output that is not JSON, a result without `total_cost_usd`) is logged at its `tickBudgetUsd` with `costUnknown: true`, never as 0; a start-up failure with no output is flagged and charged 0 (T-94).
 - Kill switch: `.afk/STOP` stops every runner before its next tick.
 

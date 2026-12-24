@@ -19,7 +19,7 @@ export const REQUIREMENT_REASON = {
   NOT_A_STORY: 'not-a-story',
 };
 
-const STORY_BRANCH_PATTERN = /^TOOLS-([1-9][0-9]*)\/./;
+const STORY_BRANCH_REST_PATTERN = /^([1-9][0-9]*)\/./;
 const HEADING_PATTERN = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
 const SECTION_LEVEL = 2;
 const FENCE_PATTERN = /^\s*(?:```|~~~)/;
@@ -28,6 +28,7 @@ const CHECKBOX_PATTERN = /^(\s*[-*+]\s+)\[[ xX]\]/gm;
 const TRAILING_SPACE_PATTERN = /[^\S\n]+$/gm;
 const INDENT_PATTERN = /^\s/;
 const VERSION_LENGTH = 12;
+const PENDING_REVIEW_STATE = 'PENDING';
 const DEVIATION_ITEM_PATTERN = /^[AB][1-9][0-9]*$/;
 
 const SECTION_PATTERN_BY_KIND = {
@@ -37,8 +38,17 @@ const SECTION_PATTERN_BY_KIND = {
 
 export const getItemKind = (id) => id.charAt(0);
 
-export const parseStoryBranch = (ref) => {
-  const match = STORY_BRANCH_PATTERN.exec(ref ?? '');
+export const getStoryBranchPrefix = (config, number) => `${config.project.branchPrefix}${number}/`;
+
+// The prefix is compared as text, never as a pattern: `A.B-` takes no `AxB-1/…` branch.
+export const parseStoryBranch = (ref, config) => {
+  const { branchPrefix } = config.project;
+
+  if (ref?.startsWith(branchPrefix) !== true) {
+    return null;
+  }
+
+  const match = STORY_BRANCH_REST_PATTERN.exec(ref.slice(branchPrefix.length));
 
   return match === null ? null : Number(match[1]);
 };
@@ -133,13 +143,17 @@ const buildVersion = ({ body, ownerItemList, deviationList }) =>
     ]),
   );
 
-export const buildRequirements = ({ issue, commentList, humanList }) => {
+// `pullCommentList` holds the comments on the pull request of the story: the owner's count like the
+// ones on the issue, in one order of time (T-127). Deviations stay on the issue.
+export const buildRequirements = ({ issue, commentList, pullCommentList = [], humanList }) => {
   const storyItemList = parseStoryItemList(issue.body);
-  const ownerItemList = listHumanCommentList(commentList, humanList).map((comment, index) => ({
-    id: `${ITEM_KIND.OWNER_COMMENT}${index + 1}`,
-    text: normalizeText(comment.body),
-    commentId: comment.id,
-  }));
+  const ownerItemList = listHumanCommentList([...commentList, ...pullCommentList], humanList).map(
+    (comment, index) => ({
+      id: `${ITEM_KIND.OWNER_COMMENT}${index + 1}`,
+      text: normalizeText(comment.body),
+      commentId: comment.id,
+    }),
+  );
   const deviationList = listAgentCommentList(commentList, humanList)
     .filter(({ marker }) => marker.kind === DEVIATION_KIND)
     .map(({ comment, marker }) => ({
@@ -170,29 +184,81 @@ const readIssueOrNull = async (gh, number) => {
   }
 };
 
-export const readStoryRequirements = async ({ gh, config }, { number }) => {
+const checkIsStoryIssue = (issue, config) =>
+  issue.pull_request === undefined && checkHasLabelKey(issue, config, 'story');
+
+const listStoryPullNumberList = async ({ gh, config }, number) =>
+  (await gh.listOpenPulls())
+    .filter(
+      ({ head, base }) =>
+        parseStoryBranch(head.ref, config) === number &&
+        head.repo?.full_name === base.repo?.full_name,
+    )
+    .map((pull) => pull.number);
+
+// The summary of a review is a comment to the human who wrote it, but GitHub keeps it apart. The
+// line comments of a review are threads, which have their own gate (T-78).
+const convertReviewToComment = ({ id, user, body, submitted_at: createdAt }) => ({
+  id,
+  user,
+  body,
+  created_at: createdAt,
+});
+
+const listPullCommentList = async (gh, number) => [
+  ...(await gh.listComments(number)),
+  ...(await gh.listReviews(number))
+    .filter(({ body, state }) => state !== PENDING_REVIEW_STATE && normalizeText(body) !== '')
+    .map(convertReviewToComment),
+];
+
+// `pullNumberList` names the pull request the caller asks about, open or merged. Without it the open
+// one of the story is looked up, so while the story has one open pull request, both ways give the
+// same items and the same version.
+export const readStoryRequirements = async ({ gh, config }, { number, pullNumberList }) => {
   const issue = await readIssueOrNull(gh, number);
 
-  if (
-    issue === null ||
-    issue.pull_request !== undefined ||
-    !checkHasLabelKey(issue, config, 'story')
-  ) {
+  if (issue === null || !checkIsStoryIssue(issue, config)) {
     return null;
+  }
+
+  const pullCommentList = [];
+
+  for (const pullNumber of pullNumberList ??
+    (await listStoryPullNumberList({ gh, config }, number))) {
+    pullCommentList.push(...(await listPullCommentList(gh, pullNumber)));
   }
 
   return buildRequirements({
     issue,
     commentList: await gh.listComments(number),
+    pullCommentList,
     humanList: config.humans,
   });
 };
 
 // The branch names the story, as it does for the runner: `null` for every other pull request.
-export const readPullRequirements = async (ctx, { pull }) => {
-  const number = parseStoryBranch(pull.head.ref);
+// `isReplay`: the review of an older commit. The comments on the pull request are newer than it and
+// can name the very defect the replay has to find, so they are left out.
+export const readPullRequirements = async (ctx, { pull, isReplay = false }) => {
+  const number = parseStoryBranch(pull.head.ref, ctx.config);
 
-  return number === null ? null : readStoryRequirements(ctx, { number });
+  return number === null
+    ? null
+    : readStoryRequirements(ctx, { number, pullNumberList: isReplay ? [] : [pull.number] });
+};
+
+// `issue: null` is a branch that names an issue GitHub does not find, so its labels are unknown.
+export const readPullStory = async ({ gh, config }, { pull }) => {
+  const number = parseStoryBranch(pull.head.ref, config);
+
+  if (number === null) {
+    return null;
+  }
+
+  const issue = await readIssueOrNull(gh, number);
+
+  return issue === null || checkIsStoryIssue(issue, config) ? { number, issue } : null;
 };
 
 export const checkIsCurrentVerdict = ({ marker, headSha, requirements }) =>

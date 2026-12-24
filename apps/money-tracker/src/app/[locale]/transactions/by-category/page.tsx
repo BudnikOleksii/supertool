@@ -13,12 +13,12 @@ import {
   parsePeriod,
 } from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
+import { MonthNavigator } from '@supertool/features/src/period-select/ui/MonthNavigator';
+import { ByCategoryAccordion } from '@supertool/features/src/transactions-by-category/ui/ByCategoryAccordion';
+import { ByCategorySkeleton } from '@supertool/features/src/transactions-by-category/ui/ByCategorySkeleton';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { MonthNavigator } from '../../../../components/month-navigator/MonthNavigator';
 import { resolveOnboardedProfile } from '../../../../utils/resolve-onboarded-profile';
-import { ByCategoryAccordion } from './components/by-category-accordion/ByCategoryAccordion';
-import { ByCategorySkeleton } from './components/by-category-skeleton/ByCategorySkeleton';
 import styles from './page.module.scss';
 
 interface Props {
@@ -51,7 +51,13 @@ const TransactionsByCategoryPage: FC<Props> = async (props) => {
         <MonthNavigator period={period} maxPeriod={getMaxPeriod()} />
       </header>
       <Suspense key={period} fallback={accordionFallback}>
-        <ByCategoryAccordion dateFrom={dateFrom} dateTo={dateTo} period={period} locale={locale} />
+        <ByCategoryAccordion
+          analyticsApi={backendApi.analytics}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          period={period}
+          locale={locale}
+        />
       </Suspense>
     </section>
   );

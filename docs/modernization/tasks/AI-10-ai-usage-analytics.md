@@ -2,7 +2,8 @@
 id: AI-10
 title: Local analytics of AI usage — cost, time, model, skill and phase per tick and per session
 workstream: WS1
-status: todo
+status: issue
+issue: 238
 depends_on: [SDD-05]
 touches: [.claude/settings.json (hooks), .claude/hooks/, scripts/afk/, scripts/ops/, docs/sdd/, docs/ai/knowledge/]
 size: M

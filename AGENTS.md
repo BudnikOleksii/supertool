@@ -10,7 +10,7 @@ This file is the map every session starts with. It says what is where and which 
 apps/
   money-tracker/   Next.js 16 tool app                                  → apps/money-tracker/AGENTS.md
   api/             NestJS API, better-auth host, owns PostgreSQL        → apps/api/AGENTS.md
-  storybook/       component playground for shared/ui, entities, widgets → apps/storybook/AGENTS.md
+  storybook/       component playground for shared/ui, entities, features → apps/storybook/AGENTS.md
   e2e/             Playwright e2e suite + visual baselines              → apps/e2e/AGENTS.md
 packages/
   shared/          the shared layer: one package per segment, no package of its own
@@ -26,16 +26,16 @@ packages/
   app-shell/       @supertool/app-shell: composition roots that build the port containers, PortsProvider → packages/app-shell/AGENTS.md
   port-fakes/      @supertool/port-fakes: typed fakes of every port, for tests and stories → packages/port-fakes/AGENTS.md
   entities/        @supertool/entities: domain types, rules, shared reads and UI atoms used by two or more slices → packages/entities/AGENTS.md
-  widgets/         cross-app composed widgets (auth forms, action errors)
+  features/        @supertool/features: user scenarios, one slice each, moved here from the app one by one → packages/features/AGENTS.md
   shell/           platform shell: tool nav, sidebar, user menu, locale switcher
   lint-config/     oxlint configs + the architecture contour             → packages/lint-config/AGENTS.md
   stylelint-config/  typescript-config/                  config packages
 docs/              architecture, modernization cards, SDD spec, AI knowledge, BMAD archive (read-only)
-scripts/           ops (pre-push, e2e runner, machine lock, docker clean), afk, i18n parity
+scripts/           ops (pre-push, e2e runner, machine lock, docker clean), afk, i18n parity, AI setup check
 docker/            compose file and Dockerfiles of the local runtime
 ```
 
-Dependency direction: `core` → `config` → `lib` → `ui` → `entities` → `widgets` / `shell` → apps; `ui` imports only `lib/src/strict-context` from `lib`. `adapters/*` import only `core`; `app-shell` imports `core`, `config`, `lib` and `entities` and is the only package that imports adapters; the app gets every port container from it. `port-fakes` imports only `core` and is a `devDependency` of its users. `core`, `config` and `ui` never import Next.js; `lib` does it only in `src/i18n-navigation/` (T-45). The directories under `packages/shared/` are workspace packages of their own. The shell never imports from a tool app. `apps/api` imports `core` and `config` only.
+Dependency direction: `core` → `config` → `lib` → `ui` → `entities` → `features` → `shell` → apps; `ui` imports only `lib/src/strict-context` from `lib`. `adapters/*` import only `core`; `app-shell` imports `core`, `config`, `lib`, `entities` and `features` and is the only package that imports adapters; the app gets every port container from it. `port-fakes` imports only `core` and is a `devDependency` of its users. `core`, `config` and `ui` never import Next.js; `lib` does it only in `src/i18n-navigation/` (T-45). The directories under `packages/shared/` are workspace packages of their own. The shell never imports from a tool app. `apps/api` imports `core` and `config` only.
 
 ## Commands
 
@@ -52,6 +52,7 @@ pnpm fmt:check          # oxfmt                                           (pnpm 
 pnpm stylelint          # stylelint over SCSS/CSS                         (pnpm stylelint:fix)
 pnpm type-check         # tsc (root config) + per-package type-check tasks
 pnpm i18n:parity        # en/uk message key parity
+pnpm ai:check           # AI setup: size budget, dead paths, pairs, skills
 pnpm generate:client    # build the API, then regenerate the contract types and the API client
 pnpm test:e2e           # Playwright suite; normally run by the pre-push hook, see apps/e2e/AGENTS.md
 pnpm compose:up         # full local runtime in Docker (pnpm compose:down)
@@ -79,7 +80,7 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 - **Files and directories** are kebab-case. The exception is a component file and its co-located `.module.scss`, `.test.tsx` and `.stories.tsx`, which are PascalCase after the component (`components/app-shell/AppShell.tsx` exports `AppShell`); directories stay kebab-case. Linted by `unicorn/filename-case` and `code-conventions/{directory-case,pascal-case-file}`.
 - **Dates.** Transaction dates are `date` columns and `"YYYY-MM-DD"` strings, with no timezone math. Timestamps are `timestamptz` and ISO 8601 UTC.
 - **Tests are co-located**: `*.spec.ts` in the API, `*.test.ts(x)` in the frontend packages and apps (`code-conventions/test-file-suffix`).
-- **Shared values have one home.** A constant used by more than one app or package lives once in `@supertool/config` (`packages/shared/config/src/`).
+- **Shared values have one home.** A constant used by more than one app or package lives once in `@supertool/config` (`packages/shared/config/src/`). A constant that an adapter reads lives in `packages/shared/core/src/primitives/` instead, because an adapter imports `core` only.
 - **Commits** are conventional commits (commitlint runs in the `commit-msg` hook). Every commit on `main` traces to a modernization card or a GitHub issue.
 - **Branches.** Card and issue work happens on `TOOLS-<id>/<brief-kebab-description>` (for example `TOOLS-AI-03/retire-bmad`). Never commit to `main`: it receives PR merges only, after local code review, CI and CodeRabbit.
 - **Pushing.** Push with `pnpm push`: it runs the architecture contour for any code change, then the e2e suite when the commits can affect the app (one run at a time per machine), and only then pushes the current branch, so the connection never idles through the wait. A plain `git push` runs the same checks in the pre-push hook. Never push with `--no-verify`, and never write the push stamp by hand: that is the same as `--no-verify`.
@@ -107,6 +108,7 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 | Write or debug an e2e spec, or update visual baselines   | `apps/e2e/AGENTS.md`                                                                                         |
 | Add an architecture lint rule, a fixture or a limit      | `packages/lint-config/AGENTS.md`                                                                             |
 | Read an environment variable, or add or use a port       | `docs/ai/knowledge/ports.md`                                                                                 |
+| Add a feature slice, or move a scenario into one         | the `feature-slice` or `slice-migration` skill; `docs/ai/knowledge/slice-migration.md`                       |
 | Write TypeScript or React anywhere                       | `.claude/rules/javascript.md`, `.claude/rules/typescript.md`, `.claude/rules/react.md`                       |
 | Add or change a user-facing string                       | `.claude/rules/i18n.md`                                                                                      |
 | Write SCSS                                               | `.claude/rules/styles.md`                                                                                    |
@@ -115,6 +117,7 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 | Change anything a user can see                           | `docs/ai/knowledge/visual-qa.md`                                                                             |
 | Add, update or remove a skill                            | `docs/ai/knowledge/skills.md`                                                                                |
 | Work as an afk role, or change the afk scripts           | `docs/sdd/spec.md`                                                                                           |
+| Comment on a story or PR as the orchestrator session     | `docs/sdd/spec.md` §6: every comment carries a marker                                                        |
 
 The files in `.claude/rules/` are scoped by path: Claude Code loads each one when it touches a matching file. Other agents read the ones listed above for the task at hand.
 

@@ -57,7 +57,7 @@ AI-01 and AI-03 can start at once, and AI-06 can run next to both.
 ## Interaction with other workstreams
 
 - **WS3:** every architecture wave adds or updates the nested `AGENTS.md` of its package (T-09). AI-04 only creates the ladder for packages that exist today.
-- **WS4:** the `story-cycle`, `review-comments` and `create-pr` skills stay until the afk-* role skills replace them (SDD-05/06). AI-03 removes BMAD but not `story-cycle`.
+- **WS4:** the `review-comments` and `create-pr` skills stay until the afk-* role skills replace them (SDD-05/06). `story-cycle` outlived AI-03 and was deleted with SDD-05.
 - **CLAUDE.md "pattern authority"** points at `_bmad-output/planning-artifacts/architecture.md`. AI-03 moves that file to `docs/history/bmad/` and repoints the reference. ARCH-01 later replaces it with `docs/architecture/target-architecture.md`.
 
 ## Definition of done (workstream)

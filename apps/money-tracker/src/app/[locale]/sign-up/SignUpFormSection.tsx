@@ -3,8 +3,8 @@
 import type { FC } from 'react';
 
 import { ROUTES } from '@supertool/config/src/routes/routes';
+import { SignUpForm } from '@supertool/features/src/auth/ui/SignUpForm';
 import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
-import { SignUpForm } from '@supertool/widgets/src/components/sign-up-form/SignUpForm';
 
 interface Props {
   submitLabel: string;

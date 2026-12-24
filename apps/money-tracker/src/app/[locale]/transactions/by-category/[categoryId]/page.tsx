@@ -5,7 +5,8 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
-import { FIRST_PAGE, MAX_PAGE } from '@supertool/config/src/api-limits/pagination';
+import { bulkDeleteTransactions } from '@supertool/app-shell/src/server-actions/bulk-delete';
+import { exportTransactions } from '@supertool/app-shell/src/server-actions/transactions-export';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
@@ -17,15 +18,24 @@ import {
   parsePeriod,
 } from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
+import { parsePageParam } from '@supertool/entities/src/transaction/model/parse-page-param';
 import { PAGE_SEARCH_PARAM } from '@supertool/entities/src/transaction/model/search-params';
+import { BulkDeleteProvider } from '@supertool/features/src/bulk-delete/ui/BulkDeleteProvider';
+import { TransactionSelectCheckbox } from '@supertool/features/src/bulk-delete/ui/TransactionSelectCheckbox';
+import { MonthNavigator } from '@supertool/features/src/period-select/ui/MonthNavigator';
+import type {
+  RenderPagination,
+  RenderSelect,
+  RenderSelectionArea,
+} from '@supertool/features/src/transactions-by-category/ui/CategoryDetailList';
+import { CategoryDetailList } from '@supertool/features/src/transactions-by-category/ui/CategoryDetailList';
+import { CategoryDetailSkeleton } from '@supertool/features/src/transactions-by-category/ui/CategoryDetailSkeleton';
+import { ExportMenu } from '@supertool/features/src/transactions-export/ui/ExportMenu';
+import { TransactionPagination } from '@supertool/features/src/transactions-list/ui/TransactionPagination';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import { MonthNavigator } from '../../../../../components/month-navigator/MonthNavigator';
 import { resolveOnboardedProfile } from '../../../../../utils/resolve-onboarded-profile';
-import { ExportMenu } from '../../components/export-menu/ExportMenu';
-import { CategoryDetailList } from './components/category-detail-list/CategoryDetailList';
-import { CategoryDetailSkeleton } from './components/category-detail-skeleton/CategoryDetailSkeleton';
 import styles from './page.module.scss';
 
 interface Props {
@@ -36,15 +46,23 @@ interface Props {
 const detailFallback = <CategoryDetailSkeleton />;
 const BACK_ICON_SIZE = 16;
 
-const parsePage = (value: string | undefined): number => {
-  const parsedPage = Number(value);
+const prepareRenderSelectionArea =
+  (categoryId: string): RenderSelectionArea =>
+  ({ visibleIdList, children }) => (
+    <BulkDeleteProvider
+      bulkDeleteAction={bulkDeleteTransactions}
+      visibleIdList={visibleIdList}
+      view={{ kind: 'byCategory', categoryId }}
+    >
+      {children}
+    </BulkDeleteProvider>
+  );
 
-  if (!Number.isInteger(parsedPage) || parsedPage < FIRST_PAGE) {
-    return FIRST_PAGE;
-  }
+const renderSelect: RenderSelect = ({ id }) => <TransactionSelectCheckbox id={id} />;
 
-  return Math.min(parsedPage, MAX_PAGE);
-};
+const renderPagination: RenderPagination = ({ page, limit, total }) => (
+  <TransactionPagination page={page} limit={limit} total={total} />
+);
 
 const TransactionsByCategoryDetailPage: FC<Props> = async (props) => {
   const [{ locale, categoryId }, searchParams] = await Promise.all([
@@ -65,7 +83,7 @@ const TransactionsByCategoryDetailPage: FC<Props> = async (props) => {
     normalizeSearchParam(searchParams[PERIOD_SEARCH_PARAM]),
     locale,
   );
-  const page = parsePage(normalizeSearchParam(searchParams[PAGE_SEARCH_PARAM]));
+  const page = parsePageParam(normalizeSearchParam(searchParams[PAGE_SEARCH_PARAM]));
   const { dateFrom, dateTo } = getMonthDateRange(parsePeriod(period));
 
   const categoryListResult = await fetchCategoryList(backendApi.categories, locale);
@@ -93,7 +111,7 @@ const TransactionsByCategoryDetailPage: FC<Props> = async (props) => {
         <div className={styles.controls}>
           <MonthNavigator period={period} maxPeriod={getMaxPeriod()} />
           <ExportMenu
-            namespace={I18N_NAMESPACE.transactionsByCategoryPage}
+            exportAction={exportTransactions}
             filters={{ categoryId, dateFrom, dateTo }}
           />
         </div>
@@ -107,6 +125,9 @@ const TransactionsByCategoryDetailPage: FC<Props> = async (props) => {
           categoryId={categoryId}
           page={page}
           locale={locale}
+          renderSelectionArea={prepareRenderSelectionArea(categoryId)}
+          renderSelect={renderSelect}
+          renderPagination={renderPagination}
         />
       </Suspense>
     </section>

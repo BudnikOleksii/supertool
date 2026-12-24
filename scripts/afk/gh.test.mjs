@@ -42,6 +42,18 @@ describe('createGh reads', () => {
     ]);
   });
 
+  it('lists the reviews of a pull request across pages', async () => {
+    const { run, callList } = createRunner([{ stdout: [[{ id: 1 }], [{ id: 2 }]] }]);
+
+    expect(await createGh({ run }).listReviews(7)).toEqual([{ id: 1 }, { id: 2 }]);
+    expect(callList[0].argList).toEqual([
+      'api',
+      '--paginate',
+      '--slurp',
+      'repos/{owner}/{repo}/pulls/7/reviews?per_page=100',
+    ]);
+  });
+
   it('collects check runs across pages', async () => {
     const { run } = createRunner([
       { stdout: [{ check_runs: [{ name: 'lint' }] }, { check_runs: [{ name: 'test' }] }] },
@@ -50,6 +62,21 @@ describe('createGh reads', () => {
     expect(await createGh({ run }).listCheckRuns('abc')).toEqual([
       { name: 'lint' },
       { name: 'test' },
+    ]);
+  });
+
+  it('reads a file at a commit and the merge base of a branch', async () => {
+    const { run, callList } = createRunner([
+      { stdout: { merge_base_commit: { sha: 'abc' } } },
+      { stdout: { content: 'eyJh\nIjoxfQ==\n', encoding: 'base64' } },
+    ]);
+    const gh = createGh({ run });
+
+    expect(await gh.getMergeBaseSha({ base: 'main', head: 'def' })).toBe('abc');
+    expect(await gh.getFileText({ path: 'package.json', ref: 'abc' })).toBe('{"a":1}');
+    expect(callList.map(({ argList }) => argList.at(-1))).toEqual([
+      'repos/{owner}/{repo}/compare/main...def',
+      'repos/{owner}/{repo}/contents/package.json?ref=abc',
     ]);
   });
 
@@ -159,6 +186,13 @@ describe('createGh reads', () => {
     expect(callList[0].argList.at(-1)).toBe(
       'repos/{owner}/{repo}/rules/branches/main?per_page=100',
     );
+  });
+
+  it('escapes a branch prefix for the URL and keeps its slashes', async () => {
+    const { run, callList } = createRunner([{ stdout: [{ ref: 'refs/heads/a#b%/12/x' }] }]);
+
+    expect(await createGh({ run }).listMatchingBranches('a#b%/12/')).toEqual(['a#b%/12/x']);
+    expect(callList[0].argList.at(-1)).toContain('/git/matching-refs/heads/a%23b%25/12/');
   });
 
   it('finds the push time of the head SHA in the branch activity', async () => {

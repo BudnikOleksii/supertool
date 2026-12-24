@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "required": [
     "humans",
+    "project",
     "labels",
     "labelDetails",
     "roles",
@@ -22,6 +23,19 @@
       "minItems": 1,
       "uniqueItems": true,
       "items": { "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$" }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["branchPrefix", "storyTestPattern"],
+      "properties": {
+        "branchPrefix": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?![-./])(?!.*(?:\\.\\.|//|/\\.|@\\{|\\.lock/))[^\\x00-\\x20\\x7f~^:?*[\\\\]+$"
+        },
+        "storyTestPattern": { "type": "string", "minLength": 1 }
+      }
     },
     "labels": {
       "type": "object",

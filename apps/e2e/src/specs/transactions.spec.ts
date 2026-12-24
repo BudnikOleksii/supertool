@@ -18,6 +18,12 @@ const YEAR_STEP = 1;
 const LAST_YEAR = new Date().getFullYear() + YEAR_STEP;
 const PERIOD_OUT_OF_BOUNDS_LIST = ['1999-12', `${LAST_YEAR + YEAR_STEP}-01`];
 const AMOUNT_PATTERN = /^UAH\s[\d,.]+$/;
+const PAGE_SIZE = 50;
+const ONE_ROW = 1;
+const UNKNOWN_TRANSACTION_ID = '00000000-0000-4000-8000-000000000000';
+const DELETED_CATEGORY_ID = '00000000-0000-4000-8000-000000000001';
+const ADDRESS_WITHOUT_CATEGORY = /\/transactions\?period=2024-02(?!.*categoryId)/;
+const INCOME_ROWS_OVER_ONE_PAGE = PAGE_SIZE + ONE_ROW - SAMPLE_INCOME_AMOUNT_LIST.length;
 
 const getAmountList = (page: Page): Locator =>
   page.getByRole('main').getByRole('listitem').getByText(AMOUNT_PATTERN);
@@ -33,8 +39,7 @@ interface TransactionDraft {
   note: string;
 }
 
-const addExpense = async (page: Page, draft: TransactionDraft): Promise<void> => {
-  await page.goto('/transactions/new');
+const saveExpense = async (page: Page, draft: TransactionDraft): Promise<void> => {
   await page.getByLabel('Amount').fill(draft.amount);
   await page.getByRole('button', { name: 'Category' }).click();
   await page
@@ -51,6 +56,11 @@ const addExpense = async (page: Page, draft: TransactionDraft): Promise<void> =>
   await expect(page).toHaveURL(/\/transactions\?/);
 };
 
+const addExpense = async (page: Page, draft: TransactionDraft): Promise<void> => {
+  await page.goto('/transactions/new');
+  await saveExpense(page, draft);
+};
+
 test.describe('transactions: add, edit, delete', () => {
   test.beforeEach(async ({ page }) => {
     await importSampleTransactions(page);
@@ -62,6 +72,18 @@ test.describe('transactions: add, edit, delete', () => {
 
     await expect(page.getByText('Enter a positive amount with up to two decimals.')).toBeVisible();
     await expect(page.getByText('Choose a category.')).toBeVisible();
+  });
+
+  test('rejects a date that no list can show', async ({ page }) => {
+    await page.goto('/transactions/new');
+    await page.getByLabel('Date').fill('2205-03-25');
+    await page.getByRole('button', { name: 'Add transaction' }).click();
+
+    await expect(
+      page.getByText('Enter a date from January 2000 to December of next year.'),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/transactions\/new$/);
+    await expect(page.getByLabel('Date')).toHaveValue('2205-03-25');
   });
 
   test('adds a transaction and lands on its month', async ({ page }) => {
@@ -159,6 +181,172 @@ test.describe('transactions: add, edit, delete', () => {
   });
 });
 
+const importIncomeRows = async (page: Page, rowCount: number): Promise<void> => {
+  const rowList = Array.from({ length: rowCount }, (_row, index) => ({
+    Date: '03/01/2024 09:00:00',
+    Category: 'Salary',
+    Type: 'Income',
+    Amount: `${index + ONE_ROW}.00`,
+    Currency: 'UAH',
+  }));
+
+  await page.goto('/transactions/import');
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'income.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(rowList)),
+  });
+  await page.getByRole('button', { name: 'Preview import' }).click();
+  await page.getByRole('button', { name: `Import ${rowCount} transactions` }).click();
+  await expect(page.getByText(`Transactions imported: ${rowCount}`)).toBeVisible();
+};
+
+const editNote = async (page: Page, row: Locator, note: string): Promise<void> => {
+  await row.getByRole('link', { name: 'Edit' }).click();
+  await expect(page.getByRole('heading', { name: 'Edit transaction' })).toBeVisible();
+  await page.getByLabel('Note').fill(note);
+  await page.getByRole('button', { name: 'Save changes' }).click();
+};
+
+const confirmDelete = async (page: Page, row: Locator): Promise<void> => {
+  await row.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+};
+
+test.describe('transactions: delete inside a view of the list', () => {
+  test.beforeEach(async ({ page }) => {
+    await importSampleTransactions(page);
+  });
+
+  test('keeps the search and shows the remaining matches', async ({ page }) => {
+    const draft = { category: 'Groceries', subcategory: 'Market', note: 'Farmers market honey' };
+    await addExpense(page, { ...draft, amount: '64.00', date: '2024-03-08' });
+    await addExpense(page, { ...draft, amount: '65.00', date: '2024-03-09' });
+    await page.goto(`/transactions?period=${SAMPLE_PERIOD}&search=honey`);
+    await expect(getAmountList(page)).toHaveText(['UAH 65.00', 'UAH 64.00']);
+
+    await confirmDelete(page, getRowByAmount(page, 'UAH 65.00'));
+
+    await expect(getAmountList(page)).toHaveText(['UAH 64.00']);
+    await expect(page).toHaveURL(/search=honey/);
+  });
+
+  test('goes from page 2 to page 1 when the filtered list has one page left', async ({ page }) => {
+    await importIncomeRows(page, INCOME_ROWS_OVER_ONE_PAGE);
+    await page.goto(`/transactions?period=${SAMPLE_PERIOD}&type=income&page=2`);
+    await expect(getAmountList(page)).toHaveCount(ONE_ROW);
+
+    await confirmDelete(page, page.getByRole('main').getByRole('listitem'));
+
+    await expect(getAmountList(page)).toHaveCount(PAGE_SIZE);
+    await expect(page).toHaveURL(/type=income/);
+    await expect(page).not.toHaveURL(/page=2/);
+  });
+
+  test('takes a row deleted with its own button out of the selection', async ({ page }) => {
+    await openSampleTransactionList(page);
+    await getRowByAmount(page, 'UAH 30.00').getByRole('checkbox').check();
+    await getRowByAmount(page, 'UAH 80.00').getByRole('checkbox').check();
+    await expect(page.getByRole('region', { name: '2 selected' })).toBeVisible();
+
+    await confirmDelete(page, getRowByAmount(page, 'UAH 80.00'));
+
+    await expect(page.getByRole('region', { name: '1 selected' })).toBeVisible();
+    await expect(getRowByAmount(page, 'UAH 30.00').getByRole('checkbox')).toBeChecked();
+  });
+
+  test('drops the rows that are already gone after a bulk delete', async ({ page }) => {
+    await openSampleTransactionList(page);
+    await getRowByAmount(page, 'UAH 80.00').getByRole('checkbox').check();
+    const otherPage = await page.context().newPage();
+    await openSampleTransactionList(otherPage);
+    await confirmDelete(otherPage, getRowByAmount(otherPage, 'UAH 80.00'));
+    await expect(getRowByAmount(otherPage, 'UAH 80.00')).toBeHidden();
+    await otherPage.close();
+
+    await page
+      .getByRole('region', { name: '1 selected' })
+      .getByRole('button', { name: 'Delete' })
+      .click();
+    const dialog = page.getByRole('alertdialog');
+    await dialog.getByRole('button', { name: 'Delete' }).click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+    await expect(getAmountList(page)).toHaveText(
+      SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING.filter((amount) => amount !== 'UAH 80.00'),
+    );
+  });
+});
+
+test.describe('transactions: save inside a view of the list', () => {
+  test.beforeEach(async ({ page }) => {
+    await importSampleTransactions(page);
+  });
+
+  test('keeps the filter and the sort after an edit', async ({ page }) => {
+    await page.goto(`/transactions?period=${SAMPLE_PERIOD}&type=income&sortBy=amount`);
+    await editNote(page, getRowByAmount(page, 'UAH 5,000.00'), 'March salary');
+
+    await expect(getRowByAmount(page, 'UAH 5,000.00')).toContainText('March salary');
+    await expect(page).toHaveURL(/type=income/);
+    await expect(page).toHaveURL(/sortBy=amount/);
+    await expect(getAmountList(page)).toHaveCount(SAMPLE_INCOME_AMOUNT_LIST.length);
+  });
+
+  test('keeps the filter and the sort after an add', async ({ page }) => {
+    await page.goto(
+      `/transactions?period=${SAMPLE_PERIOD}&type=expense&sortBy=amount&sortOrder=asc`,
+    );
+    await page.getByRole('link', { name: 'Add transaction' }).click();
+    await saveExpense(page, {
+      amount: '1.00',
+      category: 'Transport',
+      subcategory: 'Taxi',
+      date: '2024-03-25',
+      note: 'Tip',
+    });
+
+    await expect(page).toHaveURL(/type=expense/);
+    await expect(page).toHaveURL(/sortBy=amount&sortOrder=asc/);
+    await expect(getAmountList(page).first()).toHaveText('UAH 1.00');
+  });
+
+  test('returns to the page of the edited row when many rows share its date', async ({ page }) => {
+    await importIncomeRows(page, INCOME_ROWS_OVER_ONE_PAGE);
+    await page.goto(`/transactions?period=${SAMPLE_PERIOD}&type=income&page=2`);
+    const lastRow = page.getByRole('main').getByRole('listitem');
+    await editNote(page, lastRow, 'Last row');
+
+    await expect(page).toHaveURL(/page=2/);
+    await expect(lastRow).toHaveCount(ONE_ROW);
+    await expect(lastRow).toContainText('Last row');
+  });
+
+  for (const linkName of ['Edit', 'Duplicate', 'Add transaction']) {
+    test(`returns to the same page and filter after "${linkName}" and "Cancel"`, async ({
+      page,
+    }) => {
+      await importIncomeRows(page, INCOME_ROWS_OVER_ONE_PAGE);
+      await page.goto(`/transactions?period=${SAMPLE_PERIOD}&type=income&page=2`);
+      await page.getByRole('main').getByRole('link', { name: linkName }).click();
+      await page.getByRole('link', { name: 'Cancel' }).click();
+
+      await expect(getAmountList(page)).toHaveCount(ONE_ROW);
+      await expect(page).toHaveURL(new RegExp(`period=${SAMPLE_PERIOD}&page=2&.*type=income`));
+    });
+  }
+
+  test('returns to the same filter when the transaction to edit is gone', async ({ page }) => {
+    await page.goto(
+      `/transactions/${UNKNOWN_TRANSACTION_ID}/edit?period=${SAMPLE_PERIOD}&type=income`,
+    );
+
+    await expect(getAmountList(page)).toHaveText(SAMPLE_INCOME_AMOUNT_LIST);
+    await expect(page).toHaveURL(new RegExp(`period=${SAMPLE_PERIOD}&.*type=income`));
+  });
+});
+
 test.describe('transactions: filter, sort, search', () => {
   test.beforeEach(async ({ page }) => {
     await importSampleTransactions(page);
@@ -240,9 +428,39 @@ test.describe('transactions: filter, sort, search', () => {
   });
 });
 
-test.describe('transactions: bounds of the month navigator', () => {
+test.describe('transactions: the month navigator', () => {
   test.beforeEach(async ({ page }) => {
     await importSampleTransactions(page);
+  });
+
+  test('moves two months on a double click', async ({ page }) => {
+    await openSampleTransactionList(page);
+    await page.getByRole('button', { name: 'Previous month' }).dblclick();
+
+    await expect(page).toHaveURL(/period=2024-01/);
+    await expect(page.getByText('January 2024')).toBeVisible();
+  });
+
+  test('drops a deleted category when the month changes before the first drop has loaded', async ({
+    page,
+  }) => {
+    const pageLoad: { release?: () => void } = {};
+    const released = new Promise<void>((resolve) => {
+      pageLoad.release = resolve;
+    });
+    await page.route(ADDRESS_WITHOUT_CATEGORY, async (route) => {
+      await released;
+      await route.continue();
+    });
+    const firstDrop = page.waitForRequest(ADDRESS_WITHOUT_CATEGORY);
+
+    await page.goto(`/transactions?period=2024-02&categoryId=${DELETED_CATEGORY_ID}`);
+    await firstDrop;
+    await page.getByRole('button', { name: 'Next month' }).click();
+    pageLoad.release?.();
+
+    await expect(page).toHaveURL(/\/transactions\?period=2024-03$/);
+    await expect(getAmountList(page)).toHaveText(SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING);
   });
 
   test('stops at January 2000 and at December of next year', async ({ page }) => {
@@ -285,11 +503,14 @@ test.describe('transactions: by-category drill-down', () => {
   test('shows category totals and drills into one category', async ({ page }) => {
     await page.goto(`/transactions/by-category?period=${SAMPLE_PERIOD}`);
 
-    const groceries = page.getByRole('button', { name: /^Groceries 2 transactions/ });
+    const groceries = page.getByRole('button', { name: /^Groceries Expense 2 transactions/ });
     await expect(groceries).toContainText('UAH 200.50');
-    await expect(page.getByRole('button', { name: /^Transport 2 transactions/ })).toContainText(
-      'UAH 75.25',
-    );
+    await expect(
+      page.getByRole('button', { name: /^Transport Expense 2 transactions/ }),
+    ).toContainText('UAH 75.25');
+
+    await expect(page.getByRole('link', { name: 'View Salary transactions' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Salary' })).toBeHidden();
 
     await page.getByRole('link', { name: 'View Transport transactions' }).click();
 

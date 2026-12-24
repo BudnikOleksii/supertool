@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The analytics of a signed-in user for a chosen period: the summary, the category breakdown, the monthly trend, the daily spending and the top categories. This file holds the requirements added by stories so far; the baseline requirements of the area are added by the ARCH-08 slice migrations.
+The analytics of a signed-in user for a chosen period: the summary, the category breakdown, the monthly trend, the daily spending and the top categories. The slice `analytics` implements the screen.
 
 ## Requirements
 
@@ -42,6 +42,29 @@ The system SHALL reject a `GET /api/v1/analytics/trend` request whose `dateFrom`
 - WHEN its `dateTo` is before `dateFrom`, or the window is longer than the maximum range
 - THEN the window is rejected with an error on `dateTo` only
 
+### Requirement: The monthly trend counts nothing after dateTo
+
+The system SHALL leave every transaction dated after `dateTo` out of the answer of `GET /api/v1/analytics/trend`, and SHALL count a transaction dated on `dateTo`. The month of `dateTo` SHALL stay in the answer with the amounts up to that day, or with `0.00` when there are none.
+
+#### Scenario: A dateTo inside a month
+
+- GIVEN a signed-in user with a default currency, with the incomes `100.00`, `200.25` and `400.00` and the expenses `10.00`, `20.50` and `40.00` on 2040-02-10, 2040-02-15 and 2040-02-20
+- WHEN the user requests the trend with `dateFrom=2040-01-01` and `dateTo=2040-02-15`
+- THEN the trend holds the month `2040-01` with the income `0.00` and the expense `0.00`
+- AND the month `2040-02` with the income `300.25` and the expense `30.50`
+
+#### Scenario: The last month has only later transactions
+
+- GIVEN a signed-in user with a default currency, whose only transactions are an income and an expense on 2040-02-20
+- WHEN the user requests the trend with `dateFrom=2040-01-01` and `dateTo=2040-02-15`
+- THEN the trend holds the months `2040-01` and `2040-02`, each with the income `0.00` and the expense `0.00`
+
+#### Scenario: A window that ends on the last day of a month
+
+- GIVEN a signed-in user with a default currency, with an income of `100.00` and an expense of `10.00` on 2040-02-10, and an income of `200.25` and an expense of `20.50` on 2040-02-29
+- WHEN the user requests the trend with `dateFrom=2040-01-01` and `dateTo=2040-02-29`
+- THEN the trend holds the month `2040-02` with the income `300.25` and the expense `30.50`
+
 ### Requirement: A dashboard read with an ended session leads to sign-in
 
 When a read of the dashboard is answered with `UNAUTHORIZED`, the system SHALL redirect the user to sign-in and SHALL NOT show the error card for it. For every other failure the card SHALL show its error message.
@@ -60,7 +83,7 @@ When a read of the dashboard is answered with `UNAUTHORIZED`, the system SHALL r
 
 ### Requirement: The range of the dashboard stays between January 2000 and December of next year
 
-The system SHALL accept the `dateFrom` and `dateTo` of the dashboard URL only when both dates lie between 1 January 2000 and 31 December of the next calendar year. The system SHALL treat a range with a date outside these bounds like a range with a malformed date: it shows the month of the latest transaction, or the current month when there is no such month within the bounds or the month is in the future. The month navigator of the transaction lists has the same bounds.
+The system SHALL accept the `dateFrom` and `dateTo` of the dashboard URL only when both dates lie between 1 January 2000 and 31 December of the next calendar year. The system SHALL treat a range with a date outside these bounds like a range with a malformed date: it shows the month of the latest transaction, or the current month when there is no such month within the bounds or the month is in the future. The month navigator of the transaction lists has the same bounds. The date fields of the dashboard SHALL offer only dates within these bounds, and no range whose end is before its start.
 
 #### Scenario: A range that leaves the bounds
 
@@ -73,6 +96,12 @@ The system SHALL accept the `dateFrom` and `dateTo` of the dashboard URL only wh
 - GIVEN that the current year is 2026
 - WHEN the user opens the dashboard with `dateFrom=2000-01-01&dateTo=2027-12-31`
 - THEN the dashboard uses exactly this range
+
+#### Scenario: The date fields know the bounds
+
+- GIVEN that the current year is 2026 and the dashboard shows 2025-02-01 to 2025-02-28
+- WHEN the user opens the date fields
+- THEN "From" offers the dates 2000-01-01 to 2025-02-28 and "To" the dates 2025-02-01 to 2027-12-31
 
 #### Scenario: The latest transaction is older than the bounds
 
@@ -89,3 +118,182 @@ When the dashboard opens without a range and the API answers with a latest trans
 - GIVEN a latest transaction whose date is empty or `03.02.2025`
 - WHEN the default range of the dashboard is resolved
 - THEN the read fails with an error that names the value
+
+### Requirement: The dashboard shows a chosen range, or the latest month with transactions
+
+The system SHALL show the range of the URL when both of its dates are valid, in order and within the bounds. When the URL has no range, the system SHALL show the month of the latest transaction. When the URL has only one of the two dates, the system SHALL take the other one from the month of that date: its first day for `dateFrom`, its last day for `dateTo`.
+
+#### Scenario: No range in the URL
+
+- GIVEN a user whose latest transaction is dated 2025-02-03
+- WHEN the user opens the dashboard without a range
+- THEN the dashboard shows 2025-02-01 to 2025-02-28
+
+#### Scenario: A range in the URL
+
+- GIVEN a dashboard URL with `dateFrom=2025-02-01&dateTo=2025-02-28`
+- WHEN the user opens it
+- THEN the dashboard shows exactly this range
+
+#### Scenario: Only one date in the URL
+
+- GIVEN a dashboard URL with only `dateTo=2024-12-20`, or with only `dateFrom=2024-02-10`
+- WHEN the user opens it
+- THEN the dashboard shows 2024-12-01 to 2024-12-20, or 2024-02-10 to 2024-02-29
+
+#### Scenario: One date is malformed
+
+- GIVEN a dashboard URL with a malformed `dateFrom` and a valid `dateTo`
+- WHEN the user opens it
+- THEN the dashboard shows the month of the latest transaction
+
+### Requirement: A date field changes only its own end of the range
+
+When the user enters a complete date that the field offers, the system SHALL show the range with that date and keep the other date. When the user clears a field, the system SHALL reset only that date and keep the other one. While a date is incomplete, or is not one that the field offers, the system SHALL keep the range; when the user leaves the field, it SHALL show the date of the range again.
+
+#### Scenario: A new date
+
+- GIVEN the dashboard shows 2025-02-01 to 2025-02-28 and the URL has no range
+- WHEN the user sets "From" to 2025-01-15
+- THEN the dashboard shows 2025-01-15 to 2025-02-28
+
+#### Scenario: A cleared date
+
+- GIVEN the dashboard shows 2024-12-10 to 2024-12-20
+- WHEN the user clears "From"
+- THEN the dashboard shows 2024-12-01 to 2024-12-20
+
+#### Scenario: A year typed digit by digit
+
+- GIVEN the user types a date into "From"
+- WHEN the year has fewer than four digits
+- THEN the range does not change
+- AND the field keeps what is typed
+- AND the range changes once when the fourth digit completes a date that the field offers
+
+#### Scenario: A second change before the first range has loaded
+
+- GIVEN the dashboard shows 2025-02-01 to 2025-02-28 and the user has set "From" to 2025-01-15
+- WHEN the user chooses the type "Income", or another "To", before the new range has loaded
+- THEN the URL holds both changes
+- AND the fields show the range that is loading, and the loaded range once it is there
+
+#### Scenario: The field is left with a date it does not offer
+
+- GIVEN the dashboard shows 2025-02-01 to 2025-02-28
+- WHEN the user types 2025-03-01 into "From", or removes only a part of the date, and leaves the field
+- THEN the field shows 2025-02-01 again and the range does not change
+
+### Requirement: The type filter narrows the recent transactions
+
+The system SHALL offer the types all, income and expense, and SHALL apply the chosen type to the recent transactions only. The type stays when the range changes.
+
+#### Scenario: One type
+
+- GIVEN a range with transactions of both types
+- WHEN the user chooses "Income"
+- THEN the recent transactions show only income
+- AND the URL holds the type and the same range
+
+#### Scenario: All types
+
+- GIVEN the filter is set to "Income"
+- WHEN the user chooses "All"
+- THEN the type leaves the URL and the range stays
+
+### Requirement: The cards show the figures of the range
+
+For the chosen range the system SHALL show the income, the expense and the net; the top expense categories with their rank, share and total; all expense categories with their share and total; the spending of each day; and the five latest transactions with a link to the full list. Every amount that the user reads is the amount of the API, formatted in its currency and in the language of the user.
+
+#### Scenario: The summary
+
+- GIVEN a range with an income of 100.00 and an expense of 142.50
+- WHEN the dashboard shows the summary
+- THEN it shows both amounts and the net of -42.50, and a negative net has the colour of an expense
+
+#### Scenario: The categories
+
+- GIVEN a range with expenses in two categories with the shares 70 and 30
+- WHEN the dashboard shows the top categories and the breakdown
+- THEN each card lists both in the order of the API, with their totals and a bar as wide as the share
+
+#### Scenario: The daily spending
+
+- GIVEN a range with expenses
+- WHEN the user points at a day of the chart
+- THEN the tooltip shows the amount of that day
+
+#### Scenario: The recent transactions
+
+- GIVEN a range with transactions
+- WHEN the dashboard shows the recent transactions
+- THEN it shows the five latest ones with amount, type, category and date
+- AND "View all" leads to the list of transactions
+
+#### Scenario: A transaction without a currency
+
+- GIVEN a recent transaction that the API returns with an empty currency
+- WHEN the dashboard shows the recent transactions
+- THEN the row shows the amount without a currency
+
+### Requirement: The trend compares income and expense over twelve months
+
+The system SHALL show the income and the expense of the twelve months that end with the month of `dateTo`, as bars in the colours of the current theme. Its tooltip SHALL show the amounts of the API and SHALL stay inside the chart. The trend SHALL load again only when its months change.
+
+#### Scenario: The months of the trend
+
+- GIVEN a range that ends on 2025-02-28
+- WHEN the dashboard reads the trend
+- THEN it asks for 2024-03-01 to 2025-02-28
+
+#### Scenario: The tooltip
+
+- GIVEN a month with an income of 300.10 and an expense of 120.50
+- WHEN the user points at the month
+- THEN the tooltip shows each amount next to its own series, also when both series have the same name
+
+#### Scenario: The outer months on a phone
+
+- GIVEN a screen 390 pixels wide
+- WHEN the user points at the first or the last month
+- THEN the whole tooltip lies inside the chart
+
+#### Scenario: The theme
+
+- GIVEN the light or the dark theme
+- WHEN the dashboard shows the trend
+- THEN the bars have the colours of that theme
+
+#### Scenario: Only the start of the range changes
+
+- GIVEN a dashboard with a loaded trend
+- WHEN the user changes `dateFrom` and keeps `dateTo`
+- THEN the trend stays on the screen while the other cards load
+
+#### Scenario: A malformed month
+
+- GIVEN a trend with a month that is not a `YYYY-MM` value
+- WHEN the chart labels its months
+- THEN it shows the value as it is
+
+### Requirement: A card without figures says so
+
+The system SHALL show an empty state in a card when the range has no activity for it, or when the user has no default currency; the recent transactions show it only when there are no transactions. When a read fails, the card SHALL show its error message and the other cards SHALL stay usable.
+
+#### Scenario: No activity
+
+- GIVEN a range where all amounts are zero
+- WHEN the dashboard shows the summary, the daily spending or the trend
+- THEN the card shows its empty state
+
+#### Scenario: No default currency
+
+- GIVEN a user without a default currency
+- WHEN the dashboard shows a card with totals
+- THEN the card shows its empty state
+
+#### Scenario: A failed read
+
+- GIVEN the read of one card fails
+- WHEN the dashboard shows the card
+- THEN the card shows its error message

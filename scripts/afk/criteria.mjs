@@ -13,28 +13,29 @@ import {
 import { buildStoryReview } from './review.mjs';
 
 const USAGE =
-  'usage: criteria.mjs list <pr> | list --issue <n> | check <pr> --sha <commit> --review-file <json> --body-file <path>; both commands only read';
+  'usage: criteria.mjs list <pr> [--replay] | list --issue <n> | check <pr> --sha <commit> --review-file <json> --body-file <path>; both commands only read';
 const COMMAND = { LIST: 'list', CHECK: 'check' };
 
-const readRequirements = async (ctx, { target, issue }) => {
+const readRequirements = async (ctx, { target, issue, isReplay }) => {
   if (issue !== undefined) {
     return readStoryRequirements(ctx, { number: parseItemNumber(issue, 'issue') });
   }
 
   const pull = await ctx.gh.getPull(parseItemNumber(target, 'pr'));
 
-  return readPullRequirements(ctx, { pull });
+  return readPullRequirements(ctx, { pull, isReplay });
 };
 
 // `check` computes the verdict of a review file and prints the comment without posting it, for any
 // commit of the pull request, also of a merged one: that is how a change of the reviewer is tried
-// on past pull requests.
+// on past pull requests. So it is always a replay, and `list --replay` gives the items for it.
 export const main = async (argList, createCtx = createContext) => {
   const { values, positionals } = parseArgs({
     args: argList,
     allowPositionals: true,
     options: {
       issue: { type: 'string' },
+      replay: { type: 'boolean', default: false },
       sha: { type: 'string' },
       'review-file': { type: 'string' },
       'body-file': { type: 'string' },
@@ -48,12 +49,16 @@ export const main = async (argList, createCtx = createContext) => {
     target !== undefined &&
     [values.sha, values['review-file'], values['body-file']].every((value) => value !== undefined);
 
-  if (!isList && !isCheck) {
+  if ((!isList && !isCheck) || (values.replay && target === undefined)) {
     throw createUsageError(USAGE);
   }
 
   const ctx = createCtx({ dryRun: true });
-  const requirements = await readRequirements(ctx, { target, issue: values.issue });
+  const requirements = await readRequirements(ctx, {
+    target,
+    issue: values.issue,
+    isReplay: isCheck || values.replay,
+  });
 
   if (isList) {
     return { output: { ok: true, isStory: requirements !== null, ...requirements } };

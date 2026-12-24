@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { access, readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -10,6 +11,7 @@ import { buildApi } from '../helpers/build-api.js';
 import { BOOT_TIMEOUT_MS, MIGRATIONS_FOLDER } from '../helpers/postgres-container.js';
 
 const JOURNAL_PATH = 'meta/_journal.json';
+const SEED_DATA_FOLDER = resolve(process.cwd(), 'src/database/data');
 const START_TIMEOUT_MS = 20_000;
 const REFUSED_ENVIRONMENT = {
   NODE_ENV: 'production',
@@ -31,6 +33,21 @@ const getSqlFileSet = async (directory: string): Promise<Set<string>> => {
   const fileList = await readdir(directory);
 
   return new Set(fileList.filter((file) => file.endsWith('.sql')));
+};
+
+const getFileHashMap = async (directory: string): Promise<Map<string, string>> => {
+  const entryList = await readdir(directory, { recursive: true, withFileTypes: true });
+  const fileList = entryList.filter((entry) => entry.isFile() && !entry.name.startsWith('.'));
+  const fileHashList = await Promise.all(
+    fileList.map(async (file): Promise<[string, string]> => {
+      const filePath = join(file.parentPath, file.name);
+      const content = await readFile(filePath);
+
+      return [relative(directory, filePath), createHash('sha256').update(content).digest('hex')];
+    }),
+  );
+
+  return new Map(fileHashList);
 };
 
 beforeAll(async () => {
@@ -59,6 +76,14 @@ describe('API build output', () => {
     );
 
     expect(builtJournal).toBe(sourceJournal);
+  });
+
+  it('holds every seed data file of the source folder unchanged', async () => {
+    const sourceFileHashMap = await getFileHashMap(SEED_DATA_FOLDER);
+    const builtFileHashMap = await getFileHashMap(join(outputDirectory, 'database/data'));
+
+    expect(sourceFileHashMap.size).toBeGreaterThan(0);
+    expect(builtFileHashMap).toEqual(sourceFileHashMap);
   });
 
   it('places the entry point next to the database folder', async () => {

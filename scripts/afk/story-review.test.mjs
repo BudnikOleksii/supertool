@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { convertGlobToRegExp } from './gates.mjs';
 import { buildRequirements } from './requirements.mjs';
 import { assertStoryBody, evaluateStoryReview, renderStoryReview } from './story-review.mjs';
 import {
   createDeviationMarker,
   createFakeGit,
+  createTestConfig,
   OWNER_LOGIN,
   STORY_BODY,
   withMarker,
@@ -14,12 +16,21 @@ const SHA = 'e'.repeat(40);
 const CODE = 'apps/api/src/guard.ts:2';
 const TEST = 'apps/api/src/guard.spec.ts:3-4';
 const WORKFLOW = '.github/workflows/ci.yml:1';
+const MIGRATION = 'apps/api/src/database/migrations/0007_add.sql:1';
+const SHELL_SCRIPT = 'scripts/ops/backup.sh:1';
+const STORY = 'apps/storybook/src/stories/Button.stories.tsx:1-2';
+const STORY_OUTSIDE_STORYBOOK = 'packages/shared/ui/src/button/Button.stories.tsx:1';
 const FILE_MAP = {
   'apps/api/src/guard.ts': 'one\ntwo\nthree\n',
   'apps/api/src/guard.spec.ts': 'one\ntwo\nthree\nfour',
   'apps/e2e/AGENTS.md': 'one\n',
   '.github/workflows/ci.yml': 'jobs:\n',
+  'apps/api/src/database/migrations/0007_add.sql': 'select 1;\n',
+  'scripts/ops/backup.sh': 'exit 0\n',
+  'apps/storybook/src/stories/Button.stories.tsx': 'one\ntwo\n',
+  'packages/shared/ui/src/button/Button.stories.tsx': 'one\n',
 };
+const { storyTestPattern } = createTestConfig().project;
 const { readFile } = createFakeGit(FILE_MAP);
 
 const createComment = (id, body) => ({
@@ -55,12 +66,14 @@ const evaluate = ({
   itemList = DONE_ITEM_LIST,
   mustFixList = [],
   requirements = createRequirements(),
+  storyTestPathPattern = convertGlobToRegExp(storyTestPattern),
 } = {}) =>
   evaluateStoryReview({
     review: { requirementVersion: requirements.version, itemList, mustFixList },
     requirements,
     sha: SHA,
     readFile,
+    storyTestPathPattern,
   });
 
 describe('evaluateStoryReview: verdict', () => {
@@ -118,6 +131,12 @@ describe('evaluateStoryReview: verdict', () => {
     };
 
     expect(evaluate({ itemList: withItem(item) })).toMatchObject({ isPass: true });
+  });
+
+  it('takes a story of the Storybook app as a test: the storybook job runs it', () => {
+    const itemList = withItem({ ...DONE_ITEM_LIST[0], testList: [STORY] });
+
+    expect(evaluate({ itemList })).toMatchObject({ isPass: true });
   });
 
   it('takes an item amended by an owner comment, and a comment that asks for nothing', () => {
@@ -215,6 +234,22 @@ describe('evaluateStoryReview: refusals', () => {
         note: 'the test job is green',
       }),
       `B1: "${CODE}" is code a test can exercise, so CI cannot stand for its test`,
+    ],
+    ...[MIGRATION, SHELL_SCRIPT].map((location) => [
+      `a CI job as the test of ${location}`,
+      withItem({
+        id: 'B1',
+        status: 'done',
+        evidenceList: [location],
+        testList: ['CI'],
+        note: 'the test job is green',
+      }),
+      `B1: "${location}" is code a test can exercise, so CI cannot stand for its test`,
+    ]),
+    [
+      'a story that no job runs as a test',
+      withItem({ ...DONE_ITEM_LIST[0], testList: [STORY_OUTSIDE_STORYBOOK] }),
+      `B1: "${STORY_OUTSIDE_STORYBOOK}" in testList is not a test file`,
     ],
     [
       'a CI job as the test of a behaviour without a note',

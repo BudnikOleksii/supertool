@@ -1,18 +1,16 @@
-import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import type { StartedTestContainer } from 'testcontainers';
 
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { createServer } from 'node:net';
-import { join } from 'node:path';
 import { Pool } from 'pg';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
+import type { ApiProcess } from '../helpers/api-process.js';
 import type { ApiBuild } from '../helpers/build-api.js';
 
+import { REQUEST_TIMEOUT_MS, startApiProcess } from '../helpers/api-process.js';
 import { buildApi } from '../helpers/build-api.js';
+import { endPool } from '../helpers/end-pool.js';
 import { stopIntegrationApp } from '../helpers/integration-app.js';
 import {
   BOOT_TIMEOUT_MS,
@@ -20,21 +18,15 @@ import {
   startPostgresContainer,
 } from '../helpers/postgres-container.js';
 
-const HEALTH_PATH = '/api/v1/health';
-const SIGN_IN_PATH = '/api/v1/auth/sign-in/email';
-const TRUSTED_ORIGIN = 'http://localhost:3000';
 const DATABASE_PASSWORD = 'outage-spec-database-password';
 const OPERATOR = { email: 'operator@example.com', password: 'outage-spec-operator-password' };
 const POOL_ERROR_CONTEXT = 'PostgreSQL pool error';
 const PING_FAILED_CONTEXT = 'Database ping failed';
+const ADMIN_SHUTDOWN_CODE = '57P01';
+const HEALTH_URL = '/api/v1/health';
 const REFUSED_CONNECTION_CAUSE = 'not currently accepting connections';
-const COMPLETE_JSON_LINE_PATTERN = /^\{.*(?=\n)/gmu;
 const BOTH_POOLS_CONNECTION_COUNT = 2;
-const POLL_INTERVAL_MS = 50;
-const START_TIMEOUT_MS = 60_000;
 const LOG_TIMEOUT_MS = 10_000;
-const REQUEST_TIMEOUT_MS = 10_000;
-const STOP_TIMEOUT_MS = 10_000;
 
 const END_CONNECTIONS_QUERY = `
   SELECT pg_terminate_backend(pid) AS "isEnded"
@@ -45,16 +37,24 @@ const END_CONNECTIONS_QUERY = `
 interface LogLine {
   context?: string;
   pool?: string;
-  err?: { message: string; stack: string };
+  err?: { type: string; message: string; stack: string; code?: string; client?: unknown };
+  req?: { id: number; url: string };
+  res?: { statusCode: number };
+  responseTime?: number;
 }
 
 let container: StartedTestContainer | undefined = undefined;
 let adminPool: Pool | undefined = undefined;
 let apiBuild: ApiBuild | undefined = undefined;
-let apiProcess: ChildProcessWithoutNullStreams | undefined = undefined;
-let baseUrl = '';
-let standardOutput = '';
-let errorOutput = '';
+let apiProcess: ApiProcess | undefined = undefined;
+
+const getApiProcess = (): ApiProcess => {
+  if (apiProcess === undefined) {
+    throw new Error('the API process has not been started');
+  }
+
+  return apiProcess;
+};
 
 const queryAsAdmin = async (query: string): Promise<{ isEnded?: boolean }[]> => {
   if (adminPool === undefined) {
@@ -70,7 +70,7 @@ const setDatabasePassword = async (databaseUrl: string): Promise<void> => {
   try {
     await pool.query(`ALTER ROLE test PASSWORD '${DATABASE_PASSWORD}'`);
   } finally {
-    await pool.end();
+    await endPool(pool);
   }
 };
 
@@ -82,110 +82,15 @@ const buildUrlWithNewPassword = (databaseUrl: string, database: string): string 
   return url.toString();
 };
 
-const getFreePort = async (): Promise<number> => {
-  const server = createServer();
-  server.listen(0);
-  await once(server, 'listening');
-  const address = server.address();
-  server.close();
-  await once(server, 'close');
-  if (address === null || typeof address === 'string') {
-    throw new Error('expected a TCP address');
-  }
-
-  return address.port;
-};
-
-const checkHasExited = (): boolean =>
-  apiProcess === undefined || apiProcess.exitCode !== null || apiProcess.signalCode !== null;
-
-const waitUntil = async (
-  description: string,
-  timeout: number,
-  checkIsDone: () => boolean | Promise<boolean>,
-): Promise<void> => {
-  try {
-    await vi.waitUntil(
-      async () => {
-        const isDone = await checkIsDone();
-        if (!isDone && checkHasExited()) {
-          throw new Error(`the API exited with code ${apiProcess?.exitCode}`);
-        }
-        return isDone;
-      },
-      { timeout, interval: POLL_INTERVAL_MS },
-    );
-  } catch (error) {
-    throw new Error(`failed to wait for ${description}: ${String(error)}\n${errorOutput}`, {
-      cause: error,
-    });
-  }
-};
-
 const getLogLineList = (context: string): LogLine[] =>
-  (standardOutput.match(COMPLETE_JSON_LINE_PATTERN) ?? [])
-    .map((line) => JSON.parse(line) as LogLine)
+  getApiProcess()
+    .getLogLineList<LogLine>()
     .filter((line) => line.context === context);
 
-const fetchHealth = async (): Promise<Response> =>
-  fetch(`${baseUrl}${HEALTH_PATH}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-
-const signInAsOperator = async (): Promise<Response> =>
-  fetch(`${baseUrl}${SIGN_IN_PATH}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: TRUSTED_ORIGIN },
-    body: JSON.stringify(OPERATOR),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-
-const checkIsHealthy = async (): Promise<boolean> => {
-  try {
-    const response = await fetchHealth();
-    return response.status === HTTP_STATUS_CODE.Ok;
-  } catch {
-    return false;
-  }
-};
-
-const startApi = async (outputDirectory: string, databaseUrl: string): Promise<void> => {
-  const port = await getFreePort();
-  baseUrl = `http://127.0.0.1:${port}`;
-  apiProcess = spawn(process.execPath, [join(outputDirectory, 'main.js')], {
-    env: {
-      NODE_ENV: 'production',
-      PORT: String(port),
-      DATABASE_URL: databaseUrl,
-      BETTER_AUTH_SECRET: 'database-outage-spec-secret',
-      BETTER_AUTH_URL: baseUrl,
-      AUTH_TRUSTED_ORIGINS: TRUSTED_ORIGIN,
-      SEED_OPERATOR_EMAIL: OPERATOR.email,
-      SEED_OPERATOR_PASSWORD: OPERATOR.password,
-    },
-  });
-  apiProcess.stdout.setEncoding('utf8').on('data', (chunk: string) => {
-    standardOutput += chunk;
-  });
-  apiProcess.stderr.setEncoding('utf8').on('data', (chunk: string) => {
-    errorOutput += chunk;
-  });
-  await waitUntil('the first healthy answer', START_TIMEOUT_MS, checkIsHealthy);
-};
-
-const stopApi = async (): Promise<void> => {
-  if (apiProcess === undefined || checkHasExited()) {
-    return;
-  }
-  const exitPromise = once(apiProcess, 'exit');
-  const killTimer = setTimeout(() => apiProcess?.kill('SIGKILL'), STOP_TIMEOUT_MS);
-  apiProcess.kill('SIGTERM');
-  await exitPromise;
-  clearTimeout(killTimer);
-};
-
 const expectBothPoolsServe = async (): Promise<void> => {
-  const signInResponse = await signInAsOperator();
+  const signInResponse = await getApiProcess().signInAsOperator();
   expect(signInResponse.status).toBe(HTTP_STATUS_CODE.Ok);
-  const healthResponse = await fetchHealth();
+  const healthResponse = await getApiProcess().fetchHealth();
   expect(healthResponse.status).toBe(HTTP_STATUS_CODE.Ok);
 };
 
@@ -195,7 +100,7 @@ const endConnections = async (): Promise<number> => {
   const endedCount = rowList.filter((row) => row.isEnded).length;
   expect(endedCount).toBeGreaterThanOrEqual(BOTH_POOLS_CONNECTION_COUNT);
 
-  await waitUntil(
+  await getApiProcess().waitUntil(
     `${endedCount} pool errors`,
     LOG_TIMEOUT_MS,
     () => getLogLineList(POOL_ERROR_CONTEXT).length >= previousCount + endedCount,
@@ -204,14 +109,28 @@ const endConnections = async (): Promise<number> => {
   return endedCount;
 };
 
+const expectErrorWithoutClient = ({ err }: LogLine): void => {
+  expect(err).toMatchObject({
+    type: 'DatabaseError',
+    code: ADMIN_SHUTDOWN_CODE,
+    message: expect.stringMatching(/./u),
+    stack: expect.stringMatching(/./u),
+  });
+  expect(err).not.toHaveProperty('client');
+};
+
+const expectNoRequest = ({ pool, req }: LogLine): void => {
+  expect({ pool, req }).toEqual({ pool, req: undefined });
+};
+
 const expectDegradedHealth = async (): Promise<void> => {
-  const response = await fetchHealth();
+  const response = await getApiProcess().fetchHealth();
   expect(response.status).toBe(HTTP_STATUS_CODE.ServiceUnavailable);
   await expect(response.json()).resolves.toEqual({ status: 'degraded', database: 'down' });
 };
 
 const expectOnePingFailureWithCause = async (): Promise<void> => {
-  await waitUntil(
+  await getApiProcess().waitUntil(
     'the log line of the failed ping',
     LOG_TIMEOUT_MS,
     () => getLogLineList(PING_FAILED_CONTEXT).length > 0,
@@ -219,6 +138,26 @@ const expectOnePingFailureWithCause = async (): Promise<void> => {
   const lineList = getLogLineList(PING_FAILED_CONTEXT);
   expect(lineList).toHaveLength(1);
   expect(lineList[0]?.err?.message).toContain(REFUSED_CONNECTION_CAUSE);
+};
+
+const getRequestLine = (requestId: number | undefined): LogLine | undefined =>
+  getApiProcess()
+    .getLogLineList<LogLine>()
+    .find((line) => line.responseTime !== undefined && line.req?.id === requestId);
+
+const expectPingFailureNamesItsRequest = async (): Promise<void> => {
+  const pingFailureRequest = getLogLineList(PING_FAILED_CONTEXT)[0]?.req;
+  expect(pingFailureRequest?.url).toBe(HEALTH_URL);
+
+  await getApiProcess().waitUntil(
+    'the request line of the failed ping',
+    LOG_TIMEOUT_MS,
+    () => getRequestLine(pingFailureRequest?.id) !== undefined,
+  );
+  expect(getRequestLine(pingFailureRequest?.id)).toMatchObject({
+    req: { url: HEALTH_URL },
+    res: { statusCode: HTTP_STATUS_CODE.ServiceUnavailable },
+  });
 };
 
 beforeAll(async () => {
@@ -230,12 +169,18 @@ beforeAll(async () => {
     query_timeout: REQUEST_TIMEOUT_MS,
   });
   apiBuild = await buildApi();
-  await startApi(apiBuild.outputDirectory, buildUrlWithNewPassword(initialUrl, 'test'));
+  apiProcess = await startApiProcess({
+    outputDirectory: apiBuild.outputDirectory,
+    nodeEnv: 'production',
+    databaseUrl: buildUrlWithNewPassword(initialUrl, 'test'),
+    operator: OPERATOR,
+  });
+  await apiProcess.waitUntilHealthy();
 }, BOOT_TIMEOUT_MS);
 
 afterAll(async () => {
   try {
-    await stopApi();
+    await apiProcess?.stop();
   } finally {
     try {
       await stopIntegrationApp({ container, poolList: [adminPool] });
@@ -253,13 +198,17 @@ describe('the built API when its database goes away', () => {
       await expectBothPoolsServe();
 
       const endedCount = await endConnections();
-      const response = await fetchHealth();
+      const response = await getApiProcess().fetchHealth();
 
       expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
-      expect(checkHasExited()).toBe(false);
+      expect(getApiProcess().checkHasExited()).toBe(false);
       const lineList = getLogLineList(POOL_ERROR_CONTEXT).slice(previousCount);
       expect(lineList).toHaveLength(endedCount);
       expect(new Set(lineList.map((line) => line.pool))).toEqual(new Set(['main', 'auth']));
+      lineList.forEach((line) => {
+        expectErrorWithoutClient(line);
+        expectNoRequest(line);
+      });
     },
     BOOT_TIMEOUT_MS,
   );
@@ -273,18 +222,19 @@ describe('the built API when its database goes away', () => {
         await endConnections();
         await expectDegradedHealth();
         await expectOnePingFailureWithCause();
+        await expectPingFailureNamesItsRequest();
       } finally {
         await queryAsAdmin('ALTER DATABASE test ALLOW_CONNECTIONS true');
       }
 
       await expectBothPoolsServe();
-      expect(checkHasExited()).toBe(false);
+      expect(getApiProcess().checkHasExited()).toBe(false);
     },
     BOOT_TIMEOUT_MS,
   );
 
   it('writes neither the connection string nor a password to its output', () => {
-    const output = `${standardOutput}${errorOutput}`;
+    const output = getApiProcess().getOutput();
 
     expect(getLogLineList(POOL_ERROR_CONTEXT).length).toBeGreaterThan(0);
     expect(getLogLineList(PING_FAILED_CONTEXT).length).toBeGreaterThan(0);

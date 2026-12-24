@@ -2,7 +2,9 @@ import { expect } from '@playwright/test';
 import { join } from 'node:path';
 
 import { UPLOAD_FILE_DIR } from '../constants/environment';
+import { PHONE_VIEWPORT } from '../constants/viewport';
 import { accountTest as test } from '../support/account-test';
+import { checkHasSideOverflow, checkIsInside, getBox } from '../support/element-box';
 import {
   importSampleTransactions,
   SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING,
@@ -13,6 +15,55 @@ import {
 
 const INVALID_FILE_PATH = join(UPLOAD_FILE_DIR, 'invalid-transactions.json');
 const UNSUPPORTED_FILE_PATH = join(UPLOAD_FILE_DIR, 'unsupported-file.txt');
+
+const FOCUS_CHECK_TIMEOUT_MS = 100;
+const NO_WAIT_MS = 0;
+const TAB_THROUGH_TIMEOUT_MS = 10_000;
+
+const LARGEST_FILE_SIZE_BYTES = 5_242_880;
+
+const LARGEST_FILE = {
+  name: 'largest.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from(
+    JSON.stringify([
+      {
+        Date: '03/01/2024 09:00:00',
+        Category: 'Salary',
+        Type: 'Income',
+        Amount: '10.25',
+        Currency: 'UAH',
+      },
+    ]).padEnd(LARGEST_FILE_SIZE_BYTES),
+  ),
+};
+
+const LONG_FILE_NAME_LENGTH = 60;
+const LONG_NAME_FILE = {
+  name: '.json'.padStart(LONG_FILE_NAME_LENGTH, 'transactions'),
+  mimeType: 'application/json',
+  buffer: Buffer.from('[]'),
+};
+const WIDE_VIEWPORT_LIST = [
+  { width: 768, height: 1024 },
+  { width: 1440, height: 900 },
+];
+
+const SIMILAR_NAMES_FILE = {
+  name: 'similar-names.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from(
+    JSON.stringify(
+      ['Coffee', 'coffee'].map((category) => ({
+        Date: '03/01/2024 09:00:00',
+        Category: category,
+        Type: 'Expense',
+        Amount: '10.25',
+        Currency: 'UAH',
+      })),
+    ),
+  ),
+};
 
 test.describe('import', () => {
   test('previews a file, imports it and shows the imported transactions', async ({ page }) => {
@@ -80,4 +131,100 @@ test.describe('import', () => {
       page.getByText('Unsupported file type. Only .json and .csv files are accepted.'),
     ).toBeVisible();
   });
+
+  test('imports a file of the largest accepted size', async ({ page }) => {
+    await page.goto('/transactions/import');
+    await page.locator('input[type="file"]').setInputFiles(LARGEST_FILE);
+
+    await expect(page.getByText('5.2 MB', { exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Preview import' }).click();
+    await page.getByRole('button', { name: 'Import 1 transaction' }).click();
+
+    await expect(page.getByText('Transactions imported: 1')).toBeVisible();
+  });
+
+  test('lets the keyboard reach the file field', async ({ page }) => {
+    await page.goto('/transactions/import');
+
+    const fileField = page.getByLabel('Upload file');
+
+    await expect(async () => {
+      await page.keyboard.press('Tab');
+      await expect(fileField).toBeFocused({ timeout: FOCUS_CHECK_TIMEOUT_MS });
+    }).toPass({ intervals: [NO_WAIT_MS], timeout: TAB_THROUGH_TIMEOUT_MS });
+  });
+});
+
+test.describe('import: the layout', () => {
+  test('puts the similar names under the description, in the column of the title', async ({
+    page,
+  }) => {
+    await page.goto('/transactions/import');
+    await page.locator('input[type="file"]').setInputFiles(SIMILAR_NAMES_FILE);
+    await page.getByRole('button', { name: 'Preview import' }).click();
+
+    const title = page.getByText('Similar category names found', { exact: true });
+    const alert = page.getByRole('alert').filter({ has: title });
+    const nameList = alert.getByRole('list');
+
+    await expect(nameList).toHaveText('Coffee, coffee');
+
+    const titleBox = await getBox(title);
+    const descriptionBox = await getBox(alert.getByText('These names look alike'));
+    const nameListBox = await getBox(nameList);
+
+    expect(nameListBox.x).toBeCloseTo(titleBox.x);
+    expect(nameListBox.y).toBeGreaterThanOrEqual(descriptionBox.y + descriptionBox.height);
+  });
+
+  test('puts the buttons under a long file name on a phone', async ({ page }) => {
+    await page.setViewportSize(PHONE_VIEWPORT);
+    await page.goto('/transactions/import');
+    await page.locator('input[type="file"]').setInputFiles(LONG_NAME_FILE);
+
+    const card = page.getByTestId('import-file-card');
+    const fileName = card.getByText(LONG_NAME_FILE.name, { exact: true });
+    const replaceButton = card.getByRole('button', { name: 'Replace file' });
+    const removeButton = card.getByRole('button', { name: 'Remove file' });
+
+    await expect(fileName).toBeVisible();
+
+    const fileNameBox = await getBox(fileName);
+    const replaceBox = await getBox(replaceButton);
+    const removeBox = await getBox(removeButton);
+    const fileNameBottom = fileNameBox.y + fileNameBox.height;
+
+    expect(replaceBox.y).toBeGreaterThanOrEqual(fileNameBottom);
+    expect(removeBox.y).toBeGreaterThanOrEqual(fileNameBottom);
+    expect(await checkIsInside(replaceButton, card)).toBe(true);
+    expect(await checkIsInside(removeButton, card)).toBe(true);
+    expect(await checkIsInside(fileName, card)).toBe(true);
+    expect(await checkHasSideOverflow(fileName)).toBe(false);
+    expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
+  });
+
+  for (const viewport of WIDE_VIEWPORT_LIST) {
+    test(`keeps the buttons beside a long file name at a width of ${viewport.width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto('/transactions/import');
+      await page.locator('input[type="file"]').setInputFiles(LONG_NAME_FILE);
+
+      const card = page.getByTestId('import-file-card');
+      const fileName = card.getByText(LONG_NAME_FILE.name, { exact: true });
+
+      await expect(fileName).toBeVisible();
+
+      const fileNameBox = await getBox(fileName);
+      const replaceBox = await getBox(card.getByRole('button', { name: 'Replace file' }));
+      const removeBox = await getBox(card.getByRole('button', { name: 'Remove file' }));
+
+      expect(replaceBox.x).toBeGreaterThanOrEqual(fileNameBox.x + fileNameBox.width);
+      expect(replaceBox.y).toBeLessThan(fileNameBox.y + fileNameBox.height);
+      expect(removeBox.x).toBeGreaterThan(replaceBox.x);
+      expect(removeBox.y).toBeCloseTo(replaceBox.y);
+    });
+  }
 });

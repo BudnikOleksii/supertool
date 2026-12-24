@@ -1,49 +1,27 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { AfkError, EXIT_CODE } from './cli.mjs';
-import {
-  CONFIG_PATH,
-  loadConfig,
-  SCHEMA_PATH,
-  validateAgainstSchema,
-  validateConfig,
-} from './config.mjs';
-import { listRiskyFileList } from './gates.mjs';
-import { HUMAN_ONLY_LABEL_KEY_LIST } from './labels.mjs';
-import { ROLE_QUEUE_MAP } from './queue.mjs';
-
-const SPEC_LABEL_NAME_MAP = {
-  idea: 'idea',
-  propose: 'propose',
-  initialConcept: 'initial concept',
-  approvedConcept: 'approved concept',
-  inDiscovery: 'in discovery',
-  needsInput: 'needs input',
-  prd: 'PRD',
-  approved: 'approved',
-  story: 'story',
-  ready: 'ready',
-  blocked: 'blocked',
-  inProgress: 'in progress',
-  bug: 'bug',
-  needsHuman: 'needs human',
-  papercut: 'papercut',
-};
+import { AfkError, EXIT_CODE, runMain } from './cli.mjs';
+import { loadConfig, SCHEMA_PATH, validateAgainstSchema, validateConfig } from './config.mjs';
+import { TEST_CONFIG_PATH } from './testing/fixtures.mjs';
 
 const readSchema = () => JSON.parse(readFileSync(SCHEMA_PATH, 'utf8'));
-const readRawConfig = () => JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
+const readRawConfig = () => JSON.parse(readFileSync(TEST_CONFIG_PATH, 'utf8'));
 
-describe('afk.config.json', () => {
-  it('matches its schema', () => {
+const validateBranchPrefix = (branchPrefix) => {
+  const rawConfig = readRawConfig();
+
+  return validateConfig(
+    { ...rawConfig, project: { ...rawConfig.project, branchPrefix } },
+    readSchema(),
+  );
+};
+
+describe('validateConfig', () => {
+  it('accepts the config of the tests', () => {
     expect(validateConfig(readRawConfig(), readSchema())).toEqual([]);
-  });
-
-  it('keeps auto-merge off and the pilot story cap at 60 USD (T-64)', () => {
-    const config = loadConfig();
-
-    expect(config.autoMerge).toBe(false);
-    expect(config.budgets).toEqual({ dailyUsd: 150, storyUsd: 60 });
   });
 
   it('requires autoMerge to be a boolean', () => {
@@ -55,56 +33,6 @@ describe('afk.config.json', () => {
     ]);
   });
 
-  it('names every label of spec section 4 with a colour and a description', () => {
-    const config = loadConfig();
-
-    expect(config.labels).toEqual(SPEC_LABEL_NAME_MAP);
-    expect(Object.keys(config.labelDetails).toSorted()).toEqual(
-      Object.keys(SPEC_LABEL_NAME_MAP).toSorted(),
-    );
-  });
-
-  it('lists the owner as the only human and the T-22 risky paths', () => {
-    const config = loadConfig();
-
-    expect(config.humans).toEqual(['BudnikOleksii']);
-    expect(config.riskyPaths).toEqual(
-      expect.arrayContaining([
-        'apps/api/src/database/migrations/**',
-        'apps/api/src/auth/**',
-        'packages/adapters/auth/**',
-        '**/api-contract/**',
-        'packages/adapters/backend-api/src/generated/**',
-        '**/openapi.json',
-      ]),
-    );
-  });
-
-  it('treats the framework and its guard rails as risky paths (T-58)', () => {
-    const config = loadConfig();
-    const frameworkFileList = [
-      'afk.config.json',
-      'scripts/afk/gates.mjs',
-      'scripts/afk/prototype/claim-race.mjs',
-      '.claude/skills/afk-preamble/SKILL.md',
-      '.claude/settings.json',
-      '.github/workflows/ci.yml',
-    ];
-    const ordinaryFileList = ['apps/money-tracker/src/app/layout.tsx', 'docs/sdd/spec.md'];
-
-    expect(listRiskyFileList(frameworkFileList, config.riskyPaths)).toEqual(frameworkFileList);
-    expect(listRiskyFileList(ordinaryFileList, config.riskyPaths)).toEqual([]);
-  });
-
-  it('defines a role for every queue and keeps human-only labels in the label map', () => {
-    const config = loadConfig();
-
-    expect(Object.keys(config.roles)).toEqual(expect.arrayContaining(Object.keys(ROLE_QUEUE_MAP)));
-    expect(Object.keys(config.labels)).toEqual(expect.arrayContaining(HUMAN_ONLY_LABEL_KEY_LIST));
-  });
-});
-
-describe('validateConfig', () => {
   it('reports a missing required key with its JSON pointer', () => {
     const { humans: _humans, ...config } = readRawConfig();
 
@@ -134,6 +62,52 @@ describe('validateConfig', () => {
       '/labelDetails/idea: is required for label "idea"',
       '/claim/heartbeatMinutes: must be lower than /claim/ttlMinutes',
     ]);
+  });
+
+  it('requires the project block and both of its keys', () => {
+    const { project: _project, ...withoutProject } = readRawConfig();
+
+    expect(validateConfig(withoutProject, readSchema())).toEqual(['/project: is required']);
+    expect(validateConfig({ ...withoutProject, project: {} }, readSchema())).toEqual([
+      '/project/branchPrefix: is required',
+      '/project/storyTestPattern: is required',
+    ]);
+  });
+
+  it.each(['TOOLS-', 'DOCKET-', 'A.B-', 'story/', 'v2', '(a+|b)$', '#', '@'])(
+    'accepts the branch prefix "%s"',
+    (branchPrefix) => {
+      expect(validateBranchPrefix(branchPrefix)).toEqual([]);
+    },
+  );
+
+  it.each([
+    '',
+    ' ',
+    'MY TOOL-',
+    'A\u0007-',
+    'A~',
+    'A^',
+    'A:',
+    'A?',
+    'A*',
+    'A[',
+    'A\\',
+    'A..B-',
+    'A@{',
+    '-A',
+    '/A',
+    '.A',
+    'a//b',
+    'a/.b',
+    'a.lock/',
+  ])('rejects the branch prefix "%s", which git does not take', (branchPrefix) => {
+    const problemList = validateBranchPrefix(branchPrefix);
+
+    expect(problemList.length).toBeGreaterThan(0);
+    expect(problemList.every((problem) => problem.startsWith('/project/branchPrefix: '))).toBe(
+      true,
+    );
   });
 
   it('rejects a label colour that is not six lowercase hex digits', () => {
@@ -172,6 +146,28 @@ describe('validateAgainstSchema', () => {
 });
 
 describe('loadConfig', () => {
+  it.each([
+    ['a missing project block', undefined, '/project: is required'],
+    [
+      'an empty branch prefix',
+      { ...readRawConfig().project, branchPrefix: '' },
+      '/project/branchPrefix: must be at least 1 characters long',
+    ],
+  ])('stops a script at the start on %s and names the key', async (_name, project, problem) => {
+    const root = mkdtempSync(join(tmpdir(), 'afk-config-'));
+    const configPath = join(root, 'afk.config.json');
+
+    writeFileSync(configPath, JSON.stringify({ ...readRawConfig(), project }));
+
+    const { output, exitCode } = await runMain(() => loadConfig({ configPath }), []);
+
+    rmSync(root, { recursive: true, force: true });
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
+    expect(output.error.code).toBe('invalid-config');
+    expect(output.error.message).toContain(problem);
+  });
+
   it('throws a usage-class error when the file is missing', () => {
     expect(() => loadConfig({ configPath: '/nonexistent/afk.config.json' })).toThrowError(AfkError);
 

@@ -12,12 +12,13 @@ A rule counts only when its bad fixtures fail (decision T-08). A rule without fi
 ```bash
 pnpm lint:arch:fixtures      # node scripts/check-fixtures.mjs: every bad fixture fails, every good one passes
 pnpm lint:arch               # run the rules over the repo and compare the counts with the limits
+pnpm lint:arch --compare-limits HEAD^1   # fail when a limit is higher than in that commit
 pnpm lint:arch:summary       # print count / limit per package and rule (add --list for every violation)
 pnpm lint:arch:lower-limits  # rewrite the limits downwards to the current counts; never raises, never adds
 pnpm --filter @supertool/lint-config test   # unit tests of the rules, the harness and the limits
 ```
 
-The pre-push hook and the CI job `arch-contour` run the first two and block.
+The pre-push hook and the CI job `arch-contour` run the first two and block; on a pull request the job also compares the limits with the base branch.
 
 ## Layout
 
@@ -54,13 +55,13 @@ contour/                            # the runner, the fixture harness, the limit
 - The harness lints with the rule under test plus `contour-fixture/marker`, which reports every call of `contourFixtureViolation()`. Use it when a fixture needs "some other architecture violation", for example one that a disable comment suppresses.
 - A script check gets `.json` cases; see `fixtures/contour/suppressions-descend/`. A script check with `checkRepo` gets miniature repos; see `fixtures/package-boundaries/declared-dependencies/`.
 - Fixtures are ignored by `pnpm lint` and by the contour run, but oxfmt formats them. Check that a formatted fixture still fails.
-- One pass over all fixtures starts an oxlint process per lint rule and per directory case, more than 250 in total, as many at once as the machine has cores (`contour/concurrency-limit.mjs`). Only `pnpm lint:arch:fixtures` makes that pass (T-121), so run it after a change to a rule or a fixture: `pnpm test` does not show a broken fixture. A test in `contour/fixture-harness.test.mjs` that changes a fixture copies and runs one check.
+- One pass over all fixtures starts an oxlint process per lint rule and per directory case, more than 250 in total, as many at once as the machine has cores (`contour/concurrency-limit.mjs`). Only `pnpm lint:arch:fixtures` makes that pass (T-121), so run it after a change to a rule or a fixture: `pnpm test` does not show a broken fixture. A test in `contour/fixture-harness.test.mjs` that changes a fixture copies and runs one check. `contour/fixture-harness-runs.test.mjs` replaces oxlint with a fake, to test how many runs go at once and what a crash leaves behind.
 
 ## Limits
 
 `architecture-limits.json` holds the number of violations per package and rule that legacy code is allowed to keep. `pnpm lint:arch` fails when a count is **above** its limit (or has no limit), and also when it is **below**: lower the limit with `pnpm lint:arch:lower-limits` in the same PR. A limit for an unknown package or rule, or one that is not an integer of 1 or more, fails too.
 
-A limit is added by hand, and only in the PR that introduces the rule: run `pnpm lint:arch:summary`, copy the counts into the file, and list them in the PR. Nothing raises a limit afterwards. A rule for paths that do not exist yet starts with no limit, which means zero.
+A limit is added by hand, and only in the PR that introduces the rule: run `pnpm lint:arch:summary`, copy the counts into the file, and list them in the PR. Nothing raises a limit afterwards: on a pull request `arch-contour` compares the file with the base branch and fails on a higher number, and on a new entry of a rule whose fixtures the base already has (`contour/base-limits.mjs`). So a package that moves takes no limit along: fix its violations before the move. A rule for paths that do not exist yet starts with no limit, which means zero.
 
 Known weakness: the counts are not tied to lines, so fixing one violation and adding another in the same package and rule goes unnoticed.
 
@@ -95,13 +96,14 @@ Name ordinary rules as before: `// oxlint-disable-next-line no-console -- reason
 - A path is classified relative to `context.cwd`, so a rule that depends on where a file lives needs directory fixtures (miniature repos).
 - An import is classified only when it is relative or starts with a layer package name (`@supertool/features/…`). A path alias (`@/…`, `#…`) is not resolved; layer packages do not use one.
 - Imports are read from `import`, `export … from`, `import()` and `require()` with a string literal.
+- `segment-imports` is a complete allow-list per segment (T-72). A library that a segment needs for the first time goes into the table of §3 and into the list of the rule in the same PR.
 - `slice-segments` sees only the files oxlint lints: a directory that holds only SCSS or JSON is not checked.
 - `surfaces-boundaries/no-state-no-transport` finds a port call by the type annotation of the binding (a parameter, a destructured prop, a prop of `FC<Props>` or of a local interface). A port method pulled out first (`const { list } = backendApi; list()`) is not found; review holds that case.
 
 ## Code conventions (rows 35–40, 02e)
 
 - `code-conventions/*` turns prose conventions of `.claude/rules/*.md` and the root `AGENTS.md` into contour rules (T-85). A convention goes here only when no built-in oxlint rule covers it or when it hits legacy code and needs a descending limit; a built-in rule with no legacy hit goes into `configs/base.json` (or a package's `.oxlintrc.json` when the convention is scoped to some packages) instead.
-- The built-in ones of 02e: `import/no-default-export`, whose override in `base.json` lists the framework entry files that must default-export (Next.js special files, `proxy.ts`, next-intl `request.ts`, stories and `.storybook/*`, `*.config.*`, Playwright global setup); `typescript/consistent-type-assertions` with `assertionStyle: never`, off for test files; `no-warning-comments`; `no-restricted-imports` of `redirect` / `usePathname` / `useRouter` from `next/navigation` in `apps/money-tracker`, `packages/shell` and `packages/widgets`. A framework file that newly needs a default export is added to that override.
+- The built-in ones of 02e: `import/no-default-export`, whose override in `base.json` lists the framework entry files that must default-export (Next.js special files, `proxy.ts`, next-intl `request.ts`, stories and `.storybook/*`, `*.config.*`, Playwright global setup); `typescript/consistent-type-assertions` with `assertionStyle: never`, off for test files; `no-warning-comments`; `no-restricted-imports` of `redirect` / `usePathname` / `useRouter` from `next/navigation` in `apps/money-tracker`, `packages/shell` and `packages/features`. A framework file that newly needs a default export is added to that override.
 - `directory-case`, `pascal-case-file` and `test-file-suffix` read only the path (`rules/code-conventions/workspace-file.mjs`), report on the `Program` node once per file, and skip files outside `apps/` and `packages/`; their fixtures are directory cases.
 - Kept as prose, with the reason, in "Outcome — 02e" of `docs/modernization/tasks/ARCH-02-lint-contour.md`.
 

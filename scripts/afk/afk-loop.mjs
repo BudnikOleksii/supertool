@@ -17,11 +17,17 @@ import { AfkError, createUsageError, EXIT_CODE, parseItemNumber, runCli } from '
 import { postComment } from './comment.mjs';
 import { REPO_ROOT } from './config.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
-import { evaluateGates, GATE_STATUS, WAITING_ON } from './gates.mjs';
+import {
+  evaluateGates,
+  GATE_STATUS,
+  listStoryHoldLabelList,
+  MERGEABLE_GATE,
+  WAITING_ON,
+} from './gates.mjs';
 import { checkHasLabelKey, moveLabel, NO_LABEL } from './labels.mjs';
-import { assertAgentId } from './markers.mjs';
+import { assertAgentId, listAgentCommentList } from './markers.mjs';
 import { getQueue, ROLE_QUEUE_MAP } from './queue.mjs';
-import { readStoryRequirements } from './requirements.mjs';
+import { getStoryBranchPrefix, readStoryRequirements } from './requirements.mjs';
 import { appendLogEntry, readLogEntryList, sumDailyCost, sumItemCost } from './run-log.mjs';
 import { unblockStories } from './unblock.mjs';
 
@@ -42,6 +48,7 @@ export const STOP_REASON = {
 
 export const BROKEN_TICK_LIMIT = 3;
 export const GATE_WAIT_SECONDS = 180;
+export const MERGEABILITY_WAIT_LIMIT = 5;
 export const LOCK_WAIT_SECONDS = 60;
 export const TICK_TIMEOUT_MS = 7_200_000;
 export const STOP_POLL_MS = 60_000;
@@ -60,7 +67,6 @@ const LOG_DIR_NAME = 'logs';
 const NODE_MODULES_DIR_NAME = 'node_modules';
 const INSTALL_COMMAND = ['pnpm', 'install', '--frozen-lockfile'];
 const INSTALL_TIMEOUT_MS = 600_000;
-const BRANCH_PREFIX = 'TOOLS-';
 const STATUS_KIND = 'status';
 const REPORT_KIND = 'report';
 const STORY_ROLE = 'team-lead';
@@ -322,10 +328,10 @@ const removeWorktree = async (deps) => {
     : { removed: false, error: result.stderr.trim() };
 };
 
-const postStatus = (ctx, { number, role, agent, phase, round, body }) =>
+const postStatus = (ctx, { number, role, agent, phase, round, conflict, body }) =>
   postComment(ctx, {
     number,
-    marker: { role, agent, kind: STATUS_KIND, phase, ...(round > 0 ? { round } : {}) },
+    marker: { role, agent, kind: STATUS_KIND, phase, ...(round > 0 ? { round } : {}), conflict },
     body,
   });
 
@@ -367,7 +373,7 @@ const refreshHeartbeatIfDue = async ({ ctx }, { item, agent }) => {
 };
 
 export const findStoryPull = async (ctx, number) => {
-  const prefix = `${BRANCH_PREFIX}${number}/`;
+  const prefix = getStoryBranchPrefix(ctx.config, number);
   const pullList = (await ctx.gh.listOpenPulls()).filter(
     (pull) =>
       pull.head.ref.startsWith(prefix) && pull.head.repo?.full_name === pull.base.repo?.full_name,
@@ -387,7 +393,7 @@ export const findStoryPull = async (ctx, number) => {
 };
 
 export const findMergedStoryPull = async (ctx, number) => {
-  const prefix = `${BRANCH_PREFIX}${number}/`;
+  const prefix = getStoryBranchPrefix(ctx.config, number);
   const pullList = (await ctx.gh.listRecentClosedPulls()).filter(
     (pull) =>
       pull.head.ref.startsWith(prefix) &&
@@ -458,7 +464,7 @@ const runClosedItem = async (deps, { agent, item }) =>
   (await finishIfMergedByHuman(deps, { agent, item })) ?? {
     directive: {
       kind: DIRECTIVE.STOP,
-      reason: `#${item.number} is closed under a claim of ${agent} and has no merged PR from a ${BRANCH_PREFIX}${item.number}/* branch`,
+      reason: `#${item.number} is closed under a claim of ${agent} and has no merged PR from a ${getStoryBranchPrefix(deps.ctx.config, item.number)}* branch`,
     },
   };
 
@@ -476,6 +482,78 @@ const resolveStoryPull = async (deps, { agent, item }) => {
       directive: { kind: DIRECTIVE.STOP, reason: `#${item.number}: ${problem}` },
     },
   };
+};
+
+const countMergeabilityWaits = (logDir, number) => {
+  const entryList = readLogEntryList(logDir).filter((entry) => entry.item === number);
+  const lastOtherIndex = entryList.findLastIndex(
+    (entry) => entry.gates?.waitingOnList?.includes(WAITING_ON.GITHUB) !== true,
+  );
+
+  return entryList.length - 1 - lastOtherIndex;
+};
+
+const getPendingDirective = (deps, { item, pull, waitingOnList }) => {
+  if (waitingOnList.includes(WAITING_ON.HUMAN)) {
+    return { kind: DIRECTIVE.HUMAN, reason: `PR #${pull.number} waits on a human` };
+  }
+
+  const isStuckOnGithub =
+    waitingOnList.includes(WAITING_ON.GITHUB) &&
+    countMergeabilityWaits(deps.paths.logDir, item.number) + 1 >= MERGEABILITY_WAIT_LIMIT;
+
+  return isStuckOnGithub
+    ? {
+        kind: DIRECTIVE.HUMAN,
+        reason: `PR #${pull.number}: GitHub has not said for ${MERGEABILITY_WAIT_LIMIT} ticks or more whether it can be merged`,
+      }
+    : { kind: DIRECTIVE.WAIT, seconds: GATE_WAIT_SECONDS };
+};
+
+const getNextConflictRound = async ({ gh, config }, item) => {
+  const conflictStatusList = listAgentCommentList(
+    await gh.listComments(item.number),
+    config.humans,
+  ).filter(
+    ({ comment, marker }) =>
+      comment.id > item.claimCommentId &&
+      marker.kind === STATUS_KIND &&
+      marker.phase === PHASE.FIX &&
+      marker.conflict !== undefined,
+  );
+
+  return conflictStatusList.length + 1;
+};
+
+// A conflict comes from what others merged, so it spends no fix round of the story. It has its own
+// counter with the same limit, or a story could merge `main` for ever.
+const startConflictRound = async (deps, { role, agent, item, pull, gates }) => {
+  const { ctx } = deps;
+  const limit = ctx.config.retries.fixRounds;
+  const conflict = await getNextConflictRound(ctx, item);
+
+  if (conflict > limit) {
+    return {
+      ...(await escalateToHuman(deps, {
+        item,
+        agent,
+        reason: `PR #${pull.number} conflicts with ${BASE_BRANCH} again after ${limit} conflict rounds`,
+      })),
+      gates,
+    };
+  }
+
+  await postStatus(ctx, {
+    number: item.number,
+    role,
+    agent,
+    phase: PHASE.FIX,
+    round: item.round ?? 0,
+    conflict,
+    body: `#${pull.number} has a merge conflict with \`${BASE_BRANCH}\` at ${gates.headSha}. Next phase: fix, conflict round ${conflict} of ${limit}: merge \`${BASE_REF}\` into the branch. It does not count as a fix round.`,
+  });
+
+  return { directive: { kind: DIRECTIVE.CONTINUE }, gates };
 };
 
 const runGatePhase = async (deps, { role, agent, item }) => {
@@ -525,16 +603,30 @@ const runGatePhase = async (deps, { role, agent, item }) => {
         };
   }
 
-  if (gates.result === GATE_STATUS.PENDING) {
-    const directive = gates.waitingOnList.includes(WAITING_ON.HUMAN)
-      ? { kind: DIRECTIVE.HUMAN, reason: `PR #${pull.number} waits on a human` }
-      : { kind: DIRECTIVE.WAIT, seconds: GATE_WAIT_SECONDS };
-
-    return { directive, gates: { ...summary, waitingOnList: gates.waitingOnList } };
-  }
-
   const failedList = gates.gateList.filter((gate) => gate.status === GATE_STATUS.FAIL);
   const fatalGate = failedList.find((gate) => FATAL_GATE_LIST.includes(gate.gate));
+  const holdLabelList = listStoryHoldLabelList(gates);
+
+  // The human took the story out of the agent's hands, so a failed gate starts no fix either.
+  if (holdLabelList.length > 0 && fatalGate === undefined) {
+    return {
+      directive: {
+        kind: DIRECTIVE.HUMAN,
+        reason: `#${item.number} carries "${holdLabelList.join('", "')}": it stays as it is until the label is removed`,
+      },
+      gates: { ...summary, waitingOnList: gates.waitingOnList },
+    };
+  }
+
+  if (gates.result === GATE_STATUS.PENDING) {
+    const { waitingOnList } = gates;
+
+    return {
+      directive: getPendingDirective(deps, { item, pull, waitingOnList }),
+      gates: { ...summary, waitingOnList },
+    };
+  }
+
   const failedNameList = failedList.map((gate) => gate.gate);
 
   if (fatalGate !== undefined) {
@@ -545,6 +637,18 @@ const runGatePhase = async (deps, { role, agent, item }) => {
       },
       gates: { ...summary, failedList: failedNameList },
     };
+  }
+
+  const hasConflict = failedNameList.includes(MERGEABLE_GATE);
+
+  if (hasConflict && failedNameList.length === 1) {
+    return startConflictRound(deps, {
+      role,
+      agent,
+      item,
+      pull,
+      gates: { ...summary, failedList: failedNameList },
+    });
   }
 
   const nextRound = round + 1;
@@ -566,7 +670,7 @@ const runGatePhase = async (deps, { role, agent, item }) => {
     agent,
     phase: PHASE.FIX,
     round: nextRound,
-    body: `Gates fail on #${pull.number} (${failedNameList.join(', ')}). Next phase: fix, round ${nextRound} of ${ctx.config.retries.fixRounds}.`,
+    body: `Gates fail on #${pull.number} (${failedNameList.join(', ')}). Next phase: fix, round ${nextRound} of ${ctx.config.retries.fixRounds}.${hasConflict ? ` The branch has a merge conflict with \`${BASE_BRANCH}\`: merge \`${BASE_REF}\` into it first.` : ''}`,
   });
 
   return {
@@ -788,6 +892,11 @@ const notifySafely = async (deps, message) => {
   }
 };
 
+const checkWaitsOnlyOnGithub = ({ directive, gates }) =>
+  directive?.kind === DIRECTIVE.WAIT &&
+  gates?.waitingOnList?.length === 1 &&
+  gates.waitingOnList[0] === WAITING_ON.GITHUB;
+
 const pauseUnlessStopped = async (deps, milliseconds) => {
   let remainingMs = milliseconds;
 
@@ -841,10 +950,19 @@ export const runLoop = async (deps, { role, instance, once = false }) => {
     const dailyCost = sumDailyCost(readLogEntryList(paths.logDir), ctx.now());
 
     if (dailyCost >= ctx.config.budgets.dailyUsd) {
-      await notifySafely(
-        deps,
-        `${agent} stopped: today's cost ${dailyCost.toFixed(2)} USD reached budgets.dailyUsd ${ctx.config.budgets.dailyUsd}`,
-      );
+      const reason = `today's cost ${dailyCost.toFixed(2)} USD reached budgets.dailyUsd ${ctx.config.budgets.dailyUsd}`;
+      const entry = toLogEntry({
+        at: ctx.now(),
+        role,
+        instance,
+        agent,
+        tick: { directive: { kind: DIRECTIVE.STOP, reason } },
+        durationMs: 0,
+      });
+
+      appendLogEntry(paths.logDir, agent, entry);
+      deps.writeLine(entry);
+      await notifySafely(deps, `${agent} stopped: ${reason}`);
 
       return finish(STOP_REASON.DAILY_CAP, EXIT_CODE.REFUSED, { dailyCostUsd: dailyCost });
     }
@@ -902,7 +1020,7 @@ export const runLoop = async (deps, { role, instance, once = false }) => {
       }
 
       lastNotice = notice;
-    } else {
+    } else if (!checkWaitsOnlyOnGithub(tick)) {
       lastNotice = null;
     }
 

@@ -12,7 +12,10 @@ import {
 } from './requirements.mjs';
 import {
   createDeviationMarker,
+  createTestConfig,
   createTestContext,
+  MARKED_COMMENT_CASE_LIST,
+  OTHER_PROJECT,
   OUTSIDER_LOGIN,
   STORY_BODY,
   withMarker,
@@ -33,8 +36,21 @@ describe('parseStoryBranch', () => {
     ['TOOLS-111/', null],
     ['feature/TOOLS-111/x', null],
     ['main', null],
+    [undefined, null],
   ])('reads %s as %s', (ref, expected) => {
-    expect(parseStoryBranch(ref)).toBe(expected);
+    expect(parseStoryBranch(ref, createTestConfig())).toBe(expected);
+  });
+
+  it.each([
+    ['DOCKET-12/x', 'DOCKET-', 12],
+    ['TOOLS-12/x', 'DOCKET-', null],
+    ['A.B-12/x', 'A.B-', 12],
+    ['AxB-12/x', 'A.B-', null],
+    ['(a+|b)$12/x', '(a+|b)$', 12],
+  ])('reads %s with the prefix %s as %s', (ref, branchPrefix, expected) => {
+    const config = createTestConfig({ project: { ...OTHER_PROJECT, branchPrefix } });
+
+    expect(parseStoryBranch(ref, config)).toBe(expected);
   });
 });
 
@@ -136,6 +152,22 @@ describe('readStoryRequirements', () => {
     ]);
   });
 
+  it.each(MARKED_COMMENT_CASE_LIST)(
+    'takes nothing from a comment of %s: no owner item, no deviation, the same version',
+    async (_name, body) => {
+      const ctx = createTestContext();
+      const number = seedStory(ctx);
+
+      ctx.gh.seedComment({ number, body: withMarker(DEVIATION_MARKER, 'why') });
+
+      const before = await readStoryRequirements(ctx, { number });
+
+      ctx.gh.seedComment({ number, body });
+
+      expect(await readStoryRequirements(ctx, { number })).toEqual(before);
+    },
+  );
+
   it('keeps a deviation with the wording it was recorded for', async () => {
     const ctx = createTestContext();
     const number = seedStory(ctx);
@@ -159,6 +191,16 @@ describe('readStoryRequirements', () => {
     expect(await readStoryRequirements(ctx, { number: issue })).toBeNull();
     expect(await readStoryRequirements(ctx, { number: pull })).toBeNull();
     expect(await readStoryRequirements(ctx, { number: 999 })).toBeNull();
+  });
+
+  it('reads no comment of a fork that uses the branch name of the story', async () => {
+    const ctx = createTestContext();
+    const number = seedStory(ctx);
+    const pull = ctx.gh.seedPull({ headRef: `TOOLS-${number}/guard`, isFork: true });
+
+    ctx.gh.seedComment({ number: pull, body: 'Thank you, but no.' });
+
+    expect((await readStoryRequirements(ctx, { number })).itemList).toHaveLength(4);
   });
 
   it('does not take a GitHub failure for a missing story', async () => {
@@ -232,6 +274,38 @@ describe('readPullRequirements', () => {
 
     expect(await readPullRequirements(ctx, { pull })).toMatchObject({ story });
     expect(await readPullRequirements(ctx, { pull: cardPull })).toBeNull();
+  });
+
+  it('finds the story by the branch prefix of the config', async () => {
+    const ctx = createTestContext({ config: createTestConfig({ project: OTHER_PROJECT }) });
+    const story = seedStory(ctx);
+    const number = ctx.gh.seedPull({ headRef: `DOCKET-${story}/guard` });
+    const foreignNumber = ctx.gh.seedPull({ headRef: `TOOLS-${story}/guard` });
+
+    ctx.gh.seedComment({ number, body: 'Also guard tabs.' });
+    ctx.gh.seedComment({ number: foreignNumber, body: 'Not about this story.' });
+
+    const requirements = await readPullRequirements(ctx, { pull: await ctx.gh.getPull(number) });
+
+    expect(requirements).toMatchObject({ story });
+    expect(requirements.itemList.at(-1)).toMatchObject({ id: 'C1', text: 'Also guard tabs.' });
+    expect(await readStoryRequirements(ctx, { number: story })).toEqual(requirements);
+    expect(
+      await readPullRequirements(ctx, { pull: await ctx.gh.getPull(foreignNumber) }),
+    ).toBeNull();
+  });
+
+  it('reads the comments of a merged pull request too', async () => {
+    const ctx = createTestContext();
+    const story = seedStory(ctx);
+    const number = ctx.gh.seedPull({ headRef: `TOOLS-${story}/guard` });
+
+    ctx.gh.seedComment({ number, body: 'Also guard tabs.' });
+    ctx.gh.closePull(number);
+
+    const { itemList } = await readPullRequirements(ctx, { pull: await ctx.gh.getPull(number) });
+
+    expect(itemList.at(-1)).toMatchObject({ id: 'C1', text: 'Also guard tabs.' });
   });
 });
 

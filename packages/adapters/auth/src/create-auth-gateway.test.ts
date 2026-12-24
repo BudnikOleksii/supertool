@@ -15,6 +15,7 @@ const SIGN_UP_INPUT = {
   name: 'Ada Lovelace',
   email: EMAIL,
   password: PASSWORD,
+  locale: 'uk',
 };
 
 const report = vi.fn();

@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 
+import { readCiScriptChange, ROOT_MANIFEST } from './ci-scripts.mjs';
 import { createUsageError, EXIT_CODE, parseItemNumber, runCli } from './cli.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
 import {
@@ -12,9 +13,11 @@ import {
   TRANSITION_VIA,
 } from './labels.mjs';
 import { checkIsTrustedLogin, findLatestMarkerComment, parseMarker } from './markers.mjs';
+import { getMergeability, MERGEABILITY, rereadUntilMergeabilityKnown } from './mergeability.mjs';
 import {
   checkIsCurrentVerdict,
   readPullRequirements,
+  readPullStory,
   REQUIREMENT_REASON,
 } from './requirements.mjs';
 import { WAIT_HUMAN } from './story-review.mjs';
@@ -30,6 +33,24 @@ export const WAITING_ON = {
   REVIEWER: 'reviewer',
   HUMAN: 'human',
   AUTHOR: 'author',
+  GITHUB: 'github',
+};
+
+export const MERGEABLE_GATE = 'mergeable';
+const BLOCKING_LABELS_GATE = 'blocking-labels';
+
+export const MERGEABLE_REASON = {
+  CONFLICT: 'merge-conflict',
+  UNKNOWN: 'mergeability-not-computed',
+};
+
+export const LABEL_CARRIER = {
+  PULL: 'pull-request',
+  STORY: 'story',
+};
+
+export const BLOCKING_LABELS_REASON = {
+  STORY_NOT_FOUND: 'story-not-found',
 };
 
 export const HUMAN_THREAD_STATE = {
@@ -321,6 +342,33 @@ const evaluateAuthorGate = (pull, config) => {
   };
 };
 
+const evaluateMergeableGate = (pull) => {
+  const mergeability = getMergeability(pull);
+  const detail = {
+    mergeability,
+    mergeableState: pull.mergeable_state ?? null,
+    baseRef: pull.base.ref,
+  };
+
+  if (mergeability === MERGEABILITY.MERGEABLE) {
+    return { gate: MERGEABLE_GATE, status: GATE_STATUS.PASS, detail };
+  }
+
+  return mergeability === MERGEABILITY.CONFLICTING
+    ? {
+        gate: MERGEABLE_GATE,
+        status: GATE_STATUS.FAIL,
+        waitingOn: WAITING_ON.AUTHOR,
+        detail: { ...detail, reason: MERGEABLE_REASON.CONFLICT },
+      }
+    : {
+        gate: MERGEABLE_GATE,
+        status: GATE_STATUS.PENDING,
+        waitingOn: WAITING_ON.GITHUB,
+        detail: { ...detail, reason: MERGEABLE_REASON.UNKNOWN },
+      };
+};
+
 const evaluateApprovedGate = ({ isRequired, approval }) => {
   if (!isRequired) {
     return { gate: 'approved', status: GATE_STATUS.PASS, required: false, detail: approval };
@@ -371,32 +419,62 @@ const syncNeedsHuman = async (ctx, { pull, eventList, isRisky, approval }) => {
   return { hasNeedsHuman, action: null };
 };
 
-const evaluateBlockingLabelGate = ({ pull, config, hasNeedsHuman }) => {
-  const blockingLabelList = [
+const listCarriedLabelList = ({ on, item, config, hasNeedsHuman }) =>
+  [
     ...(hasNeedsHuman ? [config.labels.needsHuman] : []),
-    ...(checkHasLabelKey(pull, config, 'needsInput') ? [config.labels.needsInput] : []),
+    ...(checkHasLabelKey(item, config, 'needsInput') ? [config.labels.needsInput] : []),
+  ].map((label) => ({ on, number: item.number, label }));
+
+const evaluateBlockingLabelGate = ({ pull, story, config, hasNeedsHuman }) => {
+  const isStoryMissing = story?.issue === null;
+  const carrierList = [
+    ...listCarriedLabelList({ on: LABEL_CARRIER.PULL, item: pull, config, hasNeedsHuman }),
+    ...(story === null || isStoryMissing
+      ? []
+      : listCarriedLabelList({
+          on: LABEL_CARRIER.STORY,
+          item: story.issue,
+          config,
+          hasNeedsHuman: checkHasLabelKey(story.issue, config, 'needsHuman'),
+        })),
   ];
-  const isClear = blockingLabelList.length === 0;
+  const isClear = carrierList.length === 0 && !isStoryMissing;
 
   return {
-    gate: 'blocking-labels',
+    gate: BLOCKING_LABELS_GATE,
     status: isClear ? GATE_STATUS.PASS : GATE_STATUS.PENDING,
     ...(isClear ? {} : { waitingOn: WAITING_ON.HUMAN }),
-    detail: { blockingLabelList },
+    detail: {
+      blockingLabelList: [...new Set(carrierList.map(({ label }) => label))],
+      carrierList,
+      ...(isStoryMissing
+        ? { reason: BLOCKING_LABELS_REASON.STORY_NOT_FOUND, story: story.number }
+        : {}),
+    },
   };
 };
 
+export const listStoryHoldLabelList = ({ gateList }) =>
+  gateList
+    .find(({ gate }) => gate === BLOCKING_LABELS_GATE)
+    .detail.carrierList.filter(({ on }) => on === LABEL_CARRIER.STORY)
+    .map(({ label }) => label);
+
 export const evaluateGates = async (ctx, { number }) => {
   const { gh, config } = ctx;
-  const pull = await gh.getPull(number);
+  const pull = await rereadUntilMergeabilityKnown(ctx, { pull: await gh.getPull(number) });
   const headSha = pull.head.sha;
   const type = checkHasLabelKey(pull, config, 'prd') ? PULL_TYPE.PRD : PULL_TYPE.CODE;
   const eventList = await gh.listEvents(number);
   const fileList = await gh.listPullFiles(number);
-  const riskyFileList = listRiskyFileList(
-    fileList.flatMap((file) => [file.filename, file.previous_filename]).filter(Boolean),
-    config.riskyPaths,
-  );
+  const fileNameList = fileList
+    .flatMap((file) => [file.filename, file.previous_filename])
+    .filter(Boolean);
+  const ciScriptChange = await readCiScriptChange(ctx, { pull, fileNameList });
+  const riskyFileList = [
+    ...listRiskyFileList(fileNameList, config.riskyPaths),
+    ...(ciScriptChange.isRisky ? [ROOT_MANIFEST] : []),
+  ];
   const isRisky = riskyFileList.length > 0;
   const approvalSync = await syncApproved(ctx, { number, pull, eventList });
   const approval = approvalSync.approval;
@@ -404,6 +482,7 @@ export const evaluateGates = async (ctx, { number }) => {
   const gateList = [
     evaluateOpenGate(pull),
     evaluateAuthorGate(pull, config),
+    evaluateMergeableGate(pull),
     evaluateCiGate({
       requiredCheckList: await gh.getRequiredCheckList(pull.base.ref),
       checkRunList: await gh.listCheckRuns(headSha),
@@ -418,7 +497,12 @@ export const evaluateGates = async (ctx, { number }) => {
     }),
     await readHumanThreadGate(ctx, { pull }),
     evaluateApprovedGate({ isRequired: type === PULL_TYPE.PRD || isRisky, approval }),
-    evaluateBlockingLabelGate({ pull, config, hasNeedsHuman: needsHumanSync.hasNeedsHuman }),
+    evaluateBlockingLabelGate({
+      pull,
+      story: await readPullStory(ctx, { pull }),
+      config,
+      hasNeedsHuman: needsHumanSync.hasNeedsHuman,
+    }),
   ];
 
   return {
@@ -428,6 +512,7 @@ export const evaluateGates = async (ctx, { number }) => {
     headSha,
     risky: isRisky,
     riskyFileList,
+    changedCiScriptList: ciScriptChange.changedScriptList,
     result: mergeStatusList(gateList.map((gate) => gate.status)),
     waitingOnList: [...new Set(gateList.map((gate) => gate.waitingOn).filter(Boolean))],
     gateList,

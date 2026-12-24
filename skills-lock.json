@@ -9,8 +9,16 @@
       "source": "homegrown (shared rules of every afk role, SDD-02)",
       "sourceType": "local"
     },
+    "afk-team-lead": {
+      "source": "homegrown (afk team-lead role, SDD-05)",
+      "sourceType": "local"
+    },
     "create-pr": {
       "source": "homegrown (converted from the legacy create-pr command)",
+      "sourceType": "local"
+    },
+    "feature-slice": {
+      "source": "homegrown (scaffold and decisions of a feature slice, ARCH-07)",
       "sourceType": "local"
     },
     "grill-me": {
@@ -41,8 +49,8 @@
       "source": "example/track-my-life (carried config, ED3)",
       "sourceType": "local"
     },
-    "story-cycle": {
-      "source": "homegrown (deprecated BMAD story pipeline; SDD-05 removes it)",
+    "slice-migration": {
+      "source": "homegrown (migration of a scenario into a feature slice, ARCH-07)",
       "sourceType": "local"
     },
     "vercel-composition-patterns": {

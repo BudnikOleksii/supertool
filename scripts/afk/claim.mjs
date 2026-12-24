@@ -11,6 +11,7 @@ import {
   listAgentCommentList,
   stripMarker,
 } from './markers.mjs';
+import { getStoryBranchPrefix } from './requirements.mjs';
 
 export const CLAIM_REASON = {
   CLOSED: 'closed',
@@ -30,7 +31,6 @@ const CLAIM_KIND_LIST = [CLAIM_KIND, TAKEOVER_KIND];
 const OPEN_STATE = 'open';
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60_000;
-const BRANCH_PREFIX = 'TOOLS-';
 const COMMAND_LIST = ['claim', 'heartbeat', 'takeover', 'release', 'reap'];
 
 const convertToClaim = ({ comment, marker }) => ({
@@ -302,7 +302,7 @@ export const takeoverClaim = async (ctx, { number, agent }) => {
     ...result,
     previousClaim: summarizeClaim(staleClaim),
     lastStatus: getLastStatus({ commentList, config: ctx.config }),
-    branchList: await ctx.gh.listMatchingBranches(`${BRANCH_PREFIX}${number}/`),
+    branchList: await ctx.gh.listMatchingBranches(getStoryBranchPrefix(ctx.config, number)),
   };
 };
 

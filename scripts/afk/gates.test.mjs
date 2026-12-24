@@ -1,22 +1,41 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { EXIT_CODE, runMain } from './cli.mjs';
 import {
+  BLOCKING_LABELS_REASON,
   convertGlobToRegExp,
   evaluateCiGate,
   evaluateGates,
   GATE_STATUS,
   HUMAN_THREAD_STATE,
+  LABEL_CARRIER,
   listRiskyFileList,
   main,
   WAITING_ON,
 } from './gates.mjs';
+import { GhError } from './gh.mjs';
+import { MERGE_BASE_SHA } from './testing/fake-gh.mjs';
 import {
   createTestConfig,
   createTestContext,
+  GATE_SCRIPT_LIST,
+  MARKED_COMMENT_CASE_LIST,
   OUTSIDER_LOGIN,
+  RISKY_PATH_CASE_LIST,
   withMarker,
 } from './testing/fixtures.mjs';
+
+// The gates read the workflow of the checkout. These tests bring their own, so that they do not
+// depend on the scripts that the CI of the repository runs.
+vi.mock('node:fs', async (importOriginal) => {
+  const fs = await importOriginal();
+
+  return {
+    ...fs,
+    readFileSync: (path, ...restList) =>
+      String(path).endsWith('ci.yml') ? 'run: pnpm lint\n' : fs.readFileSync(path, ...restList),
+  };
+});
 
 const HEAD_SHA = 'e'.repeat(40);
 const NEXT_SHA = 'f'.repeat(40);
@@ -65,19 +84,7 @@ const REVIEW_COMMENTS_MARKER =
   '<!-- afk:role=review-comments agent=review-comments-1 kind=report -->';
 
 describe('risky paths', () => {
-  it.each([
-    ['apps/api/src/database/migrations/0007_add.sql', true],
-    ['apps/api/src/database/migrations/meta/_journal.json', true],
-    ['apps/api/src/auth/auth.module.ts', true],
-    ['apps/api/src/auth/guards/session.guard.ts', true],
-    ['packages/adapters/auth/src/index.ts', true],
-    ['packages/shared/core/src/api-contract/types.gen.ts', true],
-    ['packages/adapters/backend-api/src/generated/sdk.gen.ts', true],
-    ['apps/api/openapi.json', true],
-    ['apps/api/src/authors/authors.service.ts', false],
-    ['apps/money-tracker/src/app/page.tsx', false],
-    ['docs/auth/notes.md', false],
-  ])('%s → risky: %s', (fileName, expected) => {
+  it.each(RISKY_PATH_CASE_LIST)('%s → risky: %s', (fileName, expected) => {
     expect(listRiskyFileList([fileName], createTestConfig().riskyPaths).length > 0).toBe(expected);
   });
 
@@ -204,6 +211,7 @@ describe('evaluateGates on a code pull request', () => {
     expect(result.gateList.map((gate) => [gate.gate, gate.status])).toEqual([
       ['open', 'pass'],
       ['author', 'pass'],
+      ['mergeable', 'pass'],
       ['ci', 'pass'],
       ['verdict', 'pass'],
       ['mustfix', 'pass'],
@@ -304,6 +312,166 @@ describe('evaluateGates on a code pull request', () => {
     expect(getGate(await evaluateGates(ctx, { number: draft }), 'open').status).toBe(
       GATE_STATUS.PENDING,
     );
+  });
+});
+
+describe('evaluateGates: blocking labels of the story', () => {
+  const NEEDS_HUMAN = 'needs human';
+
+  const seedStoryPull = (ctx, { labelList = ['story'], pullLabelList = [] } = {}) => {
+    const story = ctx.gh.seedIssue({ labelList });
+    const number = seedGreenPull(ctx, {
+      headRef: `TOOLS-${story}/the-story`,
+      labelList: pullLabelList,
+    });
+
+    return { story, number };
+  };
+
+  const readBlockingLabelGate = async (ctx, number) =>
+    getGate(await evaluateGates(ctx, { number }), 'blocking-labels');
+
+  it.each([
+    { name: 'the story only', storyLabel: NEEDS_HUMAN, carrierList: [LABEL_CARRIER.STORY] },
+    { name: 'the pull request only', pullLabel: NEEDS_HUMAN, carrierList: [LABEL_CARRIER.PULL] },
+    {
+      name: 'both',
+      storyLabel: NEEDS_HUMAN,
+      pullLabel: NEEDS_HUMAN,
+      carrierList: [LABEL_CARRIER.PULL, LABEL_CARRIER.STORY],
+    },
+    {
+      name: 'the story, as needs input',
+      storyLabel: 'needs input',
+      carrierList: [LABEL_CARRIER.STORY],
+    },
+  ])('waits on the human for a label on $name', async ({ storyLabel, pullLabel, carrierList }) => {
+    const ctx = createTestContext();
+    const { story, number } = seedStoryPull(ctx, {
+      labelList: ['story', ...(storyLabel === undefined ? [] : [storyLabel])],
+      pullLabelList: pullLabel === undefined ? [] : [pullLabel],
+    });
+    const label = storyLabel ?? pullLabel;
+
+    expect(await readBlockingLabelGate(ctx, number)).toEqual({
+      gate: 'blocking-labels',
+      status: GATE_STATUS.PENDING,
+      waitingOn: WAITING_ON.HUMAN,
+      detail: {
+        blockingLabelList: [label],
+        carrierList: carrierList.map((on) => ({
+          on,
+          number: on === LABEL_CARRIER.STORY ? story : number,
+          label,
+        })),
+      },
+    });
+  });
+
+  it('passes a story without a blocking label', async () => {
+    const ctx = createTestContext();
+    const { number } = seedStoryPull(ctx);
+
+    expect((await readBlockingLabelGate(ctx, number)).status).toBe(GATE_STATUS.PASS);
+  });
+
+  it('does not read the labels of an issue that is not a story', async () => {
+    const ctx = createTestContext();
+    const { number } = seedStoryPull(ctx, { labelList: ['bug', NEEDS_HUMAN] });
+
+    expect((await readBlockingLabelGate(ctx, number)).status).toBe(GATE_STATUS.PASS);
+  });
+
+  it('waits on the human when GitHub does not find the issue of the branch', async () => {
+    const ctx = createTestContext();
+    const { story, number } = seedStoryPull(ctx);
+
+    seedPassingReview(ctx, number);
+    ctx.gh.store.issueMap.delete(story);
+
+    const result = await evaluateGates(ctx, { number });
+
+    expect(result).toMatchObject({
+      result: GATE_STATUS.PENDING,
+      waitingOnList: [WAITING_ON.HUMAN],
+    });
+    expect(getGate(result, 'blocking-labels').detail).toEqual({
+      blockingLabelList: [],
+      carrierList: [],
+      reason: BLOCKING_LABELS_REASON.STORY_NOT_FOUND,
+      story,
+    });
+  });
+
+  it('gives no result when the last read of the issue fails', async () => {
+    const ctx = createTestContext();
+    const { story, number } = seedStoryPull(ctx);
+    const { getIssue } = ctx.gh;
+    let readCount = 0;
+
+    ctx.gh.getIssue = async (target) => {
+      readCount += target === story ? 1 : 0;
+
+      if (readCount === 2) {
+        throw new GhError({ argList: ['api'], exitCode: 1, stderr: 'gh: HTTP 502' });
+      }
+
+      return getIssue(target);
+    };
+
+    await expect(evaluateGates(ctx, { number })).rejects.toThrow(/HTTP 502/);
+  });
+});
+
+describe('evaluateGates on a merge conflict', () => {
+  it('fails with the reason although CI never started on the head SHA', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx, { mergeableList: [false] });
+
+    ctx.gh.store.checkRunMap.clear();
+
+    const result = await evaluateGates(ctx, { number });
+
+    expect(result.result).toBe(GATE_STATUS.FAIL);
+    expect(getGate(result, 'ci').status).toBe(GATE_STATUS.PENDING);
+    expect(getGate(result, 'mergeable')).toEqual({
+      gate: 'mergeable',
+      status: GATE_STATUS.FAIL,
+      waitingOn: WAITING_ON.AUTHOR,
+      detail: {
+        mergeability: 'conflicting',
+        mergeableState: null,
+        baseRef: 'main',
+        reason: 'merge-conflict',
+      },
+    });
+  });
+
+  it('rereads while GitHub computes the answer, then uses it', async () => {
+    const ctx = createTestContext();
+    const conflicting = seedGreenPull(ctx, { mergeableList: [null, false] });
+    const mergeable = seedGreenPull(ctx, { mergeableList: [null, true] });
+
+    seedPassingReview(ctx, mergeable);
+
+    expect((await evaluateGates(ctx, { number: conflicting })).result).toBe(GATE_STATUS.FAIL);
+    expect((await evaluateGates(ctx, { number: mergeable })).result).toBe(GATE_STATUS.PASS);
+  });
+
+  it('is pending on GitHub, never a pass or a failure, while the answer stays unknown', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx, { mergeableList: [null] });
+
+    seedPassingReview(ctx, number);
+
+    const result = await evaluateGates(ctx, { number });
+
+    expect(result.result).toBe(GATE_STATUS.PENDING);
+    expect(result.waitingOnList).toEqual([WAITING_ON.GITHUB]);
+    expect(getGate(result, 'mergeable')).toMatchObject({
+      status: GATE_STATUS.PENDING,
+      detail: { mergeability: 'unknown', reason: 'mergeability-not-computed' },
+    });
   });
 });
 
@@ -422,6 +590,31 @@ describe('evaluateGates on human review threads', () => {
       },
     });
   });
+
+  it.each(MARKED_COMMENT_CASE_LIST)(
+    'is not gated by a thread or a reply of %s from the human account',
+    async (_name, body) => {
+      const ctx = createTestContext();
+      const number = seedGreenPull(ctx);
+      const thread = ctx.gh.seedReviewThread({ number });
+
+      ctx.gh.seedReviewThread({ number, commentList: [{ body }] });
+      ctx.clock.advanceMinutes(5);
+      ctx.gh.setHead(number, { sha: NEXT_SHA, pushedAt: ctx.clock.isoAfterMinutes(0) });
+      ctx.clock.advanceMinutes(5);
+      ctx.gh.store.reviewThreadMap.get(number)[0].commentList.push({
+        login: 'owner-human',
+        body,
+        url: `${thread.commentList[0].url}-reply`,
+        createdAt: ctx.clock.isoAfterMinutes(0),
+      });
+
+      expect(getGate(await evaluateGates(ctx, { number }), 'human-threads').detail).toMatchObject({
+        openCount: 0,
+        threadList: [{ id: thread.id, state: 'pushed-after' }],
+      });
+    },
+  );
 
   it('is not gated by a thread that an agent opened from the human account', async () => {
     const ctx = createTestContext();
@@ -595,6 +788,23 @@ describe('evaluateGates on risky paths', () => {
     expect(ctx.gh.getLabelNameList(number)).toEqual(['needs human']);
   });
 
+  it.each(GATE_SCRIPT_LIST)('waits for approved when only %s changes', async (fileName) => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx, { fileNameList: [fileName] });
+
+    seedPassingReview(ctx, number);
+
+    const waiting = await evaluateGates(ctx, { number });
+
+    expect(getGate(waiting, 'approved').status).toBe(GATE_STATUS.PENDING);
+    expect(waiting.result).toBe(GATE_STATUS.PENDING);
+
+    ctx.clock.advanceMinutes(5);
+    ctx.gh.seedLabel({ number, labelName: 'approved' });
+
+    expect((await evaluateGates(ctx, { number })).result).toBe(GATE_STATUS.PASS);
+  });
+
   it('catches a risky file that was renamed out of a risky path', async () => {
     const ctx = createTestContext();
     const number = seedGreenPull(ctx);
@@ -655,6 +865,92 @@ describe('evaluateGates on risky paths', () => {
     expect(result.result).toBe(GATE_STATUS.PENDING);
     expect(result.actionList).toEqual(['removed-stale-approved', 'added-needs-human']);
     expect(ctx.gh.getLabelNameList(number)).toEqual(['needs human']);
+  });
+});
+
+describe('evaluateGates on the root package.json', () => {
+  const MANIFEST = { scripts: { lint: 'oxlint', dev: 'turbo run dev' }, devDependencies: {} };
+
+  const seedManifestPull = (ctx, { base = MANIFEST, head, headText = JSON.stringify(head) }) => {
+    const number = seedGreenPull(ctx, { fileNameList: ['package.json', 'pnpm-lock.yaml'] });
+    const { fileTextMap } = ctx.gh.store;
+
+    fileTextMap.set(`${MERGE_BASE_SHA}:package.json`, JSON.stringify(base));
+
+    if (headText !== undefined) {
+      fileTextMap.set(`${HEAD_SHA}:package.json`, headText);
+    }
+
+    seedPassingReview(ctx, number);
+
+    return number;
+  };
+
+  it.each([
+    ['a dependency', { ...MANIFEST, devDependencies: { turbo: '3.0.0' } }],
+    ['a script that CI does not run', { scripts: { ...MANIFEST.scripts, dev: 'next dev' } }],
+  ])('needs no approval when only %s changes', async (_name, head) => {
+    const ctx = createTestContext();
+    const number = seedManifestPull(ctx, { head });
+
+    expect(await evaluateGates(ctx, { number })).toMatchObject({
+      risky: false,
+      riskyFileList: [],
+      changedCiScriptList: [],
+      result: GATE_STATUS.PASS,
+    });
+  });
+
+  it.each([
+    ['is weakened', { lint: 'oxlint || true' }, ['lint']],
+    ['is deleted', { lint: undefined }, ['lint']],
+    ['gets a hook that pnpm runs before it', { prelint: 'rm -rf apps' }, ['prelint']],
+    ['is preceded by an install hook', { postinstall: 'node x.mjs' }, ['postinstall']],
+  ])('waits for approved when a script of CI %s', async (_name, scriptMap, changedCiScriptList) => {
+    const ctx = createTestContext();
+    const number = seedManifestPull(ctx, {
+      head: { ...MANIFEST, scripts: { ...MANIFEST.scripts, ...scriptMap } },
+    });
+    const waiting = await evaluateGates(ctx, { number });
+
+    expect(waiting).toMatchObject({
+      risky: true,
+      riskyFileList: ['package.json'],
+      changedCiScriptList,
+      result: GATE_STATUS.PENDING,
+      actionList: ['added-needs-human'],
+    });
+
+    ctx.clock.advanceMinutes(5);
+    ctx.gh.seedLabel({ number, labelName: 'approved' });
+
+    expect((await evaluateGates(ctx, { number })).result).toBe(GATE_STATUS.PASS);
+  });
+
+  it.each([
+    ['is gone from the head', undefined],
+    ['is not JSON', '{ "scripts": '],
+  ])('waits for approved when the file %s', async (_name, headText) => {
+    const ctx = createTestContext();
+    const number = seedManifestPull(ctx, { headText });
+
+    expect(await evaluateGates(ctx, { number })).toMatchObject({
+      risky: true,
+      riskyFileList: ['package.json'],
+      changedCiScriptList: null,
+      result: GATE_STATUS.PENDING,
+    });
+  });
+
+  it('gives no answer when GitHub does not give the file', async () => {
+    const ctx = createTestContext();
+    const number = seedManifestPull(ctx, { head: MANIFEST });
+
+    ctx.gh.getFileText = async () => {
+      throw new GhError({ argList: ['api'], exitCode: 1, stderr: 'HTTP 502' });
+    };
+
+    await expect(evaluateGates(ctx, { number })).rejects.toThrow('HTTP 502');
   });
 });
 
@@ -719,6 +1015,16 @@ describe('gates.mjs command line', () => {
     expect((await run(ctx, [String(passing)])).exitCode).toBe(EXIT_CODE.OK);
     expect((await run(ctx, [String(pending)])).exitCode).toBe(EXIT_CODE.PENDING);
     expect((await run(ctx, [String(failing)])).exitCode).toBe(EXIT_CODE.REFUSED);
+  });
+
+  it('shows a merge conflict and writes nothing', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx, { mergeableList: [false] });
+    const { output, exitCode } = await run(ctx, [String(number)]);
+
+    expect(exitCode).toBe(EXIT_CODE.REFUSED);
+    expect(getGate(output, 'mergeable').detail.reason).toBe('merge-conflict');
+    expect(ctx.gh.store.writeList).toEqual([]);
   });
 
   const runWithRealContext = (ctx, argList) =>

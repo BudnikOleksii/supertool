@@ -20,7 +20,8 @@ pnpm --filter @supertool/money-tracker type-check
 ## Layout
 
 - `src/app/[locale]/` holds route files; each route keeps its own `components/`, `constants/` and `utils/` next to its `page.tsx`.
-- `src/actions/` holds server reads and server actions, `src/components/` the components shared by several routes, `src/i18n/` the next-intl request config and message loading.
+- A user scenario that is migrated lives in `packages/features` ([packages/features/AGENTS.md](../../packages/features/AGENTS.md)): the page renders its `ui` entry and passes the action bound in `@supertool/app-shell/src/server-actions/` as a prop.
+- The app holds no server read of its own: reads are in the `api/` segment of a slice in `packages/features`, or in `packages/entities` when two or more slices use them. `src/components/` holds the components shared by several routes, `src/i18n/` the next-intl request config and message loading.
 - The route map is `@supertool/config/src/routes/routes`; `src/proxy.ts` is the auth and locale proxy; its session-cookie check comes from `createProxyPorts()`. It redirects a page request without a session cookie to sign-in, but lets a server action through: the API answers it with `UNAUTHORIZED` and the form keeps its values.
 - `next.config.ts` parses `API_URL` itself for the `/api/*` rewrite, with a localhost default (T-48). Code under `src/` never reads `process.env`; see [docs/ai/knowledge/ports.md](../../docs/ai/knowledge/ports.md).
 - Sign-in, sign-up, change-password and sign-out go through `usePorts().auth`; the root layout mounts `PortsProvider`. The app never imports better-auth.
@@ -29,22 +30,22 @@ pnpm --filter @supertool/money-tracker type-check
 ## RSC data fetching
 
 - Fetch data in async server components and pass it to client components as props.
-- Use an async server wrapper component (for example `TransactionListServer`) that fetches data and renders the matching client component.
+- Use an async server wrapper component (for example `TransactionListServer` of `packages/features/src/transactions-list`) that fetches data and renders the matching client component.
 - Wrap each server wrapper in its own `<Suspense>` boundary with a skeleton fallback, so the parts stream independently.
-- Give `<Suspense>` a `key` derived from the filters or `searchParams`, so the boundary resets when a filter changes (see `src/app/[locale]/transactions/utils/build-transactions-suspense-key.ts`).
+- Give `<Suspense>` a `key` derived from the filters or `searchParams`, so the boundary resets when a filter changes (see `packages/features/src/transactions-list/model/build-transactions-suspense-key.ts`).
 - Read `searchParams` in `page.tsx` (server), parse them with a `parse*SearchParams` helper and pass the result to the server wrappers.
 
-## Reads and mutations (`src/actions/`)
+## Reads and mutations
 
-- Read functions (`fetch-*.ts`) are plain async functions without `'use server'`, importable by server components.
-- Mutation functions (`create*`, `update*`, `delete*`, …) are server actions (`'use server'`) that return the discriminated `ActionState` (`@supertool/lib/src/action-state/action-state`).
-- Both call the API through `backendApi`: `(await getServerPorts()).backendApi` in a read, `(await createServerPorts()).backendApi` in a server action. A method resolves with data or throws `AppError`.
+- Readers (`api/fetch-*.ts` in `packages/features` and `packages/entities`) start with `import 'server-only'`, not with `'use server'`; server components call them.
+- A mutation is an action factory of a slice, bound in `packages/app-shell/src/server-actions/`; the app declares no server action of its own. It returns the discriminated `ActionState` (`@supertool/lib/src/action-state/action-state`).
+- Both call the API through `backendApi`: `(await getServerPorts()).backendApi` in a read, `(await createServerPorts()).backendApi` in the binding of a server action. A method resolves with data or throws `AppError`.
 - A mutation catches with `toActionState(error)` (`@supertool/lib/src/action-state/to-action-state`).
-- A read catches with `resolveReadFailure(error)` (`@supertool/app-shell/src/guards/resolve-read-failure`) and returns `{ status: 'success', … } | { status: 'error' }`: 401 redirects to sign-in, and a failure is never returned as an empty list or as "not found". Handle `NOT_FOUND` before it, as in `fetch-transaction.ts`. A read that two or more slices use lives in `packages/entities` and takes the port as a parameter: [packages/entities/AGENTS.md](../../packages/entities/AGENTS.md).
-- A mutation surface renders the error code with `ActionErrorMessage` (`@supertool/widgets/src/action-error/ui/ActionErrorMessage`). It shows an expired session with a link to sign-in (T-113), so no namespace has an `UNAUTHORIZED` text.
+- A read catches with `resolveReadFailure(error)` (`@supertool/app-shell/src/guards/resolve-read-failure`) and returns `{ status: 'success', … } | { status: 'error' }`: 401 redirects to sign-in, and a failure is never returned as an empty list or as "not found". Handle `NOT_FOUND` before it, as in `packages/features/src/transaction-form/api/fetch-transaction.ts`. A read that two or more slices use lives in `packages/entities` and takes the port as a parameter: [packages/entities/AGENTS.md](../../packages/entities/AGENTS.md).
+- A mutation surface renders the error code with `ActionErrorMessage` (`@supertool/entities/src/session/ui/ActionErrorMessage`). It shows an expired session with a link to sign-in (T-113), so no namespace has an `UNAUTHORIZED` text.
 - Tests answer the port with `createFakeServerPorts` from `@supertool/port-fakes`; they never mock the generated SDK.
 - After a mutation, rely on `revalidatePath` to refresh data. Do NOT duplicate server-fetched data in client state.
-- Forms use react-hook-form + zod and submit the server action through `useActionState`, never the deprecated `useFormState`. The example to follow is `src/app/[locale]/categories/components/category-form/hooks/use-category-form.ts`.
+- Forms use react-hook-form + zod and submit the server action through `useActionState`, never the deprecated `useFormState`. The example to follow is `packages/features/src/categories-manage/ui/category-form/use-category-form.ts`.
 
 ## State
 
@@ -55,10 +56,11 @@ pnpm --filter @supertool/money-tracker type-check
 
 - NEVER write a route path literal (`'/sign-in'`, `'/'`, …). Paths live in the `ROUTES` `as const` map in `@supertool/config/src/routes/routes`; reference `ROUTES.signIn` and the path helpers next to it everywhere: pages, `proxy.ts`, redirects, and `NavigationLink` / `UnderlineLink` hrefs.
 - A change to `proxy.ts`, a layout `redirect()` or locale routing is checked in the running app (sign-up, sign-in in both locales) before it is called done: redirect loops pass every static gate. Never write Next's internal `x-middleware-*` headers by hand (it broke next-intl's locale resolution); forward a request header with `NextResponse.next({ request: { headers } })`. Do not redirect on locale in a shared layout: the saved locale is applied once at sign-in success with a hard navigation (`globalThis.location.assign`).
-- Locale-aware navigation (`redirect`, `usePathname`, `useRouter`, `NavigationLink` from `@supertool/lib/src/i18n-navigation/`) is described in `.claude/rules/next-navigation.md`, because it also binds `packages/shell` and `packages/widgets`.
+- Locale-aware navigation (`redirect`, `usePathname`, `useRouter`, `NavigationLink` from `@supertool/lib/src/i18n-navigation/`) is described in `.claude/rules/next-navigation.md`, because it also binds `packages/shell` and `packages/features`.
 
 ## Further reading
 
 - Tests: [docs/ai/knowledge/testing.md](../../docs/ai/knowledge/testing.md).
 - Visual QA for anything a user can see: [docs/ai/knowledge/visual-qa.md](../../docs/ai/knowledge/visual-qa.md).
+- Moving a scenario of this app into `packages/features`: [docs/ai/knowledge/slice-migration.md](../../docs/ai/knowledge/slice-migration.md).
 - Where new frontend code will live after the migration: `docs/architecture/target-architecture.md` (the target, not today's tree).

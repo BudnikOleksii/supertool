@@ -41,6 +41,7 @@ jobs:
       lint: ${{ steps.changes.outputs.lint }}
       arch-contour: ${{ steps.changes.outputs.arch-contour }}
       fmt-check: ${{ steps.changes.outputs.fmt-check }}
+      ai-setup: ${{ steps.changes.outputs.ai-setup }}
       type-check: ${{ steps.changes.outputs.type-check }}
       stylelint: ${{ steps.changes.outputs.stylelint }}
       build: ${{ steps.changes.outputs.build }}
@@ -93,6 +94,8 @@ jobs:
   # ARCH-02: the architecture rules run in their own oxlint invocation. The fixture harness
   # proves every rule still fails on its bad fixtures (T-08); the limits check fails when a
   # (package, rule) count is above its committed limit, or below it until the limit is lowered.
+  # On a pull request the limits themselves are compared with the base branch: that needs the
+  # merge commit and its first parent (depth 2, see init-env).
   arch-contour:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.arch-contour != 'false' }}
@@ -100,6 +103,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: Set up environment
         uses: ./.github/actions/setup-pnpm-node-deps
@@ -109,6 +114,11 @@ jobs:
       - name: Check that every architecture rule fails on its bad fixtures
         run: |
           pnpm lint:arch:fixtures
+
+      - name: Check that the pull request raises no limit
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          pnpm lint:arch --compare-limits HEAD^1
 
       - name: Run the architecture rules against their limits
         run: |
@@ -254,6 +264,25 @@ jobs:
         run: |
           pnpm i18n:parity
 
+  # AI-05: size budget, dead references, AGENTS/CLAUDE pairs, skill frontmatter and the skills lock.
+  # It always runs, because moving any file can leave a dead path in an instruction file.
+  ai-setup:
+    needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.ai-setup != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up environment
+        uses: ./.github/actions/setup-pnpm-node-deps
+        with:
+          node_version: ${{ needs.init-env.outputs.node_version }}
+
+      - name: Check the AI setup
+        run: |
+          pnpm ai:check
+
   client-drift:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.client-drift != 'false' }}
@@ -317,6 +346,7 @@ jobs:
         lint,
         arch-contour,
         fmt-check,
+        ai-setup,
         type-check,
         stylelint,
         build,

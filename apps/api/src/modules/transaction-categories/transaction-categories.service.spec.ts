@@ -24,6 +24,7 @@ interface MockRepository {
   isDescendantOf: ReturnType<typeof vi.fn>;
   hasTransactions: ReturnType<typeof vi.fn>;
   hasChildren: ReturnType<typeof vi.fn>;
+  hasGrandchildren: ReturnType<typeof vi.fn>;
   reassignTransactions: ReturnType<typeof vi.fn>;
   reassignChildren: ReturnType<typeof vi.fn>;
   deleteScoped: ReturnType<typeof vi.fn>;
@@ -40,6 +41,7 @@ const buildRepository = (overrides: Partial<MockRepository> = {}): MockRepositor
   isDescendantOf: vi.fn().mockResolvedValue(false),
   hasTransactions: vi.fn().mockResolvedValue(false),
   hasChildren: vi.fn().mockResolvedValue(false),
+  hasGrandchildren: vi.fn().mockResolvedValue(false),
   reassignTransactions: vi.fn().mockResolvedValue(undefined),
   reassignChildren: vi.fn().mockResolvedValue(undefined),
   deleteScoped: vi.fn().mockResolvedValue(undefined),
@@ -320,5 +322,135 @@ describe('TransactionCategoriesService.delete', () => {
     await expect(
       service.delete('user-id', 'c1', { reassignChildrenToParentId: 'target' }),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
+  });
+});
+
+describe('TransactionCategoriesService: no third level on create and update', () => {
+  it('rejects a new category under a subcategory with 422', async () => {
+    const repository = buildRepository({
+      findByIdScoped: vi.fn().mockResolvedValue(buildCategory({ id: 'p1', parentId: 'top' })),
+    });
+    const service = buildService(repository);
+
+    await expect(
+      service.create('user-id', { name: 'Bakery', type: 'expense', parentId: 'p1' }),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects moving a category under a subcategory with 422', async () => {
+    const repository = buildRepository({
+      findByIdScoped: vi
+        .fn()
+        .mockResolvedValueOnce(buildCategory({ id: 'c1' }))
+        .mockResolvedValueOnce(buildCategory({ id: 'p1', parentId: 'top' })),
+    });
+    const service = buildService(repository);
+
+    await expect(service.update('user-id', 'c1', { parentId: 'p1' })).rejects.toBeInstanceOf(
+      UnprocessableEntityException,
+    );
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects moving a category that has children under a parent with 422', async () => {
+    const repository = buildRepository({
+      findByIdScoped: vi
+        .fn()
+        .mockResolvedValueOnce(buildCategory({ id: 'c1' }))
+        .mockResolvedValueOnce(buildCategory({ id: 'p1' })),
+      hasChildren: vi.fn().mockResolvedValue(true),
+    });
+    const service = buildService(repository);
+
+    await expect(service.update('user-id', 'c1', { parentId: 'p1' })).rejects.toBeInstanceOf(
+      UnprocessableEntityException,
+    );
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('renames a third-level category when its stored parent is sent along', async () => {
+    const renamedCategory = buildCategory({ name: 'Rye', parentId: 'p1' });
+    const repository = buildRepository({
+      findByIdScoped: vi.fn(async (id: string) =>
+        id === 'c1'
+          ? buildCategory({ id: 'c1', parentId: 'p1' })
+          : buildCategory({ id: 'p1', parentId: 'top' }),
+      ),
+      update: vi.fn().mockResolvedValue(renamedCategory),
+    });
+    const service = buildService(repository);
+
+    await expect(service.update('user-id', 'c1', { name: 'Rye', parentId: 'p1' })).resolves.toEqual(
+      renamedCategory,
+    );
+  });
+
+  it('moves a category that has children to the top level', async () => {
+    const movedCategory = buildCategory();
+    const repository = buildRepository({
+      findByIdScoped: vi.fn().mockResolvedValue(buildCategory({ parentId: 'top' })),
+      hasChildren: vi.fn().mockResolvedValue(true),
+      update: vi.fn().mockResolvedValue(movedCategory),
+    });
+    const service = buildService(repository);
+
+    await expect(service.update('user-id', 'c1', { parentId: null })).resolves.toEqual(
+      movedCategory,
+    );
+  });
+});
+
+describe('TransactionCategoriesService: no third level on delete', () => {
+  it('rejects moving the children under a subcategory with 422', async () => {
+    const repository = buildRepository({
+      findByIdScoped: vi
+        .fn()
+        .mockResolvedValueOnce(buildCategory({ id: 'c1' }))
+        .mockResolvedValueOnce(buildCategory({ id: 'target', parentId: 'top' })),
+      hasChildren: vi.fn().mockResolvedValue(true),
+    });
+    const service = buildService(repository);
+
+    await expect(
+      service.delete('user-id', 'c1', { reassignChildrenToParentId: 'target' }),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(repository.reassignChildren).not.toHaveBeenCalled();
+    expect(repository.deleteScoped).not.toHaveBeenCalled();
+  });
+
+  it('rejects moving children that have children under another category with 422', async () => {
+    const repository = buildRepository({
+      findByIdScoped: vi
+        .fn()
+        .mockResolvedValueOnce(buildCategory({ id: 'c1' }))
+        .mockResolvedValueOnce(buildCategory({ id: 'target' })),
+      hasChildren: vi.fn().mockResolvedValue(true),
+      hasGrandchildren: vi.fn().mockResolvedValue(true),
+    });
+    const service = buildService(repository);
+
+    await expect(
+      service.delete('user-id', 'c1', { reassignChildrenToParentId: 'target' }),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(repository.reassignChildren).not.toHaveBeenCalled();
+    expect(repository.deleteScoped).not.toHaveBeenCalled();
+  });
+
+  it('moves children that have children to the top level', async () => {
+    const repository = buildRepository({
+      findByIdScoped: vi.fn().mockResolvedValue(buildCategory()),
+      hasChildren: vi.fn().mockResolvedValue(true),
+      hasGrandchildren: vi.fn().mockResolvedValue(true),
+    });
+    const service = buildService(repository);
+
+    await service.delete('user-id', 'c1', { reassignChildrenToParentId: null });
+
+    expect(repository.reassignChildren).toHaveBeenCalledWith(
+      { fromParentId: 'c1', toParentId: null, userId: 'user-id' },
+      FAKE_TX,
+    );
+    expect(repository.deleteScoped).toHaveBeenCalledWith('c1', 'user-id', FAKE_TX);
   });
 });

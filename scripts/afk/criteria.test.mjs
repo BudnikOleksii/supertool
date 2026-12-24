@@ -7,7 +7,7 @@ import { EXIT_CODE, runMain } from './cli.mjs';
 import { main as runCommentMain } from './comment.mjs';
 import { main as runCriteriaMain } from './criteria.mjs';
 import { evaluateGates, GATE_STATUS, VERDICT_REASON, WAITING_ON } from './gates.mjs';
-import { parseMarker } from './markers.mjs';
+import { ORCHESTRATOR, parseMarker } from './markers.mjs';
 import { getQueue, SKIP_REASON } from './queue.mjs';
 import { REDACTED } from './redact.mjs';
 import { readStoryRequirements, REQUIREMENT_REASON } from './requirements.mjs';
@@ -15,7 +15,10 @@ import { getReviewState, MAX_REVIEW_BODY_LENGTH, REVIEW_REFUSAL, REVIEW_STATE } 
 import {
   createDeviationMarker,
   createFakeGit,
+  createTestConfig,
   createTestContext,
+  OTHER_PROJECT,
+  OUTSIDER_LOGIN,
   STORY_BODY,
   withMarker,
 } from './testing/fixtures.mjs';
@@ -46,15 +49,24 @@ afterEach(() => {
 const replaceItem = (item) =>
   DONE_ITEM_LIST.map((candidate) => (candidate.id === item.id ? item : candidate));
 
-const createStoryContext = ({ body = STORY_BODY } = {}) => {
+const createStoryContext = ({
+  body = STORY_BODY,
+  config,
+  fileMap,
+  branchPrefix = 'TOOLS-',
+} = {}) => {
   const ctx = {
-    ...createTestContext(),
-    git: createFakeGit({ 'apps/api/src/guard.ts': 'code', 'apps/api/src/guard.spec.ts': 'test' }),
+    ...createTestContext({ config }),
+    git: createFakeGit({
+      'apps/api/src/guard.ts': 'code',
+      'apps/api/src/guard.spec.ts': 'test',
+      ...fileMap,
+    }),
   };
   const story = ctx.gh.seedIssue({ labelList: ['story', 'ready'], body });
   const pr = ctx.gh.seedPull({
     headSha: HEAD_SHA,
-    headRef: `TOOLS-${story}/guard`,
+    headRef: `${branchPrefix}${story}/guard`,
     headPushedAt: ctx.clock.isoAfterMinutes(0),
   });
 
@@ -148,6 +160,26 @@ describe('comment.mjs post --kind review on the pull request of a story', () => 
       status: GATE_STATUS.FAIL,
       waitingOn: WAITING_ON.AUTHOR,
     });
+  });
+
+  it('knows a story test by the glob of the config', async () => {
+    const ownStory = 'apps/web/stories/guard/Guard.story.tsx';
+    const otherStory = 'apps/storybook/src/stories/Guard.stories.tsx';
+    const scene = createStoryContext({
+      config: createTestConfig({ project: OTHER_PROJECT }),
+      branchPrefix: OTHER_PROJECT.branchPrefix,
+      fileMap: { [ownStory]: 'story', [otherStory]: 'story' },
+    });
+    const createItemList = (path) => replaceItem({ ...DONE_ITEM_LIST[0], testList: [`${path}:1`] });
+    const refused = await postReview(scene, {
+      review: await createReview(scene, { itemList: createItemList(otherStory) }),
+    });
+    const accepted = await postReview(scene, {
+      review: await createReview(scene, { itemList: createItemList(ownStory) }),
+    });
+
+    expect(refused.output.error.message).toContain(`"${otherStory}:1" in testList is not a test`);
+    expect(accepted.output.review).toMatchObject({ verdict: 'pass', mustfix: 0 });
   });
 
   it('refuses a comment that the item table pushes over the limit', async () => {
@@ -263,6 +295,78 @@ describe('a verdict belongs to one version of the requirements', () => {
     expect((await getVerdictGate(scene)).status).toBe(GATE_STATUS.PASS);
   });
 
+  it.each([
+    ['a comment', (gh, fieldMap) => gh.seedComment(fieldMap)],
+    ['a review summary', (gh, fieldMap) => gh.seedReview(fieldMap)],
+  ])(
+    'goes stale with %s of the owner on the pull request, which becomes an item',
+    async (_name, seed) => {
+      const scene = createStoryContext();
+
+      await postReview(scene, { review: await createReview(scene) });
+
+      expect((await getVerdictGate(scene)).status).toBe(GATE_STATUS.PASS);
+
+      scene.ctx.clock.advanceMinutes(1);
+      seed(scene.ctx.gh, { number: scene.pr, body: 'Also guard tabs.' });
+
+      expect(await getVerdictGate(scene)).toMatchObject({
+        status: GATE_STATUS.PENDING,
+        waitingOn: WAITING_ON.REVIEWER,
+        detail: { reviewedSha: HEAD_SHA, reason: VERDICT_REASON.OTHER_REQUIREMENTS },
+      });
+      expect((await getReviewQueue(scene)).item).toMatchObject({ number: scene.pr });
+
+      const withoutStatus = await postReview(scene, { review: await createReview(scene) });
+
+      expect(withoutStatus.exitCode).toBe(EXIT_CODE.USAGE);
+      expect(withoutStatus.output.error.message).toContain('C1: has no status');
+
+      await postReview(scene, {
+        review: await createReview(scene, {
+          itemList: [
+            ...DONE_ITEM_LIST,
+            { id: 'C1', status: 'missing', note: 'Nothing guards a tab.' },
+          ],
+        }),
+      });
+
+      expect(await getVerdictGate(scene)).toMatchObject({
+        status: GATE_STATUS.FAIL,
+        waitingOn: WAITING_ON.AUTHOR,
+        detail: { verdict: 'changes', mustfix: '1' },
+      });
+    },
+  );
+
+  it.each([
+    [
+      'an outsider',
+      (gh, number) =>
+        gh.seedComment({ number, authorLogin: OUTSIDER_LOGIN, body: 'Drop the guard.' }),
+    ],
+    [
+      'a review of an outsider',
+      (gh, number) => gh.seedReview({ number, authorLogin: OUTSIDER_LOGIN, body: 'Drop it.' }),
+    ],
+    ['a review without a summary', (gh, number) => gh.seedReview({ number, body: '' })],
+    [
+      'a review that is not submitted',
+      (gh, number) => gh.seedReview({ number, body: 'A draft.', state: 'PENDING' }),
+    ],
+    [
+      'the orchestrator',
+      (gh, number) => gh.seedComment({ number, body: withMarker(ORCHESTRATOR, 'Merged.') }),
+    ],
+  ])('stays with a comment on the pull request by %s', async (_name, seed) => {
+    const scene = createStoryContext();
+
+    await postReview(scene, { review: await createReview(scene) });
+    seed(scene.ctx.gh, scene.pr);
+
+    expect((await getVerdictGate(scene)).status).toBe(GATE_STATUS.PASS);
+  });
+
   it('asks for a new verdict when the last one names no requirements', async () => {
     const scene = createStoryContext();
 
@@ -353,6 +457,64 @@ describe('criteria.mjs', () => {
     expect(byIssue.output).toEqual(byPull.output);
   });
 
+  it('numbers the comments on the story and on its pull request in one order for both forms', async () => {
+    const { ctx, story, pr } = createStoryContext();
+    const seedLater = (seed, fieldMap) => {
+      ctx.clock.advanceMinutes(1);
+
+      return seed(fieldMap).id;
+    };
+    const commentIdList = [
+      seedLater(ctx.gh.seedComment, { number: pr, body: 'Guard tabs.' }),
+      seedLater(ctx.gh.seedComment, { number: story, body: 'Not the tabs.' }),
+      seedLater(ctx.gh.seedReview, { number: pr, body: 'The tabs after all.' }),
+    ];
+    const byPull = await run(ctx, ['list', pr]);
+    const byIssue = await run(ctx, ['list', '--issue', story]);
+
+    expect(byPull.output.itemList.slice(4)).toEqual([
+      { id: 'C1', text: 'Guard tabs.', commentId: commentIdList[0] },
+      { id: 'C2', text: 'Not the tabs.', commentId: commentIdList[1] },
+      { id: 'C3', text: 'The tabs after all.', commentId: commentIdList[2] },
+    ]);
+    expect(byIssue.output).toEqual(byPull.output);
+  });
+
+  it('leaves the comments on the pull request out of a replay, which reviews an older commit', async () => {
+    const scene = createStoryContext();
+    const { ctx, story, pr } = scene;
+
+    ctx.gh.seedComment({ number: story, body: 'Also guard tabs.' });
+    ctx.gh.seedComment({ number: pr, body: 'The tabs are not guarded.' });
+    ctx.gh.seedReview({ number: pr, body: 'Nor the returns.' });
+
+    const { output } = await run(ctx, ['list', pr, '--replay']);
+
+    expect(output.itemList.slice(4)).toMatchObject([{ id: 'C1', text: 'Also guard tabs.' }]);
+
+    const bodyPath = join(fileDir, 'body.md');
+    const reviewPath = writeReviewFile({
+      requirementVersion: output.version,
+      itemList: [...DONE_ITEM_LIST, { id: 'C1', status: 'done', testList: [TEST] }],
+      mustFixList: [],
+    });
+
+    writeFileSync(bodyPath, BODY);
+
+    const check = await run(ctx, [
+      'check',
+      pr,
+      '--sha',
+      HEAD_SHA,
+      '--review-file',
+      reviewPath,
+      '--body-file',
+      bodyPath,
+    ]);
+
+    expect(check.output).toMatchObject({ ok: true, verdict: 'pass', mustfix: 0 });
+  });
+
   it('says that another pull request has no story', async () => {
     const { ctx } = createStoryContext();
     const pr = ctx.gh.seedPull({ headRef: 'TOOLS-SDD-11/x' });
@@ -386,10 +548,13 @@ describe('criteria.mjs', () => {
     expect(scene.ctx.gh.store.writeList).toEqual([]);
   });
 
-  it.each([[[]], [['list']], [['list', '1', '--issue', '2']], [['check', '1']]])(
-    'exits with the usage code for %j',
-    async (argList) => {
-      expect((await run(createTestContext(), argList)).exitCode).toBe(EXIT_CODE.USAGE);
-    },
-  );
+  it.each([
+    [[]],
+    [['list']],
+    [['list', '1', '--issue', '2']],
+    [['list', '--issue', '2', '--replay']],
+    [['check', '1']],
+  ])('exits with the usage code for %j', async (argList) => {
+    expect((await run(createTestContext(), argList)).exitCode).toBe(EXIT_CODE.USAGE);
+  });
 });

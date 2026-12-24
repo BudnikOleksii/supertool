@@ -2,9 +2,10 @@
 id: DEBT-06
 title: Carried-over debt — design-system primitives and accessibility
 workstream: backlog
-status: todo
+status: issue
+issue: 242
 depends_on: [DEP-09]
-touches: [packages/shared/ui/, apps/storybook/]
+touches: [packages/shared/ui/, packages/features/src/transactions-import/, packages/features/src/onboarding/, apps/storybook/, apps/money-tracker/, apps/e2e/]
 size: M
 human_gate: false
 ---
@@ -41,7 +42,20 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 11 | `FieldError` dedups by `error.message`, so several message-less errors collapse into a one-item list. | 1-11 | `field/` | do: one pass after DEP-09d (this card) |
 | 12 | The Storybook a11y addon (`a11y: { test: 'error' }`) is not enforced by any gate: `turbo run test` is Vitest only. Wire a real Storybook a11y gate (`@storybook/addon-vitest` or the test runner) and confirm the Dialog `Open` story is clean. Consider doing it inside DEP-05. | 1-9 | `apps/storybook/` | closed by DEBT-09: `pnpm test` runs every story with the a11y check as an error |
 | 13 | The a11y gate runs every story in the `light` theme only, so a contrast violation in the dark theme passes. DEBT-09 names the `initialGlobals` option of `storybookTest` as the way to add a dark pass. | review of #128 | `apps/storybook/vitest.config.mts` | added 2026-12-22: do in this card, after the visible changes of items 1–11 |
-| 14 | The `SignUpForm` stories have no message for `authShared.firstName`, `firstNamePlaceholder`, `lastName` and `lastNamePlaceholder`: the stories show raw keys and the test log has 8 `MISSING_MESSAGE` errors (2026-12-22). The stories still pass, so the noise can hide a real error. | review of #128 | `apps/storybook/src/stories/SignUpForm.stories.tsx` | added 2026-12-22: do in this card; add the four messages |
+| 14 | The `SignUpForm` stories have no message for `authShared.firstName`, `firstNamePlaceholder`, `lastName` and `lastNamePlaceholder`: the stories show raw keys and the test log has 8 `MISSING_MESSAGE` errors (2026-12-22). The stories still pass, so the noise can hide a real error. | review of #128 | `apps/storybook/src/stories/SignUpForm.stories.tsx` | done in ARCH-08 (PR E): the story has the messages of the app |
+| 15 | The UI font has no Cyrillic glyphs: Ukrainian text is drawn with the platform fallback font, a serif inside the Linux browser container. The visual baselines record it as is. | ARCH-03, BUG-01 | the font setup of `apps/money-tracker` and `apps/storybook` | added 2026-12-23: do in this card; choose a font with Cyrillic glyphs and update the baselines on purpose |
+| 16 | The alert for similar category names shows the names to the left of its title: a list that is a direct child of `Alert` lands in the icon column. | review of #188 | `packages/features/src/transactions-import/ui/near-duplicate-alert/`, `alert/` | done in #230: the list stands under the description, in the column of the title |
+| 17 | On a phone a long file name breaks into many short lines beside the buttons "Replace file" and "Remove file". | review of #188 | `packages/features/src/transactions-import/ui/import-flow/ImportDropzone.module.scss` | done in #230: on a phone the buttons go under a name that does not fit beside them |
+| 18 | In onboarding on a phone the hint of the import area wraps between "5.2" and "MB". | review of #188 | `packages/features/src/transactions-import/ui/import-flow/ImportDropzone.tsx` | done in #230: a no-break space joins the number and its unit wherever the import shows a size |
+| 19 | In the onboarding card the steps and the title stand on the left, and the description below them is centred. | visual QA of ARCH-08 PR G | `apps/money-tracker/src/app/[locale]/onboarding/page.module.scss` | added 2026-12-23: do in this card, or earlier with the `onboarding` surface (ARCH-09 `09b`) if the owner picks one alignment there |
+| 20 | In both onboarding steps the message of a failed request stays visible while the next request runs, and goes away only when that one ends. | visual QA of ARCH-08 PR G | `packages/features/src/onboarding/ui/` | done in #225: both steps clear the message before the next request starts |
+| 21 | In the view by category the totals stand right after the names and not in a column on the right: the heading that `AccordionItem` puts around the trigger does not fill the row. The last category has no line at its bottom: `AccordionItem` removes the border of its last item. | visual QA of ARCH-08 PR F | `packages/shared/ui/src/accordion/Accordion.tsx`, `packages/features/src/transactions-by-category/ui/ByCategoryAccordion.module.scss` | added 2026-12-23: do in this card, or earlier with the next visible change of the view by category |
+| 22 | In the sign-in and sign-up form the message of a failed request stays visible when the next submit breaks a rule of a field, for example "Invalid email or password" next to "Please enter a valid email address". `ChangePasswordForm` clears it since DEBT-01 #9. | ARCH-08 PR E | `packages/features/src/auth/ui/` | done in #225: both forms clear the message in their own submit handler, before the fields are checked |
+| 23 | The dialog that deletes a transaction keeps the message of a failed request while the next request runs. | story #225 | `packages/features/src/transaction-delete/ui/transaction-row-actions/use-delete-transaction.ts` | added 2026-12-24: do in this card, the way #225 did it for onboarding |
+| 24 | The dialog that deletes a category does the same. | story #225 | `packages/features/src/categories-manage/ui/category-list/use-delete-category.ts` | added 2026-12-24: with item 23 |
+| 25 | The forms on `useActionState` (profile, transaction, category) keep the message of the last request until the next one ends, and a submit that breaks a rule of a field does not remove it. | story #225 | `packages/features/src/{profile,transaction-form,categories-manage}/ui/` | added 2026-12-24: with item 23 |
+| 26 | In the categories step of onboarding the message of a failed request can stand next to "Import complete". | story #225 | `packages/features/src/onboarding/ui/categories-step/use-categories-step.ts` | added 2026-12-24: with item 23 |
+| 27 | Only the home page sets a document title. Only the landing page and the category pages have a level-one heading: the other pages use `CardTitle` or a `title-l`, which render an `h2`. The import preview and the import result go from that `h2` to an `h4`. axe reports the first two on the import and onboarding pages, and the third on the preview. | visual QA of #230, review of #234 | `apps/money-tracker/src/app/[locale]/`, `packages/features/src/transactions-import/ui/` | added 2026-12-24: do in this card; the titles need a message in both locales |
 
 ## Acceptance criteria
 - Every item is either fixed with a test (and both-theme screenshots for visible changes), or closed with a one-line reason in this card.

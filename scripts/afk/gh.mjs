@@ -211,6 +211,15 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
 
     listPullFiles: (number) => readAll(`${REPO_PATH}/pulls/${number}/files?per_page=${PAGE_SIZE}`),
 
+    getMergeBaseSha: async ({ base, head }) =>
+      (await read(`${REPO_PATH}/compare/${base}...${head}`)).merge_base_commit.sha,
+
+    getFileText: async ({ path, ref }) => {
+      const { content } = await read(`${REPO_PATH}/contents/${path}?ref=${ref}`);
+
+      return Buffer.from(content, 'base64').toString('utf8');
+    },
+
     listCheckRuns: async (sha) => {
       const pageList = await readPageList(
         `${REPO_PATH}/commits/${sha}/check-runs?per_page=${PAGE_SIZE}`,
@@ -269,8 +278,11 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
       );
     },
 
+    listReviews: (number) => readAll(`${REPO_PATH}/pulls/${number}/reviews?per_page=${PAGE_SIZE}`),
+
     listMatchingBranches: async (prefix) => {
-      const refList = await readAll(`${REPO_PATH}/git/matching-refs/heads/${prefix}`);
+      const encodedPrefix = prefix.split('/').map(encodeURIComponent).join('/');
+      const refList = await readAll(`${REPO_PATH}/git/matching-refs/heads/${encodedPrefix}`);
 
       return refList.map((ref) => ref.ref.replace('refs/heads/', ''));
     },

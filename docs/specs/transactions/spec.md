@@ -1,0 +1,489 @@
+# Transactions
+
+## Purpose
+
+Adding, editing, finding and deleting the transactions of a signed-in user. It covers the list with its filters and search, the month navigator, the transaction form, deleting one transaction and deleting several at once, and the view by category.
+
+## Requirements
+
+### Requirement: Every row of the list offers its actions
+
+On the list of transactions, every row SHALL offer three actions without a hover: duplicate, which opens the form of a new transaction filled from this one, edit, which opens the form of this transaction, and delete.
+
+#### Scenario: The actions of a row
+
+- GIVEN a list of transactions, sorted by date or by amount
+- WHEN the list is shown
+- THEN every row has its own actions
+
+#### Scenario: Duplicate and edit
+
+- GIVEN a row of the list
+- WHEN the user chooses "Duplicate" or "Edit"
+- THEN the form of a new transaction that copies this one, or the edit form of this one, is opened
+- AND the form knows the month, page, type, category, text search and sort order of the list
+
+### Requirement: A transaction is deleted only after a confirmation
+
+Before it deletes a transaction, the system SHALL ask for a confirmation in a dialog that names the amount and the date of the transaction. The system SHALL delete nothing when the user cancels. When the delete fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended; the message SHALL be gone when the dialog is opened again.
+
+#### Scenario: The user confirms
+
+- GIVEN the list of a month
+- WHEN the user chooses "Delete" on a row and confirms
+- THEN the transaction is deleted and the list no longer shows it
+
+#### Scenario: The user cancels
+
+- GIVEN the open confirmation of a transaction
+- WHEN the user cancels
+- THEN the dialog closes and the transaction is unchanged
+
+#### Scenario: The transaction no longer exists
+
+- GIVEN the open confirmation of a transaction that was deleted elsewhere
+- WHEN the user confirms
+- THEN the dialog stays open and says "This transaction no longer exists."
+
+#### Scenario: The session has ended
+
+- GIVEN the open confirmation of a transaction and a session that has ended
+- WHEN the user confirms
+- THEN the dialog stays open and shows that the session has expired, with a link to sign-in
+
+#### Scenario: The dialog is opened again after an error
+
+- GIVEN a confirmation that shows an error
+- WHEN the user cancels it and chooses "Delete" again
+- THEN the dialog shows no error
+
+### Requirement: After a delete the user stays in the same view of the list
+
+After a delete the system SHALL show the list with the same month, type, category, text search and sort order. It SHALL show the same page when that page still has rows in this view, and the last page of the view otherwise. When the rows cannot be counted, it SHALL show the first page.
+
+#### Scenario: The page still has rows
+
+- GIVEN page 3 of a filtered list that has 150 rows left after the delete
+- WHEN the user deletes a row of the page
+- THEN page 3 of the same view is shown
+
+#### Scenario: The last row of the last page
+
+- GIVEN page 3 of a filtered list that has 100 rows left after the delete, in a month with more rows
+- WHEN the user deletes a row of the page
+- THEN page 2 of the same view is shown
+
+#### Scenario: Nothing is left in the view
+
+- GIVEN a view with one row
+- WHEN the user deletes it
+- THEN the first page of the same view is shown
+
+#### Scenario: The rows cannot be counted
+
+- GIVEN an API that deletes the transaction and then fails to answer
+- WHEN the user confirms the delete
+- THEN the first page of the same view is shown
+
+### Requirement: The transaction form accepts only dates that a list can show
+
+The form that creates or edits a transaction SHALL accept a date only from 1 January 2000 to 31 December of the next calendar year, the bounds of the month navigator. For a calendar date outside these bounds the system SHALL show a message under the date field that names them, SHALL save nothing and SHALL keep the typed values. The import of a file SHALL NOT apply these bounds.
+
+#### Scenario: A new transaction with a date outside the bounds
+
+- GIVEN the current year is 2026
+- WHEN the user adds a transaction dated 2205-03-25
+- THEN the form shows "Enter a date from January 2000 to December of next year."
+- AND no transaction is created
+
+#### Scenario: An edited transaction with a date outside the bounds
+
+- GIVEN a user who edits a transaction
+- WHEN the user changes its date to 1999-12-31 and saves
+- THEN the form shows the same message and keeps the typed values
+- AND the transaction is unchanged
+
+#### Scenario: A date on the bounds
+
+- GIVEN the current year is 2026
+- WHEN the user enters the date 2000-01-01 or 2027-12-31
+- THEN the date is accepted
+
+#### Scenario: A value that is not a calendar date
+
+- GIVEN the form of a transaction
+- WHEN the date is empty or not a calendar date
+- THEN the form shows only "Enter a valid date."
+
+### Requirement: The month navigator moves a list by a month or a year
+
+On the lists of transactions, by date and by category, the system SHALL show the month of the list with four steps: to the previous and the next month, and to the same month of the previous and the next year. A step SHALL keep the filters and the sort order and SHALL open the first page. A step that would leave January 2000 to December of the next calendar year SHALL be disabled and SHALL stay reachable with the keyboard. The name of the month SHALL start with a capital letter, and nothing else in the label SHALL be changed.
+
+#### Scenario: A step keeps the view
+
+- GIVEN page 3 of March 2025, filtered by a type and a category and sorted by amount
+- WHEN the user chooses "Previous month"
+- THEN the first page of February 2025 is shown with the same filters and sort order
+
+#### Scenario: A step over the end of a year
+
+- GIVEN the list of December 2025
+- WHEN the user chooses "Next month"
+- THEN the list of January 2026 is shown
+
+#### Scenario: A step of a year
+
+- GIVEN the list of March 2025
+- WHEN the user chooses "Next year"
+- THEN the list of March 2026 is shown
+
+#### Scenario: Two quick steps
+
+- GIVEN the list of March 2024
+- WHEN the user chooses "Previous month" twice before the first step has loaded
+- THEN the list of January 2024 is shown
+
+#### Scenario: The first and the last month
+
+- GIVEN the current year is 2026
+- WHEN the list of January 2000 or of December 2027 is shown
+- THEN the steps to an earlier, or to a later, month and year are disabled
+
+#### Scenario: The label in both languages
+
+- GIVEN the list of December 2024
+- WHEN it is shown in English and in Ukrainian
+- THEN the label says "December 2024" and "Грудень 2024 р."
+
+### Requirement: The transaction form creates, copies and edits a transaction
+
+The form SHALL ask for the type, a positive amount with at most two decimals, the currency, a category of the chosen type, the date and an optional note, and SHALL save nothing while a value is not valid. A new transaction SHALL start as an expense of today in the default currency of the user. A copy SHALL take every value of its source except the date, which SHALL be today. The edit form SHALL take every value of the transaction. While the form is being saved, its button SHALL be disabled. When the save fails, the form SHALL keep the typed values and show a message, or a link to sign-in when the session has ended.
+
+#### Scenario: The values of a new transaction
+
+- GIVEN a user whose default currency is USD
+- WHEN the user opens the form of a new transaction
+- THEN it is an expense in USD, dated today, without an amount and a category
+
+#### Scenario: Values that are missing
+
+- GIVEN the form of a new transaction
+- WHEN the user saves it without an amount and a category
+- THEN the form asks for a positive amount and for a category
+- AND no transaction is created
+
+#### Scenario: The type changes the categories
+
+- GIVEN a new expense with a chosen category
+- WHEN the user changes the type to income
+- THEN the picker offers only categories of income and the chosen category is cleared
+
+#### Scenario: A copy of a transaction
+
+- GIVEN a transaction dated 3 February 2025
+- WHEN the user duplicates it and saves the form
+- THEN a new transaction with the same type, amount, currency, category and note and the date of today is created
+- AND the source is unchanged
+
+#### Scenario: An edit of a transaction
+
+- GIVEN the edit form of a transaction, filled with its values
+- WHEN the user changes the amount and saves
+- THEN this transaction has the new amount
+
+#### Scenario: The save fails
+
+- GIVEN the edit form with a changed note
+- WHEN the save answers that the transaction no longer exists, or that the session has ended
+- THEN the form shows a message, or a link to sign-in, and keeps the changed note
+
+#### Scenario: The category does not fit the type
+
+- GIVEN a category whose type was changed elsewhere
+- WHEN the user saves a transaction with it
+- THEN nothing is saved and the form receives the reason
+
+### Requirement: After a save the user returns to the view of the list
+
+After a transaction is created or changed, the system SHALL show the list of the month of its date with the type, category, text search and sort order that the list had when the form was opened. It SHALL show the page that holds the transaction. When the filters hide the transaction, or the list cannot be read, it SHALL show the first page.
+
+#### Scenario: The view is kept
+
+- GIVEN a list filtered by type and sorted by amount
+- WHEN the user adds or edits a transaction from it
+- THEN the list of the month of the transaction is shown with the same filter and sort order
+
+#### Scenario: Many transactions on one date
+
+- GIVEN a list with more than one page of transactions that share a date
+- WHEN the user edits the one on page 2 without a change of its date
+- THEN page 2 is shown with this transaction
+
+#### Scenario: The filters hide the transaction
+
+- GIVEN a list filtered by a category
+- WHEN the user moves a transaction to another category
+- THEN the first page of the same filtered list is shown
+
+#### Scenario: The list cannot be read after the save
+
+- GIVEN an API that saves the transaction and then fails to answer
+- WHEN the user saves the form
+- THEN the first page of the same view is shown
+
+### Requirement: Several transactions are deleted at once after a confirmation
+
+On the lists of transactions, by date and inside one category, the user SHALL be able to select rows one by one, or all rows of the page, and delete them together. While at least one row is selected, a bar SHALL show their number and offer to select or deselect all, to clear the selection and to delete. The system SHALL ask for a confirmation that names the number of transactions, and SHALL delete nothing when the user cancels. The dialog SHALL NOT close while the delete runs. At most 100 transactions SHALL be deleted at once.
+
+#### Scenario: Selecting rows
+
+- GIVEN a list without a selection
+- WHEN the user selects a row and then chooses "Select all"
+- THEN every row of the page is selected, and "Deselect all" clears them again
+
+#### Scenario: The user confirms
+
+- GIVEN two selected rows
+- WHEN the user chooses "Delete" in the bar and confirms
+- THEN both transactions are deleted, the list no longer shows them and the bar is gone
+
+#### Scenario: The user cancels
+
+- GIVEN the open confirmation of a selection
+- WHEN the user cancels
+- THEN nothing is deleted and the rows stay selected
+
+#### Scenario: Escape while the delete runs
+
+- GIVEN a confirmed delete that has not been answered
+- WHEN the user presses Escape
+- THEN the dialog stays open and shows the result when it does not succeed
+
+#### Scenario: More rows than the limit
+
+- GIVEN 100 selected transactions
+- WHEN one more is selected
+- THEN it is not selected and the system names the limit
+
+### Requirement: A bulk delete says what it could not delete
+
+A transaction that no longer exists cannot be deleted. When only a part of the selection was deleted, the system SHALL close the dialog and show how many were deleted and how many were not. When none was deleted, the dialog SHALL stay open and say so. In both cases nothing SHALL stay selected, because a second try cannot succeed. When the request itself fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended, and the rows SHALL stay selected.
+
+#### Scenario: A part was deleted
+
+- GIVEN two selected rows, one of them deleted elsewhere
+- WHEN the user confirms the delete
+- THEN the dialog closes, a message says that one was deleted and one was not
+- AND no row is selected
+
+#### Scenario: None was deleted
+
+- GIVEN two selected rows, both deleted elsewhere
+- WHEN the user confirms the delete
+- THEN the dialog stays open and says that none could be deleted
+- AND no row is selected
+
+#### Scenario: The request fails
+
+- GIVEN two selected rows
+- WHEN the user confirms the delete and the request fails, or the session has ended
+- THEN the dialog stays open with a message, or with a link to sign-in
+- AND both rows stay selected
+
+### Requirement: The list shows the transactions of one month
+
+The list of transactions SHALL show the transactions of the chosen month, at most 50 on a page, with the amount and its currency, the type, the category with its parent and the note of each. Sorted by date, the rows SHALL stand in groups under their date; sorted by amount, they SHALL stand in one list. A page after the last one SHALL lead to the last page of the same view. When the list cannot be read, the system SHALL say so and SHALL NOT show an empty month.
+
+#### Scenario: Sorted by date
+
+- GIVEN a month with transactions on several dates
+- WHEN the list is opened
+- THEN the newest date comes first and every date stands above its transactions
+
+#### Scenario: Sorted by amount
+
+- GIVEN a month with transactions on several dates
+- WHEN the user sorts by amount
+- THEN the rows stand in one list without dates
+
+#### Scenario: A page after the last one
+
+- GIVEN a filtered month with 80 matching transactions
+- WHEN page 5 of this view is opened
+- THEN page 2 of the same view is shown
+
+#### Scenario: The list cannot be read
+
+- GIVEN an API that does not answer
+- WHEN the list is opened
+- THEN an error is shown, and not the text of an empty month
+
+### Requirement: The list is filtered, searched and sorted through its address
+
+The user SHALL be able to filter the list by type and by category, to search in the notes, and to sort by date or amount in both directions. The address SHALL hold every choice, so that a link and a reload show the same list. A change SHALL open the first page and SHALL keep the month and all other choices, also a choice that is still loading. A change of the type SHALL drop the category, and so SHALL a category that does not exist or belongs to the other type. "Clear filters" SHALL remove the type, the category and the search, and keep the month and the sort order.
+
+#### Scenario: A filter
+
+- GIVEN page 3 of a month
+- WHEN the user chooses a type
+- THEN the first page of this month with only that type is shown
+
+#### Scenario: A category that does not fit
+
+- GIVEN an address with a category that does not exist, or that belongs to the other type
+- WHEN the list is opened
+- THEN the category leaves the address
+
+#### Scenario: The month changes before the category has left the address
+
+- GIVEN an address with a category that does not exist, which is just being removed
+- WHEN the user opens the next month
+- THEN the address has the new month and no category
+
+#### Scenario: Two quick changes
+
+- GIVEN a list whose last filter or search is still loading
+- WHEN the user makes another change
+- THEN the list has both changes
+
+#### Scenario: The filters are cleared
+
+- GIVEN a list with a type, a category and a search, sorted by amount
+- WHEN the user chooses "Clear filters"
+- THEN all transactions of the month are shown, sorted by amount
+
+### Requirement: The search field never loses typed text to its own update
+
+The system SHALL send the search when the user pauses typing, without the spaces around it. While searches of the field still load, the arrival of one of them SHALL NOT change the text in the field. The field then no longer waits for that text or for any sent before its last sending; once it sends a search equal to the loaded one, it waits for none. A search that the field does not wait for counts as one from outside. A search that comes from outside, through a link, "back" or "forward", SHALL replace the text, unless the field holds the same text already, with or without spaces around it.
+
+#### Scenario: The user types on
+
+- GIVEN a search that was sent and still loads
+- WHEN the user types more and the first search arrives
+- THEN the field keeps the longer text and sends it after the pause
+
+#### Scenario: The user returns to an earlier text
+
+- GIVEN the searches "cof" and "coffee", both sent and still loading
+- WHEN the user deletes back to "cof", and then "cof" and "coffee" arrive
+- THEN the field shows "cof" and sends it after the pause
+
+#### Scenario: A search from outside
+
+- GIVEN a field with a search that has arrived
+- WHEN the user goes back to the list without a search
+- THEN the field is empty
+
+#### Scenario: The same search from outside
+
+- GIVEN a field with the text "rent " that was not sent yet
+- WHEN a link with the search "rent" is opened
+- THEN the field keeps "rent " with the space
+
+### Requirement: An empty list says why it is empty
+
+When no transaction can be shown, the system SHALL tell an empty month, filters without a match and a search without a match apart. For a search it SHALL offer to clear only the search, and for filters to clear all of them.
+
+#### Scenario: An empty month
+
+- GIVEN a month without transactions and no filter
+- WHEN the list is opened
+- THEN it says that the month has no transactions and offers nothing to clear
+
+#### Scenario: Filters without a match
+
+- GIVEN a type or a category that matches nothing
+- WHEN the list is opened
+- THEN it says that nothing matches the filters
+- AND its link opens the whole month
+
+#### Scenario: A search without a match
+
+- GIVEN a list with a type, a sort order and a search that matches nothing
+- WHEN the list is opened
+- THEN it says that nothing matches the search
+- AND its link opens the first page with the same type and sort order, without the search
+
+### Requirement: The selection holds only rows of the list
+
+The selection for a bulk delete SHALL hold only rows that the list shows. A selected row that leaves the list SHALL leave the selection and its count. After a bulk delete that deleted nothing, the system SHALL read the list again when the user closes the dialog.
+
+#### Scenario: A selected row is deleted with its own button
+
+- GIVEN two selected rows
+- WHEN the user deletes one of them with its own button
+- THEN the bar says that one row is selected
+- AND a bulk delete deletes only this one
+
+#### Scenario: The rows were already gone
+
+- GIVEN a selected row that was deleted elsewhere
+- WHEN the user confirms the bulk delete and closes the dialog that says so
+- THEN the list no longer shows the row
+
+### Requirement: The transaction form leads back to the same place in the list
+
+"Cancel" in the form that creates, copies or edits a transaction SHALL open the list with the month, page, type, category, text search and sort order that it had when the form was opened. The same place SHALL be shown when the transaction to edit no longer exists.
+
+#### Scenario: The form is cancelled
+
+- GIVEN page 2 of a filtered month
+- WHEN the user opens the form from "Add transaction", "Duplicate" or "Edit" and cancels it
+- THEN page 2 of the same filtered month is shown
+
+#### Scenario: The transaction is gone
+
+- GIVEN a filtered month with a row that was deleted elsewhere
+- WHEN the user chooses "Edit" on this row
+- THEN the same filtered month is shown
+
+### Requirement: The view by category shows what every category adds up to
+
+For the chosen month the system SHALL show every top-level category with its type, the number of its transactions and their total in the default currency of the user, subcategories included. A category with subcategories SHALL open to show the same for each of them; a category without subcategories SHALL offer nothing to open. Every category SHALL link to its transactions. The view SHALL tell a user without categories, a user without a default currency and a failed read apart.
+
+#### Scenario: Totals of a month
+
+- GIVEN an expense category with a subcategory, and an income category without one
+- WHEN the view is opened
+- THEN both show their type, number of transactions and total
+- AND only the first one can be opened, and shows its subcategory with its own total
+
+#### Scenario: No categories
+
+- GIVEN a user without categories
+- WHEN the view is opened
+- THEN it says that there are no categories yet
+
+#### Scenario: No default currency
+
+- GIVEN a user without a default currency
+- WHEN the view is opened
+- THEN it asks to choose a default currency in the settings
+
+#### Scenario: The totals cannot be read
+
+- GIVEN an API that does not answer
+- WHEN the view is opened
+- THEN an error is shown
+
+### Requirement: A category shows its transactions of the month
+
+The page of one category SHALL show its transactions of the chosen month, the newest first, at most 50 on a page. A page after the last one SHALL lead to the last page. It SHALL tell a month without transactions and a failed read apart.
+
+#### Scenario: From the total to its transactions
+
+- GIVEN the view by category of a month
+- WHEN the user opens a category
+- THEN its transactions of this month are shown, and a link leads back to the view
+
+#### Scenario: A page after the last one
+
+- GIVEN a category with two pages in a month
+- WHEN page 9 is opened
+- THEN page 2 is shown
+
+#### Scenario: Nothing to show
+
+- GIVEN a category without transactions in the month, or an API that does not answer
+- WHEN its page is opened
+- THEN it says that the month has no transactions, or shows an error

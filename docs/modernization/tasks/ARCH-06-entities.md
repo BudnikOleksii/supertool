@@ -70,13 +70,26 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 
 ### Left as is
 
-- **DEBT-05 #5 is open and is not latent:** the API and the category form allow a third level that the picker cannot select. It waits for the owner in ARCH-08 (`categories-manage`).
-- A transaction dated outside the bounds cannot be opened through its month (T-115).
+- **DEBT-05 #5 is open and is not latent:** the API and the category form allow a third level that the picker cannot select. The owner decided on 2026-12-22 that there is no third level (T-116); ARCH-08 PR D builds it.
+- A transaction dated outside the bounds cannot be opened through its month (T-115). Since ARCH-07 the transaction form does not create one (T-119); CSV import still can.
 - When the read of the latest transaction fails, the default month is still the current month, as before.
 - The picker trigger is a button with a fixed `aria-label`, so a screen reader is not told the selected value. A select-only combobox would fix it; it changes the selectors of the tests.
-- The period bounds of the transaction lists have no spec file until `docs/specs/transactions/` exists (ARCH-07); e2e covers them.
+- The period bounds of the transaction lists have no spec yet; e2e covers them. `docs/specs/transactions/spec.md` exists since ARCH-07, and the requirement comes with `period-select` (ARCH-08 PR A).
+
+### Review after the merge (2026-12-22), fixed in ARCH-07 PR 1
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | The test "joins letters typed quickly" could not fail: "c" alone already found "Cafe". The scenario in `docs/specs/categories/spec.md` had the same data | "Cafe" and "Clothes", typed "c", "l", in the test and in the scenario |
+| 2 | The transaction form saved a date outside January 2000 to December of next year, and then no list could show the row | The form rejects it on create and on edit (T-119); requirement in `docs/specs/transactions/spec.md` |
+| 3 | Space inside a typed search of the category picker selected an option: "eating o" picked at the space | Space is a character while a search runs; two scenarios in `docs/specs/categories/spec.md` |
+| 4 | The test of ArrowRight checked only that the focus is in the list, the spec says the first option | It asserts the first option |
+| 5 | The date fields of the dashboard did not show the bounds: a date in 1999 reset both dates without a message | `min` and `max` on both fields, the maximum from the server |
+| 6 | `redirect-to-transaction-month.ts` cut the month out of the date itself | It calls `getPeriodFromDate` |
 
 ### Follow-ups for a PR that needs the owner's approval anyway
+
+Both are done in ARCH-07 PR 2.
 
 - `.claude/rules/i18n.md`: `paths` and the sentence about the namespace constant do not name `packages/entities`.
 - `.claude/skills/afk-code-reviewer/SKILL.md` still tags hard rule 2 as review only; the root `AGENTS.md` has `[ci: arch-contour]`.

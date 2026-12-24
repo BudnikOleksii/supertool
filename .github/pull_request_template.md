@@ -15,6 +15,7 @@
 - [ ] Every user-facing string is in **both** `en.json` and `uk.json` (FR19/FR20 — i18n key-parity gate)
 - [ ] API consumed only via the `BackendApi` port; no hand-written `fetch` to `/api/*` (NFR6)
 - [ ] Money is strings end-to-end — no `number` amounts, no float math (D1)
+- [ ] AI setup change? (budget updated / reason)
 - [ ] All gates green locally (lint, fmt, type-check, stylelint, build, test, i18n parity, client-drift)
 
 ### Visual QA — **required for any PR touching `packages/shared/ui`, `packages/shell` UI, app screens, or styles**

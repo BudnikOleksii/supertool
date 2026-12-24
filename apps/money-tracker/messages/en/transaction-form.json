@@ -25,6 +25,7 @@
     "currencyInvalid": "Choose a valid currency.",
     "categoryRequired": "Choose a category.",
     "dateInvalid": "Enter a valid date.",
+    "dateOutOfRange": "Enter a date from January 2000 to December of next year.",
     "VALIDATION_ERROR": "Please check the form and try again.",
     "NOT_FOUND": "The transaction or category could not be found.",
     "UNPROCESSABLE_ENTITY": "The category type does not match the transaction type.",

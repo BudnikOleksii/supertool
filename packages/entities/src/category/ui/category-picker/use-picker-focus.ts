@@ -6,8 +6,6 @@ import { getKeyFocusTarget, OPTION_SELECTOR } from './get-key-focus-target';
 import { useTypeahead } from './use-typeahead';
 
 const LAST_INDEX = -1;
-const PRINTABLE_KEY_LENGTH = 1;
-const SPACE_KEY = ' ';
 
 interface UsePickerFocusParams {
   isOpen: boolean;
@@ -26,9 +24,6 @@ const focusSelectedOption = (panelElement: HTMLElement | null): void => {
 
   (selectedList.at(LAST_INDEX) ?? firstOption)?.focus();
 };
-
-const checkIsTypedCharacter = (key: string): boolean =>
-  key.length === PRINTABLE_KEY_LENGTH && key !== SPACE_KEY;
 
 const checkHasModifier = (event: KeyboardEvent): boolean =>
   event.ctrlKey || event.metaKey || event.altKey;
@@ -59,7 +54,7 @@ export const usePickerFocus = ({
   onActivateCategory,
 }: UsePickerFocusParams) => {
   const { triggerRef, panelRef } = useFocusOnToggle(isOpen);
-  const findTypedOption = useTypeahead();
+  const { checkIsTypedCharacter, findTypedOption } = useTypeahead();
 
   const handleTriggerKeyDown = useCallback(
     (event: KeyboardEvent) => {
@@ -80,22 +75,26 @@ export const usePickerFocus = ({
 
   const moveFocus = useCallback(
     (event: KeyboardEvent, option: HTMLElement, panelElement: HTMLElement) => {
-      const target = checkIsTypedCharacter(event.key)
+      const isTypedCharacter = checkIsTypedCharacter(event.key);
+      const target = isTypedCharacter
         ? findTypedOption(event.key, option)
         : getKeyFocusTarget(event.key, option, { panelElement, activeCategoryId });
+
+      if (isTypedCharacter || target !== null) {
+        event.preventDefault();
+      }
 
       if (target === null) {
         return;
       }
 
-      event.preventDefault();
       target.focus();
 
       if (target.dataset.categoryId !== undefined) {
         onActivateCategory(target.dataset.categoryId);
       }
     },
-    [activeCategoryId, findTypedOption, onActivateCategory],
+    [activeCategoryId, checkIsTypedCharacter, findTypedOption, onActivateCategory],
   );
 
   const handlePanelKeyDown = useCallback(

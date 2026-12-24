@@ -5,6 +5,7 @@ import { DRY_RUN_COMMENT_ID, GhError } from '../gh.mjs';
 const FIRST_COMMENT_ID = 1000;
 const DEFAULT_REPO = 'owner-human/supertool';
 const DEFAULT_BASE_BRANCH = 'main';
+export const MERGE_BASE_SHA = 'b'.repeat(40);
 const OPEN_STATE = 'open';
 const CLOSED_STATE = 'closed';
 
@@ -29,8 +30,10 @@ export const createFakeGh = ({
     checkRunMap: new Map(),
     statusMap: new Map(),
     reviewThreadMap: new Map(),
+    reviewMap: new Map(),
     requiredCheckList: [],
     branchList: [],
+    fileTextMap: new Map(),
     writeList: [],
     nextCommentId: FIRST_COMMENT_ID,
     nextNumber: 1,
@@ -281,6 +284,9 @@ export const createFakeGh = ({
             pushedAtBySha: undefined,
             closesList: undefined,
             mergedAt: undefined,
+            mergeableList: undefined,
+            mergeable:
+              pull.mergeableList.length > 1 ? pull.mergeableList.shift() : pull.mergeableList[0],
           };
         }),
 
@@ -341,6 +347,19 @@ export const createFakeGh = ({
 
       listPullFiles: (number) => read(() => store.pullMap.get(number)?.fileList ?? []),
 
+      getMergeBaseSha: () => read(() => MERGE_BASE_SHA),
+
+      getFileText: ({ path, ref }) =>
+        read(() => {
+          const text = store.fileTextMap.get(`${ref}:${path}`);
+
+          if (text === undefined) {
+            throw createNotFoundError(`contents/${path}?ref=${ref}`);
+          }
+
+          return text;
+        }),
+
       listCheckRuns: (sha) => read(() => store.checkRunMap.get(sha) ?? []),
 
       listStatuses: (sha) => read(() => store.statusMap.get(sha) ?? []),
@@ -357,6 +376,8 @@ export const createFakeGh = ({
         }),
 
       listReviewThreads: (number) => read(() => store.reviewThreadMap.get(number) ?? []),
+
+      listReviews: (number) => read(() => store.reviewMap.get(number) ?? []),
 
       listMatchingBranches: (prefix) =>
         read(() => store.branchList.filter((branch) => branch.startsWith(prefix))),
@@ -425,6 +446,7 @@ export const createFakeGh = ({
     isFork = false,
     draft = false,
     closesList = [],
+    mergeableList = [true],
     ...issueFieldMap
   } = {}) => {
     const number = seedIssue({ ...issueFieldMap, isPull: true });
@@ -442,6 +464,7 @@ export const createFakeGh = ({
       fileList: fileNameList.map((filename) => ({ filename })),
       pushedAtBySha: { [headSha]: headPushedAt },
       closesList,
+      mergeableList: [...mergeableList],
     });
 
     return number;
@@ -485,6 +508,28 @@ export const createFakeGh = ({
     return structuredClone(thread);
   };
 
+  const seedReview = ({
+    number,
+    authorLogin = login,
+    body = '',
+    state = 'COMMENTED',
+    submittedAt = now().toISOString(),
+  }) => {
+    const review = {
+      id: store.nextCommentId,
+      user: { login: authorLogin },
+      body,
+      state,
+      // GitHub sends no `submitted_at` for a review that is not submitted yet.
+      ...(state === 'PENDING' ? {} : { submitted_at: submittedAt }),
+    };
+
+    store.nextCommentId += 1;
+    store.reviewMap.set(number, [...(store.reviewMap.get(number) ?? []), review]);
+
+    return structuredClone(review);
+  };
+
   const listStoredComments = (number) =>
     store.commentList.filter((comment) => comment.issueNumber === number).map(exportComment);
 
@@ -502,6 +547,7 @@ export const createFakeGh = ({
     seedComment,
     seedLabel,
     seedReviewThread,
+    seedReview,
     listStoredComments,
     getLabelNameList,
   };

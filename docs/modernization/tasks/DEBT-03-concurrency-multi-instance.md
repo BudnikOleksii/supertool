@@ -2,7 +2,8 @@
 id: DEBT-03
 title: Carried-over debt — concurrency, multi-instance readiness, security posture (API)
 workstream: backlog
-status: todo
+status: issue
+issue: 240
 depends_on: []
 touches: [apps/api/src/, docker/]
 size: M
@@ -40,17 +41,21 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 10 | The health endpoint answers HTTP 200 even when the database is down (the body says so). Probes and container healthchecks key on status codes. | 1-2 | `modules/health/` | done in #152: the endpoint answers 503 with the same body when the database is down, and the contract documents it |
 
 ## Items from the pilot stories (2026-12-22)
-Items 11 and 12 were found by the spec writer of story #152, items 13 to 17 by the workers of stories #157 and #162.
+Items 11 and 12 were found by the spec writer of story #152, items 13 to 17 by the workers of stories #157 and #162, items 18 and 19 in story #176, item 20 by the reviewer of #186, and item 21 in story #207.
 
 | # | Item | Where | Status |
 |---|---|---|---|
 | 11 | The connection pool of better-auth has no `error` listener, unlike the main pool. When Postgres goes away while that pool holds an idle connection, the unhandled `error` event would end the API process, so a probe gets no answer instead of the 503 of #152. | `auth/auth.ts:24`; the pattern is in `database/database.module.ts:24` | done in #162: the crash was reproduced (the process exited with code 1), and both pools now log their errors through one shared listener |
 | 12 | The health check drops the cause of a failed ping: neither the answer nor a log line says why the database is down. The answer has to stay without details; a log line would help. | `modules/health/health.service.ts` | done in #162: a failed ping is logged with its cause, and the answer did not change |
-| 13 | The request log line holds all request and response headers, so the session cookie of a signed-in user is in the logs. The reviewer of #162 saw one in the output of the API tests. | `app/app.module.ts` (no `redact`) | do: pilot story 9a |
-| 14 | The API suite sometimes exits with code 1 while every test passes, because of an unhandled `57P01` error of a pool that is still connected when its container stops ("Known CI flake" in `docs/ai/knowledge/testing.md`). It turned one of four local runs red in the review of #162 and stopped the story. | `apps/api/test/helpers/integration-app.ts`, `seed.integration.spec.ts`; likely cause, read in `pg-pool` 3.14.0 and not reproduced: `pool.end()` can resolve before the sockets of its clients are closed, and then the container stops | do: pilot story 9b |
-| 15 | The line of a pool error serializes the whole `pg` client, over 4 KB. It includes the cancel key of the connection, which has ended by then, and neither the password nor the connection string. | `database/log-pool-errors.ts` | open: log the error without `client`; fits story 9a or the next change of this file |
+| 13 | The request log line holds all request and response headers, so the session cookie of a signed-in user is in the logs. The reviewer of #162 saw one in the output of the API tests. | `app/logger-options.ts` | done in #176: the logger redacts `cookie`, `authorization` and `set-cookie`; `set-cookie` was not in the logs of `main`, because better-auth answers before the request logger runs |
+| 14 | The API suite sometimes exits with code 1 while every test passes, because of an unhandled `57P01` error of a pool that is still connected when its container stops ("Known CI flake" in `docs/ai/knowledge/testing.md`). It turned one of four local runs red in the review of #162 and stopped the story. | `apps/api/test/helpers/integration-app.ts`, `seed.integration.spec.ts`; cause, in `pg-pool` 3.14.0: `pool.end()` can resolve before the sockets of its clients are closed, and then the container stops | done in #184: the cause was reproduced, and the test helpers now wait until every connection of a pool is closed before the container stops |
+| 15 | The line of a pool error serializes the whole `pg` client, over 4 KB. It includes the cancel key of the connection, which has ended by then, and neither the password nor the connection string. | `database/log-pool-errors.ts` | done in #207: the line is written without the `client` that `pg-pool` attaches, and the error object does not change |
 | 16 | A process that starts without `NODE_ENV` counts as `development`, so the refusal of #157 does not cover it. The Docker image sets `production`. | `app/env.schema.ts` | register (trigger: the API runs in production outside the Docker image) |
 | 17 | An invalid environment ends the API with a raw stack trace instead of the short message of `bootstrap().catch`, because `auth.ts` calls `parseEnv` at import time. The message is in the trace. | `auth/auth.ts`, `main.ts` | register (readability only; a fix touches a risky path) |
+| 18 | A failed database query writes its parameters to the output, because Drizzle puts them into the error message. When the session lookup fails, the line holds the session token without its signature; better-auth refuses such a cookie, so the line alone gives no access. Other queries can write user data the same way. The requirement "The logs hold no session cookie" in `docs/specs/operations/spec.md` is about the headers and does not cover this. | `shared/filters/global-exception.filter.ts`, `auth/auth.ts` (the logger of better-auth) | register (trigger: the logs leave the machine, or the next story on the API logs) |
+| 19 | Requests to `/api/v1/auth/*` have no request line: better-auth answers before the request logger runs, so sign-in attempts, failed ones included, leave no trace in the request log. | `app/app.module.ts` | register (trigger: the runtime becomes public) |
+| 20 | `endPool` of the API tests counts `remove` events, not clients. A client that was already closing for its idle timeout, or one that errors while it closes, can lower the count for another one, and the helper then resolves a few milliseconds early. | `apps/api/test/helpers/end-pool.ts` | register (trigger: an unhandled `57P01` in the API suite) |
+| 21 | The line of an error of the main pool can hold a `req` object, although no request caused the error (`GET /api/v1/health` in the run that was read). Likely cause, not verified: the connection was opened inside that request, and its logging context is still active. It can mislead a reader; the secret headers in it are redacted. | `database/log-pool-errors.ts`, `app/logger-options.ts` | done in #232: the cause is confirmed (the events of a connection run in the async context of the request that opened it), and the listener is now bound to the context of its registration |
 
 ## Acceptance criteria
 - Every item is either fixed with a test, or closed with a one-line reason in this card.

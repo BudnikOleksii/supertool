@@ -208,7 +208,7 @@ export const loadConfig = ({ configPath = CONFIG_PATH, schemaPath = SCHEMA_PATH 
   if (problemList.length > 0) {
     throw new AfkError({
       code: 'invalid-config',
-      message: `${configPath} does not match its schema`,
+      message: `${configPath} does not match its schema: ${problemList.join('; ')}`,
       exitCode: EXIT_CODE.USAGE,
       details: problemList,
     });

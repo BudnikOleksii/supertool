@@ -69,12 +69,12 @@ The questions the draft left open (PRD approval, an architecture phase per PRD, 
 
 ## Build plan
 
-Build the delivery half first: the team lead gets real value from day one, because the ARCH-08 slices are the backlog (the pilot itself starts on 3–5 small real stories and the owner merges until auto-merge is switched on: T-63, T-64). Build the discovery half (researcher → PM) after that.
+Build the delivery half first: the team lead gets real value from day one, on small real stories (T-63); the owner merges until auto-merge is switched on (T-64). The ARCH-08 slices are not its backlog (T-118). Build the discovery half (researcher → PM) after that.
 
 ```
 SDD-01 design ─┬─> SDD-02 core scripts ─┬─> SDD-03 runner ─┐
                │                        └─> SDD-06 code reviewer
-               └─> SDD-04 GitHub bootstrap ────────────────┴─> SDD-05 team lead (pilot on ARCH-08)
+               └─> SDD-04 GitHub bootstrap ────────────────┴─> SDD-05 team lead (pilot on small stories)
 SDD-05 ─┬─> SDD-07 PM + PRD reviewer ─> SDD-08 researcher + concept reviewer
         ├─> SDD-09 bug hunter + fixer (needs ARCH-03 e2e)
         └─> SDD-10 inbox, notifications, papercuts, retro
@@ -103,16 +103,16 @@ Packaging as a plugin (`plugins/afk/` + local marketplace) is a later, optional 
 
 ## Relationship to existing skills
 
-- `story-cycle` is the seed of the team-lead role. It stays usable until SDD-05 is merged and then is deleted.
+- `story-cycle` is the seed of the team-lead role. SDD-05 deleted it on 2026-12-24.
 - `review-comments` and `create-pr` are absorbed into the team lead / code reviewer, or kept as shared skills.
 - `fix-issue` / `review-pr` are absorbed into the bug fixer / code reviewer.
-- After SDD-05, the remaining cards in `docs/modernization/tasks/` move to GitHub issues.
+- The cards of `docs/modernization/tasks/` that were still open have GitHub issues since 2026-12-24 (#235 to #249).
 
 Ideas that are not cards yet, and the direction behind them, are in [automation-backlog.md](../../sdd/automation-backlog.md).
 
 ## Pilot backlog (owner-approved 2026-12-21)
 
-The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories are small, independent, real tasks (T-63). The order below is the order in which the `story` issues are created. Since 2026-12-22 the orchestrator session creates them without asking (T-99, a trial). The stories differ in kind, so the median cost for prototype check 3 is less representative than it would be on uniform slices.
+The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories are small, independent, real tasks (T-63). The order of the rows below is the order in which the `story` issues are created; a number only names a story. Since 2026-12-22 the orchestrator session creates them without asking (T-99, a trial). The stories differ in kind, so the median cost for prototype check 3 is less representative than it would be on uniform slices.
 
 | # | Story | Source | Size | Notes |
 |---|---|---|---|---|
@@ -126,12 +126,20 @@ The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories
 | 8 | `AUTH_RATE_LIMIT_DISABLED` is refused in production | DEBT-03 #6 | S | Planned as a risky path, but `apps/api/src/auth/**` did not have to change. **Done:** #157 (PR #161). |
 | 8a | The better-auth pool survives a lost database; a failed health ping is logged | DEBT-03 #11, #12 | S | Added by the owner on 2026-12-22, between 8 and 9. **Risky path** (`apps/api/src/auth/**`). **Done:** #162 (PR #166). |
 | 9 | Install pnpm in CI with `pnpm/setup` | DEP-08 follow-up | S | **Risky path** (`.github/**`). **Done:** #168 (PR #172). |
-| 9a | The API logs hold no session cookie and no `authorization` header | DEBT-03 #13 | S | Added by the owner on 2026-12-22, between 9 and 10. |
-| 9b | The API test suite does not end with an unhandled `57P01` error when a container stops | DEBT-03 #14 | S | Added by the owner on 2026-12-22, after 9a. Tests only. |
-| 10 | Refactor the suppressed `set-state-in-effect` effects of `packages/shell` (active submenu, both theme controls) | DEP-02-F2 | S | UI story: visual QA in both themes under the dev-server lock. It may start: ARCH-05 is merged. |
-| 10b | The same for `use-delete-category` and `TransactionFilters` | DEP-02-F2 | S | UI story, split from 10 on 2026-12-22. ARCH-06 (#174) is merged, so it may start; that PR also fixed the sixth effect, `use-category-picker`. |
-| 11 | AI-setup guardrails in CI | AI-05 | S | The card becomes the story. |
+| 9a | The API logs hold no session cookie and no `authorization` header | DEBT-03 #13 | S | Added by the owner on 2026-12-22, between 9 and 10. **Done:** #176 (PR #181). |
+| 9b | The API test suite does not end with an unhandled `57P01` error when a container stops | DEBT-03 #14 | S | Added by the owner on 2026-12-22, after 9a. Tests only. **Done:** #184 (PR #186). |
+| 10b | Refactor the suppressed `set-state-in-effect` effects of `apps/money-tracker` (`use-delete-category`, `TransactionFilters`) | DEP-02-F2 | S | UI story: visual QA in both themes under the dev-server lock. Split from 10 on 2026-12-22 and runs before it: two pull requests of ARCH-08 wait for it. ARCH-06 (#174) is merged, so it may start; that PR also fixed the sixth effect, `use-category-picker`. **Done:** #187 (PR #191). |
+| 10 | Refactor the suppressed `set-state-in-effect` effects of `packages/shell` (active submenu, both theme controls) | DEP-02-F2 | S | UI story: visual QA in both themes under the dev-server lock. It may start: ARCH-05 is merged. **Done:** #193 (PR #197). |
+| 12 | `name` has no double spaces, also when a part has inner or stored ones | SDD-11 replay (#111, behaviour 4) | S | Added by the owner on 2026-12-23. **Done:** #198 (PR #204). |
+| 13 | i18n parity: an empty message file next to an absent one, a nested empty section, and the locale list from `LOCALE_CODE_LIST` | SDD-11 replay (#135, behaviour 1); DEBT-07 #9, #10 | S | Added by the owner on 2026-12-23. **Done:** #206 (PR #211). |
+| 14 | The line of a pool error does not hold the `pg` client | DEBT-03 #15 | S | Added by the owner on 2026-12-23. **Done:** #207 (PR #210). |
+| 11 | AI-setup guardrails in CI | AI-05 | S | The card becomes the story. **Risky path** (`.github/**`). It goes last, because it waits for the owner and must not block the queue. **Done:** #213 (PR #214). |
+| 15 | The build output test sees missing seed data | DEBT-04 #20 | S | Added by the owner on 2026-12-23. Tests only. **Done:** #223 (PR #224). |
+| 16 | A form message goes away when the user tries again (onboarding, sign-in, sign-up) | DEBT-06 #20, #22 | S | Added by the owner on 2026-12-23. UI story: visual QA in both themes; the first UI story after SDD-12 12a. Taken earlier than the shared pass of DEBT-06 (T-66), by the owner's choice. **Done:** #225 (PR #226). |
+| 17 | The trend counts nothing after `dateTo` | DEBT-04 #18 | S | Added by the owner on 2026-12-23. The item left open whether to document or to enforce; this story enforces. **Done:** #227 (PR #228). |
+| 18 | The import screen reads well on a phone | DEBT-06 #16, #17, #18 | S | Added by the owner on 2026-12-23. UI story. The import engine stays frozen (T-66). Taken earlier than the shared pass of DEBT-06 (T-66), by the owner's choice. **Done:** #230 (PR #231). |
+| 19 | The line of a pool error names no request | DEBT-03 #21 | S | Added by the owner on 2026-12-23. **Done:** #232 (PR #233). |
 
 Two stories outside the list came from the reviews of pilot PRs: #123 (reject a `null` first name, PR #133, done) and #145 (reject `null` for `locale`, `onboardingCompleted`, `defaultCurrency` and a category name; DEBT-04 #14–#16, T-97, PR #148, done).
 
-Stories 7, 8a and 9 exercise the risky-path branch of the gates; story 10 exercises visual QA. ARCH slices follow once ARCH-07 exists.
+Stories 7, 8a and 9 exercise the risky-path branch of the gates; story 10b is the first that exercises visual QA. The ARCH-08 slices are not stories: workers of the orchestrator session run them (T-118).

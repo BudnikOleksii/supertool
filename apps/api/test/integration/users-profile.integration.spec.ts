@@ -245,6 +245,43 @@ describe('users profile name normalisation (Testcontainers Postgres)', () => {
     expect(await readProfile(cookie)).toMatchObject(expectedProfile);
   });
 
+  it('keeps whitespace inside the stored parts and turns it into one space in the display name', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('inner-spaces'));
+
+    const patchResponse = await patchJson(
+      '/api/v1/users/me',
+      { firstName: 'Ann  Marie', lastName: 'van   Dyke' },
+      cookie,
+    );
+    const patchBody = await readJson<UserBody>(patchResponse);
+    const expectedProfile = {
+      firstName: 'Ann  Marie',
+      lastName: 'van   Dyke',
+      name: 'Ann Marie van Dyke',
+    };
+
+    expect(patchResponse.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(patchBody).toMatchObject(expectedProfile);
+    expect(await readProfile(cookie)).toMatchObject(expectedProfile);
+  });
+
+  it('composes a clean display name over a stored last name with whitespace around it', async () => {
+    const cookie = await registerAndSignIn({
+      ...buildTestUser('stored-padded-last-name'),
+      lastName: ' Smith',
+    });
+
+    expect(await readProfile(cookie)).toMatchObject({ lastName: ' Smith' });
+
+    const patchResponse = await patchJson('/api/v1/users/me', { firstName: 'Anna' }, cookie);
+    const patchBody = await readJson<UserBody>(patchResponse);
+    const expectedProfile = { firstName: 'Anna', lastName: ' Smith', name: 'Anna Smith' };
+
+    expect(patchResponse.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(patchBody).toMatchObject(expectedProfile);
+    expect(await readProfile(cookie)).toMatchObject(expectedProfile);
+  });
+
   it('leaves the stored names unchanged when a PATCH carries no name field', async () => {
     const cookie = await registerAndSignIn(buildTestUser('no-name-field'));
 

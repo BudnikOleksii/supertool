@@ -117,13 +117,13 @@ Per layer:
 | `widgets` | `ui`, `model`, `lib` | No `api`. `model` holds only the block's own UI-state rules |
 | `surfaces` | `ui`, `lib` | No state beyond a component's local `useState`; no `api`; `lib` has no React |
 
-External imports per segment (enforced by `segment-imports`, [§14](#14-lint-rules-arch-02-and-arch-11)):
+External imports per segment. The Allowed column is the complete list: `segment-imports` ([§14](#14-lint-rules-arch-02-and-arch-11)) rejects everything else (T-72). A new library for a segment is added here and to the rule in the same PR. The Forbidden column names the imports that people try most often. A test file may also import `vitest`; in `ui` and `api` also `@supertool/port-fakes`; in `ui` also `@testing-library/*`.
 
 | Segment | Allowed | Forbidden |
 | --- | --- | --- |
-| `ui` | `react`, the Next.js modules of [§6](#6-nextjs-imports), `next-intl`, `react-hook-form`, `@hookform/resolvers`, `lucide-react`, `@supertool/ui`, `@supertool/lib`, lower layers | Adapters, vendor SDKs, `next/headers`, `next/cache` |
-| `api` | `react` (`cache` only), `next/cache`, `next-intl/server`, `zod`, `@supertool/core`, `@supertool/config`, `@supertool/lib/src/{action-state,i18n-navigation}`, lower-layer `api` and `model` | React components and hooks, `next/headers`, `lib/src/ports-context`, adapters |
-| `model` | `zod`, `zustand` (features only), `@supertool/core/src/{primitives,app-error,api-contract}`, `@supertool/config`, lower-layer `model` | `react`, `next/*`, `next-intl`, `core/src/ports`, `lib/src/ports-context` |
+| `ui` | `react`, `react-dom`, the Next.js modules of [§6](#6-nextjs-imports), `next-intl`, the UI libraries of T-50 where [§6](#6-nextjs-imports) lets them (`react-hook-form`, `@hookform/resolvers`, `lucide-react`, `recharts`, `next-themes`), `@supertool/ui`, `@supertool/lib`, `@supertool/core`, `@supertool/config`, lower layers | Adapters, vendor SDKs, `next/headers`, `next/cache` |
+| `api` | `server-only`, `react` (`cache` only), `next/cache`, `next-intl/server`, `zod`, `@supertool/core`, `@supertool/config`, `@supertool/lib/src/{action-state,i18n-navigation}`, lower-layer `api` and `model` | React components and hooks, `next/headers`, `lib/src/ports-context`, adapters |
+| `model` | `zod`, `zustand` (features only), `@supertool/core/src/{primitives,app-error,api-contract}`, types of `@supertool/core/src/ports`, `@supertool/config`, lower-layer `model` | `react`, `next/*`, `next-intl`, values of `core/src/ports`, `lib/src/ports-context` |
 | `lib` | `@supertool/core/src/primitives`, `@supertool/config` | Everything else |
 
 ### Public API: `slice/segment/file`, no barrels
@@ -148,7 +148,7 @@ packages/features/src/transactions-export/
 │   ├── create-export-transactions-action.ts
 │   └── create-export-transactions-action.test.ts
 └── model/
-    ├── export-format.ts
+    ├── export-filter-query.ts
     └── export-result.ts
 ```
 
@@ -190,7 +190,7 @@ Entities never import each other. Where a transaction row needs a category label
 | `transaction-delete` | Row actions, delete confirmation, delete action, redirect after delete | `ui`, `api` |
 | `bulk-delete` | Selection context, select checkbox, action bar, confirm dialog, bulk-delete action | `ui`, `api`, `model` |
 | `transactions-import` | Dropzone, preview, error and result panels, near-duplicate alert, the import flow hook, file checks, preview and execute actions | `ui`, `api`, `model` |
-| `transactions-export` | Export menu, download helper, export action, format types | `ui`, `api`, `model` |
+| `transactions-export` | Export menu, download helper, export action, result and filter types | `ui`, `api`, `model` |
 | `period-select` | Month navigator | `ui` |
 | `categories-manage` | Category tree, form, delete dialog, create/update/delete actions, form schema | `ui`, `api`, `model` |
 | `profile` | Profile form (names), update-profile, update-locale | `ui`, `api`, `model` |
@@ -200,9 +200,9 @@ Cross-slice knots that exist in today's code and how the target dissolves them (
 
 | Today | Target |
 | --- | --- |
-| `TransactionCard` imports the bulk-delete checkbox and the row actions | `transactions-list` exposes slots (`renderSelect`, `renderRowActions`); the `transactions` surface fills them with `bulk-delete` and `transaction-delete` |
-| `CategoryDetailList` (by-category) imports bulk-delete | Same slots, filled by the surface |
-| Onboarding's categories step imports the import dropzone, panels and `useImportFlow` | `transactions-import` exposes an embeddable flow component with callbacks; the `onboarding` surface passes it to the categories step as a slot |
+| `TransactionCard` imports the bulk-delete checkbox and the row actions | `transactions-list` exposes slots (`renderSelectionArea` around the rows, `renderSelect` and `renderRowActions` in each row); the `transactions` surface fills them with `bulk-delete` and `transaction-delete` |
+| `CategoryDetailList` (by-category) imports bulk-delete and the pagination of the list | The same two slots for the selection, and `renderPagination`, which the surface fills with `TransactionPagination` of `transactions-list` |
+| Onboarding's categories step imports the import dropzone, panels and `useImportFlow` | `transactions-import` exposes an embeddable flow component with callbacks; the `onboarding` surface passes it to the categories step as a slot. The host reports through functions, so a small client component of the surface fills the slot |
 | `TransactionForm` and `TransactionFilters` both import `CategoryPicker` | `CategoryPicker` is an entity UI atom (`entities/category/ui`) |
 | Row actions, the form and the list all build the same list URL | The URL contract lives in `entities/transaction/model` |
 
@@ -279,7 +279,7 @@ export interface TransactionsApi {
   bulkDelete: (body: BulkDeleteTransactionsDto) => Promise<BulkDeleteResponseDto>;
   importPreview: (file: File) => Promise<TransactionImportPreviewResponseDto>;
   importExecute: (file: File) => Promise<TransactionImportResponseDto>;
-  export: (query: TransactionExportQuery) => Promise<ExportedFile>; // { content: Blob, fileName }
+  export: (query: TransactionExportQuery) => Promise<ExportedFile>; // { content: Blob, fileName, isTruncated }
 }
 
 export interface CategoriesApi {
@@ -455,25 +455,27 @@ export const fetchMonthlySummary = cache(
 import 'server-only';
 
 export const createCreateTransactionAction =
-  ({ backendApi, errorReporter }: Pick<ServerPorts, 'backendApi' | 'errorReporter'>) =>
-  async (input: TransactionFormValues): Promise<ActionState> => { … };
+  ({ backendApi }: Pick<ServerPorts, 'backendApi'>) =>
+  async ({ values, view, locale }: CreateTransactionInput): Promise<ActionState> => { … };
 ```
 
 ```ts
 // packages/app-shell/src/server-actions/transaction-form.ts
 'use server';
 
-export const createTransaction = async (input: TransactionFormValues): Promise<ActionState> =>
+export const createTransaction = async (input: CreateTransactionInput): Promise<ActionState> =>
   createCreateTransactionAction(await createServerPorts())(input);
 ```
 
-**Recorded fallback.** If the prop threading proves too heavy in the ARCH-07 reference slices, the fallback is a server-ports package that `api` segments may import (one `'use server'` file per action inside the slice). Switching to it needs a new decision in `decisions.md` first. Considered and rejected: a global registration slot filled at server start (hidden state that fails at runtime, not at lint time).
+**Verdict (ARCH-07).** The prop threading is light enough, so the rule stays: in both reference slices the route hands the action to the component in one step. A list between them gets a slot, not the action. The count is in the ARCH-07 card.
+
+**Recorded fallback, not used.** If the prop threading had proved too heavy in the ARCH-07 reference slices, the fallback was a server-ports package that `api` segments may import (one `'use server'` file per action inside the slice). Switching to it needs a new decision in `decisions.md` first. Considered and rejected: a global registration slot filled at server start (hidden state that fails at runtime, not at lint time).
 
 Conventions for every server function:
 
 - A mutation returns `ActionState` (`idle | success | error` with a code), never throws across the server/client boundary for an expected outcome, and calls `revalidatePath` itself before returning.
 - A read returns a discriminated result (`{ status: 'success', … } | { status: 'error' }`) when the screen renders an inline error state, or throws `AppError` into the nearest `error.tsx` when it does not. A failed read is never returned as an empty list or as "not found": `toReadFailure(error, locale)` in `lib/src/i18n-navigation` (T-114) redirects an `UNAUTHORIZED` read to sign-in and answers `{ status: 'error' }` for every other `AppError`. A read that is not in a slice yet calls it through `resolveReadFailure(error)` in `app-shell/src/guards`.
-- An `UNAUTHORIZED` mutation does not redirect (T-113): the surface shows a message with a link to sign-in and keeps the typed values. The proxy lets a server action without a session cookie through, so that the API gives this answer. `ActionErrorMessage` in `widgets/src/action-error` renders it for every surface.
+- An `UNAUTHORIZED` mutation does not redirect (T-113): the surface shows a message with a link to sign-in and keeps the typed values. The proxy lets a server action without a session cookie through, so that the API gives this answer. `ActionErrorMessage` in `entities/src/session/ui` (T-117) renders it for every surface.
 - Input is validated in the action with the same zod schema from `model` that the form uses.
 - Route guards (`requireOnboardedProfile`: fetch the profile, redirect to sign-in or onboarding) live in `app-shell/src/guards` and are called by route files.
 
@@ -546,7 +548,7 @@ Where a context is declared depends on who reads it:
 
 Shape follows the value: dependencies that never change (ports) share one container; state that changes gets one narrow context per concept, with state and actions split when consumers differ.
 
-The two contexts that exist today: `BulkDeleteContext` becomes a private strict context of `features/bulk-delete/ui`; `SidebarContext` becomes a private strict context of `widgets/app-frame/ui`.
+The two contexts that exist today: `BulkDeleteContext` is a private strict context of `features/bulk-delete/ui` (ARCH-08); `SidebarContext` becomes a private strict context of `widgets/app-frame/ui`.
 
 The provider tree (`NextIntlClientProvider`, the theme provider, `PortsProvider`) lives in `app-shell/src/providers` and is mounted by the app's root layout.
 
@@ -555,7 +557,7 @@ The provider tree (`NextIntlClientProvider`, the theme provider, `PortsProvider`
 ### Message namespaces (T-49)
 
 - Message files stay in the tool app: `apps/<tool>/messages/{en,uk}/<namespace>.json`. The en/uk key-parity gate and hard rule 4 are unchanged.
-- **One namespace per owner.** Each feature, widget and surface reads its own namespace and nothing else; the file is named after the owner (`transactions-list.json`, `app-frame.json`, `dashboard.json`). Entities with UI get one too (`category.json`). Truly generic strings (generic validation messages, "Cancel") live in one `common` namespace.
+- **One namespace per owner.** Each feature, widget and surface reads its own namespace and nothing else; the file is named after the owner (`transactions-list.json`, `app-frame.json`, `dashboard.json`). Entities with UI get one too (`category.json`, `session.json`). Truly generic strings (generic validation messages, "Cancel") live in one `common` namespace.
 - Today's per-page namespaces (`transactionsPage`, `settingsPage`, …) are re-cut slice by slice: a slice migration moves its keys into its own namespace in the same PR, in both locales.
 - The namespace registry (`I18N_NAMESPACE`) stays in `@supertool/config/src/i18n/`; the namespace → file map and the dynamic import of messages stay in the app, because only the app knows its `messages/` folder.
 - `model` and `lib` never import next-intl. They return keys or codes; `ui` translates. ICU interpolation only, no string concatenation.
@@ -667,7 +669,7 @@ Rows 16–25 apply to the frontend scope: every tool app under `apps/` and every
 | 8 | `slice-boundaries/private-access` | Inside a slice: importing a private directory of a public file from anywhere except that file (and its co-located test or story) or its own directory; importing a directory without an owner file from another segment | `sibling-reaches-private-dir`, `other-segment-reaches-segment-dir` | `owner-imports-private-dir`, `private-dir-internal-import`, `segment-shared-private-dir` |
 | 9 | `slice-boundaries/slice-segments` | A directory directly under a slice that is not an allowed segment for its layer; the banned names `components`, `hooks`, `types`, `utils`, `helpers`, `constants` at any depth of `features`, `entities`, `widgets`, `surfaces`, `app-shell` and the `shared/*` packages (T-72); a file directly under a slice; a file directly under `src/` of a sliced layer (`*.d.ts` excepted). Only files oxlint lints (JS and TS) are seen | `feature-with-hooks-dir`, `feature-with-config-segment`, `surface-with-model`, `surface-with-api`, `widget-with-api`, `nested-utils-dir`, `file-in-slice-root`, `file-in-src-root`, `app-shell-with-components-dir`, `shared-ui-with-components-dir` | `feature-four-segments`, `surface-ui-lib`, `widget-ui-model-lib`, `shared-ui-purpose-dirs` |
 | 10 | `slice-boundaries/segment-direction` | An import against `ui → api → model → lib` inside a slice, by relative path or through the own package name | `model-imports-ui`, `model-imports-api`, `lib-imports-model`, `api-imports-ui`, `model-imports-ui-through-package` | `ui-imports-api`, `api-imports-model`, `model-imports-lib` |
-| 11 | `slice-boundaries/segment-imports` | The Forbidden column of the external-imports table of [§3](#3-segments-and-the-public-api): React, Next.js or next-intl in `model` or `lib`; anything but `core/src/primitives` and `config` in `lib` (a test there may also import `vitest`); `core/src/ports` values, `lib/src/ports-context`, `@supertool/ui` and a lower-layer segment other than `model` in `model`; React other than `cache`, the `next-intl` hooks, `next/headers`, `ports-context`, adapters, `@supertool/ui` and a lower-layer `ui` or `lib` in `api`; adapters, `next/headers`, `next/cache`, `@hey-api/*` and `better-auth` in `ui` | `model-imports-react`, `model-imports-next-intl`, `lib-imports-react`, `lib-imports-vitest`, `api-imports-react-hook`, `surface-lib-imports-react`, `model-imports-port-value`, `model-imports-lower-layer-ui`, `api-imports-adapter`, `ui-imports-next-headers` | `model-imports-zod`, `api-imports-react-cache`, `ui-imports-next-intl`, `lib-imports-primitives`, `lib-test-imports-vitest` |
+| 11 | `slice-boundaries/segment-imports` | An import that the Allowed column of the external-imports table of [§3](#3-segments-and-the-public-api) does not list. With a message of their own: React, Next.js or next-intl in `model` or `lib`; anything but `core/src/primitives` and `config` in `lib` (a test there may also import `vitest`); `core/src/ports` values, `lib/src/ports-context`, `@supertool/ui` and a lower-layer segment other than `model` in `model`; React other than `cache`, the `next-intl` hooks, `next/headers`, `ports-context`, adapters, `@supertool/ui` and a lower-layer `ui` or `lib` in `api`; adapters, `next/headers`, `next/cache`, `@hey-api/*` and `better-auth` in `ui` | `model-imports-react`, `model-imports-next-intl`, `lib-imports-react`, `lib-imports-vitest`, `api-imports-react-hook`, `surface-lib-imports-react`, `model-imports-port-value`, `model-imports-lower-layer-ui`, `api-imports-adapter`, `ui-imports-next-headers`, `ui-imports-unlisted-vendor`, `api-imports-unlisted-vendor`, `model-imports-state-library` | `model-imports-zod`, `api-imports-react-cache`, `ui-imports-next-intl`, `lib-imports-primitives`, `lib-test-imports-vitest`, `ui-imports-listed-vendors`, `api-imports-action-helpers`, `ui-test-imports-test-tools` |
 | 12 | `slice-boundaries/no-barrel-files` | An `index.*` file in a layer package; a file whose only statements are imports and re-exports | `slice-index`, `segment-index`, `reexport-only-file`, `import-then-export-file` | `file-with-own-export` |
 | 13 | `surfaces-boundaries/no-state-no-transport` | In `surfaces`: a store (`zustand`, `effector`), a context definition (`createContext`, `createStrictContext`), a `'use server'` directive (file or function), a call of a method of a binding typed with a port type (a parameter, a destructured prop, a prop of `FC<Props>`), a value import from an `api` segment | `surface-creates-store`, `surface-creates-context`, `surface-creates-strict-context`, `surface-use-server`, `surface-use-server-file`, `surface-calls-port-method`, `surface-calls-port-method-through-fc-props`, `surface-imports-api-reader` | `surface-local-use-state`, `surface-passes-port-prop` |
 | 14 | `state-boundaries/no-effector` | Any import, re-export, `require` or dynamic import of `effector`, `effector-*` or `@effector/*`, repo-wide (T-15) | `import-effector`, `import-effector-react`, `require-effector`, `dynamic-import-effector`, `reexport-effector` | `import-zustand-in-model` |
@@ -686,7 +688,7 @@ Rows 16–25 apply to the frontend scope: every tool app under `apps/` and every
 | 27 | `slice-boundaries/hook-reactions` | A hook (`use[A-Z]…`) in a private directory that reacts itself instead of taking `onSuccess` / `onError`: `push`, `replace`, `back`, `forward` or `refresh` of a `useRouter()` result; `redirect`, `permanentRedirect` or `notFound`; `toast`; `alert`; a write to `location` | `private-hook-calls-router-push`, `private-hook-shows-toast` | `private-hook-takes-callbacks`, `public-action-hook-navigates` |
 | 28 | `contour/no-unsanctioned-disable` | A disable comment (`oxlint-disable` or `eslint-disable`, with `-next-line` or `-line`, as a line or block comment) without a rule list, anywhere; one that names an architecture rule without an allow-list entry for that rule and file; an allow-listed one that suppresses nothing | `blanket-block-file-level`, `blanket-next-line`, `blanket-line`, `blanket-eslint-block`, `disable-architecture-rule`, `file-level-disable`, `line-disable`, `rule-list-disable`, `disable-self`, `disable-rule-not-written-yet`, `disable-suppresses-nothing`, `allow-listed-for-another-rule` | `allow-listed-disable`, `ordinary-rule-disable`, `reason-mentions-architecture-rule`, `prose-mentions-directive` |
 | 28a | `contour/config-severity` (script, not a rule) | In `packages/lint-config/configs/architecture.json`: a registered rule that is missing or not at `error`, a rule that is not registered, an override that touches an architecture rule, an own `ignorePatterns` list | `lowered-severity`, `rule-switched-off`, `rule-not-configured`, `override-lowers-severity`, `unregistered-rule`, `own-ignore-patterns` | `every-rule-error` |
-| 29 | `contour/suppressions-descend` (script, not a rule) | A violation count per package and rule above its limit in `packages/lint-config/architecture-limits.json`, or without a limit; a count below its limit, until the limit is lowered; a limit for an unknown package or rule; a limit that is not an integer of 1 or more (T-62) | `grown-count`, `missing-limit`, `stale-limit`, `stale-limit-all-fixed`, `moved-between-rules`, `unknown-package`, `unknown-rule`, `zero-limit`, `fractional-limit` | `equal-count`, `empty-limits` |
+| 29 | `contour/suppressions-descend` (script, not a rule) | A violation count per package and rule above its limit in `packages/lint-config/architecture-limits.json`, or without a limit; a count below its limit, until the limit is lowered; a limit for an unknown package or rule; a limit that is not an integer of 1 or more (T-62); on a pull request, a limit higher than in the base branch (`--compare-limits`, unit-tested in `contour/base-limits.test.mjs`) | `grown-count`, `missing-limit`, `stale-limit`, `stale-limit-all-fixed`, `moved-between-rules`, `unknown-package`, `unknown-rule`, `zero-limit`, `fractional-limit` | `equal-count`, `empty-limits` |
 
 ### API (ARCH-11)
 

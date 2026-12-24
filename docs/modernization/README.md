@@ -54,12 +54,12 @@ Key cross-workstream edges:
 - **DEP-09 (Radix → Base UI) before ARCH-04.** Rewrite the components first and move `packages/ui` → `shared/ui` afterwards. Never do both in one change.
 - **DEP-02 (oxlint ≥ 1.9x) before ARCH-02.** The architecture rules are oxlint JS plugins.
 - **ARCH-03 (e2e safety net) early.** The repo has no e2e tests today. They are needed to prove there is no regression both in the frontend upgrade (DEP-04) and in every feature migration (ARCH-08).
-- **SDD-05 (team-lead role) is piloted on small real stories first (T-63), then on ARCH feature slices.** ARCH-08 is the real backlog after the pilot. Each slice becomes a GitHub `story` issue.
+- **SDD-05 (team-lead role) is piloted on small real stories (T-63).** The ARCH-08 slices are not stories: workers of the orchestrator session run them in seven PRs (T-118).
 - **AI-04 sets up the AGENTS.md ladder.** Every later ARCH wave adds or updates the nested `AGENTS.md` of the package it touches, as part of its acceptance criteria.
 
 ## Task board
 
-The status lives in the `status:` field of each card's frontmatter. The table below is the index. Update it in the same PR that finishes a task.
+This table is an index. The status of an open card is its GitHub issue (T-21): the issue holds the status and the discussion, and the card stays the specification. A card without an issue is closed. New work starts as an issue, not as a card; the one exception is a dependency major that needs code changes, which gets a DEP card (T-59).
 
 | ID | Title | Depends on | Size | Status |
 |---|---|---|---|---|
@@ -68,7 +68,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [AI-02](tasks/AI-02-rules-rewrite.md) | Rewrite rules: fix contradictions, scope paths, drop linter-restating text | AI-01 | M | done |
 | [AI-03](tasks/AI-03-retire-bmad.md) | Retire BMAD: remove skills/config, archive outputs, drop PNGs | — | M | done |
 | [AI-04](tasks/AI-04-agents-md-ladder.md) | AGENTS.md as root map + nested AGENTS/CLAUDE pairs; context budget ≤ 7.5k tokens | AI-02, AI-03 | M | done |
-| [AI-05](tasks/AI-05-guardrails-ci.md) | AI-setup guardrails in CI: size budget, dead links, AGENTS/CLAUDE pairs | AI-04 | S | todo |
+| [AI-05](tasks/AI-05-guardrails-ci.md) | AI-setup guardrails in CI: size budget, dead links, AGENTS/CLAUDE pairs | AI-04 | S | done |
 | [AI-06](tasks/AI-06-settings-permissions.md) | Settings, permissions, hooks, MCP: tighten and clean | AI-01 | S | done |
 | [AI-07](tasks/AI-07-memory-cleanup.md) | Prune the auto-memory; move repo facts into docs | AI-04 | S | done |
 | [AI-08](tasks/AI-08-third-party-skills.md) | Review third-party skills; keep a minimal pinned set | AI-03 | S | done |
@@ -87,6 +87,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [DEP-12](tasks/DEP-12-explicit-api-property.md) | Explicit `@ApiProperty` on API DTOs instead of the swagger CLI plugin (removes a TS 7 blocker) | DEP-03 | M | done |
 | [DEP-13](tasks/DEP-13-faster-contour-tests.md) | Run the negative tests of the fixture harness on one check (the CI job `test` took more than 7 minutes) | ARCH-02, DEP-10 | S | done |
 | [DEP-14](tasks/DEP-14-shorter-ci.md) | Shorten CI further: no repeated or unneeded work in `test` and `e2e` | DEP-10, DEP-13 | M | done |
+| [DEP-15](tasks/DEP-15-node-test-environment.md) | Finish the fixture harness of DEP-14, and measure the `node` test environment (gain below 15 s: not switched) | DEP-14 | S | done |
 | **WS3 — Architecture** |||||
 | [ARCH-01](tasks/ARCH-01-target-design.md) | Target architecture for supertool: mapping, package map, decisions | — | M | done |
 | [ARCH-02](tasks/ARCH-02-lint-contour.md) | Wave 0: enforcement contour (oxlint JS plugins, fixtures, suppressions, CI) | ARCH-01, DEP-02 | L | done |
@@ -94,42 +95,43 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 | [ARCH-04](tasks/ARCH-04-shared-foundation.md) | Wave 1: `shared/{ui,core,config,lib}` packages (`core`/`config` shared with the API) | ARCH-02, DEP-09 | M | done |
 | [ARCH-05](tasks/ARCH-05-ports-adapters.md) | Ports & adapters: env + app-shell skeleton, error-reporter, backend-api (+ `api-contract` split), auth, port-fakes | ARCH-04 | L | done |
 | [ARCH-06](tasks/ARCH-06-entities.md) | Entities: period, category, transaction, session | ARCH-04, ARCH-05 | M | done |
-| [ARCH-07](tasks/ARCH-07-feature-slice-skill.md) | Feature-slice skill + two reference slices (`transactions-export`, `transaction-delete`) with baseline specs | ARCH-05, ARCH-06 | M | todo |
-| [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate the 12 remaining feature slices (one sub-task per slice, parallel), each with its baseline spec | ARCH-07, ARCH-03 | XL | todo |
-| [ARCH-09](tasks/ARCH-09-widgets-surfaces-shell.md) | Widgets (`app-frame`), 7 surfaces, app-shell; thin `apps/money-tracker` | ARCH-08 | L | todo |
-| [ARCH-10](tasks/ARCH-10-close-contour.md) | Close the contour: delete legacy packages, suppressions, legacy rules | ARCH-09 | M | todo |
+| [ARCH-07](tasks/ARCH-07-feature-slice-skill.md) | Feature-slice skill + two reference slices (`transactions-export`, `transaction-delete`) with baseline specs | ARCH-05, ARCH-06 | M | done |
+| [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate the 12 remaining feature slices (seven PRs, up to three in parallel), each with its baseline spec | ARCH-07, ARCH-03 | XL | done |
+| [ARCH-09](tasks/ARCH-09-widgets-surfaces-shell.md) | Widgets (`app-frame`), 7 surfaces, app-shell; thin `apps/money-tracker` | ARCH-08 | L | [#235](https://github.com/BudnikOleksii/supertool/issues/235) |
+| [ARCH-10](tasks/ARCH-10-close-contour.md) | Close the contour: delete legacy packages, suppressions, legacy rules | ARCH-09 | M | [#236](https://github.com/BudnikOleksii/supertool/issues/236) |
 | [ARCH-11](tasks/ARCH-11-api-boundaries.md) | API (NestJS) layer boundaries as lint rules | ARCH-02 | S | done |
 | **WS4 — Custom SDD** |||||
 | [SDD-01](tasks/SDD-01-finalize-design.md) | Close open questions; write the framework spec | — | M | done |
 | [SDD-02](tasks/SDD-02-plugin-core-scripts.md) | afk skeleton (project skills, no plugin) + deterministic state scripts (queue, claim, labels, gates) | SDD-01 | L | done |
 | [SDD-03](tasks/SDD-03-runner.md) | `afk-loop` runner: `claude -p` per tick, AFK-NEXT, backoff, kill switch, budget | SDD-02 | M | done |
 | [SDD-04](tasks/SDD-04-github-bootstrap.md) | GitHub bootstrap: labels, branch protection, merge policy, identity | SDD-01 | S | done |
-| [SDD-05](tasks/SDD-05-team-lead-role.md) | Team-lead role (story-cycle → issue-driven), piloted on small real stories, then ARCH slices | SDD-03, SDD-04 | L | in-progress |
+| [SDD-05](tasks/SDD-05-team-lead-role.md) | Team-lead role (story-cycle → issue-driven), piloted on small real stories | SDD-03, SDD-04 | L | done |
 | [SDD-06](tasks/SDD-06-code-reviewer-role.md) | Own background code reviewer (verdict per head SHA, possibly Codex); replaces CodeRabbit | SDD-02 | M | done |
-| [AI-09](tasks/AI-09-remove-coderabbit.md) | Remove CodeRabbit (config, mentions, process) | SDD-06 | S | todo |
-| [AI-10](tasks/AI-10-ai-usage-analytics.md) | Local analytics of AI usage: cost, time, model, skill, phase (hooks + report); cost per phase of the Opus 5.6 map (T-89) | SDD-05 | M | todo |
-| [SDD-07](tasks/SDD-07-pm-prd-roles.md) | PM + PRD reviewer roles (async grilling, PRD PR, story materialization) | SDD-05 | L | todo |
-| [SDD-08](tasks/SDD-08-research-concept-roles.md) | Researcher + concept reviewer roles (idea index, backpressure) | SDD-07 | M | todo |
-| [SDD-09](tasks/SDD-09-bug-roles.md) | Bug hunter + bug fixer roles | SDD-05, ARCH-03 | M | todo |
-| [SDD-10](tasks/SDD-10-inbox-retro.md) | Human inbox, notifications, papercuts, retro agent | SDD-05 | M | todo |
-| [SDD-11](tasks/SDD-11-story-items-auto-merge.md) | Story items with a computed verdict; no `proposal.md`; merge conflicts seen by the runner; then `autoMerge: true` | SDD-06 | M | in-progress |
+| [AI-09](tasks/AI-09-remove-coderabbit.md) | Remove CodeRabbit (config, mentions, process) | SDD-06 | S | [#237](https://github.com/BudnikOleksii/supertool/issues/237) |
+| [AI-10](tasks/AI-10-ai-usage-analytics.md) | Local analytics of AI usage: cost, time, model, skill, phase (hooks + report); cost per phase of the Opus 5.6 map (T-89) | SDD-05 | M | [#238](https://github.com/BudnikOleksii/supertool/issues/238) |
+| [SDD-07](tasks/SDD-07-pm-prd-roles.md) | PM + PRD reviewer roles (async grilling, PRD PR, story materialization) | SDD-05 | L | [#246](https://github.com/BudnikOleksii/supertool/issues/246) |
+| [SDD-08](tasks/SDD-08-research-concept-roles.md) | Researcher + concept reviewer roles (idea index, backpressure) | SDD-07 | M | [#247](https://github.com/BudnikOleksii/supertool/issues/247) |
+| [SDD-09](tasks/SDD-09-bug-roles.md) | Bug hunter + bug fixer roles | SDD-05, ARCH-03 | M | [#248](https://github.com/BudnikOleksii/supertool/issues/248) |
+| [SDD-10](tasks/SDD-10-inbox-retro.md) | Human inbox, notifications, papercuts, retro agent | SDD-05 | M | [#249](https://github.com/BudnikOleksii/supertool/issues/249) |
+| [SDD-11](tasks/SDD-11-story-items-auto-merge.md) | Story items with a computed verdict; no `proposal.md`; merge conflicts seen by the runner; then `autoMerge: true` | SDD-06 | M | done |
+| [SDD-12](tasks/SDD-12-fewer-team-lead-stops.md) | Fewer stops of the team lead: a denied side step does not stop a finished phase; tighter budgets; one gate script | SDD-11 | M | done |
 | **Carried-over debt (open items of the BMAD ledger, saved by AI-03; triaged on 2026-12-21, T-66; the verdict of every item is in its card)** |||||
-| [DEBT-01](tasks/DEBT-01-auth-fetch-resilience.md) | Auth and fetch-edge resilience (frontend) (every item moved to its ARCH card or closed) | — | M | done |
-| [DEBT-02](tasks/DEBT-02-import-seed-engine.md) | Import and seed engine correctness (engine frozen until ARCH-10; UI items moved to ARCH-08) | ARCH-10 | L | blocked |
-| [DEBT-03](tasks/DEBT-03-concurrency-multi-instance.md) | Concurrency, multi-instance readiness, security posture (API) | — | M | todo |
-| [DEBT-04](tasks/DEBT-04-api-robustness-tests.md) | API robustness and test hardening | — | M | todo |
-| [DEBT-05](tasks/DEBT-05-frontend-ux-edges.md) | Transactions, dashboard, navigation and landing UX edges (every item moved to its ARCH card) | ARCH-03 | L | done |
-| [DEBT-06](tasks/DEBT-06-design-system-a11y.md) | Design-system primitives and accessibility | DEP-09 | M | todo |
-| [DEBT-07](tasks/DEBT-07-tooling-gates-config.md) | Tooling, gates and runtime config | — | S | todo |
-| [DEBT-08](tasks/DEBT-08-deferred-product-scope.md) | Deferred product scope and process agreements | SDD-05 | S | todo |
+| [DEBT-01](tasks/DEBT-01-auth-fetch-resilience.md) | Auth and fetch-edge resilience (frontend) (every item moved to its ARCH card or closed; #14 waits for its trigger) | — | M | done |
+| [DEBT-02](tasks/DEBT-02-import-seed-engine.md) | Import and seed engine correctness (engine frozen until ARCH-10; UI items moved to ARCH-08) | ARCH-10 | L | [#239](https://github.com/BudnikOleksii/supertool/issues/239) |
+| [DEBT-03](tasks/DEBT-03-concurrency-multi-instance.md) | Concurrency, multi-instance readiness, security posture (API) | — | M | [#240](https://github.com/BudnikOleksii/supertool/issues/240) |
+| [DEBT-04](tasks/DEBT-04-api-robustness-tests.md) | API robustness and test hardening | — | M | [#241](https://github.com/BudnikOleksii/supertool/issues/241) |
+| [DEBT-05](tasks/DEBT-05-frontend-ux-edges.md) | Transactions, dashboard, navigation and landing UX edges (every item of the triage moved to its ARCH card; #29 to #38 wait for their trigger) | ARCH-03 | L | done |
+| [DEBT-06](tasks/DEBT-06-design-system-a11y.md) | Design-system primitives and accessibility | DEP-09 | M | [#242](https://github.com/BudnikOleksii/supertool/issues/242) |
+| [DEBT-07](tasks/DEBT-07-tooling-gates-config.md) | Tooling, gates and runtime config | — | S | [#243](https://github.com/BudnikOleksii/supertool/issues/243) |
+| [DEBT-08](tasks/DEBT-08-deferred-product-scope.md) | Deferred product scope and process agreements | SDD-05 | S | [#244](https://github.com/BudnikOleksii/supertool/issues/244) |
 | [DEBT-09](tasks/DEBT-09-storybook-a11y-gate.md) | Storybook a11y gate with `@storybook/addon-vitest` | DEP-09 | S | done |
-| [DEBT-10](tasks/DEBT-10-lint-afk-and-guard-scripts.md) | Lint `scripts/afk` and the bash guard (after the first pilot story) | — | M | todo |
+| [DEBT-10](tasks/DEBT-10-lint-afk-and-guard-scripts.md) | Lint `scripts/afk` and the bash guard (after the first pilot story) | — | M | [#245](https://github.com/BudnikOleksii/supertool/issues/245) |
 | **Bugs (found by the e2e suite; become `bug` issues after SDD-05)** |||||
 | [BUG-01](tasks/BUG-01-e2e-found-defects.md) | Stale list after a partial bulk delete and after rename → delete; duplicate-email sign-up shows a generic error | ARCH-03 | M | done |
 
 ## Protocol for agents
 
-1. **Pick a task.** It must have `status: todo` and every `depends_on` must be `done`. Its `touches:` paths must not overlap with an in-progress task. A task counts as in progress if a `TOOLS-<ID>/*` branch or an open PR for it exists: check with `git ls-remote --heads origin 'TOOLS-<ID>/*'` and `gh pr list --search <ID>`.
+1. **Pick a task.** Its issue must be open, and every card in `depends_on` must be `done` or have a closed issue. A story with the label `ready` belongs to the afk team lead: leave it alone. The `touches:` paths of the card must not overlap with an in-progress task. A task counts as in progress if a `TOOLS-<ID>/*` branch or an open PR for it exists: check with `git ls-remote --heads origin 'TOOLS-<ID>/*'` and `gh pr list --search <ID>`.
 2. **Claim it.** Create the branch `TOOLS-<ID>/<kebab-slug>` in a separate worktree and push it right away. The pushed branch is the claim.
 3. **Read only what the card lists.** That is the card itself, its workstream doc, [decisions.md](decisions.md), and the sources named under "Context". Do not read the whole `_sources/` folder.
 4. **Stop on open decisions.** If the task needs one that is still open in `decisions.md`, stop and ask the human. Never decide it yourself.
@@ -139,7 +141,7 @@ The status lives in the `status:` field of each card's frontmatter. The table be
    - **The same checks run the architecture contour first** (`pnpm lint:arch:fixtures`, then `pnpm lint:arch`) for any pushed code change, and stop before e2e starts when it fails. See `packages/lint-config/AGENTS.md`.
    - **Never push with `--no-verify`, and never write the stamp by hand** (writing it is the same as `--no-verify`; the bash guard denies any command that names it). That switch is for the human. If the checks stop the push (Docker not running, a port held by another process, a failing spec), fix the cause or report it.
    - **Clean up Docker after yourself.** An agent that starts a compose project or builds or pulls images uses its own project name (`docker compose -p <card-id> …`), and before it reports it removes what it created: `docker compose -p <card-id> down --volumes`, then `pnpm docker:clean --project <card-id>`. Never remove a container, volume or image you did not create; plain `pnpm docker:clean` (everything stale that this repo created, on the whole machine) is for the human or the `afk` runner. `pnpm docker:clean --dry-run` only lists.
-7. **Finish it.** In the same PR, set `status: done` in the card, update this board, and record any follow-ups as new cards (or in "Follow-ups" in the card). Open the PR with the `create-pr` skill.
+7. **Finish it.** The PR body says `Closes #<issue>`. In the same PR, set `status: done` in the card and in this table, and write what was done under "Outcome" in the card. A follow-up becomes an issue, or a row in the DEBT card it belongs to. Open the PR with the `create-pr` skill.
 8. **No side quests.** If you find something outside the card's scope, write it down; don't fix it.
 
 ### Card format
@@ -149,7 +151,8 @@ The status lives in the `status:` field of each card's frontmatter. The table be
 id: DEP-01
 title: …
 workstream: WS2
-status: todo            # todo | in-progress | blocked | review | done
+status: issue           # issue | done
+issue: 123              # holds the status while the card is open
 depends_on: []
 touches: [package.json, pnpm-workspace.yaml]   # conflict surface for parallel work
 size: S | M | L | XL
@@ -157,8 +160,8 @@ human_gate: false       # true = needs human approval of a plan/decision before 
 ---
 ```
 
-Sections: Goal · Context · Scope / Out of scope · Steps · Acceptance criteria · Verification · Follow-ups.
+Sections: Goal · Context · Scope / Out of scope · Steps · Acceptance criteria · Verification · Follow-ups · Outcome (when it is done).
 
-## After SDD-05 lands
+## Cards and issues
 
-When the `afk` team-lead role works, the remaining ARCH and SDD cards move to GitHub issues with the `story` label, and this folder becomes the spec archive (decisions T-21 and T-39: the file is the spec, the issue is the status). Until then, this board is the source of truth.
+The cards that were open on 2026-12-24 have one issue each, with the label `story` and without `ready`, so the team lead does not take them. To hand one to the team lead, split it into stories of size S or M and give each its own issue with the lists `## Behaviour` and `## Acceptance criteria` (`docs/sdd/spec.md` §3.4). DEBT-10 is not for the team lead. The closed cards are the archive.

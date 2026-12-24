@@ -2,7 +2,8 @@
 id: ARCH-09
 title: Wave 5 — widgets (app-frame), 7 surfaces, app-shell; thin apps/money-tracker
 workstream: WS3
-status: todo
+status: issue
+issue: 235
 depends_on: [ARCH-08]
 touches: [packages/widgets/ (new layer), packages/surfaces/, packages/app-shell/, packages/shell/, packages/next-shared/, apps/money-tracker/]
 size: L
@@ -47,4 +48,5 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-05 #28 — review quote marks are hard-coded in `ReviewsSection.tsx`; Ukrainian needs «guillemets» from the messages.
 
 **09d — thin app**
+- `apps/money-tracker` has no `error.tsx` (seen in ARCH-06): an error thrown during a render, such as a malformed date of the latest transaction, shows the default page of Next.js. Add an error page in both locales with a way to try again.
 - DEBT-07 #8 (closed there) — re-check the `outputFileTracingRoot` ↔ `web.Dockerfile` coupling when the app layout changes.

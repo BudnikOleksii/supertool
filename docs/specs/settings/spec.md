@@ -2,9 +2,100 @@
 
 ## Purpose
 
-The settings area of a signed-in user: the profile (names, locale, default currency), changing the password and deleting the account. This file holds the requirements added by stories so far; the baseline requirements of the area are added by the ARCH-08 slice migrations.
+The settings area of a signed-in user: the profile (names, locale, default currency), changing the password and deleting the account.
 
 ## Requirements
+
+### Requirement: The profile form shows and saves the settings of the user
+
+The settings page SHALL show the first name, the last name, the language and the default currency of the signed-in user in a form, and SHALL save them together. After a save the form SHALL say so, and the rest of the platform SHALL show the new name. When the save fails, the form SHALL show a message and keep the typed values.
+
+#### Scenario: The names are changed
+
+- GIVEN a signed-in user on the settings page
+- WHEN the user changes the first and the last name and saves
+- THEN the form shows "Your profile has been updated."
+- AND the header shows the new name
+
+#### Scenario: The save fails
+
+- GIVEN a signed-in user on the settings page
+- WHEN the user saves and the request fails
+- THEN the form shows an error message instead of "Your profile has been updated."
+
+### Requirement: The profile form checks the names before it sends them
+
+The form SHALL require a first name, and SHALL reject a first or a last name of more than 100 characters without the spaces around it. A user who has no stored first name SHALL still be able to save the language and the currency: while both names stay as they are stored, the first name is not required, and the request contains no name, so the display name does not change.
+
+#### Scenario: The first name is cleared
+
+- GIVEN a user with a stored first name
+- WHEN the user clears it and saves
+- THEN the form shows "Enter your first name." and sends nothing
+
+#### Scenario: A name is too long
+
+- GIVEN a signed-in user on the settings page
+- WHEN the user types a first or a last name of 101 characters and saves
+- THEN the form shows "Use at most 100 characters." and sends nothing
+
+#### Scenario: A user without a first name saves other settings
+
+- GIVEN a user whose stored first and last name are empty
+- WHEN the user saves the form without touching the names
+- THEN the language and the currency are saved, and the request contains no name
+
+#### Scenario: A user without a first name types a last name
+
+- GIVEN a user whose stored first and last name are empty
+- WHEN the user types only a last name and saves
+- THEN the form shows "Enter your first name." and sends nothing
+
+### Requirement: The language of the user is saved when the user switches it
+
+The system SHALL save the chosen language to the profile when a signed-in user switches it in the header, and SHALL reject a language that the platform does not support.
+
+#### Scenario: The language is saved alone
+
+- GIVEN a signed-in user
+- WHEN the user switches the language
+- THEN the request that saves it contains only the language
+
+#### Scenario: An unknown language is rejected
+
+- GIVEN a request with a language that the platform does not support
+- WHEN it reaches the server action
+- THEN it is rejected and the profile does not change
+
+### Requirement: The account is deleted after the user types the email
+
+The settings page SHALL offer to delete the account in a dialog that asks for the email of the account. The delete SHALL start only when the typed value is that email, with the button or with the Enter key, and SHALL be sent once: it can be sent again only after it failed. After it the user is on the sign-in page and cannot sign in with the old credentials. When the delete fails, the dialog SHALL stay open with a message, and the user can try again.
+
+#### Scenario: Another email is typed
+
+- GIVEN the open delete dialog
+- WHEN the user types another email
+- THEN "Email address does not match." is shown and the button is disabled
+
+#### Scenario: The account is deleted
+
+- GIVEN the open delete dialog
+- WHEN the user types the email of the account and confirms
+- THEN the user is on the sign-in page
+- AND signing in with the old credentials fails
+
+#### Scenario: Enter is pressed twice
+
+- GIVEN the open delete dialog with the email of the account
+- WHEN the user presses Enter again before the sign-in page replaces the form
+- THEN one request is sent
+
+#### Scenario: The delete fails
+
+- GIVEN a confirmed delete
+- WHEN the request fails
+- THEN the dialog stays open with a message
+- AND the next confirmation sends the delete again
 
 ### Requirement: Profile names are trimmed before they are validated and stored
 
@@ -83,7 +174,7 @@ The system SHALL leave a stored `firstName` or `lastName` unchanged when the upd
 
 ### Requirement: The display name is composed from the trimmed name parts
 
-The system SHALL compose `name` from the trimmed first name and, when there is one, the trimmed last name, joined by one space, so that surrounding whitespace in the submitted fields never produces a leading, trailing or double space in `name`.
+When a profile update contains `firstName` or `lastName`, the system SHALL compose `name` from the first name and the last name so that `name` has no whitespace at its ends and every run of whitespace between two words is one space, whichever part it came from and whether that part was submitted or already stored. A part that is empty, only whitespace, `null` or missing SHALL add nothing to `name`, not even a space. Composing `name` SHALL NOT change `firstName` or `lastName`: whitespace inside a submitted part, and a stored part that the request leaves out, stay as they are.
 
 #### Scenario: Padded names compose a clean display name
 
@@ -96,6 +187,26 @@ The system SHALL compose `name` from the trimmed first name and, when there is o
 - GIVEN a signed-in user whose stored name is first name `"Ann"`, last name `"Smith"`
 - WHEN the user sends `PATCH /api/v1/users/me` with `lastName: "  "`
 - THEN `name` is `"Ann"`
+
+#### Scenario: Whitespace inside the parts becomes one space in the display name only
+
+- GIVEN a signed-in user
+- WHEN the user sends `PATCH /api/v1/users/me` with `firstName: "Ann  Marie"` and `lastName: "van   Dyke"`
+- THEN the response is 200 with `firstName: "Ann  Marie"`, `lastName: "van   Dyke"` and `name: "Ann Marie van Dyke"`
+- AND a following `GET /api/v1/users/me` returns the same three values
+
+#### Scenario: A stored last name with whitespace around it composes a clean display name
+
+- GIVEN a signed-in user whose stored last name is `" Smith"`
+- WHEN the user sends `PATCH /api/v1/users/me` with only `firstName: "Anna"`
+- THEN the response is 200 with `firstName: "Anna"`, `lastName: " Smith"` and `name: "Anna Smith"`
+- AND a following `GET /api/v1/users/me` returns the same three values
+
+#### Scenario: A stored last name of only whitespace adds nothing
+
+- GIVEN a user whose stored last name is `"  "`
+- WHEN the profile is updated with only `firstName: "Anna"`
+- THEN `name` is written as `"Anna"`
 
 ### Requirement: A null locale, onboarding flag or default currency is rejected
 
@@ -132,6 +243,73 @@ The system SHALL leave a stored `locale`, `onboardingCompleted` or `defaultCurre
 - WHEN the user sends `PATCH /api/v1/users/me` with only `firstName: "Anna"`
 - THEN the response is 200 with `firstName: "Anna"` and the three stored values
 - AND a following `GET /api/v1/users/me` returns the same
+
+### Requirement: A signed-in user changes the password
+
+The settings SHALL let the user set a new password with the current one. The form SHALL ask for the new password twice, SHALL accept a new password of at least 8 characters, and SHALL show a message under every field that breaks a rule, without a request. After the change the old password no longer works.
+
+#### Scenario: The password is changed
+
+- GIVEN a signed-in user
+- WHEN the user submits the right current password and a valid new one, typed twice
+- THEN the message "Your password has been updated." is shown and the three fields are empty
+- AND the user can sign in with the new password and not with the old one
+
+#### Scenario: The current password is wrong
+
+- GIVEN a signed-in user
+- WHEN the user submits a wrong current password
+- THEN the message "Your current password is incorrect" is shown
+
+#### Scenario: The new password is too short
+
+- GIVEN a new password of fewer than 8 characters
+- WHEN the user submits the form
+- THEN the field says that the password must be at least 8 characters, and no request is sent
+
+#### Scenario: The two new passwords differ
+
+- GIVEN a confirmation that differs from the new password
+- WHEN the user submits the form
+- THEN the message "Passwords do not match" is shown and no request is sent
+
+#### Scenario: The button is clicked twice
+
+- GIVEN a valid change-password form
+- WHEN the user double-clicks its button
+- THEN one request is sent
+
+### Requirement: The change-password form shows only the result of the last submit
+
+A submit of the change-password form SHALL first remove the message of the submit before it, the success as well as the error, also when a field breaks a rule and no request is sent.
+
+#### Scenario: An invalid submit follows a success
+
+- GIVEN a form that shows "Your password has been updated."
+- WHEN the user submits two new passwords that differ
+- THEN the message of the success is gone and "Passwords do not match" is shown
+
+#### Scenario: An invalid submit follows an error
+
+- GIVEN a form that shows "Your current password is incorrect"
+- WHEN the user submits two new passwords that differ
+- THEN that message is gone and "Passwords do not match" is shown
+
+#### Scenario: A failure follows a success
+
+- GIVEN a form that shows "Your password has been updated."
+- WHEN the user submits a wrong current password
+- THEN only the error is shown
+
+### Requirement: The passwords of the change-password form stay in their fields
+
+The rule "A password stays in its field" of [auth](../auth/spec.md) SHALL hold for all three passwords of this form, after a success, after an error and after a submit that breaks a rule.
+
+#### Scenario: The form was submitted
+
+- GIVEN three typed passwords
+- WHEN the change succeeds, fails, or the confirmation differs
+- THEN neither the page, nor the console, nor the address holds one of them
 
 ### Requirement: A password change without an answer from the API can be tried again
 

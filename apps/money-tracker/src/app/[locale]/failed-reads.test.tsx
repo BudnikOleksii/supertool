@@ -8,11 +8,9 @@ import type {
   TransactionResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
 import type { FetchCategoryListResult } from '@supertool/entities/src/category/api/fetch-category-list';
-
-import type { FetchTransactionResult } from '../../actions/fetch-transaction';
+import type { FetchTransactionResult } from '@supertool/features/src/transaction-form/api/fetch-transaction';
 
 import editCategoryPage from './categories/[id]/edit/page';
-import { CategoryListServer as categoryListServer } from './categories/components/category-list-server/CategoryListServer';
 import newCategoryPage from './categories/new/page';
 import editTransactionPage from './transactions/[id]/edit/page';
 import newTransactionPage from './transactions/new/page';
@@ -22,6 +20,8 @@ const { fetchCategoryList, fetchTransaction, redirect } = vi.hoisted(() => ({
   fetchTransaction: vi.fn<(id: string) => Promise<FetchTransactionResult>>(),
   redirect: vi.fn(),
 }));
+
+vi.mock('server-only', () => ({}));
 
 vi.mock('next-intl/server', () => ({
   setRequestLocale: vi.fn(),
@@ -41,18 +41,17 @@ vi.mock('@supertool/app-shell/src/composition/get-server-ports', async () => {
 });
 
 vi.mock('@supertool/entities/src/category/api/fetch-category-list', () => ({ fetchCategoryList }));
-vi.mock('../../actions/fetch-transaction', () => ({ fetchTransaction }));
+vi.mock('@supertool/features/src/transaction-form/api/fetch-transaction', () => ({
+  fetchTransaction,
+}));
 vi.mock('../../utils/resolve-onboarded-profile', () => ({
   resolveOnboardedProfile: async () => ({ defaultCurrency: 'UAH' }),
 }));
 
-vi.mock('./categories/components/category-tree/CategoryTree', () => ({
-  CategoryTree: () => <div>category tree</div>,
-}));
-vi.mock('./categories/components/category-form/CategoryForm', () => ({
+vi.mock('@supertool/features/src/categories-manage/ui/CategoryForm', () => ({
   CategoryForm: () => <div>category form</div>,
 }));
-vi.mock('./transactions/components/transaction-form/TransactionForm', () => ({
+vi.mock('@supertool/features/src/transaction-form/ui/TransactionForm', () => ({
   TransactionForm: ({ copyFrom }: { copyFrom?: TransactionResponseDto }) => (
     <div>{copyFrom === undefined ? 'transaction form' : `copy of ${copyFrom.id}`}</div>
   ),
@@ -67,11 +66,14 @@ const FAILED_READ = { status: 'error' } as const;
 const NO_SEARCH_PARAMS = Promise.resolve({});
 const COPY_SEARCH_PARAMS = Promise.resolve({ copyFrom: 'transaction-1' });
 
-const renderCategoryList = async () =>
-  categoryListServer({
-    locale: 'en',
-    failureMessage: 'categoriesPage.errors.UNKNOWN',
-  }) as Promise<ReactElement>;
+const LIST_QUERY = {
+  period: '2025-02',
+  page: '3',
+  type: 'expense',
+  sortBy: 'amount',
+  sortOrder: 'asc',
+};
+
 const renderNewCategory = async () =>
   newCategoryPage({ params: Promise.resolve({ locale: 'en' }) }) as Promise<ReactElement>;
 const renderEditCategory = async (id = 'category-1') =>
@@ -81,9 +83,10 @@ const renderNewTransaction = async (searchParams = NO_SEARCH_PARAMS) =>
     params: Promise.resolve({ locale: 'en' }),
     searchParams,
   }) as Promise<ReactElement>;
-const renderEditTransaction = async () =>
+const renderEditTransaction = async (searchParams = NO_SEARCH_PARAMS) =>
   editTransactionPage({
     params: Promise.resolve({ locale: 'en', id: 'transaction-1' }),
+    searchParams,
   }) as Promise<ReactElement>;
 
 describe('screens after a failed read', () => {
@@ -97,11 +100,10 @@ describe('screens after a failed read', () => {
   });
 
   it.each([
-    ['the category list', renderCategoryList, 'category tree'],
     ['a new category', renderNewCategory, 'category form'],
     ['a category', renderEditCategory, 'category form'],
     ['a new transaction', renderNewTransaction, 'transaction form'],
-    ['a transaction', renderEditTransaction, 'transaction form'],
+    ['a transaction', () => renderEditTransaction(), 'transaction form'],
   ])('shows an error instead of %s when the categories fail', async (_name, renderPage, text) => {
     const { unmount } = render(await renderPage());
     screen.getByText(text);
@@ -116,7 +118,7 @@ describe('screens after a failed read', () => {
   });
 
   it.each([
-    ['edited', renderEditTransaction],
+    ['edited', () => renderEditTransaction()],
     ['copied', () => renderNewTransaction(COPY_SEARCH_PARAMS)],
   ])('shows an error when the %s transaction cannot be read', async (_name, renderPage) => {
     fetchTransaction.mockResolvedValue(FAILED_READ);
@@ -132,11 +134,11 @@ describe('screens after a failed read', () => {
     redirect.mockImplementation(() => null);
 
     await renderEditCategory('another-category');
-    await renderEditTransaction();
+    await renderEditTransaction(Promise.resolve(LIST_QUERY));
 
     expect(redirect.mock.calls).toEqual([
       [{ href: '/categories', locale: 'en' }],
-      [{ href: '/transactions', locale: 'en' }],
+      [{ href: { pathname: '/transactions', query: LIST_QUERY }, locale: 'en' }],
     ]);
   });
 

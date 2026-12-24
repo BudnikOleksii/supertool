@@ -13,6 +13,7 @@ import {
   Tags,
 } from 'lucide-react';
 
+import { updateLocale } from '@supertool/app-shell/src/server-actions/profile';
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { TOOL_LIST } from '@supertool/config/src/tools-registry/tools';
@@ -20,8 +21,6 @@ import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { usePorts } from '@supertool/lib/src/ports-context/ports-context';
 import { AppShell } from '@supertool/shell/src/components/app-shell/AppShell';
 import type { NavItem } from '@supertool/shell/src/components/app-shell/types';
-
-import { updateLocale } from '../../actions/update-locale';
 
 const NAV_ITEM_LIST: NavItem[] = [
   { href: ROUTES.dashboard, labelKey: 'dashboard', Icon: LayoutDashboard },

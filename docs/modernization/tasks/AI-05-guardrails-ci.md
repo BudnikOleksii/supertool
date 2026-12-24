@@ -2,7 +2,7 @@
 id: AI-05
 title: AI-setup guardrails in CI — size budget, dead links, AGENTS/CLAUDE pairs
 workstream: WS1
-status: todo
+status: done
 depends_on: [AI-04]
 touches: [scripts/check-ai-setup.mjs, scripts/ai-setup-budget.json, .github/workflows/ci.yml, .github/pull_request_template.md, package.json]
 size: S
@@ -27,3 +27,17 @@ Make it impossible for the AI setup to grow back or rot unnoticed (spike §2.6, 
 
 ## Verification
 Run `pnpm ai:check`, the script's unit tests, and a CI run.
+
+## Result (2026-12-23)
+Done in #213: `scripts/check-ai-setup.mjs`, `pnpm ai:check` and the CI job `ai-setup`.
+
+- **Budget.** 17,600 bytes in `scripts/ai-setup-budget.json`: the total after this change, rounded up to the next 100. The number may only go down, and the reviewer watches that; a raise needs a reason in the PR.
+- **Dead references.** The check compares with the files git lists, so a git-ignored build output is dead locally too. `EXCEPTION_LIST` in the script holds the paths that may be absent, each with its reason: git-ignored outputs, a directory of the installed Next.js package, `docs/product/prds/` (SDD-07 creates it), and two names that must not exist here.
+- **Known limit.** Six forms of a dead path pass. The owner accepted the first five as a deviation from the story (#213); the review named the sixth before that.
+  1. A path without a file extension and without a trailing `/`, when its first directory is not in the repository root (and is not `src/`): it looks the same as a branch, a package or a lint rule.
+  2. A short path such as `rules/`, when another directory or file of the repository has the same ending.
+  3. A path with an extension the check does not know, when its first directory is not in the repository root, or when it starts with `./`.
+  4. A code span that wraps over two lines. The check reads line by line, so a complete path later on the second line can pass too.
+  5. A path inside a package, written with the `@supertool/` prefix.
+  6. A name without any `/`.
+- **CI.** The job always runs, because moving or deleting any file can leave a dead path in an instruction file.

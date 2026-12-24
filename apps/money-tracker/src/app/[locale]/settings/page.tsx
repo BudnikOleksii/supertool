@@ -2,7 +2,12 @@ import type { FC } from 'react';
 
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import { deleteAccount } from '@supertool/app-shell/src/server-actions/delete-account';
+import { updateProfile } from '@supertool/app-shell/src/server-actions/profile';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { ChangePasswordForm } from '@supertool/features/src/auth/ui/ChangePasswordForm';
+import { DeleteAccountSection } from '@supertool/features/src/delete-account/ui/DeleteAccountSection';
+import { ProfileForm } from '@supertool/features/src/profile/ui/ProfileForm';
 import {
   Card,
   CardContent,
@@ -11,19 +16,13 @@ import {
   CardTitle,
 } from '@supertool/ui/src/card/Card';
 import { cn } from '@supertool/ui/src/lib/utils';
-import { SessionExpiredMessage } from '@supertool/widgets/src/action-error/ui/SessionExpiredMessage';
-import { ChangePasswordForm } from '@supertool/widgets/src/components/change-password-form/ChangePasswordForm';
 
 import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
-import { DeleteAccountSection } from './components/delete-account-section/DeleteAccountSection';
-import { ProfileForm } from './components/profile-form/ProfileForm';
 import styles from './page.module.scss';
 
 interface Props {
   params: Promise<{ locale: string }>;
 }
-
-const sessionExpiredMessage = <SessionExpiredMessage />;
 
 const SettingsPage: FC<Props> = async (props) => {
   const { locale } = await props.params;
@@ -42,7 +41,7 @@ const SettingsPage: FC<Props> = async (props) => {
           <CardDescription>{translate('description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <ProfileForm profile={profile} />
+          <ProfileForm profile={profile} updateAction={updateProfile} />
         </CardContent>
       </Card>
       <Card className={styles.card}>
@@ -51,7 +50,7 @@ const SettingsPage: FC<Props> = async (props) => {
           <CardDescription>{translate('changePasswordDescription')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <ChangePasswordForm sessionExpiredMessage={sessionExpiredMessage} />
+          <ChangePasswordForm />
         </CardContent>
       </Card>
       <Card className={cn(styles.card, styles.dangerCard)}>
@@ -60,7 +59,7 @@ const SettingsPage: FC<Props> = async (props) => {
           <CardDescription>{translate('dangerZoneDescription')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <DeleteAccountSection email={profile.email} />
+          <DeleteAccountSection email={profile.email} deleteAction={deleteAccount} />
         </CardContent>
       </Card>
     </div>

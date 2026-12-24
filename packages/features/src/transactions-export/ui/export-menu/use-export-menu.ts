@@ -1,0 +1,56 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+
+import type { TransactionExportFormat } from '@supertool/config/src/api-limits/transaction-export';
+
+import type { ExportTransactionsAction } from '../../api/create-export-transactions-action';
+import type { ExportFilterQuery } from '../../model/export-filter-query';
+import type { ExportErrorCode } from '../../model/export-result';
+
+import { downloadBlob } from './download-blob';
+
+interface UseExportMenuParams {
+  exportAction: ExportTransactionsAction;
+  filters: ExportFilterQuery;
+}
+
+interface UseExportMenuResult {
+  isPending: boolean;
+  isTruncated: boolean;
+  errorCode: ExportErrorCode | null;
+  runExport: (format: TransactionExportFormat) => void;
+}
+
+export const useExportMenu = ({
+  exportAction,
+  filters,
+}: UseExportMenuParams): UseExportMenuResult => {
+  const [isPending, startTransition] = useTransition();
+  const [isTruncated, setIsTruncated] = useState(false);
+  const [errorCode, setErrorCode] = useState<ExportErrorCode | null>(null);
+
+  const runExport = (format: TransactionExportFormat): void => {
+    setIsTruncated(false);
+    setErrorCode(null);
+
+    startTransition(async () => {
+      const result = await exportAction({ ...filters, format });
+
+      if (result.status === 'error') {
+        setErrorCode(result.code);
+
+        return;
+      }
+
+      downloadBlob({
+        content: result.content,
+        fileName: result.fileName,
+        mimeType: result.mimeType,
+      });
+      setIsTruncated(result.isTruncated);
+    });
+  };
+
+  return { isPending, isTruncated, errorCode, runExport };
+};

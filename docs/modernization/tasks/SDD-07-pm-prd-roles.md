@@ -2,7 +2,8 @@
 id: SDD-07
 title: Product manager + PRD reviewer roles (async grilling, PRD PR, story materialization)
 workstream: WS4
-status: todo
+status: issue
+issue: 246
 depends_on: [SDD-05]
 touches: [.claude/skills/afk-{product-manager,prd-reviewer,setup}/, docs/product/]
 size: L

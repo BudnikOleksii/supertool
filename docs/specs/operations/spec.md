@@ -99,3 +99,87 @@ The system SHALL log an error with the cause each time the database check of `GE
 - GIVEN an API process that has served a sign-in, has lost its idle connections and has failed a database check
 - WHEN everything the process has written to its output is read
 - THEN it holds neither the connection string nor the password of the database, nor the password used to sign in
+
+### Requirement: The logs hold no session cookie and no authorization header
+
+No log line of the API SHALL hold the value of a request `cookie` header, of a request `authorization` header or of a response `set-cookie` header, whatever the outcome of the request and the level of the line. Where a line lists the headers and one of these was present, the line SHALL show the text `[Redacted]` as its value.
+
+#### Scenario: A signed-in request succeeds
+
+- GIVEN a running API and a user who has signed in
+- WHEN the user sends a request with the session cookie and an `authorization` header and gets a 200
+- THEN the output of the API holds neither the value of the session cookie nor the value of the `authorization` header
+- AND the request line shows `[Redacted]` for both headers
+
+#### Scenario: A request fails
+
+- GIVEN a running API
+- WHEN a client sends a cookie and an `authorization` header with requests that end with 401, 404 and 500
+- THEN the output of the API holds neither value, in the request lines and in the line of the unhandled exception
+
+#### Scenario: A response sets cookies
+
+- GIVEN the logger configuration of the API for `development`, `test` or `production`
+- WHEN a logged response sets one cookie or several cookies
+- THEN no log line holds the value of a cookie, and the request line shows `[Redacted]` for `set-cookie`
+
+### Requirement: The request line describes the request
+
+The system SHALL log one line for each request that reaches the request logger, with the method, the URL, the status code, the duration and all request and response headers. Only the values of `cookie`, `authorization` and `set-cookie` SHALL be replaced.
+
+#### Scenario: The other parts of the line are kept
+
+- GIVEN a running API
+- WHEN a client sends a request with a cookie, an `authorization` header and a header of its own
+- THEN the request line holds the method, the URL, the status code and the duration
+- AND it holds the client's own header and the `content-type` of the response with their values
+
+### Requirement: The line of a pool error describes the error without the database client
+
+When a connection pool reports an error, the system SHALL log the message, the type and the stack of the error, its Postgres `code` when it has one, and the name of the pool. The line SHALL NOT hold the database client that the pool attaches to the error, nor any field of that client. Logging SHALL NOT change the error object.
+
+#### Scenario: Postgres ends an idle connection
+
+- GIVEN a running API with an idle connection in the main pool and one in the pool of better-auth
+- WHEN PostgreSQL ends these connections
+- THEN the line of each pool error holds neither the client nor any of its fields
+
+#### Scenario: The rest of the error is kept
+
+- GIVEN a pool error with a Postgres `code` and an attached client
+- WHEN it is logged
+- THEN the line holds the message, the type, the stack and the `code` of the error, and the name of the pool
+
+#### Scenario: The error object is not changed
+
+- GIVEN a pool with a second listener for its errors
+- WHEN the pool reports an error with an attached client
+- THEN the second listener gets the same error object with its client
+
+#### Scenario: An error without a client
+
+- GIVEN a pool error that has no attached client and no `code`
+- WHEN it is logged
+- THEN the line holds the message, the type and the stack of the error, and the name of the pool
+
+### Requirement: The line of a pool error names no request
+
+When a connection pool reports an error, the log line SHALL NOT hold `req` or any other field of a request, also when a request opened the connection. The lines that a request writes, its request line included, SHALL keep their `req`.
+
+#### Scenario: A request opened the connection
+
+- GIVEN a running API whose main pool holds an idle connection that a request to `GET /api/v1/health` opened
+- WHEN PostgreSQL ends this connection
+- THEN the line of the pool error holds no `req`
+
+#### Scenario: The line holds only the fields of the error and of the logger
+
+- GIVEN a pool that reports an error while the logging context of a request is active
+- WHEN the error is logged
+- THEN the line holds the level, the text `PostgreSQL pool error`, the error and its message, the name of the pool and the fields that the logger adds to every line, and nothing else
+
+#### Scenario: The lines of a request keep their request
+
+- GIVEN a running API whose database refuses connections
+- WHEN a client sends `GET /api/v1/health`
+- THEN the line of the failed database check and the request line both hold a `req` with the URL `/api/v1/health`

@@ -9,12 +9,15 @@ Three questions have to be answered by running code before the team-lead pilot (
 - **Run in.** SDD-03.
 - **Method.** Run team-lead ticks against real stories until 10 consecutive ticks have passed. Together they must cover every model-driven phase at least once, and must include a Testcontainers test run, a visual-QA pass through playwright-cli, and one long-running subagent.
 - **Threshold.** 10 consecutive ticks with no stop caused by a permission prompt, no hang, and a valid `AFK-NEXT:` line as the last line of every tick.
-- **Harness.** `pnpm afk:loop team-lead --once` (SDD-03), repeated; every tick appends a line to `.afk/logs/team-lead-<N>.jsonl` whose `broken` field names a missing directive, an error result, a timeout or a crash. Needs the team-lead skill (SDD-05), so the check runs there. Not run yet.
+- **Harness.** `pnpm afk:loop team-lead --once` (SDD-03), repeated; every tick appends a line to `.afk/logs/team-lead-<N>.jsonl` whose `broken` field names a missing directive, an error result, a timeout or a crash. Needs the team-lead skill (SDD-05), so the check runs there. The pilot stories are the runs; see [pilot-report.md](pilot-report.md).
 - **If missed.** Fix the permission allowlist and repeat. A phase that still fails is run through `/loop` in a session until its cause is removed; the pilot does not go unattended with such a phase.
 
 | Date | Ticks | Phases covered | Permission stops | Hangs | Invalid directives | Result |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 2026-12-22 | 48 in a row (#135 to #162) | all: claim, spec, spec-review, implement, review, pr, fix; with Testcontainers runs and long subagents | 0 | 0 | 0 | open: no visual QA in the series |
+| 2026-12-23 | 9 (#187, the first UI story) | all but fix; visual QA in `implement` and `review` | 3 | 0 | 0 | not passed: both ticks with visual QA ended with a denied side command |
+| 2026-12-24 | 32 in a row (#223, #225, #227, #230, #232) | all but fix; visual QA in two stories, Testcontainers runs and long subagents | 0 | 0 | 0 | open: no `fix` phase in the series |
+| 2026-12-24 | 3 (#230, after the owner's decision) | claim, fix | 1 | 0 | 0 | not passed: `fix` finished its work but could not push it, because a `git checkout` of paths was denied. The series starts again |
 
 ## Check 2 — claim reliability
 
@@ -39,9 +42,13 @@ Three questions have to be answered by running code before the team-lead pilot (
 - **Threshold.**
   - Idle tick and CI-wait tick: 0 USD, because both are script-only.
   - Full cycle: a median of at most 50 USD per size-M story, finished within 3 fix rounds.
-- **Harness.** The runner (SDD-03) logs `costUsd` from `total_cost_usd` of the `claude -p` JSON result for model ticks and `0` for the empty-queue, `gate` and `merge` ticks, which never start a model. The live idle tick ran on 2026-12-21 (first row below); the CI-wait tick and the stories come with the SDD-05 pilot.
+- **Harness.** The runner (SDD-03) logs `costUsd` from `total_cost_usd` of the `claude -p` JSON result for model ticks and `0` for the empty-queue, `gate` and `merge` ticks, which never start a model. The live idle tick ran on 2026-12-21 (first row below); the CI-wait tick and the stories came with the SDD-05 pilot.
 - **If missed.** Find the phase that takes the budget before adding stories or instances. The 50 USD figure is an estimate made without measurements; record the measured median here and reset the threshold and the config budgets from it.
 
 | Date | Idle tick | CI-wait tick | Story | Size | Cost | Fix rounds | Result |
 |---|---|---|---|---|---|---|---|
-| 2026-12-21 | 0 USD (`team-lead --once`, empty queue, no model, 4.0 s) | not run (SDD-05) | — | — | — | — | idle: pass |
+| 2026-12-21 | 0 USD (`team-lead --once`, empty queue, no model, 4.0 s) | 0 USD (`gate` of #111) | — | — | — | — | pass |
+| 2026-12-21 | | | #104 | M | 18.50 USD | 0 | pass |
+| 2026-12-22 | | | #149 | M | 10.55 USD | 0 | pass |
+
+There were only two stories of size M. The median of three cannot be higher than 18.50 USD, whatever a third one costs, so the threshold of 50 USD holds. The 13 stories of size S cost 6.06 to 13.69 USD each. The full table is in [pilot-report.md](pilot-report.md).

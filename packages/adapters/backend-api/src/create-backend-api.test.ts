@@ -197,16 +197,16 @@ const readFormFile = async ({ headers, body }: ReceivedRequest): Promise<File> =
   return formData.get('file') as File;
 };
 
+beforeEach(() => {
+  report.mockReset();
+  server.requestList.length = 0;
+});
+
+afterAll(async () => {
+  await server.close();
+});
+
 describe('createBackendApi', () => {
-  beforeEach(() => {
-    report.mockReset();
-    server.requestList.length = 0;
-  });
-
-  afterAll(async () => {
-    await server.close();
-  });
-
   it.each(DATA_REQUEST_CASE_LIST)('$name resolves with the answer', async (requestCase) => {
     server.respondWith(respondJson(MONEY_ANSWER));
 
@@ -262,7 +262,9 @@ describe('createBackendApi', () => {
     expect(receivedFile).toMatchObject({ name: 'виписка.csv', type: 'text/csv' });
     await expect(receivedFile.text()).resolves.toBe(await file.text());
   });
+});
 
+describe('createBackendApi files', () => {
   it('transactions.export resolves with the untouched bytes, the type and the file name', async () => {
     server.respondWith((response) => {
       response.writeHead(HTTP_STATUS_CODE.Ok, {
@@ -280,6 +282,7 @@ describe('createBackendApi', () => {
       headers: { cookie: COOKIE_HEADER },
     });
     expect(file.fileName).toBe('transactions.csv');
+    expect(file.isTruncated).toBe(false);
     expect(file.content.type).toMatch(/^text\/csv; ?charset=utf-8$/u);
     expect(Buffer.from(await file.content.arrayBuffer())).toEqual(CSV_WITH_BOM);
   });
@@ -291,6 +294,21 @@ describe('createBackendApi', () => {
 
     expect(file.fileName).toBeUndefined();
     await expect(file.content.text()).resolves.toBe('[{"amount":"1.10"}]');
+  });
+
+  it('transactions.export says when the API cut the file', async () => {
+    server.respondWith((response) => {
+      response.writeHead(HTTP_STATUS_CODE.Ok, {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'X-Result-Truncated': 'true',
+      });
+      response.end(CSV_WITH_BOM);
+    });
+
+    const file = await createApi().transactions.export({ format: 'csv' });
+
+    expect(file.isTruncated).toBe(true);
+    expect(Buffer.from(await file.content.arrayBuffer())).toEqual(CSV_WITH_BOM);
   });
 
   it('transactions.export resolves with an empty file', async () => {
