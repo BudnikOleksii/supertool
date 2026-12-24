@@ -24,7 +24,7 @@ Long-form companion of the root `AGENTS.md` (hard rule 5: tests ship in the same
 - Turbo caches `test`. When the run is your proof, add `--force` (`pnpm test --force`); a replayed log proves nothing about the current tree.
 - One package as proof: `pnpm turbo run test --filter=@supertool/<name> --force`. Never `pnpm --filter @supertool/<name> test --force`: that form skips turbo, so `--force` reaches vitest, which rejects it. Acceptance criteria, `tasks.md` gates and story files name the turbo form.
 - A pnpm crash with `H.replace is not a function` is transient: run the same command again.
-- Do not run `pnpm test:e2e` as an extra verification step. The pre-push checks run the suite when the pushed commits can affect the app: `pnpm push` runs them before it pushes (T-83), and the pre-push hook runs them for a plain `git push`.
+- Do not run `pnpm test:e2e` as an extra verification step. The pre-push checks run the suite when the pushed commits can affect the app: `pnpm push` runs them before it pushes (T-83), and the pre-push hook runs them for a plain `git push`. The one exception for an afk phase is a single spec on old code in a scratch worktree (`.claude/skills/afk-team-lead/phase-rules.md`, "Old or broken code").
 
 ## API unit spec
 

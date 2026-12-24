@@ -114,7 +114,7 @@ Error codes are shown by `ActionErrorMessage` of `entities/session` (T-117); the
 - The file is `docs/specs/<capability>/spec.md`, with the capability from the card; the format is `docs/sdd/spec.md` §9.1. Add your requirements to the file and leave those of other slices alone. `pnpm afk:specs check` validates the syntax.
 - Describe what the user sees **today**, not the code. Read the old tests and the messages, then try the screen.
 - **Every scenario has a test**, and the plan names it: a pure rule in `model`, a server outcome in `api`, an interaction in `ui`, a whole flow in e2e. A scenario without a test gets a test, not a softer scenario.
-- See each new test fail once, against the old code or with a temporary mutation, and say in the PR body how.
+- See each new test fail once, against the old code or with a temporary mutation, and say in the PR body how. Do both in a scratch worktree, not in your own (`.claude/skills/afk-team-lead/phase-rules.md`, "Old or broken code").
 
 ## What the reviewer asks for
 
