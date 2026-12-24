@@ -132,11 +132,11 @@ The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories
 | 13 | i18n parity: an empty message file next to an absent one, a nested empty section, and the locale list from `LOCALE_CODE_LIST` | SDD-11 replay (#135, behaviour 1); DEBT-07 #9, #10 | S | Added by the owner on 2026-12-23. **Done:** #206 (PR #211). |
 | 14 | The line of a pool error does not hold the `pg` client | DEBT-03 #15 | S | Added by the owner on 2026-12-23. **Done:** #207 (PR #210). |
 | 11 | AI-setup guardrails in CI | AI-05 | S | The card becomes the story. **Risky path** (`.github/**`). It goes last, because it waits for the owner and must not block the queue. **Done:** #213 (PR #214). |
-| 15 | The build output test sees missing seed data | DEBT-04 #20 | S | Added by the owner on 2026-12-23. Tests only. **Done:** #223. |
-| 16 | A form message goes away when the user tries again (onboarding, sign-in, sign-up) | DEBT-06 #20, #22 | S | Added by the owner on 2026-12-23. UI story: visual QA in both themes; the first UI story after SDD-12 12a. **Done:** #225. |
-| 17 | The trend counts nothing after `dateTo` | DEBT-04 #18 | S | Added by the owner on 2026-12-23. The item left open whether to document or to enforce; this story enforces. **Done:** #227. |
+| 15 | The build output test sees missing seed data | DEBT-04 #20 | S | Added by the owner on 2026-12-23. Tests only. **Done:** #223 (PR #224). |
+| 16 | A form message goes away when the user tries again (onboarding, sign-in, sign-up) | DEBT-06 #20, #22 | S | Added by the owner on 2026-12-23. UI story: visual QA in both themes; the first UI story after SDD-12 12a. Taken earlier than the shared pass of DEBT-06 (T-66), by the owner's choice. **Done:** #225 (PR #226). |
+| 17 | The trend counts nothing after `dateTo` | DEBT-04 #18 | S | Added by the owner on 2026-12-23. The item left open whether to document or to enforce; this story enforces. **Done:** #227 (PR #228). |
 | 18 | The import screen reads well on a phone | DEBT-06 #16, #17, #18 | S | Added by the owner on 2026-12-23. UI story. The import engine stays frozen (T-66). |
-| 19 | The line of a pool error names no request | DEBT-03 #21 | S | Added by the owner on 2026-12-23. **Done:** #232. |
+| 19 | The line of a pool error names no request | DEBT-03 #21 | S | Added by the owner on 2026-12-23. **Done:** #232 (PR #233). |
 
 Two stories outside the list came from the reviews of pilot PRs: #123 (reject a `null` first name, PR #133, done) and #145 (reject `null` for `locale`, `onboardingCompleted`, `defaultCurrency` and a category name; DEBT-04 #14–#16, T-97, PR #148, done).
 
