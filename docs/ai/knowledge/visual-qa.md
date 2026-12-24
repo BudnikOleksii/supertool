@@ -34,7 +34,7 @@ Any change that touches `packages/shared/ui`, the UI of `packages/entities` or `
      - `… eval "<expression>"` runs JavaScript in the page; `"async () => { … }"` for more than one statement. This one does the preparation above, after each navigation:
 
        ```bash
-       pnpm playwright-cli -s=<name> eval "async () => { const style = document.createElement('style'); style.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}'; document.head.append(style); await document.fonts.ready; while (getComputedStyle(document.querySelector('main').parentElement).display !== 'flex') { await new Promise((resolve) => setTimeout(resolve, 100)); } return document.documentElement.getAttribute('data-theme'); }"
+       pnpm playwright-cli -s=<name> eval "async () => { const style = document.createElement('style'); style.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}'; document.head.append(style); await document.fonts.ready; for (let attempt = 0; getComputedStyle(document.querySelector('main').parentElement).display !== 'flex'; attempt += 1) { if (attempt === 50) { throw new Error('the CSS modules have not applied'); } await new Promise((resolve) => setTimeout(resolve, 100)); } return document.documentElement.getAttribute('data-theme'); }"
        ```
 
      - `… screenshot --filename=.playwright-cli/<file>.png`, with `--full-page` for the whole page. Look at the file with the Read tool.
