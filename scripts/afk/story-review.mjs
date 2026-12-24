@@ -393,7 +393,7 @@ export const renderStoryReview = ({ body, requirements, evaluation }) =>
     `Story #${requirements.story}: ${evaluation.itemList.length} items, ${formatStatusSummary(evaluation.itemList)}. Requirements version \`${requirements.version}\`.`,
     ...(evaluation.waitsOnHuman
       ? [
-          `**Waits on the owner.** The only open point is a deviation from the agreed behaviour. A comment on #${requirements.story} that accepts it, or an edit of the story, starts a new review.`,
+          `**Waits on the owner.** The only open point is a deviation from the agreed behaviour. A comment on #${requirements.story} or on this pull request that accepts it, or an edit of the story, starts a new review.`,
         ]
       : []),
     `### Must-fix (${evaluation.mustFixCount})`,

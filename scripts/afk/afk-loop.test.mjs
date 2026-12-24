@@ -1701,6 +1701,18 @@ describe('runLoop: auto-merge merges only what passed every gate', () => {
       directive: RAN_FIX,
       nextPhase: 'fix',
     },
+    {
+      name: 'a comment of the human on the pull request after the pass',
+      arrange: (ctx, pr) => ctx.gh.seedComment({ number: pr, body: 'Also guard tabs.' }),
+      directive: WAITS,
+      nextPhase: 'gate',
+    },
+    {
+      name: 'a review summary of the human after the pass',
+      arrange: (ctx, pr) => ctx.gh.seedReview({ number: pr, body: 'Also guard tabs.' }),
+      directive: WAITS,
+      nextPhase: 'gate',
+    },
   ];
 
   it.each(
