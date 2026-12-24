@@ -254,13 +254,27 @@ describe('team-lead queue', () => {
       number,
       body: withMarker(
         { role: 'team-lead', agent: AGENT_ONE, kind: 'status', phase: 'review', round: 1 },
-        'Implemented, all gates green.\n\nUI: no\nKNOWLEDGE-DELTA: docs/sdd/spec.md\nBUILD: ok',
+        'All gates green, see UI: below.\n\n  ui: no \nKNOWLEDGE-DELTA: docs/sdd/spec.md\nBUILD: ok',
       ),
     });
 
     const { resume } = await getTeamLeadItem(ctx);
 
-    expect(resume.carriedLineList).toEqual(['UI: no', 'KNOWLEDGE-DELTA: docs/sdd/spec.md']);
+    expect(resume.carriedLineList).toEqual(['ui: no', 'KNOWLEDGE-DELTA: docs/sdd/spec.md']);
+  });
+
+  it('names no carried lines when the last status has none', async () => {
+    const ctx = createQueueContext();
+    const number = seedStory(ctx);
+
+    ctx.gh.seedComment({
+      number,
+      body: withMarker({ role: 'team-lead', agent: AGENT_ONE, kind: 'status', phase: 'spec' }),
+    });
+
+    const { resume } = await getTeamLeadItem(ctx);
+
+    expect(resume).not.toHaveProperty('carriedLineList');
   });
 
   it('offers a fresh story without a resume phase', async () => {

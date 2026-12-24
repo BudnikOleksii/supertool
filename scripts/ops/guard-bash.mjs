@@ -80,6 +80,8 @@ const TIMEOUT_VALUE_OPTION_SET = new Set(['-s', '-k', '--signal', '--kill-after'
 // Each of these makes git work on another checkout than the one of the current directory.
 const GIT_LOCATION_ASSIGNMENT_PATTERN = /^GIT_(?:DIR|WORK_TREE|COMMON_DIR)=/;
 const GIT_LOCATION_OPTION_PATTERN = /^--(?:git-dir|work-tree)(?:=|$)/;
+// `env -iC /other` and `sudo -iu dev`: a flag in front of the option that takes the value.
+const GROUPED_FLAG_PATTERN = /^-[0irtv]+(?=[A-Za-z])/;
 const ENV_DIRECTORY_OPTION_PATTERN = /^(?:-C|--chdir(?:=|$))/;
 const OPTION_WRAPPER_MAP = new Map([
   ['env', { valueOptionSet: new Set(['-u', '-C', '-S', '--chdir']) }],
@@ -620,7 +622,7 @@ const skipOptions = (remainingList, valueOptionSet) => {
   const optionList = [];
 
   while (remainingList.at(FIRST_INDEX)?.value.startsWith('-')) {
-    const { value: option } = remainingList.shift();
+    const option = remainingList.shift().value.replace(GROUPED_FLAG_PATTERN, '-');
 
     optionList.push(option);
 
