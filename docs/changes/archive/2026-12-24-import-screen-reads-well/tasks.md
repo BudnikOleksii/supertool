@@ -57,3 +57,10 @@ Follow `docs/ai/knowledge/visual-qa.md`. Take every capture on `main` (before) a
 - [x] 6.2 `git diff origin/main --stat` lists only the files named at the top: nothing under `apps/e2e/baselines/` or `packages/shared/ui/`, and no raised `lint:arch` limit.
 - [x] 6.3 `pnpm gates` is green on the last commit of the branch. Keep its last line for the PR body.
 - [x] 6.4 PR body: the captures before and after, the results of 4.4 and 4.5, the last line of 6.3, and a true `Knowledge delta:` line.
+
+## 7. Fix round 1 (review of PR #231)
+
+The plan left behaviours 1, 2 and 4 to visual QA alone. The review asked for a test in the repository, so a browser test now shows each of them.
+
+- [x] 7.1 `apps/e2e/src/specs/import.spec.ts`, "import: the layout": the list of similar names under the description and in the column of the title; the buttons under a name of 60 characters at 390 px; name and buttons in one row at 768 px and 1440 px. The box helpers of `dashboard.spec.ts` move to `apps/e2e/src/support/element-box.ts`, and the file card gets a `data-testid`, because no role or label names it.
+- [x] 7.2 `TestMessages` takes its locale type from `LocaleCode` of `@supertool/config`.

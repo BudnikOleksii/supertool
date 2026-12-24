@@ -2,6 +2,8 @@ import type { FC, PropsWithChildren } from 'react';
 
 import { NextIntlClientProvider } from 'next-intl';
 
+import type { LocaleCode } from '@supertool/config/src/i18n/locales';
+
 const MESSAGES = {
   transactionsImport: {
     dropzoneLabel: 'Upload file',
@@ -46,7 +48,7 @@ const MESSAGES = {
 };
 
 interface Props extends PropsWithChildren {
-  locale?: 'en' | 'uk';
+  locale?: LocaleCode;
 }
 
 export const TestMessages: FC<Props> = ({ children, locale = 'en' }) => (
