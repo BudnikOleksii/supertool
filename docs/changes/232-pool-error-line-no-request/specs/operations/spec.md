@@ -14,7 +14,7 @@ When a connection pool reports an error, the log line SHALL NOT hold `req` or an
 
 - GIVEN a pool that reports an error while the logging context of a request is active
 - WHEN the error is logged
-- THEN the line holds the level, the message, the error, the name of the pool and the fields that the logger adds to every line, and nothing else
+- THEN the line holds the level, the text `PostgreSQL pool error`, the error and its message, the name of the pool and the fields that the logger adds to every line, and nothing else
 
 #### Scenario: The lines of a request keep their request
 

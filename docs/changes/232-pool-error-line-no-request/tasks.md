@@ -17,15 +17,15 @@ Write the tests of sections 1 and 2 first and run them against the unchanged cod
 
 ## 1. A real pool error (`database-outage.integration.spec.ts`)
 
-Add `req` (with `url`) and `responseTime` as optional fields to the `LogLine` interface of the file.
+Add `req` (with `id` and `url`), `res` (with `statusCode`) and `responseTime` as optional fields to the `LogLine` interface of the file.
 
 - [ ] 1.1 Test, scenario "A request opened the connection": in the case "keeps running and logs one error per connection when Postgres ends the idle ones", every new line of a pool error has no `req`. The health requests of the spec open the connection of the main pool. **Fails on `main`**, on a line with `pool` `main`: this is the reproduction of the cause. Note the `req.url` of that line for the PR body.
-- [ ] 1.2 Test, scenario "The lines of a request keep their request": in the outage case, the line `Database ping failed` has `req.url` `/api/v1/health`, and so has the request line (the line with `responseTime`) of the request that got the 503; wait for that line with `waitUntil`. **Regression guard**; break: a `req` serializer in `logger-options.ts` that returns `undefined`.
+- [ ] 1.2 Test, scenario "The lines of a request keep their request": in the outage case, the line `Database ping failed` has `req.url` `/api/v1/health`, and so has the request line of the same request. Other health requests have the same URL, so find that line as the one with a `responseTime` and the `req.id` of the `Database ping failed` line; wait for it with `waitUntil`, and expect its `res.statusCode` to be 503. **Regression guard**; break: a `req` serializer in `logger-options.ts` that returns `undefined`.
 
 ## 2. The whole line (`log-pool-errors.spec.ts`)
 
-- [ ] 2.1 Test, scenario "The line holds only the fields of the error and of the logger", for `main` and for `auth` (`it.each`): register the listener outside any context, then emit the error inside `runInContext` of the `PinoLogger` of the file, with a `req` and one more field as `bindings`. The keys of the written line are exactly `level`, `time`, `pid`, `hostname`, `context`, `err` and `pool`. **Fails on `main`**.
-- [ ] 2.2 The existing cases of the file already cover the level, the message (the key `context` of the line), the error without its client and the name of the pool. They stay as they are. **Regression guard**; break: `logger.warn` instead of `logger.error`, and no `pool` in the logged object.
+- [ ] 2.1 Test, scenario "The line holds only the fields of the error and of the logger", for `main` and for `auth` (`it.each`): register the listener outside any context, then emit the error inside `runInContext` of the `PinoLogger` of the file, with a `req` and one more field as `bindings`. The keys of the written line are exactly `level`, `time`, `pid`, `hostname`, `context`, `err`, `pool` and `msg`, in any order. **Fails on `main`**, on `req` and the extra field only. `msg` is the message of the error, which pino adds; it is part of the line today and stays.
+- [ ] 2.2 The existing cases of the file already cover the level, the message 'PostgreSQL pool error' (the key `context` of the line), the error without its client and the name of the pool. They stay as they are. **Regression guard**; break: `logger.warn` instead of `logger.error`, and no `pool` in the logged object.
 
 ## 3. Fix
 
