@@ -1,5 +1,5 @@
 {
-  "name": "@supertool/afk",
+  "name": "afk",
   "version": "0.0.0",
   "private": true,
   "description": "afk — deterministic state scripts of the spec-driven delivery framework",

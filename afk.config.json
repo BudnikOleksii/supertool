@@ -1,5 +1,9 @@
 {
   "humans": ["BudnikOleksii"],
+  "project": {
+    "branchPrefix": "TOOLS-",
+    "storyTestPattern": "apps/storybook/src/stories/**/*.stories.tsx"
+  },
   "labels": {
     "idea": "idea",
     "propose": "propose",

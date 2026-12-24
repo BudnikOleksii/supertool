@@ -29,7 +29,7 @@ docs/product/prds/<NNN>-<slug>/      PRDs and story files (discovery half)
 
 There is no plugin (T-17). Packaging is a later step once the roles are stable.
 
-The scripts call GitHub through the `gh` CLI, not `@octokit`, so the framework adds no runtime dependency; `@supertool/afk` depends only on `vitest` from the catalog.
+The scripts call GitHub through the `gh` CLI, not `@octokit`, so the framework adds no runtime dependency; the package `afk` depends only on `vitest` from the catalog.
 
 ## 3. Roles
 
@@ -157,6 +157,10 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
 ```json
 {
   "humans": ["<owner login>"],
+  "project": {
+    "branchPrefix": "TOOLS-",
+    "storyTestPattern": "apps/storybook/src/stories/**/*.stories.tsx"
+  },
   "labels": { "idea": "idea", "needsHuman": "needs human" },
   "labelDetails": { "idea": { "color": "c5def5", "description": "afk: …" } },
   "roles": {
@@ -207,6 +211,9 @@ The numbers are starting values, recalibrated from the prototype checks and the 
 
 - **`autoMerge`** (required, boolean) is the switch of the two-stage merge policy (section 10). `true` (the setting now): the runner merges PRs of `story` issues; every other PR is still merged by the human, or by the orchestrator session for them (T-99). `false`: the runner never calls `gh pr merge` and stops at a passed gate. The file is a risky path, so the switch itself can only change through a PR the human approved.
 
+- **`project`** (required, both keys) holds what the scripts have to know about this repository. No script names the repository itself, so a second repository runs `scripts/afk` as it is and changes the config only. The roles in `.claude/` are not covered by this.
+  - `branchPrefix`: the branch of a story is `<branchPrefix><issue>/<slug>`. Wherever this document writes `TOOLS-<issue>/*`, the scripts read the prefix from here. It is compared as text, so `A.B-` does not match `AxB-`. The schema rejects an empty prefix and one that git does not take in a branch name.
+  - `storyTestPattern`: the glob of the stories a CI job runs as tests (T-122), so a story file it matches counts as a test in a review. It is the glob of `apps/storybook/.storybook/main.ts`, and a test compares the two.
 - **`labelDetails`** holds the colour and description of each label, keyed like `labels`, so `labels` keeps its `key: name` shape. `pnpm afk:bootstrap-labels` creates or updates the labels from both maps.
 - **`tickBudgetUsd` is optional in the schema, required to run.** Only `team-lead` (15) and `code-reviewer` (5) have a decided value (T-37); the other roles are in the config with their T-33 / T-89 / T-92 model and no budget. The runner refuses to start a role without `tickBudgetUsd`. Each role's card (SDD-07 to SDD-09) decides its number.
 - **`riskyPaths`** includes `**/openapi.json` for "the OpenAPI output" of T-22. `apps/api/openapi.json` is git-ignored today, so the entry matters only if that changes.

@@ -15,7 +15,9 @@ import { getReviewState, MAX_REVIEW_BODY_LENGTH, REVIEW_REFUSAL, REVIEW_STATE } 
 import {
   createDeviationMarker,
   createFakeGit,
+  createTestConfig,
   createTestContext,
+  OTHER_PROJECT,
   OUTSIDER_LOGIN,
   STORY_BODY,
   withMarker,
@@ -47,15 +49,24 @@ afterEach(() => {
 const replaceItem = (item) =>
   DONE_ITEM_LIST.map((candidate) => (candidate.id === item.id ? item : candidate));
 
-const createStoryContext = ({ body = STORY_BODY } = {}) => {
+const createStoryContext = ({
+  body = STORY_BODY,
+  config,
+  fileMap,
+  branchPrefix = 'TOOLS-',
+} = {}) => {
   const ctx = {
-    ...createTestContext(),
-    git: createFakeGit({ 'apps/api/src/guard.ts': 'code', 'apps/api/src/guard.spec.ts': 'test' }),
+    ...createTestContext({ config }),
+    git: createFakeGit({
+      'apps/api/src/guard.ts': 'code',
+      'apps/api/src/guard.spec.ts': 'test',
+      ...fileMap,
+    }),
   };
   const story = ctx.gh.seedIssue({ labelList: ['story', 'ready'], body });
   const pr = ctx.gh.seedPull({
     headSha: HEAD_SHA,
-    headRef: `TOOLS-${story}/guard`,
+    headRef: `${branchPrefix}${story}/guard`,
     headPushedAt: ctx.clock.isoAfterMinutes(0),
   });
 
@@ -149,6 +160,26 @@ describe('comment.mjs post --kind review on the pull request of a story', () => 
       status: GATE_STATUS.FAIL,
       waitingOn: WAITING_ON.AUTHOR,
     });
+  });
+
+  it('knows a story test by the glob of the config', async () => {
+    const ownStory = 'apps/web/stories/guard/Guard.story.tsx';
+    const otherStory = 'apps/storybook/src/stories/Guard.stories.tsx';
+    const scene = createStoryContext({
+      config: createTestConfig({ project: OTHER_PROJECT }),
+      branchPrefix: OTHER_PROJECT.branchPrefix,
+      fileMap: { [ownStory]: 'story', [otherStory]: 'story' },
+    });
+    const createItemList = (path) => replaceItem({ ...DONE_ITEM_LIST[0], testList: [`${path}:1`] });
+    const refused = await postReview(scene, {
+      review: await createReview(scene, { itemList: createItemList(otherStory) }),
+    });
+    const accepted = await postReview(scene, {
+      review: await createReview(scene, { itemList: createItemList(ownStory) }),
+    });
+
+    expect(refused.output.error.message).toContain(`"${otherStory}:1" in testList is not a test`);
+    expect(accepted.output.review).toMatchObject({ verdict: 'pass', mustfix: 0 });
   });
 
   it('refuses a comment that the item table pushes over the limit', async () => {

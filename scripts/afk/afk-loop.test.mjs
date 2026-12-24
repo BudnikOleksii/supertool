@@ -28,6 +28,7 @@ import { appendLogEntry, readLogEntryList } from './run-log.mjs';
 import {
   createTestConfig,
   createTestContext,
+  OTHER_PROJECT,
   OUTSIDER_LOGIN,
   STORY_BODY,
   withMarker,
@@ -210,11 +211,17 @@ const getRequirementVersion = (ctx, story) =>
 const seedStoryPull = (
   ctx,
   story,
-  { green = true, verdict = 'pass', mustfix = 0, mergeableList } = {},
+  {
+    green = true,
+    verdict = 'pass',
+    mustfix = 0,
+    mergeableList,
+    headRef = `TOOLS-${story}/the-story`,
+  } = {},
 ) => {
   const pr = ctx.gh.seedPull({
     headSha: HEAD_SHA,
-    headRef: `TOOLS-${story}/the-story`,
+    headRef,
     headPushedAt: ctx.clock.now().toISOString(),
     mergeableList,
   });
@@ -1162,6 +1169,53 @@ describe('runLoop: gate and merge phases run without a model', () => {
     expect(result.output.reason).toBe(STOP_REASON.STOP_DIRECTIVE);
     expect(result.output.lastTick.directive).toBe(
       `AFK-NEXT: stop #${story}: no open PR from a TOOLS-${story}/* branch`,
+    );
+  });
+
+  it('finds the pull request of a story by the branch prefix of the config', async () => {
+    const harness = createHarness({
+      config: createTestConfig({ autoMerge: true, project: OTHER_PROJECT }),
+    });
+    const story = seedHeldStory(harness.ctx, { phase: 'merge' });
+
+    harness.ctx.gh.seedPull({ headRef: `TOOLS-${story}/the-story` });
+
+    const pr = seedStoryPull(harness.ctx, story, { headRef: `DOCKET-${story}/the-story` });
+
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0].merge).toMatchObject({ pr, mergedBy: 'runner' });
+    expect((await harness.ctx.gh.getIssue(story)).state).toBe('closed');
+  });
+
+  it('finishes a story whose merged pull request has the branch prefix of the config', async () => {
+    const harness = createHarness({ config: createTestConfig({ project: OTHER_PROJECT }) });
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+    const pr = seedStoryPull(harness.ctx, story, { headRef: `DOCKET-${story}/the-story` });
+
+    harness.ctx.gh.closePull(pr);
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0].merge).toMatchObject({ pr, mergedBy: 'human' });
+  });
+
+  it('takes no pull request with another prefix, and names the one of the config', async () => {
+    const harness = createHarness({ config: createTestConfig({ project: OTHER_PROJECT }) });
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+
+    harness.ctx.gh.closePull(seedStoryPull(harness.ctx, story));
+
+    const open = await harness.run({ once: true });
+
+    await harness.ctx.gh.closeIssue(story);
+
+    const closed = await harness.run({ once: true });
+
+    expect(open.output.lastTick.directive).toBe(
+      `AFK-NEXT: stop #${story}: no open PR from a DOCKET-${story}/* branch`,
+    );
+    expect(closed.output.lastTick.directive).toBe(
+      `AFK-NEXT: stop #${story} is closed under a claim of team-lead-1 and has no merged PR from a DOCKET-${story}/* branch`,
     );
   });
 

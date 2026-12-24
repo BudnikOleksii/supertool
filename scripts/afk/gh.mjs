@@ -281,7 +281,8 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
     listReviews: (number) => readAll(`${REPO_PATH}/pulls/${number}/reviews?per_page=${PAGE_SIZE}`),
 
     listMatchingBranches: async (prefix) => {
-      const refList = await readAll(`${REPO_PATH}/git/matching-refs/heads/${prefix}`);
+      const encodedPrefix = prefix.split('/').map(encodeURIComponent).join('/');
+      const refList = await readAll(`${REPO_PATH}/git/matching-refs/heads/${encodedPrefix}`);
 
       return refList.map((ref) => ref.ref.replace('refs/heads/', ''));
     },

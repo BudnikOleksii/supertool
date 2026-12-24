@@ -27,7 +27,7 @@ import {
 import { checkHasLabelKey, moveLabel, NO_LABEL } from './labels.mjs';
 import { assertAgentId, listAgentCommentList } from './markers.mjs';
 import { getQueue, ROLE_QUEUE_MAP } from './queue.mjs';
-import { readStoryRequirements } from './requirements.mjs';
+import { getStoryBranchPrefix, readStoryRequirements } from './requirements.mjs';
 import { appendLogEntry, readLogEntryList, sumDailyCost, sumItemCost } from './run-log.mjs';
 import { unblockStories } from './unblock.mjs';
 
@@ -67,7 +67,6 @@ const LOG_DIR_NAME = 'logs';
 const NODE_MODULES_DIR_NAME = 'node_modules';
 const INSTALL_COMMAND = ['pnpm', 'install', '--frozen-lockfile'];
 const INSTALL_TIMEOUT_MS = 600_000;
-const BRANCH_PREFIX = 'TOOLS-';
 const STATUS_KIND = 'status';
 const REPORT_KIND = 'report';
 const STORY_ROLE = 'team-lead';
@@ -374,7 +373,7 @@ const refreshHeartbeatIfDue = async ({ ctx }, { item, agent }) => {
 };
 
 export const findStoryPull = async (ctx, number) => {
-  const prefix = `${BRANCH_PREFIX}${number}/`;
+  const prefix = getStoryBranchPrefix(ctx.config, number);
   const pullList = (await ctx.gh.listOpenPulls()).filter(
     (pull) =>
       pull.head.ref.startsWith(prefix) && pull.head.repo?.full_name === pull.base.repo?.full_name,
@@ -394,7 +393,7 @@ export const findStoryPull = async (ctx, number) => {
 };
 
 export const findMergedStoryPull = async (ctx, number) => {
-  const prefix = `${BRANCH_PREFIX}${number}/`;
+  const prefix = getStoryBranchPrefix(ctx.config, number);
   const pullList = (await ctx.gh.listRecentClosedPulls()).filter(
     (pull) =>
       pull.head.ref.startsWith(prefix) &&
@@ -465,7 +464,7 @@ const runClosedItem = async (deps, { agent, item }) =>
   (await finishIfMergedByHuman(deps, { agent, item })) ?? {
     directive: {
       kind: DIRECTIVE.STOP,
-      reason: `#${item.number} is closed under a claim of ${agent} and has no merged PR from a ${BRANCH_PREFIX}${item.number}/* branch`,
+      reason: `#${item.number} is closed under a claim of ${agent} and has no merged PR from a ${getStoryBranchPrefix(deps.ctx.config, item.number)}* branch`,
     },
   };
 

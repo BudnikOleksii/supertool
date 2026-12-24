@@ -12,8 +12,10 @@ import {
 } from './requirements.mjs';
 import {
   createDeviationMarker,
+  createTestConfig,
   createTestContext,
   MARKED_COMMENT_CASE_LIST,
+  OTHER_PROJECT,
   OUTSIDER_LOGIN,
   STORY_BODY,
   withMarker,
@@ -34,8 +36,21 @@ describe('parseStoryBranch', () => {
     ['TOOLS-111/', null],
     ['feature/TOOLS-111/x', null],
     ['main', null],
+    [undefined, null],
   ])('reads %s as %s', (ref, expected) => {
-    expect(parseStoryBranch(ref)).toBe(expected);
+    expect(parseStoryBranch(ref, createTestConfig())).toBe(expected);
+  });
+
+  it.each([
+    ['DOCKET-12/x', 'DOCKET-', 12],
+    ['TOOLS-12/x', 'DOCKET-', null],
+    ['A.B-12/x', 'A.B-', 12],
+    ['AxB-12/x', 'A.B-', null],
+    ['(a+|b)$12/x', '(a+|b)$', 12],
+  ])('reads %s with the prefix %s as %s', (ref, branchPrefix, expected) => {
+    const config = createTestConfig({ project: { ...OTHER_PROJECT, branchPrefix } });
+
+    expect(parseStoryBranch(ref, config)).toBe(expected);
   });
 });
 
@@ -259,6 +274,25 @@ describe('readPullRequirements', () => {
 
     expect(await readPullRequirements(ctx, { pull })).toMatchObject({ story });
     expect(await readPullRequirements(ctx, { pull: cardPull })).toBeNull();
+  });
+
+  it('finds the story by the branch prefix of the config', async () => {
+    const ctx = createTestContext({ config: createTestConfig({ project: OTHER_PROJECT }) });
+    const story = seedStory(ctx);
+    const number = ctx.gh.seedPull({ headRef: `DOCKET-${story}/guard` });
+    const foreignNumber = ctx.gh.seedPull({ headRef: `TOOLS-${story}/guard` });
+
+    ctx.gh.seedComment({ number, body: 'Also guard tabs.' });
+    ctx.gh.seedComment({ number: foreignNumber, body: 'Not about this story.' });
+
+    const requirements = await readPullRequirements(ctx, { pull: await ctx.gh.getPull(number) });
+
+    expect(requirements).toMatchObject({ story });
+    expect(requirements.itemList.at(-1)).toMatchObject({ id: 'C1', text: 'Also guard tabs.' });
+    expect(await readStoryRequirements(ctx, { number: story })).toEqual(requirements);
+    expect(
+      await readPullRequirements(ctx, { pull: await ctx.gh.getPull(foreignNumber) }),
+    ).toBeNull();
   });
 
   it('reads the comments of a merged pull request too', async () => {

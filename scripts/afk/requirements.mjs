@@ -19,7 +19,7 @@ export const REQUIREMENT_REASON = {
   NOT_A_STORY: 'not-a-story',
 };
 
-const STORY_BRANCH_PATTERN = /^TOOLS-([1-9][0-9]*)\/./;
+const STORY_BRANCH_REST_PATTERN = /^([1-9][0-9]*)\/./;
 const HEADING_PATTERN = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
 const SECTION_LEVEL = 2;
 const FENCE_PATTERN = /^\s*(?:```|~~~)/;
@@ -38,8 +38,17 @@ const SECTION_PATTERN_BY_KIND = {
 
 export const getItemKind = (id) => id.charAt(0);
 
-export const parseStoryBranch = (ref) => {
-  const match = STORY_BRANCH_PATTERN.exec(ref ?? '');
+export const getStoryBranchPrefix = (config, number) => `${config.project.branchPrefix}${number}/`;
+
+// The prefix is compared as text, never as a pattern: `A.B-` takes no `AxB-1/…` branch.
+export const parseStoryBranch = (ref, config) => {
+  const { branchPrefix } = config.project;
+
+  if (ref?.startsWith(branchPrefix) !== true) {
+    return null;
+  }
+
+  const match = STORY_BRANCH_REST_PATTERN.exec(ref.slice(branchPrefix.length));
 
   return match === null ? null : Number(match[1]);
 };
@@ -178,11 +187,12 @@ const readIssueOrNull = async (gh, number) => {
 const checkIsStoryIssue = (issue, config) =>
   issue.pull_request === undefined && checkHasLabelKey(issue, config, 'story');
 
-const listStoryPullNumberList = async (gh, number) =>
+const listStoryPullNumberList = async ({ gh, config }, number) =>
   (await gh.listOpenPulls())
     .filter(
       ({ head, base }) =>
-        parseStoryBranch(head.ref) === number && head.repo?.full_name === base.repo?.full_name,
+        parseStoryBranch(head.ref, config) === number &&
+        head.repo?.full_name === base.repo?.full_name,
     )
     .map((pull) => pull.number);
 
@@ -214,7 +224,8 @@ export const readStoryRequirements = async ({ gh, config }, { number, pullNumber
 
   const pullCommentList = [];
 
-  for (const pullNumber of pullNumberList ?? (await listStoryPullNumberList(gh, number))) {
+  for (const pullNumber of pullNumberList ??
+    (await listStoryPullNumberList({ gh, config }, number))) {
     pullCommentList.push(...(await listPullCommentList(gh, pullNumber)));
   }
 
@@ -230,7 +241,7 @@ export const readStoryRequirements = async ({ gh, config }, { number, pullNumber
 // `isReplay`: the review of an older commit. The comments on the pull request are newer than it and
 // can name the very defect the replay has to find, so they are left out.
 export const readPullRequirements = async (ctx, { pull, isReplay = false }) => {
-  const number = parseStoryBranch(pull.head.ref);
+  const number = parseStoryBranch(pull.head.ref, ctx.config);
 
   return number === null
     ? null
@@ -239,7 +250,7 @@ export const readPullRequirements = async (ctx, { pull, isReplay = false }) => {
 
 // `issue: null` is a branch that names an issue GitHub does not find, so its labels are unknown.
 export const readPullStory = async ({ gh, config }, { pull }) => {
-  const number = parseStoryBranch(pull.head.ref);
+  const number = parseStoryBranch(pull.head.ref, config);
 
   if (number === null) {
     return null;

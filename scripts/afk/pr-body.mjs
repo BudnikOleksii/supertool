@@ -54,12 +54,12 @@ const assertEditablePull = (ctx, pull) => {
     );
   }
 
-  const issue = parseStoryBranch(pull.head.ref);
+  const issue = parseStoryBranch(pull.head.ref, ctx.config);
 
   if (issue === null) {
     throw createRefusal(
       PR_BODY_REASON.NOT_A_STORY_BRANCH,
-      `the head branch "${pull.head.ref}" of #${number} is not a TOOLS-<issue>/* branch`,
+      `the head branch "${pull.head.ref}" of #${number} is not a ${ctx.config.project.branchPrefix}<issue>/* branch`,
     );
   }
 
@@ -77,7 +77,7 @@ export const editPullBody = async (ctx, { number, agent, body }) => {
     now: now(),
   });
 
-  // The agent's claim on the TOOLS-<issue>/* issue is what makes this PR its story; no label check.
+  // The agent's claim on the issue that the branch names is what makes this PR its story; no label check.
   if (findOwnClaim(claimState, agent) === null) {
     throw createRefusal(
       PR_BODY_REASON.NOT_CLAIMED,
