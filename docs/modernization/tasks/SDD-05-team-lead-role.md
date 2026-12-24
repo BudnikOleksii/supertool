@@ -137,7 +137,7 @@ For the `.github/**` story the gate adds `needs human` to the PR and answers `AF
 - The pilot, its report and stage 2 (`autoMerge: true`, #202) are done; the last pilot story was #213 (2026-12-23).
 - The 15 cards that were still open have issues since 2026-12-24, #235 to #249 (README → "Cards and issues").
 - `.claude/skills/story-cycle/` is deleted, with its rows in `docs/ai/knowledge/skills.md` and `skills-lock.json` and the exception that only it needed in `scripts/check-ai-setup.mjs`.
-- Prototype check 1 still waits for a `fix` phase in a series without a stop ([prototype-checks.md](../../sdd/prototype-checks.md)).
+- Prototype check 1 is not passed: it still needs a `fix` phase in a series without a stop ([prototype-checks.md](../../sdd/prototype-checks.md)).
 - The findings and follow-ups below that say "Open" or name a candidate fix are row 22 of [DEBT-07](DEBT-07-tooling-gates-config.md).
 
 ## Pilot, first two stories (2026-12-21)

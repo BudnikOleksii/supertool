@@ -135,7 +135,7 @@ The team-lead pilot (SDD-05) does not wait for ARCH-08 slices: its first stories
 | 15 | The build output test sees missing seed data | DEBT-04 #20 | S | Added by the owner on 2026-12-23. Tests only. **Done:** #223 (PR #224). |
 | 16 | A form message goes away when the user tries again (onboarding, sign-in, sign-up) | DEBT-06 #20, #22 | S | Added by the owner on 2026-12-23. UI story: visual QA in both themes; the first UI story after SDD-12 12a. Taken earlier than the shared pass of DEBT-06 (T-66), by the owner's choice. **Done:** #225 (PR #226). |
 | 17 | The trend counts nothing after `dateTo` | DEBT-04 #18 | S | Added by the owner on 2026-12-23. The item left open whether to document or to enforce; this story enforces. **Done:** #227 (PR #228). |
-| 18 | The import screen reads well on a phone | DEBT-06 #16, #17, #18 | S | Added by the owner on 2026-12-23. UI story. The import engine stays frozen (T-66). **Done:** #230 (PR #231). |
+| 18 | The import screen reads well on a phone | DEBT-06 #16, #17, #18 | S | Added by the owner on 2026-12-23. UI story. The import engine stays frozen (T-66). Taken earlier than the shared pass of DEBT-06 (T-66), by the owner's choice. **Done:** #230 (PR #231). |
 | 19 | The line of a pool error names no request | DEBT-03 #21 | S | Added by the owner on 2026-12-23. **Done:** #232 (PR #233). |
 
 Two stories outside the list came from the reviews of pilot PRs: #123 (reject a `null` first name, PR #133, done) and #145 (reject `null` for `locale`, `onboardingCompleted`, `defaultCurrency` and a category name; DEBT-04 #14–#16, T-97, PR #148, done).
