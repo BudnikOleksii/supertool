@@ -731,10 +731,11 @@ const checkOverridesHooksPath = ({ option, value }) => {
 };
 
 // `gitCwd` is `null` when the guard cannot tell which checkout git works on.
-const parseGitInvocation = ({ argList, cwd, hasGitLocation }) => {
+const parseGitInvocation = ({ argList, cwd, context }) => {
   const { optionList, position } = splitGitOptions(argList);
   const isLocated =
-    !hasGitLocation && !optionList.some(({ option }) => GIT_LOCATION_OPTION_PATTERN.test(option));
+    !context.hasGitLocation &&
+    !optionList.some(({ option }) => GIT_LOCATION_OPTION_PATTERN.test(option));
   const gitCwd = optionList
     .filter(({ option, value }) => option === '-C' && value !== undefined)
     .reduce(
@@ -1015,11 +1016,11 @@ const GIT_EVALUATOR_MAP = new Map([
   ['branch', evaluateBranch],
 ]);
 
-const evaluateGit = ({ argList, cwd, hasGitLocation, context }) => {
+const evaluateGit = ({ argList, cwd, context }) => {
   const { gitCwd, subcommand, subArgList, verdict } = parseGitInvocation({
     argList,
     cwd,
-    hasGitLocation,
+    context,
   });
   const valueList = listValue(subArgList);
 
@@ -1356,8 +1357,7 @@ const evaluateSegment = ({ wordList, redirectTargetList, cwd, context }) => {
           program,
           argList,
           cwd: isElsewhere ? null : cwd,
-          hasGitLocation,
-          context,
+          context: { ...context, hasGitLocation: context.hasGitLocation || hasGitLocation },
         }),
       );
 };
@@ -1371,17 +1371,34 @@ const getSegmentCwd = ({ wordList, cwd, home }) => {
     : cwd;
 };
 
+const checkExportsGitLocation = ({ wordList }) => {
+  const [program, ...valueList] = listValue(stripPrefix(wordList).wordList);
+
+  return (
+    PROGRAM_EVALUATOR_MAP.get(program) === evaluateExport &&
+    valueList.some((value) => GIT_LOCATION_ASSIGNMENT_PATTERN.test(value))
+  );
+};
+
 const evaluateSegmentList = ({ segmentList, cwd, context }) => {
+  const firstExportIndex = segmentList.findIndex(checkExportsGitLocation);
   let currentCwd = cwd;
   let verdict = NO_VERDICT;
 
-  for (const { wordList, redirectTargetList, isNested } of segmentList) {
+  for (const [index, { wordList, redirectTargetList, isNested }] of segmentList.entries()) {
+    const isAfterExport = firstExportIndex !== NOT_FOUND_INDEX && index > firstExportIndex;
+
     currentCwd = isNested
       ? currentCwd
       : getSegmentCwd({ wordList, cwd: currentCwd, home: context.home });
     verdict = pickStronger(
       verdict,
-      evaluateSegment({ wordList, redirectTargetList, cwd: currentCwd, context }),
+      evaluateSegment({
+        wordList,
+        redirectTargetList,
+        cwd: currentCwd,
+        context: { ...context, hasGitLocation: context.hasGitLocation || isAfterExport },
+      }),
     );
 
     if (verdict.decision === DECISION.DENY) {
@@ -1406,9 +1423,33 @@ const SEARCH_PROGRAM_SET = new Set(['grep', 'egrep', 'fgrep']);
 const READ_PROGRAM_SET = new Set(['cd', 'cat', 'head', 'tail', 'wc', ...SEARCH_PROGRAM_SET]);
 const READ_GIT_COMMAND_SET = new Set(['grep', 'show', 'log', 'diff', 'status']);
 const PROGRAM_OPTION_PATTERN = /^(?:-O|--(?:open-files-in-pager|output|ext-diff))/;
-const PATTERN_OPTION_PATTERN = /^(?:-[A-Za-z]*e|--regexp)$/;
+/*
+ * The options of `grep` and `git grep` that take no separate value and start no program. Every
+ * other option, a shortened one too, makes the guard unsure which word is the pattern.
+ */
+const SEARCH_FLAGS = '[acEFGHhIilLnoPqrRsvwxz]';
+const LONG_SEARCH_FLAG_LIST = [
+  'cached',
+  'color',
+  'count',
+  'extended-regexp',
+  'files-with-matches',
+  'fixed-strings',
+  'ignore-case',
+  'line-number',
+  'no-color',
+  'no-messages',
+  'only-matching',
+  'perl-regexp',
+  'recursive',
+  'word-regexp',
+  '(?:color|context|exclude|exclude-dir|include|max-count)=.*',
+];
+const PLAIN_SEARCH_OPTION_PATTERN = new RegExp(
+  `^(?:-${SEARCH_FLAGS}+|-[ABCm]?\\d+|--(?:${LONG_SEARCH_FLAG_LIST.join('|')}))$`,
+);
+const PATTERN_OPTION_PATTERN = new RegExp(`^(?:-${SEARCH_FLAGS}*e|--regexp)$`);
 const INLINE_PATTERN_OPTION = '--regexp=';
-const PATTERN_FILE_OPTION_PATTERN = /^(?:-[A-Za-z]*f|--file)/;
 const SEARCH_COUNT_OPTION_SET = new Set(['-A', '-B', '-C', '-m']);
 const NULL_DEVICE = '/dev/null';
 
@@ -1425,35 +1466,56 @@ const checkIsPlainRead = ({ wordList, redirectTargetList }) => {
   );
 };
 
-const listSearchArgumentList = ({ wordList }) => {
-  const [program, ...valueList] = listValue(wordList);
+const listSearchWordList = ({ wordList }) => {
+  const [program, subcommand] = listValue(wordList);
 
   if (SEARCH_PROGRAM_SET.has(program)) {
-    return valueList;
+    return wordList.slice(ONE_ARG);
   }
 
-  return program === 'git' && valueList.at(FIRST_INDEX) === 'grep' ? valueList.slice(ONE_ARG) : [];
+  return program === 'git' && subcommand === 'grep' ? wordList.slice(TWO_ARGS) : [];
 };
 
-// The text a `grep` or a `git grep` looks for, an empty one when there is no such text.
-const getSearchPattern = (segment) => {
-  const argumentList = listSearchArgumentList(segment);
-  const optionIndex = argumentList.findIndex((value) => PATTERN_OPTION_PATTERN.test(value));
+const countLeadingSearchOptions = (valueList) => {
+  let position = 0;
 
-  if (argumentList.some((value) => PATTERN_FILE_OPTION_PATTERN.test(value))) {
-    return '';
+  while (position < valueList.length) {
+    if (SEARCH_COUNT_OPTION_SET.has(valueList[position])) {
+      position += TWO_ARGS;
+    } else if (PLAIN_SEARCH_OPTION_PATTERN.test(valueList[position])) {
+      position += ONE_ARG;
+    } else {
+      return position;
+    }
   }
 
-  const pattern =
-    optionIndex === NOT_FOUND_INDEX
-      ? argumentList.find(
-          (value, index) =>
-            value.startsWith(INLINE_PATTERN_OPTION) ||
-            (!value.startsWith('-') && !SEARCH_COUNT_OPTION_SET.has(argumentList[index - ONE_ARG])),
-        )
-      : argumentList[optionIndex + ONE_ARG];
+  return position;
+};
 
-  return pattern ?? '';
+const checkIsKnownSearchWord = (value) =>
+  !value.startsWith('-') ||
+  value === '--' ||
+  SEARCH_COUNT_OPTION_SET.has(value) ||
+  PLAIN_SEARCH_OPTION_PATTERN.test(value);
+
+/*
+ * The text a `grep` or a `git grep` looks for, an empty one when there is none or the guard is not
+ * sure. The shell can turn a variable or a brace list into further words, so those count as unsure.
+ */
+const getSearchPattern = (segment) => {
+  const searchWordList = listSearchWordList(segment);
+  const valueList = listValue(searchWordList);
+  const position = countLeadingSearchOptions(valueList);
+  const hasPatternOption = PATTERN_OPTION_PATTERN.test(valueList[position]);
+  const patternPosition = hasPatternOption ? position + ONE_ARG : position;
+  const pattern = valueList[patternPosition] ?? '';
+  const isKnown =
+    !searchWordList.some(({ isDynamic }) => isDynamic) &&
+    !pattern.includes('{') &&
+    (hasPatternOption || !pattern.startsWith('-') || pattern.startsWith(INLINE_PATTERN_OPTION)) &&
+    valueList.slice(patternPosition + ONE_ARG).every(checkIsKnownSearchWord);
+
+  return isKnown ? pattern : '';
 };
 
 const countStampNames = (text) => text.match(PUSH_STAMP_ALL_PATTERN)?.length ?? EMPTY_LENGTH;
@@ -1479,6 +1541,7 @@ export const evaluateCommand = ({
   listWorktreePaths = listWorktreePathList,
   checkIsTrackedPath = checkIsTrackedGitPath,
   isSoleSegment = true,
+  hasGitLocation = false,
   home = homedir(),
 }) => {
   const { segmentList, errorMessage } = tryParseScript(command);
@@ -1507,6 +1570,7 @@ export const evaluateCommand = ({
       listWorktreePaths,
       checkIsTrackedPath,
       isSoleSegment: isSoleSegment && segmentList.length === SINGLE_COUNT,
+      hasGitLocation,
       home,
     },
   });

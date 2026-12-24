@@ -169,6 +169,9 @@ describe('evaluateCommand: blocked', () => {
     ['grep -e', 'grep -rn -e NAME scripts'],
     ['grep --regexp', 'grep -rn --regexp=NAME scripts'],
     ['git grep', 'git grep -n NAME origin/main -- scripts'],
+    ['a search with grouped and long options', 'grep -rniE --include="*.mjs" "NAME|x" scripts'],
+    ['a search with the options at the end', 'grep -rn NAME scripts --include=*.mjs --color=never'],
+    ['a search with a short count', 'grep -A3 -m1 NAME scripts/a'],
     ['a search with context lines', 'grep -A 3 -m 1 NAME scripts/a'],
     ['a search in piped text', 'cd /repo && git show HEAD:scripts/ops/push.mjs | grep -n NAME'],
     [
@@ -192,6 +195,17 @@ describe('evaluateCommand: blocked', () => {
     ['git grep with a long program option', 'git grep --open-files-in-pager=rm NAME'],
     ['git with options before grep', 'git -c core.pager=rm grep NAME'],
     ['a search behind a wrapper', 'sudo grep NAME scripts'],
+    ['a pattern glued to -e before the file', 'grep -esha .git/supertool-NAME.json'],
+    ['a glued pattern in a group', 'grep -rnesha .git/supertool-NAME.json'],
+    ['the file as the value of --include', 'grep -rh --include supertool-NAME.json sha .git'],
+    ['the file after an unknown option', 'grep --binary-files text supertool-NAME.json sha'],
+    ['a shortened long option', 'grep --inc supertool-NAME.json sha .git'],
+    ['a program option in a group', 'git grep --no-index -nOrm -esha .git/supertool-NAME.json'],
+    ['a program option in a group before the name', 'git grep -nOrm NAME'],
+    ['a pattern option after the file', 'grep sha -e NAME .git/x'],
+    ['a pattern with a variable in it', 'grep "$OPTION"NAME scripts'],
+    ['a brace list that becomes two words', 'grep {sha,.git/supertool-NAME.json}'],
+    ['a name after --', 'grep -n -- sha .git/supertool-NAME.json'],
     ['a pattern file', 'grep -f supertool-NAME.json scripts/a'],
   ])('still blocks %s', (_name, command) => {
     expect(getDecision(command.replaceAll('NAME', 'push-verified'))).toBe(DECISION.DENY);
@@ -381,6 +395,10 @@ describe('evaluateCommand: git on another checkout (T-132)', () => {
     ['--git-dir=', 'git --git-dir=/other/.git worktree remove --force .afk/scratch/old-dto'],
     ['--git-dir', 'git --git-dir /other/.git worktree remove --force .afk/scratch/old-dto'],
     ['--work-tree', 'git --work-tree=/other worktree remove --force .afk/scratch/old-dto'],
+    [
+      'GIT_DIR before a shell',
+      "GIT_DIR=/o/.git bash -c 'git worktree remove --force .afk/scratch/old-dto'",
+    ],
   ])('asks when %s points git at another checkout', (_name, command) => {
     expect(getDecision(command)).toBe(DECISION.ASK);
   });
@@ -388,6 +406,9 @@ describe('evaluateCommand: git on another checkout (T-132)', () => {
   it.each([
     ['a bare push', 'GIT_DIR=/other/.git git push'],
     ['a bare push after env -C', 'env -C /other git push'],
+    ['a bare push after export GIT_DIR', 'export GIT_DIR=/other/.git && git push'],
+    ['a bare push in a shell after GIT_DIR', "GIT_DIR=/other/.git bash -c 'git push'"],
+    ['a bare push in eval after GIT_DIR', "GIT_DIR=/other/.git eval 'git push'"],
     ['rm -r after env -C', 'env -C /other rm -r build'],
   ])('blocks what it can no longer place in a checkout: %s', (_name, command) => {
     expect(getDecision(command)).toBe(DECISION.DENY);
