@@ -169,7 +169,7 @@ On the lists of transactions, by date and by category, the system SHALL show the
 
 ### Requirement: The transaction form creates, copies and edits a transaction
 
-The form SHALL ask for the type, a positive amount with at most two decimals, the currency, a category of the chosen type, the date and an optional note, and SHALL save nothing while a value is not valid. A new transaction SHALL start as an expense of today in the default currency of the user. A copy SHALL take every value of its source except the date, which SHALL be today. The edit form SHALL take every value of the transaction. While the form is being saved, its button SHALL be disabled. When the save fails, the form SHALL keep the typed values and show a message, or a link to sign-in when the session has ended.
+The form SHALL ask for the type, a positive amount with at most two decimals, the currency, a category of the chosen type, the date and an optional note, and SHALL save nothing while a value is not valid. A new transaction SHALL start as an expense of today in the default currency of the user. A copy SHALL take every value of its source except the date, which SHALL be today. The edit form SHALL take every value of the transaction. While the form is being saved, its button SHALL be disabled. When the save fails, the form SHALL keep the typed values and show a message, or a link to sign-in when the session has ended. The message of the last request SHALL go away as soon as the user submits the form again, before the new request ends, also when that submit breaks a rule of a field and sends no request. When the new request fails as well, its message SHALL be shown, also when it is the same one.
 
 #### Scenario: The values of a new transaction
 
@@ -214,6 +214,26 @@ The form SHALL ask for the type, a positive amount with at most two decimals, th
 - GIVEN a category whose type was changed elsewhere
 - WHEN the user saves a transaction with it
 - THEN nothing is saved and the form receives the reason
+
+#### Scenario: The user saves again after an error
+
+- GIVEN the transaction form with the message of a failed save
+- WHEN the user saves again and the new request still runs
+- THEN the form shows no message
+
+#### Scenario: The next save breaks a rule of a field
+
+- GIVEN the transaction form with the message of a failed save
+- WHEN the user clears the amount and saves
+- THEN the old message is gone and the form asks for a positive amount
+- AND no request is sent
+
+#### Scenario: The next save fails as well
+
+- GIVEN the transaction form with a changed note and the message of a failed save
+- WHEN the user saves again and the new request fails, with the same or another reason
+- THEN the form shows only the message of the new failure
+- AND it keeps the changed note
 
 ### Requirement: After a save the user returns to the view of the list
 
