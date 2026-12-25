@@ -76,7 +76,7 @@ export const componentFcType = {
       VariableDeclarator(node) {
         if (checkIsBareTypedComponent(node)) {
           context.report({
-            message: `Type the component as FC<Props>: \`const ${node.id.name}: FC<${node.id.name}Props> = ({ … }) => …\`, not by annotating its props parameter.`,
+            message: `Type the component as FC<Props>: \`const ${node.id.name}: FC<${node.id.name}Props> = ({ … }) => …\`, not by annotating its props parameter. With memo the constant is typed the same way; forwardRef takes the types as forwardRef<Element, ${node.id.name}Props>(…).`,
             node: node.id,
           });
         }

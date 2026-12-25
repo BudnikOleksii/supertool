@@ -276,7 +276,7 @@ Limits added: the four `code-conventions/*` rows of the "Legacy" column (8 viola
 | Styles: modules co-located, tokens only, mobile first, double class for overrides (styles.md) | stylelint's domain, out of the oxlint contour |
 | A story for every `packages/ui` component (storybook.md, `apps/storybook/AGENTS.md`) | a component file may hold several parts; a file-to-story map would need a list of exceptions |
 | `apps/e2e`: roles and labels as selectors, no `waitForTimeout`, no `/api/*` calls | `apps/e2e` is outside the frontend scope of the contour (T-73); left to review |
-| `apps/api`: `enumName` from `OPENAPI_ENUM_NAME`, env only through `env.schema.ts`, no JSDoc on DTOs | the drift spec (`dto-openapi-drift.spec.ts`) covers the contract part; the rest is a follow-up for `api-boundaries` (DEBT-07 item 15) |
+| `apps/api`: `enumName` from `OPENAPI_ENUM_NAME`, env only through `env.schema.ts`, no JSDoc on DTOs | the drift spec (`dto-openapi-drift.spec.ts`) covers the contract part; the rest became rows 34a–34c of §14 on 2026-12-25 (DEBT-07 item 15) |
 | `apps/money-tracker`: route literals only in `ROUTES`, data in props not client state | not decidable from one file's syntax without many false hits |
 
 ## Follow-ups
