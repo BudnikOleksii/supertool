@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsNotEmpty, IsOptional, IsString, Matches } from 'class-validator';
+import { IsIn, IsNotEmpty, IsString, Matches, ValidateIf } from 'class-validator';
 
 import { CURRENCY_CODE_LIST } from '@supertool/config/src/api-limits/currency';
 import { POSITIVE_AMOUNT_PATTERN } from '@supertool/config/src/api-limits/transaction-validation';
@@ -39,7 +39,7 @@ export class UpdateTransactionDto {
   date!: string;
 
   @ApiPropertyOptional({ default: '' })
-  @IsOptional()
+  @ValidateIf((_dto, value) => value !== undefined)
   @IsString()
   note?: string;
 }
