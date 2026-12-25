@@ -350,6 +350,7 @@ The team lead creates `docs/changes/<issue>-<slug>/` on the story branch:
 
 - The test has to be able to show the behaviour. A layout, a width or a position needs a browser test in `apps/e2e`: jsdom computes no layout, so a unit test cannot show it.
 - An acceptance criterion that says visual QA alone shows a behaviour does not replace the test. The plan still has the browser test; the criterion itself is no finding.
+- A behaviour of an instruction for a model (a skill, an agent file) has no test file. Its proof is a run, and `tasks.md` says on which input and what the run has to show.
 
 The change folder does not restate the story: there is no `proposal.md` (T-123). A folder written before that has one, and `specs.mjs check` still accepts the line `No behaviour change` in it. The story issue is the source of requirements (T-120); the living spec is the source of truth about behaviour, and every change of behaviour updates it (section 9.3).
 
