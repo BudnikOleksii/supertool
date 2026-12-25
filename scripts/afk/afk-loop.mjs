@@ -1,23 +1,30 @@
-import { Buffer } from 'node:buffer';
-import { execFileSync, spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
-import { env as processEnv, execPath, stderr, stdout } from 'node:process';
-import { clearTimeout, setTimeout } from 'node:timers';
+import process, { env as processEnv, execPath, pid, stderr, stdout } from 'node:process';
 import { setTimeout as wait } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 
 import { EMPTY_LENGTH, NEXT_INDEX_OFFSET } from '../ops/changed-areas.mjs';
 import {
   acquireLock,
+  checkIsProcessAlive,
   DEVSERVER_LOCK_NAME,
   getSharedLockDir,
   LockTimeoutError,
   MS_PER_SECOND,
 } from '../ops/machine-lock.mjs';
 import { DIRECTIVE, formatDirective, parseDirective } from './afk-next.mjs';
+import { runChildProcess, runStep, stopRunningChildren } from './child-process.mjs';
 import { claimItem, getClaimState, heartbeatClaim, releaseClaim } from './claim.mjs';
-import { AfkError, createUsageError, EXIT_CODE, parseItemNumber, runCli } from './cli.mjs';
+import {
+  AfkError,
+  createRefusal,
+  createUsageError,
+  EXIT_CODE,
+  parseItemNumber,
+  runCli,
+} from './cli.mjs';
 import { postComment } from './comment.mjs';
 import { REPO_ROOT } from './config.mjs';
 import { COUNT_STEP, FIRST_INDEX, LAST_INDEX, MS_PER_MINUTE } from './constants.mjs';
@@ -40,6 +47,13 @@ import {
   sumDailyCost,
   sumItemCost,
 } from './run-log.mjs';
+import {
+  BASE_BRANCH,
+  BASE_REF,
+  INSTALL_COMMAND,
+  INSTALL_TIMEOUT_MS,
+  updateRunnerCode,
+} from './runner-checkout.mjs';
 import { unblockStories } from './unblock.mjs';
 
 export const PHASE = {
@@ -54,6 +68,8 @@ export const STOP_REASON = {
   DAILY_CAP: 'daily-cap',
   STOP_DIRECTIVE: 'stop-directive',
   BROKEN_TICKS: 'broken-ticks',
+  UPDATE_FAILED: 'update-failed',
+  SIGNAL: 'signal',
   ONCE: 'once',
 };
 
@@ -69,8 +85,6 @@ export const DEVSERVER_PHASE_MAP = {
   'bug-fixer': [PHASE.REVIEW],
 };
 
-const BASE_BRANCH = 'main';
-const BASE_REF = `origin/${BASE_BRANCH}`;
 const WORKTREE_DIR_PARTS = ['.claude', 'worktrees'];
 const AFK_DIR_NAME = '.afk';
 const STOP_FILE_NAME = 'STOP';
@@ -78,8 +92,6 @@ const LOG_DIR_NAME = 'logs';
 const NODE_MODULES_DIR_NAME = 'node_modules';
 const MCP_CONFIG_FILE_NAME = '.mcp.json';
 const TICK_EFFORT = 'medium';
-const INSTALL_COMMAND = ['pnpm', 'install', '--frozen-lockfile'];
-const INSTALL_TIMEOUT_MS = 600_000;
 const STATUS_KIND = 'status';
 const REPORT_KIND = 'report';
 const STORY_ROLE = 'team-lead';
@@ -90,6 +102,9 @@ const SINGLE_ITEM_COUNT = 1;
 const USD_FRACTION_DIGITS = 2;
 // A process that catches a signal exits with 128 + the number of the signal.
 const SIGNAL_EXIT_CODE_BASE = 128;
+const SIGNAL_NUMBER_MAP = { SIGHUP: 1, SIGINT: 2, SIGTERM: 15 };
+const LOOP_STATE_ENV_NAME = 'AFK_LOOP_STATE';
+const NO_LOCK_WAIT_MS = 0;
 const NO_PAUSE_MS = 0;
 const STDERR_TAIL_LENGTH = 2000;
 const NOTIFY_TITLE = 'afk';
@@ -114,6 +129,7 @@ export const getRuntimePaths = (mainRoot, agent) => {
     stopPath: join(afkDir, STOP_FILE_NAME),
     logDir: join(afkDir, LOG_DIR_NAME),
     worktreePath: getWorktreePath(mainRoot, agent),
+    runnerPath: getWorktreePath(mainRoot, `runner-${agent}`),
   };
 };
 
@@ -225,38 +241,8 @@ const checkIsUiReview = async ({ gh }, item) => {
 export const getPhaseModel = (roleConfig, phase) =>
   roleConfig.phaseModels?.[phase] ?? roleConfig.model;
 
-export const runChildProcess = ({ command, argList, cwd, env, timeoutMs }) =>
-  new Promise((resolve) => {
-    const child = spawn(command, argList, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
-    const stdoutChunkList = [];
-    const stderrChunkList = [];
-    let timedOut = false;
-    const timer =
-      timeoutMs === undefined
-        ? undefined
-        : setTimeout(() => {
-            timedOut = true;
-            child.kill('SIGTERM');
-          }, timeoutMs);
-    const collect = () => ({
-      stdout: Buffer.concat(stdoutChunkList).toString('utf8'),
-      stderr: Buffer.concat(stderrChunkList).toString('utf8'),
-    });
-
-    child.stdout.on('data', (chunk) => stdoutChunkList.push(chunk));
-    child.stderr.on('data', (chunk) => stderrChunkList.push(chunk));
-    child.on('error', (error) => {
-      clearTimeout(timer);
-      resolve({ exitCode: null, signal: null, timedOut, ...collect(), stderr: error.message });
-    });
-    child.on('close', (exitCode, signal) => {
-      clearTimeout(timer);
-      resolve({ exitCode, signal, timedOut, ...collect() });
-    });
-  });
-
-export const buildNotifyCommand = ({ command, mainRoot, title, message }) => {
-  const resolvedCommand = isAbsolute(command) ? command : join(mainRoot, command);
+export const buildNotifyCommand = ({ command, rootDir, title, message }) => {
+  const resolvedCommand = isAbsolute(command) ? command : join(rootDir, command);
   const argList = ['--title', title, '--message', message];
 
   return SCRIPT_EXTENSION_PATTERN.test(command)
@@ -265,15 +251,15 @@ export const buildNotifyCommand = ({ command, mainRoot, title, message }) => {
 };
 
 const createNotifier =
-  ({ config, mainRoot, runProcess }) =>
+  ({ config, rootDir, runProcess }) =>
   async ({ title, message }) => {
     const { command, argList } = buildNotifyCommand({
       command: config.notify.command,
-      mainRoot,
+      rootDir,
       title,
       message,
     });
-    const result = await runProcess({ command, argList, cwd: mainRoot });
+    const result = await runProcess({ command, argList, cwd: rootDir });
 
     if (result.exitCode !== EXIT_CODE.OK) {
       writeError(`afk-loop: notify command failed: ${result.stderr.trim()}\n`);
@@ -292,40 +278,115 @@ const createDevServerLocker =
         writeError(`afk-loop: dev-server lock held by pid ${owner.pid} (${owner.purpose})\n`),
     });
 
+/*
+ * One process per role and instance. The new code of `replaceProcess` keeps the pid and with it the
+ * lock: a lock with the own pid, taken before this code ran, is the one to take over.
+ */
+const createInstanceLocker =
+  ({ mainRoot, agent }) =>
+  async () => {
+    const lockDir = getSharedLockDir(mainRoot);
+    const name = `afk-${agent}`;
+
+    try {
+      return await acquireLock({
+        lockDir,
+        name,
+        purpose: `afk:loop ${agent}`,
+        timeoutMs: NO_LOCK_WAIT_MS,
+        isProcessAlive: (ownerPid) => ownerPid !== pid && checkIsProcessAlive(ownerPid),
+      });
+    } catch (error) {
+      if (!(error instanceof LockTimeoutError)) {
+        throw error;
+      }
+
+      throw createRefusal(
+        'already-running',
+        `${agent} already runs as pid ${error.owner.pid}, since ${error.owner.acquiredAt}. If that pid is another program, delete ${join(lockDir, `${name}.lock`)}`,
+      );
+    }
+  };
+
+const readHeadSha = (cwd) =>
+  execFileSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8' }).trim();
+
+// `null` for code outside the runner checkout: such a process is always replaced.
+const readLoadedSha = ({ runnerPath }) =>
+  existsSync(runnerPath) && realpathSync(runnerPath) === realpathSync(REPO_ROOT)
+    ? readHeadSha(REPO_ROOT)
+    : null;
+
+// Taken out of the environment, so that no child process inherits it.
+const takeLoopState = () => {
+  const { [LOOP_STATE_ENV_NAME]: text } = processEnv;
+
+  delete processEnv[LOOP_STATE_ENV_NAME];
+
+  return parseJsonObject(text ?? '') ?? {};
+};
+
+// The working directory moves too: the loop outlives the worktree it was started from.
+const replaceProcess =
+  ({ runnerPath }) =>
+  ({ argList, state }) => {
+    process.chdir(runnerPath);
+    process.execve(execPath, [execPath, ...argList], {
+      ...processEnv,
+      [LOOP_STATE_ENV_NAME]: JSON.stringify(state),
+    });
+  };
+
+/*
+ * The first signal ends the running tick, which is then logged with its cost, and the loop stops.
+ * Without a running child, or on a second signal, the process ends at once.
+ */
+export const listenForStopSignal = ({
+  target = process,
+  stopChildren = stopRunningChildren,
+} = {}) => {
+  let received = null;
+
+  for (const [signal, signalNumber] of Object.entries(SIGNAL_NUMBER_MAP)) {
+    target.on(signal, () => {
+      const isFirst = received === null;
+
+      received = signal;
+
+      if (!stopChildren() || !isFirst) {
+        target.exit(SIGNAL_EXIT_CODE_BASE + signalNumber);
+      }
+    });
+  }
+
+  return () => received;
+};
+
 export const createRunnerDeps = ({ agent, dryRun }) => {
   const ctx = createContext({ dryRun });
   const mainRoot = resolveMainRoot();
+  const paths = getRuntimePaths(mainRoot, agent);
 
   return {
     ctx,
     dryRun,
-    paths: getRuntimePaths(mainRoot, agent),
+    paths,
+    loadedSha: readLoadedSha(paths),
+    loopState: takeLoopState(),
     runProcess: runChildProcess,
-    notify: createNotifier({ config: ctx.config, mainRoot, runProcess: runChildProcess }),
+    notify: createNotifier({
+      config: ctx.config,
+      rootDir: REPO_ROOT,
+      runProcess: runChildProcess,
+    }),
+    acquireInstanceLock: createInstanceLocker({ mainRoot, agent }),
     acquireDevServerLock: createDevServerLocker({ mainRoot }),
+    listenForStopSignal,
+    updateCode: updateRunnerCode,
+    replaceProcess: replaceProcess(paths),
     pause: (milliseconds) => wait(milliseconds),
     writeLine: (entry) => stdout.write(`${JSON.stringify(entry)}\n`),
   };
-};
-
-const runStep = async (deps, [command, ...argList], { cwd, timeoutMs }) => {
-  const result = await deps.runProcess({
-    command,
-    argList,
-    cwd,
-    ...(timeoutMs === undefined ? {} : { timeoutMs }),
-  });
-
-  if (result.exitCode !== EXIT_CODE.OK) {
-    const reason = result.timedOut ? 'timed out' : `exited with ${result.exitCode}`;
-
-    throw new AfkError({
-      code: `${command}-failed`,
-      message: `${command} ${argList.join(' ')} ${reason}: ${result.stderr.trim()}`,
-    });
-  }
-
-  return result.stdout;
 };
 
 const runGitCommandList = async (deps, gitCommandList) => {
@@ -1104,12 +1165,21 @@ const toLogEntry = ({ at, role, instance, agent, tick, durationMs }) => ({
   ...(tick.merge === undefined ? {} : { merge: tick.merge }),
 });
 
-const createLoopRun = ({ role, instance, once }) => ({
+const createLoopRun = ({ role, instance, once, state = {}, getStopSignal = () => null }) => ({
   role,
   instance,
   once,
   agent: `${role}-${instance}`,
-  state: { tickCount: 0, brokenCount: NO_BROKEN_TICKS, backoffStep: FIRST_INDEX, lastNotice: null },
+  getStopSignal,
+  // Survives the replacement of the process, so it has to stay plain JSON.
+  state: {
+    tickCount: 0,
+    brokenCount: NO_BROKEN_TICKS,
+    backoffStep: FIRST_INDEX,
+    lastNotice: null,
+    hasUpdateNotice: false,
+    ...state,
+  },
 });
 
 const finishLoop = ({ role, agent, state }, { reason, exitCode, ...fieldMap }) => ({
@@ -1150,13 +1220,24 @@ const stopAtDailyCap = async (deps, run, { dailyCost, dailyUsd }) => {
   });
 };
 
-const stopBeforeTick = async (deps, run) => {
-  const { ctx, paths } = deps;
+const stopBeforeUpdate = (deps, run) => {
+  const signal = run.getStopSignal();
 
-  if (existsSync(paths.stopPath)) {
-    return finishLoop(run, { reason: STOP_REASON.KILL_SWITCH, exitCode: EXIT_CODE.OK });
+  if (signal !== null) {
+    return finishLoop(run, {
+      reason: STOP_REASON.SIGNAL,
+      exitCode: SIGNAL_EXIT_CODE_BASE + SIGNAL_NUMBER_MAP[signal],
+      signal,
+    });
   }
 
+  return existsSync(deps.paths.stopPath)
+    ? finishLoop(run, { reason: STOP_REASON.KILL_SWITCH, exitCode: EXIT_CODE.OK })
+    : null;
+};
+
+const stopBeforeTick = async (deps, run) => {
+  const { ctx, paths } = deps;
   const { dailyUsd } = ctx.config.budgets;
   const dailyCost = sumDailyCost(readLogEntryList(paths.logDir), ctx.now());
 
@@ -1251,6 +1332,8 @@ const stopAfterTick = async (deps, run, { tick, entry, directive }) => {
 
 const pauseAfterTick = async (deps, { state }, directive) => {
   const backoffList = deps.ctx.config.backoffMinutes;
+  // The step may come from a process that had a longer list.
+  const backoffStep = Math.min(state.backoffStep, backoffList.length - NEXT_INDEX_OFFSET);
 
   if (directive.kind === DIRECTIVE.CONTINUE) {
     state.backoffStep = FIRST_INDEX;
@@ -1258,11 +1341,8 @@ const pauseAfterTick = async (deps, { state }, directive) => {
     state.backoffStep = FIRST_INDEX;
     await pauseUnlessStopped(deps, directive.seconds * MS_PER_SECOND);
   } else {
-    await pauseUnlessStopped(deps, backoffList[state.backoffStep] * MS_PER_MINUTE);
-    state.backoffStep = Math.min(
-      state.backoffStep + NEXT_INDEX_OFFSET,
-      backoffList.length - NEXT_INDEX_OFFSET,
-    );
+    await pauseUnlessStopped(deps, backoffList[backoffStep] * MS_PER_MINUTE);
+    state.backoffStep = backoffStep + NEXT_INDEX_OFFSET;
   }
 };
 
@@ -1271,18 +1351,74 @@ const runLoopTick = async (deps, run) => {
   const directive = tick.directive ?? { kind: DIRECTIVE.IDLE };
   const stopped = await stopAfterTick(deps, run, { tick, entry, directive });
 
-  if (stopped === null) {
+  if (stopped === null && run.getStopSignal() === null) {
     await pauseAfterTick(deps, run, directive);
   }
 
   return stopped;
 };
 
-export const runLoop = async (deps, { role, instance, once = false }) => {
-  const run = createLoopRun({ role, instance, once });
+const getUpdateProblem = async (deps, run) => {
+  try {
+    await deps.updateCode(deps, run);
+
+    return null;
+  } catch (error) {
+    return error.message;
+  }
+};
+
+const notifyFailedUpdateOnce = async (deps, { agent, state }, problem) => {
+  if (!state.hasUpdateNotice) {
+    state.hasUpdateNotice = true;
+    await notifySafely(deps, `${agent} runs no tick, its update to ${BASE_REF} fails: ${problem}`);
+  }
+};
+
+// No tick on old code. The loop goes on trying, because the usual cause is the network.
+const handleFailedUpdate = async (deps, run, problem) => {
+  const entry = logTick(deps, run, {
+    at: deps.ctx.now(),
+    tick: buildBrokenResult(`update: ${problem}`),
+    durationMs: 0,
+  });
+
+  if (run.getStopSignal() !== null) {
+    return null;
+  }
+
+  await notifyFailedUpdateOnce(deps, run, problem);
+
+  if (run.once) {
+    return finishLoop(run, {
+      reason: STOP_REASON.UPDATE_FAILED,
+      exitCode: EXIT_CODE.FAILURE,
+      lastTick: entry,
+    });
+  }
+
+  await pauseAfterTick(deps, run, { kind: DIRECTIVE.IDLE });
+
+  return null;
+};
+
+const runLoopStep = async (deps, run) => {
+  const problem = await getUpdateProblem(deps, run);
+
+  if (problem !== null) {
+    return handleFailedUpdate(deps, run, problem);
+  }
+
+  run.state.hasUpdateNotice = false;
+
+  return (await stopBeforeTick(deps, run)) ?? (await runLoopTick(deps, run));
+};
+
+export const runLoop = async (deps, options) => {
+  const run = createLoopRun(options);
 
   for (;;) {
-    const finished = (await stopBeforeTick(deps, run)) ?? (await runLoopTick(deps, run));
+    const finished = stopBeforeUpdate(deps, run) ?? (await runLoopStep(deps, run));
 
     if (finished !== null) {
       return finished;
@@ -1309,7 +1445,7 @@ export const planTick = async (deps, { role, instance }) => {
   });
 };
 
-const USAGE = 'usage: afk-loop.mjs <role> [--instance <n>] [--once] [--dry-run]';
+const USAGE = 'usage: afk-loop.mjs <role> [--instance <n>] [--once] [--dry-run | --check]';
 
 const parseCommand = (argList) => {
   const { values, positionals } = parseArgs({
@@ -1319,6 +1455,7 @@ const parseCommand = (argList) => {
       instance: { type: 'string', default: '1' },
       once: { type: 'boolean', default: false },
       'dry-run': { type: 'boolean', default: false },
+      check: { type: 'boolean', default: false },
     },
   });
   const [role] = positionals;
@@ -1332,6 +1469,7 @@ const parseCommand = (argList) => {
     instance: parseItemNumber(values.instance, 'instance'),
     once: values.once,
     dryRun: values['dry-run'],
+    check: values.check,
   };
 };
 
@@ -1351,16 +1489,34 @@ const assertRunnableRole = ({ role, agent, config }) => {
   }
 };
 
+const runLockedLoop = async (deps, options) => {
+  const lock = await deps.acquireInstanceLock();
+
+  try {
+    return await runLoop(deps, {
+      ...options,
+      state: deps.loopState,
+      getStopSignal: deps.listenForStopSignal(),
+    });
+  } finally {
+    lock.release();
+  }
+};
+
 export const main = async (argList, createDeps = createRunnerDeps) => {
-  const { role, instance, once, dryRun } = parseCommand(argList);
+  const { role, instance, once, dryRun, check } = parseCommand(argList);
   const agent = `${role}-${instance}`;
   const deps = createDeps({ agent, dryRun });
 
   assertRunnableRole({ role, agent, config: deps.ctx.config });
 
+  if (check) {
+    return { output: { ok: true, role, agent } };
+  }
+
   return dryRun
     ? { output: await planTick(deps, { role, instance }) }
-    : runLoop(deps, { role, instance, once });
+    : runLockedLoop(deps, { role, instance, once });
 };
 
 if (import.meta.main) {
