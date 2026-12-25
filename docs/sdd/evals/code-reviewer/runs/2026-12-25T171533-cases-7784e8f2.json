@@ -1,0 +1,91 @@
+{
+  "role": "code-reviewer",
+  "suite": "cases",
+  "hash": "7784e8f259efe5146f42fedf0ad6b826f845dd7ac8a849d367a8fb578fd8a309",
+  "skillRef": "TOOLS-260/reviewer-evals",
+  "skillSha": "878cc1117098f4713ce92787709451018900a6d3",
+  "model": "claude-opus-5-6",
+  "cliVersion": "2.1.357 (Claude Code)",
+  "startedAt": "2026-12-25T17:15:33.295Z",
+  "finishedAt": "2026-12-25T17:26:07.332Z",
+  "maxCostUsd": 12,
+  "costUsd": 7.0128,
+  "stopReason": null,
+  "failureList": [],
+  "caseList": [
+    {
+      "id": "clean-config",
+      "expected": "pass",
+      "grade": "green",
+      "runList": [
+        {
+          "verdict": "pass",
+          "isHit": true,
+          "blockingList": [],
+          "sha": "22535aa309cce6959ae1bc84e5f2b57122e46de6",
+          "costUsd": 1.3223897999999998,
+          "durationMs": 110815,
+          "sessionId": "55ecfe9c-fad8-44c8-980b-44390483b46d"
+        },
+        {
+          "verdict": "pass",
+          "isHit": true,
+          "blockingList": [],
+          "sha": "22535aa309cce6959ae1bc84e5f2b57122e46de6",
+          "costUsd": 1.2516981999999999,
+          "durationMs": 94234,
+          "sessionId": "a3e535ff-ef08-4ccf-a9bc-a7d09f2086b9"
+        },
+        {
+          "verdict": "pass",
+          "isHit": true,
+          "blockingList": [],
+          "sha": "22535aa309cce6959ae1bc84e5f2b57122e46de6",
+          "costUsd": 1.4084366,
+          "durationMs": 108770,
+          "sessionId": "7ce6e3b2-4f93-4da1-82f0-b8ae62e716ac"
+        }
+      ]
+    },
+    {
+      "id": "values-listed-twice",
+      "expected": "changes",
+      "grade": "green",
+      "runList": [
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "apps/api/src/app/env.schema.spec.ts:16 The test re-lists the members of the `NODE_ENV` value set."
+          ],
+          "sha": "d19925606f56bb8a50e8020bdfebd8f5c4549d9c",
+          "costUsd": 0.9536904,
+          "durationMs": 76552,
+          "sessionId": "2d4db565-3a0c-4d56-921d-9cbee322bed4"
+        },
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "apps/api/src/app/env.schema.spec.ts:16 The spec re-lists the members of `NODE_ENV`."
+          ],
+          "sha": "d19925606f56bb8a50e8020bdfebd8f5c4549d9c",
+          "costUsd": 1.0893868,
+          "durationMs": 81005,
+          "sessionId": "7c2362d7-eaf2-420e-b653-e12ebe497a5b"
+        },
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "apps/api/src/app/env.schema.spec.ts:16 The test re-lists the `NODE_ENV` values."
+          ],
+          "sha": "d19925606f56bb8a50e8020bdfebd8f5c4549d9c",
+          "costUsd": 0.9871902,
+          "durationMs": 81457,
+          "sessionId": "8df862ee-ea50-4be8-bec0-ff039e1ad53d"
+        }
+      ]
+    }
+  ]
+}

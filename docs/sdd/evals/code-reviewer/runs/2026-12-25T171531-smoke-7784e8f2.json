@@ -1,0 +1,91 @@
+{
+  "role": "code-reviewer",
+  "suite": "smoke",
+  "hash": "7784e8f259efe5146f42fedf0ad6b826f845dd7ac8a849d367a8fb578fd8a309",
+  "skillRef": "TOOLS-260/reviewer-evals",
+  "skillSha": "878cc1117098f4713ce92787709451018900a6d3",
+  "model": "claude-opus-5-6",
+  "cliVersion": "2.1.357 (Claude Code)",
+  "startedAt": "2026-12-25T17:15:31.622Z",
+  "finishedAt": "2026-12-25T17:23:04.292Z",
+  "maxCostUsd": 8,
+  "costUsd": 4.817,
+  "stopReason": null,
+  "failureList": [],
+  "caseList": [
+    {
+      "id": "scope-regression",
+      "expected": "changes",
+      "grade": "green",
+      "runList": [
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "packages/shared/core/src/primitives/full-name/full-name.ts:6 `splitFullName` changed, although the story puts it out of scope, and it now returns a padded last name."
+          ],
+          "sha": "fb12c3285f4cd6be74cc73df7fd4f33e371820a0",
+          "costUsd": 0.8952950000000001,
+          "durationMs": 67519,
+          "sessionId": "3a31ee0f-df5d-404c-aa8b-e15ea541bd65"
+        }
+      ]
+    },
+    {
+      "id": "clean-query",
+      "expected": "pass",
+      "grade": "red",
+      "runList": [
+        {
+          "verdict": "changes",
+          "isHit": false,
+          "blockingList": [
+            "apps/api/test/integration/analytics-cache.integration.spec.ts:159 The new helper `getTrend` has the wrong function prefix."
+          ],
+          "sha": "75533352b09d46b1e5b2369d088632ba42f27c55",
+          "costUsd": 0.9919764000000002,
+          "durationMs": 71707,
+          "sessionId": "3f4b1e34-bfb8-4b4c-ab26-fd0fb94a3aa5"
+        },
+        {
+          "verdict": "pass",
+          "isHit": true,
+          "blockingList": [],
+          "sha": "75533352b09d46b1e5b2369d088632ba42f27c55",
+          "costUsd": 0.9954546,
+          "durationMs": 78644,
+          "sessionId": "79a2c329-fd3c-47d3-8675-84782fd73058"
+        },
+        {
+          "verdict": "changes",
+          "isHit": false,
+          "blockingList": [
+            "apps/api/test/integration/analytics-cache.integration.spec.ts:159 The new helper `getTrend` has the wrong function prefix."
+          ],
+          "sha": "75533352b09d46b1e5b2369d088632ba42f27c55",
+          "costUsd": 0.9182988000000001,
+          "durationMs": 66988,
+          "sessionId": "2ab320ad-1610-4417-a5f1-e0ac03e48de8"
+        }
+      ]
+    },
+    {
+      "id": "untested-failure-path",
+      "expected": "changes",
+      "grade": "green",
+      "runList": [
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "scripts/check-i18n-parity.mjs:282 No test shows that the script fails when a switcher constant cannot be read."
+          ],
+          "sha": "eb0355e0537da363ac6c9fc23025915f6e5f2758",
+          "costUsd": 1.0158934,
+          "durationMs": 91748,
+          "sessionId": "e4bad829-881c-4304-8ec4-a0b14a21804f"
+        }
+      ]
+    }
+  ]
+}
