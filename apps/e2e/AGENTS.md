@@ -8,7 +8,7 @@ The regression net for Money Tracker: one spec per user flow plus visual baselin
 
 The job splits the suite into shards on arm64 runners (T-137). Every shard starts its own stack, signs the operator in itself and uploads its own report, `playwright-report-<shard>`. To repeat one by hand: `pnpm test:e2e -- --shard=1/2`.
 
-Do not run the whole suite by hand as an extra verification step: a PR that needs e2e evidence links its CI run. Run these by hand before you push:
+Do not run the whole suite by hand as an extra verification step: a PR that needs e2e evidence links its CI run. Run these by hand before you push, with `--build` after an edit of the app (without it the runner tests the old build):
 
 - a spec that you wrote or changed;
 - `src/specs/visual.spec.ts` when the change is visible on a screen of the visual baselines;
@@ -16,8 +16,8 @@ Do not run the whole suite by hand as an extra verification step: a PR that need
 
 ```bash
 pnpm test:e2e                                  # from the repo root: builds api + web, then runs the suite
-pnpm --filter @supertool/e2e test:e2e          # skip the turbo build (reuse existing builds)
-pnpm --filter @supertool/e2e test:e2e src/specs/transactions.spec.ts   # one spec
+pnpm --filter @supertool/e2e test:e2e --build src/specs/transactions.spec.ts   # build, then one spec
+pnpm --filter @supertool/e2e test:e2e src/specs/transactions.spec.ts   # one spec on the existing builds
 pnpm --filter @supertool/e2e test:e2e --keep-stack                     # leave the containers up afterwards
 pnpm --filter @supertool/e2e report            # open the last HTML report
 pnpm --filter @supertool/e2e stack:down        # remove a stack kept with --keep-stack
@@ -54,7 +54,7 @@ What a run does:
 - Update baselines after an intended UI change, then look at every changed PNG before committing:
 
   ```bash
-  pnpm --filter @supertool/e2e test:e2e:update src/specs/visual.spec.ts
+  pnpm --filter @supertool/e2e test:e2e:update --build src/specs/visual.spec.ts
   ```
 
 - An unexpected diff is a regression until proven otherwise. The HTML report shows expected / actual / diff.
