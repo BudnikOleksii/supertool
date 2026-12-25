@@ -233,6 +233,7 @@ export const useDeleteCategory = ({
 
   const runDelete = useCallback(
     (targetId: string, reassignment: DeleteCategoryDto) => {
+      updateDialogState({ errorCode: null });
       startTransition(async () => {
         const result = await deleteAction({ id: targetId, reassignment });
 

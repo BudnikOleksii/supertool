@@ -1,12 +1,14 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import type { AppErrorCode } from '@supertool/core/src/app-error/app-error';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 
 import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
 
 import { buildCategory } from '../test-support/build-category';
+import { prepareDeferred } from '../test-support/prepare-deferred';
 import { TestMessages } from '../test-support/TestMessages';
 import { DeleteCategoryDialog } from './DeleteCategoryDialog';
 
@@ -82,6 +84,32 @@ const getTargetTextList = () =>
   screen
     .getAllByRole('combobox')
     .map((trigger) => trigger.querySelector('span')?.textContent ?? '');
+
+const waitForConfirmButton = async ({ isDisabled }: { isDisabled: boolean }): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveProperty('disabled', isDisabled);
+  });
+};
+
+const waitForOnlyMessage = async (text: string): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.getAllByRole('alert').map(({ textContent }) => textContent)).toEqual([text]);
+  });
+  await waitForConfirmButton({ isDisabled: false });
+};
+
+const holdRequestAfterFailure = (code: AppErrorCode): void => {
+  const nextRequest = prepareDeferred<ActionState>();
+  onTestFinished(async () => {
+    await act(async () => {
+      nextRequest.resolve({ status: 'success' });
+      await nextRequest.promise;
+    });
+  });
+  deleteAction
+    .mockResolvedValueOnce({ status: 'error', code })
+    .mockReturnValueOnce(nextRequest.promise);
+};
 
 const closeDialog = async (showDialog: (props: DialogProps) => void) => {
   showDialog({ category: null });
@@ -309,14 +337,8 @@ describe('DeleteCategoryDialog: a delete that is still running', () => {
   });
 
   it('cannot be cancelled, so its end never reaches the dialog of another category', async () => {
-    const answerTarget = new EventTarget();
-    deleteAction.mockReturnValue(
-      new Promise<ActionState>((resolve) => {
-        answerTarget.addEventListener('answer', () => {
-          resolve({ status: 'success' });
-        });
-      }),
-    );
+    const request = prepareDeferred<ActionState>();
+    deleteAction.mockReturnValue(request.promise);
     const { onClose } = renderDialog({ category: LEAF });
     clickConfirm();
     await waitFor(() => {
@@ -327,7 +349,7 @@ describe('DeleteCategoryDialog: a delete that is still running', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onClose).not.toHaveBeenCalled();
 
-    answerTarget.dispatchEvent(new Event('answer'));
+    request.resolve({ status: 'success' });
     await waitFor(() => {
       expect(onClose).toHaveBeenCalledOnce();
     });
@@ -345,5 +367,71 @@ describe('DeleteCategoryDialog: a delete that is still running', () => {
     fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
 
     expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe('DeleteCategoryDialog: a new try after a failure', () => {
+  afterEach(() => {
+    deleteAction.mockReset();
+  });
+
+  it('removes the message of a failed request while the next request runs', async () => {
+    holdRequestAfterFailure('INTERNAL_ERROR');
+    renderDialog({ category: LEAF });
+    clickConfirm();
+    await waitForOnlyMessage('Something went wrong.');
+
+    clickConfirm();
+    await waitForConfirmButton({ isDisabled: true });
+
+    expectConfirmMode('Coffee');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('removes the message of rejected targets while the next request runs, and keeps the targets', async () => {
+    holdRequestAfterFailure('UNPROCESSABLE_ENTITY');
+    renderDialog({ category: PARENT });
+    confirmWithBothTargets('Coffee', 'Travel');
+    await waitForOnlyMessage('The items cannot be moved this way.');
+
+    clickConfirm();
+    await waitForConfirmButton({ isDisabled: true });
+
+    expect(getTargetTextList()).toEqual(['Coffee', 'Travel']);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows only the message of the next request when that fails as well', async () => {
+    deleteAction
+      .mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' })
+      .mockResolvedValueOnce({ status: 'error', code: 'INTERNAL_ERROR' });
+    renderDialog({ category: LEAF });
+    clickConfirm();
+    await waitForOnlyMessage('session expired');
+
+    clickConfirm();
+
+    await waitForOnlyMessage('Something went wrong.');
+    expectConfirmMode('Coffee');
+  });
+
+  it('keeps the chosen targets after each of two failures and shows only the last message', async () => {
+    deleteAction
+      .mockResolvedValueOnce({ status: 'error', code: 'UNPROCESSABLE_ENTITY' })
+      .mockResolvedValueOnce({ status: 'error', code: 'INTERNAL_ERROR' });
+    renderDialog({ category: PARENT });
+    confirmWithBothTargets('Coffee', 'Travel');
+    await waitForOnlyMessage('The items cannot be moved this way.');
+    expect(getTargetTextList()).toEqual(['Coffee', 'Travel']);
+
+    clickConfirm();
+
+    await waitForOnlyMessage('Something went wrong.');
+    expect(getTargetTextList()).toEqual(['Coffee', 'Travel']);
+    const expectedInput = {
+      id: 'p1',
+      reassignment: { reassignTransactionsToCategoryId: 'l1', reassignChildrenToParentId: 'p2' },
+    };
+    expect(deleteAction.mock.calls).toEqual([[expectedInput], [expectedInput]]);
   });
 });
