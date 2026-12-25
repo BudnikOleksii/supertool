@@ -4,7 +4,10 @@ What the suite is, how it is graded and when to run it: `docs/sdd/spec.md` §3.4
 
 ## Current result
 
-Full suite of 2026-12-25 on `claude-opus-5-6`, with the skill changed in #260: **all nine cases are green, each 3 of 3**. 30.48 USD, 49 minutes. Record: `runs/2026-12-25T174325-full-9309f012.json`.
+Both on 2026-12-25 with `claude-opus-5-6`:
+
+- **Full suite: all nine cases are green, each 3 of 3.** 30.48 USD, 49 minutes. Record: `runs/2026-12-25T174325-full-9309f012.json`.
+- **Smoke on the skill as it is now: green, 3 of 3 cases.** 3.11 USD. Record: `runs/2026-12-25T192002-smoke-608acf35.json`. After the full suite the review of #305 added one sentence to step 9: the code around a change never excuses a hard rule. The full suite was not repeated for it, and no case tests that sentence.
 
 ## How the skill got there, 2026-12-25
 

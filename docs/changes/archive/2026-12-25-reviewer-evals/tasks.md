@@ -22,6 +22,7 @@ The product does not change. The contract is `docs/sdd/spec.md` §3.4; T-143 in 
 - [x] 2.5 The skill holds test files against the written rules (steps 7.1 and 9), because `values-listed-twice` was red. It is no longer a hold-out.
 - [x] 2.6 `clean-config` is replaced by `clean-validation` (#144): its commit had the defect of `values-listed-twice`. Accepted by the owner.
 - [x] 2.7 The full run on the changed skill and case list, with its record: nine of nine green.
+- [x] 2.8 Step 9 never makes a broken hard rule a nit (from the review of #305), with a green smoke record.
 
 ## 3. Docs and gates
 
