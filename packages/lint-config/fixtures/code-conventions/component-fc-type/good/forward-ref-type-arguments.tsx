@@ -4,6 +4,6 @@ interface FieldProps {
   label: string;
 }
 
-export const Field = forwardRef<HTMLInputElement, FieldProps>(({ label }, ref) => (
+export const Field = forwardRef<HTMLInputElement, FieldProps>(({ label }: FieldProps, ref) => (
   <input ref={ref} aria-label={label} />
 ));

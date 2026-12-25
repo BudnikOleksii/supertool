@@ -42,6 +42,9 @@
       }
     ],
     "api-boundaries/shared-imports": "error",
+    "api-boundaries/openapi-enum-name": "error",
+    "api-boundaries/process-env": "error",
+    "api-boundaries/no-dto-jsdoc": "error",
     "adapter-boundaries/process-env": "error",
     "adapter-boundaries/web-storage": "error",
     "adapter-boundaries/cookies": "error",

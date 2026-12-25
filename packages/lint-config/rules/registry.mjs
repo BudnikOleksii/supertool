@@ -20,6 +20,12 @@ import {
   RULE_ID as MODULE_ISOLATION_ID,
 } from './api-boundaries/module-isolation.mjs';
 import { moneyString, RULE_ID as MONEY_STRING_ID } from './api-boundaries/money-string.mjs';
+import { noDtoJsdoc, RULE_ID as NO_DTO_JSDOC_ID } from './api-boundaries/no-dto-jsdoc.mjs';
+import {
+  openapiEnumName,
+  RULE_ID as OPENAPI_ENUM_NAME_ID,
+} from './api-boundaries/openapi-enum-name.mjs';
+import { apiProcessEnv, RULE_ID as API_PROCESS_ENV_ID } from './api-boundaries/process-env.mjs';
 import { RULE_ID as SHARED_IMPORTS_ID, sharedImports } from './api-boundaries/shared-imports.mjs';
 import {
   componentFcType,
@@ -159,6 +165,9 @@ export const CHECK_LIST = [
   { id: EXPLICIT_INJECT_ID, kind: CHECK_KIND.LINT, rule: explicitInject },
   { id: MONEY_STRING_ID, kind: CHECK_KIND.LINT, rule: moneyString },
   { id: SHARED_IMPORTS_ID, kind: CHECK_KIND.LINT, rule: sharedImports },
+  { id: OPENAPI_ENUM_NAME_ID, kind: CHECK_KIND.LINT, rule: openapiEnumName },
+  { id: API_PROCESS_ENV_ID, kind: CHECK_KIND.LINT, rule: apiProcessEnv },
+  { id: NO_DTO_JSDOC_ID, kind: CHECK_KIND.LINT, rule: noDtoJsdoc },
   { id: COMPONENT_FC_TYPE_ID, kind: CHECK_KIND.LINT, rule: componentFcType },
   { id: NO_ENUM_ID, kind: CHECK_KIND.LINT, rule: noEnum },
   { id: TRANSLATIONS_NAMESPACE_ID, kind: CHECK_KIND.LINT, rule: translationsNamespace },
