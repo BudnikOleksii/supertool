@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useActionState, useCallback, useEffect, useMemo, useTransition } from 'react';
+import { useActionState, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
@@ -36,6 +36,17 @@ const getDefaultValues = (category: CategoryResponseDto | null): CategoryFormVal
     ? { name: '', type: TRANSACTION_TYPE.expense, parentId: '' }
     : { name: category.name, type: category.type, parentId: category.parentId ?? '' };
 
+const useDismissibleState = (state: ActionState) => {
+  const [dismissedState, setDismissedState] = useState<ActionState>(INITIAL_ACTION_STATE);
+  const visibleState = state === dismissedState ? INITIAL_ACTION_STATE : state;
+
+  const dismissMessage = useCallback(() => {
+    setDismissedState(state);
+  }, [state]);
+
+  return { visibleState, dismissMessage };
+};
+
 export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategoryFormParams) => {
   const category = 'category' in target ? target.category : null;
 
@@ -68,6 +79,7 @@ export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategory
         : target.createAction(values),
     INITIAL_ACTION_STATE,
   );
+  const { visibleState, dismissMessage } = useDismissibleState(state);
 
   const [isPending, startTransition] = useTransition();
 
@@ -94,8 +106,9 @@ export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategory
     isEditing: category !== null,
     isParentLocked: category !== null && checkHasChildren(category, categoryList),
     isPending,
-    state,
+    visibleState,
     parentOptionList,
+    dismissMessage,
     handleFormSubmit,
   };
 };

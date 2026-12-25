@@ -2,7 +2,7 @@ import type { DefaultValues } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocale } from 'next-intl';
-import { useActionState, useCallback, useEffect, useMemo, useTransition } from 'react';
+import { useActionState, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { checkIsCurrencyCode } from '@supertool/config/src/api-limits/currency';
@@ -77,6 +77,17 @@ const getDefaultValues = (
   };
 };
 
+const useDismissibleState = (state: ActionState) => {
+  const [dismissedState, setDismissedState] = useState<ActionState>(INITIAL_ACTION_STATE);
+  const visibleState = state === dismissedState ? INITIAL_ACTION_STATE : state;
+
+  const dismissMessage = useCallback(() => {
+    setDismissedState(state);
+  }, [state]);
+
+  return { visibleState, dismissMessage };
+};
+
 export const useTransactionForm = ({
   categoryList,
   defaultCurrency,
@@ -124,6 +135,7 @@ export const useTransactionForm = ({
         : target.createAction({ values, view, locale }),
     INITIAL_ACTION_STATE,
   );
+  const { visibleState, dismissMessage } = useDismissibleState(state);
 
   const [isPending, startTransition] = useTransition();
 
@@ -143,8 +155,9 @@ export const useTransactionForm = ({
     errors,
     isEditing: 'transaction' in target,
     isPending,
-    state,
+    visibleState,
     selectedType,
+    dismissMessage,
     handleFormSubmit,
   };
 };

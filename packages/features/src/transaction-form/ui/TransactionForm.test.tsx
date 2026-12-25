@@ -1,18 +1,20 @@
 import type { ComponentProps, ReactElement } from 'react';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type {
   CategoryResponseDto,
   TransactionResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
 import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
+import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 
 import type { CreateTransactionAction } from '../api/create-create-transaction-action';
 import type { UpdateTransactionAction } from '../api/create-update-transaction-action';
 
+import { prepareDeferred } from './test-support/prepare-deferred';
 import { TransactionForm } from './TransactionForm';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
@@ -156,6 +158,43 @@ const renderEditForm = (): void => {
 
 const clickButton = (name: string): void => {
   fireEvent.click(screen.getByRole('button', { name }));
+};
+
+const waitForSubmitButton = async ({ isDisabled }: { isDisabled: boolean }): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Save changes' })).toHaveProperty(
+      'disabled',
+      isDisabled,
+    );
+  });
+};
+
+const getAlertTextList = (): (string | null)[] =>
+  screen.queryAllByRole('alert').map(({ textContent }) => textContent);
+
+const submitAndWaitForMessage = async (text: string): Promise<void> => {
+  clickButton('Save changes');
+  await screen.findByText(text);
+  await waitForSubmitButton({ isDisabled: false });
+  expect(getAlertTextList()).toEqual([text]);
+};
+
+const submitAndHoldRequest = async (): Promise<(answer: ActionState) => Promise<void>> => {
+  const request = prepareDeferred<ActionState>();
+  const answerRequest = async (answer: ActionState): Promise<void> => {
+    await act(async () => {
+      request.resolve(answer);
+      await request.promise;
+    });
+  };
+  onTestFinished(async () => {
+    await answerRequest({ status: 'success' });
+  });
+  updateAction.mockReturnValueOnce(request.promise);
+  clickButton('Save changes');
+  await waitForSubmitButton({ isDisabled: true });
+
+  return answerRequest;
 };
 
 const getInputValue = (label: string): string =>
@@ -373,4 +412,58 @@ describe('a save that fails', () => {
     expect(alert.textContent).toBe(text);
     expect(getInputValue('Note')).toBe('Changed note');
   });
+});
+
+describe('a new save after a failed one', () => {
+  it('removes the message of a failed request while the next request runs', async () => {
+    updateAction.mockResolvedValueOnce({ status: 'error', code: 'NOT_FOUND' });
+    renderEditForm();
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Changed note' } });
+    await submitAndWaitForMessage('It could not be found.');
+
+    await submitAndHoldRequest();
+
+    expect(getAlertTextList()).toEqual([]);
+  });
+
+  it('replaces the message of a failed request with the error of a field', async () => {
+    updateAction.mockResolvedValueOnce({ status: 'error', code: 'NOT_FOUND' });
+    renderEditForm();
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Changed note' } });
+    await submitAndWaitForMessage('It could not be found.');
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '' } });
+    await screen.findByText('Enter a positive amount.');
+    screen.getByText('It could not be found.');
+
+    clickButton('Save changes');
+
+    await waitFor(() => {
+      expect(getAlertTextList()).toEqual(['Enter a positive amount.']);
+    });
+    expect(updateAction).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['another', 'INTERNAL_ERROR', 'Something went wrong.'],
+    ['the same', 'NOT_FOUND', 'It could not be found.'],
+  ] as const)(
+    'shows only %s message when the next request fails, and keeps the values',
+    async (_name, code, text) => {
+      updateAction.mockResolvedValueOnce({ status: 'error', code: 'NOT_FOUND' });
+      renderEditForm();
+      fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Changed note' } });
+      await submitAndWaitForMessage('It could not be found.');
+
+      const answerRequest = await submitAndHoldRequest();
+      await answerRequest({ status: 'error', code });
+      await waitForSubmitButton({ isDisabled: false });
+
+      expect(getAlertTextList()).toEqual([text]);
+      expect(getInputValue('Note')).toBe('Changed note');
+      expect(updateAction.mock.calls.map(([{ values }]) => values.note)).toEqual([
+        'Changed note',
+        'Changed note',
+      ]);
+    },
+  );
 });
