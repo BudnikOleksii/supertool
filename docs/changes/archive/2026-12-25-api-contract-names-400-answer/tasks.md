@@ -43,7 +43,7 @@ The check is one function in the spec file. It takes the document and returns th
 
 ## 3. Docs and archive
 
-- [x] 3.1 `apps/api/AGENTS.md`, "HTTP contract": an endpoint with a `@Body()`, `@Query()` or uploaded file has `@ApiBadRequestResponse({ type: ErrorResponseDto })`, and `src/app/openapi.spec.ts` fails without it. Say what the test does not see: a body or query typed as a plain `object` or imported with `import type`, because Nest then leaves it out of the document the test builds (a body only when no `@ApiBody` names its type). `pnpm ai:check` stays green.
+- [x] 3.1 `apps/api/AGENTS.md`, "HTTP contract": an endpoint with a `@Body()`, `@Query()` or uploaded file has `@ApiBadRequestResponse({ type: ErrorResponseDto })`, and `src/app/openapi.spec.ts` fails without it when the input is in the document the test builds. Say what the test does not see, because Nest leaves it out of that document: an uploaded file, a named `@Body('x')`, and a body typed as a plain `object` or imported with `import type`, each unless an `@ApiBody` describes it; and a query typed as a plain `object` or imported with `import type`. `pnpm ai:check` stays green.
 - [x] 3.2 Append the requirement of the delta to `docs/specs/categories/spec.md`.
 - [x] 3.3 Move this folder to `docs/changes/archive/<YYYY-MM-DD>-api-contract-names-400-answer/`.
 

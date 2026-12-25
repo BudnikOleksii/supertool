@@ -38,7 +38,7 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 
 - Routes are `/api/v1/...`; JSON is camelCase.
 - Errors have the shape `{ statusCode, code, message, details? }` (`src/shared/dtos/error-response.dto.ts`, produced by `src/shared/filters/global-exception.filter.ts`).
-- An endpoint with a `@Body()`, a `@Query()` or an uploaded file has `@ApiBadRequestResponse({ type: ErrorResponseDto })`; `src/app/openapi.spec.ts` fails without it. The test does not see a body or a query typed as a plain `object` or imported with `import type`: Nest leaves it out of the document the test builds (a body only when no `@ApiBody` names its type).
+- An endpoint with a `@Body()`, a `@Query()` or an uploaded file has `@ApiBadRequestResponse({ type: ErrorResponseDto })`; `src/app/openapi.spec.ts` fails without it when the input is in the document the test builds. Nest leaves some input out, and the test stays green there: an uploaded file, a named `@Body('x')`, and a body typed as a plain `object` or imported with `import type`, each unless an `@ApiBody` describes it; and a query typed as a plain `object` or imported with `import type`.
 - The 503 of `GET /api/v1/health` (the database is down) is not that error envelope: its body is `HealthResponseDto`, the same schema as the 200.
 - Lists use offset pagination and return `{ data, meta }` (`src/shared/dtos/pagination-query.dto.ts`, `pagination-meta.dto.ts`).
 - `DELETE` returns 204.
