@@ -34,9 +34,9 @@ const DIGITS_PATTERN = /^\d+$/;
 const SCRATCH_DIRECTORY = '.afk/scratch';
 const CHECKOUT_BRANCH_OPTION_PATTERN = /^(?:-[qflm]*[bBtd]|--(?:orphan|track|detach)(?:=|$))/;
 
-// A group of `git clean` ends at `e`, which takes the rest of the word or the next word.
-const CLEAN_DRY_RUN_PATTERN = /^(?:--dry-run|-[a-df-zA-Z]*n[a-zA-Z]*)$/;
-const CLEAN_EXCLUDE_OPTION_PATTERN = /^(?:-[a-df-zA-Z]*e|--e[a-z]*)$/;
+const CLEAN_FLAG_PATTERN = /^(?:-[dfnqxX]+|--(?:dry-run|force|quiet))$/;
+const CLEAN_DRY_RUN_PATTERN = /^(?:--dry-run|-[dfqxX]*n[dfnqxX]*)$/;
+const PLAIN_PATH_PATTERN = /^[A-Za-z0-9_./][A-Za-z0-9_./-]*$/;
 
 const SHELL_SET = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
 const PLAIN_WRAPPER_SET = new Set([
@@ -90,7 +90,7 @@ const ENV_DIRECTORY_OPTION_PATTERN = /^(?:-C|--chdir(?:=|$))/;
 // `env -S <text>` splits the text into a new command line. `--s…` is short for `--split-string`.
 const ENV_SPLIT_OPTION_PATTERN = /^(?:-S|--s)/;
 const OPTION_WRAPPER_MAP = new Map([
-  ['env', { valueOptionSet: new Set(['-u', '-C', '-S', '--chdir']) }],
+  ['env', { valueOptionSet: new Set(['-u', '-C', '-S', '-P', '--chdir', '--unset']) }],
   ['sudo', { valueOptionSet: new Set(['-u', '-g']) }],
   ['stdbuf', { valueOptionSet: new Set(['-u', '-g']) }],
   ['nice', { valueOptionSet: new Set(['-n']) }],
@@ -663,10 +663,10 @@ const skipWrapperOptions = (remainingList, { valueOptionSet, hasOperand = false 
 
 // Returns the options of the wrapper (`env`, `sudo`), or `null` when the first word is none.
 const skipWrapper = (remainingList) => {
-  const [head] = remainingList;
-  const optionWrapper = OPTION_WRAPPER_MAP.get(head?.value);
+  const program = basename(remainingList.at(FIRST_INDEX)?.value ?? '');
+  const optionWrapper = OPTION_WRAPPER_MAP.get(program);
 
-  if (optionWrapper === undefined && !PLAIN_WRAPPER_SET.has(head?.value)) {
+  if (optionWrapper === undefined && !PLAIN_WRAPPER_SET.has(program)) {
     return null;
   }
 
@@ -675,7 +675,7 @@ const skipWrapper = (remainingList) => {
   const optionList =
     optionWrapper === undefined ? [] : skipWrapperOptions(remainingList, optionWrapper);
 
-  return { program: head.value, optionList };
+  return { program, optionList };
 };
 
 const checkChangesDirectory = ({ program, optionList }) =>
@@ -991,30 +991,28 @@ const evaluateReset = ({ valueList }) =>
     : NO_VERDICT;
 
 /*
- * A dry run deletes nothing, with `-f` too (T-134). `-n` counts only as an option of its own: not
- * as the value of `-e`, not behind `--`, and not when a later word can switch it off.
+ * A dry run deletes nothing, with `-f` too (T-134). Only a short form counts: flags without a value
+ * and plain paths in front of `--`. Any other word there can hide `-f` or make `-n` a value or a
+ * path. A call without `-f` is not safe either: `clean.requireForce` can be off.
  */
 const checkIsDryRunClean = (subArgList) => {
-  const valueList = listValue(subArgList);
-  const separatorIndex = valueList.indexOf('--');
-  const optionList =
-    separatorIndex === NOT_FOUND_INDEX ? valueList : valueList.slice(FIRST_INDEX, separatorIndex);
+  const separatorIndex = subArgList.findIndex(({ value }) => value === '--');
+  const leadingList =
+    separatorIndex === NOT_FOUND_INDEX ? subArgList : subArgList.slice(FIRST_INDEX, separatorIndex);
 
   return (
-    !subArgList.some(({ isDynamic }) => isDynamic) &&
-    !valueList.some((value) => value.startsWith('--no-')) &&
-    optionList.some(
-      (value, index) =>
-        CLEAN_DRY_RUN_PATTERN.test(value) &&
-        !CLEAN_EXCLUDE_OPTION_PATTERN.test(optionList[index - ONE_ARG] ?? ''),
+    leadingList.some(({ value }) => CLEAN_DRY_RUN_PATTERN.test(value)) &&
+    leadingList.every(
+      ({ value, isDynamic }) =>
+        !isDynamic && (CLEAN_FLAG_PATTERN.test(value) || PLAIN_PATH_PATTERN.test(value)),
     )
   );
 };
 
-const evaluateClean = ({ valueList, subArgList }) =>
-  valueList.some(checkIsForceOption) && !checkIsDryRunClean(subArgList)
-    ? prepareVerdict(DECISION.ASK, 'git clean -f deletes untracked files')
-    : NO_VERDICT;
+const evaluateClean = ({ subArgList }) =>
+  checkIsDryRunClean(subArgList)
+    ? NO_VERDICT
+    : prepareVerdict(DECISION.ASK, 'git clean deletes untracked files (git clean -n lists them)');
 
 const evaluateStash = ({ valueList: [action] }) =>
   ['list', 'show'].includes(action)

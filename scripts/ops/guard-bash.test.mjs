@@ -284,6 +284,14 @@ describe('evaluateCommand: ask the owner', () => {
     ['git clean -f with a path called -n', 'git clean -f -- -n'],
     ['git clean -f with the dry run switched off', 'git clean -f -n --no-dry-run'],
     ['git clean -f with -- as the value of -e', 'git clean -nfe -- --no-dry-run'],
+    ['git clean -f with the options ended before -n', 'git clean -f --end-of-options -n .'],
+    ['git clean -f with a brace list', 'git clean -f -d{,e} -n'],
+    ['git clean -f with a glob', 'git clean -f -n *'],
+    ['git clean -f -n with an option the guard does not know', 'git clean -f -n -i'],
+    ['git clean -f -n with an excluded pattern', 'git clean -f -e keep -n -- src'],
+    ['git clean with -f in a brace list', 'git clean -{f,e} .'],
+    ['git clean without -f, which a git setting can allow', 'git clean -d'],
+    ['git clean -f with a command substitution', 'git clean -f -n $(cat list)'],
     ['git clean -f with a variable', 'git clean -f -n "$OPTION"'],
     ['git stash', 'git stash'],
     ['git stash pop', 'git stash pop'],
@@ -425,12 +433,16 @@ describe('evaluateCommand: env -S (T-134)', () => {
     ['--split-string', "env --split-string 'git status'"],
     ['--split-string=', "env --split-string='git status'"],
     ['a shortened option', "env --split='git status'"],
+    ['env with a path', "/usr/bin/env -S 'git push --no-verify'"],
+    ['-S behind -P', "env -P /usr/bin -S 'git push --no-verify'"],
+    ['-S behind --unset', "env --unset HOME -S 'git push --no-verify'"],
   ])('blocks %s, because env makes a new command line of the text', (_name, command) => {
     expect(getDecision(command)).toBe(DECISION.DENY);
   });
 
   it.each([
     ['env with an assignment', 'env -i A=-S git status'],
+    ['-S as the value of -u', 'env -u -S git status'],
     ['the same options of another wrapper', 'timeout --signal=KILL 5 git status'],
   ])('allows %s', (_name, command) => {
     expect(getDecision(command)).toBe(DECISION.NONE);
@@ -529,7 +541,9 @@ describe('evaluateCommand: allowed', () => {
     ['git clean -f -n', 'git clean -f -n'],
     ['git clean -fdn', 'git clean -fdn'],
     ['git clean --dry-run', 'git -C /repo clean -xdf --dry-run src'],
-    ['git clean -n with an excluded pattern', 'git clean -f -e keep -n -- src'],
+    ['git clean -n with paths', 'git clean -f -n src/a -- docs .afk/x'],
+    ['git clean -n with a glob behind --', 'git clean -fn -- *'],
+    ['git clean -n with long options', 'git clean --force --quiet --dry-run'],
     ['git stash list', 'git stash list'],
     ['git worktree remove', 'git worktree remove .claude/worktrees/x'],
     ['git branch -d', 'git branch -d TOOLS-X/y'],
