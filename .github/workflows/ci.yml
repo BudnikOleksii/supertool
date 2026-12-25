@@ -8,6 +8,10 @@
 # jobs red instead of skipping them. ci-ok is the aggregate: it always runs and fails when a
 # needed job failed, was cancelled, or was skipped without change detection asking for it.
 # Pushes to main run everything.
+#
+# The slowest job decides how long a run takes (T-137), so `e2e` and `test` run in parallel parts.
+# The arm64 runners are free for a public repository and ran both jobs faster than x64.
+# `ubuntu-slim` has one core and starts sooner, which is enough to read a diff or a result.
 name: CI
 
 on:
@@ -35,7 +39,7 @@ env:
 
 jobs:
   init-env:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     outputs:
       node_version: ${{ steps.set-env.outputs.node_version }}
       lint: ${{ steps.changes.outputs.lint }}
@@ -78,7 +82,7 @@ jobs:
   lint:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.lint != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -100,7 +104,7 @@ jobs:
   arch-contour:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.arch-contour != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -128,7 +132,7 @@ jobs:
   fmt-check:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.fmt-check != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -151,7 +155,7 @@ jobs:
   type-check:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.type-check != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -172,7 +176,7 @@ jobs:
   stylelint:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.stylelint != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -189,7 +193,7 @@ jobs:
   build:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.build != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -198,6 +202,7 @@ jobs:
         uses: ./.github/actions/setup-pnpm-node-deps
         with:
           node_version: ${{ needs.init-env.outputs.node_version }}
+          save_store: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Run build
         run: |
@@ -205,10 +210,18 @@ jobs:
 
   # The time limits of `test` and `storybook` (DEP-14) are a guard, not a target: the job once grew
   # from 2 to 10 minutes in a day and nobody was told. Find the slow test before raising them.
+  #
+  # The API integration specs and the frontend tests compete for the same cores, so each part has a
+  # runner of its own (T-137). A change of the tooling only runs the tests of the two script packages
+  # (T-136). Every other scope, a missing one included, runs all parts.
   test:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.test != 'false' }}
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.init-env.outputs.test-scope == 'tooling' && '["tooling"]' || '["api", "rest"]') }}
+    runs-on: ubuntu-26.04-arm
     timeout-minutes: 6
     steps:
       - name: Checkout code
@@ -219,17 +232,16 @@ jobs:
         with:
           node_version: ${{ needs.init-env.outputs.node_version }}
 
-      # A change of the tooling only runs the tests of the two script packages (T-136). Every
-      # other value, a missing one included, runs them all.
       - name: Run tests
         env:
-          TEST_SCOPE: ${{ needs.init-env.outputs.test-scope }}
+          PART: ${{ matrix.part }}
         run: |
-          if [ "$TEST_SCOPE" = "tooling" ]; then
-            pnpm test --filter=afk --filter=@supertool/ops-scripts
-          else
-            pnpm test --filter='!@supertool/storybook'
-          fi
+          case "$PART" in
+            tooling) pnpm test --filter=afk --filter=@supertool/ops-scripts ;;
+            api) pnpm test --filter=@supertool/api ;;
+            rest) pnpm test --filter='!@supertool/api' --filter='!@supertool/storybook' ;;
+            *) echo "::error::unknown part: $PART"; exit 1 ;;
+          esac
 
   # apps/storybook runs every story in headless Chromium through @storybook/addon-vitest, and the
   # a11y addon fails a story on any axe violation (DEBT-09, T-87). It has its own job (T-122): next
@@ -237,7 +249,7 @@ jobs:
   storybook:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.storybook != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     timeout-minutes: 6
     steps:
       - name: Checkout code
@@ -248,9 +260,11 @@ jobs:
         with:
           node_version: ${{ needs.init-env.outputs.node_version }}
 
+      # Without `--with-deps`: the headless shell runs on the image of the runner as it is, and with the
+      # system packages this step took 15 seconds, once 281.
       - name: Install the Chromium headless shell for the Storybook tests
         run: |
-          pnpm --filter @supertool/storybook exec playwright install --with-deps --only-shell chromium
+          pnpm --filter @supertool/storybook exec playwright install --only-shell chromium
 
       - name: Run the Storybook story and a11y tests
         run: |
@@ -259,43 +273,34 @@ jobs:
   i18n-parity:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.i18n-parity != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up environment
-        uses: ./.github/actions/setup-pnpm-node-deps
-        with:
-          node_version: ${{ needs.init-env.outputs.node_version }}
-
+      # The script needs no dependency, so the job installs nothing. The same goes for ai-setup.
       - name: Run i18n key-parity check
         run: |
-          pnpm i18n:parity
+          node scripts/check-i18n-parity.mjs
 
   # AI-05: size budget, dead references, AGENTS/CLAUDE pairs, skill frontmatter and the skills lock.
   # It always runs, because moving any file can leave a dead path in an instruction file.
   ai-setup:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.ai-setup != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up environment
-        uses: ./.github/actions/setup-pnpm-node-deps
-        with:
-          node_version: ${{ needs.init-env.outputs.node_version }}
-
       - name: Check the AI setup
         run: |
-          pnpm ai:check
+          node scripts/check-ai-setup.mjs
 
   client-drift:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.client-drift != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -316,11 +321,21 @@ jobs:
   e2e:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.e2e != 'false' }}
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    runs-on: ubuntu-26.04-arm
     timeout-minutes: 20
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+
+      # The images are ready when the setup and the builds are done. If a pull fails here, the start
+      # of the stack pulls again.
+      - name: Pull the images in the background
+        run: |
+          nohup docker compose -f apps/e2e/docker-compose.yml pull --quiet > "$RUNNER_TEMP/pull.log" 2>&1 &
 
       - name: Set up environment
         uses: ./.github/actions/setup-pnpm-node-deps
@@ -331,13 +346,13 @@ jobs:
       # pass or fail; the last step is the backstop for a killed runner.
       - name: Run Playwright e2e suite (builds api + web, starts Postgres and the pinned browser container)
         run: |
-          pnpm test:e2e
+          pnpm test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             apps/e2e/playwright-report/
             apps/e2e/test-results/
@@ -366,7 +381,7 @@ jobs:
         e2e,
       ]
     if: ${{ always() }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - name: Checkout code

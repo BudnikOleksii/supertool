@@ -6,6 +6,8 @@ The regression net for Money Tracker: one spec per user flow plus visual baselin
 
 **The suite runs on push.** `pnpm push` (`scripts/ops/push.mjs`) runs the pre-push checks of `scripts/ops/pre-push.mjs` on `HEAD` before it connects to GitHub, stamps the verified SHA, then pushes the current branch; the pre-push hook (`.husky/pre-push`) runs the same checks for a plain `git push` and skips them only for that stamped SHA (T-83). The checks build the API and the web app and run the whole suite when the pushed commits can change the running app: `apps/**`, `packages/**`, `docker/**`, the lockfile or the root build config. They skip it for code that never reaches the app (unit tests, `apps/storybook`, `packages/port-fakes`, `packages/lint-config`; T-121, T-136), for the tooling, and for docs-only and claim pushes. The path list is `scripts/ops/changed-areas.mjs`, the same one CI uses. Agents push with `pnpm push`, do not run the suite as a separate verification step and never push with `--no-verify`; a PR that needs e2e evidence quotes the output of `pnpm push`.
 
+In CI the job `e2e` splits the suite into shards on arm64 runners (T-137). Every shard starts its own stack, signs the operator in itself and uploads its own report, `playwright-report-<shard>`. To repeat one by hand: `pnpm test:e2e -- --shard=1/2`.
+
 By hand, while writing or debugging specs:
 
 ```bash

@@ -6,6 +6,9 @@ inputs:
   node_version:
     description: Node.js version
     required: true
+  save_store:
+    description: Save the pnpm store to the Actions cache. Only one job, and only on main
+    default: 'false'
 
 runs:
   using: composite
@@ -20,20 +23,17 @@ runs:
           exit 1
         fi
 
-    # Pinned by commit SHA (T-60). This step only installs pnpm: Node.js comes from init-env
-    # through setup-node, which also caches the store, and the last step installs dependencies.
-    - name: Set up pnpm
+    # Pinned by commit SHA (T-60). It installs pnpm and Node.js, which the runner image does not have
+    # in our version, and restores the pnpm store; the last step installs the dependencies.
+    # pnpm/setup saves the store under a new key in every job, 300 MB each time, and the caches of
+    # the repository may hold 10 GB. A pull request can read the cache of main (T-137).
+    - name: Set up pnpm and Node.js
       uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
       with:
+        runtime: node@${{ inputs.node_version }}
+        cache: true
+        save-cache: ${{ inputs.save_store }}
         install: false
-        node-version-file: false
-
-    - name: Set up Node.js
-      uses: actions/setup-node@v7
-      with:
-        cache: pnpm
-        node-version: ${{ inputs.node_version }}
-        cache-dependency-path: ./pnpm-lock.yaml
 
     - name: Install dependencies
       shell: bash
