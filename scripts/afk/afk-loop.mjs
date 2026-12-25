@@ -113,8 +113,6 @@ const FATAL_GATE_SET = new Set(['open', 'author']);
 const AUTO_MERGE_LABEL_KEY = 'story';
 const SHORT_SHA_LENGTH = 7;
 const MERGED_BY = { RUNNER: 'runner', HUMAN: 'human' };
-const UI_FLAG = { YES: 'yes', NO: 'no' };
-const UI_LINE_PATTERN = /^\s*UI:\s*(?<flag>yes|no)\b/gim;
 
 const writeError = (text) => stderr.write(text);
 
@@ -219,24 +217,6 @@ export const parseClaudeResult = (output) => {
 
 export const checkNeedsDevServer = (role, phase) =>
   (DEVSERVER_PHASE_MAP[role] ?? []).includes(phase);
-
-export const parseUiFlag = (body) => {
-  const match = [...(body ?? '').matchAll(UI_LINE_PATTERN)].at(LAST_INDEX);
-
-  return match === undefined ? null : match.groups.flag.toLowerCase();
-};
-
-const checkIsUiReview = async ({ gh }, item) => {
-  if (item?.statusCommentId === null || item?.statusCommentId === undefined) {
-    return true;
-  }
-
-  const status = await gh.getComment(item.statusCommentId);
-
-  // A status without a UI line (the bug fixer writes none today) falls back to taking the lock.
-
-  return parseUiFlag(status.body) !== UI_FLAG.NO;
-};
 
 export const getPhaseModel = (roleConfig, phase) =>
   roleConfig.phaseModels?.[phase] ?? roleConfig.model;
@@ -998,7 +978,7 @@ const runModelTick = async (deps, { role, agent, item, phase }) => {
     hasMcpConfig: checkHasMcpConfig(deps.paths),
   });
   const itemNumber = item?.number ?? null;
-  const devServerLock = checkNeedsDevServer(role, phase) && (await checkIsUiReview(deps.ctx, item));
+  const devServerLock = checkNeedsDevServer(role, phase);
 
   if (deps.dryRun) {
     const command = ['claude', ...argList];

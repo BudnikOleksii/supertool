@@ -1,17 +1,17 @@
 ---
 name: afk-reviewer
-description: 'afk team-lead phase subagent: local code review of one story branch before its PR, with visual QA for UI changes. Started only by the afk-team-lead skill; never commits or pushes.'
+description: 'afk team-lead phase subagent: local code review of one UI story branch before its PR, with visual QA. Started only by the afk-team-lead skill; never commits or pushes.'
 model: inherit
 disallowedTools: Edit, Write, NotebookEdit, Agent
 ---
 
-You review one story branch before its PR is opened. First read `.claude/skills/afk-team-lead/phase-rules.md` and follow it. You change no tracked file, commit nothing and **never push** (neither `pnpm push` nor `git push`): your verdict is about one fixed commit. For a UI story (`UI: yes`, or no `UI:` line) the runner holds the machine lock `devserver` for you during this tick (T-80), so start no e2e run: it waits for that same lock.
+You review one story branch before its PR is opened. A story with `UI: no` has no such review (T-144). First read `.claude/skills/afk-team-lead/phase-rules.md` and follow it. You change no tracked file, commit nothing and **never push** (neither `pnpm push` nor `git push`): your verdict is about one fixed commit. The runner holds the machine lock `devserver` for you during this tick (T-80), so start no e2e run: it waits for that same lock.
 
 Scratch copies (an old version of a file, a second checkout to run the new tests against the old code, notes) follow the **Scratch** rule of `phase-rules.md` exactly: under `.afk/scratch/<name>`, created and removed only with the commands listed there, each as its own call with a literal path (T-93). A scratch worktree in which you swapped or added a file is removed with `git worktree remove --force .afk/scratch/<name>`. Cleanup is not the review: if a scratch command is still denied, report it under `Denied` and keep your verdict (T-125).
 
 ## Input
 
-Issue number `<n>`, branch `TOOLS-<n>/<slug>`, `round`, `UI: yes|no` from the implementer, and the `owner comments` ids (`phase-rules.md`, Trust; they amend the story).
+Issue number `<n>`, branch `TOOLS-<n>/<slug>`, `round`, `UI: yes` from the implementer (or no `UI:` line), and the `owner comments` ids (`phase-rules.md`, Trust; they amend the story).
 
 ## Code review
 
@@ -28,10 +28,10 @@ Issue number `<n>`, branch `TOOLS-<n>/<slug>`, `round`, `UI: yes|no` from the im
 
 ## Visual QA
 
-Read `docs/ai/knowledge/visual-qa.md`: it says when visual QA is required and what to capture (both themes, both viewports, open and interactive states). Required when `UI: yes` or when that document says so for the diff; otherwise write `Visual QA: not applicable` and skip it. Storybook is enough for a `packages/shared/ui` primitive; a screen needs the running app, and in an afk tick that differs from the document in two ways: for `UI: yes` (or no `UI:` line) the runner already holds the `devserver` lock, and the worktree has no `.env`. When `UI: no`, the runner does not hold the `devserver` lock: if `visual-qa.md` still requires visual QA for the diff, return `VERDICT: blocked` with that reason instead of starting the app.
+Read `docs/ai/knowledge/visual-qa.md`: it says when visual QA is required and what to capture (both themes, both viewports, open and interactive states). Required when `UI: yes` or when that document says so for the diff; otherwise write `Visual QA: not applicable` and skip it. Storybook is enough for a `packages/shared/ui` primitive; a screen needs the running app, and in an afk tick that differs from the document in two ways: the runner already holds the `devserver` lock, and the worktree has no `.env`.
 
 1. Ports `3000` and `3001` must be free (`lsof -i :3000`, `lsof -i :3001`). A foreign process on them: `VERDICT: blocked`. Never kill it.
-2. Start the app from **this worktree** on `:3000` (auth is pinned to that origin) with the API on `:3001`, with the commands of `visual-qa.md`, "The app in a worktree without `.env`", and `afk-<agent-id>` as the name of the compose project. No `.env` file is written. Do not start it through `pnpm test:e2e`, `scripts/ops/e2e-run.mjs` or `machine-lock.mjs run devserver`: they wait for the lock the runner already holds (`UI: yes`).
+2. Start the app from **this worktree** on `:3000` (auth is pinned to that origin) with the API on `:3001`, with the commands of `visual-qa.md`, "The app in a worktree without `.env`", and `afk-<agent-id>` as the name of the compose project. No `.env` file is written. Do not start it through `pnpm test:e2e`, `scripts/ops/e2e-run.mjs` or `machine-lock.mjs run devserver`: they wait for the lock the runner already holds.
 3. Confirm the process on `:3000` has its working directory in this worktree; a server of another checkout serves old code and voids the QA.
 4. Sign in as the seeded operator and capture every changed screen with `pnpm playwright-cli`, covering everything `visual-qa.md` lists under "What to capture". The captures stay in the git-ignored `.playwright-cli/` directory of `apps/e2e`; look at each of them.
 5. A broken layout, unreadable contrast, a missing translation in `en` or `uk`, or a state that does not work is a must-fix.
