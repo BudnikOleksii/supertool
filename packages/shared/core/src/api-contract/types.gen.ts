@@ -340,6 +340,7 @@ export type TransactionCategoriesCreateData = {
 };
 
 export type TransactionCategoriesCreateErrors = {
+    400: ErrorResponseDto;
     401: ErrorResponseDto;
     409: ErrorResponseDto;
     422: ErrorResponseDto;
@@ -382,6 +383,7 @@ export type TransactionCategoriesRemoveData = {
 };
 
 export type TransactionCategoriesRemoveErrors = {
+    400: ErrorResponseDto;
     401: ErrorResponseDto;
     404: ErrorResponseDto;
     422: ErrorResponseDto;
@@ -405,6 +407,7 @@ export type TransactionCategoriesUpdateData = {
 };
 
 export type TransactionCategoriesUpdateErrors = {
+    400: ErrorResponseDto;
     401: ErrorResponseDto;
     404: ErrorResponseDto;
     409: ErrorResponseDto;

@@ -13,6 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -66,6 +67,7 @@ export class TransactionCategoriesController {
   @Post()
   @ApiBody({ type: CreateCategoryDto })
   @ApiCreatedResponse({ type: CategoryResponseDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto })
   @ApiConflictResponse({ type: ErrorResponseDto })
   @ApiUnprocessableEntityResponse({ type: ErrorResponseDto })
@@ -79,6 +81,7 @@ export class TransactionCategoriesController {
   @Patch(':id')
   @ApiBody({ type: UpdateCategoryDto })
   @ApiOkResponse({ type: CategoryResponseDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto })
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   @ApiConflictResponse({ type: ErrorResponseDto })
@@ -95,6 +98,7 @@ export class TransactionCategoriesController {
   @HttpCode(HTTP_NO_CONTENT)
   @ApiBody({ type: DeleteCategoryDto })
   @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto })
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   @ApiUnprocessableEntityResponse({ type: ErrorResponseDto })

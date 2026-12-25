@@ -30,7 +30,7 @@ The category list SHALL show every main category with its type, and SHALL show t
 
 ### Requirement: A user creates and changes a category in a form
 
-The form SHALL take a name, a type and, optionally, a parent category of the same type. After a save the category list SHALL be shown. The name SHALL be unique among the categories with the same parent and type. The form SHALL check the name before it sends it: a name is required and is not longer than 100 characters without the spaces around it. When the server rejects the category, the form SHALL show a message and keep the typed values.
+The form SHALL take a name, a type and, optionally, a parent category of the same type. After a save the category list SHALL be shown. The name SHALL be unique among the categories with the same parent and type. The form SHALL check the name before it sends it: a name is required and is not longer than 100 characters without the spaces around it. When the server rejects the category, the form SHALL show a message and keep the typed values. The message of the last request SHALL go away as soon as the user submits the form again, before the new request ends, also when that submit breaks a rule of a field and sends no request. When the new request fails as well, its message SHALL be shown, also when it is the same one.
 
 #### Scenario: A category is created
 
@@ -62,6 +62,26 @@ The form SHALL take a name, a type and, optionally, a parent category of the sam
 - WHEN the user creates another main expense category "Pets"
 - THEN the form shows "A category with this name already exists in this place."
 - AND the typed name is still in the field
+
+#### Scenario: The user saves again after an error
+
+- GIVEN the category form with the message of a failed save
+- WHEN the user saves again and the new request still runs
+- THEN the form shows no message
+
+#### Scenario: The next save breaks a rule of a field
+
+- GIVEN the category form with the message of a failed save
+- WHEN the user clears the name and saves
+- THEN the old message is gone and the form shows "Enter a category name."
+- AND no request is sent
+
+#### Scenario: The next save fails as well
+
+- GIVEN the category form with a typed name and the message of a failed save
+- WHEN the user saves again and the new request fails, with the same or another reason
+- THEN the form shows only the message of the new failure
+- AND it keeps the typed name
 
 ### Requirement: Categories have two levels
 
@@ -111,7 +131,7 @@ A third level that was stored before this rule SHALL stay as it is. Its categori
 
 ### Requirement: A category is deleted after a confirmation, and its linked items are moved first
 
-The system SHALL ask for a confirmation before it deletes a category. When the category has subcategories or transactions, the system SHALL delete it only together with a target for each of them, and SHALL move them there. A target SHALL have the type of the category. Subcategories go under another main category or to the top level; when a subcategory has subcategories of its own, only the top level is possible. The dialog SHALL stay open while the delete runs.
+The system SHALL ask for a confirmation before it deletes a category. When the category has subcategories or transactions, the system SHALL delete it only together with a target for each of them, and SHALL move them there. A target SHALL have the type of the category. Subcategories go under another main category or to the top level; when a subcategory has subcategories of its own, only the top level is possible. The dialog SHALL stay open while the delete runs. When the delete fails, the dialog SHALL stay open with a message and SHALL keep the chosen targets. When the user confirms again and a new request is sent, the old message SHALL go away before that request ends. When the new request fails as well, its message SHALL be shown.
 
 #### Scenario: A category without linked items is deleted
 
@@ -156,6 +176,25 @@ The system SHALL ask for a confirmation before it deletes a category. When the c
 - GIVEN a confirmed delete without an answer yet
 - WHEN the user presses Escape or "Cancel"
 - THEN the dialog stays open until the answer comes
+
+#### Scenario: The user confirms again after an error
+
+- GIVEN the delete dialog of a category without linked items, with the message of a failed request
+- WHEN the user confirms again and the new request still runs
+- THEN the dialog stays open and shows no message
+
+#### Scenario: The user confirms again after the targets were rejected
+
+- GIVEN the delete dialog with chosen targets and the message of a failed request
+- WHEN the user confirms again and the new request still runs
+- THEN the dialog stays open with the chosen targets and shows no message
+
+#### Scenario: The next request fails as well
+
+- GIVEN the delete dialog with the message of a failed request
+- WHEN the user confirms again and the new request fails
+- THEN the dialog stays open and shows only the message of the new failure
+- AND it keeps the targets when some were chosen
 
 ### Requirement: A null category name is rejected
 
@@ -344,3 +383,13 @@ The system SHALL reject a `DELETE /api/v1/transaction-categories/:id` request wh
 - WHEN the user sends `DELETE /api/v1/transaction-categories/:id` without a target
 - THEN the response is 422 with the error code `UNPROCESSABLE_ENTITY`
 - AND nothing is moved or deleted
+
+### Requirement: The API contract documents the validation answer of the category endpoints
+
+The OpenAPI document of the API SHALL list the status 400 with the error body of the API, `ErrorResponseDto`, for `POST /api/v1/transaction-categories`, `PATCH /api/v1/transaction-categories/:id` and `DELETE /api/v1/transaction-categories/:id`.
+
+#### Scenario: The validation answer is in the contract
+
+- GIVEN the OpenAPI document built from the API
+- WHEN the responses of creating, updating and deleting a category are read
+- THEN each of the three lists 400, and its JSON body refers to `ErrorResponseDto`

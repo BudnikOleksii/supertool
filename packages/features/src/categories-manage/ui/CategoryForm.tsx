@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC } from 'react';
+import type { FC, FormEventHandler } from 'react';
 
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
@@ -53,8 +53,9 @@ export const CategoryForm: FC<Props> = ({ categoryList, ...target }) => {
     isEditing,
     isParentLocked,
     isPending,
-    state,
+    visibleState,
     parentOptionList,
+    dismissMessage,
     handleFormSubmit,
   } = useCategoryForm({ categoryList, target, onSuccess: handleSuccess });
 
@@ -65,8 +66,14 @@ export const CategoryForm: FC<Props> = ({ categoryList, ...target }) => {
 
   const submit = handleSubmit(handleFormSubmit);
 
+  const handleFormEvent: FormEventHandler<HTMLFormElement> = async (event) => {
+    dismissMessage();
+
+    await submit(event);
+  };
+
   return (
-    <form onSubmit={submit} className={styles.form} noValidate>
+    <form onSubmit={handleFormEvent} className={styles.form} noValidate>
       <FieldSet>
         <FieldGroup>
           <Field>
@@ -146,10 +153,10 @@ export const CategoryForm: FC<Props> = ({ categoryList, ...target }) => {
         </FieldGroup>
       </FieldSet>
 
-      {state.status === 'error' && (
+      {visibleState.status === 'error' && (
         <Alert variant="destructive">
           <AlertDescription>
-            <ActionErrorMessage code={state.code} translateError={translateError} />
+            <ActionErrorMessage code={visibleState.code} translateError={translateError} />
           </AlertDescription>
         </Alert>
       )}

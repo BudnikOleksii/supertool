@@ -1,16 +1,18 @@
 import type { ComponentProps } from 'react';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 
 import type { CreateCategoryAction } from '../api/create-create-category-action';
 import type { UpdateCategoryAction } from '../api/create-update-category-action';
 
 import { CategoryForm } from './CategoryForm';
 import { buildCategory } from './test-support/build-category';
+import { prepareDeferred } from './test-support/prepare-deferred';
 import { TestMessages } from './test-support/TestMessages';
 
 const { router } = vi.hoisted(() => ({ router: { push: vi.fn(), refresh: vi.fn() } }));
@@ -55,6 +57,43 @@ const typeName = (value: string): void => {
 
 const clickButton = (name: string): void => {
   fireEvent.click(screen.getByRole('button', { name }));
+};
+
+const waitForSubmitButton = async ({ isDisabled }: { isDisabled: boolean }): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Create category' })).toHaveProperty(
+      'disabled',
+      isDisabled,
+    );
+  });
+};
+
+const getAlertTextList = (): (string | null)[] =>
+  screen.queryAllByRole('alert').map(({ textContent }) => textContent);
+
+const submitAndWaitForMessage = async (text: string): Promise<void> => {
+  clickButton('Create category');
+  await screen.findByText(text);
+  await waitForSubmitButton({ isDisabled: false });
+  expect(getAlertTextList()).toEqual([text]);
+};
+
+const submitAndHoldRequest = async (): Promise<(answer: ActionState) => Promise<void>> => {
+  const request = prepareDeferred<ActionState>();
+  const answerRequest = async (answer: ActionState): Promise<void> => {
+    await act(async () => {
+      request.resolve(answer);
+      await request.promise;
+    });
+  };
+  onTestFinished(async () => {
+    await answerRequest({ status: 'success' });
+  });
+  createAction.mockReturnValueOnce(request.promise);
+  clickButton('Create category');
+  await waitForSubmitButton({ isDisabled: true });
+
+  return answerRequest;
 };
 
 afterEach(() => {
@@ -176,4 +215,55 @@ describe('CategoryForm: two category levels', () => {
     await screen.findByText('This parent cannot be used.');
     expect(router.push).not.toHaveBeenCalled();
   });
+});
+
+describe('CategoryForm: a new submit after a failed one', () => {
+  it('removes the message of a failed request while the next request runs', async () => {
+    createAction.mockResolvedValueOnce({ status: 'error', code: 'CONFLICT' });
+    renderCreateForm();
+    typeName('Food');
+    await submitAndWaitForMessage('The name is taken.');
+
+    await submitAndHoldRequest();
+
+    expect(getAlertTextList()).toEqual([]);
+  });
+
+  it('replaces the message of a failed request with the error of a field', async () => {
+    createAction.mockResolvedValueOnce({ status: 'error', code: 'CONFLICT' });
+    renderCreateForm();
+    typeName('Food');
+    await submitAndWaitForMessage('The name is taken.');
+    typeName('');
+    await screen.findByText('Enter a category name.');
+    screen.getByText('The name is taken.');
+
+    clickButton('Create category');
+
+    await waitFor(() => {
+      expect(getAlertTextList()).toEqual(['Enter a category name.']);
+    });
+    expect(createAction).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['another', 'UNPROCESSABLE_ENTITY', 'This parent cannot be used.'],
+    ['the same', 'CONFLICT', 'The name is taken.'],
+  ] as const)(
+    'shows only %s message when the next request fails, and keeps the values',
+    async (_name, code, text) => {
+      createAction.mockResolvedValueOnce({ status: 'error', code: 'CONFLICT' });
+      renderCreateForm();
+      typeName('Food');
+      await submitAndWaitForMessage('The name is taken.');
+
+      const answerRequest = await submitAndHoldRequest();
+      await answerRequest({ status: 'error', code });
+      await waitForSubmitButton({ isDisabled: false });
+
+      expect(getAlertTextList()).toEqual([text]);
+      expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Food');
+      expect(createAction.mock.calls.map(([{ name }]) => name)).toEqual(['Food', 'Food']);
+    },
+  );
 });
