@@ -19,8 +19,8 @@ describe('the commit-msg hook', () => {
     rmSync(messageDir, { recursive: true, force: true });
   });
 
-  // Git passes MERGE_MSG for a clean merge and COMMIT_EDITMSG for a commit. The space is on
-  // Purpose: the path of the checkout can have one.
+  // Git passes MERGE_MSG for a clean merge and COMMIT_EDITMSG for a commit.
+  // The space is there because the path of the checkout can have one.
   const runHook = (message) => {
     const messagePath = join(messageDir, 'MERGE MSG');
 

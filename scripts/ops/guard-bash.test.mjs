@@ -455,6 +455,10 @@ describe('evaluateCommand: env -S (T-134)', () => {
     ['-S behind -a', "env -a name -S 'git push --no-verify'"],
     ['-S behind --argv0', "env --argv0 name -S 'git push --no-verify'"],
     ['-S behind --unset', "env --unset HOME -S 'git push --no-verify'"],
+    ['-S behind a shortened --unset', "env --uns HOME -S 'git push --no-verify'"],
+    ['-S behind a shortened --chdir', "env --chd /other -S 'git push --no-verify'"],
+    ['-S behind a shortened --argv0', "env --arg name -S 'git push --no-verify'"],
+    ['-S behind the shortest --unset', "env --u HOME -S 'git push --no-verify'"],
   ])('blocks %s, because env makes a new command line of the text', (_name, command) => {
     expect(getDecision(command)).toBe(DECISION.DENY);
   });
@@ -473,6 +477,8 @@ describe('evaluateCommand: git on another checkout (T-132)', () => {
     ['env -C', 'env -C /other git worktree remove --force .afk/scratch/old-dto'],
     ['env --chdir=', 'env --chdir=/other git worktree remove --force .afk/scratch/old-dto'],
     ['env --chdir', 'env --chdir /other git worktree remove --force .afk/scratch/old-dto'],
+    ['env --chd', 'env --chd /other git worktree remove --force .afk/scratch/old-dto'],
+    ['env --c=', 'env --c=/other git worktree remove --force .afk/scratch/old-dto'],
     ['GIT_DIR', 'GIT_DIR=/other/.git git worktree remove --force .afk/scratch/old-dto'],
     ['env GIT_DIR', 'env GIT_DIR=/other/.git git worktree remove --force .afk/scratch/old-dto'],
     ['GIT_WORK_TREE', 'GIT_WORK_TREE=/other git worktree remove --force .afk/scratch/old-dto'],
@@ -491,6 +497,7 @@ describe('evaluateCommand: git on another checkout (T-132)', () => {
   it.each([
     ['a bare push', 'GIT_DIR=/other/.git git push'],
     ['a bare push after env -C', 'env -C /other git push'],
+    ['a push behind a shortened --unset', 'env --uns HOME git push --no-verify'],
     ['a bare push after env with grouped options', 'env -iC /other git push'],
     ['a push behind grouped options of sudo', 'sudo -iu dev git push --no-verify'],
     ['a bare push after an assignment and export', 'GIT_DIR=/o/.git; export GIT_DIR; git push'],

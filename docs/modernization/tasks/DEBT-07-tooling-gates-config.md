@@ -60,6 +60,7 @@ Non-blocking review findings, checked against `main` at `38fd237` on 2026-12-22.
 | 24 | Step 2 of "Old or broken code" in `phase-rules.md` had no command for a source file that the commit itself added: `git show <commit>^:<path>` fails for it and leaves an empty file. | review of #265 (2026-12-24) | `phase-rules.md` | done (2026-12-24): the step removes such a file from the copy with `rm` |
 | 25 | The bash guard asked about `git clean -f -n`, a dry run, and let `env -S <command>` pass unread. | #243, review of #270 (2026-12-24) | `scripts/ops/guard-bash.mjs` | done (2026-12-24): T-134 |
 | 26 | `pnpm afk:comment` failed in a repository without a root `.env.example`. | set-up of a second repository (2026-12-24) | `scripts/afk/redact.mjs`, `afk.config.json` | done (2026-12-24): T-135 |
+| 27 | GNU `env` takes shortened long options, so in `env --uns HOME -S '<command>'` the bash guard took `HOME` for the command and did not reach the `-S`. The same went for `--chd` and `--arg`. | review of #271 (2026-12-25) | `scripts/ops/guard-bash.mjs` | done (2026-12-25): the guard knows every shortened form of the three options (T-134) |
 
 ## Acceptance criteria
 - Every item is either fixed, moved into the card named under "Natural home" (edit that card), or closed with a one-line reason here.

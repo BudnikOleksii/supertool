@@ -82,14 +82,26 @@ const GIT_LOCATION_ASSIGNMENT_PATTERN = /^GIT_(?:DIR|WORK_TREE|COMMON_DIR)=/;
 const GIT_LOCATION_OPTION_PATTERN = /^--(?:git-dir|work-tree)(?:=|$)/;
 // `env -iC /other` and `sudo -iu dev`: a flag in front of the option that takes the value.
 const GROUPED_FLAG_PATTERN = /^-[0irtv]+(?=[A-Za-z])/;
-const ENV_DIRECTORY_OPTION_PATTERN = /^(?:-C|--chdir(?:=|$))/;
+// GNU `env` takes every unique start of a long option: `--c` is `--chdir`.
+const ENV_DIRECTORY_OPTION_PATTERN = /^(?:-C|--c)/;
 // `env -S <text>` splits the text into a new command line. `--s…` is short for `--split-string`.
 const ENV_SPLIT_OPTION_PATTERN = /^(?:-S|--s)/;
+const LONG_OPTION_PREFIX = '--';
+// `--unset` gives `--unset`, `--unse`, … `--u`.
+const listShortenedOptions = (option) =>
+  option.length > LONG_OPTION_PREFIX.length
+    ? [option, ...listShortenedOptions(option.slice(FIRST_INDEX, LAST_INDEX))]
+    : [];
+const ENV_VALUE_OPTION_SET = new Set([
+  '-u',
+  '-C',
+  '-S',
+  '-P',
+  '-a',
+  ...['--chdir', '--unset', '--argv0'].flatMap(listShortenedOptions),
+]);
 const OPTION_WRAPPER_MAP = new Map([
-  [
-    'env',
-    { valueOptionSet: new Set(['-u', '-C', '-S', '-P', '-a', '--chdir', '--unset', '--argv0']) },
-  ],
+  ['env', { valueOptionSet: ENV_VALUE_OPTION_SET }],
   ['sudo', { valueOptionSet: new Set(['-u', '-g']) }],
   ['stdbuf', { valueOptionSet: new Set(['-u', '-g']) }],
   ['nice', { valueOptionSet: new Set(['-n']) }],
