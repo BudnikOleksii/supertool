@@ -133,6 +133,7 @@
     "scripts/check-architecture.mjs",
     "scripts/check-fixtures.mjs"
   ],
+  "evals": "docs/sdd/evals",
   "notify": { "command": "scripts/afk/notify-macos.mjs" },
   "bugHunter": { "intervalHours": 12 }
 }

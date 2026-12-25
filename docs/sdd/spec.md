@@ -21,6 +21,7 @@ Depth is uneven on purpose (T-35). The delivery half (team lead, code reviewer, 
 scripts/afk/                         deterministic scripts and their tests
 afk.config.json                      labels, roles, models, budgets, TTLs, limits, risky paths, humans
 .afk/                                runtime state: STOP, locks, logs (git-ignored)
+docs/sdd/evals/<role>/               eval cases of a role and the records of its runs
 docs/specs/<capability>/spec.md      living behaviour specs
 docs/changes/<issue>-<slug>/         one active change per story
 docs/changes/archive/<date>-<slug>/  completed changes
@@ -121,6 +122,12 @@ On the PR of a story (head branch `TOOLS-<issue>/*`, issue with the `story` labe
 - **A deviation from a behaviour waits on the owner.** When it is the only thing that blocks, the verdict is `changes` with `wait=human`, the gate is pending on the human, and no fix round starts. The owner accepts it with a comment on the story or on the pull request, or with an edit of the issue.
 - **No criteria, no verdict.** The queue skips the PR of a story without acceptance criteria and its gate waits on the human.
 - **Trying a change of the reviewer.** `/afk-code-reviewer <agent-id> --replay <pr> <sha>` reviews any commit of an open or merged PR, and `pnpm afk:criteria check` computes the verdict without posting it. A replay does not read the PR body, a comment or a later commit: they are newer than the commit and can name the very defect it has to find. So it takes the items from `pnpm afk:criteria list <pr> --replay`, which leaves out the owner's comments on the pull request, and `check` leaves them out too. The owner's comments on the story issue stay in, whatever their date.
+- **The evals of the reviewer (T-143).** `docs/sdd/evals/code-reviewer/cases.json` is a list of past story commits with the answer each one must get, and `pnpm afk:evals run` replays them. A script grades a run from the review file and `afk:criteria check`, never from the prose: a defect counts only when a must-fix finding or a blocking item names the expected place, so `changes` for another reason is a miss.
+  - **A run** gets a new worktree at `origin/main` with the arguments of a tick, and the skill and the preamble of `--skill-ref` (`origin/main` without it). The eval files are taken out of that worktree. It posts nothing.
+  - **Green** in the full suite: a defect is found in at least 2 of 3 runs; a clean commit passes in 3 of 3, or, after exactly one miss, in 5 of 6. `--smoke` runs each smoke case once; a case that fails is repeated and needs 2 of 3.
+  - **The record** is one JSON file under `runs/`, with the hash of the skill, the preamble and the case list. `pnpm afk:evals check` reads the files only and runs in the CI job `ai-setup`: `NOT RUN` without a complete full or smoke record for the current hash and model, `RED` when any such record has a red case, also when a later one is green.
+  - **When to run.** Smoke once per pull request that changes the skill or the preamble, on its last commit and before `approved` is asked for: `pnpm afk:evals run --smoke --skill-ref <branch>`. In full for a new model, a new major version of the CLI, a changed case list or a change of the verdict rules; `check` sees only the first and the third of these, and it cannot tell that a smoke record is not enough for them. A run costs money and stops before `--max-cost-usd` (8 by default).
+  - **The cases are not for tuning.** An expectation is not changed to fit an answer, and a red record stays. The cases with `isHoldOut` run only in the full suite; do not read their results while you change the skill.
 
 ## 4. Labels
 
@@ -207,6 +214,7 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
     "scripts/check-architecture.mjs",
     "scripts/check-fixtures.mjs"
   ],
+  "evals": "docs/sdd/evals",
   "notify": { "command": "scripts/afk/notify-macos.mjs" },
   "bugHunter": { "intervalHours": 12 }
 }
@@ -223,6 +231,7 @@ The numbers are starting values, recalibrated from the prototype checks and the 
 - **The tests do not read this config.** They take `scripts/afk/testing/afk.config.json`. Only `scripts/afk/repository.test.mjs` checks the values of this repository: this file, the Storybook glob, the scripts of `ci.yml` and the names in the env examples. A second repository writes its own version of that one test file and takes the others as they are.
 - **`labelDetails`** holds the colour and description of each label, keyed like `labels`, so `labels` keeps its `key: name` shape. `pnpm afk:bootstrap-labels` creates or updates the labels from both maps.
 - **`tickBudgetUsd` is optional in the schema, required to run.** Only `team-lead` (15) and `code-reviewer` (5) have a decided value (T-37); the other roles are in the config with their T-33 / T-89 / T-92 model and no budget. The runner refuses to start a role without `tickBudgetUsd`. Each role's card (SDD-07 to SDD-09) decides its number.
+- **`evals`** (optional) is the directory of the eval cases and records (section 3.4). Without it `pnpm afk:evals check` says so and passes, so a repository without reviewed pull requests needs no cases.
 - **`riskyPaths`** includes `**/openapi.json` for "the OpenAPI output" of T-22. `apps/api/openapi.json` is git-ignored today, so the entry matters only if that changes.
 
 ### 5.1 Model per role (T-33, T-89, T-92)
@@ -452,7 +461,7 @@ Per tick:
 1. If `.afk/STOP` exists, exit. Then update the code, as above.
 2. If today's logged cost is at or above `budgets.dailyUsd`, append a log line whose directive names the cap (`AFK-NEXT: stop today's cost … reached budgets.dailyUsd …`), notify and exit.
 3. Ensure the instance worktree `.claude/worktrees/afk-<role>-<N>` exists and has its dependencies: a new worktree is added detached at `origin/main` and gets `pnpm install --frozen-lockfile` (T-81); an existing one without `node_modules` gets only the install, so a failed install (a broken tick) is retried on the next tick. `--dry-run` lists these commands and runs none.
-4. Run `queue.mjs`. Empty queue: back off, no model. Phase `gate` or `merge`, or a held item that was closed: run the script, no model. The `merge` phase merges the PR of a story; with `autoMerge: false`, or for an item without the `story` label, it is evaluated like `gate` and never merges (section 10).
+4. Run `queue.mjs`. Empty queue: pause (step 6), no model. Phase `gate` or `merge`, or a held item that was closed: run the script, no model. The `merge` phase merges the PR of a story; with `autoMerge: false`, or for an item without the `story` label, it is evaluated like `gate` and never merges (section 10).
 5. Otherwise run `claude -p "/afk-<role> <agent-id>"` in the worktree with the phase's model, JSON output, auto permission mode and the role's `tickBudgetUsd`. The tick is isolated (T-128, section 11):
    - `--setting-sources project` loads the settings of the repository only, so no user or local settings, skills, plugins or hooks;
    - `--strict-mcp-config --mcp-config .mcp.json` allows the MCP servers of the worktree only; without that file the runner passes `--strict-mcp-config` alone, which allows only the servers built into Claude Code;

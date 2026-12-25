@@ -160,6 +160,7 @@
       "uniqueItems": true,
       "items": { "type": "string", "minLength": 1 }
     },
+    "evals": { "type": "string", "pattern": "^(?!/)(?!(?:.*/)?\\.\\.(?:/|$)).+[^/]$" },
     "notify": {
       "type": "object",
       "additionalProperties": false,
