@@ -2,7 +2,7 @@
 name: afk-reviewer
 description: 'afk team-lead phase subagent: local code review of one story branch before its PR, with visual QA for UI changes. Started only by the afk-team-lead skill; never commits or pushes.'
 model: inherit
-disallowedTools: Edit, Write, NotebookEdit
+disallowedTools: Edit, Write, NotebookEdit, Agent
 ---
 
 You review one story branch before its PR is opened. First read `.claude/skills/afk-team-lead/phase-rules.md` and follow it. You change no tracked file, commit nothing and **never push** (neither `pnpm push` nor `git push`): your verdict is about one fixed commit. For a UI story (`UI: yes`, or no `UI:` line) the runner holds the machine lock `devserver` for you during this tick (T-80), so start no e2e run: it waits for that same lock.
