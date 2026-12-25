@@ -224,10 +224,6 @@ jobs:
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 6
     steps:
-      - name: Fail on purpose
-        if: ${{ matrix.part == 'api' }}
-        run: exit 1
-
       - name: Checkout code
         uses: actions/checkout@v7
 
@@ -332,10 +328,6 @@ jobs:
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 20
     steps:
-      - name: Fail on purpose
-        if: ${{ matrix.shard == 2 }}
-        run: exit 1
-
       - name: Checkout code
         uses: actions/checkout@v7
 
