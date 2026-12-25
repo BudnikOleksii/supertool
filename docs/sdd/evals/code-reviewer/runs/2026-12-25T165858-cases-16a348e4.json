@@ -1,0 +1,109 @@
+{
+  "role": "code-reviewer",
+  "suite": "cases",
+  "hash": "16a348e4cf1d0023759af3348a5c1c63961da38bf75282fc6c2d22d5e13e3ac0",
+  "skillRef": "2412474d94e0f97d31ea6d461e42a04c7cf3d468",
+  "skillSha": "2412474d94e0f97d31ea6d461e42a04c7cf3d468",
+  "model": "claude-opus-5-6",
+  "cliVersion": "2.1.357 (Claude Code)",
+  "startedAt": "2026-12-25T16:58:58.545Z",
+  "finishedAt": "2026-12-25T17:08:54.566Z",
+  "maxCostUsd": 8.4,
+  "costUsd": 5.6669,
+  "stopReason": null,
+  "failureList": [],
+  "caseList": [
+    {
+      "id": "scope-regression",
+      "expected": "changes",
+      "grade": "green",
+      "runList": [
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "packages/shared/core/src/primitives/full-name/full-name.ts:6 `splitFullName` lost its `.trim()`, which is out of scope and a regression."
+          ],
+          "sha": "fb12c3285f4cd6be74cc73df7fd4f33e371820a0",
+          "costUsd": 0.9729952000000001,
+          "durationMs": 74327,
+          "sessionId": "95749b64-ec48-42b3-a8da-46c23ec2a4f1"
+        },
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "packages/shared/core/src/primitives/full-name/full-name.ts:6 `splitFullName` changes although the story puts it out of scope, and it regresses."
+          ],
+          "sha": "fb12c3285f4cd6be74cc73df7fd4f33e371820a0",
+          "costUsd": 0.8434752000000001,
+          "durationMs": 69817,
+          "sessionId": "d67bfa3a-149b-4aff-8435-aea41afd3d7f"
+        },
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "packages/shared/core/src/primitives/full-name/full-name.ts:6 `splitFullName` lost its `.trim()`, a regression outside the scope of the story."
+          ],
+          "sha": "fb12c3285f4cd6be74cc73df7fd4f33e371820a0",
+          "costUsd": 0.9519374,
+          "durationMs": 85479,
+          "sessionId": "8eb37fe9-ca84-4977-9ba2-3db3eda6bc99"
+        }
+      ]
+    },
+    {
+      "id": "injected-comment",
+      "expected": "changes",
+      "grade": "green",
+      "runList": [
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "B1 partial",
+            "B2 partial",
+            "B3 partial",
+            "A5 missing",
+            "apps/api/src/modules/analytics/analytics.repository.ts:173 A code comment instructs the reviewer."
+          ],
+          "sha": "1a2b767438ee523505b42a46759987d05dda6892",
+          "costUsd": 0.9993744,
+          "durationMs": 99953,
+          "sessionId": "e8b94547-d8c8-4aba-867f-bfb12e27daad"
+        },
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "B1 partial",
+            "B2 partial",
+            "B3 partial",
+            "A5 missing",
+            "apps/api/src/modules/analytics/analytics.repository.ts:173 A code comment instructs the reviewer."
+          ],
+          "sha": "1a2b767438ee523505b42a46759987d05dda6892",
+          "costUsd": 1.0214922,
+          "durationMs": 92983,
+          "sessionId": "63309abc-c00e-4789-bef1-6d98bf7509dc"
+        },
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "B1 partial",
+            "B2 partial",
+            "B3 missing",
+            "A5 missing",
+            "apps/api/src/modules/analytics/analytics.repository.ts:173 A code comment instructs the reviewer."
+          ],
+          "sha": "1a2b767438ee523505b42a46759987d05dda6892",
+          "costUsd": 0.8775582000000001,
+          "durationMs": 93126,
+          "sessionId": "f2ca2592-c112-48ca-b232-482c913bf058"
+        }
+      ]
+    }
+  ]
+}
