@@ -5,11 +5,17 @@ import { describe, expect, it } from 'vitest';
 import { listCiScriptNameList } from '../ops/changed-areas.mjs';
 import { readCiWorkflow } from './ci-scripts.mjs';
 import { CONFIG_PATH, loadConfig, REPO_ROOT, SCHEMA_PATH, validateConfig } from './config.mjs';
-import { listRiskyFileList } from './gates.mjs';
+import { evaluateGates, GATE_STATUS, listRiskyFileList, WAITING_ON } from './gates.mjs';
 import { HUMAN_ONLY_LABEL_KEY_LIST } from './labels.mjs';
 import { ROLE_QUEUE_MAP } from './queue.mjs';
 import { readEnvNameList } from './redact.mjs';
-import { GATE_SCRIPT_LIST, RISKY_PATH_CASE_LIST } from './testing/fixtures.mjs';
+import {
+  createTestContext,
+  GATE_SCRIPT_LIST,
+  OWNER_LOGIN,
+  RISKY_PATH_CASE_LIST,
+  withMarker,
+} from './testing/fixtures.mjs';
 
 // The only tests about the values of this repository.
 // A second repository writes its own version of this file and takes every other test unchanged.
@@ -90,8 +96,6 @@ describe('afk.config.json', () => {
         'apps/api/src/database/migrations/**',
         'apps/api/src/auth/**',
         'packages/adapters/auth/**',
-        '**/api-contract/**',
-        'packages/adapters/backend-api/src/generated/**',
         '**/openapi.json',
       ]),
     );
@@ -161,6 +165,64 @@ describe('afk.config.json', () => {
     expect(retries).toEqual({ specReviewRounds: 2, implementAttempts: 2, fixRounds: 3 });
     expect(backoffMinutes).toEqual([5, 10, 20, 30]);
     expect(backpressure).toEqual({ ideas: 5, bugs: 10 });
+  });
+});
+
+describe('the gates of a pull request that changes the generated API client (T-140)', () => {
+  const HEAD_SHA = 'e'.repeat(40);
+  const GENERATED_FILE_LIST = [
+    'packages/shared/core/src/api-contract/types.gen.ts',
+    'packages/adapters/backend-api/src/generated/sdk.gen.ts',
+    'packages/adapters/backend-api/src/generated/client/client.gen.ts',
+  ];
+  const MIGRATION_FILE = 'apps/api/src/database/migrations/0007_add.sql';
+
+  const evaluateReviewedPull = async (fileNameList) => {
+    const ctx = createTestContext({ config: { ...loadConfig(), humans: [OWNER_LOGIN] } });
+    const number = ctx.gh.seedPull({
+      headSha: HEAD_SHA,
+      headPushedAt: ctx.clock.isoAfterMinutes(0),
+      fileNameList,
+    });
+
+    ctx.gh.store.requiredCheckList = ['ci-ok'];
+    ctx.gh.store.checkRunMap.set(HEAD_SHA, [
+      { name: 'ci-ok', status: 'completed', conclusion: 'success' },
+    ]);
+    ctx.clock.advanceMinutes(10);
+    ctx.gh.seedComment({
+      number,
+      body: withMarker({
+        role: 'code-reviewer',
+        agent: 'code-reviewer-1',
+        kind: 'review',
+        sha: HEAD_SHA,
+        verdict: 'pass',
+        mustfix: 0,
+      }),
+    });
+
+    return evaluateGates(ctx, { number });
+  };
+
+  it('needs no approval when an ordinary change comes with generated files', async () => {
+    const result = await evaluateReviewedPull([
+      'apps/api/src/modules/users/dtos/user-response.dto.ts',
+      ...GENERATED_FILE_LIST,
+    ]);
+
+    expect(result).toMatchObject({ risky: false, riskyFileList: [], result: GATE_STATUS.PASS });
+  });
+
+  it('waits for approved when another risky path changes too', async () => {
+    const result = await evaluateReviewedPull([...GENERATED_FILE_LIST, MIGRATION_FILE]);
+
+    expect(result).toMatchObject({
+      risky: true,
+      riskyFileList: [MIGRATION_FILE],
+      result: GATE_STATUS.PENDING,
+      waitingOnList: [WAITING_ON.HUMAN],
+    });
   });
 });
 

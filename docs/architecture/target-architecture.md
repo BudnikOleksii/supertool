@@ -363,7 +363,7 @@ Port rules:
 | `adapter-auth` | `AuthGateway`, `ServerSession`, `ProxyPorts['checkHasSessionCookie']` | `better-auth/react`, `better-auth/client/plugins`, `better-auth/cookies` | The only place that knows the `better-auth` cookie prefix. `ServerSession` receives the cookie store from the composition root; the adapter does not import `next/headers`. One file per runtime |
 | `adapter-error-reporter` | `ErrorReporter` | `console` | Factory `createConsoleErrorReporter()`. No external telemetry (project rule); a second sink would be a new adapter |
 
-Every adapter depends on `@supertool/core` and nothing else internal, declares its vendor packages in its own `package.json`, and appears in the `dependencies` of `@supertool/app-shell` only. T-22 applies: a PR that touches `adapter-auth` or `core/src/api-contract` needs a human.
+Every adapter depends on `@supertool/core` and nothing else internal, declares its vendor packages in its own `package.json`, and appears in the `dependencies` of `@supertool/app-shell` only. T-22 applies: a PR that touches `adapter-auth` needs a human. The generated files do not; the CI job `client-drift` checks them (T-140).
 
 **T-16 mechanics.** `types.gen.ts` is generated into `@supertool/core/src/api-contract/`; `sdk.gen.ts`, `client.gen.ts` and the `client/` and `core/` runtime folders are generated into `adapter-backend-api`. hey-api writes one output directory per job, so one config of `adapter-backend-api` has two jobs (T-112). `pnpm generate:client` runs them; a regenerated tree equals the committed tree, and `client-drift` checks both directories.
 

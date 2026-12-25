@@ -114,6 +114,8 @@ describe('getJobDecision', () => {
 
     it.each([
       'packages/shared/core/src/api-contract/types.gen.ts',
+      'packages/adapters/backend-api/src/generated/sdk.gen.ts',
+      'packages/adapters/backend-api/src/generated/core/planted.ts',
       'packages/adapters/backend-api/openapi-ts.config.ts',
     ])('adds client-drift for %s, a part of the generated client', (path) => {
       expect(getJobDecision([path]).jobs[JOB.CLIENT_DRIFT].run).toBe(true);
