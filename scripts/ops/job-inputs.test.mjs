@@ -94,12 +94,15 @@ const checkIsOutsideApi = (path) => path !== API_DIR && !path.startsWith(`${API_
 
 describe('the files that the API and its specs read', () => {
   it('are in the package, so the API tests run when one of them changes', () => {
-    const outsideList = listFileList(`${API_DIR}/**/*.{ts,mts}`).flatMap((path) =>
+    const fileList = listFileList(`${API_DIR}/**/*.{ts,mts}`);
+    const outsideList = fileList.flatMap((path) =>
       listReadPathList({ path, source: readRootFile(path) })
         .filter(checkIsOutsideApi)
         .map((readPath) => `${path} → ${readPath}`),
     );
 
+    // Without a file the check would pass and read nothing.
+    expect(fileList).not.toEqual([]);
     expect(outsideList).toEqual([]);
   });
 

@@ -10,6 +10,7 @@
         "$TURBO_ROOT$/apps/*/package.json",
         "$TURBO_ROOT$/apps/api/**/*.{ts,mts}",
         "$TURBO_ROOT$/packages/**/package.json",
+        "$TURBO_ROOT$/scripts/afk/package.json",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/pnpm-workspace.yaml",
         "$TURBO_ROOT$/apps/e2e/.playwright/cli.config.json",
