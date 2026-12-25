@@ -30,7 +30,15 @@
     ],
     "typescript/no-explicit-any": "error",
     "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
-    "no-warning-comments": "error",
+    "no-warning-comments": [
+      "error",
+      { "terms": ["todo", "fixme", "xxx"], "location": "start", "decoration": [] }
+    ],
+    "func-style": [
+      "error",
+      "expression",
+      { "allowArrowFunctions": false, "allowTypeAnnotation": false }
+    ],
     "typescript/no-non-null-assertion": "error",
     "typescript/prefer-nullish-coalescing": "error",
     "typescript/prefer-optional-chain": "error",

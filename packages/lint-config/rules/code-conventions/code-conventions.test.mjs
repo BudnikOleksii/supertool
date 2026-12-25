@@ -76,6 +76,61 @@ describe('checkIsBareTypedComponent', () => {
   });
 });
 
+describe('checkIsBareTypedComponent with memo and forwardRef', () => {
+  const prepareWrapped = ({ callee, inner = prepareDeclarator().init, typeArguments = null }) => ({
+    id: { type: 'Identifier', name: 'Button' },
+    init: { type: 'CallExpression', callee, typeArguments, arguments: [inner] },
+  });
+  const prepareCallee = (name) => ({ type: 'Identifier', name });
+  const prepareMemberCallee = (name, objectName = 'React') => ({
+    type: 'MemberExpression',
+    computed: false,
+    object: { type: 'Identifier', name: objectName },
+    property: { type: 'Identifier', name },
+  });
+
+  it.each([
+    ['memo', prepareCallee('memo')],
+    ['forwardRef', prepareCallee('forwardRef')],
+    ['React.memo', prepareMemberCallee('memo')],
+    ['React.forwardRef', prepareMemberCallee('forwardRef')],
+  ])('reports a typed props parameter inside %s', (_name, callee) => {
+    expect(checkIsBareTypedComponent(prepareWrapped({ callee }))).toBe(true);
+  });
+
+  it('looks through memo around forwardRef', () => {
+    const inner = prepareWrapped({ callee: prepareCallee('forwardRef') }).init;
+
+    expect(
+      checkIsBareTypedComponent(prepareWrapped({ callee: prepareCallee('memo'), inner })),
+    ).toBe(true);
+  });
+
+  it('accepts a call that is typed by its type arguments or gets an untyped component', () => {
+    const callee = prepareCallee('memo');
+
+    expect(checkIsBareTypedComponent(prepareWrapped({ callee, typeArguments: {} }))).toBe(false);
+    expect(
+      checkIsBareTypedComponent(
+        prepareWrapped({ callee, inner: { type: 'Identifier', name: 'ButtonBase' } }),
+      ),
+    ).toBe(false);
+    expect(
+      checkIsBareTypedComponent({
+        id: { type: 'Identifier', name: 'Button' },
+        init: { type: 'CallExpression', callee, arguments: [] },
+      }),
+    ).toBe(false);
+  });
+
+  it.each([
+    ['another function', prepareCallee('prepareScreen')],
+    ['a method of another object', prepareMemberCallee('memo', 'cache')],
+  ])('ignores %s', (_name, callee) => {
+    expect(checkIsBareTypedComponent(prepareWrapped({ callee }))).toBe(false);
+  });
+});
+
 describe('getLiteralNamespaceNode', () => {
   it('returns a string or a constant template literal passed as the namespace', () => {
     const template = { type: 'TemplateLiteral', expressions: [] };
