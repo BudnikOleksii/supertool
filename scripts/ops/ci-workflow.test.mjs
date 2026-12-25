@@ -21,6 +21,8 @@ const TOOLING_TESTS_COMMAND = 'test --filter=afk --filter=@supertool/ops-scripts
 
 const readWorkflow = () => readFileSync(WORKFLOW_PATH, 'utf8');
 
+const readSetupAction = () => readFileSync(SETUP_ACTION_PATH, 'utf8');
+
 const readTestStep = () => readWorkflow().match(TEST_STEP_PATTERN).groups;
 
 const readPartList = () => {
@@ -91,8 +93,13 @@ describe('the pnpm store in the Actions cache', () => {
     const saveList = readWorkflow().match(/save_store: .*/gu);
 
     expect(saveList).toEqual([`save_store: \${{ github.ref == 'refs/heads/main' }}`]);
-    expect(readFileSync(SETUP_ACTION_PATH, 'utf8')).toMatch(
-      /save_store:\n(?: {4}.*\n)* {4}default: 'false'\n/u,
+    expect(readSetupAction()).toMatch(/save_store:\n(?: {4}.*\n)* {4}default: 'false'\n/u);
+  });
+
+  // Without this input pnpm/setup saves the store in every job.
+  it('follows the choice of the job in pnpm/setup', () => {
+    expect(readSetupAction()).toMatch(
+      /uses: pnpm\/setup@.*\n {6}with:\n(?: {8}.*\n)* {8}save-cache: \$\{\{ inputs\.save_store \}\}\n/u,
     );
   });
 });

@@ -278,7 +278,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      # The script needs no dependency, so the job installs nothing. The same goes for ai-setup.
+      # The script needs no dependency, so the job installs nothing and runs on the Node.js of the
+      # runner image, not on the pinned one. The same goes for ai-setup.
       - name: Run i18n key-parity check
         run: |
           node scripts/check-i18n-parity.mjs
@@ -357,6 +358,12 @@ jobs:
             apps/e2e/playwright-report/
             apps/e2e/test-results/
           retention-days: 7
+
+      # A failed pull only makes the run slower, so nothing else shows it.
+      - name: Show the log of the image pull
+        if: ${{ always() }}
+        run: |
+          cat "$RUNNER_TEMP/pull.log"
 
       - name: Stop the e2e stack
         if: ${{ always() }}
