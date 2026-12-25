@@ -348,6 +348,36 @@ jobs:
         run: |
           pnpm --filter @supertool/e2e stack:down
 
+  e2e-shard:
+    name: e2e-shard ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/2', '2/2', '1/3', '2/3', '3/3']
+    needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.e2e != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up environment
+        uses: ./.github/actions/setup-pnpm-node-deps
+        with:
+          node_version: ${{ needs.init-env.outputs.node_version }}
+
+      # The runner (scripts/ops/e2e-run.mjs) removes the stack itself after the suite,
+      # pass or fail; the last step is the backstop for a killed runner.
+      - name: Run Playwright e2e suite (builds api + web, starts Postgres and the pinned browser container)
+        run: |
+          pnpm test:e2e -- --shard=${{ matrix.shard }}
+
+      - name: Stop the e2e stack
+        if: ${{ always() }}
+        run: |
+          pnpm --filter @supertool/e2e stack:down
+
   ci-ok:
     needs:
       [
