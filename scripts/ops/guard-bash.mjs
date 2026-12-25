@@ -34,15 +34,6 @@ const DIGITS_PATTERN = /^\d+$/;
 const SCRATCH_DIRECTORY = '.afk/scratch';
 const CHECKOUT_BRANCH_OPTION_PATTERN = /^(?:-[qflm]*[bBtd]|--(?:orphan|track|detach)(?:=|$))/;
 
-const CLEAN_FLAG_PATTERN = /^(?:-[dfnqxX]+|--(?:dry-run|force|quiet))$/;
-const CLEAN_DRY_RUN_PATTERN = /^(?:--dry-run|-[dfqxX]*n[dfnqxX]*)$/;
-/*
- * The text behind `git clean`, up to and with the character that ends the command: words of
- * characters that mean nothing to the shell, then `--` with anything, or one of two redirects.
- */
-const CLEAN_PLAIN_TEXT_PATTERN =
-  /^(?: +[A-Za-z0-9_./-]+)*(?: +--(?: [^]*)?|(?: +2>(?:\/dev\/null|&1))? *[;&|)\n]?)$/;
-
 const SHELL_SET = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
 const PLAIN_WRAPPER_SET = new Set([
   'command',
@@ -95,7 +86,10 @@ const ENV_DIRECTORY_OPTION_PATTERN = /^(?:-C|--chdir(?:=|$))/;
 // `env -S <text>` splits the text into a new command line. `--s…` is short for `--split-string`.
 const ENV_SPLIT_OPTION_PATTERN = /^(?:-S|--s)/;
 const OPTION_WRAPPER_MAP = new Map([
-  ['env', { valueOptionSet: new Set(['-u', '-C', '-S', '-P', '--chdir', '--unset']) }],
+  [
+    'env',
+    { valueOptionSet: new Set(['-u', '-C', '-S', '-P', '-a', '--chdir', '--unset', '--argv0']) },
+  ],
   ['sudo', { valueOptionSet: new Set(['-u', '-g']) }],
   ['stdbuf', { valueOptionSet: new Set(['-u', '-g']) }],
   ['nice', { valueOptionSet: new Set(['-n']) }],
@@ -300,7 +294,7 @@ const endWord = (lexer) => {
     return;
   }
 
-  const word = { value: lexer.buffer, isDynamic: lexer.isDynamic, end: lexer.index };
+  const word = { value: lexer.buffer, isDynamic: lexer.isDynamic };
 
   if (lexer.isRedirectTarget) {
     lexer.redirectTargetList.push(word);
@@ -317,12 +311,7 @@ const endWord = (lexer) => {
 const endSegment = (lexer) => {
   endWord(lexer);
 
-  const { text, index, redirectTargetList } = lexer;
-  // `textBehind`: the rest of the command as written, with the character that ends it.
-  const wordList = lexer.wordList.map(({ end, ...word }) => ({
-    ...word,
-    textBehind: text.slice(end, index + ONE_CHAR),
-  }));
+  const { wordList, redirectTargetList } = lexer;
 
   if (wordList.length > EMPTY_LENGTH || redirectTargetList.length > EMPTY_LENGTH) {
     lexer.segmentList.push({ wordList, redirectTargetList, isNested: false });
@@ -776,7 +765,6 @@ const parseGitInvocation = ({ argList, cwd, context }) => {
   return {
     gitCwd,
     subcommand: argList[position]?.value,
-    textBehind: argList[position]?.textBehind,
     subArgList: argList.slice(position + ONE_ARG),
     verdict: optionList.some(checkOverridesHooksPath)
       ? prepareVerdict(DECISION.DENY, 'overriding core.hooksPath switches the git hooks off')
@@ -1001,29 +989,13 @@ const evaluateReset = ({ valueList }) =>
     ? prepareVerdict(DECISION.ASK, 'git reset --hard discards uncommitted work')
     : NO_VERDICT;
 
-/*
- * A dry run deletes nothing, with `-f` too (T-134). Only a short form counts: flags without a value
- * and plain paths in front of `--`. Any other word there can hide `-f` or make `-n` a value or a
- * path. The text has to be plain as well: next to a redirect or a glob (`>! -n`, `-n(N)` in zsh)
- * the shell passes other words than the guard reads. A call without `-f` is not safe either:
- * `clean.requireForce` can be off.
- */
-const checkIsDryRunClean = ({ subArgList, textBehind }) => {
-  const separatorIndex = subArgList.findIndex(({ value }) => value === '--');
-  const leadingList =
-    separatorIndex === NOT_FOUND_INDEX ? subArgList : subArgList.slice(FIRST_INDEX, separatorIndex);
-
-  return (
-    CLEAN_PLAIN_TEXT_PATTERN.test(textBehind) &&
-    leadingList.some(({ value }) => CLEAN_DRY_RUN_PATTERN.test(value)) &&
-    leadingList.every(({ value }) => !value.startsWith('-') || CLEAN_FLAG_PATTERN.test(value))
-  );
-};
-
-const evaluateClean = ({ subArgList, textBehind }) =>
-  checkIsDryRunClean({ subArgList, textBehind })
+const evaluateClean = ({ context }) =>
+  context.isDryRunCleanCall
     ? NO_VERDICT
-    : prepareVerdict(DECISION.ASK, 'git clean deletes untracked files (git clean -n lists them)');
+    : prepareVerdict(
+        DECISION.ASK,
+        'git clean deletes untracked files (to list them, run a plain git clean -n as the whole call)',
+      );
 
 const evaluateStash = ({ valueList: [action] }) =>
   ['list', 'show'].includes(action)
@@ -1066,7 +1038,7 @@ const GIT_EVALUATOR_MAP = new Map([
 ]);
 
 const evaluateGit = ({ argList, cwd, context }) => {
-  const { gitCwd, subcommand, subArgList, textBehind, verdict } = parseGitInvocation({
+  const { gitCwd, subcommand, subArgList, verdict } = parseGitInvocation({
     argList,
     cwd,
     context,
@@ -1083,9 +1055,7 @@ const evaluateGit = ({ argList, cwd, context }) => {
 
   const evaluate = GIT_EVALUATOR_MAP.get(subcommand);
 
-  return evaluate === undefined
-    ? NO_VERDICT
-    : evaluate({ valueList, subArgList, textBehind, gitCwd, context });
+  return evaluate === undefined ? NO_VERDICT : evaluate({ valueList, subArgList, gitCwd, context });
 };
 
 const readInlineGhMethod = (value) => {
@@ -1474,6 +1444,7 @@ const PUSH_STAMP_PATTERN = /push-verified/iu;
 const PUSH_STAMP_ALL_PATTERN = new RegExp(PUSH_STAMP_PATTERN, 'giu');
 const LITERAL_WORD = '[A-Za-z0-9_./][A-Za-z0-9_./-]*';
 const LITERAL_TEXT = '[A-Za-z0-9_./][A-Za-z0-9_./ -]*';
+const OUTPUT_CUT = String.raw`(?: \| (?:(?:head|tail)(?: -(?:n ?)?\d+)?|wc(?: -l)?))?`;
 /*
  * T-132: the one call that may name the push stamp is a single search for literal text, after an
  * optional `cd`, with an optional cut of its result. The raw command has to match as a whole. No
@@ -1488,7 +1459,23 @@ const STAMP_NAME_SEARCH_PATTERN = new RegExp(
     ` (?:'(?<single>${LITERAL_TEXT})'|"(?<double>${LITERAL_TEXT})"|(?<bare>${LITERAL_WORD}))`,
     `(?: (?:--|${LITERAL_WORD}))*`,
     '(?: 2>/dev/null)?',
-    String.raw`(?: \| (?:(?:head|tail)(?: -(?:n ?)?\d+)?|wc(?: -l)?))?$`,
+    `${OUTPUT_CUT}$`,
+  ].join(''),
+);
+const CLEAN_WORD = `(?:-[dfnqxX]+|--(?:dry-run|force|quiet)|${LITERAL_WORD})`;
+/*
+ * T-134: a dry run of `git clean` deletes nothing, with `-f` too. It passes only as the whole call,
+ * for the same reason as the search above: `eval`, `xargs`, a redirect or a glob (`-n(N)` in zsh)
+ * can hand git other words than the guard reads. An option that is not in the list can hide `-f` or
+ * make `-n` a value. Without `-f` the call is not safe either: `clean.requireForce` can be off.
+ */
+const CLEAN_DRY_RUN_CALL_PATTERN = new RegExp(
+  [
+    `^(?:cd ${LITERAL_WORD} && )?git(?: -C ${LITERAL_WORD})? clean`,
+    `(?: ${CLEAN_WORD})* (?:--dry-run|-[dfqxX]*n[dfnqxX]*)(?: ${CLEAN_WORD})*`,
+    `(?: --(?: ${LITERAL_WORD})*)?`,
+    '(?: 2>(?:/dev/null|&1))?',
+    `${OUTPUT_CUT}$`,
   ].join(''),
 );
 
@@ -1510,6 +1497,8 @@ export const evaluateCommand = ({
   checkIsTrackedPath = checkIsTrackedGitPath,
   isSoleSegment = true,
   hasGitLocation = false,
+  // Read from the outermost command only: `eval` and `bash -c` hand the answer on in the context.
+  isDryRunCleanCall = CLEAN_DRY_RUN_CALL_PATTERN.test(command.trim()),
   home = homedir(),
 }) => {
   const { segmentList, errorMessage } = tryParseScript(command);
@@ -1539,6 +1528,7 @@ export const evaluateCommand = ({
       checkIsTrackedPath,
       isSoleSegment: isSoleSegment && segmentList.length === SINGLE_COUNT,
       hasGitLocation,
+      isDryRunCleanCall,
       home,
     },
   });
