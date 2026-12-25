@@ -17,11 +17,11 @@ import {
   main,
   MERGEABILITY_WAIT_LIMIT,
   parseClaudeResult,
-  runChildProcess,
   runLoop,
   STOP_POLL_MS,
   STOP_REASON,
 } from './afk-loop.mjs';
+import { runChildProcess } from './child-process.mjs';
 import { EXIT_CODE, runMain } from './cli.mjs';
 import { GhError } from './gh.mjs';
 import { parseMarker } from './markers.mjs';
@@ -167,6 +167,9 @@ const createHarness = ({
     paths,
     runProcess: createRunProcess({ processCallList, claudeList, installFailureList }),
     notify: vi.fn(async () => {}),
+    acquireInstanceLock: async () => ({ release: () => {} }),
+    listenForStopSignal: () => () => null,
+    updateCode: vi.fn(async () => {}),
     acquireDevServerLock: vi.fn(async ({ purpose }) => {
       lockEventList.push(`acquire ${purpose}`);
 
@@ -544,11 +547,11 @@ describe('parseClaudeResult', () => {
 });
 
 describe('buildNotifyCommand', () => {
-  it('runs a script hook with node, relative to the main checkout', () => {
+  it('runs a script hook with node, relative to the checkout that runs', () => {
     expect(
       buildNotifyCommand({
         command: 'scripts/afk/notify-macos.mjs',
-        mainRoot: '/repo',
+        rootDir: '/repo',
         title: 'afk',
         message: 'hi',
       }),
@@ -562,7 +565,7 @@ describe('buildNotifyCommand', () => {
     expect(
       buildNotifyCommand({
         command: '/usr/local/bin/ping-me',
-        mainRoot: '/repo',
+        rootDir: '/repo',
         title: 't',
         message: 'm',
       }),
@@ -910,6 +913,135 @@ describe('runLoop: queue and model', () => {
   });
 });
 
+const failUpdates = (harness, count) => {
+  for (let index = 0; index < count; index += 1) {
+    harness.deps.updateCode.mockRejectedValueOnce(new Error('no network'));
+  }
+};
+
+describe('runLoop: the update before a tick (#261)', () => {
+  it('does no tick while the update fails, notifies once and tries again after the backoff', async () => {
+    const harness = createSeededHarness({ stopAfterPauseMs: 16 * MS_PER_MINUTE });
+
+    failUpdates(harness, 2);
+    await harness.run();
+
+    expect(harness.logList().map(({ broken = null }) => broken)).toEqual([
+      'update: no network',
+      'update: no network',
+      null,
+    ]);
+    expect(harness.pauseByTickList.slice(0, 2)).toEqual([5 * MS_PER_MINUTE, 10 * MS_PER_MINUTE]);
+    expect(harness.claudeCallList()).toHaveLength(1);
+    expect(harness.deps.notify).toHaveBeenCalledTimes(1);
+    expect(harness.deps.notify.mock.calls[0][0].message).toContain('no network');
+  });
+
+  it('never stops because of failed updates, however many there are', async () => {
+    const harness = createSeededHarness({ stopAfterPauseMs: 100 * MS_PER_MINUTE });
+
+    failUpdates(harness, BROKEN_TICK_LIMIT + 1);
+
+    const { output } = await harness.run();
+
+    expect(output.reason).toBe(STOP_REASON.KILL_SWITCH);
+    expect(harness.claudeCallList().length).toBeGreaterThan(0);
+  });
+
+  it('notifies again when the update fails after it had worked', async () => {
+    const harness = createSeededHarness({ stopAfterPauseMs: 20 * MS_PER_MINUTE });
+
+    failUpdates(harness, 1);
+    harness.deps.updateCode.mockResolvedValueOnce();
+    failUpdates(harness, 1);
+    await harness.run();
+
+    expect(harness.deps.notify).toHaveBeenCalledTimes(2);
+  });
+
+  it('updates before every tick, and not at all while .afk/STOP exists', async () => {
+    const harness = createHarness({
+      claudeList: [{ stdout: createClaudeOutput({ result: 'AFK-NEXT: continue' }) }],
+    });
+
+    seedStory(harness.ctx);
+    await harness.run({ once: true });
+    await harness.run({ once: true });
+    expect(harness.deps.updateCode).toHaveBeenCalledTimes(2);
+
+    mkdirSync(join(harness.root, '.afk'), { recursive: true });
+    writeFileSync(harness.paths.stopPath, '');
+    await harness.run();
+    expect(harness.deps.updateCode).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops without a pause or a notice when a signal ends the update', async () => {
+    const harness = createSeededHarness();
+    const signal = { received: null };
+
+    harness.deps.updateCode.mockImplementationOnce(async () => {
+      signal.received = 'SIGTERM';
+      throw new Error('pnpm install was ended');
+    });
+
+    const { output } = await harness.run({ getStopSignal: () => signal.received });
+
+    expect(output).toMatchObject({ reason: STOP_REASON.SIGNAL, tickCount: 0 });
+    expect(harness.deps.pause).not.toHaveBeenCalled();
+    expect(harness.deps.notify).not.toHaveBeenCalled();
+  });
+
+  it('starts no tick when the signal comes during an update that works', async () => {
+    const harness = createSeededHarness();
+    const signal = { received: null };
+
+    harness.deps.updateCode.mockImplementationOnce(async () => {
+      signal.received = 'SIGTERM';
+    });
+
+    const { output } = await harness.run({ getStopSignal: () => signal.received });
+
+    expect(output).toMatchObject({ reason: STOP_REASON.SIGNAL, tickCount: 0 });
+    expect(harness.claudeCallList()).toHaveLength(0);
+  });
+
+  it('does not start a pause when the signal comes with the notice', async () => {
+    const harness = createSeededHarness();
+    const signal = { received: null };
+
+    failUpdates(harness, 1);
+    harness.deps.notify.mockImplementationOnce(async () => {
+      signal.received = 'SIGTERM';
+    });
+
+    const { output } = await harness.run({ getStopSignal: () => signal.received });
+
+    expect(output.reason).toBe(STOP_REASON.SIGNAL);
+    expect(harness.deps.pause).not.toHaveBeenCalled();
+  });
+
+  it('waits the longest backoff when the new config has fewer steps than the old one', async () => {
+    const config = createTestConfig({ backoffMinutes: [5, 10] });
+    const harness = createHarness({ config, stopAfterPauseMs: 10 * MS_PER_MINUTE });
+
+    await harness.run({ state: { backoffStep: 3 } });
+
+    expect(harness.pauseByTickList).toEqual([10 * MS_PER_MINUTE]);
+  });
+
+  it('goes on with the counters of the process it replaced', async () => {
+    const harness = createHarness({ claudeList: [createBrokenTick()] });
+
+    seedStory(harness.ctx);
+
+    const { output } = await harness.run({
+      state: { tickCount: 7, brokenCount: BROKEN_TICK_LIMIT - 1 },
+    });
+
+    expect(output).toMatchObject({ reason: STOP_REASON.BROKEN_TICKS, tickCount: 8 });
+  });
+});
+
 describe('runLoop: AFK-NEXT', () => {
   it('runs the next tick at once on continue', async () => {
     const harness = createHarness({
@@ -947,62 +1079,6 @@ describe('runLoop: AFK-NEXT', () => {
 
     expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10, 20, 30, 30]);
     expect(harness.deps.pause.mock.calls.every(([ms]) => ms <= STOP_POLL_MS)).toBe(true);
-  });
-
-  it('keeps the pause of a role with idleMinutes while its queue is empty, then takes a new PR', async () => {
-    const harness = createHarness({
-      role: 'code-reviewer',
-      claudeList: [{ stdout: createClaudeOutput({ result: 'AFK-NEXT: stop reviewed' }) }],
-    });
-    const { pause } = harness.deps;
-    const idleTickCount = 6;
-    const idleMs = CODE_REVIEWER_IDLE_MINUTES * MS_PER_MINUTE;
-    let pausedMs = 0;
-
-    harness.deps.pause = async (milliseconds) => {
-      await pause(milliseconds);
-      pausedMs += milliseconds;
-
-      if (pausedMs === idleTickCount * idleMs - STOP_POLL_MS) {
-        harness.ctx.gh.seedPull({ headRef: 'TOOLS-9/late' });
-      }
-    };
-
-    await harness.run();
-
-    expect(harness.pauseByTickList).toEqual([...Array(idleTickCount).fill(idleMs), 0]);
-    expect(harness.claudeCallList()).toHaveLength(1);
-  });
-
-  it('walks the backoff for a role with idleMinutes when a tick crashes', async () => {
-    const harness = createHarness({
-      role: 'code-reviewer',
-      stopAfterPauseMs: (5 + 10) * MS_PER_MINUTE,
-    });
-
-    harness.deps.ctx.gh.listIssues = async () => {
-      throw new Error('GitHub is down');
-    };
-
-    await harness.run();
-
-    expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10]);
-  });
-
-  it('walks the backoff for a role with idleMinutes when a paid tick ends idle', async () => {
-    const harness = createHarness({
-      role: 'code-reviewer',
-      claudeList: [
-        { stdout: createClaudeOutput({ result: 'AFK-NEXT: idle' }) },
-        { stdout: createClaudeOutput({ result: 'AFK-NEXT: idle' }) },
-      ],
-      stopAfterPauseMs: (5 + 10) * MS_PER_MINUTE,
-    });
-
-    harness.ctx.gh.seedPull({ headRef: 'TOOLS-9/open' });
-    await harness.run();
-
-    expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10]);
   });
 
   it('resets the backoff after work', async () => {
@@ -1073,6 +1149,103 @@ describe('runLoop: AFK-NEXT', () => {
       title: 'afk',
       message: 'team-lead-1 stopped: claim on a closed issue',
     });
+  });
+});
+
+describe('runLoop: idleMinutes (#291)', () => {
+  it('keeps the pause of a role with idleMinutes while its queue is empty, then takes a new PR', async () => {
+    const harness = createHarness({
+      role: 'code-reviewer',
+      claudeList: [{ stdout: createClaudeOutput({ result: 'AFK-NEXT: stop reviewed' }) }],
+    });
+    const { pause } = harness.deps;
+    const idleTickCount = 6;
+    const idleMs = CODE_REVIEWER_IDLE_MINUTES * MS_PER_MINUTE;
+    let pausedMs = 0;
+
+    harness.deps.pause = async (milliseconds) => {
+      await pause(milliseconds);
+      pausedMs += milliseconds;
+
+      if (pausedMs === idleTickCount * idleMs - STOP_POLL_MS) {
+        harness.ctx.gh.seedPull({ headRef: 'TOOLS-9/late' });
+      }
+    };
+
+    await harness.run();
+
+    expect(harness.pauseByTickList).toEqual([...Array(idleTickCount).fill(idleMs), 0]);
+    expect(harness.claudeCallList()).toHaveLength(1);
+  });
+
+  it('walks the backoff for a role with idleMinutes when a tick crashes', async () => {
+    const harness = createHarness({
+      role: 'code-reviewer',
+      stopAfterPauseMs: (5 + 10) * MS_PER_MINUTE,
+    });
+
+    harness.deps.ctx.gh.listIssues = async () => {
+      throw new Error('GitHub is down');
+    };
+
+    await harness.run();
+
+    expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10]);
+  });
+
+  it('walks the backoff for a role with idleMinutes when the update of the loop fails', async () => {
+    const harness = createHarness({
+      role: 'code-reviewer',
+      stopAfterPauseMs: (5 + 10) * MS_PER_MINUTE,
+    });
+
+    failUpdates(harness, 2);
+    await harness.run();
+
+    expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10]);
+  });
+
+  it('starts no idleMinutes pause when a stop signal came during the idle tick', async () => {
+    const harness = createHarness({ role: 'code-reviewer' });
+    const { gh } = harness.deps.ctx;
+    const { listIssues } = gh;
+    const signal = { received: null };
+
+    gh.listIssues = async (...argList) => {
+      signal.received = 'SIGTERM';
+
+      return listIssues(...argList);
+    };
+
+    const { output } = await harness.run({ getStopSignal: () => signal.received });
+
+    expect(output).toMatchObject({ reason: STOP_REASON.SIGNAL, tickCount: 1 });
+    expect(harness.deps.pause).not.toHaveBeenCalled();
+  });
+
+  it('ends the idleMinutes pause early when .afk/STOP appears', async () => {
+    const harness = createHarness({ role: 'code-reviewer', stopAfterPauseMs: MS_PER_MINUTE });
+
+    const { output } = await harness.run();
+
+    expect(output.reason).toBe(STOP_REASON.KILL_SWITCH);
+    expect(harness.pauseByTickList).toEqual([MS_PER_MINUTE]);
+  });
+
+  it('walks the backoff for a role with idleMinutes when a paid tick ends idle', async () => {
+    const harness = createHarness({
+      role: 'code-reviewer',
+      claudeList: [
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: idle' }) },
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: idle' }) },
+      ],
+      stopAfterPauseMs: (5 + 10) * MS_PER_MINUTE,
+    });
+
+    harness.ctx.gh.seedPull({ headRef: 'TOOLS-9/open' });
+    await harness.run();
+
+    expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10]);
   });
 });
 

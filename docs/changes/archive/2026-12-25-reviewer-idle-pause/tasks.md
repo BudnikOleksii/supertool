@@ -12,6 +12,7 @@ Only the afk runner changes; the app stays the same. No living spec covers the r
 - [x] 1.2 After an idle tick without a model `pauseAfterTick` waits `idleMinutes` and resets the backoff. A test has six empty ticks in a row before the PR appears; it fails on the code of `main`.
 - [x] 1.3 A crashed tick and a paid tick that ends with `idle` still walk `backoffMinutes`: one test each, and each fails when its condition is removed.
 - [x] 1.4 Regression guards: "walks the backoff 5 → 10 → 20 → 30 → 30 minutes while idle" for the other roles. `.afk/STOP` ends the pause early, because it goes through `pauseUnlessStopped` as before.
+- [x] 1.5 After the merge of #292: a failed update of the loop walks `backoffMinutes`, and a stop signal during an idle tick starts no `idleMinutes` pause: one test each, and each fails when its rule is removed. One more test has `.afk/STOP` end an `idleMinutes` pause early.
 
 ## 2. Proof, docs and gates
 
