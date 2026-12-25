@@ -289,13 +289,18 @@ const createInstanceLocker =
     const name = `afk-${agent}`;
 
     try {
-      return await acquireLock({
+      const lock = await acquireLock({
         lockDir,
         name,
         purpose: `afk:loop ${agent}`,
         timeoutMs: NO_LOCK_WAIT_MS,
         isProcessAlive: (ownerPid) => ownerPid !== pid && checkIsProcessAlive(ownerPid),
       });
+
+      // For a signal that ends the process at once. `execve` runs no exit handler.
+      process.once('exit', lock.release);
+
+      return lock;
     } catch (error) {
       if (!(error instanceof LockTimeoutError)) {
         throw error;
@@ -1330,7 +1335,11 @@ const stopAfterTick = async (deps, run, { tick, entry, directive }) => {
     : null;
 };
 
-const pauseAfterTick = async (deps, { state }, directive) => {
+const pauseAfterTick = async (deps, { state, getStopSignal }, directive) => {
+  if (getStopSignal() !== null) {
+    return;
+  }
+
   const backoffList = deps.ctx.config.backoffMinutes;
   // The step may come from a process that had a longer list.
   const backoffStep = Math.min(state.backoffStep, backoffList.length - NEXT_INDEX_OFFSET);
@@ -1351,7 +1360,7 @@ const runLoopTick = async (deps, run) => {
   const directive = tick.directive ?? { kind: DIRECTIVE.IDLE };
   const stopped = await stopAfterTick(deps, run, { tick, entry, directive });
 
-  if (stopped === null && run.getStopSignal() === null) {
+  if (stopped === null) {
     await pauseAfterTick(deps, run, directive);
   }
 

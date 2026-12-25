@@ -431,7 +431,7 @@ When any of these steps fails, there is no tick: the loop writes a log line with
 
 - Start: one terminal (or `tmux` window) per role, `caffeinate -is pnpm afk:loop team-lead` and `caffeinate -is pnpm afk:loop code-reviewer`. `caffeinate` keeps the Mac awake. `nohup` does not keep the loop alive after its terminal closes, because Node.js resets the signal that `nohup` ignores.
 - Stop after the running tick: `touch .afk/STOP` in the main checkout. Remove the file before the next start.
-- Stop at once: Ctrl-C, or `kill <pid>` with the pid from the lock. The running tick ends, is logged with its cost (section 13), and the claim stays: the next start goes on with the same story. After `kill -9` a running `claude` goes on without the runner, so check for it before a new start.
+- Stop at once: Ctrl-C, or `kill <pid>` with the pid from the lock. The running tick ends, is logged with its cost (section 13), and the claim stays; a second signal ends the process at once, without the log line. Either way the next start goes on with the same story. After `kill -9` a running `claude` goes on without the runner, so check for it before a new start.
 - The loop also ends by itself at the daily cap, on a `stop` directive and after three broken ticks. It notifies, and a human starts it again.
 
 `--dry-run` takes no lock and updates nothing: it plans with the code of the checkout it was started in.

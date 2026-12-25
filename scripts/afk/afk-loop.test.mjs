@@ -974,6 +974,37 @@ describe('runLoop: the update before a tick (#261)', () => {
     expect(harness.deps.updateCode).toHaveBeenCalledTimes(2);
   });
 
+  it('stops without a pause or a notice when a signal ends the update', async () => {
+    const harness = createSeededHarness();
+    const signal = { received: null };
+
+    harness.deps.updateCode.mockImplementationOnce(async () => {
+      signal.received = 'SIGTERM';
+      throw new Error('pnpm install was ended');
+    });
+
+    const { output } = await harness.run({ getStopSignal: () => signal.received });
+
+    expect(output).toMatchObject({ reason: STOP_REASON.SIGNAL, tickCount: 0 });
+    expect(harness.deps.pause).not.toHaveBeenCalled();
+    expect(harness.deps.notify).not.toHaveBeenCalled();
+  });
+
+  it('does not start a pause when the signal comes with the notice', async () => {
+    const harness = createSeededHarness();
+    const signal = { received: null };
+
+    failUpdates(harness, 1);
+    harness.deps.notify.mockImplementationOnce(async () => {
+      signal.received = 'SIGTERM';
+    });
+
+    const { output } = await harness.run({ getStopSignal: () => signal.received });
+
+    expect(output.reason).toBe(STOP_REASON.SIGNAL);
+    expect(harness.deps.pause).not.toHaveBeenCalled();
+  });
+
   it('waits the longest backoff when the new config has fewer steps than the old one', async () => {
     const config = createTestConfig({ backoffMinutes: [5, 10] });
     const harness = createHarness({ config, stopAfterPauseMs: 10 * MS_PER_MINUTE });

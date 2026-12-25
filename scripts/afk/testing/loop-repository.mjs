@@ -28,7 +28,7 @@ const CONFIG_FILE_NAME = 'afk.config.json';
 const COPIED_PATH_LIST = [join('scripts', 'afk'), join('scripts', 'ops')];
 const SKIPPED_NAME_SET = new Set(['node_modules', '.turbo']);
 // The log lines come first, one per line; the result is the indented JSON after them.
-const RESULT_START_PATTERN = /^\{$/m;
+const RESULT_PATTERN = /^\{$[^]*/m;
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
@@ -114,9 +114,10 @@ const createLoopConfig = (notifyPath) => {
 };
 
 const parseLoopOutput = (text) => {
-  const start = text.search(RESULT_START_PATTERN);
+  const [json = null] = text.match(RESULT_PATTERN) ?? [];
 
-  return JSON.parse(text.slice(start));
+  // A process that a signal ends at once prints no result.
+  return JSON.parse(json);
 };
 
 const createLoopStarter =

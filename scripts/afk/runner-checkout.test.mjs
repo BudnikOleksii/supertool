@@ -17,6 +17,7 @@ import {
 } from './testing/loop-repository.mjs';
 
 const TEST_TIMEOUT_MS = 30_000;
+const WAIT_OPTIONS = { timeout: TEST_TIMEOUT_MS, interval: 50 };
 const SIGTERM_EXIT_CODE = 143;
 const HANGING_CLAUDE = 'setTimeout(() => {}, 60000);';
 
@@ -115,10 +116,7 @@ describe.concurrent('updateRunnerCheckout (#261)', { timeout: TEST_TIMEOUT_MS },
 const startHangingLoop = async (repository) => {
   const loop = repository.startLoop();
 
-  await vi.waitFor(() => expect(repository.listCalls('claude')).toHaveLength(1), {
-    timeout: TEST_TIMEOUT_MS,
-    interval: 50,
-  });
+  await vi.waitFor(() => expect(repository.listCalls('claude')).toHaveLength(1), WAIT_OPTIONS);
 
   return loop;
 };
@@ -186,6 +184,19 @@ result('AFK-NEXT: continue');`,
     expect(exitCode).toBe(SIGTERM_EXIT_CODE);
     expect(output).toMatchObject({ reason: STOP_REASON.SIGNAL, tickCount: 1 });
     expect(repository.readLog()).toMatchObject([{ costUsd: 3, costUnknown: true }]);
+    expect(existsSync(repository.lockPath)).toBe(false);
+  });
+
+  it('ends at once on a signal while it waits, and frees the lock', async () => {
+    const repository = createRepository();
+    const { child, finished } = repository.startLoop();
+
+    await vi.waitFor(() => expect(repository.readLog()).toHaveLength(1), WAIT_OPTIONS);
+    child.kill('SIGTERM');
+
+    const { exitCode } = await finished;
+
+    expect(exitCode).toBe(SIGTERM_EXIT_CODE);
     expect(existsSync(repository.lockPath)).toBe(false);
   });
 
