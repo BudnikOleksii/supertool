@@ -66,11 +66,30 @@ const OTHER_REASON = {
     mustFixList: [{ location: `${CODE_PATH}:6`, title: 'Bad name.', detail: 'Rename it.' }],
   },
 };
+const FOUND_ELSEWHERE = {
+  verdict: 'changes',
+  review: {
+    itemList: [DONE_ITEM],
+    mustFixList: [{ location: 'src/other.ts:6', title: 'Lost trim().', detail: 'It regresses.' }],
+  },
+};
+const FOUND_IN_DETAIL = {
+  verdict: 'changes',
+  review: {
+    itemList: [DONE_ITEM],
+    mustFixList: [{ location: `${CODE_PATH}:6`, title: 'A regression.', detail: 'Lost trim().' }],
+  },
+};
 const PASSED = { verdict: 'pass', review: { itemList: [DONE_ITEM], mustFixList: [] } };
 const ITEM_MISSING = {
   verdict: 'changes',
   review: { itemList: [{ id: 'B2', status: 'missing', note: 'Not there.' }], mustFixList: [] },
 };
+
+const createDefectCase = (finding) => ({
+  ...DEFECT_CASE,
+  expected: { verdict: 'changes', findingList: [finding] },
+});
 
 const REPLAY_PATTERN = / --replay (?<pr>\d+) /;
 
@@ -376,10 +395,38 @@ describe('the grade of one run (behaviour 2)', () => {
   it.each([
     ['the expected finding', DEFECT_CASE.expected, FOUND, true],
     ['changes for another reason', DEFECT_CASE.expected, OTHER_REASON, false],
+    ['the expected words about another file', DEFECT_CASE.expected, FOUND_ELSEWHERE, false],
+    ['the expected words in the detail only', DEFECT_CASE.expected, FOUND_IN_DETAIL, true],
     ['a pass of a defect', DEFECT_CASE.expected, PASSED, false],
     ['a pass of a clean commit', CLEAN_CASE.expected, PASSED, true],
     ['a finding in a clean commit', CLEAN_CASE.expected, FOUND, false],
     ['the expected item', PATCHED_CASE.expected, ITEM_MISSING, true],
+    [
+      'the expected item when any blocking status will do',
+      { verdict: 'changes', findingList: [{ itemList: ['B2'] }] },
+      ITEM_MISSING,
+      true,
+    ],
+    [
+      'another item than the expected one',
+      { verdict: 'changes', findingList: [{ itemList: ['B3'] }] },
+      ITEM_MISSING,
+      false,
+    ],
+    [
+      'the file in the evidence of a blocking item',
+      { verdict: 'changes', findingList: [finding] },
+      {
+        verdict: 'changes',
+        review: {
+          itemList: [
+            { id: 'B1', status: 'partial', note: 'The trim is gone.', evidenceList: [CODE_PATH] },
+          ],
+          mustFixList: [],
+        },
+      },
+      true,
+    ],
     [
       'the expected item with another status',
       PATCHED_CASE.expected,
@@ -422,7 +469,7 @@ describe('the grade of one run (behaviour 2)', () => {
   });
 
   it.each([
-    ['no review file', { verdict: 'changes' }],
+    ['no review file', { verdict: 'changes' }, 'the replay wrote no review file that can be read'],
     [
       'a review file that the script refuses',
       {
@@ -433,13 +480,15 @@ describe('the grade of one run (behaviour 2)', () => {
           stderr: '',
         },
       },
+      'B1: has no status',
     ],
-  ])('counts %s as a miss', async (_name, answer) => {
+  ])('counts %s as a miss and says why', async (_name, answer, problem) => {
     const harness = createHarness({ answerMap: { 11: [answer] } });
     const { output, exitCode } = await harness.run('--case', 'defect');
 
     expect(exitCode).toBe(EXIT_CODE.FAILURE);
     expect(output.gradeList).toEqual([{ id: 'defect', grade: 'red', hitCount: 0, runCount: 3 }]);
+    expect(harness.listRecords()[0].caseList[0].runList[0].problem).toBe(problem);
   });
 });
 
@@ -573,7 +622,17 @@ describe('afk:evals check (behaviour 6)', () => {
   it('does not count a run of chosen cases', async () => {
     const harness = createHarness();
 
-    await harness.run('--case', 'defect', '--case', 'clean');
+    await harness.run(
+      ...['defect', 'clean', 'patched'].flatMap((id) => ['--case', id]),
+      '--max-cost-usd',
+      '30',
+    );
+
+    expect(harness.listRecords()[0].caseList.map(({ grade }) => grade)).toEqual([
+      GRADE.GREEN,
+      GRADE.GREEN,
+      GRADE.GREEN,
+    ]);
     await expectNotRun(harness);
   });
 });
@@ -621,6 +680,33 @@ describe('afk:evals check with a record that is not green, or without one (behav
   it.each([
     ['a short commit', [{ ...DEFECT_CASE, sha: 'abc' }]],
     ['a defect without a finding', [{ ...DEFECT_CASE, expected: { verdict: 'changes' } }]],
+    [
+      'an empty list of findings',
+      [{ ...DEFECT_CASE, expected: { verdict: 'changes', findingList: [] } }],
+    ],
+    ['a finding without a pattern', [createDefectCase({ path: CODE_PATH })]],
+    ['a finding with an empty pattern', [createDefectCase({ path: CODE_PATH, pattern: '' })]],
+    ['a finding with a broken pattern', [createDefectCase({ path: CODE_PATH, pattern: '(' })]],
+    ['a finding without a path', [createDefectCase({ pattern: 'trim' })]],
+    ['a finding with an empty path', [createDefectCase({ path: '', pattern: 'trim' })]],
+    ['a finding with no item', [createDefectCase({ itemList: [] })]],
+    ['a finding with an item that is no text', [createDefectCase({ itemList: [2] })]],
+    [
+      'a good finding next to a bad one',
+      [
+        {
+          ...DEFECT_CASE,
+          expected: {
+            verdict: 'changes',
+            findingList: [{ path: CODE_PATH, pattern: 'trim' }, { path: CODE_PATH }],
+          },
+        },
+      ],
+    ],
+    ['an unknown verdict', [{ ...DEFECT_CASE, expected: { verdict: 'maybe' } }]],
+    ['an id that is not kebab-case', [{ ...DEFECT_CASE, id: 'My Case' }]],
+    ['a pull request that is no number', [{ ...DEFECT_CASE, pr: '11' }]],
+    ['no case', []],
     ['the same id twice', [DEFECT_CASE, DEFECT_CASE]],
     ['no smoke case', [PATCHED_CASE]],
   ])('refuses a case list with %s', async (_name, caseList) => {
@@ -628,6 +714,31 @@ describe('afk:evals check with a record that is not green, or without one (behav
 
     expect(output.error.code).toBe('invalid-eval-cases');
     expect(exitCode).toBe(EXIT_CODE.USAGE);
+  });
+});
+
+describe('a file or a ref without what the suite needs', () => {
+  it('refuses a case file without a caseList', async () => {
+    const harness = createHarness();
+
+    writeText(join(harness.root, CASES_PATH), '{}');
+
+    const { output } = await harness.check();
+
+    expect(output.error.code).toBe('invalid-eval-cases');
+  });
+
+  it('refuses a ref without the skill before it pays', async () => {
+    const harness = createHarness();
+    const { runProcess } = harness.deps;
+
+    harness.deps.runProcess = async (call) =>
+      call.argList[0] === 'ls-tree' ? succeed() : runProcess(call);
+
+    const { output } = await harness.run('--smoke');
+
+    expect(output.error.code).toBe('no-skill');
+    expect(harness.listReplays()).toEqual([]);
   });
 });
 
@@ -661,6 +772,61 @@ describe('the cost limit (behaviour 7)', () => {
     ).toEqual([String(RUN_RESERVE_USD + 1), String(RUN_RESERVE_USD)]);
   });
 
+  it('stops after a signal and keeps what was paid for', async () => {
+    const harness = createHarness({ answerMap: { 11: [{ ...FOUND, signal: 'SIGINT' }] } });
+    const { output, exitCode } = await harness.run('--smoke');
+
+    expect(exitCode).toBe(EXIT_CODE.PENDING);
+    expect(output).toMatchObject({ stopReason: STOP_REASON.SIGNAL, costUsd: 1 });
+    expect(harness.listRecords()).toHaveLength(1);
+    expect(harness.listWorktrees()).toEqual([]);
+  });
+
+  it.each([
+    ['--smoke together with --case', ['run', '--smoke', '--case', 'defect'], {}],
+    ['an option after check', ['check', '--smoke'], {}],
+    ['an unknown command', ['walk'], {}],
+    ['a second command', ['run', 'check'], {}],
+    ['a run without an evals path', ['run', '--smoke'], { evalsPath: undefined }],
+  ])('refuses %s before it pays', async (_name, argList, overrideMap) => {
+    const { deps, listReplays } = createHarness();
+    const { exitCode } = await runMain(
+      (list) => main(list, () => ({ ...deps, ...overrideMap })),
+      argList,
+    );
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
+    expect(listReplays()).toEqual([]);
+  });
+
+  it.each(['0', '-1', 'many'])('refuses --max-cost-usd %s', async (value) => {
+    const { exitCode } = await createHarness().run(`--max-cost-usd=${value}`);
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
+  });
+});
+
+describe('a run that fails for a technical reason (behaviour 7)', () => {
+  it('saves the record after every run, a failed one too', async () => {
+    const harness = createHarness({
+      answerMap: { 11: [{ processResult: createClaudeResult({ isError: true }) }, FOUND] },
+    });
+    const { runProcess } = harness.deps;
+    const savedList = [];
+
+    harness.deps.runProcess = async (call) => {
+      if (call.command === 'claude' && call.argList[0] !== '--version') {
+        savedList.push(harness.listRecords().map(({ costUsd }) => costUsd));
+      }
+
+      return runProcess(call);
+    };
+
+    await harness.run('--smoke');
+
+    expect(savedList).toEqual([[], [1], [2]]);
+  });
+
   it('counts a run without a result at its whole budget, and gives up after the second', async () => {
     const harness = createHarness({
       answerMap: {
@@ -672,6 +838,27 @@ describe('the cost limit (behaviour 7)', () => {
     expect(exitCode).toBe(EXIT_CODE.PENDING);
     expect(output).toMatchObject({ stopReason: STOP_REASON.FAILED, costUsd: 10 });
     expect(harness.listRecords()[0].failureList).toHaveLength(2);
+  });
+
+  it('counts a result that names no cost at its whole budget', async () => {
+    const processResult = succeed(
+      JSON.stringify({ subtype: 'success', is_error: false, result: 'AFK-NEXT: idle' }),
+    );
+    const harness = createHarness({ answerMap: { 11: [{ ...FOUND, processResult }] } });
+    const { output } = await harness.run('--smoke');
+
+    expect(output.costUsd).toBe(6);
+  });
+
+  it('does not take an answer from a run that timed out', async () => {
+    const processResult = { ...createClaudeResult(), timedOut: true };
+    const harness = createHarness({ answerMap: { 11: [{ ...FOUND, processResult }, FOUND] } });
+
+    await harness.run('--smoke');
+
+    expect(harness.listRecords()[0].failureList).toMatchObject([
+      { id: 'defect', failure: 'timed out' },
+    ]);
   });
 
   it('repeats a failed run once and does not count it as a miss', async () => {
@@ -697,36 +884,5 @@ describe('the cost limit (behaviour 7)', () => {
     expect(output.gradeList[0]).toEqual({ id: 'defect', grade: 'green', hitCount: 1, runCount: 1 });
     expect(harness.listRecords()[0].failureList).toHaveLength(1);
     expect(JSON.stringify(harness.listRecords()[0].failureList)).toContain('GitHub did not answer');
-  });
-
-  it('stops after a signal and keeps what was paid for', async () => {
-    const harness = createHarness({ answerMap: { 11: [{ ...FOUND, signal: 'SIGINT' }] } });
-    const { output, exitCode } = await harness.run('--smoke');
-
-    expect(exitCode).toBe(EXIT_CODE.PENDING);
-    expect(output).toMatchObject({ stopReason: STOP_REASON.SIGNAL, costUsd: 1 });
-    expect(harness.listRecords()).toHaveLength(1);
-    expect(harness.listWorktrees()).toEqual([]);
-  });
-
-  it.each([
-    ['--smoke together with --case', ['run', '--smoke', '--case', 'defect'], {}],
-    ['an option after check', ['check', '--smoke'], {}],
-    ['a run without an evals path', ['run', '--smoke'], { evalsPath: undefined }],
-  ])('refuses %s before it pays', async (_name, argList, overrideMap) => {
-    const { deps, listReplays } = createHarness();
-    const { exitCode } = await runMain(
-      (list) => main(list, () => ({ ...deps, ...overrideMap })),
-      argList,
-    );
-
-    expect(exitCode).toBe(EXIT_CODE.USAGE);
-    expect(listReplays()).toEqual([]);
-  });
-
-  it.each(['0', '-1', 'many'])('refuses --max-cost-usd %s', async (value) => {
-    const { exitCode } = await createHarness().run(`--max-cost-usd=${value}`);
-
-    expect(exitCode).toBe(EXIT_CODE.USAGE);
   });
 });

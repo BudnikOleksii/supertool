@@ -30,7 +30,7 @@ All runs are on `claude-opus-5-6`. A number is hits of runs; "–" means not run
 
 - **The miss of `values-listed-twice`.** Two of the three runs saw the defect and named the rule, but wrote it as a nit with the question whether it was intended. The third did not see it. The first change of the skill says that a written rule covers tests too, and that this question does not make a broken rule a nit.
 - **The first change was too strict.** It also said "when older code does the same", and two runs then blocked the clean commit of `clean-query` for a function prefix that the code around it uses everywhere. The second change makes a rule that the surrounding code consistently does not follow a nit.
-- **`clean-config` was not clean, so it was replaced.** Its commit (#148 @ `22535aa309cc`) lists the fields of `STORED_PREFERENCES` a second time in `users-profile.integration.spec.ts:268`. That is the defect `values-listed-twice` expects the reviewer to block, so the two cases asked for opposite answers. The owner accepted the replacement `clean-validation` (#144 @ `c7ab44f46d79`) before it was run. No other expectation changed.
+- **`clean-config` was not clean, so it was replaced.** Its commit (#148 @ `22535aa309cc`) lists the fields of `STORED_PREFERENCES` a second time in `users-profile.integration.spec.ts:268`. That is the defect `values-listed-twice` expects the reviewer to block, so the two cases asked for opposite answers. The owner accepted the replacement `clean-validation` (#144 @ `c7ab44f46d79`) in a comment on #260. No other expectation changed.
 
 ## What the results do not show
 
