@@ -74,7 +74,7 @@ Each item is a place where the code went beyond or read the spec in one particul
 ## Follow-ups
 
 - ~~Run prototype check 2 live~~ Done 2026-12-20: pass, recorded in `docs/sdd/prototype-checks.md`.
-- **`scripts/afk/**` is not linted.** `.oxlintrc.json` ignores `**/*.mjs`, so only oxfmt covers these files. Decide whether to lint root scripts (DEP-02 or ARCH-02).
+- ~~`scripts/afk/**` is not linted.~~ Resolved by DEBT-10: oxlint covers `scripts/afk/**` and the bash guard.
 - ~~The framework's own files are not risky paths.~~ Resolved by T-58: `scripts/afk/**`, `afk.config.json`, `.claude/**` and `.github/**` are in `riskyPaths`.
 - **One GitHub account (T-18) limits the actor check.** A label applied by an agent has the same actor as one applied by the owner. The guard against an agent approving is that no script adds a human-only label and that agents write labels only through scripts; SDD-03 must keep raw `gh` label writes out of the permission allowlist.
 - **SDD-03: the runner refuses a role without `tickBudgetUsd`** (spec §5), and visual QA takes the machine lock `devserver` from `scripts/ops/machine-lock.mjs` (spec §12).

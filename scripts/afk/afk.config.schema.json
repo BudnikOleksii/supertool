@@ -27,14 +27,19 @@
     "project": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["branchPrefix", "storyTestPattern"],
+      "required": ["branchPrefix", "storyTestPattern", "envExamplePaths"],
       "properties": {
         "branchPrefix": {
           "type": "string",
           "minLength": 1,
           "pattern": "^(?![-./])(?!.*(?:\\.\\.|//|/\\.|@\\{|\\.lock/))[^\\x00-\\x20\\x7f~^:?*[\\\\]+$"
         },
-        "storyTestPattern": { "type": "string", "minLength": 1 }
+        "storyTestPattern": { "type": "string", "minLength": 1 },
+        "envExamplePaths": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^(?!/)(?!(?:.*/)?\\.\\.(?:/|$)).+$" }
+        }
       }
     },
     "labels": {
