@@ -276,6 +276,40 @@ describe('evaluateCommand: ask the owner', () => {
     ['git restore', 'git restore src/app.ts'],
     ['git reset --hard', 'git reset --hard origin/main'],
     ['git clean -fd', 'git clean -fd'],
+    ['git clean -f with -n as the value of -e', 'git clean -f -e -n'],
+    ['git clean -f with -n as the value of a group', 'git clean -fde -n'],
+    ['git clean -f with n glued to -e', 'git clean -fen'],
+    ['git clean -f with -n as the value of --exclude', 'git clean -f --exclude -n'],
+    ['git clean -f with -n as the value of a short --exclude', 'git clean -f --excl -n'],
+    ['git clean -f with a path called -n', 'git clean -f -- -n'],
+    ['git clean -f with the dry run switched off', 'git clean -f -n --no-dry-run'],
+    ['git clean -f with -- as the value of -e', 'git clean -nfe -- --no-dry-run'],
+    ['git clean -f with the options ended before -n', 'git clean -f --end-of-options -n .'],
+    ['git clean -f with a brace list', 'git clean -f -d{,e} -n'],
+    ['git clean -f with a glob', 'git clean -f -n *'],
+    ['git clean -f -n with an option the guard does not know', 'git clean -f -n -i'],
+    ['git clean -f -n with an excluded pattern', 'git clean -f -e keep -n -- src'],
+    ['git clean with -f in a brace list', 'git clean -{f,e} .'],
+    ['git clean without -f, which a git setting can allow', 'git clean -d'],
+    ['git clean -f with a command substitution', 'git clean -f -n $(cat list)'],
+    ['git clean -f with a variable', 'git clean -f -n "$OPTION"'],
+    ['git clean -f with an option behind <(…)', 'git clean -f -n < <(true) --no-dry-run'],
+    ['git clean -f with an option behind >(…)', 'git clean -f -n > >(cat) --no-dry-run'],
+    ['git clean -f with -n as the file of >!', 'git clean -f >! -n'],
+    ['git clean -f with -n as the file of >>!', 'git clean -f >>! -n'],
+    ['git clean -f with -n as a glob that zsh drops', 'git clean -f -n(N)'],
+    ['git clean -f with -n glued to <(…)', 'git clean -f <(true)-n'],
+    ['git clean -f -n with a redirect in front of the paths', 'git clean -f -n 2>/dev/null src'],
+    ['git clean -f -n with a quoted path', 'git clean -f -n "src"'],
+    ['git clean -f behind eval, a glob', 'eval git clean -f -n(N)'],
+    ['git clean -f behind eval, a redirect', 'eval git clean -f >! -n'],
+    ['git clean -f behind eval, <(…)', 'eval git clean -f -n < <(true) --no-dry-run'],
+    ['git clean -n behind eval', 'eval git clean -f -n'],
+    ['git clean -n behind bash -c', 'bash -c "git clean -f -n"'],
+    ['git clean -f behind xargs', 'echo --no-dry-run | xargs git clean -f -n'],
+    ['git clean -n in a longer call', 'git clean -f -n; git clean -f'],
+    ['git clean -n on two lines', 'git clean -f -n\ngit clean -f'],
+    ['git clean -n in a pipe to another program', 'git clean -f -n | xargs rm'],
     ['git stash', 'git stash'],
     ['git stash pop', 'git stash pop'],
     ['git worktree remove --force', 'git worktree remove --force .claude/worktrees/x'],
@@ -408,6 +442,32 @@ describe('evaluateCommand: removing a scratch worktree (T-93)', () => {
   });
 });
 
+describe('evaluateCommand: env -S (T-134)', () => {
+  it.each([
+    ['-S', "env -S 'git push --no-verify'"],
+    ['a glued -S', "env -S'git push --no-verify'"],
+    ['-S behind a flag', 'env -vS git push --no-verify'],
+    ['--split-string', "env --split-string 'git status'"],
+    ['--split-string=', "env --split-string='git status'"],
+    ['a shortened option', "env --split='git status'"],
+    ['env with a path', "/usr/bin/env -S 'git push --no-verify'"],
+    ['-S behind -P', "env -P /usr/bin -S 'git push --no-verify'"],
+    ['-S behind -a', "env -a name -S 'git push --no-verify'"],
+    ['-S behind --argv0', "env --argv0 name -S 'git push --no-verify'"],
+    ['-S behind --unset', "env --unset HOME -S 'git push --no-verify'"],
+  ])('blocks %s, because env makes a new command line of the text', (_name, command) => {
+    expect(getDecision(command)).toBe(DECISION.DENY);
+  });
+
+  it.each([
+    ['env with an assignment', 'env -i A=-S git status'],
+    ['-S as the value of -u', 'env -u -S git status'],
+    ['the same options of another wrapper', 'timeout --signal=KILL 5 git status'],
+  ])('allows %s', (_name, command) => {
+    expect(getDecision(command)).toBe(DECISION.NONE);
+  });
+});
+
 describe('evaluateCommand: git on another checkout (T-132)', () => {
   it.each([
     ['env -C', 'env -C /other git worktree remove --force .afk/scratch/old-dto'],
@@ -497,6 +557,14 @@ describe('evaluateCommand: allowed', () => {
     ['git restore --staged', 'git restore --staged file.ts'],
     ['git reset --soft', 'git reset --soft HEAD~1'],
     ['git clean -n', 'git clean -n'],
+    ['git clean -f -n', 'git clean -f -n'],
+    ['git clean -fdn', 'git clean -fdn'],
+    ['git clean --dry-run', 'git -C /repo clean -xdf --dry-run src'],
+    ['git clean -n with paths', 'git clean -f -n src/a -- docs .afk/x'],
+    ['git clean -n with long options', 'git clean --force --quiet --dry-run'],
+    ['git clean -n behind cd', 'cd /repo && git clean -fdn'],
+    ['git clean -n without errors', 'git clean -f -n 2>/dev/null'],
+    ['git clean -n with errors in a pipe', 'git clean -fdn src 2>&1 | head -5'],
     ['git stash list', 'git stash list'],
     ['git worktree remove', 'git worktree remove .claude/worktrees/x'],
     ['git branch -d', 'git branch -d TOOLS-X/y'],

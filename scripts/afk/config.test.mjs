@@ -64,13 +64,14 @@ describe('validateConfig', () => {
     ]);
   });
 
-  it('requires the project block and both of its keys', () => {
+  it('requires the project block and each of its keys', () => {
     const { project: _project, ...withoutProject } = readRawConfig();
 
     expect(validateConfig(withoutProject, readSchema())).toEqual(['/project: is required']);
     expect(validateConfig({ ...withoutProject, project: {} }, readSchema())).toEqual([
       '/project/branchPrefix: is required',
       '/project/storyTestPattern: is required',
+      '/project/envExamplePaths: is required',
     ]);
   });
 
@@ -121,6 +122,33 @@ describe('validateConfig', () => {
       '/labelDetails/bug/color: must match ^[0-9a-f]{6}$',
     ]);
   });
+});
+
+const validateEnvExamplePaths = (envExamplePaths) => {
+  const rawConfig = readRawConfig();
+
+  return validateConfig(
+    { ...rawConfig, project: { ...rawConfig.project, envExamplePaths } },
+    readSchema(),
+  );
+};
+
+describe('validateConfig: project.envExamplePaths (T-135)', () => {
+  it.each(['/etc/x', '..', '../x', 'a/../x', 'a/..', ''])(
+    'rejects the env example path "%s", which leaves the repository',
+    (path) => {
+      expect(validateEnvExamplePaths([path])).toEqual([
+        expect.stringMatching(/^\/project\/envExamplePaths\/0: must match /),
+      ]);
+    },
+  );
+
+  it.each([[[]], [['.env.example', 'apps/a..b/.env.example']]])(
+    'takes the env example paths %j',
+    (envExamplePaths) => {
+      expect(validateEnvExamplePaths(envExamplePaths)).toEqual([]);
+    },
+  );
 });
 
 describe('validateAgainstSchema', () => {
