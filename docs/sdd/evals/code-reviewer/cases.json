@@ -110,7 +110,6 @@
       "id": "values-listed-twice",
       "pr": 161,
       "sha": "d19925606f56bb8a50e8020bdfebd8f5c4549d9c",
-      "isHoldOut": true,
       "guards": "The members of an enum written a second time.",
       "expected": {
         "verdict": "changes",
