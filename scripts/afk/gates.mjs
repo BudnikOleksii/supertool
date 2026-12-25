@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
 
-import { EMPTY_LENGTH } from '../ops/changed-areas.mjs';
-import { readCiScriptChange, ROOT_MANIFEST } from './ci-scripts.mjs';
+import { EMPTY_LENGTH, ROOT_MANIFEST } from '../ops/changed-areas.mjs';
+import { readCiScriptChange } from './ci-scripts.mjs';
 import { createUsageError, EXIT_CODE, parseItemNumber, runCli } from './cli.mjs';
 import { NO_MUST_FIX } from './constants.mjs';
 import { createContext, withDryRunReport } from './context.mjs';

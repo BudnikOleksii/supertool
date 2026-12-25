@@ -50,6 +50,7 @@ jobs:
       i18n-parity: ${{ steps.changes.outputs.i18n-parity }}
       client-drift: ${{ steps.changes.outputs.client-drift }}
       e2e: ${{ steps.changes.outputs.e2e }}
+      test-scope: ${{ steps.changes.outputs.test-scope }}
     steps:
       - run: echo "Passing environment variables to context"
 
@@ -218,9 +219,17 @@ jobs:
         with:
           node_version: ${{ needs.init-env.outputs.node_version }}
 
+      # A change of the tooling only runs the tests of the two script packages (T-136). Every
+      # other value, a missing one included, runs them all.
       - name: Run tests
+        env:
+          TEST_SCOPE: ${{ needs.init-env.outputs.test-scope }}
         run: |
-          pnpm test --filter='!@supertool/storybook'
+          if [ "$TEST_SCOPE" = "tooling" ]; then
+            pnpm test --filter=afk --filter=@supertool/ops-scripts
+          else
+            pnpm test --filter='!@supertool/storybook'
+          fi
 
   # apps/storybook runs every story in headless Chromium through @storybook/addon-vitest, and the
   # a11y addon fails a story on any axe violation (DEBT-09, T-87). It has its own job (T-122): next

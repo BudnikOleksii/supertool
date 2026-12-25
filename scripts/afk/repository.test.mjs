@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { listCiScriptNameList, readCiWorkflow } from './ci-scripts.mjs';
+import { listCiScriptNameList } from '../ops/changed-areas.mjs';
+import { readCiWorkflow } from './ci-scripts.mjs';
 import { CONFIG_PATH, loadConfig, REPO_ROOT, SCHEMA_PATH, validateConfig } from './config.mjs';
 import { listRiskyFileList } from './gates.mjs';
 import { HUMAN_ONLY_LABEL_KEY_LIST } from './labels.mjs';

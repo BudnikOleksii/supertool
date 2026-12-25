@@ -5,8 +5,7 @@ import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
 import {
   EXIT_CODE,
-  getChangedPathList,
-  getJobDecision,
+  getDiffDecision,
   JOB,
   mergeJobDecisionList,
   prepareFullRunDecision,
@@ -45,14 +44,14 @@ export const getPushDecision = ({
   pushedRefList,
   remote,
   findMergeBase = getMergeBase,
-  listChangedPaths = getChangedPathList,
+  decideDiff = getDiffDecision,
 }) =>
   mergeJobDecisionList(
     pushedRefList.map(({ localSha }) => {
       try {
         const base = findMergeBase({ remote, sha: localSha });
 
-        return getJobDecision(listChangedPaths({ base, head: localSha }));
+        return decideDiff({ base, head: localSha });
       } catch {
         return prepareFullRunDecision(`no merge base with ${remote}/${MAIN_BRANCH}`);
       }
