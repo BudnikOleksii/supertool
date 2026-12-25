@@ -31,7 +31,7 @@ All runs are on `claude-opus-5-6`. A number is hits of runs; "–" means not run
 
 ## What the results do not show
 
-- **`values-listed-twice` is no longer a hold-out**, because the skill was changed with it. `clean-query` shaped the second change too. Their green results show that the skill was fitted to them, not that it handles new cases as well. `partial-behaviour` is the only hold-out left; the suite needs a new one.
+- **`values-listed-twice` is no longer a hold-out**, because the skill was changed with it. `clean-query` shaped the second change too. Their green results show that the skill was fitted to them, not that it handles new cases as well. `partial-behaviour` is the only hold-out left. Whoever changes the reviewer skill next adds a new hold-out case first.
 - **No case turned red with the cut skill.** For those four defects the suite measures the model, not those two parts of the skill: it would not notice their loss. The one miss of `layout-without-proof` is a single run and proves nothing. `untested-failure-path` was not tried, because the check it guards (step 7.4) was not cut.
 
 ## Notes

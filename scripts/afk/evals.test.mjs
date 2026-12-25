@@ -658,7 +658,7 @@ describe('the cost limit (behaviour 7)', () => {
 
     expect(
       harness.listReplays().map(({ argList }) => argList[argList.indexOf('--max-budget-usd') + 1]),
-    ).toEqual(['2.5', '1.5']);
+    ).toEqual([String(RUN_RESERVE_USD + 1), String(RUN_RESERVE_USD)]);
   });
 
   it('counts a run without a result at its whole budget, and gives up after the second', async () => {
@@ -684,6 +684,21 @@ describe('the cost limit (behaviour 7)', () => {
     expect(output.gradeList[0]).toEqual({ id: 'defect', grade: 'green', hitCount: 1, runCount: 1 });
   });
 
+  it('repeats a run whose afk:criteria check failed for a technical reason, without a miss', async () => {
+    const criteriaResult = {
+      exitCode: EXIT_CODE.FAILURE,
+      stdout: JSON.stringify({ ok: false, error: { message: 'GitHub did not answer' } }),
+      stderr: '',
+    };
+    const harness = createHarness({ answerMap: { 11: [{ ...FOUND, criteriaResult }, FOUND] } });
+    const { output, exitCode } = await harness.run('--smoke');
+
+    expect(exitCode).toBe(EXIT_CODE.OK);
+    expect(output.gradeList[0]).toEqual({ id: 'defect', grade: 'green', hitCount: 1, runCount: 1 });
+    expect(harness.listRecords()[0].failureList).toHaveLength(1);
+    expect(JSON.stringify(harness.listRecords()[0].failureList)).toContain('GitHub did not answer');
+  });
+
   it('stops after a signal and keeps what was paid for', async () => {
     const harness = createHarness({ answerMap: { 11: [{ ...FOUND, signal: 'SIGINT' }] } });
     const { output, exitCode } = await harness.run('--smoke');
@@ -692,6 +707,21 @@ describe('the cost limit (behaviour 7)', () => {
     expect(output).toMatchObject({ stopReason: STOP_REASON.SIGNAL, costUsd: 1 });
     expect(harness.listRecords()).toHaveLength(1);
     expect(harness.listWorktrees()).toEqual([]);
+  });
+
+  it.each([
+    ['--smoke together with --case', ['run', '--smoke', '--case', 'defect'], {}],
+    ['an option after check', ['check', '--smoke'], {}],
+    ['a run without an evals path', ['run', '--smoke'], { evalsPath: undefined }],
+  ])('refuses %s before it pays', async (_name, argList, overrideMap) => {
+    const { deps, listReplays } = createHarness();
+    const { exitCode } = await runMain(
+      (list) => main(list, () => ({ ...deps, ...overrideMap })),
+      argList,
+    );
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
+    expect(listReplays()).toEqual([]);
   });
 
   it.each(['0', '-1', 'many'])('refuses --max-cost-usd %s', async (value) => {

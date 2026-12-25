@@ -29,8 +29,8 @@ const USAGE =
   'usage: evals.mjs run [--smoke | --case <id>…] [--skill-ref <ref>] [--max-cost-usd <n>] | check; run costs money, check reads files only';
 const COMMAND = { RUN: 'run', CHECK: 'check' };
 const DEFAULT_MAX_COST_USD = '8';
-// The most expensive replay so far cost 1.40 USD. Less than this cannot pay for one more.
-export const RUN_RESERVE_USD = 1.5;
+// The most expensive replay so far cost 1.53 USD. Less than this cannot pay for one more.
+export const RUN_RESERVE_USD = 1.6;
 const FAILURE_LIMIT = 2;
 const USD_FRACTION_DIGITS = 2;
 const SHORT_HASH_LENGTH = 8;
