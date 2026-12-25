@@ -57,16 +57,16 @@ export const findRefusal = ({ argumentList, branch, status }) => {
   return undefined;
 };
 
-const verifyHead = async ({ headSha, branch, stampPath, checks, write }) => {
+const verifyHead = ({ headSha, branch, stampPath, checks, write }) => {
   const { decide, runChecks } = checks;
 
   if (checkIsFreshStamp({ stamp: checks.readStamp(stampPath), sha: headSha, branch })) {
-    write(`push: ${headSha} is already verified; contour and e2e not run again`);
+    write(`push: ${headSha} is already verified; the contour is not run again`);
 
     return EXIT_CODE.OK;
   }
 
-  const exitCode = await runChecks({
+  const exitCode = runChecks({
     decision: decide({
       pushedRefList: [{ localSha: headSha }],
       remote: PUSH_REMOTE,
@@ -99,9 +99,9 @@ const pushUntilRemoteMatches = ({ git, branch, headSha, stampPath, writeStamp, w
   return EXIT_CODE.FAILURE;
 };
 
-const verifyAndPush = async ({ git, branch, stampPath, checks, write }) => {
+const verifyAndPush = ({ git, branch, stampPath, checks, write }) => {
   const headSha = git.getHeadSha();
-  const exitCode = await verifyHead({ headSha, branch, stampPath, checks, write });
+  const exitCode = verifyHead({ headSha, branch, stampPath, checks, write });
 
   if (exitCode !== EXIT_CODE.OK) {
     write('push: not pushed, the checks did not pass');
@@ -119,7 +119,7 @@ const verifyAndPush = async ({ git, branch, stampPath, checks, write }) => {
   });
 };
 
-export const runPush = async ({
+export const runPush = ({
   argumentList,
   git = realGit,
   stampPath = getStampPath(REPO_ROOT),
@@ -146,5 +146,5 @@ export const runPush = async ({
 const [, scriptPath, ...scriptArgumentList] = argv;
 
 if (scriptPath !== undefined && import.meta.url === pathToFileURL(scriptPath).href) {
-  exit(await runPush({ argumentList: scriptArgumentList }));
+  exit(runPush({ argumentList: scriptArgumentList }));
 }

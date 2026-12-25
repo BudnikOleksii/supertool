@@ -14,7 +14,7 @@ The procedure, the plan template, the slot and message rules and the known traps
 3. **Move, switch, reshape, delete**, in the commit order of the knowledge page. The `git mv` commit holds no reshape.
 4. **Specify.** Write the baseline into `docs/specs/<capability>/spec.md` and fill the scenario table of the plan: every scenario has a test that you saw fail once.
 5. **Record.** "Layout" and "Debt by slice" in `packages/features/AGENTS.md`, the lowered limits, the card.
-6. **Prove.** The gates with `--force` on the committed tree, the clean clone check, visual QA, then `pnpm push`.
+6. **Prove.** The gates with `--force` on the committed tree, the clean clone check, visual QA, then `pnpm push` and a green job `e2e` in the pull request.
 7. **PR body:** the plan (inventory, mapping, scenarios, debt), the evidence, how each new test was seen to fail, `Knowledge delta`.
 
 Stop and report, instead of deciding yourself, when:

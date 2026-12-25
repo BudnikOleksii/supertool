@@ -41,7 +41,7 @@ Any change that touches `packages/shared/ui`, the UI of `packages/entities` or `
      - `… close` closes the browser of the session.
 
      Paths are relative to `apps/e2e`, so the captures are in its directory `.playwright-cli/`. It is git-ignored: captures are evidence for the PR, never committed.
-3. **The e2e visual baselines** for the six covered screens: `apps/e2e/src/specs/visual.spec.ts` compares them in both themes and both viewports against `apps/e2e/baselines/`. The pre-push hook runs it. After an intended UI change, update the baselines as `apps/e2e/AGENTS.md` describes and look at every changed PNG before committing. An unexpected diff is a regression until proven otherwise.
+3. **The e2e visual baselines** for the six covered screens: `apps/e2e/src/specs/visual.spec.ts` compares them in both themes and both viewports against `apps/e2e/baselines/`. The job `e2e` of the pull request runs it, a push does not, so run it yourself before you push a change of these screens. After an intended UI change, update the baselines as `apps/e2e/AGENTS.md` describes and look at every changed PNG before committing. An unexpected diff is a regression until proven otherwise.
 
 ## The app in a worktree without `.env`
 

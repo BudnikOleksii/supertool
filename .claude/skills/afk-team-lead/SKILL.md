@@ -95,7 +95,7 @@ Subagent `afk-implementer`, mode `implement`. Input: issue number, branch, chang
 
 Subagent `afk-reviewer`. Input: issue number, branch, `round`, and the `UI:` line of the last status comment. The runner holds the machine lock `devserver` for this whole tick only when that status says `UI: yes` (or has no `UI:` line), so:
 
-- **nothing in this tick pushes** (`pnpm push` or `git push` would start the e2e run, which waits for the same lock), and nothing in it commits;
+- **nothing in this tick pushes or commits**, because the verdict is about one fixed commit, and nothing in it starts an e2e run, which would wait for the same lock;
 - the subagent does the visual QA for a UI change itself, in both themes and in the interactive states; with `UI: no` it starts no app and answers `VERDICT: blocked` if `visual-qa.md` still requires visual QA for the diff.
 
 Then:
@@ -111,7 +111,7 @@ Then:
 
 Runs in your own context.
 
-1. `git status --short` must be clean; `pnpm push` if the branch is ahead of `origin/<branch>` (it may run the e2e suite and wait for the machine lock before it pushes: wait with it).
+1. `git status --short` must be clean; `pnpm push` if the branch is ahead of `origin/<branch>`.
 2. Write the body below to `.afk/tick/pr-body.md`. `gh pr list --head <branch> --state open --json number`. None → `gh pr create --base main --head <branch> --title <conventional-commit subject> --body-file .afk/tick/pr-body.md`. One exists → reuse it and make its body true: the full new body is in the file, run `pnpm afk:pr-body <pr> --agent <agent-id> --body-file .afk/tick/pr-body.md` (T-77; never `gh pr edit`). A refusal (exit 3: `branch-not-claimed-by-agent`, `not-a-story-branch`, …) means stop and escalate (section 10). The body:
 
    ```markdown

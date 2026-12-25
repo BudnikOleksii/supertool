@@ -1,15 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { getJobDecision, JOB } from './changed-areas.mjs';
-import {
-  BUILD_ENVIRONMENT_DEFAULTS,
-  FLAG,
-  formatBusyPortReason,
-  formatFailure,
-  parseRunArgumentList,
-  parseSeconds,
-  prepareBuildEnvironment,
-} from './e2e-run.mjs';
+import { runE2eSuite } from './e2e-run.mjs';
 import {
   CONTOUR_SCRIPT_LIST,
   getPushDecision,
@@ -19,11 +11,12 @@ import {
   runPushChecks,
 } from './pre-push.mjs';
 
+vi.mock('./e2e-run.mjs', () => ({ FLAG: { BUILD: '--build' }, runE2eSuite: vi.fn(() => 0) }));
+
 const LOCAL_SHA = 'a'.repeat(40);
 const OTHER_SHA = 'b'.repeat(40);
 const ZERO_SHA = '0'.repeat(40);
 const BRANCH_REF = 'refs/heads/TOOLS-X/branch';
-const FALLBACK_MS = 1_800_000;
 
 describe('parsePushedRefList', () => {
   it('reads the ref lines git writes to the hook', () => {
@@ -49,39 +42,34 @@ const decideByShaMap = (pathListBySha) =>
     decideDiff: ({ head }) => getJobDecision(pathListBySha[head]),
   });
 
+const getContourDecision = (pathListBySha) => decideByShaMap(pathListBySha).jobs[JOB.ARCH_CONTOUR];
+
 describe('getPushDecision', () => {
-  it('skips e2e for a docs-only push', () => {
-    expect(
-      decideByShaMap({ [LOCAL_SHA]: ['docs/modernization/README.md'] }).jobs[JOB.E2E].run,
-    ).toBe(false);
+  it.each([
+    ['a docs-only push', { [LOCAL_SHA]: ['docs/modernization/README.md'] }],
+    ['a claim push with no commits ahead of main', { [LOCAL_SHA]: [] }],
+    ['a push of nothing', {}],
+  ])('skips the contour for %s', (_name, pathListBySha) => {
+    expect(getContourDecision(pathListBySha).run).toBe(false);
   });
 
-  it('skips e2e for a claim push with no commits ahead of main', () => {
-    expect(decideByShaMap({ [LOCAL_SHA]: [] }).jobs[JOB.E2E].run).toBe(false);
-  });
-
-  it('skips e2e when nothing is pushed', () => {
-    expect(decideByShaMap({}).jobs[JOB.E2E].run).toBe(false);
-  });
-
-  it('runs e2e for an app change and names the path', () => {
-    const actual = decideByShaMap({
-      [LOCAL_SHA]: ['docs/a.md', 'apps/money-tracker/src/app/page.tsx'],
-    });
-
-    expect(actual.jobs[JOB.E2E]).toEqual({
+  it('runs the contour for a code change and names the path', () => {
+    expect(getContourDecision({ [LOCAL_SHA]: ['docs/a.md', 'packages/shell/src/a.ts'] })).toEqual({
       run: true,
-      reason: 'apps/money-tracker/src/app/page.tsx',
+      reason: 'packages/shell/src/a.ts',
     });
   });
 
-  it('runs e2e when any of several pushed refs needs it', () => {
-    const actual = decideByShaMap({ [LOCAL_SHA]: ['docs/a.md'], [OTHER_SHA]: ['pnpm-lock.yaml'] });
+  it('runs the contour when any of several pushed refs needs it', () => {
+    const actual = getContourDecision({
+      [LOCAL_SHA]: ['docs/a.md'],
+      [OTHER_SHA]: ['pnpm-lock.yaml'],
+    });
 
-    expect(actual.jobs[JOB.E2E].run).toBe(true);
+    expect(actual.run).toBe(true);
   });
 
-  it('runs e2e when the merge base with main cannot be found', () => {
+  it('runs the contour when the merge base with main cannot be found', () => {
     const actual = getPushDecision({
       pushedRefList: [{ localSha: LOCAL_SHA }],
       remote: 'fork',
@@ -91,7 +79,10 @@ describe('getPushDecision', () => {
       decideDiff: () => getJobDecision([]),
     });
 
-    expect(actual.jobs[JOB.E2E]).toEqual({ run: true, reason: 'no merge base with fork/main' });
+    expect(actual.jobs[JOB.ARCH_CONTOUR]).toEqual({
+      run: true,
+      reason: 'no merge base with fork/main',
+    });
   });
 });
 
@@ -114,144 +105,43 @@ describe('runArchitectureContour', () => {
   });
 });
 
-const prepareDecision = ({ contour, e2e }) => ({
-  jobs: {
-    [JOB.ARCH_CONTOUR]: { run: contour, reason: 'apps/a.ts' },
-    [JOB.E2E]: { run: e2e, reason: 'apps/a.ts' },
-  },
-});
-
-const runChecks = async ({ contour, e2e, contourExitCode = 0, e2eExitCode = 0 }) => {
-  const stepList = [];
-  const exitCode = await runPushChecks({
-    decision: prepareDecision({ contour, e2e }),
-    runContourStep: () => {
-      stepList.push('contour');
-
-      return contourExitCode;
-    },
-    runE2eStep: () => {
-      stepList.push('e2e');
-
-      return Promise.resolve(e2eExitCode);
-    },
+const runChecks = ({ pathList, contourExitCode = 0 }) => {
+  const runContourStep = vi.fn(() => contourExitCode);
+  const exitCode = runPushChecks({
+    decision: getJobDecision(pathList),
+    runContourStep,
     write: () => {},
   });
 
-  return { exitCode, stepList };
+  return { exitCode, contourRunCount: runContourStep.mock.calls.length };
 };
 
 describe('runPushChecks', () => {
-  it('runs nothing for a push that needs neither', async () => {
-    expect(await runChecks({ contour: false, e2e: false })).toEqual({ exitCode: 0, stepList: [] });
+  it('runs nothing for a docs-only push', () => {
+    expect(runChecks({ pathList: ['docs/a.md'] })).toEqual({ exitCode: 0, contourRunCount: 0 });
   });
 
-  it('runs the contour first and then e2e', async () => {
-    expect(await runChecks({ contour: true, e2e: true })).toEqual({
+  it('runs the contour for a code change', () => {
+    expect(runChecks({ pathList: ['packages/shell/src/a.ts'] })).toEqual({
       exitCode: 0,
-      stepList: ['contour', 'e2e'],
+      contourRunCount: 1,
     });
   });
 
-  it('runs the contour alone for a change that cannot affect the app', async () => {
-    expect(await runChecks({ contour: true, e2e: false })).toEqual({
-      exitCode: 0,
-      stepList: ['contour'],
-    });
-  });
-
-  it('rejects the push without starting e2e when the contour fails', async () => {
-    expect(await runChecks({ contour: true, e2e: true, contourExitCode: 1 })).toEqual({
+  it('rejects the push when the contour fails', () => {
+    expect(runChecks({ pathList: ['packages/shell/src/a.ts'], contourExitCode: 1 })).toEqual({
       exitCode: 1,
-      stepList: ['contour'],
+      contourRunCount: 1,
     });
   });
 
-  it('rejects the push when e2e fails after a green contour', async () => {
-    expect(await runChecks({ contour: true, e2e: true, e2eExitCode: 3 })).toEqual({
-      exitCode: 3,
-      stepList: ['contour', 'e2e'],
-    });
-  });
+  it('leaves the e2e suite of an app change to the pull request (T-138)', async () => {
+    const pathList = ['apps/money-tracker/src/app/page.tsx'];
 
-  it('still runs e2e when the contour is not needed', async () => {
-    expect(await runChecks({ contour: false, e2e: true })).toEqual({
-      exitCode: 0,
-      stepList: ['e2e'],
-    });
-  });
-});
-
-const decideByPathList = (pathList) =>
-  getPushDecision({
-    pushedRefList: [{ localSha: LOCAL_SHA }],
-    remote: 'origin',
-    findMergeBase: () => 'base',
-    decideDiff: () => getJobDecision(pathList),
-  });
-
-describe('getPushDecision for the architecture contour', () => {
-  it('runs the contour for a code change and skips it for docs and claim pushes', () => {
-    expect(decideByPathList(['packages/shell/src/a.ts']).jobs[JOB.ARCH_CONTOUR].run).toBe(true);
-    expect(decideByPathList(['docs/modernization/README.md']).jobs[JOB.ARCH_CONTOUR].run).toBe(
-      false,
-    );
-    expect(decideByPathList([]).jobs[JOB.ARCH_CONTOUR].run).toBe(false);
-  });
-});
-
-describe('e2e run options', () => {
-  it('keeps the runner flags out of the Playwright arguments', () => {
-    const actual = parseRunArgumentList([
-      FLAG.KEEP_STACK,
-      'src/specs/auth.spec.ts',
-      FLAG.BUILD,
-      '--update-snapshots',
-    ]);
-
-    expect(actual).toEqual({
-      keepStack: true,
-      build: true,
-      playwrightArgumentList: ['src/specs/auth.spec.ts', '--update-snapshots'],
-    });
-  });
-
-  it('removes the stack and skips the build by default', () => {
-    expect(parseRunArgumentList([])).toEqual({
-      keepStack: false,
-      build: false,
-      playwrightArgumentList: [],
-    });
-  });
-
-  it('reads a number of seconds and falls back on anything else', () => {
-    expect(parseSeconds('90', FALLBACK_MS)).toBe(90_000);
-    expect(parseSeconds('0', FALLBACK_MS)).toBe(0);
-    expect(parseSeconds(undefined, FALLBACK_MS)).toBe(FALLBACK_MS);
-    expect(parseSeconds('', FALLBACK_MS)).toBe(FALLBACK_MS);
-    expect(parseSeconds('soon', FALLBACK_MS)).toBe(FALLBACK_MS);
-    expect(parseSeconds('-5', FALLBACK_MS)).toBe(FALLBACK_MS);
-  });
-
-  it('fills build placeholders only for variables that are not set', () => {
-    const actual = prepareBuildEnvironment({ DATABASE_URL: 'postgres://real', PATH: '/bin' });
-
-    expect(actual.DATABASE_URL).toBe('postgres://real');
-    expect(actual.BETTER_AUTH_SECRET).toBe(BUILD_ENVIRONMENT_DEFAULTS.BETTER_AUTH_SECRET);
-    expect(actual.PATH).toBe('/bin');
-  });
-
-  it('treats an empty variable as not set', () => {
-    const actual = prepareBuildEnvironment({ SEED_OPERATOR_PASSWORD: '' });
-
-    expect(actual.SEED_OPERATOR_PASSWORD).toBe(BUILD_ENVIRONMENT_DEFAULTS.SEED_OPERATOR_PASSWORD);
-  });
-
-  it('gives one-line failure reasons with the command to run by hand', () => {
-    expect(formatFailure(formatBusyPortReason([3000]))).toBe(
-      'e2e: port 3000 is in use by another process (see: lsof -nP -iTCP:3000 -sTCP:LISTEN); stop it first. By hand: pnpm test:e2e',
-    );
-    expect(formatBusyPortReason([3000, 3001])).toContain('ports 3000, 3001 are in use');
+    expect(getJobDecision(pathList).jobs[JOB.E2E].run).toBe(true);
+    // The wait also catches a suite that starts after the function has returned.
+    await runChecks({ pathList }).exitCode;
+    expect(runE2eSuite).not.toHaveBeenCalled();
   });
 });
 
@@ -277,7 +167,7 @@ const prepareMain = (stamp) => {
 
           return { jobs: {} };
         },
-        runChecks: async () => {
+        runChecks: () => {
           callList.push('checks');
 
           return 0;
@@ -295,10 +185,10 @@ const prepareFreshStamp = (override = {}) => ({
 });
 
 describe('main and the verified-SHA stamp of pnpm push', () => {
-  it('skips the checks once for a fresh stamp of the pushed SHA and branch, then consumes it', async () => {
+  it('skips the checks once for a fresh stamp of the pushed SHA and branch, then consumes it', () => {
     const { callList, run } = prepareMain(prepareFreshStamp());
 
-    expect(await run(PUSH_LINE)).toBe(0);
+    expect(run(PUSH_LINE)).toBe(0);
     expect(callList).toEqual(['consume']);
   });
 
@@ -307,25 +197,25 @@ describe('main and the verified-SHA stamp of pnpm push', () => {
     ['another branch', { branch: 'TOOLS-X/other' }],
     ['a stamp older than 30 minutes', { verifiedAt: '2000-01-01T00:00:00.000Z' }],
     ['a stamp from the future', { verifiedAt: '2999-01-01T00:00:00.000Z' }],
-  ])('runs the checks in full for %s', async (_name, override) => {
+  ])('runs the checks in full for %s', (_name, override) => {
     const { callList, run } = prepareMain(prepareFreshStamp(override));
 
-    expect(await run(PUSH_LINE)).toBe(0);
+    expect(run(PUSH_LINE)).toBe(0);
     expect(callList).toEqual(['decide', 'checks']);
   });
 
-  it('runs the checks in full when the stamped SHA goes to another remote branch', async () => {
+  it('runs the checks in full when the stamped SHA goes to another remote branch', () => {
     const { callList, run } = prepareMain(prepareFreshStamp());
 
-    await run(`${BRANCH_REF} ${LOCAL_SHA} ${OTHER_BRANCH_REF} ${ZERO_SHA}\n`);
+    run(`${BRANCH_REF} ${LOCAL_SHA} ${OTHER_BRANCH_REF} ${ZERO_SHA}\n`);
 
     expect(callList).toEqual(['decide', 'checks']);
   });
 
-  it('runs the checks in full when there is no stamp', async () => {
+  it('runs the checks in full when there is no stamp', () => {
     const { callList, run } = prepareMain(undefined);
 
-    await run(PUSH_LINE);
+    run(PUSH_LINE);
 
     expect(callList).toEqual(['decide', 'checks']);
   });
