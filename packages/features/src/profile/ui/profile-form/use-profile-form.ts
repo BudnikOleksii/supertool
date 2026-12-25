@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useActionState, useCallback, useMemo, useTransition } from 'react';
+import { useActionState, useCallback, useMemo, useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { checkIsCurrencyCode } from '@supertool/config/src/api-limits/currency';
@@ -28,6 +28,17 @@ const getDefaultValues = (profile: UserResponseDto): ProfileFormValues => ({
       : undefined,
 });
 
+const useDismissibleState = (state: ActionState) => {
+  const [dismissedState, setDismissedState] = useState<ActionState>(INITIAL_ACTION_STATE);
+  const visibleState = state === dismissedState ? INITIAL_ACTION_STATE : state;
+
+  const dismissMessage = useCallback(() => {
+    setDismissedState(state);
+  }, [state]);
+
+  return { visibleState, dismissMessage };
+};
+
 export const useProfileForm = ({ profile, updateAction }: UseProfileFormParams) => {
   const { firstName, lastName } = profile;
   const schema = useMemo(
@@ -52,6 +63,7 @@ export const useProfileForm = ({ profile, updateAction }: UseProfileFormParams) 
       updateAction(toUpdateProfileInput(values)),
     INITIAL_ACTION_STATE,
   );
+  const { visibleState, dismissMessage } = useDismissibleState(state);
 
   const handleFormSubmit = useCallback(
     (values: ProfileFormValues) => {
@@ -68,7 +80,8 @@ export const useProfileForm = ({ profile, updateAction }: UseProfileFormParams) 
     control,
     errors,
     isPending,
-    state,
+    visibleState,
+    dismissMessage,
     handleFormSubmit,
   };
 };

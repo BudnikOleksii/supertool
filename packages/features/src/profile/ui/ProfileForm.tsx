@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC } from 'react';
+import type { FC, FormEventHandler } from 'react';
 
 import { useTranslations } from 'next-intl';
 import { Controller } from 'react-hook-form';
@@ -40,8 +40,16 @@ interface Props {
 export const ProfileForm: FC<Props> = ({ profile, updateAction }) => {
   const translate = useTranslations(I18N_NAMESPACE.profile);
   const translateError = useTranslations(`${I18N_NAMESPACE.profile}.errors`);
-  const { register, handleSubmit, control, errors, isPending, state, handleFormSubmit } =
-    useProfileForm({ profile, updateAction });
+  const {
+    register,
+    handleSubmit,
+    control,
+    errors,
+    isPending,
+    visibleState,
+    dismissMessage,
+    handleFormSubmit,
+  } = useProfileForm({ profile, updateAction });
 
   const localeOptionList = LOCALE_CODE_LIST.map((code) => ({
     value: code,
@@ -50,8 +58,14 @@ export const ProfileForm: FC<Props> = ({ profile, updateAction }) => {
 
   const submit = handleSubmit(handleFormSubmit);
 
+  const handleFormEvent: FormEventHandler<HTMLFormElement> = async (event) => {
+    dismissMessage();
+
+    await submit(event);
+  };
+
   return (
-    <form onSubmit={submit} className={styles.form} noValidate>
+    <form onSubmit={handleFormEvent} className={styles.form} noValidate>
       <FieldSet>
         <FieldGroup>
           <Field>
@@ -170,15 +184,15 @@ export const ProfileForm: FC<Props> = ({ profile, updateAction }) => {
         </FieldGroup>
       </FieldSet>
 
-      {state.status === 'success' && (
+      {visibleState.status === 'success' && (
         <Alert>
           <AlertDescription>{translate('updateSuccess')}</AlertDescription>
         </Alert>
       )}
-      {state.status === 'error' && (
+      {visibleState.status === 'error' && (
         <Alert variant="destructive">
           <AlertDescription>
-            <ActionErrorMessage code={state.code} translateError={translateError} />
+            <ActionErrorMessage code={visibleState.code} translateError={translateError} />
           </AlertDescription>
         </Alert>
       )}

@@ -1,16 +1,18 @@
 import type { RenderResult } from '@testing-library/react';
 import type { PropsWithChildren, ReactNode } from 'react';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 
 import type { UpdateProfileAction } from '../api/create-update-profile-action';
 
 import { ProfileForm } from './ProfileForm';
+import { prepareDeferred } from './test-support/prepare-deferred';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children }: PropsWithChildren) => <a href="/sign-in">{children}</a>,
@@ -67,6 +69,47 @@ const renderWithMessages = (ui: ReactNode): RenderResult =>
 
 const renderForm = (profile: UserResponseDto = PROFILE): RenderResult =>
   renderWithMessages(<ProfileForm profile={profile} updateAction={updateProfile} />);
+
+const typeInto = (label: string, value: string): void => {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+};
+
+const waitForSubmitButton = async ({ isDisabled }: { isDisabled: boolean }): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Save changes' })).toHaveProperty(
+      'disabled',
+      isDisabled,
+    );
+  });
+};
+
+const getAlertTextList = (): (string | null)[] =>
+  screen.queryAllByRole('alert').map(({ textContent }) => textContent);
+
+const submitAndWaitForMessage = async (text: string): Promise<void> => {
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  await screen.findByText(text);
+  await waitForSubmitButton({ isDisabled: false });
+  expect(getAlertTextList()).toEqual([text]);
+};
+
+const submitAndHoldRequest = async (): Promise<(answer: ActionState) => Promise<void>> => {
+  const request = prepareDeferred<ActionState>();
+  const answerRequest = async (answer: ActionState): Promise<void> => {
+    await act(async () => {
+      request.resolve(answer);
+      await request.promise;
+    });
+  };
+  onTestFinished(async () => {
+    await answerRequest({ status: 'success' });
+  });
+  updateProfile.mockReturnValueOnce(request.promise);
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  await waitForSubmitButton({ isDisabled: true });
+
+  return answerRequest;
+};
 
 describe('ProfileForm', () => {
   afterEach(() => {
@@ -196,5 +239,75 @@ describe('ProfileForm: name limit', () => {
 
     await screen.findByText('Use at most 100 characters.');
     expect(updateProfile).not.toHaveBeenCalled();
+  });
+});
+
+describe('ProfileForm: a new submit after an answer', () => {
+  const ANSWER_CASE_LIST: [string, ActionState, string][] = [
+    ['an error', { status: 'error', code: 'CONFLICT' }, 'Something went wrong.'],
+    ['a success', { status: 'success' }, 'Your profile has been updated.'],
+  ];
+
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it.each(ANSWER_CASE_LIST)(
+    'removes the message of %s while the next request runs',
+    async (_name, answer, text) => {
+      updateProfile.mockResolvedValueOnce(answer);
+      renderForm();
+      await submitAndWaitForMessage(text);
+
+      await submitAndHoldRequest();
+
+      expect(getAlertTextList()).toEqual([]);
+    },
+  );
+
+  it.each(ANSWER_CASE_LIST)(
+    'replaces the message of %s with the error of a field',
+    async (_name, answer, text) => {
+      updateProfile.mockResolvedValueOnce(answer);
+      renderForm();
+      await submitAndWaitForMessage(text);
+      typeInto('First name', '');
+      await screen.findByText('Enter your first name.');
+      screen.getByText(text);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+      await waitFor(() => {
+        expect(getAlertTextList()).toEqual(['Enter your first name.']);
+      });
+      expect(updateProfile).toHaveBeenCalledOnce();
+    },
+  );
+
+  it.each([
+    ['another', 'VALIDATION_ERROR', 'Some details are invalid.'],
+    ['the same', 'CONFLICT', 'Something went wrong.'],
+  ] as const)('shows only %s message when the next request fails', async (_name, code, text) => {
+    updateProfile.mockResolvedValueOnce({ status: 'error', code: 'CONFLICT' });
+    renderForm();
+    await submitAndWaitForMessage('Something went wrong.');
+
+    const answerRequest = await submitAndHoldRequest();
+    await answerRequest({ status: 'error', code });
+    await waitForSubmitButton({ isDisabled: false });
+
+    expect(getAlertTextList()).toEqual([text]);
+  });
+
+  it('keeps the typed names after a failed request', async () => {
+    updateProfile.mockResolvedValueOnce({ status: 'error', code: 'CONFLICT' });
+    renderForm();
+    typeInto('First name', 'Olena');
+    typeInto('Last name', 'Jones');
+
+    await submitAndWaitForMessage('Something went wrong.');
+
+    expect(screen.getByLabelText('First name')).toHaveProperty('value', 'Olena');
+    expect(screen.getByLabelText('Last name')).toHaveProperty('value', 'Jones');
   });
 });

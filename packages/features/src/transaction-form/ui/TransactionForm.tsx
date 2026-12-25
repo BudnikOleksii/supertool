@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC } from 'react';
+import type { FC, FormEventHandler } from 'react';
 
 import { useTranslations } from 'next-intl';
 import { Controller } from 'react-hook-form';
@@ -56,8 +56,9 @@ export const TransactionForm: FC<Props> = ({
     errors,
     isEditing,
     isPending,
-    state,
+    visibleState,
     selectedType,
+    dismissMessage,
     handleFormSubmit,
   } = useTransactionForm({ categoryList, defaultCurrency, view, target });
 
@@ -68,8 +69,14 @@ export const TransactionForm: FC<Props> = ({
 
   const submit = handleSubmit(handleFormSubmit);
 
+  const handleFormEvent: FormEventHandler<HTMLFormElement> = async (event) => {
+    dismissMessage();
+
+    await submit(event);
+  };
+
   return (
-    <form onSubmit={submit} className={styles.form} noValidate>
+    <form onSubmit={handleFormEvent} className={styles.form} noValidate>
       <FieldSet>
         <FieldGroup>
           <Field>
@@ -215,10 +222,10 @@ export const TransactionForm: FC<Props> = ({
         </FieldGroup>
       </FieldSet>
 
-      {state.status === 'error' && (
+      {visibleState.status === 'error' && (
         <Alert variant="destructive">
           <AlertDescription>
-            <ActionErrorMessage code={state.code} translateError={translateError} />
+            <ActionErrorMessage code={visibleState.code} translateError={translateError} />
           </AlertDescription>
         </Alert>
       )}
