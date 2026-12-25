@@ -61,4 +61,4 @@ KNOWLEDGE-DELTA: <files updated, or none>
 RESULT: pass|fail
 ```
 
-`UI: yes` when the diff touches rendered UI (components, styles, messages, routes). `RESULT: pass` only when every gate is green, the tree is clean and the branch is pushed (nothing to push after a fix that only records a deviation).
+`UI: yes` when the diff touches rendered UI (components, styles, messages, routes), or when `docs/ai/knowledge/visual-qa.md` requires visual QA for it. `UI: no` skips the local review, the only phase that does visual QA (T-144), so when in doubt write `UI: yes`. `RESULT: pass` only when every gate is green, the tree is clean and the branch is pushed (nothing to push after a fix that only records a deviation).

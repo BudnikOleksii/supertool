@@ -34,6 +34,10 @@ const CLAIM_KIND_SET = new Set([CLAIM_KIND, TAKEOVER_KIND]);
 const OPEN_STATE = 'open';
 // What the implementer reported and later phases read: a status written by a claim has to keep it.
 const CARRIED_LINE_PATTERN = /^[ \t]*(?:UI|KNOWLEDGE-DELTA):.*$/gim;
+const UI_LINE_PATTERN = /^\s*UI:\s*(?<flag>yes|no)\b/gim;
+const NO_UI_FLAG = 'no';
+const REVIEW_PHASE = 'review';
+const PULL_REQUEST_PHASE = 'pr';
 const COMMAND_SET = new Set(['claim', 'heartbeat', 'takeover', 'release', 'reap']);
 
 const convertToClaim = ({ comment, marker }) => ({
@@ -94,6 +98,27 @@ export const getClaimState = ({ commentList, config, now }) => {
 const listCarriedLineList = (body) =>
   (body.match(CARRIED_LINE_PATTERN) ?? []).map((line) => line.trim());
 
+export const parseUiFlag = (body) => {
+  const match = [...(body ?? '').matchAll(UI_LINE_PATTERN)].at(LAST_INDEX);
+
+  return match === undefined ? null : match.groups.flag.toLowerCase();
+};
+
+// T-144: a story without UI has no local review; without a UI line nobody knows, so it is reviewed.
+const checkSkipsLocalReview = ({ comment, marker }) =>
+  marker.phase === REVIEW_PHASE && parseUiFlag(comment.body) === NO_UI_FLAG;
+
+const convertToCounter = (value) => (value === undefined ? null : Number(value));
+
+const getNextStep = (status) =>
+  checkSkipsLocalReview(status)
+    ? { phase: PULL_REQUEST_PHASE, round: null, attempt: null }
+    : {
+        phase: status.marker.phase ?? null,
+        round: convertToCounter(status.marker.round),
+        attempt: convertToCounter(status.marker.attempt),
+      };
+
 export const getLastStatus = ({ commentList, config }) => {
   const latest = findLatestMarkerComment(
     commentList,
@@ -110,9 +135,7 @@ export const getLastStatus = ({ commentList, config }) => {
   return {
     commentId: latest.comment.id,
     agent: latest.marker.agent,
-    phase: latest.marker.phase ?? null,
-    round: latest.marker.round === undefined ? null : Number(latest.marker.round),
-    attempt: latest.marker.attempt === undefined ? null : Number(latest.marker.attempt),
+    ...getNextStep(latest),
     ...(carriedLineList.length === EMPTY_LENGTH ? {} : { carriedLineList }),
   };
 };
