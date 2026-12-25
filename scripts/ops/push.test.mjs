@@ -42,7 +42,7 @@ const prepareRun = ({
 
       return DECISION;
     },
-    runChecks: async ({ decision }) => {
+    runChecks: ({ decision }) => {
       callList.push(decision === DECISION ? 'checks' : 'checks on another decision');
 
       return checkExitCode;
@@ -77,10 +77,10 @@ describe('findRefusal', () => {
 });
 
 describe('runPush', () => {
-  it('runs the checks on HEAD, stamps it and then pushes', async () => {
+  it('runs the checks on HEAD, stamps it and then pushes', () => {
     const { callList, run } = prepareRun();
 
-    expect(await run()).toBe(0);
+    expect(run()).toBe(0);
     expect(callList).toEqual([
       `decide ${HEAD_SHA} origin`,
       'checks',
@@ -89,24 +89,24 @@ describe('runPush', () => {
     ]);
   });
 
-  it('neither stamps nor pushes when the checks fail', async () => {
+  it('neither stamps nor pushes when the checks fail', () => {
     const { callList, run } = prepareRun({ checkExitCode: 1 });
 
-    expect(await run()).toBe(1);
+    expect(run()).toBe(1);
     expect(callList).toEqual([`decide ${HEAD_SHA} origin`, 'checks']);
   });
 
-  it('runs nothing and pushes nothing when it refuses', async () => {
+  it('runs nothing and pushes nothing when it refuses', () => {
     const { callList, run } = prepareRun({ status: ' M apps/api/src/main.ts' });
 
-    expect(await run()).toBe(1);
+    expect(run()).toBe(1);
     expect(callList).toEqual([]);
   });
 
-  it('skips the checks for a HEAD with a fresh stamp of this branch', async () => {
+  it('skips the checks for a HEAD with a fresh stamp of this branch', () => {
     const { callList, run } = prepareRun({ stamp: prepareStamp() });
 
-    expect(await run()).toBe(0);
+    expect(run()).toBe(0);
     expect(callList).toEqual([`stamp ${STAMP_PATH} ${HEAD_SHA} ${BRANCH}`, `push ${BRANCH}`]);
   });
 
@@ -114,35 +114,35 @@ describe('runPush', () => {
     ['an older commit', { sha: OLD_SHA }],
     ['another branch', { branch: 'TOOLS-Y/other' }],
     ['a stamp older than 30 minutes', { ageMinutes: STALE_MINUTES }],
-  ])('runs the checks again for a stamp of %s', async (_name, stampOverride) => {
+  ])('runs the checks again for a stamp of %s', (_name, stampOverride) => {
     const { callList, run } = prepareRun({ stamp: prepareStamp(stampOverride) });
 
-    expect(await run()).toBe(0);
+    expect(run()).toBe(0);
     expect(callList).toContain('checks');
   });
 
-  it('stamps again before every push attempt, since the hook consumes the stamp', async () => {
+  it('stamps again before every push attempt, since the hook consumes the stamp', () => {
     const { callList, run } = prepareRun({ pushExitCodeList: [1, 0] });
 
-    await run();
+    run();
 
     expect(callList.filter((call) => call.startsWith('stamp'))).toHaveLength(PUSH_ATTEMPT_COUNT);
   });
 
-  it('retries a push that failed or left the remote branch behind', async () => {
+  it('retries a push that failed or left the remote branch behind', () => {
     const { callList, run } = prepareRun({
       pushExitCodeList: [0, 0],
       remoteShaList: [OLD_SHA, HEAD_SHA],
     });
 
-    expect(await run()).toBe(0);
+    expect(run()).toBe(0);
     expect(callList.filter((call) => call.startsWith('push'))).toHaveLength(2);
   });
 
-  it(`gives up after ${PUSH_ATTEMPT_COUNT} attempts`, async () => {
+  it(`gives up after ${PUSH_ATTEMPT_COUNT} attempts`, () => {
     const { callList, run } = prepareRun({ pushExitCodeList: [1, 1, 1], remoteShaList: [] });
 
-    expect(await run()).toBe(1);
+    expect(run()).toBe(1);
     expect(callList.filter((call) => call.startsWith('push'))).toHaveLength(PUSH_ATTEMPT_COUNT);
   });
 });

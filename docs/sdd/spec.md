@@ -79,7 +79,7 @@ The role skill is `.claude/skills/afk-team-lead/SKILL.md`; the phase subagents a
 
 **Story candidates (T-84).** Work a phase finds outside the story is never built in it and never filed by an agent. Every phase subagent lists it in its report; the team lead copies the items into the status comment of the phase under the heading `Story candidates` and gathers them into the PR body under `## Story candidates`. The human files the issues; the orchestrator session does it for them, as a trial (T-99).
 
-**Pushing (T-83).** Phases push with `pnpm push`, which runs the pre-push checks (architecture contour, then e2e under the `devserver` lock when the commits can affect the app) before it connects to GitHub, stamps the verified SHA, branch and time in the git directory, then pushes the branch and confirms the remote ref. The pre-push hook skips its checks only for that branch at that SHA within 30 minutes and deletes the stamp after the skip. Writing the stamp by hand equals skipping the hooks; the bash guard denies it.
+**Pushing (T-83).** Phases push with `pnpm push`, which runs the architecture contour for a code change, stamps the verified SHA, branch and time in the git directory, then pushes the branch and confirms the remote ref. The pre-push hook skips the contour only for that branch at that SHA within 30 minutes and deletes the stamp after the skip. Writing the stamp by hand equals skipping the hooks; the bash guard denies it.
 
 ### 3.2 Bug fixer
 
@@ -437,7 +437,7 @@ Per tick:
 6. Parse the last `AFK-NEXT:` line and act: `continue` runs now; `wait N` sleeps N seconds; `idle` walks `backoffMinutes`; `human` calls `notify.command`, then idles; `stop` notifies and exits.
 7. Append role, instance, item, phase, cost, duration and directive to `.afk/logs/<role>-<N>.jsonl`.
 
-Three ticks in a row with no directive or a crash stop the runner. Visual QA takes the machine lock `devserver` of `scripts/ops/machine-lock.mjs` (in `<git common dir>/supertool-locks/`, shared by every worktree; the same lock the e2e run of `pnpm push` and of the pre-push hook takes), because auth is pinned to `:3000`. The runner takes it around a `review` tick only for a UI story (T-80): it reads the `UI: yes|no` line the team lead copies from the implementer into the `phase=review` status comment, runs a `UI: no` review without the lock, and takes the lock when the line says `yes` or is missing. `/loop /afk-<role>` in a session stays available for debugging a role by hand.
+Three ticks in a row with no directive or a crash stop the runner. Visual QA takes the machine lock `devserver` of `scripts/ops/machine-lock.mjs` (in `<git common dir>/supertool-locks/`, shared by every worktree; the same lock an e2e run by hand takes), because auth is pinned to `:3000`. The runner takes it around a `review` tick only for a UI story (T-80): it reads the `UI: yes|no` line the team lead copies from the implementer into the `phase=review` status comment, runs a `UI: no` review without the lock, and takes the lock when the line says `yes` or is missing. `/loop /afk-<role>` in a session stays available for debugging a role by hand.
 
 The pilot runs one team-lead instance (T-35). A second instance is allowed after prototype check 2 passes and the machine load of one full story is measured. Orca Orchestration is not the runtime in v1; the phase contract (inputs, outputs, verdict) is written so that an executor can be swapped later.
 

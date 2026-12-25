@@ -23,7 +23,7 @@ Uncommitted files in the worktree are the leftovers of an interrupted tick of th
 4. Run every gate of `phase-rules.md` and fix what fails. Never loosen a rule, delete a test or add a suppression to get green.
 5. Archive (first round only), as the last step before the push: apply the delta to `docs/specs/<capability>/spec.md` (create the file in the living-spec format of spec §9.1 when the capability has none yet), then `git mv docs/changes/<n>-<slug> docs/changes/archive/<YYYY-MM-DD>-<slug>`. Run `pnpm afk:specs check` again.
 6. Knowledge delta: when the change alters how the system is built, update `docs/architecture/target-architecture.md`, the nested `AGENTS.md` of the touched package and `docs/modernization/decisions.md` in the same branch. Otherwise the delta is `none`.
-7. Commit and `pnpm push`. Wait for it: it runs the contour and the e2e suite before it pushes.
+7. Run the one e2e spec that the change calls for, if any (`phase-rules.md`, "e2e runs in the pull request"), then commit and `pnpm push`. The suite runs in the pull request.
 
 ## Mode fix
 

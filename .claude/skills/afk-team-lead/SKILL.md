@@ -95,7 +95,7 @@ Subagent `afk-implementer`, mode `implement`. Input: issue number, branch, chang
 
 Subagent `afk-reviewer`. Input: issue number, branch, `round`, and the `UI:` line of the last status comment. The runner holds the machine lock `devserver` for this whole tick only when that status says `UI: yes` (or has no `UI:` line), so:
 
-- **nothing in this tick pushes** (`pnpm push` or `git push` would start the e2e run, which waits for the same lock), and nothing in it commits;
+- **nothing in this tick pushes or commits**, because the verdict is about one fixed commit, and nothing in it starts an e2e run, which would wait for the same lock;
 - the subagent does the visual QA for a UI change itself, in both themes and in the interactive states; with `UI: no` it starts no app and answers `VERDICT: blocked` if `visual-qa.md` still requires visual QA for the diff.
 
 Then:
@@ -111,7 +111,7 @@ Then:
 
 Runs in your own context.
 
-1. `git status --short` must be clean; `pnpm push` if the branch is ahead of `origin/<branch>` (it may run the e2e suite and wait for the machine lock before it pushes: wait with it).
+1. `git status --short` must be clean; `pnpm push` if the branch is ahead of `origin/<branch>`.
 2. Write the body below to `.afk/tick/pr-body.md`. `gh pr list --head <branch> --state open --json number`. None → `gh pr create --base main --head <branch> --title <conventional-commit subject> --body-file .afk/tick/pr-body.md`. One exists → reuse it and make its body true: the full new body is in the file, run `pnpm afk:pr-body <pr> --agent <agent-id> --body-file .afk/tick/pr-body.md` (T-77; never `gh pr edit`). A refusal (exit 3: `branch-not-claimed-by-agent`, `not-a-story-branch`, …) means stop and escalate (section 10). The body:
 
    ```markdown
@@ -212,6 +212,6 @@ Never retry a denied command, in the same or in another form, and never look for
 
 - A side step is a command that the result does not rest on: an optional experiment, removing a scratch worktree, another cleanup, an extra look at something. The subagent lists each under `Denied` with what stayed unverified. Read that list against the result: when a pass rests on a gate or a check that did not run, the command was needed, whatever the report calls it.
 - A command of your own that is denied after the contract line counts the same way: a cleanup is a side step; a step that sections 2–12 tell you to do is needed. `claim` and `pr` run without a subagent, so they have no contract line: any denied command there is a stop.
-- `Denied side steps` holds one bullet per command: the command, the phase, what stayed unverified or was left behind. For a container name the compose project and its ports: it can block the next `pnpm push` or visual QA.
+- `Denied side steps` holds one bullet per command: the command, the phase, what stayed unverified or was left behind. For a container name the compose project and its ports: it can block the next e2e run or visual QA.
 - The limits stay: `VERDICT: changes` at the last round escalates as before, because of the round, not because of the command.
 - The `pr` phase gathers the bullets of all status comments of the story into the PR body under `## Denied side steps` (section 7), so the reviewer and the human see each one. After a `fix` with a denied side step, add it to that heading through `pnpm afk:pr-body`.

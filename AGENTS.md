@@ -54,7 +54,7 @@ pnpm type-check         # tsc (root config) + per-package type-check tasks
 pnpm i18n:parity        # en/uk message key parity
 pnpm ai:check           # AI setup: size budget, dead paths, pairs, skills
 pnpm generate:client    # build the API, then regenerate the contract types and the API client
-pnpm test:e2e           # Playwright suite; normally run by the pre-push hook, see apps/e2e/AGENTS.md
+pnpm test:e2e           # Playwright suite; the pull request runs it, see apps/e2e/AGENTS.md
 pnpm compose:up         # full local runtime in Docker (pnpm compose:down)
 pnpm docker:clean --dry-run            # list stale Docker resources this repo created
 pnpm docker:clean --project <name>     # remove the resources of one compose project
@@ -83,7 +83,7 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 - **Shared values have one home.** A constant used by more than one app or package lives once in `@supertool/config` (`packages/shared/config/src/`). A constant that an adapter reads lives in `packages/shared/core/src/primitives/` instead, because an adapter imports `core` only.
 - **Commits** are conventional commits (commitlint runs in the `commit-msg` hook). Every commit on `main` traces to a modernization card or a GitHub issue.
 - **Branches.** Card and issue work happens on `TOOLS-<id>/<brief-kebab-description>` (for example `TOOLS-AI-03/retire-bmad`). Never commit to `main`: it receives PR merges only, after local code review, CI and CodeRabbit.
-- **Pushing.** Push with `pnpm push`: it runs the architecture contour for any code change, then the e2e suite when the commits can affect the app (one run at a time per machine), and only then pushes the current branch, so the connection never idles through the wait. A plain `git push` runs the same checks in the pre-push hook. Never push with `--no-verify`, and never write the push stamp by hand: that is the same as `--no-verify`.
+- **Pushing.** Push with `pnpm push`: it runs the architecture contour for any code change and only then pushes the current branch. A plain `git push` runs the same check in the pre-push hook. The e2e suite runs in the pull request, not before a push (T-138). Never push with `--no-verify`, and never write the push stamp by hand: that is the same as `--no-verify`.
 - **Dependency bots.** Dependabot PRs (`dependabot/*` branches, label `dependencies`, `chore(deps): …` commits) need no card or issue. A major that needs code changes becomes a DEP card.
 - **Docker.** Remove the containers, volumes and images you created before you report; never touch resources you did not create.
 

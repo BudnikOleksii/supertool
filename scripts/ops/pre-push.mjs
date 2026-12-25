@@ -69,63 +69,30 @@ export const runArchitectureContour = (runScript = runNodeScript) =>
     ? EXIT_CODE.OK
     : EXIT_CODE.FAILURE;
 
-const runE2e = async () => {
-  const { FLAG, runE2eSuite } = await import('./e2e-run.mjs');
+// The e2e suite is not here on purpose (T-138): the pull request runs it and blocks the merge.
+export const runPushChecks = ({
+  decision,
+  runContourStep = runArchitectureContour,
+  write = log,
+}) => {
+  const contour = decision.jobs[JOB.ARCH_CONTOUR];
 
-  return runE2eSuite([FLAG.BUILD]);
-};
-
-const checkContourPasses = ({ contour, runContourStep, write }) => {
   if (!contour.run) {
     write('pre-push: architecture contour skipped, no pushed change can affect it');
-
-    return true;
-  }
-
-  write(`pre-push: running the architecture contour (${contour.reason})`);
-
-  if (runContourStep() !== EXIT_CODE.OK) {
-    write(
-      'pre-push: push rejected, the architecture contour did not pass. By hand: pnpm lint:arch:fixtures && pnpm lint:arch',
-    );
-
-    return false;
-  }
-
-  return true;
-};
-
-const runE2eCheck = async ({ e2e, runE2eStep, write }) => {
-  if (!e2e.run) {
-    write('pre-push: e2e skipped, no pushed change can affect the app');
 
     return EXIT_CODE.OK;
   }
 
-  write(`pre-push: running the e2e suite (${e2e.reason})`);
-  const exitCode = await runE2eStep();
+  write(`pre-push: running the architecture contour (${contour.reason})`);
+  const exitCode = runContourStep();
 
   if (exitCode !== EXIT_CODE.OK) {
-    write('pre-push: push rejected, the e2e suite did not pass');
+    write(
+      'pre-push: push rejected, the architecture contour did not pass. By hand: pnpm lint:arch:fixtures && pnpm lint:arch',
+    );
   }
 
   return exitCode;
-};
-
-export const runPushChecks = async ({
-  decision,
-  runContourStep = runArchitectureContour,
-  runE2eStep = runE2e,
-  write = log,
-}) => {
-  const contour = decision.jobs[JOB.ARCH_CONTOUR];
-  const e2e = decision.jobs[JOB.E2E];
-
-  if (!checkContourPasses({ contour, runContourStep, write })) {
-    return EXIT_CODE.FAILURE;
-  }
-
-  return runE2eCheck({ e2e, runE2eStep, write });
 };
 
 const stampStore = {
@@ -133,7 +100,7 @@ const stampStore = {
   consume: () => removeStamp(getStampPath(REPO_ROOT)),
 };
 
-export const main = async ({
+export const main = ({
   argumentList,
   input,
   stamps = stampStore,
@@ -147,7 +114,7 @@ export const main = async ({
 
   if (checkIsVerifiedPush({ pushedRefList, stamp })) {
     stamps.consume();
-    write(`pre-push: ${stamp.sha} was verified by pnpm push; contour and e2e not run again`);
+    write(`pre-push: ${stamp.sha} was verified by pnpm push; the contour is not run again`);
 
     return EXIT_CODE.OK;
   }
@@ -159,7 +126,7 @@ const [, scriptPath, ...scriptArgumentList] = argv;
 
 if (scriptPath !== undefined && import.meta.url === pathToFileURL(scriptPath).href) {
   exit(
-    await main({
+    main({
       argumentList: scriptArgumentList,
       input: readFileSync(STDIN_FILE_DESCRIPTOR, 'utf8'),
     }),

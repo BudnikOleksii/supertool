@@ -4,22 +4,26 @@ The regression net for Money Tracker: one spec per user flow plus visual baselin
 
 ## Run it
 
-**The suite runs on push.** `pnpm push` (`scripts/ops/push.mjs`) runs the pre-push checks of `scripts/ops/pre-push.mjs` on `HEAD` before it connects to GitHub, stamps the verified SHA, then pushes the current branch; the pre-push hook (`.husky/pre-push`) runs the same checks for a plain `git push` and skips them only for that stamped SHA (T-83). The checks build the API and the web app and run the whole suite when the pushed commits can change the running app: `apps/**`, `packages/**`, `docker/**`, the lockfile or the root build config. They skip it for code that never reaches the app (unit tests, `apps/storybook`, `packages/port-fakes`, `packages/lint-config`; T-121, T-136), for the tooling, and for docs-only and claim pushes. The path list is `scripts/ops/changed-areas.mjs`, the same one CI uses. Agents push with `pnpm push`, do not run the suite as a separate verification step and never push with `--no-verify`; a PR that needs e2e evidence quotes the output of `pnpm push`.
+**The suite runs in the pull request.** The job `e2e` runs it when the change can reach the running app: `apps/**`, `packages/**`, `docker/**`, the lockfile or the root build config. It is skipped for code that never reaches the app (unit tests, `apps/storybook`, `packages/port-fakes`, `packages/lint-config`; T-121, T-136), for the tooling and for docs. The path list is `scripts/ops/changed-areas.mjs`; a push to `main` always runs the suite. A red shard blocks the merge. `pnpm push` and the pre-push hook run no e2e (T-138).
 
-In CI the job `e2e` splits the suite into shards on arm64 runners (T-137). Every shard starts its own stack, signs the operator in itself and uploads its own report, `playwright-report-<shard>`. To repeat one by hand: `pnpm test:e2e -- --shard=1/2`.
+The job splits the suite into shards on arm64 runners (T-137). Every shard starts its own stack, signs the operator in itself and uploads its own report, `playwright-report-<shard>`. To repeat one by hand: `pnpm test:e2e -- --shard=1/2`.
 
-By hand, while writing or debugging specs:
+Do not run the whole suite by hand as an extra verification step: a PR that needs e2e evidence links its CI run. Run these by hand before you push, with `--build` after an edit of the app (without it the runner tests the old build):
+
+- a spec that you wrote or changed;
+- `src/specs/visual.spec.ts` when the change is visible on a screen of the visual baselines;
+- the spec that failed in CI, to see the failure before you fix it.
 
 ```bash
 pnpm test:e2e                                  # from the repo root: builds api + web, then runs the suite
-pnpm --filter @supertool/e2e test:e2e          # skip the turbo build (reuse existing builds)
-pnpm --filter @supertool/e2e test:e2e src/specs/transactions.spec.ts   # one spec
+pnpm --filter @supertool/e2e test:e2e --build src/specs/transactions.spec.ts   # build, then one spec
+pnpm --filter @supertool/e2e test:e2e src/specs/transactions.spec.ts   # one spec on the existing builds
 pnpm --filter @supertool/e2e test:e2e --keep-stack                     # leave the containers up afterwards
 pnpm --filter @supertool/e2e report            # open the last HTML report
 pnpm --filter @supertool/e2e stack:down        # remove a stack kept with --keep-stack
 ```
 
-Needs Docker running and ports `3000`, `3001`, `3200` and `5433` free. No `.env` file is read or needed: every value the stack needs is a constant in `src/constants/environment.ts`, and the hook fills the build-time placeholders itself when they are not set.
+Needs Docker running and ports `3000`, `3001`, `3200` and `5433` free. No `.env` file is read or needed: every value the stack needs is a constant in `src/constants/environment.ts`, and the runner fills the build-time placeholders itself when they are not set.
 
 Every command above goes through `scripts/ops/e2e-run.mjs`, which:
 
@@ -50,7 +54,7 @@ What a run does:
 - Update baselines after an intended UI change, then look at every changed PNG before committing:
 
   ```bash
-  pnpm --filter @supertool/e2e test:e2e:update src/specs/visual.spec.ts
+  pnpm --filter @supertool/e2e test:e2e:update --build src/specs/visual.spec.ts
   ```
 
 - An unexpected diff is a regression until proven otherwise. The HTML report shows expected / actual / diff.

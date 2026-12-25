@@ -36,7 +36,7 @@ Copy their shape, not their text.
 7. **Lower the limits**: `pnpm lint:arch` fails when a count drops below its limit; `pnpm lint:arch:lower-limits` writes the new one. A limit never rises.
 8. **Write the baseline spec** and match every scenario with a test.
 9. **Update the documents**: the layout list and the "Debt by slice" table of `packages/features/AGENTS.md`, the card, and the `AGENTS.md` of every other package you touched.
-10. **Prove it**: the gates with `--force`, the clean clone check, visual QA (`docs/ai/knowledge/visual-qa.md`), and e2e through `pnpm push`.
+10. **Prove it**: the gates with `--force`, the clean clone check, visual QA (`docs/ai/knowledge/visual-qa.md`), and a green job `e2e` in the pull request.
 
 ### Commit order
 
