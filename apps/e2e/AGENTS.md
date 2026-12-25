@@ -65,6 +65,7 @@ What a run does:
 - Assert on English copy; the default locale has no URL prefix.
 - No retries (`retries: 0`): a flaky test is a failing test. If a flow cannot be made reliable or the app is wrong, mark it `test.fixme` and record the reason in the task card. Never delete or loosen it silently.
 - No fixed waits (`waitForTimeout`). Wait on a URL, a role or a text.
+- **A form field with a saved value is empty until React hydrates the page.** After a `goto`, wait for that value (`toHaveValue`) before `fill()`, or the typed text can land behind it (`src/support/profile-form.ts`). An empty field needs no wait.
 - The package has no unit tests, and `turbo.json` keeps `pnpm test` from building both apps for it. Remove that override when a `test` script that needs the builds is added.
 - Mobile-only specs are listed in `MOBILE_SPEC_PATTERN` in `playwright.config.ts`.
 
