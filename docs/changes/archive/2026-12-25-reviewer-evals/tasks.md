@@ -15,9 +15,9 @@ The product does not change. The contract is `docs/sdd/spec.md` §3.4; T-143 in 
 ## 2. The cases
 
 - [x] 2.1 `docs/sdd/evals/code-reviewer/cases.json` with the nine cases of the story, and the patches of the two that need one.
-- [ ] 2.2 The full run on the skill of `main`, with its record.
-- [ ] 2.3 A run with step 7.5 and the section "Story items" cut out of the skill, with its record.
-- [ ] 2.4 The transcripts of the defect cases read no pull request body, no comment and no later record of the defect.
+- [x] 2.2 The full run on the skill of `main`, with its record.
+- [x] 2.3 A run with step 7.5 and the section "Story items" cut out of the skill, with its record.
+- [x] 2.4 The transcripts of the defect cases read no pull request body, no comment and no later record of the defect.
 
 ## 3. Docs and gates
 
