@@ -317,7 +317,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 20
     steps:
@@ -337,7 +337,7 @@ jobs:
       # pass or fail; the last step is the backstop for a killed runner.
       - name: Run Playwright e2e suite (builds api + web, starts Postgres and the pinned browser container)
         run: |
-          pnpm test:e2e -- --shard=${{ matrix.shard }}/2
+          pnpm test:e2e -- --shard=${{ matrix.shard }}/3
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
