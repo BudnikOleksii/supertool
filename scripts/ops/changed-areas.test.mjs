@@ -55,8 +55,8 @@ const listImportedPathList = ({ path, source }) =>
 const readRootFile = (path) => readFileSync(join(ROOT_DIR, path), 'utf8');
 
 // Reads the imports, so a new one cannot fall out of the map.
-const listGateScriptPathList = () => {
-  const pathSet = new Set(CI_ENTRY_SCRIPT_LIST);
+const listScriptPathList = (entryPathList) => {
+  const pathSet = new Set(entryPathList);
 
   // A set also visits what is added to it during the loop.
   for (const path of pathSet) {
@@ -160,13 +160,20 @@ describe('getJobDecision', () => {
     });
   });
 
-  describe('switcher constants the parity script reads', () => {
+  describe('files the parity script reads or imports', () => {
     it.each([
       'packages/shell/src/components/theme-switcher/constants.ts',
       'packages/shared/config/src/i18n/locales.ts',
     ])('adds i18n-parity when the switcher constants in %s change', (path) => {
       expect(getJobDecision([path]).jobs[JOB.I18N_PARITY]).toEqual({ run: true, reason: path });
     });
+
+    it.each(listScriptPathList(['scripts/check-i18n-parity.mjs']))(
+      'runs i18n-parity when %s changes, a script that the job runs',
+      (path) => {
+        expect(getJobDecision([path]).jobs[JOB.I18N_PARITY]).toEqual({ run: true, reason: path });
+      },
+    );
   });
 
   describe('run-everything paths, afk inputs and the architecture contour', () => {
@@ -188,7 +195,7 @@ describe('getJobDecision', () => {
       expect(actual.jobs[JOB.E2E].reason).toBe(path);
     });
 
-    it.each(listGateScriptPathList())(
+    it.each(listScriptPathList(CI_ENTRY_SCRIPT_LIST))(
       'runs everything when %s changes, a script that decides or runs a CI job',
       (path) => {
         expect(getJobDecision([path]).runEverything).toBe(true);
@@ -201,7 +208,7 @@ describe('getJobDecision', () => {
       ["import './a.mjs';", 'scripts/ops/a.mjs'],
       ["const { x } = await import('./a.mjs');", 'scripts/ops/a.mjs'],
       ["import { x } from '../afk/a.mjs';", 'scripts/afk/a.mjs'],
-    ])('follows the import %s of such a script', (source, expected) => {
+    ])('follows the import %s of a script', (source, expected) => {
       expect(listImportedPathList({ path: 'scripts/ops/ci-ok.mjs', source })).toEqual([expected]);
     });
 

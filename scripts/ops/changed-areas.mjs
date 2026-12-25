@@ -120,6 +120,7 @@ const JOB_PATTERN_LIST_MAP = {
   [JOB.I18N_PARITY]: [
     '**/messages/**',
     'scripts/check-i18n-parity.mjs',
+    'scripts/ops/constant-list.mjs',
     'packages/shell/src/components/theme-switcher/constants.ts',
     'packages/shared/config/src/i18n/locales.ts',
   ],
