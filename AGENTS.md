@@ -45,7 +45,7 @@ Node 26 (`.nvmrc`); pnpm switches itself to the pinned version. Run tools throug
 pnpm install
 pnpm dev                # turbo dev: api on :3001, money-tracker on :3000, storybook on :6006
 pnpm build              # turbo build
-pnpm test               # vitest in every package (the api integration specs need Docker)
+pnpm test               # vitest in every package (the api integration specs need Docker, the stories a Chromium: apps/storybook/AGENTS.md)
 pnpm lint               # oxlint over the repo + per-package lint tasks   (pnpm lint:fix)
 pnpm lint:arch          # architecture rules against their descending limits
 pnpm fmt:check          # oxfmt                                           (pnpm fmt)
