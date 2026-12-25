@@ -285,3 +285,5 @@ const [, scriptPath, ...scriptArgumentList] = argv;
 if (scriptPath !== undefined && import.meta.url === pathToFileURL(scriptPath).href) {
   exit(main(scriptArgumentList));
 }
+
+// Throw-away line of a tooling-only change (#277).
