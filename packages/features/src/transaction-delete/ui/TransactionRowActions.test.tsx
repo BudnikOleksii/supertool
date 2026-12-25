@@ -1,11 +1,12 @@
 import type { ComponentProps } from 'react';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { DeleteTransactionAction } from '../api/create-delete-transaction-action';
 
+import { prepareDeferred } from './test-support/prepare-deferred';
 import { TransactionRowActions } from './TransactionRowActions';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
@@ -77,6 +78,22 @@ const openDialog = (): void => {
 
 const confirmDelete = (): void => {
   fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }));
+};
+
+const waitForConfirmButton = async ({ isDisabled }: { isDisabled: boolean }): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Yes, delete' }).disabled).toBe(
+      isDisabled,
+    );
+  });
+};
+
+const confirmUntilFailure = async (text: string): Promise<void> => {
+  openDialog();
+  confirmDelete();
+  const alert = await screen.findByRole('alert');
+  expect(alert.textContent).toBe(text);
+  await waitForConfirmButton({ isDisabled: false });
 };
 
 const cancelDialog = async (): Promise<void> => {
@@ -167,5 +184,43 @@ describe('TransactionRowActions', () => {
 
     screen.getByText('Delete transaction?');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('removes the message of a failed request while the next request runs', async () => {
+    const nextRequest = prepareDeferred<Awaited<ReturnType<DeleteTransactionAction>>>();
+    onTestFinished(async () => {
+      await act(async () => {
+        nextRequest.resolve({ status: 'success' });
+        await nextRequest.promise;
+      });
+    });
+    deleteAction
+      .mockResolvedValueOnce({ status: 'error', code: 'NOT_FOUND', message: 'Raw message' })
+      .mockReturnValueOnce(nextRequest.promise);
+    renderActions();
+
+    await confirmUntilFailure('It no longer exists.');
+    confirmDelete();
+    await waitForConfirmButton({ isDisabled: true });
+
+    screen.getByText('Delete transaction?');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows only the message of the next request when that fails as well', async () => {
+    deleteAction
+      .mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED', message: 'Raw message' })
+      .mockResolvedValueOnce({ status: 'error', code: 'NOT_FOUND', message: 'Raw message' });
+    renderActions();
+
+    await confirmUntilFailure('The session is over. Sign in again.');
+    confirmDelete();
+    await waitFor(() => {
+      expect(screen.getAllByRole('alert').map(({ textContent }) => textContent)).toEqual([
+        'It no longer exists.',
+      ]);
+    });
+    await waitForConfirmButton({ isDisabled: false });
+    screen.getByText('Delete transaction?');
   });
 });

@@ -37,6 +37,7 @@ export const useDeleteTransaction = ({
   };
 
   const handleConfirm = (): void => {
+    setErrorCode(null);
     startTransition(async () => {
       const result = await deleteAction(input);
 
