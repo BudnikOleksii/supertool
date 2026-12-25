@@ -23,6 +23,7 @@ import {
 } from '../helpers/postgres-container.js';
 
 const NO_ROWS = 0;
+const ONE_TRANSACTION = 1;
 const EXPECTED_TARGET_TRANSACTIONS = 2;
 const EXPECTED_GRANDCHILD_TRANSACTIONS = 1;
 const EXPECTED_TOP_LEVEL_COUNT = 18;
@@ -44,6 +45,7 @@ interface CategoryBody {
 
 interface ErrorBody {
   code: string;
+  details?: { messages?: string[] };
 }
 
 interface DefaultCountsBody {
@@ -75,6 +77,12 @@ const createCategory = async (
 
 const listCategories = async (cookie: string): Promise<CategoryBody[]> =>
   readJson<CategoryBody[]>(await getJson(CATEGORIES_PATH, cookie));
+
+const listCategoryIds = async (cookie: string): Promise<string[]> => {
+  const categoryList = await listCategories(cookie);
+
+  return categoryList.map((category) => category.id);
+};
 
 const partitionByLevel = (
   list: CategoryBody[],
@@ -231,6 +239,22 @@ const seedDependentsScenario = async (
   return { withTransactions, withChildrenParent };
 };
 
+const verifyTargetRequired = async (response: Response): Promise<void> => {
+  const body = await readJson<ErrorBody>(response);
+
+  expect(response.status).toBe(HTTP_STATUS_CODE.UnprocessableEntity);
+  expect(body.code).toBe(ErrorCode.UnprocessableEntity);
+};
+
+const verifyFieldRejected = async (response: Response, fieldName: string): Promise<void> => {
+  expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
+
+  const body = await readJson<ErrorBody>(response);
+
+  expect(body.code).toBe(ErrorCode.ValidationError);
+  expect(body.details?.messages).toContainEqual(expect.stringContaining(fieldName));
+};
+
 beforeAll(async () => {
   container = await startPostgresContainer();
   const databaseUrl = buildDatabaseUrl(container);
@@ -281,8 +305,12 @@ describe('transaction categories (Testcontainers Postgres)', () => {
       cookie,
     );
 
-    expect(transactionResponse.status).toBe(HTTP_STATUS_CODE.UnprocessableEntity);
-    expect(childrenResponse.status).toBe(HTTP_STATUS_CODE.UnprocessableEntity);
+    await verifyTargetRequired(transactionResponse);
+    await verifyTargetRequired(childrenResponse);
+    expect(await listCategoryIds(cookie)).toEqual(
+      expect.arrayContaining([scenario.withTransactions.id, scenario.withChildrenParent.id]),
+    );
+    expect(await countTransactionsForCategory(scenario.withTransactions.id)).toBe(ONE_TRANSACTION);
   });
 
   it('prevents moving a category under one of its descendants (409)', async () => {
@@ -576,5 +604,70 @@ describe('no third category level (Testcontainers Postgres)', () => {
       [thirdLevelId]: middle.id,
       [otherTop.id]: null,
     });
+  });
+});
+
+describe('optional category fields reject null (Testcontainers Postgres)', () => {
+  it('rejects a new category with a null parent and creates nothing', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('create-null-parent'));
+
+    const response = await postJson(
+      CATEGORIES_PATH,
+      { name: 'Travel', type: 'expense', parentId: null },
+      cookie,
+    );
+
+    await verifyFieldRejected(response, 'parentId');
+    expect(await listCategories(cookie)).toEqual([]);
+  });
+
+  it('creates a main category when the parent is left out', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('create-missing-parent'));
+
+    const response = await postJson(CATEGORIES_PATH, { name: 'Travel', type: 'expense' }, cookie);
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.Created);
+    expect(await readJson<CategoryBody>(response)).toMatchObject({ parentId: null });
+  });
+
+  it('rejects a null transaction target for a category without linked items', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('null-target-unused'));
+    const category = await createCategory(cookie, { name: 'Pets', type: 'expense' });
+
+    const response = await deleteJson(
+      `${CATEGORIES_PATH}/${category.id}`,
+      { reassignTransactionsToCategoryId: null },
+      cookie,
+    );
+
+    await verifyFieldRejected(response, 'reassignTransactionsToCategoryId');
+    expect(await listCategoryIds(cookie)).toEqual([category.id]);
+  });
+
+  it('rejects a null transaction target for a category with a transaction', async () => {
+    const user = buildTestUser('null-target-used');
+    const cookie = await registerAndSignIn(user);
+    const userId = await resolveUserId(user.email);
+    const { withTransactions } = await seedDependentsScenario(cookie, userId);
+
+    const response = await deleteJson(
+      `${CATEGORIES_PATH}/${withTransactions.id}`,
+      { reassignTransactionsToCategoryId: null },
+      cookie,
+    );
+
+    await verifyFieldRejected(response, 'reassignTransactionsToCategoryId');
+    expect(await listCategoryIds(cookie)).toContain(withTransactions.id);
+    expect(await countTransactionsForCategory(withTransactions.id)).toBe(ONE_TRANSACTION);
+  });
+
+  it('deletes a category without linked items when no target is sent', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('missing-target'));
+    const category = await createCategory(cookie, { name: 'Pets', type: 'expense' });
+
+    const response = await deleteJson(`${CATEGORIES_PATH}/${category.id}`, {}, cookie);
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.NoContent);
+    expect(await listCategories(cookie)).toEqual([]);
   });
 });
