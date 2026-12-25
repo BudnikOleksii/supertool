@@ -19,7 +19,11 @@ The product does not change. The contract is `docs/sdd/spec.md` §3.4; T-143 in 
 - [x] 2.3 A run with step 7.5 and the section "Story items" cut out of the skill, with its record.
 - [x] 2.4 The transcripts of the defect cases read no pull request body, no comment and no later record of the defect.
 
+- [x] 2.5 The skill holds test files against the written rules (steps 7.1 and 9), because `values-listed-twice` was red. It is no longer a hold-out.
+- [x] 2.6 `clean-config` is replaced by `clean-validation` (#144): its commit had the defect of `values-listed-twice`. Accepted by the owner.
+- [x] 2.7 The full run on the changed skill and case list, with its record: nine of nine green.
+
 ## 3. Docs and gates
 
 - [x] 3.1 Spec §2, §3.4 and §5, T-143, `docs/ai/knowledge/testing.md`.
-- [ ] 3.2 `pnpm gates` is green on the last commit.
+- [x] 3.2 `pnpm gates` is green on the last commit.
