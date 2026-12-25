@@ -28,6 +28,7 @@
     "fmt:check": "oxfmt --check",
     "i18n:parity": "node scripts/check-i18n-parity.mjs",
     "gates": "node scripts/ops/run-gates.mjs",
+    "gates:probe": "node scripts/ops/run-gates.mjs --help",
     "ai:check": "node scripts/check-ai-setup.mjs",
     "check:pinned-versions": "node scripts/ops/check-pinned-versions.mjs",
     "playwright-cli": "pnpm --filter @supertool/e2e exec playwright cli",

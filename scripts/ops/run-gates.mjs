@@ -209,3 +209,5 @@ const [, scriptPath, ...scriptArgumentList] = argv;
 if (scriptPath !== undefined && import.meta.url === pathToFileURL(scriptPath).href) {
   exit(await runGates({ argumentList: scriptArgumentList }));
 }
+
+// Probe of #272, never merged.
