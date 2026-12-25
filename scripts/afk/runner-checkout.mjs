@@ -34,7 +34,9 @@ const installIfLockfileChanged = async (deps, { runnerPath, lockfileId }) => {
 // In a directory without its own `.git`, git goes up and works on the main checkout.
 const assertOwnWorktree = (topLevelPath, runnerPath) => {
   if (topLevelPath !== realpathSync(runnerPath)) {
-    throw new Error(`${runnerPath} is not a git worktree: remove the directory`);
+    throw new Error(
+      `${runnerPath} is not a git worktree: remove the directory, then run git worktree prune`,
+    );
   }
 };
 

@@ -1335,23 +1335,48 @@ const stopAfterTick = async (deps, run, { tick, entry, directive }) => {
     : null;
 };
 
-const pauseAfterTick = async (deps, { state, getStopSignal }, directive) => {
-  if (getStopSignal() !== null) {
-    return;
-  }
+const checkIsIdleWithoutModel = ({ directive, model }) =>
+  directive?.kind === DIRECTIVE.IDLE && (model ?? null) === null;
 
+const getIdleMinutes = ({ config }, { role, tick }) =>
+  checkIsIdleWithoutModel(tick) ? (config.roles[role].idleMinutes ?? null) : null;
+
+const pauseForBackoff = async (deps, { state }) => {
   const backoffList = deps.ctx.config.backoffMinutes;
   // The step may come from a process that had a longer list.
   const backoffStep = Math.min(state.backoffStep, backoffList.length - NEXT_INDEX_OFFSET);
 
+  await pauseUnlessStopped(deps, backoffList[backoffStep] * MS_PER_MINUTE);
+  state.backoffStep = backoffStep + NEXT_INDEX_OFFSET;
+};
+
+// `null` when the pause is the next step of the backoff.
+const getFixedPauseMs = ({ config }, { role }, { tick, directive }) => {
   if (directive.kind === DIRECTIVE.CONTINUE) {
-    state.backoffStep = FIRST_INDEX;
-  } else if (directive.kind === DIRECTIVE.WAIT) {
-    state.backoffStep = FIRST_INDEX;
-    await pauseUnlessStopped(deps, directive.seconds * MS_PER_SECOND);
+    return NO_PAUSE_MS;
+  }
+
+  if (directive.kind === DIRECTIVE.WAIT) {
+    return directive.seconds * MS_PER_SECOND;
+  }
+
+  const idleMinutes = getIdleMinutes({ config }, { role, tick });
+
+  return idleMinutes === null ? null : idleMinutes * MS_PER_MINUTE;
+};
+
+const pauseAfterTick = async (deps, run, { tick, directive }) => {
+  if (run.getStopSignal() !== null) {
+    return;
+  }
+
+  const fixedPauseMs = getFixedPauseMs(deps.ctx, run, { tick, directive });
+
+  if (fixedPauseMs === null) {
+    await pauseForBackoff(deps, run);
   } else {
-    await pauseUnlessStopped(deps, backoffList[backoffStep] * MS_PER_MINUTE);
-    state.backoffStep = backoffStep + NEXT_INDEX_OFFSET;
+    run.state.backoffStep = FIRST_INDEX;
+    await pauseUnlessStopped(deps, fixedPauseMs);
   }
 };
 
@@ -1361,7 +1386,7 @@ const runLoopTick = async (deps, run) => {
   const stopped = await stopAfterTick(deps, run, { tick, entry, directive });
 
   if (stopped === null) {
-    await pauseAfterTick(deps, run, directive);
+    await pauseAfterTick(deps, run, { tick, directive });
   }
 
   return stopped;
@@ -1386,11 +1411,8 @@ const notifyFailedUpdateOnce = async (deps, { agent, state }, problem) => {
 
 // No tick on old code. The loop goes on trying, because the usual cause is the network.
 const handleFailedUpdate = async (deps, run, problem) => {
-  const entry = logTick(deps, run, {
-    at: deps.ctx.now(),
-    tick: buildBrokenResult(`update: ${problem}`),
-    durationMs: 0,
-  });
+  const tick = buildBrokenResult(`update: ${problem}`);
+  const entry = logTick(deps, run, { at: deps.ctx.now(), tick, durationMs: 0 });
 
   if (run.getStopSignal() !== null) {
     return null;
@@ -1406,7 +1428,7 @@ const handleFailedUpdate = async (deps, run, problem) => {
     });
   }
 
-  await pauseAfterTick(deps, run, { kind: DIRECTIVE.IDLE });
+  await pauseAfterTick(deps, run, { tick, directive: { kind: DIRECTIVE.IDLE } });
 
   return null;
 };

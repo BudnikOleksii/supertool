@@ -177,7 +177,12 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
       },
       "tickBudgetUsd": 15
     },
-    "code-reviewer": { "instances": 1, "model": "claude-opus-5-6", "tickBudgetUsd": 5 }
+    "code-reviewer": {
+      "instances": 1,
+      "model": "claude-opus-5-6",
+      "tickBudgetUsd": 5,
+      "idleMinutes": 3
+    }
   },
   "autoMerge": true,
   "budgets": { "dailyUsd": 150, "storyUsd": 30 },
@@ -454,7 +459,7 @@ Per tick:
    - `ENABLE_CLAUDEAI_MCP_SERVERS=false` in the environment of the tick switches the MCP servers of the signed-in account off;
    - `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` switches the auto memory off (T-133);
    - `--effort medium` sets the effort level. The runner removes `CLAUDE_CODE_EFFORT_LEVEL` from the environment of the tick, because that variable wins over the flag.
-6. Parse the last `AFK-NEXT:` line and act: `continue` runs now; `wait N` sleeps N seconds; `idle` walks `backoffMinutes`; `human` calls `notify.command`, then idles; `stop` notifies and exits.
+6. Parse the last `AFK-NEXT:` line and act: `continue` runs now; `wait N` sleeps N seconds; `idle` walks `backoffMinutes`, but a role with `idleMinutes` pauses that long, every time, after an idle tick that started no model (T-142); `human` calls `notify.command`, then idles; `stop` notifies and exits.
 7. Append role, instance, item, phase, cost, duration and directive to `.afk/logs/<role>-<N>.jsonl`.
 
 Three ticks in a row with no directive or a crash stop the runner. Visual QA takes the machine lock `devserver` of `scripts/ops/machine-lock.mjs` (in `<git common dir>/supertool-locks/`, shared by every worktree; the same lock an e2e run by hand takes), because auth is pinned to `:3000`. The runner takes it around a `review` tick only for a UI story (T-80): it reads the `UI: yes|no` line the team lead copies from the implementer into the `phase=review` status comment, runs a `UI: no` review without the lock, and takes the lock when the line says `yes` or is missing. `/loop /afk-<role>` in a session stays available for debugging a role by hand.

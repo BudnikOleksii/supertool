@@ -37,6 +37,7 @@ import {
 } from './testing/fixtures.mjs';
 
 const MS_PER_MINUTE = 60_000;
+const CODE_REVIEWER_IDLE_MINUTES = 3;
 const HEAD_SHA = 'e'.repeat(40);
 const NEXT_SHA = 'f'.repeat(40);
 const RISKY_FILE = 'scripts/afk/queue.mjs';
@@ -1148,6 +1149,103 @@ describe('runLoop: AFK-NEXT', () => {
       title: 'afk',
       message: 'team-lead-1 stopped: claim on a closed issue',
     });
+  });
+});
+
+describe('runLoop: idleMinutes (#291)', () => {
+  it('keeps the pause of a role with idleMinutes while its queue is empty, then takes a new PR', async () => {
+    const harness = createHarness({
+      role: 'code-reviewer',
+      claudeList: [{ stdout: createClaudeOutput({ result: 'AFK-NEXT: stop reviewed' }) }],
+    });
+    const { pause } = harness.deps;
+    const idleTickCount = 6;
+    const idleMs = CODE_REVIEWER_IDLE_MINUTES * MS_PER_MINUTE;
+    let pausedMs = 0;
+
+    harness.deps.pause = async (milliseconds) => {
+      await pause(milliseconds);
+      pausedMs += milliseconds;
+
+      if (pausedMs === idleTickCount * idleMs - STOP_POLL_MS) {
+        harness.ctx.gh.seedPull({ headRef: 'TOOLS-9/late' });
+      }
+    };
+
+    await harness.run();
+
+    expect(harness.pauseByTickList).toEqual([...Array(idleTickCount).fill(idleMs), 0]);
+    expect(harness.claudeCallList()).toHaveLength(1);
+  });
+
+  it('walks the backoff for a role with idleMinutes when a tick crashes', async () => {
+    const harness = createHarness({
+      role: 'code-reviewer',
+      stopAfterPauseMs: (5 + 10) * MS_PER_MINUTE,
+    });
+
+    harness.deps.ctx.gh.listIssues = async () => {
+      throw new Error('GitHub is down');
+    };
+
+    await harness.run();
+
+    expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10]);
+  });
+
+  it('walks the backoff for a role with idleMinutes when the update of the loop fails', async () => {
+    const harness = createHarness({
+      role: 'code-reviewer',
+      stopAfterPauseMs: (5 + 10) * MS_PER_MINUTE,
+    });
+
+    failUpdates(harness, 2);
+    await harness.run();
+
+    expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10]);
+  });
+
+  it('starts no idleMinutes pause when a stop signal came during the idle tick', async () => {
+    const harness = createHarness({ role: 'code-reviewer' });
+    const { gh } = harness.deps.ctx;
+    const { listIssues } = gh;
+    const signal = { received: null };
+
+    gh.listIssues = async (...argList) => {
+      signal.received = 'SIGTERM';
+
+      return listIssues(...argList);
+    };
+
+    const { output } = await harness.run({ getStopSignal: () => signal.received });
+
+    expect(output).toMatchObject({ reason: STOP_REASON.SIGNAL, tickCount: 1 });
+    expect(harness.deps.pause).not.toHaveBeenCalled();
+  });
+
+  it('ends the idleMinutes pause early when .afk/STOP appears', async () => {
+    const harness = createHarness({ role: 'code-reviewer', stopAfterPauseMs: MS_PER_MINUTE });
+
+    const { output } = await harness.run();
+
+    expect(output.reason).toBe(STOP_REASON.KILL_SWITCH);
+    expect(harness.pauseByTickList).toEqual([MS_PER_MINUTE]);
+  });
+
+  it('walks the backoff for a role with idleMinutes when a paid tick ends idle', async () => {
+    const harness = createHarness({
+      role: 'code-reviewer',
+      claudeList: [
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: idle' }) },
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: idle' }) },
+      ],
+      stopAfterPauseMs: (5 + 10) * MS_PER_MINUTE,
+    });
+
+    harness.ctx.gh.seedPull({ headRef: 'TOOLS-9/open' });
+    await harness.run();
+
+    expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10]);
   });
 });
 

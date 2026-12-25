@@ -157,7 +157,12 @@ describe('afk.config.json', () => {
         },
         tickBudgetUsd: 15,
       },
-      'code-reviewer': { instances: 1, model: 'claude-opus-5-6', tickBudgetUsd: 5 },
+      'code-reviewer': {
+        instances: 1,
+        model: 'claude-opus-5-6',
+        tickBudgetUsd: 5,
+        idleMinutes: 3,
+      },
       'bug-hunter': { instances: 1, model: 'claude-sonnet-5-6' },
       'bug-fixer': { instances: 1, model: 'claude-opus-5-6' },
     });
