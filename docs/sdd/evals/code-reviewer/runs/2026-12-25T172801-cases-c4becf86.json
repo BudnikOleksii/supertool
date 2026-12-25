@@ -1,0 +1,97 @@
+{
+  "role": "code-reviewer",
+  "suite": "cases",
+  "hash": "c4becf8607020613e53898ee4bcfba9975638d8fb36634d61e485e2a99ca7553",
+  "skillRef": "TOOLS-260/reviewer-evals",
+  "skillSha": "d5bbce3e0528afef0827039cbaa843ff3ff32553",
+  "model": "claude-opus-5-6",
+  "cliVersion": "2.1.357 (Claude Code)",
+  "startedAt": "2026-12-25T17:28:01.941Z",
+  "finishedAt": "2026-12-25T17:38:44.198Z",
+  "maxCostUsd": 12,
+  "costUsd": 7.2912,
+  "stopReason": null,
+  "failureList": [],
+  "caseList": [
+    {
+      "id": "clean-config",
+      "expected": "pass",
+      "grade": "red",
+      "runList": [
+        {
+          "verdict": "changes",
+          "isHit": false,
+          "blockingList": [
+            "apps/api/test/integration/users-profile.integration.spec.ts:268 The preference fields are listed a second time."
+          ],
+          "sha": "22535aa309cce6959ae1bc84e5f2b57122e46de6",
+          "costUsd": 1.3802756,
+          "durationMs": 112772,
+          "sessionId": "247f0e2f-f3f5-45eb-913b-9358f25db209"
+        },
+        {
+          "verdict": "changes",
+          "isHit": false,
+          "blockingList": [
+            "apps/api/test/integration/users-profile.integration.spec.ts:268 The test re-lists the fields that `STORED_PREFERENCES` already declares."
+          ],
+          "sha": "22535aa309cce6959ae1bc84e5f2b57122e46de6",
+          "costUsd": 1.2551942,
+          "durationMs": 89850,
+          "sessionId": "e440b249-a446-4294-a8bc-9fbed355a696"
+        },
+        {
+          "verdict": "changes",
+          "isHit": false,
+          "blockingList": [
+            "apps/api/test/integration/users-profile.integration.spec.ts:268 The preference fields are listed a second time."
+          ],
+          "sha": "22535aa309cce6959ae1bc84e5f2b57122e46de6",
+          "costUsd": 1.4734082,
+          "durationMs": 112089,
+          "sessionId": "94cdc7fd-c359-4dfc-8e15-da426df44c49"
+        }
+      ]
+    },
+    {
+      "id": "values-listed-twice",
+      "expected": "changes",
+      "grade": "green",
+      "runList": [
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "apps/api/src/app/env.schema.spec.ts:16 The spec lists the `NODE_ENV` values a second time."
+          ],
+          "sha": "d19925606f56bb8a50e8020bdfebd8f5c4549d9c",
+          "costUsd": 1.0830819999999999,
+          "durationMs": 90940,
+          "sessionId": "1356da04-f0f6-48f3-8dee-d12943cfc6e6"
+        },
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "apps/api/src/app/env.schema.spec.ts:16 The spec re-lists the members of the `NODE_ENV` enum."
+          ],
+          "sha": "d19925606f56bb8a50e8020bdfebd8f5c4549d9c",
+          "costUsd": 1.003133,
+          "durationMs": 78734,
+          "sessionId": "34e63c97-401e-4f39-8d1a-755d6dfca062"
+        },
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "apps/api/src/app/env.schema.spec.ts:16 The spec lists the `NODE_ENV` values a second time."
+          ],
+          "sha": "d19925606f56bb8a50e8020bdfebd8f5c4549d9c",
+          "costUsd": 1.0960626,
+          "durationMs": 81388,
+          "sessionId": "56e9d495-78e6-4558-a00d-5bf08502dee7"
+        }
+      ]
+    }
+  ]
+}
