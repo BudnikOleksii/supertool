@@ -6,9 +6,12 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/.github/workflows/ci.yml",
+        "$TURBO_ROOT$/.github/actions/**",
+        "$TURBO_ROOT$/apps/*/package.json",
+        "$TURBO_ROOT$/apps/api/**/*.{ts,mts}",
+        "$TURBO_ROOT$/packages/**/package.json",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/pnpm-workspace.yaml",
-        "$TURBO_ROOT$/apps/e2e/package.json",
         "$TURBO_ROOT$/apps/e2e/.playwright/cli.config.json",
         "$TURBO_ROOT$/scripts/check-ai-setup.mjs",
         "$TURBO_ROOT$/scripts/check-ai-setup.test.mjs",
