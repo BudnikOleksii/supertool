@@ -5,6 +5,7 @@ import { expect } from '@playwright/test';
 import { WEB_URL } from '../constants/environment';
 import { signIn, signOut } from '../support/account';
 import { accountTest as test } from '../support/account-test';
+import { openProfileForm } from '../support/profile-form';
 
 const NEW_PASSWORD = 'tester-changed-password';
 const SESSION_COOKIE = 'better-auth.session_token';
@@ -20,8 +21,8 @@ const getCookieNameList = async (page: Page): Promise<string[]> => {
 };
 
 test.describe('settings', () => {
-  test('updates the profile name', async ({ page }) => {
-    await page.goto('/settings');
+  test('updates the profile name', async ({ page, account }) => {
+    await openProfileForm(page, account);
     await page.getByLabel('First name').fill('Renamed');
     await page.getByLabel('Last name').fill('Person');
     await page.getByRole('button', { name: 'Save changes' }).click();

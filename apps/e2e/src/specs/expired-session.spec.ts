@@ -6,6 +6,7 @@ import type { Account } from '../support/account';
 
 import { signIn, signOut } from '../support/account';
 import { accountTest as test } from '../support/account-test';
+import { openProfileForm } from '../support/profile-form';
 import {
   importSampleTransactions,
   openSampleTransactionList,
@@ -94,7 +95,7 @@ test.describe('expired session on a mutation surface', () => {
   });
 
   test('keeps the typed profile name and links to sign-in', async ({ browser, page, account }) => {
-    await page.goto('/settings');
+    await openProfileForm(page, account);
     await page.getByLabel('First name').fill('Renamed');
     await revokeSessionOnServer({ browser, page, account });
     await page.getByRole('button', { name: 'Save changes' }).click();
