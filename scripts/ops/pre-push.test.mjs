@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { JOB } from './changed-areas.mjs';
+import { getJobDecision, JOB } from './changed-areas.mjs';
 import {
   BUILD_ENVIRONMENT_DEFAULTS,
   FLAG,
@@ -46,7 +46,7 @@ const decideByShaMap = (pathListBySha) =>
     pushedRefList: Object.keys(pathListBySha).map((localSha) => ({ localSha })),
     remote: 'origin',
     findMergeBase: () => 'base',
-    listChangedPaths: ({ head }) => pathListBySha[head],
+    decideDiff: ({ head }) => getJobDecision(pathListBySha[head]),
   });
 
 describe('getPushDecision', () => {
@@ -88,7 +88,7 @@ describe('getPushDecision', () => {
       findMergeBase: () => {
         throw new Error('no merge base');
       },
-      listChangedPaths: () => [],
+      decideDiff: () => getJobDecision([]),
     });
 
     expect(actual.jobs[JOB.E2E]).toEqual({ run: true, reason: 'no merge base with fork/main' });
@@ -187,7 +187,7 @@ const decideByPathList = (pathList) =>
     pushedRefList: [{ localSha: LOCAL_SHA }],
     remote: 'origin',
     findMergeBase: () => 'base',
-    listChangedPaths: () => pathList,
+    decideDiff: () => getJobDecision(pathList),
   });
 
 describe('getPushDecision for the architecture contour', () => {

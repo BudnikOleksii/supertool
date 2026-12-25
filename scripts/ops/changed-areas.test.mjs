@@ -1,13 +1,22 @@
-import { describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  checkIsLocalManifestChange,
   formatGithubOutput,
+  getDiffDecision,
   getJobDecision,
   JOB,
   JOB_LIST,
+  listChangedScriptList,
+  listCiScriptNameList,
   mergeJobDecisionList,
   prepareFullRunDecision,
   REASON,
+  TEST_SCOPE,
 } from './changed-areas.mjs';
 
 const getRunningJobList = (decision) => JOB_LIST.filter((job) => decision.jobs[job].run);
@@ -24,6 +33,34 @@ const ANY_CODE_JOB_LIST = [
   JOB.TEST,
   JOB.STORYBOOK,
 ];
+
+// A change of the tooling cannot reach a package or an app (T-136).
+const TOOLING_JOB_LIST = [JOB.LINT, JOB.ARCH_CONTOUR, JOB.FMT_CHECK, JOB.AI_SETUP, JOB.TEST];
+
+const OPS_DIR = import.meta.dirname;
+const LOCAL_IMPORT_PATTERN = /from '\.\/(?<file>[\w-]+\.mjs)'/gu;
+const CI_ENTRY_SCRIPT_LIST = ['changed-areas.mjs', 'ci-ok.mjs', 'e2e-run.mjs'];
+
+const listImportedFileList = (file) =>
+  [...readFileSync(join(OPS_DIR, file), 'utf8').matchAll(LOCAL_IMPORT_PATTERN)].map(
+    ({ groups }) => groups.file,
+  );
+
+// Reads the imports, so a new one cannot fall out of the map.
+const listGateScriptPathList = () => {
+  const fileSet = new Set(CI_ENTRY_SCRIPT_LIST);
+
+  // A set also visits what is added to it during the loop.
+  for (const file of fileSet) {
+    for (const importedFile of listImportedFileList(file)) {
+      fileSet.add(importedFile);
+    }
+  }
+
+  return [...fileSet].map((file) => `scripts/ops/${file}`);
+};
+
+const readRootFile = (path) => readFileSync(join(OPS_DIR, '..', '..', path), 'utf8');
 
 describe('getJobDecision', () => {
   describe('one changed area', () => {
@@ -135,28 +172,22 @@ describe('getJobDecision', () => {
       'pnpm-workspace.yaml',
       'package.json',
       '.nvmrc',
-      'afk.config.json',
       'scripts/ops/changed-areas.mjs',
     ])('runs everything when %s changes', (path) => {
       const actual = getJobDecision(['docs/modernization/README.md', path]);
 
       expect(getRunningJobList(actual)).toEqual(JOB_LIST);
       expect(actual.runEverything).toBe(true);
+      expect(actual.testScope).toBe(TEST_SCOPE.ALL);
       expect(actual.jobs[JOB.E2E].reason).toBe(path);
     });
 
-    it('runs the code jobs, not e2e, for the specs the afk tests take as input', () => {
-      const actual = getJobDecision(['docs/specs/transactions/spec.md']);
-
-      expect(getRunningJobList(actual)).toEqual(ANY_CODE_JOB_LIST);
-      expect(getJobDecision(['docs/changes/12-export/tasks.md']).jobs[JOB.TEST].run).toBe(true);
-    });
-
-    it('runs the code jobs, not e2e, for the afk scripts', () => {
-      expect(getRunningJobList(getJobDecision(['scripts/afk/queue.mjs']))).toEqual(
-        ANY_CODE_JOB_LIST,
-      );
-    });
+    it.each(listGateScriptPathList())(
+      'runs everything when %s changes, a script that decides or runs a CI job',
+      (path) => {
+        expect(getJobDecision([path]).runEverything).toBe(true);
+      },
+    );
 
     it.each([
       'packages/lint-config/rules/registry.mjs',
@@ -196,6 +227,92 @@ describe('getJobDecision', () => {
       ]);
 
       expect(actual.jobs[JOB.ARCH_CONTOUR].run).toBe(false);
+    });
+  });
+
+  describe('tooling', () => {
+    it.each([
+      'scripts/afk/queue.mjs',
+      'scripts/afk/queue.test.mjs',
+      'scripts/ops/guard-bash.mjs',
+      'scripts/ops/run-gates.mjs',
+      'afk.config.json',
+      'docs/specs/transactions/spec.md',
+      'docs/changes/12-export/tasks.md',
+    ])('runs lint, the contour and the tests of the tooling when only %s changes', (path) => {
+      const actual = getJobDecision([path, 'docs/modernization/decisions.md']);
+
+      expect(getRunningJobList(actual)).toEqual(TOOLING_JOB_LIST);
+      expect(actual.testScope).toBe(TEST_SCOPE.TOOLING);
+      expect(actual.jobs[JOB.TEST].reason).toBe(path);
+    });
+
+    it.each([
+      'packages/shared/ui/src/button/Button.tsx',
+      'packages/lint-config/rules/registry.mjs',
+      'scripts/check-ai-setup.mjs',
+      '.husky/pre-push',
+    ])('runs the tests of every package when %s changes with the tooling', (path) => {
+      const actual = getJobDecision(['scripts/afk/queue.mjs', path]);
+
+      expect(actual.testScope).toBe(TEST_SCOPE.ALL);
+      expect(actual.jobs[JOB.BUILD]).toEqual({ run: true, reason: path });
+      expect(actual.jobs[JOB.STORYBOOK].run).toBe(true);
+    });
+
+    it('counts a local change of the root manifest as tooling, and any other one as everything', () => {
+      const pathList = ['package.json', 'scripts/afk/queue.mjs'];
+      const local = getJobDecision(pathList, { isLocalManifestChange: true });
+
+      expect(getRunningJobList(local)).toEqual(TOOLING_JOB_LIST);
+      expect(local.testScope).toBe(TEST_SCOPE.TOOLING);
+      expect(getJobDecision(pathList).runEverything).toBe(true);
+    });
+
+    it('does not let a local change of the root manifest hide another path', () => {
+      const options = { isLocalManifestChange: true };
+
+      expect(getJobDecision(['package.json', 'pnpm-lock.yaml'], options).runEverything).toBe(true);
+      expect(
+        getJobDecision(['package.json', 'apps/api/src/main.ts'], options).jobs[JOB.E2E].run,
+      ).toBe(true);
+    });
+  });
+
+  describe('code that never reaches the running app', () => {
+    const NOT_IN_APP_PATH_LIST = [
+      'apps/api/src/users/users.service.spec.ts',
+      'apps/api/test/integration/seed.integration.spec.ts',
+      'apps/api/test/helpers/build-api.ts',
+      'apps/money-tracker/src/proxy.test.ts',
+      'apps/money-tracker/src/app/[locale]/layout.test.tsx',
+      'packages/shared/core/src/primitives/money.test.ts',
+      'apps/storybook/src/ui/Button.stories.tsx',
+      'apps/storybook/.storybook/main.ts',
+      'packages/features/src/transactions-list/ui/TransactionFilters.test.tsx',
+      'packages/port-fakes/src/create-fake-backend-api.ts',
+    ];
+
+    it.each(NOT_IN_APP_PATH_LIST)('runs the code jobs without e2e when only %s changes', (path) => {
+      const actual = getJobDecision([path]);
+
+      expect(actual.jobs[JOB.E2E]).toEqual({ run: false, reason: REASON.NO_MATCH });
+      expect(ANY_CODE_JOB_LIST.every((job) => actual.jobs[job].run)).toBe(true);
+      expect(actual.testScope).toBe(TEST_SCOPE.ALL);
+    });
+
+    it.each([
+      'apps/e2e/src/specs/transactions.spec.ts',
+      'apps/e2e/baselines/transactions-light--desktop.png',
+      'apps/money-tracker/src/app/[locale]/page.tsx',
+      'apps/new-tool/src/page.test.tsx',
+      'packages/features/src/testing.ts',
+      'packages/shared/ui/src/latest.spec/index.ts',
+    ])('still runs e2e when %s changes with them', (path) => {
+      expect(getJobDecision([...NOT_IN_APP_PATH_LIST, path]).jobs[JOB.E2E]).toEqual({
+        run: true,
+        reason: path,
+      });
     });
   });
 
@@ -260,12 +377,147 @@ describe('mergeJobDecisionList', () => {
   });
 });
 
+describe('mergeJobDecisionList test scope', () => {
+  it.each([
+    [['scripts/afk/a.mjs'], ['afk.config.json'], TEST_SCOPE.TOOLING],
+    [['scripts/afk/a.mjs'], ['packages/features/src/a.ts'], TEST_SCOPE.ALL],
+  ])('%j and %j: %s', (first, second, expected) => {
+    const actual = mergeJobDecisionList([getJobDecision(first), getJobDecision(second)]);
+
+    expect(actual.testScope).toBe(expected);
+  });
+});
+
 describe('formatGithubOutput', () => {
-  it('writes one name=value line per job', () => {
+  it('writes one name=value line per job and the scope of the tests', () => {
     const actual = formatGithubOutput(getJobDecision(['docs/a.md']));
 
     expect(actual).toContain('fmt-check=true\n');
     expect(actual).toContain('e2e=false\n');
-    expect(actual.trim().split('\n')).toHaveLength(JOB_LIST.length);
+    expect(actual).toContain('test-scope=all\n');
+    expect(actual.trim().split('\n')).toHaveLength(JOB_LIST.length + 1);
+    expect(formatGithubOutput(getJobDecision(['afk.config.json']))).toContain(
+      'test-scope=tooling\n',
+    );
+  });
+});
+
+describe('listCiScriptNameList', () => {
+  it('reads the short and the long form, with arguments, and adds the pre and post scripts', () => {
+    const nameList = listCiScriptNameList('run: |\n  pnpm lint:arch --x\n  pnpm run build\n');
+
+    expect(nameList).toEqual(
+      expect.arrayContaining(['lint:arch', 'prelint:arch', 'postlint:arch', 'build', 'prebuild']),
+    );
+    expect(nameList).not.toContain('run');
+  });
+});
+
+describe('listChangedScriptList', () => {
+  const scriptNameList = ['lint', 'test'];
+
+  it.each([
+    ['{"scripts":{"lint":"a","test":"b"}}', '{"scripts":{"test":"b","lint":"a","dev":"c"}}', []],
+    ['{"scripts":{"lint":"a"}}', '{"scripts":{"lint":"a","test":"b"}}', ['test']],
+    ['{"scripts":{"lint":"a"}}', '{}', ['lint']],
+    ['{"scripts":{"lint":"a"}}', null, null],
+    ['not json', '{}', null],
+  ])('%s → %s: %j', (baseText, headText, expected) => {
+    expect(listChangedScriptList({ baseText, headText, scriptNameList })).toEqual(expected);
+  });
+});
+
+const WORKFLOW = 'run: |\n  pnpm lint\n  pnpm test --filter=a\n';
+
+const prepareManifest = ({ scripts = {}, ...rest } = {}) =>
+  JSON.stringify({
+    name: 'supertool',
+    scripts: { lint: 'oxlint', test: 'turbo run test', gates: 'node gates.mjs', ...scripts },
+    devDependencies: { turbo: '2.0.0' },
+    ...rest,
+  });
+
+describe('checkIsLocalManifestChange', () => {
+  it.each([
+    ['a script that CI does not run', { scripts: { gates: 'node other.mjs', extra: 'x' } }, true],
+    ['a script that CI runs', { scripts: { lint: 'true' } }, false],
+    ['a hook of a script that CI runs', { scripts: { pretest: 'x' } }, false],
+    ['a script that the install runs', { scripts: { postinstall: 'x' } }, false],
+    ['a dependency', { devDependencies: { turbo: '2.0.1' } }, false],
+    ['a new field', { engines: { node: '26' } }, false],
+  ])('%s: %s', (_name, change, expected) => {
+    const actual = checkIsLocalManifestChange({
+      baseText: prepareManifest(),
+      headText: prepareManifest(change),
+      workflow: WORKFLOW,
+    });
+
+    expect(actual).toBe(expected);
+  });
+
+  it.each([
+    ['not json', prepareManifest()],
+    [prepareManifest(), 'not json'],
+    ['null', prepareManifest()],
+  ])('is false when a side cannot be read: %s → %s', (baseText, headText) => {
+    expect(checkIsLocalManifestChange({ baseText, headText, workflow: WORKFLOW })).toBe(false);
+  });
+});
+
+describe('the root scripts of this repository', () => {
+  it('has no script that CI runs and that calls a root script CI does not name', () => {
+    const { scripts } = JSON.parse(readRootFile('package.json'));
+    const ciNameList = listCiScriptNameList(readRootFile('.github/workflows/ci.yml'));
+    const hiddenList = ciNameList
+      .flatMap((name) => listCiScriptNameList(scripts[name] ?? ''))
+      .filter((name) => Object.hasOwn(scripts, name) && !ciNameList.includes(name));
+
+    expect(ciNameList).toContain('test:e2e');
+    expect(hiddenList).toEqual([]);
+  });
+});
+
+describe('getDiffDecision', () => {
+  let cwd = '';
+  const git = (...argumentList) =>
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...argumentList], {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  const commitManifest = (text) => {
+    writeFileSync(join(cwd, 'package.json'), text);
+    git('add', '--all');
+    git('commit', '--quiet', '--message', 'x');
+  };
+
+  beforeEach(() => {
+    cwd = mkdtempSync(join(tmpdir(), 'changed-areas-'));
+    git('init', '--quiet');
+    commitManifest(prepareManifest());
+  });
+
+  afterEach(() => {
+    rmSync(cwd, { recursive: true, force: true });
+  });
+
+  it.each([
+    [{ scripts: { gates: 'node other.mjs' } }, false],
+    [{ scripts: { lint: 'true' } }, true],
+    [{ devDependencies: {} }, true],
+  ])('compares the root manifest of both commits: %j', (change, runEverything) => {
+    commitManifest(prepareManifest(change));
+
+    const actual = getDiffDecision({ base: 'HEAD^1', head: 'HEAD', cwd });
+
+    expect(actual.runEverything).toBe(runEverything);
+    expect(actual.jobs[JOB.E2E].run).toBe(runEverything);
+  });
+
+  it('runs everything when the root manifest is deleted', () => {
+    git('rm', '--quiet', 'package.json');
+    git('commit', '--quiet', '--message', 'x');
+
+    expect(getDiffDecision({ base: 'HEAD^1', head: 'HEAD', cwd }).runEverything).toBe(true);
   });
 });
