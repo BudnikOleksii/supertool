@@ -105,7 +105,8 @@
             "type": "object",
             "additionalProperties": { "type": "string", "minLength": 1 }
           },
-          "tickBudgetUsd": { "type": "number", "minimum": 0 }
+          "tickBudgetUsd": { "type": "number", "minimum": 0 },
+          "idleMinutes": { "type": "number", "minimum": 1 }
         }
       }
     },

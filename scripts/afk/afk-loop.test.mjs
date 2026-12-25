@@ -37,6 +37,7 @@ import {
 } from './testing/fixtures.mjs';
 
 const MS_PER_MINUTE = 60_000;
+const CODE_REVIEWER_IDLE_MINUTES = 3;
 const HEAD_SHA = 'e'.repeat(40);
 const NEXT_SHA = 'f'.repeat(40);
 const RISKY_FILE = 'scripts/afk/queue.mjs';
@@ -946,6 +947,62 @@ describe('runLoop: AFK-NEXT', () => {
 
     expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10, 20, 30, 30]);
     expect(harness.deps.pause.mock.calls.every(([ms]) => ms <= STOP_POLL_MS)).toBe(true);
+  });
+
+  it('keeps the pause of a role with idleMinutes while its queue is empty, then takes a new PR', async () => {
+    const harness = createHarness({
+      role: 'code-reviewer',
+      claudeList: [{ stdout: createClaudeOutput({ result: 'AFK-NEXT: stop reviewed' }) }],
+    });
+    const { pause } = harness.deps;
+    const idleTickCount = 6;
+    const idleMs = CODE_REVIEWER_IDLE_MINUTES * MS_PER_MINUTE;
+    let pausedMs = 0;
+
+    harness.deps.pause = async (milliseconds) => {
+      await pause(milliseconds);
+      pausedMs += milliseconds;
+
+      if (pausedMs === idleTickCount * idleMs - STOP_POLL_MS) {
+        harness.ctx.gh.seedPull({ headRef: 'TOOLS-9/late' });
+      }
+    };
+
+    await harness.run();
+
+    expect(harness.pauseByTickList).toEqual([...Array(idleTickCount).fill(idleMs), 0]);
+    expect(harness.claudeCallList()).toHaveLength(1);
+  });
+
+  it('walks the backoff for a role with idleMinutes when a tick crashes', async () => {
+    const harness = createHarness({
+      role: 'code-reviewer',
+      stopAfterPauseMs: (5 + 10) * MS_PER_MINUTE,
+    });
+
+    harness.deps.ctx.gh.listIssues = async () => {
+      throw new Error('GitHub is down');
+    };
+
+    await harness.run();
+
+    expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10]);
+  });
+
+  it('walks the backoff for a role with idleMinutes when a paid tick ends idle', async () => {
+    const harness = createHarness({
+      role: 'code-reviewer',
+      claudeList: [
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: idle' }) },
+        { stdout: createClaudeOutput({ result: 'AFK-NEXT: idle' }) },
+      ],
+      stopAfterPauseMs: (5 + 10) * MS_PER_MINUTE,
+    });
+
+    harness.ctx.gh.seedPull({ headRef: 'TOOLS-9/open' });
+    await harness.run();
+
+    expect(harness.pauseByTickList.map((ms) => ms / MS_PER_MINUTE)).toEqual([5, 10]);
   });
 
   it('resets the backoff after work', async () => {

@@ -49,6 +49,19 @@ describe('validateConfig', () => {
     ]);
   });
 
+  it('rejects an idle pause under one minute', () => {
+    const rawConfig = readRawConfig();
+    const { 'code-reviewer': reviewer } = rawConfig.roles;
+    const config = {
+      ...rawConfig,
+      roles: { ...rawConfig.roles, 'code-reviewer': { ...reviewer, idleMinutes: 0 } },
+    };
+
+    expect(validateConfig(config, readSchema())).toEqual([
+      '/roles/code-reviewer/idleMinutes: must be at least 1',
+    ]);
+  });
+
   it('rejects a label without details and a heartbeat that is not below the TTL', () => {
     const rawConfig = readRawConfig();
     const { idea: _idea, ...labelDetails } = rawConfig.labelDetails;

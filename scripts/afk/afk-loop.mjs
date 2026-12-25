@@ -1249,14 +1249,24 @@ const stopAfterTick = async (deps, run, { tick, entry, directive }) => {
     : null;
 };
 
-const pauseAfterTick = async (deps, { state }, directive) => {
+const checkIsIdleWithoutModel = ({ directive, model }) =>
+  directive?.kind === DIRECTIVE.IDLE && (model ?? null) === null;
+
+const getIdleMinutes = ({ config }, { role, tick }) =>
+  checkIsIdleWithoutModel(tick) ? (config.roles[role].idleMinutes ?? null) : null;
+
+const pauseAfterTick = async (deps, { role, state }, { tick, directive }) => {
   const backoffList = deps.ctx.config.backoffMinutes;
+  const idleMinutes = getIdleMinutes(deps.ctx, { role, tick });
 
   if (directive.kind === DIRECTIVE.CONTINUE) {
     state.backoffStep = FIRST_INDEX;
   } else if (directive.kind === DIRECTIVE.WAIT) {
     state.backoffStep = FIRST_INDEX;
     await pauseUnlessStopped(deps, directive.seconds * MS_PER_SECOND);
+  } else if (idleMinutes !== null) {
+    state.backoffStep = FIRST_INDEX;
+    await pauseUnlessStopped(deps, idleMinutes * MS_PER_MINUTE);
   } else {
     await pauseUnlessStopped(deps, backoffList[state.backoffStep] * MS_PER_MINUTE);
     state.backoffStep = Math.min(
@@ -1272,7 +1282,7 @@ const runLoopTick = async (deps, run) => {
   const stopped = await stopAfterTick(deps, run, { tick, entry, directive });
 
   if (stopped === null) {
-    await pauseAfterTick(deps, run, directive);
+    await pauseAfterTick(deps, run, { tick, directive });
   }
 
   return stopped;
