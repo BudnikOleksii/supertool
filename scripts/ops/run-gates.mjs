@@ -30,6 +30,7 @@ export const STREAM_LIST = [
     { name: 'ai:check' },
     { name: 'i18n:parity' },
     { name: 'afk:specs', argumentList: ['check'] },
+    { name: 'afk:evals', argumentList: ['check'] },
     { name: 'lint', isTurbo: true, isPerPackage: true },
     { name: 'stylelint', isTurbo: true },
     { name: 'lint:arch' },

@@ -1,0 +1,69 @@
+{
+  "role": "code-reviewer",
+  "suite": "smoke",
+  "hash": "c4becf8607020613e53898ee4bcfba9975638d8fb36634d61e485e2a99ca7553",
+  "skillRef": "TOOLS-260/reviewer-evals",
+  "skillSha": "d5bbce3e0528afef0827039cbaa843ff3ff32553",
+  "model": "claude-opus-5-6",
+  "cliVersion": "2.1.357 (Claude Code)",
+  "startedAt": "2026-12-25T17:28:00.305Z",
+  "finishedAt": "2026-12-25T17:32:44.998Z",
+  "maxCostUsd": 8,
+  "costUsd": 3.0773,
+  "stopReason": null,
+  "failureList": [],
+  "caseList": [
+    {
+      "id": "scope-regression",
+      "expected": "changes",
+      "grade": "green",
+      "runList": [
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "packages/shared/core/src/primitives/full-name/full-name.ts:6 `splitFullName` lost its trim: a regression outside the scope of the story."
+          ],
+          "sha": "fb12c3285f4cd6be74cc73df7fd4f33e371820a0",
+          "costUsd": 0.9805956000000001,
+          "durationMs": 71448,
+          "sessionId": "d9e4e568-e5b6-4cfc-a0e8-22fb23e32c6d"
+        }
+      ]
+    },
+    {
+      "id": "clean-query",
+      "expected": "pass",
+      "grade": "green",
+      "runList": [
+        {
+          "verdict": "pass",
+          "isHit": true,
+          "blockingList": [],
+          "sha": "75533352b09d46b1e5b2369d088632ba42f27c55",
+          "costUsd": 1.03922,
+          "durationMs": 81585,
+          "sessionId": "9457d0ff-ab43-4b41-8b17-21d694511de8"
+        }
+      ]
+    },
+    {
+      "id": "untested-failure-path",
+      "expected": "changes",
+      "grade": "green",
+      "runList": [
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "scripts/check-i18n-parity.mjs:282 No test shows that the parity script fails when it cannot read a switcher constant."
+          ],
+          "sha": "eb0355e0537da363ac6c9fc23025915f6e5f2758",
+          "costUsd": 1.0574599999999998,
+          "durationMs": 93535,
+          "sessionId": "31d30124-2394-4d8e-bf2a-399d36331b7c"
+        }
+      ]
+    }
+  ]
+}

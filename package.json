@@ -41,6 +41,7 @@
     "afk:criteria": "node scripts/afk/criteria.mjs",
     "afk:pr-body": "node scripts/afk/pr-body.mjs",
     "afk:bootstrap-labels": "node scripts/afk/bootstrap-labels.mjs",
+    "afk:evals": "node scripts/afk/evals.mjs",
     "afk:loop": "node scripts/afk/afk-loop.mjs",
     "commitlint": "commitlint --edit",
     "prepare": "husky || true"

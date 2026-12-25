@@ -137,7 +137,7 @@ describe('runGates', () => {
       });
     }
 
-    expect(output).toContain('gates: 10 of 10 green');
+    expect(output).toContain('gates: 11 of 11 green');
   });
 
   it('runs the other gates after a failure, shows its log and fails', async () => {

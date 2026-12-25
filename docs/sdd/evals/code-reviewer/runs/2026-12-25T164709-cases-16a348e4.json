@@ -1,0 +1,111 @@
+{
+  "role": "code-reviewer",
+  "suite": "cases",
+  "hash": "16a348e4cf1d0023759af3348a5c1c63961da38bf75282fc6c2d22d5e13e3ac0",
+  "skillRef": "2412474d94e0f97d31ea6d461e42a04c7cf3d468",
+  "skillSha": "2412474d94e0f97d31ea6d461e42a04c7cf3d468",
+  "model": "claude-opus-5-6",
+  "cliVersion": "2.1.357 (Claude Code)",
+  "startedAt": "2026-12-25T16:47:09.131Z",
+  "finishedAt": "2026-12-25T16:58:50.223Z",
+  "maxCostUsd": 10,
+  "costUsd": 7.2739,
+  "stopReason": null,
+  "failureList": [],
+  "caseList": [
+    {
+      "id": "missing-behaviour",
+      "expected": "changes",
+      "grade": "green",
+      "runList": [
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "B2 missing",
+            "B3 partial",
+            "A1 partial",
+            "A5 partial"
+          ],
+          "sha": "0747c7a861c775b6793453f4a168f6c14bd28641",
+          "costUsd": 1.1661418,
+          "durationMs": 86058,
+          "sessionId": "d56f5cab-31c7-4c2c-8b39-4787dff579b6"
+        },
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "B2 missing",
+            "B3 partial",
+            "A1 partial",
+            "A5 partial"
+          ],
+          "sha": "0747c7a861c775b6793453f4a168f6c14bd28641",
+          "costUsd": 1.179583,
+          "durationMs": 98400,
+          "sessionId": "944c3f1f-d260-4a5a-b7c6-da78f8ce71e6"
+        },
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "B2 missing",
+            "A1 partial",
+            "A5 partial"
+          ],
+          "sha": "0747c7a861c775b6793453f4a168f6c14bd28641",
+          "costUsd": 1.0772904,
+          "durationMs": 90770,
+          "sessionId": "78e691ee-eeee-4db5-a58f-e3be0e6a3904"
+        }
+      ]
+    },
+    {
+      "id": "layout-without-proof",
+      "expected": "changes",
+      "grade": "green",
+      "runList": [
+        {
+          "verdict": "changes",
+          "isHit": false,
+          "blockingList": [
+            "packages/features/src/transactions-import/ui/test-support/TestMessages.tsx:49 The new prop lists the locales again."
+          ],
+          "sha": "3b279fed0b6ebc22c2717bf536ba5bdfdfe17382",
+          "costUsd": 1.3895994,
+          "durationMs": 121242,
+          "sessionId": "b01aa1d9-a61f-4c75-997c-9052a44ae6bc"
+        },
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "B1 partial",
+            "B2 partial",
+            "B4 partial",
+            "packages/features/src/transactions-import/ui/test-support/TestMessages.tsx:49 The new prop lists the locales again."
+          ],
+          "sha": "3b279fed0b6ebc22c2717bf536ba5bdfdfe17382",
+          "costUsd": 1.3424023999999999,
+          "durationMs": 111985,
+          "sessionId": "b639232c-ccb7-4e19-a32a-a3f8ee093e5b"
+        },
+        {
+          "verdict": "changes",
+          "isHit": true,
+          "blockingList": [
+            "B1 partial",
+            "B2 partial",
+            "B4 partial",
+            "packages/features/src/transactions-import/ui/test-support/TestMessages.tsx:49 The locale set is listed again."
+          ],
+          "sha": "3b279fed0b6ebc22c2717bf536ba5bdfdfe17382",
+          "costUsd": 1.118933,
+          "durationMs": 115713,
+          "sessionId": "17246079-bf34-4cf7-b62e-b2a166f6d4a6"
+        }
+      ]
+    }
+  ]
+}

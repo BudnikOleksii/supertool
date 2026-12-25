@@ -315,6 +315,10 @@ jobs:
         run: |
           node scripts/check-ai-setup.mjs
 
+      - name: Check that the code reviewer was measured
+        run: |
+          node scripts/afk/evals.mjs check
+
   client-drift:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.client-drift != 'false' }}

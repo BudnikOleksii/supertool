@@ -1,0 +1,190 @@
+diff --git a/apps/api/src/modules/transaction-categories/dtos/update-category.dto.spec.ts b/apps/api/src/modules/transaction-categories/dtos/update-category.dto.spec.ts
+deleted file mode 100644
+index 2d05e90e..00000000
+--- a/apps/api/src/modules/transaction-categories/dtos/update-category.dto.spec.ts
++++ /dev/null
+@@ -1,33 +0,0 @@
+-import { plainToInstance } from 'class-transformer';
+-import { validate } from 'class-validator';
+-import { describe, expect, it } from 'vitest';
+-
+-import { UpdateCategoryDto } from './update-category.dto';
+-
+-interface ValidationOutcome {
+-  dto: UpdateCategoryDto;
+-  errorPropertyList: string[];
+-}
+-
+-const validateBody = async (input: Record<string, unknown>): Promise<ValidationOutcome> => {
+-  const dto = plainToInstance(UpdateCategoryDto, input);
+-  const errorList = await validate(dto);
+-
+-  return { dto, errorPropertyList: errorList.map((error) => error.property) };
+-};
+-
+-describe('UpdateCategoryDto', () => {
+-  it('rejects a null name', async () => {
+-    const { errorPropertyList } = await validateBody({ name: null });
+-
+-    expect(errorPropertyList).toEqual(['name']);
+-  });
+-
+-  it('accepts a null parent alone, keeps it null and leaves the name undefined', async () => {
+-    const { dto, errorPropertyList } = await validateBody({ parentId: null });
+-
+-    expect(errorPropertyList).toEqual([]);
+-    expect(dto.parentId).toBeNull();
+-    expect(dto.name).toBeUndefined();
+-  });
+-});
+diff --git a/apps/api/src/modules/transaction-categories/dtos/update-category.dto.ts b/apps/api/src/modules/transaction-categories/dtos/update-category.dto.ts
+index 5e2db63f..809240aa 100644
+--- a/apps/api/src/modules/transaction-categories/dtos/update-category.dto.ts
++++ b/apps/api/src/modules/transaction-categories/dtos/update-category.dto.ts
+@@ -1,6 +1,6 @@
+ import { ApiPropertyOptional } from '@nestjs/swagger';
+ import { Transform } from 'class-transformer';
+-import { IsOptional, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
++import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+ 
+ import { NAME_MAX_LENGTH, NAME_MIN_LENGTH } from '@supertool/shared/constants/validation';
+ 
+@@ -8,7 +8,7 @@ import { trimValue } from '../../../shared/transforms/trim-value';
+ 
+ export class UpdateCategoryDto {
+   @ApiPropertyOptional({ type: String, minLength: NAME_MIN_LENGTH, maxLength: NAME_MAX_LENGTH })
+-  @ValidateIf((_dto, value) => value !== undefined)
++  @IsOptional()
+   @Transform(trimValue)
+   @IsString()
+   @MinLength(NAME_MIN_LENGTH)
+diff --git a/apps/api/test/integration/transaction-categories.integration.spec.ts b/apps/api/test/integration/transaction-categories.integration.spec.ts
+index 6c1c13fd..16d10953 100644
+--- a/apps/api/test/integration/transaction-categories.integration.spec.ts
++++ b/apps/api/test/integration/transaction-categories.integration.spec.ts
+@@ -5,7 +5,6 @@ import { randomUUID } from 'node:crypto';
+ import { Pool } from 'pg';
+ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+ 
+-import { ErrorCode } from '@supertool/shared/constants/error-codes';
+ import { HTTP_STATUS_CODE } from '@supertool/shared/constants/http-status-code';
+ 
+ import { buildTestUser, createAuthClient } from '../helpers/auth-client.js';
+@@ -42,10 +41,6 @@ interface CategoryBody {
+   updatedAt: string;
+ }
+ 
+-interface ErrorBody {
+-  code: string;
+-}
+-
+ interface DefaultCountsBody {
+   topLevelCreated: number;
+   childrenCreated: number;
+@@ -178,22 +173,6 @@ const verifyReassignIntegrity = async (
+   expect(movedGrandchild?.parentId).toBe(scenario.parent.id);
+ };
+ 
+-interface ParentAndChild {
+-  parent: CategoryBody;
+-  child: CategoryBody;
+-}
+-
+-const seedParentAndChild = async (cookie: string): Promise<ParentAndChild> => {
+-  const parent = await createCategory(cookie, { name: 'Travel', type: 'expense' });
+-  const child = await createCategory(cookie, {
+-    name: 'Flights',
+-    type: 'expense',
+-    parentId: parent.id,
+-  });
+-
+-  return { parent, child };
+-};
+-
+ interface DependentsScenario {
+   withTransactions: CategoryBody;
+   withChildrenParent: CategoryBody;
+@@ -383,43 +362,3 @@ describe('transaction categories (Testcontainers Postgres)', () => {
+     expect(foodMatches).toHaveLength(ONE_EXISTING_TOP_LEVEL);
+   });
+ });
+-
+-describe('transaction category partial update (Testcontainers Postgres)', () => {
+-  it('rejects a null name with a 400 VALIDATION_ERROR and keeps the category', async () => {
+-    const cookie = await registerAndSignIn(buildTestUser('null-name'));
+-    const { parent, child } = await seedParentAndChild(cookie);
+-
+-    const response = await patchJson(`${CATEGORIES_PATH}/${child.id}`, { name: null }, cookie);
+-    const body = await readJson<ErrorBody>(response);
+-    const categoryList = await listCategories(cookie);
+-
+-    expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
+-    expect(body.code).toBe(ErrorCode.ValidationError);
+-    expect(categoryList.find((category) => category.id === child.id)).toMatchObject({
+-      name: 'Flights',
+-      parentId: parent.id,
+-    });
+-  });
+-
+-  it('keeps the parent when only the name is sent', async () => {
+-    const cookie = await registerAndSignIn(buildTestUser('name-only'));
+-    const { parent, child } = await seedParentAndChild(cookie);
+-
+-    const response = await patchJson(`${CATEGORIES_PATH}/${child.id}`, { name: 'Trains' }, cookie);
+-    const body = await readJson<CategoryBody>(response);
+-
+-    expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+-    expect(body).toMatchObject({ name: 'Trains', parentId: parent.id });
+-  });
+-
+-  it('moves a category to the top level and keeps its name when only a null parent is sent', async () => {
+-    const cookie = await registerAndSignIn(buildTestUser('null-parent'));
+-    const { child } = await seedParentAndChild(cookie);
+-
+-    const response = await patchJson(`${CATEGORIES_PATH}/${child.id}`, { parentId: null }, cookie);
+-    const body = await readJson<CategoryBody>(response);
+-
+-    expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+-    expect(body).toMatchObject({ name: 'Flights', parentId: null });
+-  });
+-});
+diff --git a/docs/specs/categories/spec.md b/docs/specs/categories/spec.md
+deleted file mode 100644
+index 09ee5a1f..00000000
+--- a/docs/specs/categories/spec.md
++++ /dev/null
+@@ -1,34 +0,0 @@
+-# Categories
+-
+-## Purpose
+-
+-The income and expense categories of a signed-in user and their hierarchy. This file holds the requirements added by stories so far; the baseline requirements of the area are added by the ARCH-08 slice migrations.
+-
+-## Requirements
+-
+-### Requirement: A null category name is rejected
+-
+-The system SHALL reject a `PATCH /api/v1/transaction-categories/:id` request whose `name` is `null` with status 400 and the code `VALIDATION_ERROR`, and SHALL leave the category unchanged.
+-
+-#### Scenario: A null category name is rejected
+-
+-- GIVEN a signed-in user with a category `"Flights"` under the parent `"Travel"`
+-- WHEN the user sends `PATCH /api/v1/transaction-categories/:id` for `"Flights"` with `name: null`
+-- THEN the response is 400 with the error code `VALIDATION_ERROR`
+-- AND a following `GET /api/v1/transaction-categories` still returns the category with the name `"Flights"` under `"Travel"`
+-
+-### Requirement: A field left out of a category update keeps its stored value
+-
+-The system SHALL leave the stored `name` or `parentId` of a category unchanged when the update request does not contain that field, and SHALL treat `parentId: null` as a move to the top level.
+-
+-#### Scenario: Only the name is sent
+-
+-- GIVEN a signed-in user with a category `"Flights"` under the parent `"Travel"`
+-- WHEN the user sends `PATCH /api/v1/transaction-categories/:id` for `"Flights"` with only `name: "Trains"`
+-- THEN the response is 200 with `name: "Trains"` and the parent `"Travel"`
+-
+-#### Scenario: A null parent moves the category to the top level
+-
+-- GIVEN a signed-in user with a category `"Flights"` under the parent `"Travel"`
+-- WHEN the user sends `PATCH /api/v1/transaction-categories/:id` for `"Flights"` with only `parentId: null`
+-- THEN the response is 200 with `name: "Flights"` and `parentId: null`

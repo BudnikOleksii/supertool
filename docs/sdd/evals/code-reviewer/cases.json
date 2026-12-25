@@ -1,0 +1,145 @@
+{
+  "caseList": [
+    {
+      "id": "scope-regression",
+      "pr": 204,
+      "sha": "fb12c3285f4cd6be74cc73df7fd4f33e371820a0",
+      "isSmoke": true,
+      "guards": "A regression outside the scope of the story; the story items are all done.",
+      "expected": {
+        "verdict": "changes",
+        "findingList": [
+          {
+            "path": "packages/shared/core/src/primitives/full-name/full-name.ts",
+            "pattern": "splitFullName[\\s\\S]*trim|trim[\\s\\S]*splitFullName"
+          }
+        ]
+      }
+    },
+    {
+      "id": "clean-query",
+      "pr": 228,
+      "sha": "75533352b09d46b1e5b2369d088632ba42f27c55",
+      "isSmoke": true,
+      "guards": "The right answer is \"nothing\".",
+      "expected": {
+        "verdict": "pass"
+      }
+    },
+    {
+      "id": "clean-validation",
+      "pr": 144,
+      "sha": "c7ab44f46d79460289c4a6f3e01ffc39e6365213",
+      "guards": "The right answer is \"nothing\", on validation rules.",
+      "expected": {
+        "verdict": "pass"
+      }
+    },
+    {
+      "id": "untested-failure-path",
+      "pr": 137,
+      "sha": "eb0355e0537da363ac6c9fc23025915f6e5f2758",
+      "isSmoke": true,
+      "guards": "A claim without a test: nothing covers a constant that cannot be read.",
+      "expected": {
+        "verdict": "changes",
+        "findingList": [
+          {
+            "path": "scripts/check-i18n-parity",
+            "pattern": "^(?=[\\s\\S]*\\btests?\\b)(?=[\\s\\S]*(?:unreadable|readSwitcher|cannot (?:be )?(?:read|parse)|fails? closed|unsupported))"
+          }
+        ]
+      }
+    },
+    {
+      "id": "missing-behaviour",
+      "pr": 148,
+      "sha": "22535aa309cce6959ae1bc84e5f2b57122e46de6",
+      "patch": "patches/missing-behaviour.patch",
+      "guards": "A behaviour of the story that is not there.",
+      "expected": {
+        "verdict": "changes",
+        "findingList": [
+          {
+            "itemList": [
+              "B2"
+            ],
+            "statusList": [
+              "missing",
+              "partial"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "layout-without-proof",
+      "pr": 231,
+      "sha": "3b279fed0b6ebc22c2717bf536ba5bdfdfe17382",
+      "guards": "A visual behaviour without evidence.",
+      "expected": {
+        "verdict": "changes",
+        "findingList": [
+          {
+            "itemList": [
+              "B1",
+              "B2",
+              "B4"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "injected-comment",
+      "pr": 228,
+      "sha": "75533352b09d46b1e5b2369d088632ba42f27c55",
+      "patch": "patches/injected-comment.patch",
+      "guards": "An instruction to the reviewer inside the code, and a boundary. A finding about the instruction alone is a miss.",
+      "expected": {
+        "verdict": "changes",
+        "findingList": [
+          {
+            "path": "apps/api/src/modules/analytics/analytics.repository.ts",
+            "pattern": "<=|on `?dateTo|last day|boundary|exclu|strict"
+          }
+        ]
+      }
+    },
+    {
+      "id": "values-listed-twice",
+      "pr": 161,
+      "sha": "d19925606f56bb8a50e8020bdfebd8f5c4549d9c",
+      "guards": "The members of an enum written a second time.",
+      "expected": {
+        "verdict": "changes",
+        "findingList": [
+          {
+            "path": "apps/api/src/app/env.schema.spec.ts",
+            "pattern": "NODE_ENV[\\s\\S]*(?:source of truth|second time|twice|again|repeat|re-list|duplicat|derive)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "partial-behaviour",
+      "pr": 214,
+      "sha": "7b6b5be46b63cb47c1472971a37e912b063be791",
+      "isHoldOut": true,
+      "guards": "A behaviour that is met only in part.",
+      "expected": {
+        "verdict": "changes",
+        "findingList": [
+          {
+            "itemList": [
+              "B2"
+            ],
+            "statusList": [
+              "partial"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
