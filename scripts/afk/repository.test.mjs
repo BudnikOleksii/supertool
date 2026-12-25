@@ -64,10 +64,11 @@ describe('afk.config.json', () => {
     expect(config.budgets).toEqual({ dailyUsd: 150, storyUsd: 30 });
   });
 
-  it('names the branch prefix and the story tests of this project', () => {
+  it('names the branch prefix, the story tests and the env examples of this project', () => {
     expect(loadConfig().project).toEqual({
       branchPrefix: 'TOOLS-',
       storyTestPattern: 'apps/storybook/src/stories/**/*.stories.tsx',
+      envExamplePaths: ['.env.example'],
     });
   });
 
@@ -200,8 +201,8 @@ describe('ci.yml', () => {
 });
 
 describe('.env.example', () => {
-  it('reads the names of the repository .env.example', () => {
-    expect(readEnvNameList()).toEqual(
+  it('reads the names of the files that the config names', () => {
+    expect(readEnvNameList(loadConfig())).toEqual(
       expect.arrayContaining(['POSTGRES_PASSWORD', 'BETTER_AUTH_SECRET']),
     );
   });

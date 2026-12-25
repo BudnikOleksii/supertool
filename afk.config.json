@@ -2,7 +2,8 @@
   "humans": ["BudnikOleksii"],
   "project": {
     "branchPrefix": "TOOLS-",
-    "storyTestPattern": "apps/storybook/src/stories/**/*.stories.tsx"
+    "storyTestPattern": "apps/storybook/src/stories/**/*.stories.tsx",
+    "envExamplePaths": [".env.example"]
   },
   "labels": {
     "idea": "idea",

@@ -5,12 +5,20 @@ import { createContext, PINNED_ITEM_ENV_NAME } from './context.mjs';
 // The tests do not read the config of this repository (spec §5): only the environment counts here.
 vi.mock('./config.mjs', async (importOriginal) => ({
   ...(await importOriginal()),
-  loadConfig: () => ({}),
+  loadConfig: () => ({ project: { envExamplePaths: ['a/.env.example'] } }),
 }));
-vi.mock('./redact.mjs', () => ({ readEnvNameList: () => [] }));
+vi.mock('./redact.mjs', () => ({
+  readEnvNameList: ({ project }) => project.envExamplePaths.map((path) => `names of ${path}`),
+}));
 
 afterEach(() => {
   vi.unstubAllEnvs();
+});
+
+describe('createContext: redaction (T-135)', () => {
+  it('takes the names from the files of the config', () => {
+    expect(createContext().redaction.envNameList).toEqual(['names of a/.env.example']);
+  });
 });
 
 describe('createContext: the item of the tick (T-131)', () => {

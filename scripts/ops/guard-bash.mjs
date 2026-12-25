@@ -83,8 +83,13 @@ const GIT_LOCATION_OPTION_PATTERN = /^--(?:git-dir|work-tree)(?:=|$)/;
 // `env -iC /other` and `sudo -iu dev`: a flag in front of the option that takes the value.
 const GROUPED_FLAG_PATTERN = /^-[0irtv]+(?=[A-Za-z])/;
 const ENV_DIRECTORY_OPTION_PATTERN = /^(?:-C|--chdir(?:=|$))/;
+// `env -S <text>` splits the text into a new command line. `--s…` is short for `--split-string`.
+const ENV_SPLIT_OPTION_PATTERN = /^(?:-S|--s)/;
 const OPTION_WRAPPER_MAP = new Map([
-  ['env', { valueOptionSet: new Set(['-u', '-C', '-S', '--chdir']) }],
+  [
+    'env',
+    { valueOptionSet: new Set(['-u', '-C', '-S', '-P', '-a', '--chdir', '--unset', '--argv0']) },
+  ],
   ['sudo', { valueOptionSet: new Set(['-u', '-g']) }],
   ['stdbuf', { valueOptionSet: new Set(['-u', '-g']) }],
   ['nice', { valueOptionSet: new Set(['-n']) }],
@@ -657,10 +662,10 @@ const skipWrapperOptions = (remainingList, { valueOptionSet, hasOperand = false 
 
 // Returns the options of the wrapper (`env`, `sudo`), or `null` when the first word is none.
 const skipWrapper = (remainingList) => {
-  const [head] = remainingList;
-  const optionWrapper = OPTION_WRAPPER_MAP.get(head?.value);
+  const program = basename(remainingList.at(FIRST_INDEX)?.value ?? '');
+  const optionWrapper = OPTION_WRAPPER_MAP.get(program);
 
-  if (optionWrapper === undefined && !PLAIN_WRAPPER_SET.has(head?.value)) {
+  if (optionWrapper === undefined && !PLAIN_WRAPPER_SET.has(program)) {
     return null;
   }
 
@@ -669,11 +674,24 @@ const skipWrapper = (remainingList) => {
   const optionList =
     optionWrapper === undefined ? [] : skipWrapperOptions(remainingList, optionWrapper);
 
-  return { program: head.value, optionList };
+  return { program, optionList };
 };
 
 const checkChangesDirectory = ({ program, optionList }) =>
   program === 'env' && optionList.some((option) => ENV_DIRECTORY_OPTION_PATTERN.test(option));
+
+const checkSplitsString = ({ program, optionList }) =>
+  program === 'env' && optionList.some((option) => ENV_SPLIT_OPTION_PATTERN.test(option));
+
+const getPrefixVerdict = ({ assignmentList, wrapperList }) => {
+  if (assignmentList.some(checkIsHuskyOff)) {
+    return prepareVerdict(DECISION.DENY, 'HUSKY=0 switches the git hooks off');
+  }
+
+  return wrapperList.some(checkSplitsString)
+    ? prepareVerdict(DECISION.DENY, 'env -S makes a new command line that cannot be checked')
+    : NO_VERDICT;
+};
 
 const stripPrefix = (wordList) => {
   const remainingList = [...wordList];
@@ -694,9 +712,7 @@ const stripPrefix = (wordList) => {
     wordList: remainingList,
     isElsewhere: wrapperList.some(checkChangesDirectory),
     hasGitLocation: assignmentList.some((value) => GIT_LOCATION_ASSIGNMENT_PATTERN.test(value)),
-    verdict: assignmentList.some(checkIsHuskyOff)
-      ? prepareVerdict(DECISION.DENY, 'HUSKY=0 switches the git hooks off')
-      : NO_VERDICT,
+    verdict: getPrefixVerdict({ assignmentList, wrapperList }),
   };
 };
 
@@ -973,10 +989,13 @@ const evaluateReset = ({ valueList }) =>
     ? prepareVerdict(DECISION.ASK, 'git reset --hard discards uncommitted work')
     : NO_VERDICT;
 
-const evaluateClean = ({ valueList }) =>
-  valueList.some(checkIsForceOption)
-    ? prepareVerdict(DECISION.ASK, 'git clean -f deletes untracked files')
-    : NO_VERDICT;
+const evaluateClean = ({ context }) =>
+  context.isDryRunCleanCall
+    ? NO_VERDICT
+    : prepareVerdict(
+        DECISION.ASK,
+        'git clean deletes untracked files (to list them, run a plain git clean -n as the whole call)',
+      );
 
 const evaluateStash = ({ valueList: [action] }) =>
   ['list', 'show'].includes(action)
@@ -1425,6 +1444,7 @@ const PUSH_STAMP_PATTERN = /push-verified/iu;
 const PUSH_STAMP_ALL_PATTERN = new RegExp(PUSH_STAMP_PATTERN, 'giu');
 const LITERAL_WORD = '[A-Za-z0-9_./][A-Za-z0-9_./-]*';
 const LITERAL_TEXT = '[A-Za-z0-9_./][A-Za-z0-9_./ -]*';
+const OUTPUT_CUT = String.raw`(?: \| (?:(?:head|tail)(?: -(?:n ?)?\d+)?|wc(?: -l)?))?`;
 /*
  * T-132: the one call that may name the push stamp is a single search for literal text, after an
  * optional `cd`, with an optional cut of its result. The raw command has to match as a whole. No
@@ -1439,7 +1459,23 @@ const STAMP_NAME_SEARCH_PATTERN = new RegExp(
     ` (?:'(?<single>${LITERAL_TEXT})'|"(?<double>${LITERAL_TEXT})"|(?<bare>${LITERAL_WORD}))`,
     `(?: (?:--|${LITERAL_WORD}))*`,
     '(?: 2>/dev/null)?',
-    String.raw`(?: \| (?:(?:head|tail)(?: -(?:n ?)?\d+)?|wc(?: -l)?))?$`,
+    `${OUTPUT_CUT}$`,
+  ].join(''),
+);
+const CLEAN_WORD = `(?:-[dfnqxX]+|--(?:dry-run|force|quiet)|${LITERAL_WORD})`;
+/*
+ * T-134: a dry run of `git clean` deletes nothing, with `-f` too. It passes only as the whole call,
+ * for the same reason as the search above: `eval`, `xargs`, a redirect or a glob (`-n(N)` in zsh)
+ * can hand git other words than the guard reads. An option that is not in the list can hide `-f` or
+ * make `-n` a value. Without `-f` the call is not safe either: `clean.requireForce` can be off.
+ */
+const CLEAN_DRY_RUN_CALL_PATTERN = new RegExp(
+  [
+    `^(?:cd ${LITERAL_WORD} && )?git(?: -C ${LITERAL_WORD})? clean`,
+    `(?: ${CLEAN_WORD})* (?:--dry-run|-[dfqxX]*n[dfnqxX]*)(?: ${CLEAN_WORD})*`,
+    `(?: --(?: ${LITERAL_WORD})*)?`,
+    '(?: 2>(?:/dev/null|&1))?',
+    `${OUTPUT_CUT}$`,
   ].join(''),
 );
 
@@ -1461,6 +1497,8 @@ export const evaluateCommand = ({
   checkIsTrackedPath = checkIsTrackedGitPath,
   isSoleSegment = true,
   hasGitLocation = false,
+  // Read from the outermost command only: `eval` and `bash -c` hand the answer on in the context.
+  isDryRunCleanCall = CLEAN_DRY_RUN_CALL_PATTERN.test(command.trim()),
   home = homedir(),
 }) => {
   const { segmentList, errorMessage } = tryParseScript(command);
@@ -1490,6 +1528,7 @@ export const evaluateCommand = ({
       checkIsTrackedPath,
       isSoleSegment: isSoleSegment && segmentList.length === SINGLE_COUNT,
       hasGitLocation,
+      isDryRunCleanCall,
       home,
     },
   });

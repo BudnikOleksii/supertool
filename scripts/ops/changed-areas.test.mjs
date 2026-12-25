@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -38,29 +38,35 @@ const ANY_CODE_JOB_LIST = [
 const TOOLING_JOB_LIST = [JOB.LINT, JOB.ARCH_CONTOUR, JOB.FMT_CHECK, JOB.AI_SETUP, JOB.TEST];
 
 const OPS_DIR = import.meta.dirname;
-const LOCAL_IMPORT_PATTERN = /from '\.\/(?<file>[\w-]+\.mjs)'/gu;
-const CI_ENTRY_SCRIPT_LIST = ['changed-areas.mjs', 'ci-ok.mjs', 'e2e-run.mjs'];
+const ROOT_DIR = join(OPS_DIR, '..', '..');
+// `from './x.mjs'`, `import './x.mjs'` and `import('./x.mjs')`, from any directory of the repository.
+const LOCAL_IMPORT_PATTERN = /\b(?:from|import)\s*\(?\s*'(?<specifier>\.{1,2}\/[^']+)'/gu;
+const CI_ENTRY_SCRIPT_LIST = [
+  'scripts/ops/changed-areas.mjs',
+  'scripts/ops/ci-ok.mjs',
+  'scripts/ops/e2e-run.mjs',
+];
 
-const listImportedFileList = (file) =>
-  [...readFileSync(join(OPS_DIR, file), 'utf8').matchAll(LOCAL_IMPORT_PATTERN)].map(
-    ({ groups }) => groups.file,
+const listImportedPathList = ({ path, source }) =>
+  [...source.matchAll(LOCAL_IMPORT_PATTERN)].map(({ groups }) =>
+    posix.join(posix.dirname(path), groups.specifier),
   );
 
+const readRootFile = (path) => readFileSync(join(ROOT_DIR, path), 'utf8');
+
 // Reads the imports, so a new one cannot fall out of the map.
-const listGateScriptPathList = () => {
-  const fileSet = new Set(CI_ENTRY_SCRIPT_LIST);
+const listScriptPathList = (entryPathList) => {
+  const pathSet = new Set(entryPathList);
 
   // A set also visits what is added to it during the loop.
-  for (const file of fileSet) {
-    for (const importedFile of listImportedFileList(file)) {
-      fileSet.add(importedFile);
+  for (const path of pathSet) {
+    for (const importedPath of listImportedPathList({ path, source: readRootFile(path) })) {
+      pathSet.add(importedPath);
     }
   }
 
-  return [...fileSet].map((file) => `scripts/ops/${file}`);
+  return [...pathSet];
 };
-
-const readRootFile = (path) => readFileSync(join(OPS_DIR, '..', '..', path), 'utf8');
 
 describe('getJobDecision', () => {
   describe('one changed area', () => {
@@ -154,13 +160,20 @@ describe('getJobDecision', () => {
     });
   });
 
-  describe('switcher constants the parity script reads', () => {
+  describe('files the parity script reads or imports', () => {
     it.each([
       'packages/shell/src/components/theme-switcher/constants.ts',
       'packages/shared/config/src/i18n/locales.ts',
     ])('adds i18n-parity when the switcher constants in %s change', (path) => {
       expect(getJobDecision([path]).jobs[JOB.I18N_PARITY]).toEqual({ run: true, reason: path });
     });
+
+    it.each(listScriptPathList(['scripts/check-i18n-parity.mjs']))(
+      'runs i18n-parity when %s changes, a script that the job runs',
+      (path) => {
+        expect(getJobDecision([path]).jobs[JOB.I18N_PARITY]).toEqual({ run: true, reason: path });
+      },
+    );
   });
 
   describe('run-everything paths, afk inputs and the architecture contour', () => {
@@ -182,12 +195,22 @@ describe('getJobDecision', () => {
       expect(actual.jobs[JOB.E2E].reason).toBe(path);
     });
 
-    it.each(listGateScriptPathList())(
+    it.each(listScriptPathList(CI_ENTRY_SCRIPT_LIST))(
       'runs everything when %s changes, a script that decides or runs a CI job',
       (path) => {
         expect(getJobDecision([path]).runEverything).toBe(true);
       },
     );
+
+    it.each([
+      ["import { x } from './a.mjs';", 'scripts/ops/a.mjs'],
+      ["export { x } from './a.mjs';", 'scripts/ops/a.mjs'],
+      ["import './a.mjs';", 'scripts/ops/a.mjs'],
+      ["const { x } = await import('./a.mjs');", 'scripts/ops/a.mjs'],
+      ["import { x } from '../afk/a.mjs';", 'scripts/afk/a.mjs'],
+    ])('follows the import %s of a script', (source, expected) => {
+      expect(listImportedPathList({ path: 'scripts/ops/ci-ok.mjs', source })).toEqual([expected]);
+    });
 
     it.each([
       'packages/lint-config/rules/registry.mjs',
