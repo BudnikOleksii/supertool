@@ -36,7 +36,12 @@ const CHECKOUT_BRANCH_OPTION_PATTERN = /^(?:-[qflm]*[bBtd]|--(?:orphan|track|det
 
 const CLEAN_FLAG_PATTERN = /^(?:-[dfnqxX]+|--(?:dry-run|force|quiet))$/;
 const CLEAN_DRY_RUN_PATTERN = /^(?:--dry-run|-[dfqxX]*n[dfnqxX]*)$/;
-const PLAIN_PATH_PATTERN = /^[A-Za-z0-9_./][A-Za-z0-9_./-]*$/;
+/*
+ * The text behind `git clean`, up to and with the character that ends the command: words of
+ * characters that mean nothing to the shell, then `--` with anything, or one of two redirects.
+ */
+const CLEAN_PLAIN_TEXT_PATTERN =
+  /^(?: +[A-Za-z0-9_./-]+)*(?: +--(?: [^]*)?|(?: +2>(?:\/dev\/null|&1))? *[;&|)\n]?)$/;
 
 const SHELL_SET = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
 const PLAIN_WRAPPER_SET = new Set([
@@ -295,7 +300,7 @@ const endWord = (lexer) => {
     return;
   }
 
-  const word = { value: lexer.buffer, isDynamic: lexer.isDynamic };
+  const word = { value: lexer.buffer, isDynamic: lexer.isDynamic, end: lexer.index };
 
   if (lexer.isRedirectTarget) {
     lexer.redirectTargetList.push(word);
@@ -312,7 +317,12 @@ const endWord = (lexer) => {
 const endSegment = (lexer) => {
   endWord(lexer);
 
-  const { wordList, redirectTargetList } = lexer;
+  const { text, index, redirectTargetList } = lexer;
+  // `textBehind`: the rest of the command as written, with the character that ends it.
+  const wordList = lexer.wordList.map(({ end, ...word }) => ({
+    ...word,
+    textBehind: text.slice(end, index + ONE_CHAR),
+  }));
 
   if (wordList.length > EMPTY_LENGTH || redirectTargetList.length > EMPTY_LENGTH) {
     lexer.segmentList.push({ wordList, redirectTargetList, isNested: false });
@@ -766,6 +776,7 @@ const parseGitInvocation = ({ argList, cwd, context }) => {
   return {
     gitCwd,
     subcommand: argList[position]?.value,
+    textBehind: argList[position]?.textBehind,
     subArgList: argList.slice(position + ONE_ARG),
     verdict: optionList.some(checkOverridesHooksPath)
       ? prepareVerdict(DECISION.DENY, 'overriding core.hooksPath switches the git hooks off')
@@ -993,24 +1004,24 @@ const evaluateReset = ({ valueList }) =>
 /*
  * A dry run deletes nothing, with `-f` too (T-134). Only a short form counts: flags without a value
  * and plain paths in front of `--`. Any other word there can hide `-f` or make `-n` a value or a
- * path. A call without `-f` is not safe either: `clean.requireForce` can be off.
+ * path. The text has to be plain as well: next to a redirect or a glob (`>! -n`, `-n(N)` in zsh)
+ * the shell passes other words than the guard reads. A call without `-f` is not safe either:
+ * `clean.requireForce` can be off.
  */
-const checkIsDryRunClean = (subArgList) => {
+const checkIsDryRunClean = ({ subArgList, textBehind }) => {
   const separatorIndex = subArgList.findIndex(({ value }) => value === '--');
   const leadingList =
     separatorIndex === NOT_FOUND_INDEX ? subArgList : subArgList.slice(FIRST_INDEX, separatorIndex);
 
   return (
+    CLEAN_PLAIN_TEXT_PATTERN.test(textBehind) &&
     leadingList.some(({ value }) => CLEAN_DRY_RUN_PATTERN.test(value)) &&
-    leadingList.every(
-      ({ value, isDynamic }) =>
-        !isDynamic && (CLEAN_FLAG_PATTERN.test(value) || PLAIN_PATH_PATTERN.test(value)),
-    )
+    leadingList.every(({ value }) => !value.startsWith('-') || CLEAN_FLAG_PATTERN.test(value))
   );
 };
 
-const evaluateClean = ({ subArgList }) =>
-  checkIsDryRunClean(subArgList)
+const evaluateClean = ({ subArgList, textBehind }) =>
+  checkIsDryRunClean({ subArgList, textBehind })
     ? NO_VERDICT
     : prepareVerdict(DECISION.ASK, 'git clean deletes untracked files (git clean -n lists them)');
 
@@ -1055,7 +1066,7 @@ const GIT_EVALUATOR_MAP = new Map([
 ]);
 
 const evaluateGit = ({ argList, cwd, context }) => {
-  const { gitCwd, subcommand, subArgList, verdict } = parseGitInvocation({
+  const { gitCwd, subcommand, subArgList, textBehind, verdict } = parseGitInvocation({
     argList,
     cwd,
     context,
@@ -1072,7 +1083,9 @@ const evaluateGit = ({ argList, cwd, context }) => {
 
   const evaluate = GIT_EVALUATOR_MAP.get(subcommand);
 
-  return evaluate === undefined ? NO_VERDICT : evaluate({ valueList, subArgList, gitCwd, context });
+  return evaluate === undefined
+    ? NO_VERDICT
+    : evaluate({ valueList, subArgList, textBehind, gitCwd, context });
 };
 
 const readInlineGhMethod = (value) => {
