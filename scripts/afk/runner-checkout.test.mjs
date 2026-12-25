@@ -8,7 +8,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { listenForStopSignal, STOP_REASON } from './afk-loop.mjs';
 import { runChildProcess } from './child-process.mjs';
 import { EXIT_CODE } from './cli.mjs';
-import { updateRunnerCheckout } from './runner-checkout.mjs';
+import { updateRunnerCheckout, updateRunnerCode } from './runner-checkout.mjs';
 import {
   createLoopRepository,
   LOOP_AGENT,
@@ -102,6 +102,18 @@ describe.concurrent('updateRunnerCheckout (#261)', { timeout: TEST_TIMEOUT_MS },
     expect(repository.listCalls('pnpm')).toHaveLength(2);
   });
 
+  it('fails in a directory that lost its .git and leaves the main checkout on its branch', async () => {
+    const repository = createRepository();
+    const { git, mainDir, runnerDir } = repository;
+    const update = createUpdate(repository);
+
+    await update();
+    rmSync(join(runnerDir, '.git'));
+
+    await expect(update()).rejects.toThrow('is not a git worktree');
+    expect(git(mainDir, 'branch', '--show-current')).toBe('main');
+  });
+
   it('fails when origin cannot be reached', async () => {
     const repository = createRepository();
     const update = createUpdate(repository);
@@ -111,6 +123,36 @@ describe.concurrent('updateRunnerCheckout (#261)', { timeout: TEST_TIMEOUT_MS },
 
     await expect(update()).rejects.toThrow(/git fetch .+ exited with 128/);
   });
+});
+
+describe('updateRunnerCode (#261)', () => {
+  it.for([
+    { signal: null, replacementCount: 1 },
+    { signal: 'SIGTERM', replacementCount: 0 },
+  ])(
+    'replaces the process $replacementCount times when the signal is $signal',
+    { timeout: TEST_TIMEOUT_MS },
+    async ({ signal, replacementCount }) => {
+      const { mainDir, runnerDir, env } = createRepository();
+      const replaceProcess = vi.fn();
+      const deps = {
+        paths: { mainRoot: mainDir, runnerPath: runnerDir },
+        runProcess: (call) => runChildProcess({ ...call, env }),
+        loadedSha: 'old',
+        replaceProcess,
+      };
+
+      await updateRunnerCode(deps, {
+        role: 'researcher',
+        instance: 1,
+        once: false,
+        state: {},
+        getStopSignal: () => signal,
+      });
+
+      expect(replaceProcess).toHaveBeenCalledTimes(replacementCount);
+    },
+  );
 });
 
 const startHangingLoop = async (repository) => {

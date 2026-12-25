@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execPath } from 'node:process';
 
@@ -31,6 +31,13 @@ const installIfLockfileChanged = async (deps, { runnerPath, lockfileId }) => {
   writeFileSync(join(runnerPath, INSTALLED_LOCKFILE_PATH), lockfileId);
 };
 
+// In a directory without its own `.git`, git goes up and works on the main checkout.
+const assertOwnWorktree = (topLevelPath, runnerPath) => {
+  if (topLevelPath !== realpathSync(runnerPath)) {
+    throw new Error(`${runnerPath} is not a git worktree: remove the directory`);
+  }
+};
+
 /*
  * Two loops update at the same time. `--refmap=` keeps the fetch away from the shared ref
  * `origin/main`, which git lets only one process write; `FETCH_HEAD` belongs to one worktree.
@@ -47,6 +54,7 @@ export const updateRunnerCheckout = async (deps) => {
     await runGit(['worktree', 'add', '--detach', runnerPath, BASE_REF], mainRoot);
   }
 
+  assertOwnWorktree(await runGit(['rev-parse', '--show-toplevel']), runnerPath);
   await runGit(['fetch', '--refmap=', 'origin', BASE_BRANCH]);
   await runGit(['checkout', '--detach', 'FETCH_HEAD']);
   await installIfLockfileChanged(deps, {
@@ -71,7 +79,7 @@ export const buildLoopArgList = ({ runnerPath, role, instance, once }) => [
  * `--check` starts the new code once without a tick: code that cannot start or a config that does
  * not match its schema counts as a failed update, and the loop goes on trying.
  */
-export const updateRunnerCode = async (deps, { role, instance, once, state }) => {
+export const updateRunnerCode = async (deps, { role, instance, once, state, getStopSignal }) => {
   const { sha } = await updateRunnerCheckout(deps);
 
   if (sha === deps.loadedSha) {
@@ -85,5 +93,9 @@ export const updateRunnerCode = async (deps, { role, instance, once, state }) =>
     cwd: runnerPath,
     timeoutMs: CHECK_TIMEOUT_MS,
   });
-  deps.replaceProcess({ argList, state });
+
+  // The new process would not know about the signal.
+  if (getStopSignal() === null) {
+    deps.replaceProcess({ argList, state });
+  }
 };

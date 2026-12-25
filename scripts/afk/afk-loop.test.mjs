@@ -990,6 +990,20 @@ describe('runLoop: the update before a tick (#261)', () => {
     expect(harness.deps.notify).not.toHaveBeenCalled();
   });
 
+  it('starts no tick when the signal comes during an update that works', async () => {
+    const harness = createSeededHarness();
+    const signal = { received: null };
+
+    harness.deps.updateCode.mockImplementationOnce(async () => {
+      signal.received = 'SIGTERM';
+    });
+
+    const { output } = await harness.run({ getStopSignal: () => signal.received });
+
+    expect(output).toMatchObject({ reason: STOP_REASON.SIGNAL, tickCount: 0 });
+    expect(harness.claudeCallList()).toHaveLength(0);
+  });
+
   it('does not start a pause when the signal comes with the notice', async () => {
     const harness = createSeededHarness();
     const signal = { received: null };

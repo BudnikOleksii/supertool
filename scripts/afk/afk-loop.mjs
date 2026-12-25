@@ -1420,6 +1420,10 @@ const runLoopStep = async (deps, run) => {
 
   run.state.hasUpdateNotice = false;
 
+  if (run.getStopSignal() !== null) {
+    return null;
+  }
+
   return (await stopBeforeTick(deps, run)) ?? (await runLoopTick(deps, run));
 };
 
