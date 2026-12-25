@@ -16,5 +16,5 @@ Only the afk runner changes; the app stays the same. No living spec covers the r
 ## 2. Proof, docs and gates
 
 - [x] 2.1 The GitHub requests of one idle tick, counted on the live queue.
-- [x] 2.2 T-142 in `decisions.md`, `docs/sdd/spec.md` §8 and §12.
+- [x] 2.2 T-142 in `decisions.md`, `docs/sdd/spec.md` §5 and §12.
 - [x] 2.3 `pnpm afk:specs check` and `pnpm gates`.
