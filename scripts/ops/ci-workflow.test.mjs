@@ -3,19 +3,16 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { TEST_SCOPE } from './changed-areas.mjs';
+import { JOB_LIST, TEST_SCOPE } from './changed-areas.mjs';
 
 const WORKFLOW_PATH = fileURLToPath(new URL('../../.github/workflows/ci.yml', import.meta.url));
 const SETUP_ACTION_PATH = fileURLToPath(
   new URL('../../.github/actions/setup-pnpm-node-deps/action.yaml', import.meta.url),
 );
 const TEST_STEP_PATTERN = /- name: Run tests\n(?<head>[\s\S]*?)run: \|\n(?<script>(?: {10}.*\n)+)/u;
-const PART_LIST_PATTERN =
-  /part: \$\{\{ fromJSON\(needs\.init-env\.outputs\.test-scope == '(?<scope>[^']+)' && '(?<scopePartList>[^']+)' \|\| '(?<partList>[^']+)'\) \}\}/u;
 const SHARD_LIST_PATTERN = /shard: (?<shardList>\[[\d, ]+\])/u;
 const EXCLUDED_PACKAGE_PATTERN = /--filter=!(?<name>\S+)/gu;
 
-const API_TESTS_COMMAND = 'test --filter=@supertool/api';
 const REST_TESTS_COMMAND = 'test --filter=!@supertool/api --filter=!@supertool/storybook';
 const TOOLING_TESTS_COMMAND = 'test --filter=afk --filter=@supertool/ops-scripts';
 
@@ -25,51 +22,51 @@ const readSetupAction = () => readFileSync(SETUP_ACTION_PATH, 'utf8');
 
 const readTestStep = () => readWorkflow().match(TEST_STEP_PATTERN).groups;
 
-const readPartList = () => {
-  const { scope, scopePartList, partList } = readWorkflow().match(PART_LIST_PATTERN).groups;
-
-  return { scope, scopePartList: JSON.parse(scopePartList), partList: JSON.parse(partList) };
-};
-
-const runTestStep = (part) =>
+const runTestStep = (scope) =>
   execFileSync(
     'bash',
     ['-euo', 'pipefail', '-c', `pnpm() { echo "$*"; }\n${readTestStep().script}`],
-    { encoding: 'utf8', env: { PART: part }, stdio: ['ignore', 'pipe', 'ignore'] },
+    { encoding: 'utf8', env: { SCOPE: scope }, stdio: ['ignore', 'pipe', 'ignore'] },
   ).trim();
 
 describe('the job test of ci.yml', () => {
-  it('takes the scope from the change detection and the part from the matrix', () => {
+  it('takes the scope from the change detection', () => {
     expect(readWorkflow()).toContain(`test-scope: \${{ steps.changes.outputs.test-scope }}`);
-    expect(readTestStep().head).toContain(`PART: \${{ matrix.part }}`);
+    expect(readTestStep().head).toContain(`SCOPE: \${{ needs.init-env.outputs.test-scope }}`);
   });
 
   it('runs only the two script packages for the scope "tooling"', () => {
-    const { scope, scopePartList } = readPartList();
-
-    expect(scope).toBe(TEST_SCOPE.TOOLING);
-    expect(scopePartList.map(runTestStep)).toEqual([TOOLING_TESTS_COMMAND]);
+    expect(runTestStep(TEST_SCOPE.TOOLING)).toBe(TOOLING_TESTS_COMMAND);
   });
 
-  it('runs the API and every other package for any other scope', () => {
-    expect(readPartList().partList.map(runTestStep)).toEqual([
-      API_TESTS_COMMAND,
-      REST_TESTS_COMMAND,
-    ]);
-  });
+  it.each([TEST_SCOPE.ALL, '', 'something else'])(
+    'runs every package without a job of its own for the scope "%s"',
+    (scope) => {
+      expect(runTestStep(scope)).toBe(REST_TESTS_COMMAND);
+    },
+  );
 
-  it('leaves out only packages that another part or job tests', () => {
+  it('leaves out only packages that another job tests', () => {
     const excludedList = [...REST_TESTS_COMMAND.matchAll(EXCLUDED_PACKAGE_PATTERN)].map(
       ({ groups }) => groups.name,
     );
 
     for (const name of excludedList) {
-      expect(readWorkflow()).toMatch(new RegExp(`test --filter=${name}(?: ;;)?\n`, 'u'));
+      expect(readWorkflow()).toMatch(new RegExp(`^ {10}pnpm .*\\btest --filter=${name}\n`, 'mu'));
     }
   });
+});
 
-  it('fails for a part it does not know', () => {
-    expect(() => runTestStep('something else')).toThrow('Command failed');
+// Without the output the job runs, without the entry in `needs` ci-ok calls the job missing.
+describe('the jobs that the change detection decides', () => {
+  it.each(JOB_LIST)('passes the decision on %s to the job and its result to ci-ok', (job) => {
+    const workflow = readWorkflow();
+
+    expect(workflow).toContain(`      ${job}: \${{ steps.changes.outputs.${job} }}\n`);
+    expect(workflow).toContain(
+      `  ${job}:\n    needs: [init-env]\n    if: \${{ !cancelled() && needs.init-env.outputs.${job} != 'false' }}\n`,
+    );
+    expect(workflow).toMatch(new RegExp(`  ci-ok:\n    needs:\n(?: {6}.*\n)*? {8}${job},\n`, 'u'));
   });
 });
 

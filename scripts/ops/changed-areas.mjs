@@ -13,6 +13,7 @@ export const JOB = {
   STYLELINT: 'stylelint',
   BUILD: 'build',
   TEST: 'test',
+  TEST_API: 'test-api',
   STORYBOOK: 'storybook',
   I18N_PARITY: 'i18n-parity',
   CLIENT_DRIFT: 'client-drift',
@@ -61,6 +62,9 @@ const RUN_EVERYTHING_PATTERN_LIST = [
   '.gitignore',
 ];
 
+// GitHub shows it to a person who opens a pull request; no job reads it.
+const RUN_EVERYTHING_EXCLUDED_PATTERN_LIST = ['.github/pull_request_template.md'];
+
 const DOCS_PATTERN_LIST = [
   '**/*.md',
   'docs/**',
@@ -106,7 +110,7 @@ const ALWAYS_JOB_SET = new Set([JOB.FMT_CHECK, JOB.AI_SETUP]);
 
 const ANY_CODE_JOB_SET = new Set([JOB.LINT, JOB.ARCH_CONTOUR, JOB.TEST]);
 
-const PACKAGE_CODE_JOB_SET = new Set([JOB.TYPE_CHECK, JOB.BUILD, JOB.STORYBOOK]);
+const PACKAGE_CODE_JOB_SET = new Set([JOB.TYPE_CHECK, JOB.BUILD]);
 
 const JOB_PATTERN_LIST_MAP = {
   [JOB.STYLELINT]: [
@@ -117,6 +121,14 @@ const JOB_PATTERN_LIST_MAP = {
     'packages/stylelint-config/**',
     '**/package.json',
   ],
+  // The API and the workspace packages it depends on; a test reads them from the manifests (T-139).
+  [JOB.TEST_API]: [
+    'apps/api/**',
+    'packages/shared/config/**',
+    'packages/shared/core/**',
+    'packages/typescript-config/**',
+  ],
+  [JOB.STORYBOOK]: ['**'],
   [JOB.I18N_PARITY]: [
     '**/messages/**',
     'scripts/check-i18n-parity.mjs',
@@ -133,8 +145,9 @@ const JOB_PATTERN_LIST_MAP = {
   [JOB.E2E]: ['apps/**', 'packages/**', 'docker/**', '.dockerignore'],
 };
 
-// Code that never reaches the running app. Named per app, so a new app starts e2e in full.
 const JOB_EXCLUDED_PATTERN_LIST_MAP = {
+  [JOB.STORYBOOK]: [...TOOLING_PATTERN_LIST, 'apps/api/**'],
+  // Code that never reaches the running app. Named per app, so a new app starts e2e in full.
   [JOB.E2E]: [
     'packages/lint-config/**',
     'packages/port-fakes/**',
@@ -165,22 +178,28 @@ const prepareMatcher = (patternList) => {
   return (path) => regexList.some((regex) => regex.test(path));
 };
 
-const checkRunsEverything = prepareMatcher(RUN_EVERYTHING_PATTERN_LIST);
 const checkIsSpec = prepareMatcher(SPEC_PATTERN_LIST);
 const checkMatchesDocs = prepareMatcher(DOCS_PATTERN_LIST);
 const checkIsDocs = (path) => checkMatchesDocs(path) && !checkIsSpec(path);
 const checkIsKnownCode = prepareMatcher(KNOWN_CODE_PATTERN_LIST);
 const checkIsTooling = prepareMatcher(TOOLING_PATTERN_LIST);
-const prepareJobMatcher = ({ patternList, excludedPatternList = [] }) => {
+const prepareExcludingMatcher = ({ patternList, excludedPatternList = [] }) => {
   const checkIsIncluded = prepareMatcher(patternList);
   const checkIsExcluded = prepareMatcher(excludedPatternList);
 
   return (path) => checkIsIncluded(path) && !checkIsExcluded(path);
 };
+const checkRunsEverything = prepareExcludingMatcher({
+  patternList: RUN_EVERYTHING_PATTERN_LIST,
+  excludedPatternList: RUN_EVERYTHING_EXCLUDED_PATTERN_LIST,
+});
 const JOB_MATCHER_MAP = Object.fromEntries(
   Object.entries(JOB_PATTERN_LIST_MAP).map(([job, patternList]) => [
     job,
-    prepareJobMatcher({ patternList, excludedPatternList: JOB_EXCLUDED_PATTERN_LIST_MAP[job] }),
+    prepareExcludingMatcher({
+      patternList,
+      excludedPatternList: JOB_EXCLUDED_PATTERN_LIST_MAP[job],
+    }),
   ]),
 );
 

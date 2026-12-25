@@ -9,8 +9,9 @@
 # needed job failed, was cancelled, or was skipped without change detection asking for it.
 # Pushes to main run everything.
 #
-# The slowest job decides how long a run takes (T-137), so `e2e` and `test` run in parallel parts.
-# The arm64 runners are free for a public repository and ran both jobs faster than x64.
+# The slowest job decides how long a run takes (T-137), so `e2e` runs in shards and the API tests have
+# a job of their own.
+# The arm64 runners are free for a public repository and ran these jobs faster than x64.
 # `ubuntu-slim` has one core and starts sooner, which is enough to read a diff or a result.
 name: CI
 
@@ -50,6 +51,7 @@ jobs:
       stylelint: ${{ steps.changes.outputs.stylelint }}
       build: ${{ steps.changes.outputs.build }}
       test: ${{ steps.changes.outputs.test }}
+      test-api: ${{ steps.changes.outputs.test-api }}
       storybook: ${{ steps.changes.outputs.storybook }}
       i18n-parity: ${{ steps.changes.outputs.i18n-parity }}
       client-drift: ${{ steps.changes.outputs.client-drift }}
@@ -208,19 +210,14 @@ jobs:
         run: |
           pnpm build
 
-  # The time limits of `test` and `storybook` (DEP-14) are a guard, not a target: the job once grew
+  # The time limits of `test`, `test-api` and `storybook` (DEP-14) are a guard, not a target: the job once grew
   # from 2 to 10 minutes in a day and nobody was told. Find the slow test before raising them.
   #
-  # The API integration specs and the frontend tests compete for the same cores, so each part has a
-  # runner of its own (T-137). A change of the tooling only runs the tests of the two script packages
-  # (T-136). Every other scope, a missing one included, runs all parts.
+  # A change of the tooling only runs the tests of the two script packages (T-136). Every other scope,
+  # a missing one included, runs the tests of every package that has no job of its own.
   test:
     needs: [init-env]
     if: ${{ !cancelled() && needs.init-env.outputs.test != 'false' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        part: ${{ fromJSON(needs.init-env.outputs.test-scope == 'tooling' && '["tooling"]' || '["api", "rest"]') }}
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 6
     steps:
@@ -234,14 +231,34 @@ jobs:
 
       - name: Run tests
         env:
-          PART: ${{ matrix.part }}
+          SCOPE: ${{ needs.init-env.outputs.test-scope }}
         run: |
-          case "$PART" in
-            tooling) pnpm test --filter=afk --filter=@supertool/ops-scripts ;;
-            api) pnpm test --filter=@supertool/api ;;
-            rest) pnpm test --filter='!@supertool/api' --filter='!@supertool/storybook' ;;
-            *) echo "::error::unknown part: $PART"; exit 1 ;;
-          esac
+          if [ "$SCOPE" = "tooling" ]; then
+            pnpm test --filter=afk --filter=@supertool/ops-scripts
+          else
+            pnpm test --filter='!@supertool/api' --filter='!@supertool/storybook'
+          fi
+
+  # The API integration specs and the frontend tests compete for the same cores, so the API has a
+  # runner of its own (T-137). As a job it is also checked by ci-ok, and it runs only when the API or
+  # a package it depends on changes (T-139).
+  test-api:
+    needs: [init-env]
+    if: ${{ !cancelled() && needs.init-env.outputs.test-api != 'false' }}
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 6
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up environment
+        uses: ./.github/actions/setup-pnpm-node-deps
+        with:
+          node_version: ${{ needs.init-env.outputs.node_version }}
+
+      - name: Run the API tests
+        run: |
+          pnpm test --filter=@supertool/api
 
   # apps/storybook runs every story in headless Chromium through @storybook/addon-vitest, and the
   # a11y addon fails a story on any axe violation (DEBT-09, T-87). It has its own job (T-122): next
@@ -382,6 +399,7 @@ jobs:
         stylelint,
         build,
         test,
+        test-api,
         storybook,
         i18n-parity,
         client-drift,

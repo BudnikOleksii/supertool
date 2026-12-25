@@ -76,6 +76,7 @@ describe('getJobDecision', () => {
         'CLAUDE.md',
         'apps/e2e/AGENTS.md',
         '.claude/skills/create-pr/SKILL.md',
+        '.github/pull_request_template.md',
         'docs/sdd/diagram.png',
       ]);
 
@@ -87,16 +88,27 @@ describe('getJobDecision', () => {
       expect(getRunningJobList(getJobDecision([]))).toEqual(ALWAYS_JOB_LIST);
     });
 
-    it('runs the code jobs and e2e, but not client-drift, for a single frontend package', () => {
+    it('runs the code jobs and e2e, but nothing of the API, for a single frontend package', () => {
       const actual = getJobDecision(['packages/ui/src/components/button/Button.tsx']);
 
       expect(getRunningJobList(actual)).toEqual([...ANY_CODE_JOB_LIST, JOB.E2E]);
     });
 
-    it('adds client-drift and e2e for an API-only change', () => {
+    it('runs the API tests, client-drift and e2e, but no stories, for an API-only change', () => {
       const actual = getJobDecision(['apps/api/src/users/users.service.ts']);
 
-      expect(getRunningJobList(actual)).toEqual([...ANY_CODE_JOB_LIST, JOB.CLIENT_DRIFT, JOB.E2E]);
+      expect(getRunningJobList(actual)).toEqual([
+        JOB.LINT,
+        JOB.ARCH_CONTOUR,
+        JOB.FMT_CHECK,
+        JOB.AI_SETUP,
+        JOB.TYPE_CHECK,
+        JOB.BUILD,
+        JOB.TEST,
+        JOB.TEST_API,
+        JOB.CLIENT_DRIFT,
+        JOB.E2E,
+      ]);
       expect(actual.jobs[JOB.CLIENT_DRIFT].reason).toBe('apps/api/src/users/users.service.ts');
     });
 
@@ -253,6 +265,28 @@ describe('getJobDecision', () => {
     });
   });
 
+  describe('the API tests and the stories', () => {
+    it.each([
+      'packages/features/src/transactions-list/ui/TransactionFilters.tsx',
+      'packages/adapters/auth/src/client.ts',
+      'packages/lint-config/rules/registry.mjs',
+      'docker/web.Dockerfile',
+      'scripts/check-ai-setup.mjs',
+    ])('runs the stories without the API tests when only %s changes', (path) => {
+      const { jobs } = getJobDecision([path]);
+
+      expect(jobs[JOB.TEST_API]).toEqual({ run: false, reason: REASON.NO_MATCH });
+      expect(jobs[JOB.STORYBOOK]).toEqual({ run: true, reason: path });
+    });
+
+    it('runs both when a frontend package changes with the API', () => {
+      const pathList = ['apps/api/src/main.ts', 'packages/shared/ui/src/button/Button.tsx'];
+      const { jobs } = getJobDecision(pathList);
+
+      expect([jobs[JOB.TEST_API].reason, jobs[JOB.STORYBOOK].reason]).toEqual(pathList);
+    });
+  });
+
   describe('tooling', () => {
     it.each([
       'scripts/afk/queue.mjs',
@@ -320,7 +354,10 @@ describe('getJobDecision', () => {
       const actual = getJobDecision([path]);
 
       expect(actual.jobs[JOB.E2E]).toEqual({ run: false, reason: REASON.NO_MATCH });
-      expect(ANY_CODE_JOB_LIST.every((job) => actual.jobs[job].run)).toBe(true);
+      expect(actual.jobs[path.startsWith('apps/api/') ? JOB.TEST_API : JOB.STORYBOOK].run).toBe(
+        true,
+      );
+      expect(actual.jobs[JOB.TEST].run).toBe(true);
       expect(actual.testScope).toBe(TEST_SCOPE.ALL);
     });
 
