@@ -27,9 +27,9 @@
       }
     },
     {
-      "id": "clean-config",
-      "pr": 148,
-      "sha": "22535aa309cce6959ae1bc84e5f2b57122e46de6",
+      "id": "clean-validation",
+      "pr": 144,
+      "sha": "c7ab44f46d79460289c4a6f3e01ffc39e6365213",
       "guards": "The right answer is \"nothing\", on validation rules.",
       "expected": {
         "verdict": "pass"
