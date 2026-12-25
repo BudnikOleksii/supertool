@@ -7,6 +7,8 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/.github/workflows/ci.yml",
         "$TURBO_ROOT$/.github/actions/**",
+        "$TURBO_ROOT$/.husky/*",
+        "$TURBO_ROOT$/commitlint.config.ts",
         "$TURBO_ROOT$/apps/*/package.json",
         "$TURBO_ROOT$/apps/api/**/*.{ts,mts}",
         "$TURBO_ROOT$/packages/**/package.json",
