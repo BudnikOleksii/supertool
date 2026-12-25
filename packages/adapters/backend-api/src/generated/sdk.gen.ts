@@ -188,3 +188,5 @@ export class AnalyticsApiService {
         return (options.client ?? client).get<AnalyticsGetByCategoryResponses, AnalyticsGetByCategoryErrors, ThrowOnError>({ url: '/api/v1/analytics/by-category', ...options });
     }
 }
+
+// edited by hand
