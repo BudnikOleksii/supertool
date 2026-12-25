@@ -228,13 +228,16 @@ jobs:
       # other value, a missing one included, runs them all.
       - name: Run tests
         env:
+          TEST_SCOPE: ${{ needs.init-env.outputs.test-scope }}
           PART: ${{ matrix.part }}
         run: |
-          if [ "$PART" = "api" ]; then
-            pnpm test --filter=@supertool/api
-          else
-            pnpm test --filter='!@supertool/storybook' --filter='!@supertool/api'
-          fi
+          case "$TEST_SCOPE:${PART:-}" in
+            tooling:api) echo "A change of the tooling only needs no API tests" ;;
+            tooling:*) pnpm test --filter=afk --filter=@supertool/ops-scripts ;;
+            *:api) pnpm test --filter=@supertool/api ;;
+            *:rest) pnpm test --filter='!@supertool/storybook' --filter='!@supertool/api' ;;
+            *) pnpm test --filter='!@supertool/storybook' ;;
+          esac
 
   # apps/storybook runs every story in headless Chromium through @storybook/addon-vitest, and the
   # a11y addon fails a story on any axe violation (DEBT-09, T-87). It has its own job (T-122): next
