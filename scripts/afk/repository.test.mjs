@@ -34,12 +34,10 @@ const SPEC_LABEL_NAME_MAP = {
 
 // The root scripts that ci.yml runs today, and `prepare`, which `pnpm install` runs.
 const CI_ROOT_SCRIPT_LIST = [
-  'ai:check',
   'build',
   'build:packages',
   'check:pinned-versions',
   'fmt:check',
-  'i18n:parity',
   'lint',
   'lint:arch',
   'lint:arch:fixtures',
