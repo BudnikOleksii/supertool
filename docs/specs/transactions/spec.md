@@ -25,7 +25,7 @@ On the list of transactions, every row SHALL offer three actions without a hover
 
 ### Requirement: A transaction is deleted only after a confirmation
 
-Before it deletes a transaction, the system SHALL ask for a confirmation in a dialog that names the amount and the date of the transaction. The system SHALL delete nothing when the user cancels. When the delete fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended; the message SHALL be gone when the dialog is opened again.
+Before it deletes a transaction, the system SHALL ask for a confirmation in a dialog that names the amount and the date of the transaction. The system SHALL delete nothing when the user cancels. When the delete fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended; the message SHALL be gone when the dialog is opened again. The message SHALL also go away as soon as the user confirms again, before the new request ends. When the new request fails as well, its message SHALL be shown.
 
 #### Scenario: The user confirms
 
@@ -56,6 +56,18 @@ Before it deletes a transaction, the system SHALL ask for a confirmation in a di
 - GIVEN a confirmation that shows an error
 - WHEN the user cancels it and chooses "Delete" again
 - THEN the dialog shows no error
+
+#### Scenario: The user confirms again after an error
+
+- GIVEN a confirmation that shows the message of a failed request
+- WHEN the user confirms again and the new request still runs
+- THEN the dialog stays open and shows no message
+
+#### Scenario: The next request fails as well
+
+- GIVEN a confirmation that shows the message of a failed request
+- WHEN the user confirms again and the new request fails
+- THEN the dialog stays open and shows only the message of the new failure
 
 ### Requirement: After a delete the user stays in the same view of the list
 
