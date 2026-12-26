@@ -2,7 +2,7 @@ import type { DefaultValues } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocale } from 'next-intl';
-import { useActionState, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import { useActionState, useCallback, useEffect, useMemo, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { checkIsCurrencyCode } from '@supertool/config/src/api-limits/currency';
@@ -15,6 +15,7 @@ import type { TransactionViewParams } from '@supertool/entities/src/transaction/
 import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
+import { useDismissibleState } from '@supertool/lib/src/action-state/use-dismissible-state';
 
 import type { CreateTransactionAction } from '../../api/create-create-transaction-action';
 import type { UpdateTransactionAction } from '../../api/create-update-transaction-action';
@@ -75,17 +76,6 @@ const getDefaultValues = (
       ? { currency: defaultCurrency }
       : {}),
   };
-};
-
-const useDismissibleState = (state: ActionState) => {
-  const [dismissedState, setDismissedState] = useState<ActionState>(INITIAL_ACTION_STATE);
-  const visibleState = state === dismissedState ? INITIAL_ACTION_STATE : state;
-
-  const dismissMessage = useCallback(() => {
-    setDismissedState(state);
-  }, [state]);
-
-  return { visibleState, dismissMessage };
 };
 
 export const useTransactionForm = ({
