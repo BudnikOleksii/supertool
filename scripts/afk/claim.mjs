@@ -34,7 +34,7 @@ const CLAIM_KIND_SET = new Set([CLAIM_KIND, TAKEOVER_KIND]);
 const OPEN_STATE = 'open';
 // What the implementer reported and later phases read: a status written by a claim has to keep it.
 const CARRIED_LINE_PATTERN = /^[ \t]*(?:UI|KNOWLEDGE-DELTA):.*$/gim;
-const UI_LINE_PATTERN = /^\s*UI:\s*(?<flag>yes|no)\b/gim;
+const UI_LINE_PATTERN = /^[ \t]*UI:[ \t]*(?<flag>yes|no)\b/gim;
 const NO_UI_FLAG = 'no';
 const REVIEW_PHASE = 'review';
 const PULL_REQUEST_PHASE = 'pr';
