@@ -15,6 +15,7 @@
     "parentPlaceholder": "Оберіть батьківську категорію",
     "parentSearchLabel": "Пошук категорій",
     "parentEmptyMessage": "Немає відповідних категорій",
+    "unknownCategoryLabel": "Невідома категорія",
     "parentLockedMessage": "Категорію, яка має підкатегорії, не можна перемістити під батьківську.",
     "submitCreate": "Створити категорію",
     "submitSave": "Зберегти зміни",

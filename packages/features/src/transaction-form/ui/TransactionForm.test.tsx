@@ -382,6 +382,21 @@ describe('a new transaction', () => {
       'Select a category',
     );
   });
+
+  it('opens the currencies with ArrowDown and highlights the chosen one', () => {
+    renderCreateForm();
+    const field = screen.getByRole('combobox', { name: 'USD' });
+    expect(field.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+
+    expect(field.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      screen
+        .getByRole('searchbox', { name: 'Search currencies' })
+        .getAttribute('aria-activedescendant'),
+    ).toBe(screen.getByRole('option', { name: 'USD' }).id);
+  });
 });
 
 describe('the way back without a save', () => {

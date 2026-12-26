@@ -142,6 +142,7 @@ export const CategoryForm: FC<Props> = ({ categoryList, ...target }) => {
                     }}
                     placeholder={translate('form.parentPlaceholder')}
                     searchLabel={translate('form.parentSearchLabel')}
+                    unknownValueLabel={translate('form.unknownCategoryLabel')}
                     emptyMessage={translate(
                       isParentLocked ? 'form.parentLockedMessage' : 'form.parentEmptyMessage',
                     )}
