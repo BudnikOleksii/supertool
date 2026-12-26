@@ -49,6 +49,8 @@ export const TRANSITION_LIST = [
   { from: NO_LABEL, to: 'papercut' },
 ];
 
+export const FROM_LABEL_MISSING_CODE = 'from-label-missing';
+
 const LABELED_EVENT = 'labeled';
 
 const checkHasLabel = (item, labelName) =>
@@ -227,7 +229,10 @@ const assertItemFitsTransition = ({ item, number, transition, config }) => {
   const { from, to, conflictKeyList = [] } = transition;
 
   if (from !== NO_LABEL && !checkHasLabelKey(item, config, from)) {
-    throw createRefusal('from-label-missing', `#${number} does not carry "${config.labels[from]}"`);
+    throw createRefusal(
+      FROM_LABEL_MISSING_CODE,
+      `#${number} does not carry "${config.labels[from]}"`,
+    );
   }
 
   const conflictKey = conflictKeyList.find((labelKey) => checkHasLabelKey(item, config, labelKey));

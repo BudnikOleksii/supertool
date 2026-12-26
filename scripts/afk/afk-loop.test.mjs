@@ -32,6 +32,7 @@ import {
   OTHER_PROJECT,
   OUTSIDER_LOGIN,
   STORY_BODY,
+  stubStaleBlockedList,
   withMarker,
 } from './testing/fixtures.mjs';
 
@@ -2007,6 +2008,24 @@ describe('runLoop: gate and merge phases run without a model', () => {
       },
     });
     expect(harness.claudeCallList()).toEqual([]);
+  });
+
+  it('releases the claim and the worktree when the blocked list is stale (#290)', async () => {
+    const { harness, story } = createMergeScene(createAutoMergeHarness());
+    const moved = harness.ctx.gh.seedIssue({
+      labelList: ['story', 'ready'],
+      body: `Blocked by #${harness.ctx.gh.seedIssue({ state: 'closed' })}`,
+    });
+
+    stubStaleBlockedList(harness.ctx, moved);
+    await harness.run({ once: true });
+
+    expect(await getIssueState(harness.ctx, story)).toBe('closed');
+    expect(harness.ctx.gh.getLabelNameList(story)).not.toContain('in progress');
+    expect(harness.logList()[0]).toMatchObject({
+      directive: 'AFK-NEXT: continue',
+      merge: { released: true, worktree: { removed: true } },
+    });
   });
 
   it('goes back to the gate phase instead of merging when a gate no longer passes', async () => {

@@ -2,6 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
+import { URL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runE2eSuite } from './e2e-run.mjs';
@@ -113,4 +114,22 @@ describe('a run of the e2e suite in port slot 2 (#312)', () => {
     expect(build.line).toContain('turbo run build');
     expect(build.env.API_URL).toBe(SLOT_2_API_URL);
   });
+});
+
+describe('the readers of the ports (#312)', () => {
+  it.each(['environment.ts', 'docker-compose.yml'])(
+    '%s knows only names the runner sets',
+    async (name) => {
+      const { readFileSync: readRealFile } = await vi.importActual('node:fs');
+      const pathMap = {
+        'environment.ts': 'apps/e2e/src/constants/environment.ts',
+        'docker-compose.yml': 'apps/e2e/docker-compose.yml',
+      };
+      const text = readRealFile(new URL(`../../${pathMap[name]}`, import.meta.url), 'utf8');
+      const readNameList = text.match(/E2E_[A-Z]+_PORT/gu);
+
+      expect(readNameList).not.toBeNull();
+      expect(Object.keys(SLOT_2_PORTS)).toEqual(expect.arrayContaining(readNameList));
+    },
+  );
 });

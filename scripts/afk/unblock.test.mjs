@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { EXIT_CODE, runMain } from './cli.mjs';
-import { createTestContext, OUTSIDER_LOGIN } from './testing/fixtures.mjs';
+import { createRefusal, EXIT_CODE, runMain } from './cli.mjs';
+import { createTestContext, OUTSIDER_LOGIN, stubStaleBlockedList } from './testing/fixtures.mjs';
 import { main, parseBlockerNumberList, unblockStories } from './unblock.mjs';
 
 const BLOCKED_LABEL_LIST = ['story', 'blocked'];
@@ -100,6 +100,34 @@ describe('unblockStories', () => {
     const { stillBlockedList } = await unblockStories(ctx);
 
     expect(stillBlockedList).toEqual([{ number: story, openBlockerList: [open] }]);
+  });
+
+  it('skips a story that lost its label after the list was read, and goes on (#290)', async () => {
+    const ctx = createTestContext();
+    const closed = ctx.gh.seedIssue({ state: 'closed' });
+    const body = `Blocked by #${closed}`;
+    const moved = ctx.gh.seedIssue({ labelList: ['story', 'ready'], body });
+    const blocked = ctx.gh.seedIssue({ labelList: BLOCKED_LABEL_LIST, body });
+
+    stubStaleBlockedList(ctx, moved);
+
+    const result = await unblockStories(ctx);
+
+    expect(result.skippedList).toEqual([{ number: moved, reason: 'no-longer-blocked' }]);
+    expect(result.unblockedList).toEqual([{ number: blocked, blockerNumberList: [closed] }]);
+    expect(ctx.gh.getLabelNameList(moved)).toEqual(['story', 'ready']);
+  });
+
+  it('still fails on another refusal and on an error of GitHub (#290)', async () => {
+    const ctx = createTestContext();
+    const closed = ctx.gh.seedIssue({ state: 'closed' });
+
+    ctx.gh.seedIssue({ labelList: BLOCKED_LABEL_LIST, body: `Blocked by #${closed}` });
+    ctx.gh.addLabels = () => Promise.reject(createRefusal('guard-failed', 'refused'));
+    await expect(unblockStories(ctx)).rejects.toThrow('refused');
+
+    ctx.gh.addLabels = () => Promise.reject(new Error('HTTP 502'));
+    await expect(unblockStories(ctx)).rejects.toThrow('HTTP 502');
   });
 
   it('is idempotent', async () => {
