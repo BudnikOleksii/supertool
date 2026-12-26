@@ -3,6 +3,7 @@ import type { FC } from 'react';
 import { setRequestLocale } from 'next-intl/server';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { requireOnboardedProfile } from '@supertool/app-shell/src/guards/require-onboarded-profile';
 import { bulkDeleteTransactions } from '@supertool/app-shell/src/server-actions/bulk-delete';
 import { deleteTransaction } from '@supertool/app-shell/src/server-actions/transaction-delete';
 import { exportTransactions } from '@supertool/app-shell/src/server-actions/transactions-export';
@@ -12,8 +13,6 @@ import { resolveDefaultPeriod } from '@supertool/entities/src/period/api/resolve
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
 import { parseTransactionsSearchParams } from '@supertool/features/src/transactions-list/model/parse-transactions-search-params';
 import { TransactionsScreen } from '@supertool/surfaces/src/transactions/ui/TransactionsScreen';
-
-import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -25,9 +24,9 @@ const TransactionsPage: FC<Props> = async (props) => {
 
   setRequestLocale(locale);
 
-  await resolveOnboardedProfile(locale);
-
   const { backendApi } = await getServerPorts();
+  await requireOnboardedProfile({ backendApi, locale });
+
   const period = await resolveDefaultPeriod(
     backendApi.transactions,
     normalizeSearchParam(searchParams[PERIOD_SEARCH_PARAM]),

@@ -3,6 +3,7 @@ import type { FC } from 'react';
 import { setRequestLocale } from 'next-intl/server';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { requireOnboardedProfile } from '@supertool/app-shell/src/guards/require-onboarded-profile';
 import { bulkDeleteTransactions } from '@supertool/app-shell/src/server-actions/bulk-delete';
 import { exportTransactions } from '@supertool/app-shell/src/server-actions/transactions-export';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
@@ -12,8 +13,6 @@ import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search
 import { parsePageParam } from '@supertool/entities/src/transaction/model/parse-page-param';
 import { PAGE_SEARCH_PARAM } from '@supertool/entities/src/transaction/model/search-params';
 import { CategoryTransactionsScreen } from '@supertool/surfaces/src/transactions/ui/CategoryTransactionsScreen';
-
-import { resolveOnboardedProfile } from '../../../../../utils/resolve-onboarded-profile';
 
 interface Props {
   params: Promise<{ locale: string; categoryId: string }>;
@@ -28,9 +27,9 @@ const TransactionsByCategoryDetailPage: FC<Props> = async (props) => {
 
   setRequestLocale(locale);
 
-  await resolveOnboardedProfile(locale);
-
   const { backendApi } = await getServerPorts();
+  await requireOnboardedProfile({ backendApi, locale });
+
   const period = await resolveDefaultPeriod(
     backendApi.transactions,
     normalizeSearchParam(searchParams[PERIOD_SEARCH_PARAM]),

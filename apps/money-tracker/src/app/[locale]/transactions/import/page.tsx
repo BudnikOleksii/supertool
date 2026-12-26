@@ -2,13 +2,13 @@ import type { FC } from 'react';
 
 import { setRequestLocale } from 'next-intl/server';
 
+import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { requireOnboardedProfile } from '@supertool/app-shell/src/guards/require-onboarded-profile';
 import {
   executeTransactionImport,
   previewTransactionImport,
 } from '@supertool/app-shell/src/server-actions/transactions-import';
 import { TransactionsImportScreen } from '@supertool/surfaces/src/transactions/ui/TransactionsImportScreen';
-
-import { resolveOnboardedProfile } from '../../../../utils/resolve-onboarded-profile';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -19,7 +19,8 @@ const ImportTransactionsPage: FC<Props> = async (props) => {
 
   setRequestLocale(locale);
 
-  await resolveOnboardedProfile(locale);
+  const { backendApi } = await getServerPorts();
+  await requireOnboardedProfile({ backendApi, locale });
 
   return (
     <TransactionsImportScreen

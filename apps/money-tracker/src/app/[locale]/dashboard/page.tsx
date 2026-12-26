@@ -3,10 +3,9 @@ import type { FC } from 'react';
 import { setRequestLocale } from 'next-intl/server';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { requireOnboardedProfile } from '@supertool/app-shell/src/guards/require-onboarded-profile';
 import { resolveDashboardSearchParams } from '@supertool/features/src/analytics/api/resolve-dashboard-search-params';
 import { DashboardScreen } from '@supertool/surfaces/src/dashboard/ui/DashboardScreen';
-
-import { resolveOnboardedProfile } from '../../../utils/resolve-onboarded-profile';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -18,9 +17,9 @@ const DashboardPage: FC<Props> = async (props) => {
 
   setRequestLocale(locale);
 
-  await resolveOnboardedProfile(locale);
-
   const { backendApi } = await getServerPorts();
+  await requireOnboardedProfile({ backendApi, locale });
+
   const { dateFrom, dateTo, type } = await resolveDashboardSearchParams(
     backendApi.transactions,
     searchParams,

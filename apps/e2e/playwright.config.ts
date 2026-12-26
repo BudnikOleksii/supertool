@@ -11,13 +11,13 @@ import {
   WEB_PORT,
   WEB_URL,
 } from './src/constants/environment';
+import { DESKTOP_VIEWPORT } from './src/constants/viewport';
 
 const IS_CI = Boolean(process.env.CI);
 const WORKER_COUNT = 4;
 const SERVER_START_TIMEOUT_MS = 120_000;
 const TEST_TIMEOUT_MS = 45_000;
 const EXPECT_TIMEOUT_MS = 10_000;
-const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 const MOBILE_ONLY_SPEC_PATTERN = /mobile-drawer\.spec\.ts/;
 const MOBILE_SPEC_PATTERN = /(?:mobile-drawer|visual)\.spec\.ts/;
 const SETUP_PATTERN = /auth\.setup\.ts/;

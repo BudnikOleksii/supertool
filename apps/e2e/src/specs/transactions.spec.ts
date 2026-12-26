@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
+import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
 import { accountTest as test } from '../support/account-test';
 import {
   importSampleTransactions,
@@ -14,10 +15,7 @@ import {
   SAMPLE_TRANSPORT_AMOUNT_LIST,
 } from '../support/sample-transactions';
 
-const VIEWPORT_BY_NAME = {
-  desktop: { width: 1440, height: 900 },
-  phone: { width: 412, height: 839 },
-};
+const VIEWPORT_BY_NAME = { desktop: DESKTOP_VIEWPORT, phone: PHONE_VIEWPORT };
 const SAMPLE_TOP_LEVEL_CATEGORY_COUNT = 4;
 const ONE_LINE = 1;
 const YEAR_STEP = 1;

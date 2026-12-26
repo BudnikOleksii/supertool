@@ -3,6 +3,7 @@ import type { FC } from 'react';
 import { setRequestLocale } from 'next-intl/server';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { requireOnboardedProfile } from '@supertool/app-shell/src/guards/require-onboarded-profile';
 import { createTransaction } from '@supertool/app-shell/src/server-actions/transaction-form';
 import { COPY_FROM_SEARCH_PARAM } from '@supertool/config/src/routes/routes';
 import { fetchCategoryList } from '@supertool/entities/src/category/api/fetch-category-list';
@@ -10,8 +11,6 @@ import { parseTransactionViewParams } from '@supertool/entities/src/transaction/
 import { fetchTransaction } from '@supertool/features/src/transaction-form/api/fetch-transaction';
 import { parseListQuery } from '@supertool/features/src/transaction-form/model/parse-list-query';
 import { TransactionNewScreen } from '@supertool/surfaces/src/transactions/ui/TransactionNewScreen';
-
-import { resolveOnboardedProfile } from '../../../../utils/resolve-onboarded-profile';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -23,12 +22,12 @@ const NewTransactionPage: FC<Props> = async (props) => {
 
   setRequestLocale(locale);
 
-  const profile = await resolveOnboardedProfile(locale);
+  const { backendApi } = await getServerPorts();
+  const profile = await requireOnboardedProfile({ backendApi, locale });
 
   const copyFromValue = searchParams[COPY_FROM_SEARCH_PARAM];
   const copyFromId =
     typeof copyFromValue === 'string' && copyFromValue.trim() !== '' ? copyFromValue : null;
-  const { backendApi } = await getServerPorts();
   const [categoryListResult, copyFromResult] = await Promise.all([
     fetchCategoryList(backendApi.categories, locale),
     copyFromId === null

@@ -28,7 +28,7 @@ vi.mock('@supertool/app-shell/src/composition/create-error-reporter', () => ({
   createErrorReporter: () => ({ report }),
 }));
 
-vi.mock('./AppShellSection', () => ({
+vi.mock('@supertool/app-shell/src/frame/AppShellSection', () => ({
   AppShellSection: ({ children, userName }: PropsWithChildren<{ userName?: string }>) => (
     <main data-user={userName ?? 'nobody'}>{children}</main>
   ),
