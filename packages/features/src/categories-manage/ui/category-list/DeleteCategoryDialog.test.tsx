@@ -4,11 +4,11 @@ import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from '
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import type { AppErrorCode } from '@supertool/core/src/app-error/app-error';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
 
 import { buildCategory } from '../test-support/build-category';
-import { prepareDeferred } from '../test-support/prepare-deferred';
 import { TestMessages } from '../test-support/TestMessages';
 import { DeleteCategoryDialog } from './DeleteCategoryDialog';
 

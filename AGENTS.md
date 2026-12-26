@@ -24,7 +24,7 @@ packages/
     env/           @supertool/adapter-env: the EnvConfig port, the only reader of process.env → packages/adapters/env/AGENTS.md
     error-reporter/  @supertool/adapter-error-reporter: the ErrorReporter port, the only user of console → packages/adapters/error-reporter/AGENTS.md
   app-shell/       @supertool/app-shell: composition roots that build the port containers, PortsProvider → packages/app-shell/AGENTS.md
-  port-fakes/      @supertool/port-fakes: typed fakes of every port, for tests and stories → packages/port-fakes/AGENTS.md
+  port-fakes/      @supertool/port-fakes: typed fakes of every port and the `prepareDeferred` helper, for tests and stories → packages/port-fakes/AGENTS.md
   entities/        @supertool/entities: domain types, rules, shared reads and UI atoms used by two or more slices → packages/entities/AGENTS.md
   features/        @supertool/features: user scenarios, one slice each, moved here from the app one by one → packages/features/AGENTS.md
   surfaces/        @supertool/surfaces: the screens → packages/surfaces/AGENTS.md

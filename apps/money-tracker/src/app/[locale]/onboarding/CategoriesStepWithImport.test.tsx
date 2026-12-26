@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ExecuteTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-execute-transaction-import-action';
 import type { PreviewTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-preview-transaction-import-action';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import { CategoriesStepWithImport } from './CategoriesStepWithImport';
 
@@ -82,22 +83,6 @@ describe('CategoriesStepWithImport', () => {
     screen.getByRole('button', { name: 'continueButton' });
   });
 });
-
-interface Deferred<T> {
-  promise: Promise<T>;
-  resolve: (value: T) => void;
-}
-
-const noop = (): void => undefined;
-
-const prepareDeferred = <T,>(): Deferred<T> => {
-  let resolve: Deferred<T>['resolve'] = noop;
-  const promise = new Promise<T>((resolvePromise) => {
-    resolve = resolvePromise;
-  });
-
-  return { promise, resolve };
-};
 
 const DEFAULTS_RESULT = {
   status: 'success',
