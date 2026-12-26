@@ -14,6 +14,7 @@ pnpm --filter @supertool/surfaces lint
 
 - `auth/`: `ui/SignInScreen` (takes `fetchLocaleAction`; after a sign-in it opens the home page in the saved language with a hard navigation), `ui/SignUpScreen` (after a sign-up it opens the onboarding). Spec: `docs/specs/auth/spec.md`. The example of a screen whose slice reports back: the function `onSuccess` cannot cross from a server component into a client component, so a small client component in the private directory of the screen (`ui/sign-in-screen/SignInFormSection`) passes it.
 - `settings/`: `ui/SettingsScreen` (the profile, the password and the danger zone, one card each; takes `profile`, `updateProfileAction`, `deleteAccountAction`). Spec: `docs/specs/settings/spec.md`. The example of a screen that only lays out slices and forwards data and actions.
+- `transactions/`: `ui/TransactionsScreen` (the list; fills the three slots of `TransactionListServer` with `bulk-delete` and `transaction-delete`), `ui/TransactionNewScreen` and `ui/TransactionEditScreen` (the form, or why it cannot open), `ui/TransactionsImportScreen`, `ui/TransactionsByCategoryScreen` (the totals), `ui/CategoryTransactionsScreen` (one category; fills the slots of `CategoryDetailList`). `ui/read-failure-alert/` is private to the two form screens. Specs: `docs/specs/transactions/spec.md`, `docs/specs/import-export/spec.md`. The example of a screen that fills slots with server functions and keeps a `Suspense` boundary with its key.
 
 ## The route and the screen
 
@@ -22,7 +23,7 @@ pnpm --filter @supertool/surfaces lint
 | `params`, `searchParams`, `setRequestLocale`                    | the values, as props, only when it needs them                        |
 | the guard                                                       | the profile                                                          |
 | `getServerPorts()`                                              | the port that a feature below reads with, as a prop it only forwards |
-| a read whose result decides about a redirect                    | the result                                                           |
+| a read that decides about a redirect, or that the screen shows  | the result                                                           |
 | the actions bound in `@supertool/app-shell/src/server-actions/` | each one as a prop `<verb><Noun>Action`                              |
 
 `apps/money-tracker/src/app/[locale]/settings/page.tsx` is the example. A screen never imports `app-shell`.
@@ -42,5 +43,5 @@ pnpm --filter @supertool/surfaces lint
 - Before you write a screen, read `.claude/rules/i18n.md` and `.claude/rules/next-navigation.md`: they bind this package too.
 - A surface never imports another surface. From an `api` segment it imports types only.
 - `Link`, `redirect`, `usePathname` and `useRouter` come from `@supertool/lib/src/i18n-navigation/`; the lint config rejects the ones of `next/navigation`.
-- **Tests.** One per public entry: the right slices in the right places, each prop reaches its slice, and what the screen does when a slice reports back. The slices are rendered for real, with the fakes of `@supertool/port-fakes` and `vi.fn` actions at the edges; do not repeat the tests of a slice. Mock `@supertool/lib/src/i18n-navigation/navigation`, which Vitest cannot resolve. A slice that calls `usePorts()` gets its fakes from a mock of `ports-context`, as in `SignInScreen.test.tsx`: this layer may not import the context, not in a test either (`package-boundaries/shared-subpaths`). A wrapper that two tests share is in `ui/test-support/` and imports no test tool.
+- **Tests.** One per public entry: the right slices in the right places, each prop reaches its slice, and what the screen does when a slice reports back. The slices are rendered for real, with the fakes of `@supertool/port-fakes` and `vi.fn` actions at the edges; do not repeat the tests of a slice. Mock `@supertool/lib/src/i18n-navigation/navigation`, which Vitest cannot resolve. A slice that calls `usePorts()` gets its fakes from a mock of `ports-context`, as in `SignInScreen.test.tsx`: this layer may not import the context, not in a test either (`package-boundaries/shared-subpaths`). An `async` slice inside a screen renders with `await act(async () => render(…))`; React warns about it and calls the slice more than once, so assert the arguments of a read, never their count (`TransactionsScreen.test.tsx`; it also shows how to test the key of a `Suspense` boundary with `startTransition`). A wrapper that two tests share is in `ui/test-support/` and imports no test tool.
 - No suppression and no architecture limit above zero in this package.

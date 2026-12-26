@@ -58,3 +58,11 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - The namespaces `signInPage` and `signUpPage` became `authSurface`, `settingsPage` became `settingsSurface` (T-147).
 - No limit of `apps/money-tracker` went down: none of the violations it counts was in these three routes.
 - Left for the other parts of 09b: `landing`, `onboarding`, `dashboard`, `transactions`, `categories`.
+
+## Outcome of 09b, the `transactions` surface (2026-12-26)
+
+- Six screens in `packages/surfaces/src/transactions`, one per route under `transactions/`. The route keeps the read of the period, the categories and the transaction, because each of them can redirect; a screen gets the result.
+- The namespaces `transactionsPage`, `transactionsByCategoryPage` and `transactionsImportPage`, and the page texts of `transactionForm`, became `transactionsSurface`.
+- `apps/money-tracker` lowers `adapter-boundaries/ui-vendors` from 5 to 4.
+- `components/read-failure-alert/` of the app stays for the `categories` routes; the surface has its own `ReadFailureAlert`. The app's copy goes away with the `categories` surface.
+- DEBT-06 item 21 is done in the same PR.

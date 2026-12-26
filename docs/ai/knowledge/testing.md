@@ -84,7 +84,7 @@ afterAll(async () => {
 - `apps/money-tracker/vitest.config.mts` sets `oxc: { jsx: 'react-jsx' }`: the app's tsconfig keeps JSX as `preserve` for Next.js, and Vitest needs it transformed.
 - Tests are co-located and named after the unit: `Button.test.tsx` next to `Button.tsx`, `format-amount.test.ts` next to `format-amount.ts`.
 - Server reads (`api/` segment of `packages/features` and `packages/entities`), action factories (`api/` segment of a slice) and their bindings (`packages/app-shell/src/server-actions/`) are tested as plain functions next to the file.
-- React Testing Library cannot render an async server component nested inside another one. Keep the inner component synchronous and pass it what it needs as props (`TransactionCard` inside the async `TransactionList`).
+- An async server component nested inside another one renders only with `await act(async () => render(…))`, and React warns about it. The tests of a screen do it ([packages/surfaces/AGENTS.md](../../../packages/surfaces/AGENTS.md)). Inside a slice keep the inner component synchronous and pass it what it needs as props (`TransactionCard` inside the async `TransactionList`).
 - There is no `@testing-library/jest-dom`: use core Vitest matchers on DOM values (`getAttribute`, `hasAttribute`, `classList`, `toBeNull`).
 - Open-state tests of popups in jsdom: stub `HTMLElement.prototype.scrollIntoView`, `hasPointerCapture` and `releasePointerCapture` in `beforeAll`, then open with `fireEvent.click` or an `Enter` keydown; the content renders into the portal.
 
