@@ -11,6 +11,7 @@ import { cn } from '@supertool/ui/src/lib/utils';
 import type { NavItem } from '../../nav-item';
 
 import styles from './AppSidebar.module.scss';
+import { NavItemIcon } from './NavItemIcon';
 import { useSidebar } from './sidebar-context';
 
 interface Props {
@@ -18,8 +19,6 @@ interface Props {
   isActive: boolean;
   isChild?: boolean;
 }
-
-const NAV_ICON_SIZE = 20;
 
 export const SidebarNavLink: FC<Props> = ({ item, isActive, isChild = false }) => {
   const labelTranslate = useTranslations(`${I18N_NAMESPACE.appFrame}.labels`);
@@ -30,11 +29,7 @@ export const SidebarNavLink: FC<Props> = ({ item, isActive, isChild = false }) =
 
   const content = (
     <>
-      {item.Icon !== undefined && (
-        <span className={styles.navIcon}>
-          <item.Icon size={NAV_ICON_SIZE} aria-hidden="true" />
-        </span>
-      )}
+      <NavItemIcon icon={item.icon} />
       <span className={styles.navLabel}>{label}</span>
     </>
   );

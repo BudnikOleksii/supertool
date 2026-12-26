@@ -54,7 +54,9 @@ export const ImportPreviewPanel: FC<Props> = ({ preview, isPending, disabled, on
 
   return (
     <section className={styles.panel} aria-label={translate('previewTitle')}>
-      <Typography variant="title-s">{translate('previewTitle')}</Typography>
+      <Typography variant="title-s" tag="h2">
+        {translate('previewTitle')}
+      </Typography>
       <div className={styles.counts}>
         <Typography variant="body-m">
           {translate('totalRows', { count: preview.totalRows })}

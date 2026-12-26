@@ -31,7 +31,7 @@ export const SignInScreen: FC<Props> = ({ fetchLocaleAction }) => {
     <div className={styles.container}>
       <Card className={styles.card}>
         <CardHeader>
-          <CardTitle>{translate('title')}</CardTitle>
+          <CardTitle tag="h1">{translate('title')}</CardTitle>
           <CardDescription>{translate('description')}</CardDescription>
         </CardHeader>
         <CardContent className={styles.content}>

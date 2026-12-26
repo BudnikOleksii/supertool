@@ -19,4 +19,14 @@ describe('createClientPorts', () => {
     ]);
     consoleError.mockRestore();
   });
+
+  it('builds an error reporter that prints to the console', () => {
+    const error = new Error('malformed date');
+    const consoleError = vi.spyOn(globalThis.console, 'error').mockReturnValue(undefined);
+
+    createClientPorts().errorReporter.report(error, { scope: 'render' });
+
+    expect(consoleError.mock.calls).toEqual([[error, { scope: 'render' }]]);
+    consoleError.mockRestore();
+  });
 });

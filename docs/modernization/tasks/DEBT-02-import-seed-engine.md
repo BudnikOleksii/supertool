@@ -22,9 +22,15 @@ Triage is done (2026-12-21): the verdicts are in the tables below. `human_gate` 
 
 ## Triage (2026-12-21)
 Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md](../decisions.md)): frontend debt is not fixed on its own, it travels with the slice or wave that moves its code and becomes an acceptance item there; an item already fixed on `main` is closed with its evidence; code work happens only in separate stories or cards, never on a whole DEBT card at once. Every item was re-verified against `main` at `5c0a3a7` on 2026-12-21.
-- **The engine (items 1–13) is frozen until ARCH-10** (T-66): it is a size-L job with two open product decisions (items 1 and 2), it blocks nothing, and the owner does not plan to extend the import before the migration ends. The card is `blocked` on ARCH-10. Items 1 and 2 still need their decision before any code.
+- **The engine (items 1–13) is frozen until ARCH-10** (T-66): it is a size-L job with two open product decisions (items 1 and 2), it blocks nothing, and the owner does not plan to extend the import before the migration ends. The card is `blocked` on ARCH-10. Items 1 and 2 have their decision since 2026-12-26 (below).
 - **The import page UI (items 14–23) moves to the `transactions-import` slice of ARCH-08.** Done there in PR B; the code is in `packages/features/src/transactions-import/`. Before that, since the ledger was written its components moved to `apps/money-tracker/src/components/transaction-import/`, the flow hook to `apps/money-tracker/src/hooks/use-import-flow.ts` and the helpers to `apps/money-tracker/src/utils/transaction-import/`.
 - Same root cause: items 8, 9 and 12 (the seed path skips the row validation the import has); item 3 and DEBT-03 #1, #3, #4 (check-then-write races); item 10 and DEBT-03 #2 (boot races); item 2 also explains the preview under-count.
+
+## Decisions on items 1 and 2 (owner, 2026-12-26)
+- **Item 1, the import key.** The key is the content of the row plus its ordinal among the identical rows of the file, and no longer its position in the file. The keys that exist get a one-time migration.
+- **Item 2, the resolution of names.** A category resolves by (name, type), a subcategory by (parent, name, type). Transactions that are already mislinked are only counted and shown to the owner; the change does not repair them.
+
+The engine stays frozen until ARCH-10 (T-66); these decisions remove the other obstacle.
 
 ## Items — engine (API)
 | # | Item | Origin | Where | Verdict |
@@ -60,6 +66,6 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 The 5-2 story file (`docs/history/bmad/implementation-artifacts/5-2-standalone-import-page.md`) has the detail for items 14–23.
 
 ## Acceptance criteria
-- Items 1 and 2 have an explicit decision recorded here before any code.
+- Items 1 and 2 have an explicit decision recorded here before any code (done 2026-12-26).
 - Every item is either fixed with a test, or closed with a one-line reason in this card.
 - A contract change regenerates the client and passes the drift gate.

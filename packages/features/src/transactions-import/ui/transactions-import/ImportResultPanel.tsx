@@ -23,7 +23,9 @@ export const ImportResultPanel: FC<Props> = ({ report }) => {
 
   return (
     <section className={styles.panel} aria-label={translate('resultTitle')}>
-      <Typography variant="title-s">{translate('resultTitle')}</Typography>
+      <Typography variant="title-s" tag="h2">
+        {translate('resultTitle')}
+      </Typography>
       <div className={styles.counts}>
         <Typography variant="body-m">
           {translate('resultInserted', { count: report.inserted })}

@@ -52,7 +52,9 @@ export const DashboardScreen: FC<Props> = ({
   return (
     <section className={styles.container}>
       <header className={styles.header}>
-        <Typography variant="title-l">{translate('title')}</Typography>
+        <Typography variant="title-l" tag="h1">
+          {translate('title')}
+        </Typography>
       </header>
       <DashboardFilters
         dateFrom={dateFrom}

@@ -54,6 +54,22 @@ describe('createRequestConfig', () => {
     expect(fetchMessages).toHaveBeenCalledExactlyOnceWith('uk');
   });
 
+  it('loads the messages of a locale once for all requests', async () => {
+    const prepareRequestConfig = createRequestConfig(fetchMessages);
+    const requestConfigList = await Promise.all(
+      ['uk', 'uk', 'en'].map(async (locale) =>
+        prepareRequestConfig({ requestLocale: Promise.resolve(locale) }),
+      ),
+    );
+
+    expect(requestConfigList.map(({ messages }) => messages)).toEqual([
+      MESSAGES,
+      MESSAGES,
+      MESSAGES,
+    ]);
+    expect(fetchMessages.mock.calls).toEqual([['uk'], ['en']]);
+  });
+
   it('reports the translation errors of a render', async () => {
     const { onError } = await prepareConfig('en');
     const error = new IntlError(IntlErrorCode.MISSING_MESSAGE, 'appFrame.label (en)');

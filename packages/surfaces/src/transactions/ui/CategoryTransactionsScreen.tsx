@@ -96,7 +96,9 @@ export const CategoryTransactionsScreen: FC<Props> = ({
             <ChevronLeft size={BACK_ICON_SIZE} aria-hidden />
             {translate('backToCategories')}
           </Link>
-          <Typography variant="title-l">{category?.name ?? translate('title')}</Typography>
+          <Typography variant="title-l" tag="h1">
+            {category?.name ?? translate('title')}
+          </Typography>
         </div>
         <div className={styles.controls}>
           <MonthNavigator period={period} maxPeriod={getMaxPeriod()} />

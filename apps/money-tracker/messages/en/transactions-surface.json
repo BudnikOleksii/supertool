@@ -18,6 +18,7 @@
     "title": "By category"
   },
   "category": {
+    "pageTitle": "Transactions of a category",
     "title": "By category",
     "backToCategories": "Back to categories"
   },

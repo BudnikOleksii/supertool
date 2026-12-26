@@ -9,6 +9,7 @@ import { PortsContext, usePorts } from './ports-context';
 
 const PORTS: ClientPorts = {
   auth: { signIn: vi.fn(), signUp: vi.fn(), changePassword: vi.fn(), signOut: vi.fn() },
+  errorReporter: { report: vi.fn() },
 };
 
 const PortsWrapper: FC<PropsWithChildren> = ({ children }) => (

@@ -1,6 +1,6 @@
 # packages/surfaces — `@supertool/surfaces`
 
-The screens: one slice per screen group (the 7 surfaces of the architecture doc §4), one public `ui` entry per route. A surface decides what is on the screen, lays it out and connects the slices of `packages/features`. It has only `ui/` and `lib/`, holds no state, calls no port and reads no data (`surfaces-boundaries/no-state-no-transport`). Source package: no build, no `exports` map, no barrel file. The screens move here from `apps/money-tracker` (ARCH-09, `09b`).
+The screens: one slice per screen group (architecture doc §4), one public `ui` entry per route. A surface decides what is on the screen, lays it out and connects the slices of `packages/features`. It has only `ui/` and `lib/`, holds no state, calls no port and reads no data (`surfaces-boundaries/no-state-no-transport`). Source package: no build, no `exports` map, no barrel file.
 
 ## Commands
 
@@ -15,6 +15,7 @@ pnpm --filter @supertool/surfaces lint
 - `auth/`: `ui/SignInScreen` (takes `fetchLocaleAction`; after a sign-in it opens the home page in the saved language with a hard navigation), `ui/SignUpScreen` (after a sign-up it opens the onboarding). Spec: `docs/specs/auth/spec.md`. The example of a screen whose slice reports back: the function `onSuccess` cannot cross from a server component into a client component, so a small client component in the private directory of the screen (`ui/sign-in-screen/SignInFormSection`) passes it.
 - `categories/`: `ui/CategoriesScreen` (the tree; takes `categoriesApi`, `deleteCategoryAction`), `ui/CategoryNewScreen` and `ui/CategoryEditScreen` (the form, or a message when the categories cannot be read; the route reads them and sends an unknown category back to the list). Spec: `docs/specs/categories/spec.md`. The example of a part that two screens share: `ui/category-form-layout/`.
 - `dashboard/`: `ui/DashboardScreen` (the filters and the six cards, each in its own `<Suspense>`; takes `analyticsApi`, `transactionsApi` and the range the route resolved). Spec: `docs/specs/dashboard/spec.md`.
+- `error/`: `ui/ErrorScreen` (what a page shows when it throws while it renders; takes `onRetry`). `error.tsx` of the app renders it, so it is a client component, the one exception to "no `'use client'` on a screen". Spec: `docs/specs/navigation/spec.md`.
 - `landing/`: `ui/LandingScreen` (the public page of the product; its sections are private in `ui/landing-screen/`) and `ui/LandingFooter`, which the root layout gives to the frame (`AppFrame` of `app-shell`), because a footer inside `<main>` is no landmark (T-150). No spec of its own: it is static; the footer is in `docs/specs/navigation/spec.md`. The page `/` redirects a signed-in user before it renders the screen. The example of a screen that takes the full width of `<main>`: a negative margin of `--page-padding-*`.
 - `onboarding/`: `ui/OnboardingScreen` (the step that is open; the route decides which one, and redirects). Spec: `docs/specs/onboarding/spec.md`. The example of a slot: `ui/onboarding-screen/CategoriesStepWithImport`, a client component without state, gives `ImportFlow` to `CategoriesStep`, which keeps the state.
 - `settings/`: `ui/SettingsScreen` (the profile, the password and the danger zone, one card each; takes `profile`, `updateProfileAction`, `deleteAccountAction`). Spec: `docs/specs/settings/spec.md`. The example of a screen that only lays out slices and forwards data and actions.
@@ -32,7 +33,7 @@ pnpm --filter @supertool/surfaces lint
 
 `apps/money-tracker/src/app/[locale]/settings/page.tsx` is the example. A screen never imports `app-shell`.
 
-## Add the next surface
+## Add a surface
 
 1. `git mv` the parts of the route directory: `page.module.scss` → `ui/<Name>Screen.module.scss`, a component of one screen → `ui/<name>-screen/`, its tests along with it. A directory that several screens share has a name of its own and stays private to the segment.
 2. Write `ui/<Name>Screen.tsx` with the JSX of the page, and leave the page with the left column of the table above. `<Suspense>` boundaries and their keys move with the JSX.
@@ -48,4 +49,5 @@ pnpm --filter @supertool/surfaces lint
 - `Link`, `redirect`, `usePathname` and `useRouter` come from `@supertool/lib/src/i18n-navigation/`; the lint config rejects the ones of `next/navigation`.
 - **Tests.** One per public entry: the right slices in the right places, each prop reaches its slice, and what the screen does when a slice reports back. The slices are rendered for real, with the fakes of `@supertool/port-fakes` and `vi.fn` actions at the edges; do not repeat the tests of a slice. Mock `@supertool/lib/src/i18n-navigation/navigation`, which Vitest cannot resolve. A slice that calls `usePorts()` gets its fakes from a mock of `ports-context`, as in `SignInScreen.test.tsx`: this layer may not import the context, not in a test either (`package-boundaries/shared-subpaths`). A wrapper that two tests share is in `ui/test-support/` and imports no test tool.
 - **A slice that is an async server component** suspends in Testing Library. `react-dom/static` renders it to HTML (`DashboardScreen.test.tsx`). When the test has to click, a mock wraps the real component with `use` (`CategoriesScreen.test.tsx`). When the test checks what a slice was asked for, `await act(async () => render(…))` is enough; React warns about it and calls the slice more than once, so assert the arguments of a read, never their count (`TransactionsScreen.test.tsx`; it also shows how to test the key of a `Suspense` boundary with `startTransition`).
+- **Headings.** A screen renders exactly one `h1`, its title: `CardTitle tag="h1"` or `Typography tag="h1"`. The tag does not change the look. The route sets the title of the document. `apps/e2e/src/specs/page-structure.spec.ts` checks both.
 - No suppression and no architecture limit above zero in this package.

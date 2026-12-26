@@ -36,7 +36,7 @@ export const TransactionEditScreen: FC<Props> = ({
     <div className={styles.container}>
       <Card className={styles.card}>
         <CardHeader>
-          <CardTitle>{translate('title')}</CardTitle>
+          <CardTitle tag="h1">{translate('title')}</CardTitle>
         </CardHeader>
         <CardContent>
           {categoryListResult.status === 'error' || transactionResult.status === 'error' ? (

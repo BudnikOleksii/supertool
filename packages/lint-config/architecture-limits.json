@@ -3,9 +3,6 @@
     "api-boundaries/layer-direction": 8,
     "api-boundaries/module-isolation": 2
   },
-  "apps/money-tracker": {
-    "adapter-boundaries/ui-vendors": 1
-  },
   "apps/storybook": {
     "code-conventions/component-fc-type": 4
   }

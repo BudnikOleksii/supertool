@@ -3,8 +3,10 @@ import type { FC } from 'react';
 import { setRequestLocale } from 'next-intl/server';
 
 import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { preparePageMetadata } from '@supertool/app-shell/src/document/prepare-page-metadata';
 import { requireOnboardedProfile } from '@supertool/app-shell/src/guards/require-onboarded-profile';
 import { createTransaction } from '@supertool/app-shell/src/server-actions/transaction-form';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { COPY_FROM_SEARCH_PARAM } from '@supertool/config/src/routes/routes';
 import { fetchCategoryList } from '@supertool/entities/src/category/api/fetch-category-list';
 import { parseTransactionViewParams } from '@supertool/entities/src/transaction/model/parse-transaction-view-params';
@@ -16,6 +18,10 @@ interface Props {
   params: Promise<{ locale: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
+
+export const generateMetadata = preparePageMetadata(
+  `${I18N_NAMESPACE.transactionsSurface}.new.title`,
+);
 
 const NewTransactionPage: FC<Props> = async (props) => {
   const [{ locale }, searchParams] = await Promise.all([props.params, props.searchParams]);

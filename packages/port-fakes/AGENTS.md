@@ -13,7 +13,7 @@ pnpm --filter @supertool/port-fakes lint
 ## Layout
 
 - `src/create-fake-server-ports.ts`: `createFakeServerPorts({ backendApi, env, errorReporter, session })`. For `backendApi` it takes the methods to replace, by tag.
-- `src/create-fake-client-ports.ts`: `createFakeClientPorts({ auth })`, the value for `PortsContext`.
+- `src/create-fake-client-ports.ts`: `createFakeClientPorts({ auth, errorReporter })`, the value for `PortsContext`.
 - `src/create-fake-proxy-ports.ts`: `createFakeProxyPorts({ checkHasSessionCookie })`.
 - `src/create-fake-backend-api.ts`, `src/create-fake-auth-gateway.ts`: the fakes of the single ports.
 - `src/prepare-deferred.ts`: `prepareDeferred<T>()` returns `{ promise, resolve }`, for a request that a test keeps pending until it calls `resolve(value)`.

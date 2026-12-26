@@ -1,7 +1,6 @@
 import type { AnchorHTMLAttributes } from 'react';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Circle } from 'lucide-react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -43,8 +42,8 @@ const TOOL_FIXTURE_LIST: ToolRegistryEntry[] = [
 ];
 
 const NAV_ITEM_FIXTURE_LIST: NavItem[] = [
-  { href: '/dashboard', labelKey: 'dashboard', Icon: Circle },
-  { href: '/transactions', labelKey: 'transactions', Icon: Circle },
+  { href: '/dashboard', labelKey: 'dashboard', icon: 'list' },
+  { href: '/transactions', labelKey: 'transactions', icon: 'list' },
 ];
 
 const SHELL_CHILDREN = <p>Tool content</p>;

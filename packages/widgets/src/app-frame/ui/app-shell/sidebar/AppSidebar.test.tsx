@@ -1,7 +1,6 @@
 import type { AnchorHTMLAttributes } from 'react';
 
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Circle } from 'lucide-react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -40,22 +39,22 @@ const TOOL_FIXTURE_LIST: ToolRegistryEntry[] = [
 ];
 
 const NAV_ITEM_FIXTURE_LIST: NavItem[] = [
-  { href: '/dashboard', labelKey: 'dashboard', Icon: Circle },
+  { href: '/dashboard', labelKey: 'dashboard', icon: 'list' },
   {
     href: '/transactions',
     labelKey: 'transactions',
-    Icon: Circle,
+    icon: 'list',
     children: [
-      { href: '/transactions', labelKey: 'transactionsByDate', Icon: Circle },
+      { href: '/transactions', labelKey: 'transactionsByDate', icon: 'list' },
       {
         href: '/transactions/by-category',
         labelKey: 'transactionsByCategory',
-        Icon: Circle,
+        icon: 'list',
         disabled: true,
       },
     ],
   },
-  { href: '/categories', labelKey: 'categories', Icon: Circle },
+  { href: '/categories', labelKey: 'categories', icon: 'list' },
 ];
 
 const buildSidebarTree = () => (

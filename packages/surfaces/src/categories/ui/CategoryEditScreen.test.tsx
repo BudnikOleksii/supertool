@@ -38,7 +38,7 @@ describe('CategoryEditScreen', () => {
   it('shows the category in the form under the title, with a link back', () => {
     renderScreen({ status: 'success', categoryList: [FOOD] });
 
-    screen.getByRole('heading', { name: 'Edit category' });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Edit category');
     expect(screen.getByRole('link', { name: 'Back to categories' }).getAttribute('href')).toBe(
       '/categories',
     );
