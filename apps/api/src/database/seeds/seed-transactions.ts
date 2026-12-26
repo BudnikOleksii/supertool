@@ -1,6 +1,6 @@
 import type { Logger } from 'pino';
 
-import { and, eq, isNotNull, isNull } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import type {
   CategoryHierarchy,
@@ -10,6 +10,10 @@ import type {
 import type { DatabaseExecutor } from '../database.types';
 
 import { buildImportKey } from '../../shared/transaction-import/build-import-key';
+import {
+  buildMainCategoryKey,
+  buildSubcategoryKey,
+} from '../../shared/transaction-import/category-key';
 import { convertAmountToString } from '../../shared/transaction-import/convert-amount';
 import { deriveCategoryHierarchy } from '../../shared/transaction-import/derive-category-hierarchy';
 import { findNearDuplicateCategories } from '../../shared/transaction-import/find-near-duplicate-categories';
@@ -36,31 +40,44 @@ interface SeedTransactionsOptions {
 }
 
 interface CategoryIdMaps {
-  topIdByName: Map<string, string>;
-  childIdByName: Map<string, string>;
+  mainCategoryIdByKey: Map<string, string>;
+  subcategoryIdByKey: Map<string, string>;
+}
+
+interface SeededCategories extends CategoryIdMaps {
   topLevelCreated: number;
   childrenCreated: number;
 }
 
-const selectCategoryIdByName = async ({
+const selectCategoryIdMaps = async ({
   db,
   userId,
-  isChild,
 }: {
   db: DatabaseExecutor;
   userId: string;
-  isChild: boolean;
-}): Promise<Map<string, string>> => {
-  const parentCondition = isChild
-    ? isNotNull(transactionCategories.parentId)
-    : isNull(transactionCategories.parentId);
-
+}): Promise<CategoryIdMaps> => {
   const rowList = await db
-    .select({ id: transactionCategories.id, name: transactionCategories.name })
+    .select({
+      id: transactionCategories.id,
+      name: transactionCategories.name,
+      type: transactionCategories.type,
+      parentId: transactionCategories.parentId,
+    })
     .from(transactionCategories)
-    .where(and(eq(transactionCategories.userId, userId), parentCondition));
+    .where(eq(transactionCategories.userId, userId));
 
-  return new Map(rowList.map((row) => [row.name, row.id]));
+  const mainCategoryIdByKey = new Map<string, string>();
+  const subcategoryIdByKey = new Map<string, string>();
+
+  rowList.forEach(({ id, name, type, parentId }) => {
+    if (parentId === null) {
+      mainCategoryIdByKey.set(buildMainCategoryKey({ name, type }), id);
+    } else {
+      subcategoryIdByKey.set(buildSubcategoryKey({ parent: parentId, name, type }), id);
+    }
+  });
+
+  return { mainCategoryIdByKey, subcategoryIdByKey };
 };
 
 const seedCategories = async ({
@@ -71,7 +88,7 @@ const seedCategories = async ({
   db: DatabaseExecutor;
   userId: string;
   hierarchy: CategoryHierarchy;
-}): Promise<CategoryIdMaps> => {
+}): Promise<SeededCategories> => {
   const topLevelRowList = hierarchy.topLevelList.map((category) => ({
     id: generateId(),
     userId,
@@ -88,10 +105,12 @@ const seedCategories = async ({
         .returning({ id: transactionCategories.id })
     : [];
 
-  const topIdByName = await selectCategoryIdByName({ db, userId, isChild: false });
+  const { mainCategoryIdByKey } = await selectCategoryIdMaps({ db, userId });
 
   const childRowList = hierarchy.childList.map((child) => {
-    const parentId = topIdByName.get(child.parentName);
+    const parentId = mainCategoryIdByKey.get(
+      buildMainCategoryKey({ name: child.parentName, type: child.type }),
+    );
     if (!parentId) {
       throw new Error(`Parent category not found for subcategory: ${child.name}`);
     }
@@ -106,31 +125,42 @@ const seedCategories = async ({
         .returning({ id: transactionCategories.id })
     : [];
 
-  const childIdByName = await selectCategoryIdByName({ db, userId, isChild: true });
-
   return {
-    topIdByName,
-    childIdByName,
+    ...(await selectCategoryIdMaps({ db, userId })),
     topLevelCreated: insertedTopLevelList.length,
     childrenCreated: insertedChildList.length,
   };
 };
 
+const findRecordCategoryId = (
+  record: SeedSourceRecord,
+  { mainCategoryIdByKey, subcategoryIdByKey }: CategoryIdMaps,
+): string | undefined => {
+  const type = normalizeTransactionType(record.Type);
+  const mainCategoryId = mainCategoryIdByKey.get(
+    buildMainCategoryKey({ name: record.Category, type }),
+  );
+
+  if (!record.Subcategory || mainCategoryId === undefined) {
+    return mainCategoryId;
+  }
+
+  return subcategoryIdByKey.get(
+    buildSubcategoryKey({ parent: mainCategoryId, name: record.Subcategory, type }),
+  );
+};
+
 const buildTransactionRows = ({
   userId,
   recordList,
-  topIdByName,
-  childIdByName,
+  categoryIdMaps,
 }: {
   userId: string;
   recordList: SeedSourceRecord[];
-  topIdByName: Map<string, string>;
-  childIdByName: Map<string, string>;
+  categoryIdMaps: CategoryIdMaps;
 }): (typeof transactions.$inferInsert)[] =>
   recordList.map((record, rowIndex) => {
-    const categoryId = record.Subcategory
-      ? childIdByName.get(record.Subcategory)
-      : topIdByName.get(record.Category);
+    const categoryId = findRecordCategoryId(record, categoryIdMaps);
 
     if (!categoryId) {
       throw new Error(`Category not resolved for record at index ${rowIndex}`);
@@ -187,13 +217,13 @@ export const seedTransactions = async ({
   logger,
 }: SeedTransactionsOptions): Promise<SeedReport> => {
   const hierarchy = deriveCategoryHierarchy(recordList);
-  const { topIdByName, childIdByName, topLevelCreated, childrenCreated } = await seedCategories({
+  const { topLevelCreated, childrenCreated, ...categoryIdMaps } = await seedCategories({
     db,
     userId,
     hierarchy,
   });
 
-  const rowList = buildTransactionRows({ userId, recordList, topIdByName, childIdByName });
+  const rowList = buildTransactionRows({ userId, recordList, categoryIdMaps });
   const inserted = await insertTransactionRows({ db, rowList });
 
   const report: SeedReport = {

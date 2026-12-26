@@ -54,4 +54,18 @@ describe('buildImportKey', () => {
 
     expect(missing).toBe(explicitEmpty);
   });
+
+  it('keeps the key of a record with a subcategory', () => {
+    expect(buildImportKey({ record: inputRecord, rowIndex: 7 })).toBe(
+      'a8c069aa6909227a347187b5cbc981a9981713096461da4d68660aaade98d79d',
+    );
+  });
+
+  it('keeps the key of a record without a subcategory', () => {
+    const { Subcategory: _subcategory, ...withoutSubcategory } = inputRecord;
+
+    expect(buildImportKey({ record: withoutSubcategory, rowIndex: 7 })).toBe(
+      '7db4d6f6025ff37f46e5ee7c24b947c214acc1da46797a063df92659d485e5ae',
+    );
+  });
 });

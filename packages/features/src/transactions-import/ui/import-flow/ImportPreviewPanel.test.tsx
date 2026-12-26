@@ -56,6 +56,20 @@ describe('ImportPreviewPanel', () => {
     });
   });
 
+  it('shows a name once for each category that gets it', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const nameList = ['Other', 'Groceries', 'Other'];
+
+    renderPanel({ preview: { ...PREVIEW, childCategoriesToCreateList: nameList } });
+
+    screen.getByText('Groceries');
+    expect(screen.getAllByText('Other')).toHaveLength(
+      nameList.filter((name) => name === 'Other').length,
+    );
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   it('puts its headings right below the title of the page', () => {
     renderPanel();
 

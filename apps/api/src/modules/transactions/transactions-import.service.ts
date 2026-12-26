@@ -8,11 +8,19 @@ import { POSITIVE_AMOUNT_PATTERN } from '@supertool/config/src/api-limits/transa
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { checkIsCalendarDate } from '@supertool/core/src/primitives/date/calendar-date';
 
-import type { SeedSourceRecord } from '../../shared/transaction-import/seed.types';
+import type {
+  CategoryHierarchy,
+  SeedSourceRecord,
+} from '../../shared/transaction-import/seed.types';
 import type { TransactionImportPreviewResponseDto } from './dtos/transaction-import-preview-response.dto';
 import type { TransactionImportResponseDto } from './dtos/transaction-import-response.dto';
+import type { ExistingCategory } from './transactions.repository';
 
 import { buildImportKey } from '../../shared/transaction-import/build-import-key';
+import {
+  buildMainCategoryKey,
+  buildSubcategoryKey,
+} from '../../shared/transaction-import/category-key';
 import { convertAmountToString } from '../../shared/transaction-import/convert-amount';
 import { deriveCategoryHierarchy } from '../../shared/transaction-import/derive-category-hierarchy';
 import { findNearDuplicateCategories } from '../../shared/transaction-import/find-near-duplicate-categories';
@@ -298,10 +306,44 @@ const parseImportFile = (file: Express.Multer.File): SeedSourceRecord[] => {
   return recordList;
 };
 
-const buildUniqueNameListToCreate = (
-  derivedNameList: string[],
-  existingNameSet: Set<string>,
-): string[] => [...new Set(derivedNameList.filter((name) => !existingNameSet.has(name)))];
+const buildExistingCategoryKeySet = (categoryList: ExistingCategory[]): Set<string> => {
+  const mainCategoryKeyById = new Map(
+    categoryList
+      .filter((category) => category.parentId === null)
+      .map((category) => [category.id, buildMainCategoryKey(category)]),
+  );
+  const subcategoryKeyList = categoryList.flatMap((category) => {
+    const parent =
+      category.parentId === null ? undefined : mainCategoryKeyById.get(category.parentId);
+
+    return parent === undefined ? [] : [buildSubcategoryKey({ ...category, parent })];
+  });
+
+  return new Set([...mainCategoryKeyById.values(), ...subcategoryKeyList]);
+};
+
+const buildCategoryNamesToCreate = (
+  { topLevelList, childList }: CategoryHierarchy,
+  existingCategoryList: ExistingCategory[],
+): Pick<
+  TransactionImportPreviewResponseDto,
+  'topLevelCategoriesToCreateList' | 'childCategoriesToCreateList'
+> => {
+  const existingKeySet = buildExistingCategoryKeySet(existingCategoryList);
+
+  return {
+    topLevelCategoriesToCreateList: topLevelList
+      .filter((category) => !existingKeySet.has(buildMainCategoryKey(category)))
+      .map((category) => category.name),
+    childCategoriesToCreateList: childList
+      .filter(({ name, type, parentName }) => {
+        const parent = buildMainCategoryKey({ name: parentName, type });
+
+        return !existingKeySet.has(buildSubcategoryKey({ parent, name, type }));
+      })
+      .map((category) => category.name),
+  };
+};
 
 @Injectable()
 export class TransactionsImportService {
@@ -337,28 +379,20 @@ export class TransactionsImportService {
       buildImportKey({ record, rowIndex }),
     );
 
-    const [existingImportKeySet, categoryNameSets] = await Promise.all([
+    const [existingImportKeySet, existingCategoryList] = await Promise.all([
       this.transactionsRepository.findExistingImportKeys(userId, importKeyList),
-      this.transactionsRepository.findCategoryNameSetsByUserId(userId),
+      this.transactionsRepository.findCategoryListByUserId(userId),
     ]);
 
     const duplicateRows = importKeyList.filter((importKey) =>
       existingImportKeySet.has(importKey),
     ).length;
-    const hierarchy = deriveCategoryHierarchy(recordList);
 
     return {
       totalRows: recordList.length,
       newRows: recordList.length - duplicateRows,
       duplicateRows,
-      topLevelCategoriesToCreateList: buildUniqueNameListToCreate(
-        hierarchy.topLevelList.map((category) => category.name),
-        categoryNameSets.topLevelNameSet,
-      ),
-      childCategoriesToCreateList: buildUniqueNameListToCreate(
-        hierarchy.childList.map((category) => category.name),
-        categoryNameSets.childNameSet,
-      ),
+      ...buildCategoryNamesToCreate(deriveCategoryHierarchy(recordList), existingCategoryList),
       nearDuplicateClusterList: findNearDuplicateCategories(recordList),
     };
   }

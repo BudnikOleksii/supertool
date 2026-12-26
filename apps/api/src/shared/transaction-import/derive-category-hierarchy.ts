@@ -1,4 +1,3 @@
-import type { TransactionType } from '../../database/schemas/enums';
 import type {
   CategoryHierarchy,
   ChildCategory,
@@ -6,34 +5,37 @@ import type {
   TopLevelCategory,
 } from './seed.types';
 
+import { buildMainCategoryKey, buildSubcategoryKey } from './category-key';
 import { normalizeTransactionType } from './normalize-transaction-type';
 
 interface CategoryNode {
-  type: TransactionType;
-  subcategoryNameList: Set<string>;
+  category: TopLevelCategory;
+  childByKey: Map<string, ChildCategory>;
 }
 
 export const deriveCategoryHierarchy = (recordList: SeedSourceRecord[]): CategoryHierarchy => {
-  const categoryMap = new Map<string, CategoryNode>();
+  const nodeByKey = new Map<string, CategoryNode>();
 
   recordList.forEach((record) => {
-    const type = normalizeTransactionType(record.Type);
-    const node = categoryMap.get(record.Category) ?? { type, subcategoryNameList: new Set() };
+    const category = { name: record.Category, type: normalizeTransactionType(record.Type) };
+    const categoryKey = buildMainCategoryKey(category);
+    const node = nodeByKey.get(categoryKey) ?? { category, childByKey: new Map() };
 
     if (record.Subcategory) {
-      node.subcategoryNameList.add(record.Subcategory);
+      const child = { name: record.Subcategory, type: category.type, parentName: category.name };
+      node.childByKey.set(buildSubcategoryKey({ ...child, parent: categoryKey }), child);
     }
 
-    categoryMap.set(record.Category, node);
+    nodeByKey.set(categoryKey, node);
   });
 
   const topLevelList: TopLevelCategory[] = [];
   const childList: ChildCategory[] = [];
 
-  categoryMap.forEach((node, name) => {
-    topLevelList.push({ name, type: node.type });
-    node.subcategoryNameList.forEach((subcategoryName) => {
-      childList.push({ name: subcategoryName, type: node.type, parentName: name });
+  nodeByKey.forEach(({ category, childByKey }) => {
+    topLevelList.push(category);
+    childByKey.forEach((child) => {
+      childList.push(child);
     });
   });
 

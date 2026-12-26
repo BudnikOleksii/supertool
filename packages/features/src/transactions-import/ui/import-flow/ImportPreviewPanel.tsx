@@ -15,6 +15,8 @@ import styles from './ImportPreviewPanel.module.scss';
 
 const EMPTY_LIST_LENGTH = 0;
 const NO_NEW_ROWS = 0;
+const NO_OCCURRENCES = 0;
+const OCCURRENCE_STEP = 1;
 
 interface Props {
   preview: TransactionImportPreviewResponseDto;
@@ -28,6 +30,17 @@ interface CategoryListBlockProps {
   nameList: string[];
 }
 
+const prepareKeyedNameList = (nameList: string[]): { key: string; name: string }[] => {
+  const countByName = new Map<string, number>();
+
+  return nameList.map((name) => {
+    const occurrence = (countByName.get(name) ?? NO_OCCURRENCES) + OCCURRENCE_STEP;
+    countByName.set(name, occurrence);
+
+    return { key: `${occurrence}:${name}`, name };
+  });
+};
+
 const CategoryListBlock: FC<CategoryListBlockProps> = ({ title, nameList }) => {
   if (nameList.length === EMPTY_LIST_LENGTH) {
     return null;
@@ -39,8 +52,8 @@ const CategoryListBlock: FC<CategoryListBlockProps> = ({ title, nameList }) => {
         {title}
       </Typography>
       <ul className={styles.categoryList}>
-        {nameList.map((name) => (
-          <li key={name} className={styles.categoryItem}>
+        {prepareKeyedNameList(nameList).map(({ key, name }) => (
+          <li key={key} className={styles.categoryItem}>
             <Badge variant="secondary">{name}</Badge>
           </li>
         ))}

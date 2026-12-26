@@ -47,10 +47,9 @@ const buildCsvFile = (lineList: string[]): Express.Multer.File =>
 const buildRepositoryDouble = () => ({
   runImport: vi.fn().mockResolvedValue(EMPTY_SEED_REPORT),
   findExistingImportKeys: vi.fn().mockResolvedValue(new Set<string>()),
-  findCategoryNameSetsByUserId: vi.fn().mockResolvedValue({
-    topLevelNameSet: new Set<string>(),
-    childNameSet: new Set<string>(),
-  }),
+  findCategoryListByUserId: vi.fn<TransactionsRepository['findCategoryListByUserId']>(() =>
+    Promise.resolve([]),
+  ),
 });
 
 const buildService = (repositoryDouble: ReturnType<typeof buildRepositoryDouble>) =>
@@ -359,25 +358,66 @@ describe('TransactionsImportService', () => {
       expect(repositoryDouble.runImport).not.toHaveBeenCalled();
     });
 
-    it('diffs derived categories against the existing name sets', async () => {
+    it('names the categories of the file that do not exist yet', async () => {
       const repositoryDouble = buildRepositoryDouble();
-      repositoryDouble.findCategoryNameSetsByUserId.mockResolvedValue({
-        topLevelNameSet: new Set(['Їжа']),
-        childNameSet: new Set<string>(),
-      });
+      repositoryDouble.findCategoryListByUserId.mockResolvedValue([
+        { id: 'food-id', name: 'Їжа', type: 'expense', parentId: null },
+        { id: 'cafe-id', name: 'Кафе', type: 'expense', parentId: 'food-id' },
+      ]);
       const service = buildService(repositoryDouble);
 
       const actual = await service.previewImport(
         'user-id',
         buildJsonFile([
           VALID_JSON_ROW,
+          { ...VALID_JSON_ROW, Subcategory: 'Продукти' },
           { ...VALID_JSON_ROW, Category: 'Транспорт', Subcategory: 'Таксі' },
         ]),
       );
 
       expect(actual.topLevelCategoriesToCreateList).toEqual(['Транспорт']);
-      expect(actual.childCategoriesToCreateList).toEqual(['Кафе', 'Таксі']);
+      expect(actual.childCategoriesToCreateList).toEqual(['Продукти', 'Таксі']);
       expect(repositoryDouble.findExistingImportKeys).toHaveBeenCalledTimes(SINGLE_CALL);
+    });
+
+    it('names a category whose name exists with the other type only', async () => {
+      const repositoryDouble = buildRepositoryDouble();
+      repositoryDouble.findCategoryListByUserId.mockResolvedValue([
+        { id: 'gifts-id', name: 'Gifts', type: 'expense', parentId: null },
+        { id: 'family-id', name: 'Family', type: 'expense', parentId: 'gifts-id' },
+      ]);
+      const service = buildService(repositoryDouble);
+
+      const actual = await service.previewImport(
+        'user-id',
+        buildJsonFile([
+          { ...VALID_JSON_ROW, Category: 'Gifts', Subcategory: 'Family', Type: 'Income' },
+        ]),
+      );
+
+      expect(actual.topLevelCategoriesToCreateList).toEqual(['Gifts']);
+      expect(actual.childCategoriesToCreateList).toEqual(['Family']);
+    });
+
+    it('names a subcategory once per parent under which it does not exist', async () => {
+      const repositoryDouble = buildRepositoryDouble();
+      repositoryDouble.findCategoryListByUserId.mockResolvedValue([
+        { id: 'food-id', name: 'Food', type: 'expense', parentId: null },
+        { id: 'other-id', name: 'Other', type: 'expense', parentId: 'food-id' },
+      ]);
+      const service = buildService(repositoryDouble);
+
+      const actual = await service.previewImport(
+        'user-id',
+        buildJsonFile([
+          { ...VALID_JSON_ROW, Category: 'Food', Subcategory: 'Other' },
+          { ...VALID_JSON_ROW, Category: 'Transport', Subcategory: 'Other' },
+          { ...VALID_JSON_ROW, Category: 'Home', Subcategory: 'Other' },
+        ]),
+      );
+
+      expect(actual.topLevelCategoriesToCreateList).toEqual(['Transport', 'Home']);
+      expect(actual.childCategoriesToCreateList).toEqual(['Other', 'Other']);
     });
 
     it('surfaces near-duplicate category clusters instead of merging them', async () => {
