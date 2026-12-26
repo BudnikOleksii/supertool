@@ -43,6 +43,7 @@ import type { auth } from '../../auth/auth';
 
 import { ErrorResponseDto } from '../../shared/dtos/error-response.dto';
 import { AuthGuard } from '../../shared/guards/auth.guard';
+import { NulFreePipe } from '../../shared/pipes/nul-free.pipe';
 import { BulkDeleteResponseDto } from './dtos/bulk-delete-response.dto';
 import { BulkDeleteTransactionsDto } from './dtos/bulk-delete-transactions.dto';
 import { CreateTransactionDto } from './dtos/create-transaction.dto';
@@ -201,11 +202,12 @@ export class TransactionsController {
   @Get(':id')
   @UseGuards(AuthGuard)
   @ApiOkResponse({ type: TransactionResponseDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto })
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   async findOne(
     @Session() session: UserSession<typeof auth>,
-    @Param('id') id: string,
+    @Param('id', NulFreePipe) id: string,
   ): Promise<TransactionResponseDto> {
     return this.transactionsService.findOne(session.user.id, id);
   }
@@ -220,7 +222,7 @@ export class TransactionsController {
   @ApiUnprocessableEntityResponse({ type: ErrorResponseDto })
   async update(
     @Session() session: UserSession<typeof auth>,
-    @Param('id') id: string,
+    @Param('id', NulFreePipe) id: string,
     @Body() dto: UpdateTransactionDto,
   ): Promise<TransactionResponseDto> {
     return this.transactionsService.update(session.user.id, id, dto);
@@ -230,11 +232,12 @@ export class TransactionsController {
   @UseGuards(AuthGuard)
   @HttpCode(HTTP_STATUS_CODE.NoContent)
   @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto })
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   async remove(
     @Session() session: UserSession<typeof auth>,
-    @Param('id') id: string,
+    @Param('id', NulFreePipe) id: string,
   ): Promise<void> {
     await this.transactionsService.delete(session.user.id, id);
   }

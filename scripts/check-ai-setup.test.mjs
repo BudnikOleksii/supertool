@@ -10,6 +10,9 @@ const SCRIPT_PATH = fileURLToPath(new URL('check-ai-setup.mjs', import.meta.url)
 const BUDGET_PATH = 'scripts/ai-setup-budget.json';
 const LOCK_PATH = 'skills-lock.json';
 const ALPHA_SKILL_PATH = '.claude/skills/alpha/SKILL.md';
+const COMPANION_PATH = '.claude/skills/alpha/notes.md';
+const DEEP_COMPANION_PATH = '.claude/skills/alpha/rules/deep.md';
+const WORKFLOW_PATH = '.github/workflows/ci.yml';
 const COMMAND_PATH = '.claude/commands/fix.md';
 const AGENT_PATH = '.claude/agents/worker.md';
 const NESTED_PATH = 'packages/demo/AGENTS.md';
@@ -36,6 +39,25 @@ const prepareLock = (nameList) =>
     skills: Object.fromEntries(nameList.map((name) => [name, { sourceType: 'local' }])),
   });
 
+const prepareWorkflow = () =>
+  joinLineList([
+    'name: CI',
+    'env:',
+    '  SOME_VALUE: text',
+    'jobs:',
+    '  first-job:',
+    '    steps:',
+    '      - run: one',
+    '',
+    '# The next job has a comment.',
+    '  second-job:',
+    '    steps:',
+    '      - run: two',
+    'defaults:',
+    '  after-jobs:',
+    '    shell: bash',
+  ]);
+
 const prepareFileMap = () => ({
   '.gitignore': 'dist/\n',
   'AGENTS.md': joinLineList([
@@ -61,6 +83,9 @@ const prepareFileMap = () => ({
   }),
   [COMMAND_PATH]: prepareMarkdown({ frontmatterLineList: ['description: Fixes.'] }),
   [ALPHA_SKILL_PATH]: prepareSkill('alpha'),
+  [COMPANION_PATH]: '# Notes\n',
+  [DEEP_COMPANION_PATH]: '# Deep\n',
+  [WORKFLOW_PATH]: prepareWorkflow(),
   '.claude/skills/beta/SKILL.md': prepareSkill('beta'),
   [LOCK_PATH]: prepareLock(['alpha', 'beta']),
   [BUDGET_PATH]: convertToJson({ maxBytes: ROOMY_BUDGET, comment: 'Only down.' }),
@@ -273,6 +298,16 @@ describe('dead references', () => {
     { form: 'path to a parent without an extension', text: '`../gone`', path: '../gone' },
     { form: 'path from the file', text: '`./gone.ts`', path: './gone.ts' },
     { form: 'path in a directory that is gone', text: '`gone/a.mjs`', path: 'gone/a.mjs' },
+    {
+      form: 'path with one underscore',
+      text: '`packages/demo/src/_gone.ts`',
+      path: 'packages/demo/src/_gone.ts',
+    },
+    {
+      form: 'path with one pair of underscores',
+      text: '`packages/demo/src/gone__name.ts`',
+      path: 'packages/demo/src/gone__name.ts',
+    },
     { form: 'directory that is gone', text: '`gone/`', path: 'gone/' },
     { form: 'link in angle brackets', text: '[a](<gone.md>)', path: 'gone.md' },
     { form: 'reference-style link', text: '[a]: gone.md', path: 'gone.md' },
@@ -294,6 +329,9 @@ describe('dead references', () => {
     NESTED_PATH,
     '.claude/rules/style.md',
     ALPHA_SKILL_PATH,
+    COMPANION_PATH,
+    DEEP_COMPANION_PATH,
+    COMMAND_PATH,
     AGENT_PATH,
     'docs/ai/knowledge/guide.md',
   ])('reads %s', (path) => {
@@ -310,6 +348,11 @@ describe('dead references', () => {
     '`docs/…`',
     '`docs/...`',
     '`docs/$NAME.md`',
+    '`packages/demo/src/__slice__/index.ts`',
+    '`packages/demo/src/create-__action__-action.ts`',
+    '`packages/demo/src/__Component__.tsx`',
+    '[a](src/__slice__/index.ts)',
+    '@src/__slice__/notes.md',
     '`node packages/missing.mjs`',
     '`scripts/missing.mjs --flag`',
     '`@supertool/features`',
@@ -408,7 +451,9 @@ describe('dead references', () => {
 
     expectProblemList(runScript(), ['AGENTS.md:5: dead reference docs/old.md']);
   });
+});
 
+describe('exception list', () => {
   it('accepts a path on the exception list and nothing below it', () => {
     const actual = runCheck({
       ...appendToFile('AGENTS.md', '`docs/product/prds/` `docs/product/prds/gone.md`'),
@@ -416,6 +461,97 @@ describe('dead references', () => {
     });
 
     expectProblemList(actual, ['AGENTS.md:5: dead reference docs/product/prds/gone.md']);
+  });
+
+  it('accepts an exception in a companion file and still reads the rest of the file', () => {
+    const fileMap = appendToFile(COMPANION_PATH, 'Logs are in `.afk/gates/`.\nSee `docs/gone.md`.');
+    const line = getLastLineNumber(fileMap[COMPANION_PATH]);
+
+    expectProblemList(runCheck(fileMap), [
+      `${COMPANION_PATH}:${line}: dead reference docs/gone.md`,
+    ]);
+  });
+});
+
+const UNREADABLE_WORKFLOW_CASE_LIST = [
+  { state: 'is missing', workflowMap: {}, reason: 'file is missing' },
+  {
+    state: 'has no jobs key',
+    workflowMap: { [WORKFLOW_PATH]: 'name: CI\n' },
+    reason: 'no top-level "jobs:"',
+  },
+  {
+    state: 'has no job',
+    workflowMap: { [WORKFLOW_PATH]: 'jobs:\n\nenv:\n  SOME_VALUE: text\n' },
+    reason: 'no job under "jobs:"',
+  },
+];
+
+const prepareFileMapWithWorkflow = ({ text, workflowMap }) => {
+  const { [WORKFLOW_PATH]: _workflow, ...fileMap } = appendToFile('AGENTS.md', text);
+
+  return { ...fileMap, ...workflowMap };
+};
+
+const formatTagProblem = ({ path = 'AGENTS.md', line, name }) =>
+  `${path}:${line}: no job ${name} in ${WORKFLOW_PATH}`;
+
+describe('CI tags', () => {
+  it.each(['AGENTS.md', NESTED_PATH])('reports a tag in %s that names no job', (path) => {
+    const fileMap = appendToFile(path, 'A rule. `[ci: old-job]`');
+    const line = getLastLineNumber(fileMap[path]);
+
+    expectProblemList(runCheck(fileMap), [formatTagProblem({ path, line, name: 'old-job' })]);
+  });
+
+  it('reports only the dead one of two tags on a line', () => {
+    const actual = runCheck(appendToFile('AGENTS.md', '`[ci: first-job]` and [ci: old-job]'));
+
+    expectProblemList(actual, [formatTagProblem({ line: 5, name: 'old-job' })]);
+  });
+
+  it.each(['SOME_VALUE', 'steps', 'after-jobs', '<name>', ''])(
+    'reports the name "%s", which is no job',
+    (name) => {
+      const actual = runCheck(appendToFile('AGENTS.md', `\`[ci: ${name}]\``));
+
+      expectProblemList(actual, [formatTagProblem({ line: 5, name })]);
+    },
+  );
+
+  it.each([
+    { tag: 'the first job', path: 'AGENTS.md', text: '`[ci: first-job]`' },
+    { tag: 'the job after a comment', path: 'AGENTS.md', text: '`[ci: second-job]`' },
+    { tag: 'the placeholder', path: 'AGENTS.md', text: '`[ci: <job>]`' },
+    { tag: 'a tag in a fenced block', path: 'AGENTS.md', text: '```\n[ci: old-job]\n```' },
+    { tag: 'a tag in another instruction file', path: COMPANION_PATH, text: '`[ci: old-job]`' },
+  ])('accepts $tag', ({ path, text }) => {
+    const actual = runCheck(appendToFile(path, text));
+
+    expect(actual.problemList).toEqual([]);
+    expect(actual.status).toBe(0);
+  });
+
+  it.each(UNREADABLE_WORKFLOW_CASE_LIST)(
+    'reports once that the workflow $state and compares no tag',
+    ({ workflowMap, reason }) => {
+      const actual = runCheck(
+        prepareFileMapWithWorkflow({ text: '`[ci: first-job]` `[ci: old-job]`', workflowMap }),
+      );
+
+      expectProblemList(actual, [`${WORKFLOW_PATH}: ${reason}`]);
+    },
+  );
+
+  it('reports an unreadable workflow without a tag, next to the other problems', () => {
+    const actual = runCheck(
+      prepareFileMapWithWorkflow({ text: '`docs/gone.md`', workflowMap: {} }),
+    );
+
+    expectProblemList(actual, [
+      'AGENTS.md:5: dead reference docs/gone.md',
+      `${WORKFLOW_PATH}: file is missing`,
+    ]);
   });
 });
 

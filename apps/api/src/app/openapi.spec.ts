@@ -142,6 +142,8 @@ describe('the OpenAPI document of the API', () => {
     'POST /api/v1/transaction-categories',
     'PATCH /api/v1/transaction-categories/{id}',
     'DELETE /api/v1/transaction-categories/{id}',
+    'GET /api/v1/transactions/{id}',
+    'DELETE /api/v1/transactions/{id}',
   ])('lists 400 with the error body for %s', (endpointName) => {
     const endpoint = endpointList.find(({ name }) => name === endpointName);
 

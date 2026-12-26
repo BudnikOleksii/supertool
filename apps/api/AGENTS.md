@@ -17,7 +17,7 @@ pnpm generate:client                        # from the repo root: build the API,
 ## Structure
 
 - One module per domain in `src/modules/<domain>/`: `<domain>.module.ts`, `.controller.ts`, `.service.ts`, `.repository.ts` and `dtos/`. Controllers call services, services call repositories, and only repositories touch Drizzle.
-- Cross-module pieces live in `src/shared/{constants,decorators,dtos,filters,guards,transforms,validators}`. `transforms` holds the functions passed to class-transformer `@Transform` (`trimValue`); a DTO imports one from there instead of declaring its own.
+- Cross-module pieces live in `src/shared/{constants,decorators,dtos,filters,guards,pipes,transforms,validators}`. `transforms` holds the functions passed to class-transformer `@Transform` (`trimValue`); a DTO imports one from there instead of declaring its own.
 - App wiring (env, OpenAPI, routing) is in `src/app/`; the better-auth instance is in `src/auth/`.
 - Schemas, migrations, seeds and seed data are in `src/database/`.
 
@@ -40,6 +40,8 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 - Errors have the shape `{ statusCode, code, message, details? }` (`src/shared/dtos/error-response.dto.ts`, produced by `src/shared/filters/global-exception.filter.ts`).
 - An exception without a code of its own gets one from its status: a 4xx that `STATUS_CODE_MAP` of the filter does not list carries `VALIDATION_ERROR` (413 and 415, for example), a 5xx carries `INTERNAL_ERROR`.
 - A custom validator in `src/shared/validators` has a `defaultMessage` and a fixture in `validator-messages.spec.ts`; the spec fails without the fixture or with an empty message.
+- Postgres cannot store or compare U+0000 in a text value. A text field of an input DTO, a query included, has `@IsNulFree()`, a list of texts `@IsNulFree({ each: true })`; `src/shared/dtos/dto-nul-character.spec.ts` fails without it. A field with a closed set of values (`IsIn`, `IsCalendarDate`, `IsInt`, `IsBoolean`) does not need it.
+- An `:id` parameter is `@Param('id', NulFreePipe)`, and its endpoint has `@ApiBadRequestResponse({ type: ErrorResponseDto })`. No test notices a new one without them.
 - An endpoint with a `@Body()`, a `@Query()` or an uploaded file has `@ApiBadRequestResponse({ type: ErrorResponseDto })`; `src/app/openapi.spec.ts` fails without it when the input is in the document the test builds. Nest leaves some input out, and the test stays green there: an uploaded file, a named `@Body('x')`, and a body typed as a plain `object` or imported with `import type`, each unless an `@ApiBody` describes it; and a query typed as a plain `object` or imported with `import type`.
 - The 503 of `GET /api/v1/health` (the database is down) is not that error envelope: its body is `HealthResponseDto`, the same schema as the 200.
 - Lists use offset pagination and return `{ data, meta }` (`src/shared/dtos/pagination-query.dto.ts`, `pagination-meta.dto.ts`).

@@ -578,6 +578,7 @@ export type TransactionsRemoveData = {
 };
 
 export type TransactionsRemoveErrors = {
+    400: ErrorResponseDto;
     401: ErrorResponseDto;
     404: ErrorResponseDto;
 };
@@ -600,6 +601,7 @@ export type TransactionsFindOneData = {
 };
 
 export type TransactionsFindOneErrors = {
+    400: ErrorResponseDto;
     401: ErrorResponseDto;
     404: ErrorResponseDto;
 };

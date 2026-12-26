@@ -10,12 +10,12 @@ import {
   ValidationTypes,
   getMetadataStorage,
 } from 'class-validator';
-import { globSync } from 'node:fs';
-import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
 
-type DtoClass = new () => object;
+import type { DtoClass } from '../../../test/helpers/load-dto-classes';
+
+import { loadDtoClassList } from '../../../test/helpers/load-dto-classes';
 
 type SchemaConstraints = Record<string, unknown>;
 
@@ -26,8 +26,6 @@ interface AppliedValidator {
 
 type ConstraintMapper = (argumentList: unknown[]) => SchemaConstraints;
 
-const SOURCE_ROOT = join(__dirname, '..', '..');
-const DTO_FILE_PATTERN = '**/*.dto.ts';
 const OPTIONAL_VALIDATOR = 'isOptional';
 const ARRAY_NOT_EMPTY_MIN_ITEMS = 1;
 
@@ -51,8 +49,6 @@ const EXPECTED_CONSTRAINTS_BY_VALIDATOR: Record<string, ConstraintMapper> = {
 
 const checkIsRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
-
-const checkIsDtoClass = (value: unknown): value is DtoClass => typeof value === 'function';
 
 const getSchemaOptions = (dtoClass: DtoClass, propertyName: string): unknown =>
   Reflect.getMetadata(DECORATORS.API_MODEL_PROPERTIES, dtoClass.prototype, propertyName);
@@ -128,17 +124,6 @@ const getDriftList = (dtoClass: DtoClass): string[] => {
 
   return [...validatorListByProperty].flatMap(([propertyName, validatorList]) =>
     getPropertyDriftList(dtoClass, propertyName, validatorList),
-  );
-};
-
-const loadDtoClassList = async (): Promise<DtoClass[]> => {
-  const filePathList = globSync(DTO_FILE_PATTERN, { cwd: SOURCE_ROOT });
-  const moduleList: unknown[] = await Promise.all(
-    filePathList.map((filePath) => import(join(SOURCE_ROOT, filePath))),
-  );
-
-  return moduleList.flatMap((moduleExports) =>
-    checkIsRecord(moduleExports) ? Object.values(moduleExports).filter(checkIsDtoClass) : [],
   );
 };
 

@@ -9,7 +9,7 @@ import { FLAG, main } from './architecture-check.mjs';
 import { compareLimitsWithBase, formatRaisedLimit, getRaisedLimitList } from './base-limits.mjs';
 
 const APP = 'apps/money-tracker';
-const SHELL = 'packages/shell';
+const WIDGETS = 'packages/widgets';
 const CONSOLE = 'adapter-boundaries/console';
 const NEW_RULE = 'state-boundaries/no-effector';
 const BASE_LIMITS = { [APP]: { [CONSOLE]: 3 } };
@@ -26,7 +26,7 @@ describe('getRaisedLimitList', () => {
     ['equal limits', BASE_LIMITS],
     ['a lower limit', { [APP]: { [CONSOLE]: 1 } }],
     ['a deleted limit', {}],
-    ['the first limits of a new rule', { ...BASE_LIMITS, [SHELL]: { [NEW_RULE]: 40 } }],
+    ['the first limits of a new rule', { ...BASE_LIMITS, [WIDGETS]: { [NEW_RULE]: 40 } }],
   ])('accepts %s', (_name, limits) => {
     expect(compare(limits)).toEqual([]);
   });
@@ -40,8 +40,8 @@ describe('getRaisedLimitList', () => {
   });
 
   it('reports a new entry of a rule that the base has, also when another package went down', () => {
-    expect(compare({ [APP]: { [CONSOLE]: 2 }, [SHELL]: { [CONSOLE]: 1 } })).toEqual([
-      { package: SHELL, rule: CONSOLE, limit: 1, baseLimit: 0 },
+    expect(compare({ [APP]: { [CONSOLE]: 2 }, [WIDGETS]: { [CONSOLE]: 1 } })).toEqual([
+      { package: WIDGETS, rule: CONSOLE, limit: 1, baseLimit: 0 },
     ]);
   });
 });

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { IsBoundedDateRange } from './is-bounded-date-range.decorator';
 import { IsCalendarDate } from './is-calendar-date.decorator';
 import { IsFirstDayOfMonth } from './is-first-day-of-month.decorator';
+import { IsNulFree } from './is-nul-free.decorator';
 import { IsOrderedDateRange } from './is-ordered-date-range.decorator';
 
 const SOURCE_FILE_PATTERN = '**/*.ts';
@@ -36,6 +37,11 @@ class FirstDayOfMonthFixtureDto {
   date!: string;
 }
 
+class NulFreeFixtureDto {
+  @IsNulFree()
+  note!: string;
+}
+
 @IsOrderedDateRange('dateFrom', 'dateTo')
 class OrderedDateRangeFixtureDto {
   dateFrom!: string;
@@ -55,6 +61,10 @@ const FIXTURE_BY_DECORATOR_NAME: Record<string, ValidatorFixture> = {
   IsFirstDayOfMonth: {
     dtoClass: FirstDayOfMonthFixtureDto,
     invalidInput: { date: '2025-02-02' },
+  },
+  IsNulFree: {
+    dtoClass: NulFreeFixtureDto,
+    invalidInput: { note: 'a\u0000b' },
   },
   IsOrderedDateRange: {
     dtoClass: OrderedDateRangeFixtureDto,

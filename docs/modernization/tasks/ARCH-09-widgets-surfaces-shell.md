@@ -19,6 +19,19 @@ Compose the screens from slices, move the frame (providers, proxy, i18n mechanic
 - `_sources/arch-3-migration-plan.md` waves 19–23, 26, 28
 - Memories: `shell-sidebar-layout-decision`, `verify-middleware-redirect-changes-live`
 
+## How to run this
+This card is a **container**. Workers of the orchestrator session run it in seven PRs, at most three at a time (T-146, as T-118 for ARCH-08). The card stays open until PR G is merged.
+
+| PR | Sub-task | With the debt | Starts after |
+|---|---|---|---|
+| A | 09a: the package `widgets` with `app-frame` | the three items of 09a | — |
+| B | 09b: the package `surfaces` with `auth` and `settings` | — | — |
+| C | 09b: `landing` | the four items of 09b | A and B |
+| D | 09b: `transactions` | DEBT-06 #21 | A and B |
+| E | 09b: `dashboard`, `categories`, `onboarding` | DEBT-06 #19 and #26 | A and B |
+| F | 09c | — | C, D and E |
+| G | 09d | the two items of 09d, DEBT-06 #27 | F |
+
 ## Sub-tasks
 - **09a — widgets.** Create the new `@supertool/widgets` layer with one slice, `app-frame`: everything in `packages/shell` (app shell, top bar, sidebar and mobile drawer, tool nav, user menu with theme and locale switchers). `SidebarContext` becomes a private strict context of the slice (T-53). The legacy `packages/widgets` was deleted by the ARCH-08 `auth` unit, so the name is free; delete `packages/shell`.
 - **09b — surfaces.** One unit per surface, in parallel: `landing`, `auth`, `onboarding`, `dashboard`, `transactions`, `categories`, `settings`. Each has one public `ui` entry per route (§4). Surfaces contain only `ui/` and `lib/`, hold no state, call no port and fill the slots of the slices they compose. Route `page.tsx` files get the ports and bound actions and render the surface entry.
@@ -50,6 +63,17 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 **09d — thin app**
 - `apps/money-tracker` has no `error.tsx` (seen in ARCH-06): an error thrown during a render, such as a malformed date of the latest transaction, shows the default page of Next.js. Add an error page in both locales with a way to try again.
 - DEBT-07 #8 (closed there) — re-check the `outputFileTracingRoot` ↔ `web.Dockerfile` coupling when the app layout changes.
+
+**09c — app-shell**
+- `NavigationLink` of `@supertool/lib` compares the exact path and has two users left, the links between sign-in and sign-up, which never lead to the open page. Replace them with `Link` and delete the component (left by 09a, which gave the frame its own matcher).
+
+## Outcome of PR A (2026-12-26): `app-frame`
+
+- `packages/shell` is deleted. `@supertool/widgets` has the slice `app-frame` with the public files `ui/AppShell`, `ui/nav-item`, `model/active-route` and `model/theme-option`, and no limit in the contour. `SidebarContext` is private and strict.
+- The namespace `navigation` is `appFrame` now, in `app-frame.json` (T-49).
+- DEBT-01 #7 and DEBT-05 #24: done. DEBT-05 #25: closed, not a defect.
+- `docs/specs/navigation/spec.md` is written.
+- Left: the language switch opens the same path without its query, so the month or the filters of a list are lost. It was so before. Owner: `app-frame`. Trigger: 09c, which moves the host of the frame.
 
 ## Outcome of 09b, part 1 (2026-12-26): `auth`, `settings`
 
