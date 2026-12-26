@@ -4,29 +4,32 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthGateway } from '@supertool/core/src/ports/auth-gateway';
-import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 import type { FetchLocaleAction } from './sign-in-screen/SignInFormSection';
 
 import { SignInScreen } from './SignInScreen';
-import { TestProviders } from './test-support/TestProviders';
+import { TestMessages } from './test-support/TestMessages';
+
+const { signIn } = vi.hoisted(() => ({ signIn: vi.fn<AuthGateway['signIn']>() }));
+
+vi.mock('@supertool/lib/src/ports-context/ports-context', async () => {
+  const { createFakeClientPorts } =
+    await import('@supertool/port-fakes/src/create-fake-client-ports');
+  const ports = createFakeClientPorts({ auth: { signIn } });
+
+  return { usePorts: () => ports };
+});
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: (props: ComponentProps<'a'>) => <a {...props} />,
   usePathname: () => '/sign-in',
 }));
 
-const signIn = vi.fn<AuthGateway['signIn']>();
 const fetchLocale = vi.fn<FetchLocaleAction>();
 const assign = vi.fn<(url: string) => void>();
-const PORTS = createFakeClientPorts({ auth: { signIn } });
 
 const renderScreen = (): void => {
-  render(
-    <TestProviders ports={PORTS}>
-      <SignInScreen fetchLocaleAction={fetchLocale} />
-    </TestProviders>,
-  );
+  render(<SignInScreen fetchLocaleAction={fetchLocale} />, { wrapper: TestMessages });
 };
 
 const submitCredentials = (): void => {

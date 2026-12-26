@@ -7,12 +7,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import type { DeleteAccountAction } from '@supertool/features/src/delete-account/api/create-delete-account-action';
 import type { UpdateProfileAction } from '@supertool/features/src/profile/api/create-update-profile-action';
-import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
-import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 import { SettingsScreen } from './SettingsScreen';
 
 vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn() }));
+
+vi.mock('@supertool/lib/src/ports-context/ports-context', async () => {
+  const { createFakeClientPorts } =
+    await import('@supertool/port-fakes/src/create-fake-client-ports');
+  const ports = createFakeClientPorts();
+
+  return { usePorts: () => ports };
+});
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children }: PropsWithChildren) => <a href="/sign-in">{children}</a>,
@@ -75,20 +81,17 @@ const PROFILE: UserResponseDto = {
   onboardingCompleted: true,
 };
 
-const PORTS = createFakeClientPorts();
 const updateProfile = vi.fn<UpdateProfileAction>();
 const deleteAccount = vi.fn<DeleteAccountAction>();
 
 const renderScreen = (): void => {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <PortsContext value={PORTS}>
-        <SettingsScreen
-          profile={PROFILE}
-          updateProfileAction={updateProfile}
-          deleteAccountAction={deleteAccount}
-        />
-      </PortsContext>
+      <SettingsScreen
+        profile={PROFILE}
+        updateProfileAction={updateProfile}
+        deleteAccountAction={deleteAccount}
+      />
     </NextIntlClientProvider>,
   );
 };

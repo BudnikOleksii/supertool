@@ -2,9 +2,6 @@ import type { FC, PropsWithChildren } from 'react';
 
 import { NextIntlClientProvider } from 'next-intl';
 
-import type { ClientPorts } from '@supertool/core/src/ports/registry';
-import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
-
 const MESSAGES = {
   authSurface: {
     signIn: {
@@ -34,12 +31,8 @@ const MESSAGES = {
   },
 };
 
-interface Props extends PropsWithChildren {
-  ports: ClientPorts;
-}
-
-export const TestProviders: FC<Props> = ({ children, ports }) => (
+export const TestMessages: FC<PropsWithChildren> = ({ children }) => (
   <NextIntlClientProvider locale="en" messages={MESSAGES}>
-    <PortsContext value={ports}>{children}</PortsContext>
+    {children}
   </NextIntlClientProvider>
 );

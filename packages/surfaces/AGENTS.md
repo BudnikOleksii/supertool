@@ -1,0 +1,46 @@
+# packages/surfaces — `@supertool/surfaces`
+
+The screens: one slice per screen group (the 7 surfaces of the architecture doc §4), one public `ui` entry per route. A surface decides what is on the screen, lays it out and connects the slices of `packages/features`. It has only `ui/` and `lib/`, holds no state, calls no port and reads no data (`surfaces-boundaries/no-state-no-transport`). Source package: no build, no `exports` map, no barrel file. The screens move here from `apps/money-tracker` (ARCH-09, `09b`).
+
+## Commands
+
+```bash
+pnpm turbo run test --filter=@supertool/surfaces --force    # vitest + jsdom
+pnpm --filter @supertool/surfaces type-check
+pnpm --filter @supertool/surfaces lint
+```
+
+## Layout
+
+- `auth/`: `ui/SignInScreen` (takes `fetchLocaleAction`; after a sign-in it opens the home page in the saved language with a hard navigation), `ui/SignUpScreen` (after a sign-up it opens the onboarding). Spec: `docs/specs/auth/spec.md`. The example of a screen whose slice reports back: the function `onSuccess` cannot cross from a server component into a client component, so a small client component in the private directory of the screen (`ui/sign-in-screen/SignInFormSection`) passes it.
+- `settings/`: `ui/SettingsScreen` (the profile, the password and the danger zone, one card each; takes `profile`, `updateProfileAction`, `deleteAccountAction`). Spec: `docs/specs/settings/spec.md`. The example of a screen that only lays out slices and forwards data and actions.
+
+## The route and the screen
+
+| `page.tsx` keeps                                                | The screen gets                                                      |
+| --------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `params`, `searchParams`, `setRequestLocale`                    | the values, as props, only when it needs them                        |
+| the guard                                                       | the profile                                                          |
+| `getServerPorts()`                                              | the port that a feature below reads with, as a prop it only forwards |
+| a read whose result decides about a redirect                    | the result                                                           |
+| the actions bound in `@supertool/app-shell/src/server-actions/` | each one as a prop `<verb><Noun>Action`                              |
+
+`apps/money-tracker/src/app/[locale]/settings/page.tsx` is the example. A screen never imports `app-shell`.
+
+## Add the next surface
+
+1. `git mv` the parts of the route directory: `page.module.scss` → `ui/<Name>Screen.module.scss`, a component of one screen → `ui/<name>-screen/`, its tests along with it. A directory that several screens share has a name of its own and stays private to the segment.
+2. Write `ui/<Name>Screen.tsx` with the JSX of the page, and leave the page with the left column of the table above. `<Suspense>` boundaries and their keys move with the JSX.
+3. A screen that awaits nothing is a synchronous server component with `useTranslations`: Testing Library can render it. An `async` one uses `getTranslations`. No `'use client'` on a screen.
+4. Move the messages, in both locales, into one namespace for the surface, `<surface>Surface` in `<surface>-surface.json` (T-147), with one section per screen when it has several: ``useTranslations(`${I18N_NAMESPACE.authSurface}.signIn`)``. The texts do not change. The steps are in "Message keys" of [slice-migration.md](../../docs/ai/knowledge/slice-migration.md). Rebuild `config` after a new namespace.
+5. Write a test per screen (below) and add the surface to "Layout". Delete its row in "Debt by slice" of [packages/features/AGENTS.md](../features/AGENTS.md).
+6. Declare a package of `dependencies` with its first import, for example `@supertool/entities`. `apps/money-tracker` has this package already, and `next.config.ts` needs no entry.
+7. Compare every state with `main`: [docs/ai/knowledge/visual-qa.md](../../docs/ai/knowledge/visual-qa.md).
+
+## Rules
+
+- Before you write a screen, read `.claude/rules/i18n.md` and `.claude/rules/next-navigation.md`: they bind this package too.
+- A surface never imports another surface. From an `api` segment it imports types only.
+- `Link`, `redirect`, `usePathname` and `useRouter` come from `@supertool/lib/src/i18n-navigation/`; the lint config rejects the ones of `next/navigation`.
+- **Tests.** One per public entry: the right slices in the right places, each prop reaches its slice, and what the screen does when a slice reports back. The slices are rendered for real, with the fakes of `@supertool/port-fakes` and `vi.fn` actions at the edges; do not repeat the tests of a slice. Mock `@supertool/lib/src/i18n-navigation/navigation`, which Vitest cannot resolve. A slice that calls `usePorts()` gets its fakes from a mock of `ports-context`, as in `SignInScreen.test.tsx`: this layer may not import the context, not in a test either (`package-boundaries/shared-subpaths`). A wrapper that two tests share is in `ui/test-support/` and imports no test tool.
+- No suppression and no architecture limit above zero in this package.

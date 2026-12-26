@@ -4,15 +4,23 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthGateway } from '@supertool/core/src/ports/auth-gateway';
-import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 
 import { SignUpScreen } from './SignUpScreen';
-import { TestProviders } from './test-support/TestProviders';
+import { TestMessages } from './test-support/TestMessages';
 
-const { replace, refresh } = vi.hoisted(() => ({
+const { signUp, replace, refresh } = vi.hoisted(() => ({
+  signUp: vi.fn<AuthGateway['signUp']>(),
   replace: vi.fn<(href: string) => void>(),
   refresh: vi.fn<() => void>(),
 }));
+
+vi.mock('@supertool/lib/src/ports-context/ports-context', async () => {
+  const { createFakeClientPorts } =
+    await import('@supertool/port-fakes/src/create-fake-client-ports');
+  const ports = createFakeClientPorts({ auth: { signUp } });
+
+  return { usePorts: () => ports };
+});
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: (props: ComponentProps<'a'>) => <a {...props} />,
@@ -20,15 +28,8 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   useRouter: () => ({ replace, refresh }),
 }));
 
-const signUp = vi.fn<AuthGateway['signUp']>();
-const PORTS = createFakeClientPorts({ auth: { signUp } });
-
 const renderScreen = (): void => {
-  render(
-    <TestProviders ports={PORTS}>
-      <SignUpScreen />
-    </TestProviders>,
-  );
+  render(<SignUpScreen />, { wrapper: TestMessages });
 };
 
 afterEach(() => {
