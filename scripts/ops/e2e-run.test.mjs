@@ -147,9 +147,7 @@ describe('port slots of the e2e run (#312)', () => {
     ).toBeUndefined();
     expect(
       getForeignBuildReason({ manifest: buildManifest('http://localhost:3001', indent), slot }),
-    ).toBe(
-      'the web app is not built for the API of port slot 2 (http://localhost:3101); add --build',
-    );
+    ).toBe('the web app is not built for the API of port slot 2 (http://localhost:3101)');
   });
 
   it('refuses to run without a build', () => {

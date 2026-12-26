@@ -117,7 +117,7 @@ export const formatUnknownSlotReason = (value) =>
 export const getForeignBuildReason = ({ manifest, slot }) =>
   manifest?.includes(`"${slot.apiUrl}/api/`)
     ? undefined
-    : `the web app is not built for the API of port slot ${slot.name} (${slot.apiUrl}); add ${FLAG.BUILD}`;
+    : `the web app is not built for the API of port slot ${slot.name} (${slot.apiUrl})`;
 
 export const prepareBuildEnvironment = (currentEnvironment) => ({
   ...BUILD_ENVIRONMENT_DEFAULTS,
@@ -126,7 +126,12 @@ export const prepareBuildEnvironment = (currentEnvironment) => ({
   ),
 });
 
-export const formatFailure = (reason) => `e2e: ${reason}. By hand: ${MANUAL_COMMAND}`;
+export const formatFailure = (reason, manualCommand = MANUAL_COMMAND) =>
+  `e2e: ${reason}. By hand: ${manualCommand}`;
+
+// The root command builds without the address of the slot, so it cannot repair a foreign build.
+const formatForeignBuildCommand = (slot) =>
+  `${ENV_NAME.PORT_SLOT}=${slot.name} pnpm --filter @supertool/e2e test:e2e ${FLAG.BUILD}`;
 
 export const formatBusyPortReason = (portList) => {
   const [firstPort] = portList;
@@ -365,24 +370,30 @@ const readWebBuildManifest = () => {
 
 const prepareRun = async ({ slot, build }) => {
   if (!checkIsDockerRunning()) {
-    return 'Docker is not running; start Docker Desktop first';
+    return formatFailure('Docker is not running; start Docker Desktop first');
   }
 
   if (build && (await buildAppsUnderTest(slot)) !== EXIT_CODE.OK) {
-    return 'building the API and the web app failed';
+    return formatFailure('building the API and the web app failed');
   }
 
-  return getForeignBuildReason({ manifest: readWebBuildManifest(), slot });
+  const foreignBuildReason = getForeignBuildReason({ manifest: readWebBuildManifest(), slot });
+
+  return foreignBuildReason === undefined
+    ? undefined
+    : formatFailure(foreignBuildReason, formatForeignBuildCommand(slot));
 };
 
 const runSuiteSteps = async ({ keepStack, build, playwrightArgumentList }) => {
   const slotName = env[ENV_NAME.PORT_SLOT];
   const slot = getPortSlot(slotName);
-  const failureReason =
-    slot === undefined ? formatUnknownSlotReason(slotName) : await prepareRun({ slot, build });
+  const failure =
+    slot === undefined
+      ? formatFailure(formatUnknownSlotReason(slotName))
+      : await prepareRun({ slot, build });
 
-  if (failureReason !== undefined) {
-    log(formatFailure(failureReason));
+  if (failure !== undefined) {
+    log(failure);
 
     return EXIT_CODE.FAILURE;
   }

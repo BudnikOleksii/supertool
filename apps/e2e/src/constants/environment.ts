@@ -2,7 +2,6 @@ import { join } from 'node:path';
 
 export const E2E_DATABASE_NAME_SUFFIX = '_e2e';
 
-// `scripts/ops/e2e-run.mjs` sets the ports of the port slot; the defaults are those of slot 1.
 const {
   E2E_WEB_PORT = '3000',
   E2E_API_PORT = '3001',

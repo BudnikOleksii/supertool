@@ -72,6 +72,9 @@ API_URL=http://localhost:3101 pnpm gates build '--filter=@supertool/e2e^...'
 E2E_POSTGRES_PORT=5533 docker compose -p <name> -f apps/e2e/docker-compose.yml up --detach --wait postgres
 PORT=3101 BETTER_AUTH_URL=http://localhost:3101 AUTH_TRUSTED_ORIGINS=http://localhost:3100 DATABASE_URL=postgres://supertool:supertool@127.0.0.1:5533/supertool_e2e pnpm --filter @supertool/api exec node --env-file=.env.example dist/main.js
 API_URL=http://localhost:3101 pnpm --filter @supertool/money-tracker exec next start --port 3100
+
+curl -s --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3101/api/v1/health
+curl -s --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null -w '%{http_code}\n' http://localhost:3100/sign-in
 ```
 
 Hold the lock while the servers run: `node scripts/ops/machine-lock.mjs run devserver-2 -- <command>`.
