@@ -62,6 +62,22 @@ const getBackpressure = async (ctx, role) => {
   return backpressure;
 };
 
+const seedHeldStory = async ({ phase, statusText }) => {
+  const ctx = createQueueContext();
+  const number = seedStory(ctx);
+
+  await claimItem(ctx, { number, agent: AGENT_ONE });
+  ctx.gh.seedComment({
+    number,
+    body: withMarker(
+      { role: 'team-lead', agent: AGENT_ONE, kind: 'status', phase, round: 2 },
+      statusText,
+    ),
+  });
+
+  return { ctx, number };
+};
+
 describe('team-lead queue', () => {
   it('returns the oldest eligible story', async () => {
     const ctx = createQueueContext();
@@ -459,6 +475,37 @@ describe('team-lead queue', () => {
     expect(queue.unblockedList).toEqual([{ number: dependent, blockerNumberList: [blocker] }]);
     expect(queue.item.number).toBe(dependent);
   });
+});
+
+describe('the local review of a story (T-144)', () => {
+  it.each([
+    ['UI: no', { phase: 'pr', round: null }],
+    ['UI: yes', { phase: 'review', round: 2 }],
+    ['UI: no\nUI: yes', { phase: 'review', round: 2 }],
+    ['Implemented.', { phase: 'review', round: 2 }],
+  ])(
+    'opens the pull request instead of a local review only for a status with UI: no: %j',
+    async (statusText, expected) => {
+      const { ctx, number } = await seedHeldStory({ phase: 'review', statusText });
+
+      expect(await getTeamLeadItem(ctx)).toMatchObject({ held: true, ...expected });
+
+      await releaseClaim(ctx, { number, agent: AGENT_ONE });
+
+      const { resume } = await getTeamLeadItem(ctx);
+
+      expect(resume.phase).toBe(expected.phase);
+    },
+  );
+
+  it.each(['spec', 'spec-review', 'implement', 'pr'])(
+    'keeps the phase %s of a story without UI',
+    async (phase) => {
+      const { ctx } = await seedHeldStory({ phase, statusText: 'UI: no' });
+
+      expect(await getTeamLeadItem(ctx)).toMatchObject({ phase, round: 2 });
+    },
+  );
 });
 
 describe('reviewer queues', () => {
