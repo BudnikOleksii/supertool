@@ -4,7 +4,7 @@ import { checkHasSideOverflow, getBox } from '../support/element-box';
 
 const REVIEW_QUOTE_LIST = [
   { language: 'English', path: '/', quotePattern: /^“[^“”]+”$/u },
-  { language: 'Ukrainian', path: '/uk', quotePattern: /^«[^«»]+»$/u },
+  { language: 'Ukrainian', path: '/uk', quotePattern: /^«[^«»]+»\.$/u },
 ] as const;
 
 const REVIEW_COUNT = 3;
