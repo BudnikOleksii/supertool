@@ -3,6 +3,8 @@ import type { ClientPorts } from '@supertool/core/src/ports/registry';
 
 import { createErrorReporter } from './create-error-reporter';
 
-export const createClientPorts = (): ClientPorts => ({
-  auth: createAuthGateway({ errorReporter: createErrorReporter() }),
-});
+export const createClientPorts = (): ClientPorts => {
+  const errorReporter = createErrorReporter();
+
+  return { auth: createAuthGateway({ errorReporter }), errorReporter };
+};
