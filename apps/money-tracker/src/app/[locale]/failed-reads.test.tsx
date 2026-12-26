@@ -28,6 +28,10 @@ vi.mock('next-intl/server', () => ({
   getTranslations: async (namespace: string) => (key: string) => `${namespace}.${key}`,
 }));
 
+vi.mock('next-intl', () => ({
+  useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
+}));
+
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children }: { children: string }) => <span>{children}</span>,
   redirect,
@@ -125,7 +129,7 @@ describe('screens after a failed read', () => {
 
     render(await renderPage());
 
-    expect(screen.getByRole('alert').textContent).toBe('transactionForm.errors.UNKNOWN');
+    expect(screen.getByRole('alert').textContent).toBe('transactionsSurface.errors.UNKNOWN');
     expect(redirect).not.toHaveBeenCalled();
   });
 

@@ -13,9 +13,11 @@
   "dependencies": {
     "@supertool/config": "workspace:*",
     "@supertool/core": "workspace:*",
+    "@supertool/entities": "workspace:*",
     "@supertool/features": "workspace:*",
     "@supertool/lib": "workspace:*",
-    "@supertool/ui": "workspace:*"
+    "@supertool/ui": "workspace:*",
+    "lucide-react": "catalog:"
   },
   "devDependencies": {
     "@supertool/port-fakes": "workspace:*",
@@ -31,6 +33,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "sass": "catalog:",
+    "server-only": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

@@ -1,6 +1,4 @@
 {
-  "title": "Додати транзакцію",
-  "editTitle": "Редагувати транзакцію",
   "typeLabel": "Тип",
   "typeIncome": "Дохід",
   "typeExpense": "Витрата",
@@ -14,8 +12,6 @@
   "dateLabel": "Дата",
   "noteLabel": "Нотатка",
   "notePlaceholder": "Необовʼязкова нотатка",
-  "emptyCategoriesNote": "Перш ніж додати транзакцію, потрібна щонайменше одна категорія.",
-  "emptyCategoriesLink": "Створити категорію",
   "cancel": "Скасувати",
   "submit": "Додати транзакцію",
   "save": "Зберегти зміни",

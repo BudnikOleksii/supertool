@@ -1,0 +1,99 @@
+import type { ComponentProps } from 'react';
+
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { CreateTransactionAction } from '@supertool/features/src/transaction-form/api/create-create-transaction-action';
+
+import { buildTransaction, FOOD_CATEGORY } from './test-support/build-transaction';
+import { TestMessages } from './test-support/TestMessages';
+import { TransactionNewScreen } from './TransactionNewScreen';
+
+vi.mock('server-only', () => ({}));
+
+vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn() }));
+
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {
+  const { TestLink } = await import('./test-support/TestLink');
+
+  return { Link: TestLink };
+});
+
+const VIEW = { type: 'expense', sortBy: 'amount', sortOrder: 'asc' } as const;
+const LIST_QUERY = { period: '2025-02', page: '3' };
+const COPIED_TRANSACTION = buildTransaction();
+
+const createTransaction = vi.fn<CreateTransactionAction>();
+
+const renderScreen = (override: Partial<ComponentProps<typeof TransactionNewScreen>> = {}) => {
+  render(
+    <TransactionNewScreen
+      categoryListResult={{ status: 'success', categoryList: [FOOD_CATEGORY] }}
+      copyFromResult={null}
+      defaultCurrency="USD"
+      view={VIEW}
+      listQuery={LIST_QUERY}
+      createTransactionAction={createTransaction}
+      {...override}
+    />,
+    { wrapper: TestMessages },
+  );
+};
+
+afterEach(() => {
+  vi.resetAllMocks();
+});
+
+describe('TransactionNewScreen', () => {
+  it('opens a blank form in the default currency with the way back to the list', () => {
+    renderScreen();
+
+    screen.getByText('Add a transaction');
+    screen.getByText(/USD/u);
+    expect(screen.getByLabelText<HTMLInputElement>('Amount').value).toBe('');
+    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe(
+      '/transactions?period=2025-02&page=3',
+    );
+  });
+
+  it('saves a copy with the action of its host', async () => {
+    createTransaction.mockResolvedValue({ status: 'error', code: 'NOT_FOUND' });
+    renderScreen({ copyFromResult: { status: 'success', transaction: COPIED_TRANSACTION } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save the new transaction' }));
+
+    await screen.findByText('It could not be found.');
+    expect(createTransaction).toHaveBeenCalledExactlyOnceWith({
+      values: expect.objectContaining({ amount: '1234.56', currency: 'UAH', categoryId: 'food' }),
+      view: VIEW,
+      locale: 'en',
+    });
+  });
+
+  it('opens a blank form when the transaction to copy no longer exists', () => {
+    renderScreen({ copyFromResult: { status: 'notFound' } });
+
+    expect(screen.getByLabelText<HTMLInputElement>('Amount').value).toBe('');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('asks for a category first when there is none', () => {
+    renderScreen({ categoryListResult: { status: 'success', categoryList: [] } });
+
+    screen.getByText('A transaction needs a category.');
+    expect(screen.getByRole('link', { name: 'Create a category' }).getAttribute('href')).toBe(
+      '/categories/new',
+    );
+    expect(screen.queryByLabelText('Amount')).toBeNull();
+  });
+
+  it.each([
+    ['the categories', { categoryListResult: { status: 'error' } }],
+    ['the transaction to copy', { copyFromResult: { status: 'error' } }],
+  ] as const)('shows an error instead of the form when %s cannot be read', (_name, override) => {
+    renderScreen(override);
+
+    expect(screen.getByRole('alert').textContent).toBe('The data could not be read.');
+    expect(screen.queryByLabelText('Amount')).toBeNull();
+  });
+});
