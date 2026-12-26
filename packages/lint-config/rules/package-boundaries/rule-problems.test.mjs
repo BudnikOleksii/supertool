@@ -28,7 +28,7 @@ describe('getLayerDirectionProblem', () => {
 
   it('reports an import of a package that has no type', () => {
     const actual = getLayerDirectionProblem({
-      importer: preparePackage(PACKAGE_TYPE.LEGACY_APP),
+      importer: preparePackage(PACKAGE_TYPE.APP),
       target: prepareTarget(undefined, '', '@supertool/unknown'),
     });
 
