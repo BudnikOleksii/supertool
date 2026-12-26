@@ -8,8 +8,7 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { fetchProfile } from '@supertool/entities/src/session/api/fetch-profile';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
-
-import { LandingPage } from './components/landing/landing-page/LandingPage';
+import { LandingScreen } from '@supertool/surfaces/src/landing/ui/LandingScreen';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -18,7 +17,7 @@ interface Props {
 export const generateMetadata = async (props: Props): Promise<Metadata> => {
   const { locale } = await props.params;
 
-  const translate = await getTranslations({ locale, namespace: I18N_NAMESPACE.homePage });
+  const translate = await getTranslations({ locale, namespace: I18N_NAMESPACE.landingSurface });
 
   return {
     title: translate('metadata.title'),
@@ -38,7 +37,7 @@ const HomePage: FC<Props> = async (props) => {
     redirect({ href: ROUTES.dashboard, locale });
   }
 
-  return <LandingPage />;
+  return <LandingScreen />;
 };
 
 export default HomePage;

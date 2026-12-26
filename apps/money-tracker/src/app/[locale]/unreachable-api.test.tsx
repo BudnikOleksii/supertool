@@ -34,8 +34,8 @@ vi.mock('./AppShellSection', () => ({
   ),
 }));
 
-vi.mock('./components/landing/landing-page/LandingPage', () => ({
-  LandingPage: () => <h1>landing</h1>,
+vi.mock('@supertool/surfaces/src/landing/ui/LandingScreen', () => ({
+  LandingScreen: () => <h1>landing</h1>,
 }));
 
 const CLOSED_PORT_URL = 'http://127.0.0.1:1';

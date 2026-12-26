@@ -23,6 +23,22 @@ The system SHALL show the sidebar, the top bar and the user menu to a signed-in 
 - THEN the header shows the link of the tool, the theme and the language
 - AND there is no sidebar, no menu button and no user menu
 
+### Requirement: The landing page has a footer beside its content
+
+The plain frame of the landing page SHALL end with a footer that is a landmark of its own (`contentinfo`), after the main content and not inside it. No other page SHALL show this footer.
+
+#### Scenario: The footer of the landing page
+
+- GIVEN a visitor on the landing page
+- WHEN assistive technology lists the landmarks
+- THEN the footer is listed beside the main content
+
+#### Scenario: The visitor leaves the landing page
+
+- GIVEN a visitor on the landing page
+- WHEN the visitor opens the sign-in page from the footer
+- THEN the sign-in page has no footer
+
 ### Requirement: The sidebar leads to the pages of the tool
 
 The sidebar SHALL show a link for every page and a button for every group of pages. A group SHALL open and close with its button. A page that does not exist yet SHALL be shown as disabled and SHALL NOT be a link.

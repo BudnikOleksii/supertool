@@ -48,6 +48,7 @@ const NAV_ITEM_FIXTURE_LIST: NavItem[] = [
 ];
 
 const SHELL_CHILDREN = <p>Tool content</p>;
+const SHELL_FOOTER = <footer>Footer content</footer>;
 
 const queryBackdrop = () => document.querySelector('div[aria-hidden="true"]');
 
@@ -58,11 +59,12 @@ const openDrawer = () => {
 interface RenderOptions {
   navItems?: NavItem[];
   onLocaleChange?: AppShellProps['onLocaleChange'];
+  footer?: AppShellProps['footer'];
 }
 
 const renderAppShell = (
   userName?: string,
-  { navItems = NAV_ITEM_FIXTURE_LIST, onLocaleChange = vi.fn() }: RenderOptions = {},
+  { navItems = NAV_ITEM_FIXTURE_LIST, onLocaleChange = vi.fn(), footer }: RenderOptions = {},
 ) => {
   render(
     <NextIntlClientProvider locale="en" messages={TEST_MESSAGES}>
@@ -70,6 +72,7 @@ const renderAppShell = (
         tools={TOOL_FIXTURE_LIST}
         navItems={navItems}
         userName={userName}
+        footer={footer}
         onLocaleChange={onLocaleChange}
         onOpenSettings={vi.fn()}
         onSignOut={vi.fn()}
@@ -171,6 +174,31 @@ describe('AppShell', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
 
     expect(document.body.style.overflow).toBe('');
+  });
+});
+
+describe('AppShell: the footer', () => {
+  it('renders the footer of the plain frame after the main landmark, not in it', () => {
+    renderAppShell(undefined, { footer: SHELL_FOOTER });
+
+    const main = screen.getByRole('main');
+    const footer = screen.getByRole('contentinfo');
+
+    expect(main.textContent).toBe('Tool content');
+    expect(main.contains(footer)).toBe(false);
+    expect(main.compareDocumentPosition(footer)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('ends the plain frame with the main landmark when there is no footer', () => {
+    renderAppShell();
+
+    expect(screen.getByRole('main').nextElementSibling).toBeNull();
+  });
+
+  it('renders no footer for a signed-in user', () => {
+    renderAppShell('Oleksii', { footer: SHELL_FOOTER });
+
+    expect(screen.queryByRole('contentinfo')).toBeNull();
   });
 });
 

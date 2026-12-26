@@ -7,7 +7,7 @@ vi.mock('next-intl', () => ({
   useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
 }));
 
-const NAMESPACE = 'homePage.content.faq';
+const NAMESPACE = 'landingSurface.content.faq';
 
 describe('FaqSection', () => {
   it('renders every question as a collapsed trigger', () => {

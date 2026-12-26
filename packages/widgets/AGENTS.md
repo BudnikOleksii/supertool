@@ -17,7 +17,7 @@ pnpm --filter @supertool/widgets lint
 `src/<slice>/<segment>/<file>`, segments `ui`, `model`, `lib` with the import direction `ui → model → lib`. There is no `api` segment. Import exactly `@supertool/widgets/src/<slice>/<segment>/<file>`; a directory inside a segment is private, as in `packages/features/AGENTS.md`.
 
 - `app-frame/`: the frame around every screen. Spec: `docs/specs/navigation/spec.md`. The only slice.
-  - `ui/AppShell`: with `userName` the sidebar, the top bar and the user menu; without it a plain header with the theme and the language select. The host passes the tools, the navigation items and the callbacks; today it is `AppShellSection` of `apps/money-tracker`, until ARCH-09 `09c`.
+  - `ui/AppShell`: with `userName` the sidebar, the top bar and the user menu; without it a plain header with the theme and the language select. `footer` is shown only in the plain frame, after `<main>`, so that a `<footer>` in it is a `contentinfo` landmark; the host decides on which page (T-150). The padding of `<main>` comes from the tokens `--page-padding-*` of `@supertool/ui`. The host passes the tools, the navigation items and the callbacks; today it is `AppShellSection` of `apps/money-tracker`, until ARCH-09 `09c`.
   - `ui/nav-item`: `NavItem`, the type of a navigation item. `labelKey` is a key of `appFrame.labels`.
   - `ui/app-shell/`: private. `sidebar/` (also the mobile drawer), `switchers/` (the two selects of the plain header), `user-menu/`.
   - `model/active-route`: `getActiveHref`, the one matcher for the active item. `model/theme-option`: the themes; `scripts/check-i18n-parity.mjs` reads the file, so a move changes that script, `scripts/ops/changed-areas.mjs` and `scripts/ops/turbo.json` too.

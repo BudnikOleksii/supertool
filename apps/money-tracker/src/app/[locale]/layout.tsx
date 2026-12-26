@@ -10,6 +10,7 @@ import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-
 import { PortsProvider } from '@supertool/app-shell/src/providers/PortsProvider';
 import { fetchProfile } from '@supertool/entities/src/session/api/fetch-profile';
 import { routing } from '@supertool/lib/src/i18n-navigation/routing';
+import { LandingFooter } from '@supertool/surfaces/src/landing/ui/LandingFooter';
 import '@supertool/ui/src/styles/index.scss';
 
 import { AppShellSection } from './AppShellSection';
@@ -21,6 +22,8 @@ const poppins = Poppins({
   weight: ['400', '500', '600', '700', '800'],
   display: 'swap',
 });
+
+const LANDING_FOOTER = <LandingFooter />;
 
 interface Props extends PropsWithChildren {
   params: Promise<{ locale: string }>;
@@ -45,7 +48,11 @@ const LocaleLayout: FC<Props> = async (props) => {
           <NextIntlClientProvider>
             <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
               <PortsProvider>
-                <AppShellSection isSignedIn={profile !== null} userName={userName}>
+                <AppShellSection
+                  isSignedIn={profile !== null}
+                  userName={userName}
+                  landingFooter={profile === null ? LANDING_FOOTER : undefined}
+                >
                   {children}
                 </AppShellSection>
               </PortsProvider>

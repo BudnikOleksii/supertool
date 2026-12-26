@@ -18,7 +18,7 @@ const FAQ_TITLE_ID = 'faq-title';
 const FAQ_KEY_LIST = ['q1', 'q2', 'q3', 'q4', 'q5'] as const;
 
 export const FaqSection: FC = () => {
-  const translate = useTranslations(`${I18N_NAMESPACE.homePage}.content.faq`);
+  const translate = useTranslations(`${I18N_NAMESPACE.landingSurface}.content.faq`);
 
   return (
     <section className={styles.section} aria-labelledby={FAQ_TITLE_ID}>

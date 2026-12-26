@@ -59,7 +59,7 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-05 #26 — the landing full-bleed bands cancel the shell `<main>` padding with hard-coded negative margins.
 - DEBT-05 #27 — the public `<footer>` sits inside `<main>`, so it is not a `contentinfo` landmark.
 - DEBT-05 #28 — review quote marks are hard-coded in `ReviewsSection.tsx`; Ukrainian needs «guillemets» from the messages.
-- The text under the two big headings of the landing (`HeroSection`, the call to action in `FooterSection`) stands right under the heading. Both had a `margin-top` that `Typography` overrode, because it had the same specificity and `Typography` came later in the CSS of the build. The `transactions` surface changed that order, so it removed the margins to keep the page as it was. Decide if the gap is wanted; if so, set it with a double class selector (`.claude/rules/styles.md`).
+- The text under the two big headings of the landing (`HeroSection`, `CtaSection`) stands right under the heading. Both had a `margin-top` that `Typography` overrode, because it had the same specificity and `Typography` came later in the CSS of the build. The moves of 09b changed that order, so the margins were removed to keep the page as it was. Decide if the gap is wanted; if so, set it with a double class selector (`.claude/rules/styles.md`).
 
 **09d — thin app**
 - `apps/money-tracker` has no `error.tsx` (seen in ARCH-06): an error thrown during a render, such as a malformed date of the latest transaction, shows the default page of Next.js. Add an error page in both locales with a way to try again.
@@ -93,10 +93,16 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-06 #19: the description of the onboarding card stands on the left.
 - DEBT-06 #26: the message of a failed request in the categories step goes away when an import or its preview starts, and when the import succeeds.
 
+## Outcome of 09b, `landing` (2026-12-26)
+
+- `@supertool/surfaces` has `LandingScreen` and `LandingFooter`. The namespace `homePage` is `landingSurface` now. The limits of `apps/money-tracker` went down: `ui-vendors` 5 → 3, `allowed-modules` 9 → 4.
+- DEBT-01 #11 and DEBT-05 #26, #27, #28: done. T-150 is the contract with the frame for #26 and #27.
+- Left for 09c: `AppShellSection` compares the path with `/` to show the footer; the comparison moves with it.
+
 ## Outcome of 09b, the `transactions` surface (2026-12-26)
 
 - Six screens in `packages/surfaces/src/transactions`, one per route under `transactions/`. The route keeps the read of the period, the categories and the transaction, because each of them can redirect; a screen gets the result.
 - The namespaces `transactionsPage`, `transactionsByCategoryPage` and `transactionsImportPage`, and the page texts of `transactionForm`, became `transactionsSurface`.
-- `apps/money-tracker` lowers `adapter-boundaries/ui-vendors` from 5 to 4.
+- `apps/money-tracker` lowers `adapter-boundaries/ui-vendors` from 3 to 2.
 - `components/read-failure-alert/` of the app is deleted: the `transactions` surface has its own `ReadFailureAlert`, and no route uses the old one.
 - DEBT-06 item 21 is done in the same PR.

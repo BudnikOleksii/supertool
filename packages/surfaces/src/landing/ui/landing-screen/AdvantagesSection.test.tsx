@@ -7,7 +7,7 @@ vi.mock('next-intl', () => ({
   useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
 }));
 
-const NAMESPACE = 'homePage.content.advantages';
+const NAMESPACE = 'landingSurface.content.advantages';
 
 const ADVANTAGE_KEY_LIST = ['tracking', 'import', 'insights', 'categories'] as const;
 
