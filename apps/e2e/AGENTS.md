@@ -23,11 +23,12 @@ pnpm --filter @supertool/e2e report            # open the last HTML report
 pnpm --filter @supertool/e2e stack:down        # remove a stack kept with --keep-stack
 ```
 
-Needs Docker running and ports `3000`, `3001`, `3200` and `5433` free. No `.env` file is read or needed: every value the stack needs is a constant in `src/constants/environment.ts`, and the runner fills the build-time placeholders itself when they are not set.
+Needs Docker running and ports `3000`, `3001`, `3200` and `5433` free. No `.env` file is read or needed: every value the stack needs is a constant in `src/constants/environment.ts`, except the ports, which the runner sets, and the runner fills the build-time placeholders itself when they are not set.
 
 Every command above goes through `scripts/ops/e2e-run.mjs`, which:
 
 - **takes the machine lock `devserver`** (a file under `<git common dir>/supertool-locks/`, shared by all worktrees), so only one run uses `:3000`/`:3001` at a time. A second run waits (30 minutes by default, `SUPERTOOL_LOCK_TIMEOUT_SECONDS`); a lock left by a dead process is taken over. `node scripts/ops/machine-lock.mjs status devserver` shows the holder; `node scripts/ops/machine-lock.mjs run devserver -- <command>` runs anything else that needs the dev-server ports under the same lock;
+- **has two port slots** (T-145). `SUPERTOOL_PORT_SLOT=2` moves a run to the ports `3100`, `3101`, `3300` and `5533`, the compose project `supertool-e2e-2` and the lock `devserver-2`, so a second checkout does not wait. Always add `--build` there: the address of the API is written into the build of the web app, and the runner refuses a build of another slot. Slot 1 is the default, and the afk loop uses it. Two full suites at once take about as long as one after the other: the second slot is for single specs and visual QA. Remove a kept stack of slot 2 with `docker compose -p supertool-e2e-2 down --volumes`;
 - **stops with one line and the command to run by hand** when Docker is not running, a port is held by another process, or the lock times out. It never kills a process it did not start. `SUPERTOOL_E2E_PORT_WAIT_SECONDS=<n>` makes it wait for busy ports instead of failing at once;
 - **removes the stack after the run** (`docker compose down --volumes`), whether the suite passed, failed or was interrupted with Ctrl-C. `--keep-stack` keeps it for debugging.
 
@@ -41,7 +42,7 @@ What a run does:
 
 ## Data rules
 
-- **The reset only ever touches the e2e database.** The connection string is a constant (not an env var), and `src/setup/reset-database.ts` refuses to truncate unless both the URL and the server's `current_database()` end in `_e2e`. Keep both checks if you change the setup.
+- **The reset only ever touches the e2e database.** The host and the database name are constants (only the port comes from the runner), and `src/setup/reset-database.ts` refuses to truncate unless both the URL and the server's `current_database()` end in `_e2e`. Keep both checks if you change the setup.
 - **The seeded operator is read-only.** Specs that use the stored operator session (dashboard, export, theme, mobile drawer, visual) must not create, edit or delete anything, because they run in parallel and the visual baselines depend on that data.
 - **Specs that change data use their own account.** Import `accountTest` from `src/support/account-test.ts`: it signs up a fresh user through the UI, finishes onboarding and gives the test a clean, private data set. `importSampleTransactions` loads `src/files/sample-transactions.json` (six March 2024 rows) when a test needs transactions.
 - Arrange data through the UI only. Do not call `/api/*` from specs (hard rule 2) and do not write to the database.
