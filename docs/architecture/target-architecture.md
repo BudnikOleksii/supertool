@@ -705,7 +705,7 @@ Rows 16–25 apply to the frontend scope: every tool app under `apps/` and every
 
 ### Code conventions (ARCH-02e)
 
-Prose conventions of `.claude/rules/*.md` and the root `AGENTS.md` that a machine can check without type information (T-85). Rows 35–37 apply to every linted file, rows 38–40 to files under `apps/` and `packages/`. The conventions that a built-in oxlint rule covers are in the ordinary configs instead (`pnpm lint`): `import/no-default-export` (framework entry files exempt), `typescript/consistent-type-assertions` with `assertionStyle: never` (tests exempt), `no-warning-comments`, and `no-restricted-imports` of `redirect`, `usePathname` and `useRouter` from `next/navigation` in `apps/money-tracker`, `packages/widgets` and `packages/widgets`.
+Prose conventions of `.claude/rules/*.md` and the root `AGENTS.md` that a machine can check without type information (T-85). Rows 35–37 apply to every linted file, rows 38–40 to files under `apps/` and `packages/`. The conventions that a built-in oxlint rule covers are in the ordinary configs instead (`pnpm lint`): `import/no-default-export` (framework entry files exempt), `typescript/consistent-type-assertions` with `assertionStyle: never` (tests exempt), `no-warning-comments`, and `no-restricted-imports` of `redirect`, `usePathname` and `useRouter` from `next/navigation` in `apps/money-tracker`, `packages/features`, `packages/widgets` and `packages/surfaces`.
 
 | # | Rule ID | Forbids | `bad` fixtures | `good` fixtures |
 | --- | --- | --- | --- | --- |
