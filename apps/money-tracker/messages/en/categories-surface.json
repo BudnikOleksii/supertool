@@ -1,0 +1,19 @@
+{
+  "list": {
+    "title": "Categories",
+    "description": "Organize your income and expense categories into the structure you think in.",
+    "createButton": "New category"
+  },
+  "new": {
+    "title": "New category"
+  },
+  "edit": {
+    "title": "Edit category"
+  },
+  "form": {
+    "backToCategories": "Back to categories",
+    "errors": {
+      "UNKNOWN": "Something went wrong. Please try again."
+    }
+  }
+}
