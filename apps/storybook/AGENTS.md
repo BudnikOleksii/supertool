@@ -15,8 +15,17 @@ pnpm turbo run test --filter=@supertool/storybook --force   # every story as a V
 - `@storybook/addon-vitest` turns every story into a Vitest test (`vitest.config.mts`, browser mode with `@vitest/browser-playwright`). A story fails when it throws, when its `play` function fails, or when axe reports a violation: `preview.ts` sets `a11y: { test: 'error' }` for all stories (decision T-87).
 - `pnpm test` runs it. In CI it is the job `storybook` (T-122): in one turbo run with the API integration specs the browser iframes starve on the runner and time out. Locally the Chromium headless shell must be installed once: `pnpm --filter @supertool/storybook exec playwright install --only-shell chromium`.
 - Fix a violation in the component or the story. Turning a rule off is allowed only per story, through `parameters.a11y.config.rules`, for a false positive (see below); never set `a11y.test` to `'todo'` or `'off'` to make the gate pass.
-- The stories run in the `light` theme only.
-- `vitest.config.mts` has two projects. A story with the tag `reduced-motion` runs only in `storybook-reduced-motion`, whose browser asks for less motion; every other story runs only in `storybook`. A tagged story first asserts that the media query matches, so in `storybook dev` it is red unless your browser asks for less motion. `Skeleton.stories.tsx` is the example.
+- Every story runs in the light and in the dark theme. `vitest.config.mts` has one project per theme and kind of story, and the theme is the `initialGlobals.theme` of the project:
+
+  | Projects                                                          | Stories                                        |
+  | ----------------------------------------------------------------- | ---------------------------------------------- |
+  | `storybook-light`, `storybook-dark`                               | without the tag `reduced-motion`               |
+  | `storybook-reduced-motion-light`, `storybook-reduced-motion-dark` | with the tag; the browser asks for less motion |
+
+- The report names the project before the file, so it names the theme of a failure: `|storybook-dark (chromium)| src/stories/…`. One theme only: `pnpm --filter @supertool/storybook exec vitest run --project 'storybook*-dark'`.
+- `vitest.config.test.mts` runs in Node, in the project `config`. It fails when a theme or a kind of story is dropped from the config, which no story would notice.
+- A story does not set `globals.theme`: that replaces the theme of the project, and the story is then checked twice in the same theme.
+- A story with the tag `reduced-motion` first asserts that the media query matches, so in `storybook dev` it is red unless your browser asks for less motion. `Skeleton.stories.tsx` is the example.
 - `@supertool/core` and `@supertool/config` are built to CommonJS, which Vite does not convert for a linked package. The aliases in `.storybook/main.ts` read their source instead (T-110).
 
 ## Stories
