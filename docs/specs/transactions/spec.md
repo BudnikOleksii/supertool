@@ -471,7 +471,7 @@ The selection for a bulk delete SHALL hold only rows that the list shows. A sele
 
 ### Requirement: The view by category shows what every category adds up to
 
-For the chosen month the system SHALL show every top-level category with its type, the number of its transactions and their total in the default currency of the user, subcategories included. A category with subcategories SHALL open to show the same for each of them; a category without subcategories SHALL offer nothing to open. Every category SHALL link to its transactions. The view SHALL tell a user without categories, a user without a default currency and a failed read apart.
+For the chosen month the system SHALL show every top-level category with its type, the number of its transactions and their total in the default currency of the user, subcategories included. A category with subcategories SHALL open to show the same for each of them; a category without subcategories SHALL offer nothing to open. Every category SHALL link to its transactions. The totals of the top-level categories SHALL end on the same vertical line on every screen width. The view SHALL tell a user without categories, a user without a default currency and a failed read apart.
 
 #### Scenario: Totals of a month
 
@@ -479,6 +479,12 @@ For the chosen month the system SHALL show every top-level category with its typ
 - WHEN the view is opened
 - THEN both show their type, number of transactions and total
 - AND only the first one can be opened, and shows its subcategory with its own total
+
+#### Scenario: The totals stand in a column
+
+- GIVEN categories with and without subcategories, with names of different length
+- WHEN the view is opened on a desktop or on a phone
+- THEN the totals of all top-level categories end on the same vertical line
 
 #### Scenario: No categories
 
