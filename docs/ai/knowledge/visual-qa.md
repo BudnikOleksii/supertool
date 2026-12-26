@@ -19,8 +19,8 @@ Any change that touches `packages/shared/ui`, the UI of `packages/entities` or `
 1. **Storybook** for a `packages/shared/ui` primitive or a component with a story: `pnpm --filter @supertool/storybook dev` (port 6006) and switch the theme in the toolbar. See `apps/storybook/AGENTS.md`.
 2. **The running app** for a screen:
    - Start the stack with `pnpm dev` (API on 3001, app on 3000; Postgres from `docker compose -f docker/docker-compose.yml up postgres`, as the root `README.md` describes). A worktree without `.env` files, as in an afk tick, has its own commands: "The app in a worktree without `.env`" below.
-   - The app must be on port **3000**: the API trusts only the origins in `AUTH_TRUSTED_ORIGINS`, and sign-in from another port is refused.
-   - Ports 3000 and 3001 are shared by every worktree on the machine, so only one UI-QA task can run at a time. `node scripts/ops/machine-lock.mjs status devserver` shows whether an e2e run holds them; `node scripts/ops/machine-lock.mjs run devserver -- <command>` runs your command under the same lock.
+   - The app must be on port **3000** (or in port slot 2, which sets the origins too): the API trusts only the origins in `AUTH_TRUSTED_ORIGINS`, and sign-in from another port is refused.
+   - Ports 3000 and 3001 are shared by every worktree on the machine, so only one UI-QA task can run at a time on them. A second one takes port slot 2 ("The second port slot" below). `node scripts/ops/machine-lock.mjs status devserver` shows whether an e2e run holds them; `node scripts/ops/machine-lock.mjs run devserver -- <command>` runs your command under the same lock.
    - To compare with `main`, build it in a second worktree (`git worktree add --detach .claude/worktrees/<name> origin/main`), never in a `git clone`: a clone has its own `.git`, so it does not see the lock, but it uses the same ports and the same e2e containers, and two runs then remove each other's database.
    - Before you trust a capture, check which checkout serves port 3000: `lsof -a -p $(lsof -nP -iTCP:3000 -sTCP:LISTEN -t) -d cwd -Fn`. A dev server left running in another `.claude/worktrees/*` checkout serves that checkout's code. Never kill a process you did not start; wait for it or ask.
    - Sign in on `/sign-in` as the seeded operator, `operator@supertool.local` with the password `operator-local-password` (public local values, the ones of `apps/api/.env.example`). Pages open on the current month, which is empty; use `?period=2024-12`, the busiest seeded month: `/transactions?period=2024-12`. The routes are the directories of `apps/money-tracker/src/app/[locale]/`; Ukrainian has the prefix `/uk`, English has none.
@@ -63,7 +63,22 @@ curl -s --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null -w '%{http_c
 
 The API creates the tables and the seeded data itself when it starts. After a change of the code, build again and start the servers again.
 
-To finish, stop the two servers: stop the background tasks that you started them as (`TaskStop` in Claude Code). An afk tick is denied `kill`. Then:
+### The second port slot
+
+While another checkout holds the lock `devserver`, run yours in port slot 2: web 3100, API 3101, PostgreSQL 5533, lock `devserver-2` (T-145). The afk loop always uses slot 1. The commands of the block above become these; the build needs `API_URL` too, because the web app keeps the address of the API from its build, and without it your app talks to the API of the other checkout.
+
+```bash
+API_URL=http://localhost:3101 pnpm gates build '--filter=@supertool/e2e^...'
+E2E_POSTGRES_PORT=5533 docker compose -p <name> -f apps/e2e/docker-compose.yml up --detach --wait postgres
+PORT=3101 BETTER_AUTH_URL=http://localhost:3101 AUTH_TRUSTED_ORIGINS=http://localhost:3100 DATABASE_URL=postgres://supertool:supertool@127.0.0.1:5533/supertool_e2e pnpm --filter @supertool/api exec node --env-file=.env.example dist/main.js
+API_URL=http://localhost:3101 pnpm --filter @supertool/money-tracker exec next start --port 3100
+```
+
+Hold the lock while the servers run: `node scripts/ops/machine-lock.mjs run devserver-2 -- <command>`.
+
+### To finish
+
+Stop the two servers: stop the background tasks that you started them as (`TaskStop` in Claude Code). An afk tick is denied `kill`. Then:
 
 ```bash
 docker compose -p <name> -f apps/e2e/docker-compose.yml down --volumes

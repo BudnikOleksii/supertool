@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { join } from 'node:path';
 import process, { argv, env, exit, stderr } from 'node:process';
@@ -18,13 +19,21 @@ import {
 
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const E2E_DIR = join(REPO_ROOT, 'apps', 'e2e');
-const COMPOSE_ARGUMENT_LIST = ['compose', '-f', 'docker-compose.yml'];
+const WEB_BUILD_MANIFEST_PATH = join(
+  REPO_ROOT,
+  'apps',
+  'money-tracker',
+  '.next',
+  'routes-manifest.json',
+);
+const FIRST_SLOT = '1';
+const SLOT_NAME_LIST = [FIRST_SLOT, '2'];
+const SLOT_PORT_STEP = 100;
 const WEB_PORT = 3000;
 const API_PORT = 3001;
 const STACK_POSTGRES_PORT = 5433;
 const STACK_PLAYWRIGHT_SERVER_PORT = 3200;
-const APP_PORT_LIST = [WEB_PORT, API_PORT];
-const STACK_PORT_LIST = [STACK_POSTGRES_PORT, STACK_PLAYWRIGHT_SERVER_PORT];
+const COMPOSE_PROJECT_NAME = 'supertool-e2e';
 const LOOPBACK_HOST_LIST = ['127.0.0.1', '::1'];
 const PORT_PROBE_TIMEOUT_MS = 400;
 const PORT_POLL_MS = 5000;
@@ -39,6 +48,7 @@ export const FLAG = { KEEP_STACK: '--keep-stack', BUILD: '--build' };
 export const ENV_NAME = {
   LOCK_TIMEOUT_SECONDS: 'SUPERTOOL_LOCK_TIMEOUT_SECONDS',
   PORT_WAIT_SECONDS: 'SUPERTOOL_E2E_PORT_WAIT_SECONDS',
+  PORT_SLOT: 'SUPERTOOL_PORT_SLOT',
 };
 
 export const BUILD_ENVIRONMENT_DEFAULTS = {
@@ -67,6 +77,49 @@ export const parseSeconds = (value, fallbackMs) => {
   }
 
   return seconds * MS_PER_SECOND;
+};
+
+// A slot is a set of ports with its own containers and lock, for a second checkout at the same time.
+const buildPortSlot = (name) => {
+  const offset = (Number(name) - Number(FIRST_SLOT)) * SLOT_PORT_STEP;
+  const suffix = name === FIRST_SLOT ? '' : `-${name}`;
+  const web = WEB_PORT + offset;
+  const api = API_PORT + offset;
+  const postgres = STACK_POSTGRES_PORT + offset;
+  const browser = STACK_PLAYWRIGHT_SERVER_PORT + offset;
+
+  return {
+    name,
+    lockName: `${DEVSERVER_LOCK_NAME}${suffix}`,
+    projectName: `${COMPOSE_PROJECT_NAME}${suffix}`,
+    apiUrl: `http://localhost:${api}`,
+    appPortList: [web, api],
+    stackPortList: [postgres, browser],
+    portEnvironment: {
+      E2E_WEB_PORT: String(web),
+      E2E_API_PORT: String(api),
+      E2E_POSTGRES_PORT: String(postgres),
+      E2E_BROWSER_PORT: String(browser),
+    },
+  };
+};
+
+export const getPortSlot = (value) => {
+  const name = value === undefined || value === '' ? FIRST_SLOT : value;
+
+  return SLOT_NAME_LIST.includes(name) ? buildPortSlot(name) : undefined;
+};
+
+export const formatUnknownSlotReason = (value) =>
+  `${ENV_NAME.PORT_SLOT}="${value}" is not a port slot; use ${SLOT_NAME_LIST.join(' or ')}`;
+
+// Next.js writes the address of the API into the build, so a build of another slot calls its API.
+export const getForeignBuildReason = ({ manifest, slot }) => {
+  const destination = `${slot.apiUrl}/`;
+
+  return manifest?.includes(`"destination":"${destination}`)
+    ? undefined
+    : `the web app is not built for the API of port slot ${slot.name} (${slot.apiUrl}); add ${FLAG.BUILD}`;
 };
 
 export const prepareBuildEnvironment = (currentEnvironment) => ({
@@ -162,11 +215,23 @@ const handleSignal = (signal) => {
 const checkIsDockerRunning = () =>
   spawnSync('docker', ['info'], { stdio: 'ignore' }).status === EXIT_CODE.OK;
 
-const checkIsStackUp = () => {
-  const result = spawnSync('docker', [...COMPOSE_ARGUMENT_LIST, 'ps', '--all', '--quiet'], {
-    cwd: E2E_DIR,
-    encoding: 'utf8',
-  });
+const buildComposeArgumentList = (slot) => [
+  'compose',
+  '-p',
+  slot.projectName,
+  '-f',
+  'docker-compose.yml',
+];
+
+const checkIsStackUp = (slot) => {
+  const result = spawnSync(
+    'docker',
+    [...buildComposeArgumentList(slot), 'ps', '--all', '--quiet'],
+    {
+      cwd: E2E_DIR,
+      encoding: 'utf8',
+    },
+  );
 
   return result.status === EXIT_CODE.OK && result.stdout.trim() !== '';
 };
@@ -184,38 +249,40 @@ const waitForFreePorts = async ({ portList, waitMs }) => {
   return busyPortList;
 };
 
-const buildAppsUnderTest = () =>
+const buildAppsUnderTest = (slot) =>
   runChild({
     command: 'pnpm',
     argumentList: ['exec', 'turbo', 'run', 'build', '--filter=@supertool/e2e^...'],
     cwd: REPO_ROOT,
-    environment: prepareBuildEnvironment(env),
+    environment: { ...prepareBuildEnvironment(env), API_URL: slot.apiUrl },
   });
 
-const startStack = () =>
+const startStack = (slot) =>
   runChild({
     command: 'docker',
-    argumentList: [...COMPOSE_ARGUMENT_LIST, 'up', '--detach', '--wait'],
+    argumentList: [...buildComposeArgumentList(slot), 'up', '--detach', '--wait'],
     cwd: E2E_DIR,
+    environment: { ...env, ...slot.portEnvironment },
   });
 
-const removeStack = () =>
+const removeStack = (slot) =>
   runChild({
     command: 'docker',
-    argumentList: [...COMPOSE_ARGUMENT_LIST, 'down', '--volumes', '--remove-orphans'],
+    argumentList: [...buildComposeArgumentList(slot), 'down', '--volumes', '--remove-orphans'],
     cwd: E2E_DIR,
     detached: true,
   });
 
-const runPlaywright = (playwrightArgumentList) =>
+const runPlaywright = ({ slot, playwrightArgumentList }) =>
   runChild({
     command: 'pnpm',
     argumentList: ['exec', 'playwright', 'test', ...playwrightArgumentList],
     cwd: E2E_DIR,
+    environment: { ...env, ...slot.portEnvironment },
   });
 
-const startStackAndRunPlaywright = async (playwrightArgumentList) => {
-  if ((await startStack()) !== EXIT_CODE.OK) {
+const startStackAndRunPlaywright = async ({ slot, playwrightArgumentList }) => {
+  if ((await startStack(slot)) !== EXIT_CODE.OK) {
     log(formatFailure('the e2e Docker stack did not start'));
 
     return EXIT_CODE.FAILURE;
@@ -225,20 +292,24 @@ const startStackAndRunPlaywright = async (playwrightArgumentList) => {
     return INTERRUPTED_EXIT_CODE;
   }
 
-  return runPlaywright(playwrightArgumentList);
+  return runPlaywright({ slot, playwrightArgumentList });
 };
 
-const keepOrRemoveStack = async (keepStack) => {
+const keepOrRemoveStack = async ({ slot, keepStack }) => {
   if (keepStack) {
-    log('e2e: stack kept (--keep-stack); remove it with: pnpm --filter @supertool/e2e stack:down');
+    log(
+      `e2e: stack kept (--keep-stack); remove it with: docker compose -p ${slot.projectName} down --volumes`,
+    );
   } else {
-    await removeStack();
+    await removeStack(slot);
     log('e2e: stack removed (containers, network, volumes)');
   }
 };
 
-const runOnStack = async ({ keepStack, playwrightArgumentList }) => {
-  const portList = checkIsStackUp() ? APP_PORT_LIST : [...APP_PORT_LIST, ...STACK_PORT_LIST];
+const runOnStack = async ({ slot, keepStack, playwrightArgumentList }) => {
+  const portList = checkIsStackUp(slot)
+    ? slot.appPortList
+    : [...slot.appPortList, ...slot.stackPortList];
   const busyPortList = await waitForFreePorts({
     portList,
     waitMs: parseSeconds(env[ENV_NAME.PORT_WAIT_SECONDS], NO_PORT_WAIT_MS),
@@ -255,16 +326,16 @@ const runOnStack = async ({ keepStack, playwrightArgumentList }) => {
   }
 
   try {
-    return await startStackAndRunPlaywright(playwrightArgumentList);
+    return await startStackAndRunPlaywright({ slot, playwrightArgumentList });
   } finally {
-    await keepOrRemoveStack(keepStack);
+    await keepOrRemoveStack({ slot, keepStack });
   }
 };
 
-const acquireMachineLock = () =>
+const acquireMachineLock = (slot) =>
   acquireLock({
     lockDir: getSharedLockDir(REPO_ROOT),
-    name: DEVSERVER_LOCK_NAME,
+    name: slot.lockName,
     purpose: 'e2e suite',
     timeoutMs: parseSeconds(env[ENV_NAME.LOCK_TIMEOUT_SECONDS], DEFAULT_LOCK_TIMEOUT_MS),
     onWait: (owner) =>
@@ -273,12 +344,12 @@ const acquireMachineLock = () =>
       ),
   });
 
-const runUnderMachineLock = async ({ keepStack, playwrightArgumentList }) => {
-  const lock = await acquireMachineLock();
+const runUnderMachineLock = async ({ slot, keepStack, playwrightArgumentList }) => {
+  const lock = await acquireMachineLock(slot);
   run.holdsMachine = true;
 
   try {
-    const exitCode = await runOnStack({ keepStack, playwrightArgumentList });
+    const exitCode = await runOnStack({ slot, keepStack, playwrightArgumentList });
 
     return run.signal === undefined ? exitCode : INTERRUPTED_EXIT_CODE;
   } finally {
@@ -287,20 +358,39 @@ const runUnderMachineLock = async ({ keepStack, playwrightArgumentList }) => {
   }
 };
 
-const runSuiteSteps = async ({ keepStack, build, playwrightArgumentList }) => {
+const readWebBuildManifest = () => {
+  try {
+    return readFileSync(WEB_BUILD_MANIFEST_PATH, 'utf8');
+  } catch {
+    return undefined;
+  }
+};
+
+const prepareRun = async ({ slot, build }) => {
   if (!checkIsDockerRunning()) {
-    log(formatFailure('Docker is not running; start Docker Desktop first'));
+    return 'Docker is not running; start Docker Desktop first';
+  }
+
+  if (build && (await buildAppsUnderTest(slot)) !== EXIT_CODE.OK) {
+    return 'building the API and the web app failed';
+  }
+
+  return getForeignBuildReason({ manifest: readWebBuildManifest(), slot });
+};
+
+const runSuiteSteps = async ({ keepStack, build, playwrightArgumentList }) => {
+  const slotName = env[ENV_NAME.PORT_SLOT];
+  const slot = getPortSlot(slotName);
+  const failureReason =
+    slot === undefined ? formatUnknownSlotReason(slotName) : await prepareRun({ slot, build });
+
+  if (failureReason !== undefined) {
+    log(formatFailure(failureReason));
 
     return EXIT_CODE.FAILURE;
   }
 
-  if (build && (await buildAppsUnderTest()) !== EXIT_CODE.OK) {
-    log(formatFailure('building the API and the web app failed'));
-
-    return EXIT_CODE.FAILURE;
-  }
-
-  return runUnderMachineLock({ keepStack, playwrightArgumentList });
+  return runUnderMachineLock({ slot, keepStack, playwrightArgumentList });
 };
 
 export const runE2eSuite = async (argumentList) => {

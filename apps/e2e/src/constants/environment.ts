@@ -2,15 +2,25 @@ import { join } from 'node:path';
 
 export const E2E_DATABASE_NAME_SUFFIX = '_e2e';
 
-export const E2E_DATABASE_URL = 'postgres://supertool:supertool@127.0.0.1:5433/supertool_e2e';
+// `scripts/ops/e2e-run.mjs` sets the ports of the port slot; the defaults are those of slot 1.
+const {
+  E2E_WEB_PORT = '3000',
+  E2E_API_PORT = '3001',
+  E2E_POSTGRES_PORT = '5433',
+  E2E_BROWSER_PORT = '3200',
+} = process.env;
 
-export const WEB_URL = 'http://localhost:3000';
+export const WEB_PORT = E2E_WEB_PORT;
 
-export const API_URL = 'http://localhost:3001';
+export const E2E_DATABASE_URL = `postgres://supertool:supertool@127.0.0.1:${E2E_POSTGRES_PORT}/supertool_e2e`;
+
+export const WEB_URL = `http://localhost:${WEB_PORT}`;
+
+export const API_URL = `http://localhost:${E2E_API_PORT}`;
 
 export const API_HEALTH_URL = `${API_URL}/api/v1/health`;
 
-export const BROWSER_SERVER_WS_ENDPOINT = 'ws://127.0.0.1:3200/';
+export const BROWSER_SERVER_WS_ENDPOINT = `ws://127.0.0.1:${E2E_BROWSER_PORT}/`;
 
 export const OPERATOR = {
   email: 'operator@supertool.local',
@@ -30,7 +40,7 @@ export const UPLOAD_FILE_DIR = join(PACKAGE_ROOT, 'src', 'files');
 
 export const API_ENVIRONMENT = {
   NODE_ENV: 'development',
-  PORT: '3001',
+  PORT: E2E_API_PORT,
   DATABASE_URL: E2E_DATABASE_URL,
   BETTER_AUTH_SECRET: 'supertool-e2e-secret-not-for-production',
   BETTER_AUTH_URL: API_URL,
