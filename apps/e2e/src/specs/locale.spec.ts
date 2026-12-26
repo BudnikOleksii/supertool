@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { prepareAccount, signIn } from '../support/account';
+import { prepareAccount, signIn, signUp } from '../support/account';
 import { accountTest } from '../support/account-test';
 
 const UKRAINIAN_SIGN_UP_LABEL = {
@@ -46,6 +46,27 @@ test.describe('the language of a sign-up', () => {
     await page.getByLabel(UKRAINIAN_SIGN_UP_LABEL.email).fill(account.email);
     await page.getByLabel(UKRAINIAN_SIGN_UP_LABEL.password).fill(account.password);
     await page.getByRole('button', { name: UKRAINIAN_SIGN_UP_LABEL.submit }).click();
+    await expect(page).toHaveURL(/\/uk\/onboarding/);
+    await page.context().clearCookies();
+
+    await signIn(page, account);
+
+    await expect(page).toHaveURL(/\/uk\/onboarding/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+  });
+});
+
+test.describe('locale switch: during the onboarding', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('saves the language, so the next sign-in from a browser without cookies opens it', async ({
+    page,
+  }) => {
+    const account = prepareAccount();
+
+    await signUp(page, account);
+    await page.getByRole('combobox', { name: 'Language' }).click();
+    await page.getByRole('option', { name: 'Ukrainian' }).click();
     await expect(page).toHaveURL(/\/uk\/onboarding/);
     await page.context().clearCookies();
 

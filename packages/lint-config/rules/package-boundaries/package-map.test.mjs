@@ -37,7 +37,7 @@ describe('getPackageType', () => {
   });
 
   it('leaves a package that is not in the map unclassified', () => {
-    ['@supertool/shell', '@supertool/unknown', undefined].forEach((name) => {
+    ['@supertool/legacy', '@supertool/unknown', undefined].forEach((name) => {
       expect(getPackageType(name, 'packages/x')).toBeUndefined();
     });
   });

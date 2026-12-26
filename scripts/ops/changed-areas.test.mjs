@@ -176,7 +176,7 @@ describe('getJobDecision', () => {
 
   describe('files the parity script reads or imports', () => {
     it.each([
-      'packages/shell/src/components/theme-switcher/constants.ts',
+      'packages/widgets/src/app-frame/model/theme-option.ts',
       'packages/shared/config/src/i18n/locales.ts',
     ])('adds i18n-parity when the switcher constants in %s change', (path) => {
       expect(getJobDecision([path]).jobs[JOB.I18N_PARITY]).toEqual({ run: true, reason: path });

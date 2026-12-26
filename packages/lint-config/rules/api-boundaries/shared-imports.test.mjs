@@ -23,7 +23,7 @@ describe('getSharedImportsProblem', () => {
       'T-44',
     );
     expect(
-      check('@supertool/shell', 'apps/api/src/modules/users/users.service.spec.ts'),
+      check('@supertool/widgets', 'apps/api/src/modules/users/users.service.spec.ts'),
     ).toBeDefined();
     expect(check('@supertool/adapter-backend-api', 'apps/api/test/setup.ts')).toBeDefined();
   });

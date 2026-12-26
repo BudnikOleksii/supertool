@@ -12,10 +12,10 @@ import {
 } from './limits.mjs';
 
 const APP = 'apps/money-tracker';
-const SHELL = 'packages/shell';
+const WIDGETS = 'packages/widgets';
 const CONSOLE = 'adapter-boundaries/console';
 const EFFECTOR = 'state-boundaries/no-effector';
-const PACKAGE_LIST = [APP, SHELL];
+const PACKAGE_LIST = [APP, WIDGETS];
 const RULE_ID_LIST = [CONSOLE, EFFECTOR];
 
 const checkIsPackage = (directory) => PACKAGE_LIST.includes(directory);
@@ -45,12 +45,12 @@ describe('countViolations', () => {
         { file: `${APP}/src/a.ts`, ruleId: CONSOLE },
         { file: `${APP}/src/b.ts`, ruleId: CONSOLE },
         { file: `${APP}/src/b.ts`, ruleId: EFFECTOR },
-        { file: `${SHELL}/src/c.ts`, ruleId: CONSOLE },
+        { file: `${WIDGETS}/src/c.ts`, ruleId: CONSOLE },
       ],
       checkIsPackage,
     });
 
-    expect(actual).toEqual({ [APP]: { [CONSOLE]: 2, [EFFECTOR]: 1 }, [SHELL]: { [CONSOLE]: 1 } });
+    expect(actual).toEqual({ [APP]: { [CONSOLE]: 2, [EFFECTOR]: 1 }, [WIDGETS]: { [CONSOLE]: 1 } });
   });
 });
 
@@ -88,11 +88,11 @@ describe('getLimitProblemList', () => {
   it('fails for a violation that has no limit at all', () => {
     const actual = compare({
       limits: { [APP]: { [CONSOLE]: 1 } },
-      counts: { [APP]: { [CONSOLE]: 1 }, [SHELL]: { [EFFECTOR]: 2 } },
+      counts: { [APP]: { [CONSOLE]: 1 }, [WIDGETS]: { [EFFECTOR]: 2 } },
     });
 
     expect(actual).toEqual([
-      { type: LIMIT_PROBLEM.GROWN, package: SHELL, rule: EFFECTOR, limit: 0, count: 2 },
+      { type: LIMIT_PROBLEM.GROWN, package: WIDGETS, rule: EFFECTOR, limit: 0, count: 2 },
     ]);
   });
 
@@ -137,7 +137,7 @@ describe('getLimitProblemList', () => {
     const problemList = compare({
       limits: {
         [APP]: { [CONSOLE]: 3, [EFFECTOR]: 0, 'contour/gone': 1 },
-        [SHELL]: { [CONSOLE]: 1 },
+        [WIDGETS]: { [CONSOLE]: 1 },
         'apps/gone': {},
       },
       counts: { [APP]: { [CONSOLE]: 4 } },
@@ -155,7 +155,7 @@ describe('getLimitProblemList', () => {
 describe('lowerLimits', () => {
   it('lowers a limit to a smaller count and drops what reached zero', () => {
     const actual = lowerLimits({
-      limits: { [APP]: { [CONSOLE]: 3, [EFFECTOR]: 2 }, [SHELL]: { [CONSOLE]: 1 } },
+      limits: { [APP]: { [CONSOLE]: 3, [EFFECTOR]: 2 }, [WIDGETS]: { [CONSOLE]: 1 } },
       counts: { [APP]: { [CONSOLE]: 1 } },
     });
 
@@ -166,7 +166,7 @@ describe('lowerLimits', () => {
     const limits = { [APP]: { [CONSOLE]: 3 } };
     const actual = lowerLimits({
       limits,
-      counts: { [APP]: { [CONSOLE]: 9, [EFFECTOR]: 4 }, [SHELL]: { [CONSOLE]: 2 } },
+      counts: { [APP]: { [CONSOLE]: 9, [EFFECTOR]: 4 }, [WIDGETS]: { [CONSOLE]: 2 } },
     });
 
     expect(actual).toEqual(limits);
@@ -188,11 +188,11 @@ describe('formatSummary', () => {
   it('prints one row per package and rule with count, limit and the total', () => {
     const actual = formatSummary({
       limits: { [APP]: { [CONSOLE]: 3 } },
-      counts: { [APP]: { [CONSOLE]: 3 }, [SHELL]: { [EFFECTOR]: 2 } },
+      counts: { [APP]: { [CONSOLE]: 3 }, [WIDGETS]: { [EFFECTOR]: 2 } },
     });
 
     expect(actual).toContain(`    3 / 3     ${APP}  ${CONSOLE}`);
-    expect(actual).toContain(`    2 / 0     ${SHELL}  ${EFFECTOR}`);
+    expect(actual).toContain(`    2 / 0     ${WIDGETS}  ${EFFECTOR}`);
     expect(actual).toContain('total: 5');
   });
 });
