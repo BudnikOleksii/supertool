@@ -14,6 +14,8 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 import { GlobalExceptionFilter } from './global-exception.filter';
 
+const LAST_CLIENT_ERROR_STATUS = 499;
+
 const createFilter = ({ headersSent = false }: { headersSent?: boolean } = {}) => {
   const logger = { error: vi.fn() };
   const filter = new GlobalExceptionFilter(logger as unknown as Logger);
@@ -148,5 +150,60 @@ describe('GlobalExceptionFilter', () => {
 
     expect(status).not.toHaveBeenCalled();
     expect(logger.error).toHaveBeenCalled();
+  });
+});
+
+describe('GlobalExceptionFilter: the code of a status', () => {
+  it.each([
+    HttpStatus.METHOD_NOT_ALLOWED,
+    HttpStatus.PAYLOAD_TOO_LARGE,
+    HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+    LAST_CLIENT_ERROR_STATUS,
+  ])('maps the client error %i without a code to VALIDATION_ERROR', (statusCode) => {
+    const { filter, host, status, json } = createFilter();
+
+    filter.catch(new HttpException('Rejected request', statusCode), host);
+
+    expect(status).toHaveBeenCalledWith(statusCode);
+    expect(json).toHaveBeenCalledWith({
+      statusCode,
+      code: ErrorCode.ValidationError,
+      message: 'Rejected request',
+    });
+  });
+
+  it.each([
+    [HttpStatus.BAD_REQUEST, ErrorCode.ValidationError],
+    [HttpStatus.UNAUTHORIZED, ErrorCode.Unauthorized],
+    [HttpStatus.FORBIDDEN, ErrorCode.Forbidden],
+    [HttpStatus.NOT_FOUND, ErrorCode.NotFound],
+    [HttpStatus.CONFLICT, ErrorCode.Conflict],
+    [HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.UnprocessableEntity],
+    [HttpStatus.TOO_MANY_REQUESTS, ErrorCode.TooManyRequests],
+    [HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.InternalError],
+    [HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.InternalError],
+  ])('maps the status %i without a code to %s', (statusCode, code) => {
+    const { filter, host, status, json } = createFilter();
+
+    filter.catch(new HttpException('Failed request', statusCode), host);
+
+    expect(status).toHaveBeenCalledWith(statusCode);
+    expect(json).toHaveBeenCalledWith({ statusCode, code, message: 'Failed request' });
+  });
+
+  it('keeps the explicit code of a server error', () => {
+    const { filter, host, json } = createFilter();
+    const exception = new HttpException(
+      { code: ErrorCode.Conflict, message: 'Try again later' },
+      HttpStatus.SERVICE_UNAVAILABLE,
+    );
+
+    filter.catch(exception, host);
+
+    expect(json).toHaveBeenCalledWith({
+      statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+      code: ErrorCode.Conflict,
+      message: 'Try again later',
+    });
   });
 });
