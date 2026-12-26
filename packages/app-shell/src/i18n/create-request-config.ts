@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import { checkIsLocaleCode } from '@supertool/config/src/i18n/locales';
+import { withCache } from '@supertool/core/src/primitives/with-cache/with-cache';
 
 import { createErrorReporter } from '../composition/create-error-reporter';
 import { createTranslateErrorHandler } from './create-translate-error-handler';
@@ -12,8 +13,10 @@ type FetchMessages = (locale: LocaleCode) => Promise<Record<string, unknown>>;
 
 export const createRequestConfig = (
   fetchMessages: FetchMessages,
-): ReturnType<typeof getRequestConfig> =>
-  getRequestConfig(async ({ requestLocale }) => {
+): ReturnType<typeof getRequestConfig> => {
+  const fetchCachedMessages = withCache(fetchMessages);
+
+  return getRequestConfig(async ({ requestLocale }) => {
     const locale = await requestLocale;
 
     if (!locale || !checkIsLocaleCode(locale)) {
@@ -23,7 +26,8 @@ export const createRequestConfig = (
     return {
       getMessageFallback: getTranslationMessageFallback,
       locale,
-      messages: await fetchMessages(locale),
+      messages: await fetchCachedMessages(locale),
       onError: createTranslateErrorHandler(createErrorReporter()),
     };
   });
+};
