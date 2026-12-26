@@ -21,12 +21,10 @@ export const I18N_NAMESPACE = {
   transactionDelete: 'transactionDelete',
   transactionForm: 'transactionForm',
   transactionsByCategory: 'transactionsByCategory',
-  transactionsByCategoryPage: 'transactionsByCategoryPage',
   transactionsExport: 'transactionsExport',
   transactionsImport: 'transactionsImport',
-  transactionsImportPage: 'transactionsImportPage',
   transactionsList: 'transactionsList',
-  transactionsPage: 'transactionsPage',
+  transactionsSurface: 'transactionsSurface',
 } as const;
 
 export type I18Namespace = ObjectValuesUnion<typeof I18N_NAMESPACE>;

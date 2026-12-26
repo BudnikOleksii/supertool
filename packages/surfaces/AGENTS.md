@@ -18,6 +18,7 @@ pnpm --filter @supertool/surfaces lint
 - `landing/`: `ui/LandingScreen` (the public page of the product; its sections are private in `ui/landing-screen/`) and `ui/LandingFooter`, which the root layout gives to the frame, because a footer inside `<main>` is no landmark (T-150). No spec of its own: it is static; the footer is in `docs/specs/navigation/spec.md`. The page `/` redirects a signed-in user before it renders the screen. The example of a screen that takes the full width of `<main>`: a negative margin of `--page-padding-*`.
 - `onboarding/`: `ui/OnboardingScreen` (the step that is open; the route decides which one, and redirects). Spec: `docs/specs/onboarding/spec.md`. The example of a slot: `ui/onboarding-screen/CategoriesStepWithImport`, a client component without state, gives `ImportFlow` to `CategoriesStep`, which keeps the state.
 - `settings/`: `ui/SettingsScreen` (the profile, the password and the danger zone, one card each; takes `profile`, `updateProfileAction`, `deleteAccountAction`). Spec: `docs/specs/settings/spec.md`. The example of a screen that only lays out slices and forwards data and actions.
+- `transactions/`: `ui/TransactionsScreen` (the list; fills the three slots of `TransactionListServer` with `bulk-delete` and `transaction-delete`), `ui/TransactionNewScreen` and `ui/TransactionEditScreen` (the form, or why it cannot open), `ui/TransactionsImportScreen`, `ui/TransactionsByCategoryScreen` (the totals), `ui/CategoryTransactionsScreen` (one category; fills the slots of `CategoryDetailList`). `ui/read-failure-alert/` is private to the two form screens. Specs: `docs/specs/transactions/spec.md`, `docs/specs/import-export/spec.md`. The example of a screen that fills slots with server functions and keeps a `Suspense` boundary with its key.
 
 ## The route and the screen
 
@@ -26,7 +27,7 @@ pnpm --filter @supertool/surfaces lint
 | `params`, `searchParams`, `setRequestLocale`                    | the values, as props, only when it needs them                        |
 | the guard                                                       | the profile                                                          |
 | `getServerPorts()`                                              | the port that a feature below reads with, as a prop it only forwards |
-| a read whose result decides about a redirect                    | the result                                                           |
+| a read that decides about a redirect, or that the screen shows  | the result                                                           |
 | the actions bound in `@supertool/app-shell/src/server-actions/` | each one as a prop `<verb><Noun>Action`                              |
 
 `apps/money-tracker/src/app/[locale]/settings/page.tsx` is the example. A screen never imports `app-shell`.
@@ -46,5 +47,5 @@ pnpm --filter @supertool/surfaces lint
 - A surface never imports another surface. From an `api` segment it imports types only.
 - `Link`, `redirect`, `usePathname` and `useRouter` come from `@supertool/lib/src/i18n-navigation/`; the lint config rejects the ones of `next/navigation`.
 - **Tests.** One per public entry: the right slices in the right places, each prop reaches its slice, and what the screen does when a slice reports back. The slices are rendered for real, with the fakes of `@supertool/port-fakes` and `vi.fn` actions at the edges; do not repeat the tests of a slice. Mock `@supertool/lib/src/i18n-navigation/navigation`, which Vitest cannot resolve. A slice that calls `usePorts()` gets its fakes from a mock of `ports-context`, as in `SignInScreen.test.tsx`: this layer may not import the context, not in a test either (`package-boundaries/shared-subpaths`). A wrapper that two tests share is in `ui/test-support/` and imports no test tool.
-- **A slice that is an async server component** suspends in Testing Library. `react-dom/static` renders it to HTML (`DashboardScreen.test.tsx`). When the test has to click, a mock wraps the real component with `use` (`CategoriesScreen.test.tsx`).
+- **A slice that is an async server component** suspends in Testing Library. `react-dom/static` renders it to HTML (`DashboardScreen.test.tsx`). When the test has to click, a mock wraps the real component with `use` (`CategoriesScreen.test.tsx`). When the test checks what a slice was asked for, `await act(async () => render(…))` is enough; React warns about it and calls the slice more than once, so assert the arguments of a read, never their count (`TransactionsScreen.test.tsx`; it also shows how to test the key of a `Suspense` boundary with `startTransition`).
 - No suppression and no architecture limit above zero in this package.

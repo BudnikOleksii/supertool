@@ -129,7 +129,7 @@ describe('screens after a failed read', () => {
 
     render(await renderPage());
 
-    expect(screen.getByRole('alert').textContent).toBe('transactionForm.errors.UNKNOWN');
+    expect(screen.getByRole('alert').textContent).toBe('transactionsSurface.errors.UNKNOWN');
     expect(redirect).not.toHaveBeenCalled();
   });
 

@@ -135,11 +135,13 @@ export const ByCategoryAccordion: FC<Props> = async ({
         return (
           <AccordionItem key={parent.id} value={parent.id} className={styles.item}>
             <div className={styles.row}>
-              {hasChildren ? (
-                <AccordionTrigger className={styles.trigger}>{summary}</AccordionTrigger>
-              ) : (
-                <div className={styles.plainRow}>{summary}</div>
-              )}
+              <div className={styles.rowContent}>
+                {hasChildren ? (
+                  <AccordionTrigger className={styles.trigger}>{summary}</AccordionTrigger>
+                ) : (
+                  <div className={styles.plainRow}>{summary}</div>
+                )}
+              </div>
               <Link
                 href={buildDetailHref(parent.id, period)}
                 className={styles.detailLink}

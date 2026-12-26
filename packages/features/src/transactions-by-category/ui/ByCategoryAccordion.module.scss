@@ -5,10 +5,14 @@
   gap: var(--spacing-2);
 }
 
-.item {
+.item.item {
   background: var(--surface);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-sm);
+
+  &:last-child {
+    border-bottom: 1px solid var(--outline-variant);
+  }
 }
 
 .row {
@@ -20,18 +24,18 @@
   padding-inline: var(--spacing-3);
 }
 
-.trigger.trigger {
+.rowContent {
   flex: 1;
 
   min-width: 0;
+}
 
+.trigger.trigger {
   padding-block: var(--spacing-3);
 }
 
 .plainRow {
   display: flex;
-
-  min-width: 0;
 
   padding-block: var(--spacing-3);
   padding-inline-end: var(--spacing-6);
@@ -47,6 +51,8 @@
   flex-shrink: 0;
   align-items: baseline;
   gap: var(--spacing-3);
+
+  margin-inline-start: auto;
 }
 
 .count {
