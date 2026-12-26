@@ -19,8 +19,8 @@ import { ROUTES } from '@supertool/config/src/routes/routes';
 import { TOOL_LIST } from '@supertool/config/src/tools-registry/tools';
 import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { usePorts } from '@supertool/lib/src/ports-context/ports-context';
-import { AppShell } from '@supertool/shell/src/components/app-shell/AppShell';
-import type { NavItem } from '@supertool/shell/src/components/app-shell/types';
+import { AppShell } from '@supertool/widgets/src/app-frame/ui/AppShell';
+import type { NavItem } from '@supertool/widgets/src/app-frame/ui/nav-item';
 
 const NAV_ITEM_LIST: NavItem[] = [
   { href: ROUTES.dashboard, labelKey: 'dashboard', Icon: LayoutDashboard },
@@ -53,10 +53,11 @@ const NAV_ITEM_LIST: NavItem[] = [
 ];
 
 interface Props extends PropsWithChildren {
+  isSignedIn: boolean;
   userName?: string | undefined;
 }
 
-export const AppShellSection: FC<Props> = ({ userName, children }) => {
+export const AppShellSection: FC<Props> = ({ isSignedIn, userName, children }) => {
   const router = useRouter();
   const { auth } = usePorts();
 
@@ -74,7 +75,7 @@ export const AppShellSection: FC<Props> = ({ userName, children }) => {
   };
 
   const handleLocaleChange = async (locale: LocaleCode) => {
-    if (userName === undefined) {
+    if (!isSignedIn) {
       return;
     }
 

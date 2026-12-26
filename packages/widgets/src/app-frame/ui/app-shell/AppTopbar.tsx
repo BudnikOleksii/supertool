@@ -1,0 +1,50 @@
+'use client';
+
+import type { FC } from 'react';
+
+import { Menu } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import type { LocaleCode } from '@supertool/config/src/i18n/locales';
+import { Button } from '@supertool/ui/src/button/Button';
+
+import styles from './AppTopbar.module.scss';
+import { useSidebar } from './sidebar/sidebar-context';
+import { UserMenu } from './user-menu/UserMenu';
+
+interface Props {
+  userName: string;
+  onLocaleChange: (locale: LocaleCode) => void;
+  onOpenSettings: () => void;
+  onSignOut: () => void;
+}
+
+const MENU_ICON_SIZE = 20;
+
+export const AppTopbar: FC<Props> = ({ userName, onLocaleChange, onOpenSettings, onSignOut }) => {
+  const translate = useTranslations(`${I18N_NAMESPACE.appFrame}.actions`);
+  const { onToggleMobile } = useSidebar();
+
+  return (
+    <header className={styles.topbar}>
+      <Button
+        variant="ghost"
+        size="icon"
+        className={styles.menuButton}
+        aria-label={translate('openMenu')}
+        onClick={onToggleMobile}
+      >
+        <Menu size={MENU_ICON_SIZE} aria-hidden="true" />
+      </Button>
+      <div className={styles.actions}>
+        <UserMenu
+          userName={userName}
+          onLocaleChange={onLocaleChange}
+          onOpenSettings={onOpenSettings}
+          onSignOut={onSignOut}
+        />
+      </div>
+    </header>
+  );
+};

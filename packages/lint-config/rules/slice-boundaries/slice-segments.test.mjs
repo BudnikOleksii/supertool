@@ -42,7 +42,7 @@ describe('getSliceSegmentProblemList', () => {
   });
 
   it('ignores files outside the checked packages', () => {
-    expect(getSliceSegmentProblemList('packages/shell/src/components/x.ts')).toEqual([]);
+    expect(getSliceSegmentProblemList('packages/legacy/src/components/x.ts')).toEqual([]);
     expect(getSliceSegmentProblemList('apps/money-tracker/src/components/x.ts')).toEqual([]);
   });
 });

@@ -54,10 +54,12 @@ describe('getPushDecision', () => {
   });
 
   it('runs the contour for a code change and names the path', () => {
-    expect(getContourDecision({ [LOCAL_SHA]: ['docs/a.md', 'packages/shell/src/a.ts'] })).toEqual({
-      run: true,
-      reason: 'packages/shell/src/a.ts',
-    });
+    expect(getContourDecision({ [LOCAL_SHA]: ['docs/a.md', 'packages/widgets/src/a.ts'] })).toEqual(
+      {
+        run: true,
+        reason: 'packages/widgets/src/a.ts',
+      },
+    );
   });
 
   it('runs the contour when any of several pushed refs needs it', () => {
@@ -122,14 +124,14 @@ describe('runPushChecks', () => {
   });
 
   it('runs the contour for a code change', () => {
-    expect(runChecks({ pathList: ['packages/shell/src/a.ts'] })).toEqual({
+    expect(runChecks({ pathList: ['packages/widgets/src/a.ts'] })).toEqual({
       exitCode: 0,
       contourRunCount: 1,
     });
   });
 
   it('rejects the push when the contour fails', () => {
-    expect(runChecks({ pathList: ['packages/shell/src/a.ts'], contourExitCode: 1 })).toEqual({
+    expect(runChecks({ pathList: ['packages/widgets/src/a.ts'], contourExitCode: 1 })).toEqual({
       exitCode: 1,
       contourRunCount: 1,
     });

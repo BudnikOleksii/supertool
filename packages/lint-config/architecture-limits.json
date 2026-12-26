@@ -5,17 +5,9 @@
   },
   "apps/money-tracker": {
     "adapter-boundaries/ui-vendors": 5,
-    "next-boundaries/allowed-modules": 9,
-    "package-boundaries/declared-dependencies": 1,
-    "package-boundaries/layer-direction": 2
+    "next-boundaries/allowed-modules": 9
   },
   "apps/storybook": {
     "code-conventions/component-fc-type": 4
-  },
-  "packages/shell": {
-    "adapter-boundaries/ui-vendors": 7,
-    "next-boundaries/allowed-modules": 13,
-    "package-boundaries/unclassified-package": 1,
-    "strict-context/no-direct-create-context": 1
   }
 }
