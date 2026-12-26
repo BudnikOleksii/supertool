@@ -12,7 +12,7 @@ const SCRIPT_PATH = fileURLToPath(new URL('check-i18n-parity.mjs', import.meta.u
 const MESSAGES_DIR = join('apps', 'demo', 'messages');
 const MULTILINE_MALFORMED_SOURCE = '{\n  "a": x\n}';
 
-const THEME_CONSTANT_PATH = 'packages/shell/src/components/theme-switcher/constants.ts';
+const THEME_CONSTANT_PATH = 'packages/widgets/src/app-frame/model/theme-option.ts';
 const LOCALE_CONSTANT_PATH = 'packages/shared/config/src/i18n/locales.ts';
 const SCRIPT_FILE_LIST = ['check-i18n-parity.mjs', 'ops/constant-list.mjs'];
 

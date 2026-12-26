@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import type { NavItem } from '../app-shell/types';
+import type { NavItem } from '../../nav-item';
 
 import { useActiveSubmenu } from './use-active-submenu';
 

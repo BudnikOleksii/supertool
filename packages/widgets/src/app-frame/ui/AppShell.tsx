@@ -3,15 +3,15 @@ import type { FC, PropsWithChildren } from 'react';
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
 
-import type { NavItem } from './types';
+import type { NavItem } from './nav-item';
 
-import { AppSidebar } from '../app-sidebar/AppSidebar';
-import { LocaleSwitcher } from '../locale-switcher/LocaleSwitcher';
-import { SidebarProvider } from '../sidebar-provider/SidebarProvider';
-import { ThemeSwitcher } from '../theme-switcher/ThemeSwitcher';
-import { ToolNav } from '../tool-nav/ToolNav';
+import { AppTopbar } from './app-shell/AppTopbar';
+import { AppSidebar } from './app-shell/sidebar/AppSidebar';
+import { SidebarProvider } from './app-shell/sidebar/SidebarProvider';
+import { LocaleSwitcher } from './app-shell/switchers/LocaleSwitcher';
+import { ThemeSwitcher } from './app-shell/switchers/ThemeSwitcher';
+import { ToolNav } from './app-shell/ToolNav';
 import styles from './AppShell.module.scss';
-import { AppTopbar } from './AppTopbar';
 
 const EMPTY_NAV_ITEM_LIST: NavItem[] = [];
 

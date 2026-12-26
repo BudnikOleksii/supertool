@@ -2,10 +2,10 @@
 
 import { useTheme } from 'next-themes';
 
-import type { ThemeOption } from '../theme-switcher/constants';
+import type { ThemeOption } from '../../../model/theme-option';
 
-import { checkIsThemeOption, THEME_OPTION } from '../theme-switcher/constants';
-import { useIsHydrated } from '../theme-switcher/use-is-hydrated';
+import { checkIsThemeOption, THEME_OPTION } from '../../../model/theme-option';
+import { useIsHydrated } from '../switchers/use-is-hydrated';
 
 interface ThemeRadio {
   selectedTheme: ThemeOption;

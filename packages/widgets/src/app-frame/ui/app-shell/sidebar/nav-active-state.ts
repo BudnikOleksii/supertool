@@ -1,4 +1,4 @@
-import type { NavItem } from '../app-shell/types';
+import type { NavItem } from '../../nav-item';
 
 const getLeafItemList = (navItems: NavItem[]): NavItem[] =>
   navItems.flatMap((item) => item.children ?? [item]);

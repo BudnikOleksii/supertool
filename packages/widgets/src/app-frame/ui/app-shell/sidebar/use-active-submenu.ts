@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { NavItem } from '../app-shell/types';
+import type { NavItem } from '../../nav-item';
 
 import { checkHasActiveChild } from './nav-active-state';
 

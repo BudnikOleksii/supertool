@@ -9,9 +9,9 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import { Button } from '@supertool/ui/src/button/Button';
 
-import { useSidebar } from '../sidebar-provider/SidebarProvider';
-import { UserMenu } from '../user-menu/UserMenu';
 import styles from './AppTopbar.module.scss';
+import { useSidebar } from './sidebar/SidebarProvider';
+import { UserMenu } from './user-menu/UserMenu';
 
 interface Props {
   userName: string;

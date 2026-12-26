@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
 
-import type { NavItem } from './types';
+import type { NavItem } from './nav-item';
 
 import { AppShell } from './AppShell';
 

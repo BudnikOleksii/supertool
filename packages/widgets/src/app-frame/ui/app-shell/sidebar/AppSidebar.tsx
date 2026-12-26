@@ -12,16 +12,16 @@ import { usePathname } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { cn } from '@supertool/ui/src/lib/utils';
 
-import type { NavItem } from '../app-shell/types';
+import type { NavItem } from '../../nav-item';
 
-import { useDrawerEscapeClose } from '../app-shell/use-drawer-escape-close';
-import { useDrawerModal } from '../app-shell/use-drawer-modal';
-import { useSidebar } from '../sidebar-provider/SidebarProvider';
-import { ToolNav } from '../tool-nav/ToolNav';
+import { ToolNav } from '../ToolNav';
 import styles from './AppSidebar.module.scss';
 import { checkHasActiveChild, getActiveHref } from './nav-active-state';
 import { SidebarNavLink } from './SidebarNavLink';
+import { useSidebar } from './SidebarProvider';
 import { useActiveSubmenu } from './use-active-submenu';
+import { useDrawerEscapeClose } from './use-drawer-escape-close';
+import { useDrawerModal } from './use-drawer-modal';
 
 interface Props {
   tools: ToolRegistryEntry[];

@@ -15,7 +15,7 @@ const { router } = vi.hoisted(() => ({
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ useRouter: () => router }));
 
-vi.mock('@supertool/shell/src/components/app-shell/AppShell', () => ({
+vi.mock('@supertool/widgets/src/app-frame/ui/AppShell', () => ({
   AppShell: ({ onSignOut }: { onSignOut: () => void }) => (
     <button type="button" onClick={onSignOut}>
       sign out

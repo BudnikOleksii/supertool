@@ -1,8 +1,8 @@
 {
-  "name": "@supertool/shell",
+  "name": "@supertool/widgets",
   "version": "0.0.0",
   "private": true,
-  "description": "supertool platform shell — tool navigation, user menu, locale switcher",
+  "description": "supertool widgets: composite blocks that several screens share",
   "scripts": {
     "type-check": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint",

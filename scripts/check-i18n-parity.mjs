@@ -15,7 +15,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const SWITCHER_LIST = [
   {
     constantName: 'THEME_OPTION_LIST',
-    constantPath: 'packages/shell/src/components/theme-switcher/constants.ts',
+    constantPath: 'packages/widgets/src/app-frame/model/theme-option.ts',
     switcher: 'themeSwitcher',
   },
   {

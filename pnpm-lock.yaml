@@ -490,12 +490,12 @@ importers:
       '@supertool/lib':
         specifier: workspace:*
         version: link:../../packages/shared/lib
-      '@supertool/shell':
-        specifier: workspace:*
-        version: link:../../packages/shell
       '@supertool/ui':
         specifier: workspace:*
         version: link:../../packages/shared/ui
+      '@supertool/widgets':
+        specifier: workspace:*
+        version: link:../../packages/widgets
       deepmerge:
         specifier: 4.3.1
         version: 4.3.1
@@ -1136,7 +1136,33 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.2.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.1))
 
-  packages/shell:
+  packages/stylelint-config:
+    devDependencies:
+      '@stylistic/stylelint-config':
+        specifier: 6.1.0
+        version: 6.1.0(stylelint@18.2.0)
+      stylelint:
+        specifier: 'catalog:'
+        version: 18.2.0
+      stylelint-config-standard:
+        specifier: 41.1.0
+        version: 41.1.0(stylelint@18.2.0)
+      stylelint-config-standard-scss:
+        specifier: 18.0.0
+        version: 18.0.0(postcss@8.5.35)(stylelint@18.2.0)
+      stylelint-declaration-block-no-ignored-properties:
+        specifier: 3.1.0
+        version: 3.1.0(stylelint@18.2.0)
+      stylelint-order:
+        specifier: 9.0.0
+        version: 9.0.0(stylelint@18.2.0)
+      stylelint-scss:
+        specifier: 7.5.0
+        version: 7.5.0(stylelint@18.2.0)
+
+  packages/typescript-config: {}
+
+  packages/widgets:
     dependencies:
       '@supertool/config':
         specifier: workspace:*
@@ -1198,33 +1224,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.2.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.0))
-
-  packages/stylelint-config:
-    devDependencies:
-      '@stylistic/stylelint-config':
-        specifier: 6.1.0
-        version: 6.1.0(stylelint@18.2.0)
-      stylelint:
-        specifier: 'catalog:'
-        version: 18.2.0
-      stylelint-config-standard:
-        specifier: 41.1.0
-        version: 41.1.0(stylelint@18.2.0)
-      stylelint-config-standard-scss:
-        specifier: 18.0.0
-        version: 18.0.0(postcss@8.5.35)(stylelint@18.2.0)
-      stylelint-declaration-block-no-ignored-properties:
-        specifier: 3.1.0
-        version: 3.1.0(stylelint@18.2.0)
-      stylelint-order:
-        specifier: 9.0.0
-        version: 9.0.0(stylelint@18.2.0)
-      stylelint-scss:
-        specifier: 7.5.0
-        version: 7.5.0(stylelint@18.2.0)
-
-  packages/typescript-config: {}
+        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.2.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.0)(jiti@2.6.1)(sass@2.2.0)(tsx@4.22.4)(yaml@2.9.1))
 
   scripts/afk:
     devDependencies:

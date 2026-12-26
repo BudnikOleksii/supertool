@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@supertool/ui/src/dropdown-menu/DropdownMenu';
 
-import { THEME_OPTION_LIST } from '../theme-switcher/constants';
+import { THEME_OPTION_LIST } from '../../../model/theme-option';
 import { useLocaleRadio } from './use-locale-radio';
 import { useThemeRadio } from './use-theme-radio';
 

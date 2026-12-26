@@ -109,7 +109,7 @@ describe('the files that the API and its specs read', () => {
   it.each([
     ["join(__dirname, '..', '..', '..', 'docker', 'a.yml')", 'apps/docker/a.yml'],
     ["resolve(process.cwd(), '../../docs/a.json')", 'docs/a.json'],
-    ["import { a } from '../../../../packages/shell/src/a';", 'packages/shell/src/a'],
+    ["import { a } from '../../../../packages/widgets/src/a';", 'packages/widgets/src/a'],
     ["new URL('../../../e2e/a.json', import.meta.url)", 'apps/e2e/a.json'],
     ["resolve(directory, '..', 'x')", `${UNKNOWN_BASE} ..`],
   ])('sees the path in %s', (source, expected) => {

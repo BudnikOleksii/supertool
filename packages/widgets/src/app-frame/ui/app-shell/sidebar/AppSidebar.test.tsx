@@ -7,10 +7,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
 
-import type { NavItem } from '../app-shell/types';
+import type { NavItem } from '../../nav-item';
 
-import { SidebarProvider } from '../sidebar-provider/SidebarProvider';
 import { AppSidebar } from './AppSidebar';
+import { SidebarProvider } from './SidebarProvider';
 
 let mockPathname = '/';
 

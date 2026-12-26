@@ -20,7 +20,7 @@
         "$TURBO_ROOT$/scripts/check-ai-setup.test.mjs",
         "$TURBO_ROOT$/scripts/check-i18n-parity.mjs",
         "$TURBO_ROOT$/scripts/check-i18n-parity.test.mjs",
-        "$TURBO_ROOT$/packages/shell/src/components/theme-switcher/constants.ts",
+        "$TURBO_ROOT$/packages/widgets/src/app-frame/model/theme-option.ts",
         "$TURBO_ROOT$/packages/shared/config/src/i18n/locales.ts"
       ]
     }

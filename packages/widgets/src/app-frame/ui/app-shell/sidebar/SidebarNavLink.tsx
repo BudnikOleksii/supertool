@@ -8,10 +8,10 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { NavigationLink } from '@supertool/lib/src/i18n-navigation/NavigationLink';
 import { cn } from '@supertool/ui/src/lib/utils';
 
-import type { NavItem } from '../app-shell/types';
+import type { NavItem } from '../../nav-item';
 
-import { useSidebar } from '../sidebar-provider/SidebarProvider';
 import styles from './AppSidebar.module.scss';
+import { useSidebar } from './SidebarProvider';
 
 interface Props {
   item: NavItem;

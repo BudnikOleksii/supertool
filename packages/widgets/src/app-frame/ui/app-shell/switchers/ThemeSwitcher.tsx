@@ -8,7 +8,7 @@ import { useTheme } from 'next-themes';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { Select } from '@supertool/ui/src/select/Select';
 
-import { checkIsThemeOption, THEME_OPTION, THEME_OPTION_LIST } from './constants';
+import { checkIsThemeOption, THEME_OPTION, THEME_OPTION_LIST } from '../../../model/theme-option';
 import styles from './ThemeSwitcher.module.scss';
 import { useIsHydrated } from './use-is-hydrated';
 
