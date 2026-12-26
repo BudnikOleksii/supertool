@@ -28,3 +28,4 @@ src/styles/                              tokens, mixins, breakpoints: @use "@sup
 ## Facts that are not obvious
 
 - `apps/money-tracker/next.config.ts` lists `@supertool/ui` and `@supertool/lib` in `transpilePackages`.
+- `--page-padding-block` and `--page-padding-inline` (`tokens/metrics.scss`) are the padding of `<main>`. The frame (`packages/widgets`) sets it from them, and a screen that needs the full width of `<main>` cancels it with a negative margin of the same tokens (T-150). Never repeat the values.
