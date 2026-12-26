@@ -299,6 +299,30 @@ describe('CategoriesStep: the next try after a failure', () => {
   );
 
   it.each([USE_DEFAULTS, SKIP] as const)(
+    'hides the message of "%s" while the import runs, and after it',
+    async (failedName) => {
+      await startFailedAction(failedName, 'UNKNOWN');
+
+      click('Start the import');
+      await expectDisabled({ [USE_DEFAULTS]: true, [SKIP]: true });
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      click('Finish the import');
+      await screen.findByText('Import complete');
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
+
+  it('hides the message when an import succeeds that did not report its start', async () => {
+    await startFailedAction(SKIP, 'UNKNOWN');
+
+    click('Finish the import');
+
+    await screen.findByText('Import complete');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it.each([USE_DEFAULTS, SKIP] as const)(
     'shows the message of the new failure of "%s"',
     async (name) => {
       await startFailedAction(name, 'UNAUTHORIZED');
