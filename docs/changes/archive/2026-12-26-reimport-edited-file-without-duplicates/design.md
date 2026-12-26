@@ -23,7 +23,7 @@ Why the old keys are counted, and not bound to an ordinal: with three identical 
 
 The import does not rewrite the old keys that it finds. The next import finds them again in the same way, and it stays true that an import changes no existing transaction.
 
-Cost: the search runs only for contents with rows left after step 1, and only while the account has old keys. Try the positions of the file first, and stop when no row is left. The worst case is 3000 new rows in an account with at least one old key: 9 million hashes, about 3.6 s with `hash` of `node:crypto` and 5.2 s with `createHash` (measured on the development machine). Use `hash`. This blocks the process for that time, which is accepted for a local tool with one user.
+Cost: the search runs only for contents with rows left after step 1, and only while the account has old keys. Try the positions of the file first, and stop when no row is left. The worst case is 3000 new rows in an account with at least one old key: 9 million hashes, about 3.6 s with `hash` of `node:crypto` and 5.2 s with `createHash` (the hashes alone, measured on the development machine; the whole preview of such a file took 6.2 s). Use `hash`. This blocks the process for that time, which is accepted for a local tool with one user.
 
 ## 3. The migration
 

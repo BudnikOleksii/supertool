@@ -46,6 +46,7 @@ Each spec file, except `build-output.integration.spec.ts`, `database-outage.inte
 | `http-client.ts` | `createHttpClient(() => baseUrl)` with JSON request helpers |
 | `raw-http-client.ts` | `createRawHttpClient(() => baseUrl)` with `rawGet`: the raw, still compressed body and the headers; rejects after a deadline |
 | `auth-client.ts` | `buildTestUser(suffix)`, `createAuthClient(httpClient)` with `registerAndSignIn` returning the session cookie |
+| `import-client.ts` | `createImportClient({ getBaseUrl, getPool })`: import, preview, seed, edit and rename for one account, and `expectIngestAddsOnly`, which compares the preview, the counts and the stored rows of an import |
 | `decimal-safe-sums.ts` | sums of money per currency computed with `decimal.js`, for assertions that must not use floats |
 
 Skeleton (the full example is `apps/api/test/integration/users-profile.integration.spec.ts`):
