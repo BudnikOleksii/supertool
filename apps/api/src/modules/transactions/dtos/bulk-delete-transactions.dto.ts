@@ -6,6 +6,8 @@ import {
   MIN_BULK_DELETE_IDS,
 } from '@supertool/config/src/api-limits/transaction-bulk';
 
+import { IsNulFree } from '../../../shared/validators/is-nul-free.decorator';
+
 export class BulkDeleteTransactionsDto {
   @ApiProperty({
     uniqueItems: true,
@@ -19,5 +21,6 @@ export class BulkDeleteTransactionsDto {
   @ArrayMaxSize(MAX_BULK_DELETE_IDS)
   @ArrayUnique()
   @IsString({ each: true })
+  @IsNulFree({ each: true })
   idList!: string[];
 }

@@ -5,6 +5,7 @@ import { IsOptional, IsString, MaxLength, MinLength, ValidateIf } from 'class-va
 import { NAME_MAX_LENGTH, NAME_MIN_LENGTH } from '@supertool/config/src/api-limits/validation';
 
 import { trimValue } from '../../../shared/transforms/trim-value';
+import { IsNulFree } from '../../../shared/validators/is-nul-free.decorator';
 
 export class UpdateCategoryDto {
   @ApiPropertyOptional({ type: String, minLength: NAME_MIN_LENGTH, maxLength: NAME_MAX_LENGTH })
@@ -13,10 +14,12 @@ export class UpdateCategoryDto {
   @IsString()
   @MinLength(NAME_MIN_LENGTH)
   @MaxLength(NAME_MAX_LENGTH)
+  @IsNulFree()
   name?: string;
 
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsString()
+  @IsNulFree()
   parentId?: string | null;
 }

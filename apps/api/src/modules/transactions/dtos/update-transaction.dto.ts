@@ -10,6 +10,7 @@ import type { TransactionType } from '../../../database/schemas/enums';
 import { TRANSACTION_TYPE_LIST, transactionTypeEnum } from '../../../database/schemas/enums';
 import { OPENAPI_ENUM_NAME } from '../../../shared/constants/openapi-enum-name';
 import { IsCalendarDate } from '../../../shared/validators/is-calendar-date.decorator';
+import { IsNulFree } from '../../../shared/validators/is-nul-free.decorator';
 
 export class UpdateTransactionDto {
   @ApiProperty({
@@ -22,6 +23,7 @@ export class UpdateTransactionDto {
   @ApiProperty({ type: 'string', example: '1234.56' })
   @IsString()
   @Matches(POSITIVE_AMOUNT_PATTERN)
+  @IsNulFree()
   amount!: string;
 
   @ApiProperty({ enum: CURRENCY_CODE_LIST, enumName: OPENAPI_ENUM_NAME.currencyCode })
@@ -31,6 +33,7 @@ export class UpdateTransactionDto {
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
+  @IsNulFree()
   categoryId!: string;
 
   @ApiProperty({ example: '2025-02-03' })
@@ -41,5 +44,6 @@ export class UpdateTransactionDto {
   @ApiPropertyOptional({ default: '' })
   @ValidateIf((_dto, value) => value !== undefined)
   @IsString()
+  @IsNulFree()
   note?: string;
 }
