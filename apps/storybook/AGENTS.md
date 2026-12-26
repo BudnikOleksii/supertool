@@ -41,6 +41,10 @@ pnpm turbo run test --filter=@supertool/storybook --force   # every story as a V
 - An interactive story wraps the component in a small `useState` component that keeps the controlled value (see `Select.stories.tsx`).
 - Import components from their defining file (`@supertool/ui/src/<component>/<Component>`); there are no barrel files.
 
+## Font
+
+`next/font` does not exist in Vite, so `.storybook/preview.ts` loads the font of the app from `@fontsource/montserrat`: `<weight>.css`, which holds every subset with its `unicode-range`, not `latin-<weight>.css`. The story `Primitives/Typography`, `Ukrainian`, fails when a weight or the Cyrillic letters are lost.
+
 ## Themes
 
 `.storybook/preview.ts` loads the tokens from `packages/shared/ui/src/styles/` and switches `data-theme` between `light` and `dark` through the toolbar. Check a new or changed story in both themes; see [docs/ai/knowledge/visual-qa.md](../../docs/ai/knowledge/visual-qa.md).

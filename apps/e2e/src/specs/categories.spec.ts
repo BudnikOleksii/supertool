@@ -2,7 +2,12 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
+import { PHONE_VIEWPORT } from '../constants/viewport';
 import { accountTest as test } from '../support/account-test';
+import { checkHasSideOverflow, checkIsInside } from '../support/element-box';
+
+const LONG_CATEGORY_NAME = 'Дохід (програмування)';
+const UKRAINIAN_DELETE_LABEL = 'Видалити';
 
 const chooseParent = async (page: Page, parentName: string): Promise<void> => {
   await page.getByRole('combobox', { name: 'Select a parent category' }).click();
@@ -41,6 +46,28 @@ test.describe('categories', () => {
     await expect(page).toHaveURL(/\/categories$/);
     await expect(page.getByRole('heading', { name: 'Animals Expense' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Pets Expense' })).toBeHidden();
+  });
+
+  test('keeps the actions of a long name inside its row on a phone in Ukrainian', async ({
+    page,
+  }) => {
+    await createCategory(page, LONG_CATEGORY_NAME);
+    await page.setViewportSize(PHONE_VIEWPORT);
+    await page.goto('/uk/categories');
+
+    const deleteButton = page.getByRole('button', { name: UKRAINIAN_DELETE_LABEL });
+    const row = page
+      .getByRole('main')
+      .locator('div')
+      .filter({ has: page.getByRole('heading', { name: LONG_CATEGORY_NAME }) })
+      .filter({ has: deleteButton })
+      .last();
+
+    await expect(deleteButton).toBeVisible();
+    await page.evaluate(async () => document.fonts.ready);
+
+    expect(await checkIsInside(deleteButton, row)).toBe(true);
+    expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
   });
 
   test('deletes a category after confirmation', async ({ page }) => {
