@@ -39,11 +39,22 @@
     opacity: 0.5;
   }
 
-  &[data-placeholder] {
+  &[data-placeholder]:not([data-unknown]) {
     color: var(--on-surface-variant);
-
-    opacity: 0.6;
   }
+}
+
+.value {
+  min-width: 0;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+}
+
+.unknown {
+  font-style: italic;
 }
 
 .error {
@@ -72,6 +83,7 @@
   position: relative;
 
   min-width: max(8rem, var(--anchor-width));
+  max-width: var(--available-width);
   max-height: var(--available-height);
 
   overflow: hidden;
@@ -155,6 +167,12 @@
   }
 }
 
+.itemText {
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
 .itemIndicator {
   position: absolute;
   right: var(--spacing-3);
@@ -163,4 +181,13 @@
 
   align-items: center;
   justify-content: center;
+}
+
+.empty {
+  padding: 0 var(--spacing-4) var(--spacing-3);
+
+  font-family: var(--default-font-family);
+  font-size: var(--font-body-m-size);
+  text-align: center;
+  color: var(--on-surface-variant);
 }
