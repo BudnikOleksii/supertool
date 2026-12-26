@@ -8,6 +8,7 @@ import {
   BROWSER_SERVER_WS_ENDPOINT,
   OPERATOR_STORAGE_STATE_PATH,
   WEB_PACKAGE_DIR,
+  WEB_PORT,
   WEB_URL,
 } from './src/constants/environment';
 
@@ -94,7 +95,7 @@ export default defineConfig({
     },
     {
       name: 'web',
-      command: 'pnpm exec next start --port 3000',
+      command: `pnpm exec next start --port ${WEB_PORT}`,
       cwd: WEB_PACKAGE_DIR,
       env: { NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', API_URL },
       url: `${WEB_URL}/sign-in`,

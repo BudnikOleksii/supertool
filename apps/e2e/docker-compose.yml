@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: supertool
       POSTGRES_DB: supertool_e2e
     ports:
-      - '127.0.0.1:5433:5432'
+      - '127.0.0.1:${E2E_POSTGRES_PORT:-5433}:5432'
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
@@ -24,7 +24,7 @@ services:
     init: true
     ipc: host
     ports:
-      - '127.0.0.1:3200:3200'
+      - '127.0.0.1:${E2E_BROWSER_PORT:-3200}:3200'
     healthcheck:
       test:
         [
