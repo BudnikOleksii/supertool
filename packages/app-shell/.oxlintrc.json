@@ -15,7 +15,7 @@
     "new-cap": [
       "error",
       {
-        "capIsNewExceptions": ["Poppins"]
+        "capIsNewExceptions": ["Montserrat"]
       }
     ],
     "no-restricted-imports": [

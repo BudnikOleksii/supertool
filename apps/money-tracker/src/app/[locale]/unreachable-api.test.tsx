@@ -14,7 +14,7 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({ toString: () => 'better-auth.session_token=abc' }),
 }));
 
-vi.mock('next/font/google', () => ({ Poppins: () => ({ variable: 'poppins' }) }));
+vi.mock('next/font/google', () => ({ Montserrat: () => ({ variable: 'montserrat' }) }));
 
 vi.mock('next-intl', () => ({
   NextIntlClientProvider: ({ children }: PropsWithChildren) => children,
