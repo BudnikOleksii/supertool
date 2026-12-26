@@ -1,21 +1,24 @@
 import type { AnchorHTMLAttributes } from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Circle } from 'lucide-react';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
 
+import type { AppShellProps } from './AppShell';
 import type { NavItem } from './nav-item';
 
 import { AppShell } from './AppShell';
 
+const { router } = vi.hoisted(() => ({ router: { replace: vi.fn() } }));
+
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} />,
   redirect: vi.fn(),
-  usePathname: () => '/',
-  useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => '/categories',
+  useRouter: () => router,
 }));
 
 vi.mock('next-themes', () => ({
@@ -52,14 +55,22 @@ const openDrawer = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
 };
 
-const renderAppShell = (userName?: string, navItems: NavItem[] = NAV_ITEM_FIXTURE_LIST) => {
+interface RenderOptions {
+  navItems?: NavItem[];
+  onLocaleChange?: AppShellProps['onLocaleChange'];
+}
+
+const renderAppShell = (
+  userName?: string,
+  { navItems = NAV_ITEM_FIXTURE_LIST, onLocaleChange = vi.fn() }: RenderOptions = {},
+) => {
   render(
     <NextIntlClientProvider locale="en" messages={TEST_MESSAGES}>
       <AppShell
         tools={TOOL_FIXTURE_LIST}
         navItems={navItems}
         userName={userName}
-        onLocaleChange={vi.fn()}
+        onLocaleChange={onLocaleChange}
         onOpenSettings={vi.fn()}
         onSignOut={vi.fn()}
       >
@@ -161,4 +172,84 @@ describe('AppShell', () => {
 
     expect(document.body.style.overflow).toBe('');
   });
+});
+
+const prepareSaving = () => {
+  const finishList: (() => void)[] = [];
+  const promise = new Promise<void>((resolve) => {
+    finishList.push(resolve);
+  });
+
+  return {
+    promise,
+    finish: () => {
+      finishList.forEach((finish) => {
+        finish();
+      });
+    },
+  };
+};
+
+const selectLocaleInHeader = () => {
+  fireEvent.click(screen.getByRole('combobox', { name: 'Language' }));
+  const option = screen.getByRole('option', { name: 'Українська' });
+  fireEvent.pointerDown(option);
+  fireEvent.click(option);
+};
+
+const selectLocaleInUserMenu = () => {
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Oleksii' }), { key: 'ArrowDown' });
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Українська' }));
+};
+
+describe('AppShell: the locale switch', () => {
+  beforeAll(() => {
+    globalThis.HTMLElement.prototype.scrollIntoView = () => {};
+    globalThis.HTMLElement.prototype.hasPointerCapture = () => false;
+    globalThis.HTMLElement.prototype.releasePointerCapture = () => {};
+  });
+
+  afterEach(() => {
+    router.replace.mockReset();
+  });
+
+  it.each([
+    { place: 'the header', userName: undefined, selectLocale: selectLocaleInHeader },
+    { place: 'the user menu', userName: 'Oleksii', selectLocale: selectLocaleInUserMenu },
+  ])(
+    'saves the locale from $place, then opens the same page in it',
+    async ({ userName, selectLocale }) => {
+      const saving = prepareSaving();
+      const onLocaleChange = vi.fn(() => saving.promise);
+      renderAppShell(userName, { onLocaleChange });
+
+      selectLocale();
+
+      expect(onLocaleChange).toHaveBeenCalledExactlyOnceWith('uk');
+      expect(router.replace).not.toHaveBeenCalled();
+
+      saving.finish();
+
+      await waitFor(() => {
+        expect(router.replace).toHaveBeenCalledExactlyOnceWith('/categories', { locale: 'uk' });
+      });
+    },
+  );
+
+  it.each([
+    { place: 'the header', userName: undefined, selectLocale: selectLocaleInHeader },
+    { place: 'the user menu', userName: 'Oleksii', selectLocale: selectLocaleInUserMenu },
+  ])(
+    'opens the page in the locale from $place when it could not be saved',
+    async ({ userName, selectLocale }) => {
+      const onLocaleChange = vi.fn().mockRejectedValue(new Error('Failed to fetch'));
+      renderAppShell(userName, { onLocaleChange });
+
+      selectLocale();
+
+      await waitFor(() => {
+        expect(router.replace).toHaveBeenCalledExactlyOnceWith('/categories', { locale: 'uk' });
+      });
+    },
+  );
 });

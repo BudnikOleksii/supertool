@@ -45,7 +45,9 @@ const LocaleLayout: FC<Props> = async (props) => {
           <NextIntlClientProvider>
             <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
               <PortsProvider>
-                <AppShellSection userName={userName}>{children}</AppShellSection>
+                <AppShellSection isSignedIn={profile !== null} userName={userName}>
+                  {children}
+                </AppShellSection>
               </PortsProvider>
             </ThemeProvider>
           </NextIntlClientProvider>

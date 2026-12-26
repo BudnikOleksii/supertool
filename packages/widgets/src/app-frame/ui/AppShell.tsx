@@ -1,7 +1,10 @@
+'use client';
+
 import type { FC, PropsWithChildren } from 'react';
 
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
+import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 
 import type { NavItem } from './nav-item';
 
@@ -33,6 +36,14 @@ export const AppShell: FC<AppShellProps> = ({
   onSignOut,
   children,
 }) => {
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const handleLocaleChange = async (locale: LocaleCode) => {
+    await Promise.allSettled([onLocaleChange(locale)]);
+    router.replace(pathname, { locale });
+  };
+
   if (userName === undefined) {
     return (
       <div className={styles.shell}>
@@ -40,7 +51,7 @@ export const AppShell: FC<AppShellProps> = ({
           <ToolNav tools={tools} />
           <div className={styles.plainActions}>
             <ThemeSwitcher />
-            <LocaleSwitcher onLocaleChange={onLocaleChange} />
+            <LocaleSwitcher onLocaleChange={handleLocaleChange} />
           </div>
         </header>
         <main className={styles.main}>{children}</main>
@@ -55,7 +66,7 @@ export const AppShell: FC<AppShellProps> = ({
         <div className={styles.content}>
           <AppTopbar
             userName={userName}
-            onLocaleChange={onLocaleChange}
+            onLocaleChange={handleLocaleChange}
             onOpenSettings={onOpenSettings}
             onSignOut={onSignOut}
           />

@@ -1,15 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { LocaleSwitcher } from './LocaleSwitcher';
-
-const { replaceMock } = vi.hoisted(() => ({ replaceMock: vi.fn() }));
-
-vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  usePathname: () => '/',
-  useRouter: () => ({ replace: replaceMock }),
-}));
 
 const TEST_MESSAGES = {
   appFrame: {
@@ -17,10 +10,10 @@ const TEST_MESSAGES = {
   },
 };
 
-const renderLocaleSwitcher = () => {
+const renderLocaleSwitcher = (onLocaleChange = vi.fn()) => {
   render(
     <NextIntlClientProvider locale="en" messages={TEST_MESSAGES}>
-      <LocaleSwitcher onLocaleChange={vi.fn()} />
+      <LocaleSwitcher onLocaleChange={onLocaleChange} />
     </NextIntlClientProvider>,
   );
 };
@@ -38,16 +31,15 @@ describe('LocaleSwitcher', () => {
     expect(screen.getByRole('combobox', { name: 'Language' }).textContent).toContain('English');
   });
 
-  it('switches the locale through router.replace', async () => {
-    renderLocaleSwitcher();
+  it('reports the chosen locale', () => {
+    const onLocaleChange = vi.fn();
+    renderLocaleSwitcher(onLocaleChange);
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Language' }));
     const option = screen.getByRole('option', { name: 'Українська' });
     fireEvent.pointerDown(option);
     fireEvent.click(option);
 
-    await waitFor(() => {
-      expect(replaceMock).toHaveBeenCalledWith('/', { locale: 'uk' });
-    });
+    expect(onLocaleChange).toHaveBeenCalledExactlyOnceWith('uk');
   });
 });

@@ -6,17 +6,11 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { UserMenu } from './UserMenu';
 
 const mockSetTheme = vi.fn();
-const mockReplace = vi.fn();
 
 let mockTheme: string | undefined = 'system';
 
 vi.mock('next-themes', () => ({
   useTheme: () => ({ theme: mockTheme, setTheme: mockSetTheme }),
-}));
-
-vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  usePathname: () => '/',
-  useRouter: () => ({ replace: mockReplace }),
 }));
 
 const TEST_MESSAGES = {

@@ -6,24 +6,31 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AuthGateway } from '@supertool/core/src/ports/auth-gateway';
 import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
 import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
+import type { AppShellProps } from '@supertool/widgets/src/app-frame/ui/AppShell';
 
 import { AppShellSection } from './AppShellSection';
 
-const { router } = vi.hoisted(() => ({
+const { router, updateLocale } = vi.hoisted(() => ({
   router: { push: vi.fn(), refresh: vi.fn(), replace: vi.fn() },
+  updateLocale: vi.fn(),
 }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ useRouter: () => router }));
 
 vi.mock('@supertool/widgets/src/app-frame/ui/AppShell', () => ({
-  AppShell: ({ onSignOut }: { onSignOut: () => void }) => (
-    <button type="button" onClick={onSignOut}>
-      sign out
-    </button>
+  AppShell: ({ onLocaleChange, onSignOut }: AppShellProps) => (
+    <>
+      <button type="button" onClick={onSignOut}>
+        sign out
+      </button>
+      <button type="button" onClick={() => void onLocaleChange('uk')}>
+        switch to Ukrainian
+      </button>
+    </>
   ),
 }));
 
-vi.mock('@supertool/app-shell/src/server-actions/profile', () => ({ updateLocale: vi.fn() }));
+vi.mock('@supertool/app-shell/src/server-actions/profile', () => ({ updateLocale }));
 
 const signOut = vi.fn<AuthGateway['signOut']>();
 
@@ -40,7 +47,7 @@ describe('AppShellSection', () => {
 
   it('signs out through the auth port, then goes to sign-in and refreshes', async () => {
     signOut.mockResolvedValue(undefined);
-    render(<AppShellSection userName="Ada" />, { wrapper: PortsWrapper });
+    render(<AppShellSection isSignedIn userName="Ada" />, { wrapper: PortsWrapper });
 
     fireEvent.click(screen.getByRole('button', { name: 'sign out' }));
 
@@ -51,5 +58,20 @@ describe('AppShellSection', () => {
       expect(router.replace).toHaveBeenCalledExactlyOnceWith('/sign-in');
     });
     expect(router.refresh).toHaveBeenCalledOnce();
+  });
+  it('saves the chosen locale of a signed-in user who has not finished the onboarding', () => {
+    render(<AppShellSection isSignedIn />, { wrapper: PortsWrapper });
+
+    fireEvent.click(screen.getByRole('button', { name: 'switch to Ukrainian' }));
+
+    expect(updateLocale).toHaveBeenCalledExactlyOnceWith('uk');
+  });
+
+  it('sends no request for the chosen locale of a visitor', () => {
+    render(<AppShellSection isSignedIn={false} />, { wrapper: PortsWrapper });
+
+    fireEvent.click(screen.getByRole('button', { name: 'switch to Ukrainian' }));
+
+    expect(updateLocale).not.toHaveBeenCalled();
   });
 });

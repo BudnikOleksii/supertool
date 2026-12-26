@@ -7,26 +7,22 @@ import { useLocale, useTranslations } from 'next-intl';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import { checkIsLocaleCode, LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
-import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Select } from '@supertool/ui/src/select/Select';
 
 interface Props {
-  onLocaleChange: (locale: LocaleCode) => void | Promise<void>;
+  onLocaleChange: (locale: LocaleCode) => void;
 }
 
 export const LocaleSwitcher: FC<Props> = ({ onLocaleChange }) => {
   const translate = useTranslations(`${I18N_NAMESPACE.appFrame}.localeSwitcher`);
   const locale = useLocale();
-  const router = useRouter();
-  const pathname = usePathname();
 
-  const handleLocaleChange = async (value: string) => {
+  const handleLocaleChange = (value: string) => {
     if (!checkIsLocaleCode(value)) {
       return;
     }
 
-    await onLocaleChange(value);
-    router.replace(pathname, { locale: value });
+    onLocaleChange(value);
   };
 
   const optionList = LOCALE_CODE_LIST.map((localeCode) => ({
