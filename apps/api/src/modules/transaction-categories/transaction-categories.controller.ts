@@ -30,6 +30,7 @@ import type { auth } from '../../auth/auth';
 
 import { ErrorResponseDto } from '../../shared/dtos/error-response.dto';
 import { AuthGuard } from '../../shared/guards/auth.guard';
+import { NulFreePipe } from '../../shared/pipes/nul-free.pipe';
 import { CategoryResponseDto } from './dtos/category-response.dto';
 import { CreateCategoryDto } from './dtos/create-category.dto';
 import { DefaultCategoriesResponseDto } from './dtos/default-categories-response.dto';
@@ -88,7 +89,7 @@ export class TransactionCategoriesController {
   @ApiUnprocessableEntityResponse({ type: ErrorResponseDto })
   async update(
     @Session() session: UserSession<typeof auth>,
-    @Param('id') id: string,
+    @Param('id', NulFreePipe) id: string,
     @Body() dto: UpdateCategoryDto,
   ): Promise<CategoryResponseDto> {
     return this.service.update(session.user.id, id, dto);
@@ -104,7 +105,7 @@ export class TransactionCategoriesController {
   @ApiUnprocessableEntityResponse({ type: ErrorResponseDto })
   async remove(
     @Session() session: UserSession<typeof auth>,
-    @Param('id') id: string,
+    @Param('id', NulFreePipe) id: string,
     @Body() dto: DeleteCategoryDto,
   ): Promise<void> {
     await this.service.delete(session.user.id, id, dto);
