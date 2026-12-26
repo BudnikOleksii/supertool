@@ -18,6 +18,7 @@ import type { TransactionType } from '../../../database/schemas/enums';
 import { TRANSACTION_TYPE_LIST, transactionTypeEnum } from '../../../database/schemas/enums';
 import { OPENAPI_ENUM_NAME } from '../../../shared/constants/openapi-enum-name';
 import { IsCalendarDate } from '../../../shared/validators/is-calendar-date.decorator';
+import { IsNulFree } from '../../../shared/validators/is-nul-free.decorator';
 import { IsOrderedDateRange } from '../../../shared/validators/is-ordered-date-range.decorator';
 
 @IsOrderedDateRange('dateFrom', 'dateTo')
@@ -46,6 +47,7 @@ export class TransactionFilterQueryDto {
   @IsOptional()
   @IsString()
   @IsNotEmpty()
+  @IsNulFree()
   categoryId?: string;
 
   @ApiPropertyOptional({
