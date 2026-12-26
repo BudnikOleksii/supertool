@@ -13,7 +13,7 @@ import styles from './ThemeSwitcher.module.scss';
 import { useIsHydrated } from './use-is-hydrated';
 
 export const ThemeSwitcher: FC = () => {
-  const translate = useTranslations(`${I18N_NAMESPACE.navigation}.themeSwitcher`);
+  const translate = useTranslations(`${I18N_NAMESPACE.appFrame}.themeSwitcher`);
   const { theme, setTheme } = useTheme();
   const isHydrated = useIsHydrated();
 

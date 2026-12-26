@@ -16,7 +16,7 @@ vi.mock('next-themes', () => ({
 }));
 
 const TEST_MESSAGES = {
-  navigation: {
+  appFrame: {
     themeSwitcher: { label: 'Theme', light: 'Light', dark: 'Dark', system: 'System' },
   },
 };

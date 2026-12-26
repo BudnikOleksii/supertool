@@ -2,6 +2,7 @@ import type { FC } from 'react';
 
 import { useTranslations } from 'next-intl';
 
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
 import { NavigationLink } from '@supertool/lib/src/i18n-navigation/NavigationLink';
 
@@ -15,7 +16,7 @@ export const ToolNav: FC<ToolNavProps> = ({ tools }) => {
   const translate = useTranslations();
 
   return (
-    <nav className={styles.nav} aria-label={translate('navigation.label')}>
+    <nav className={styles.nav} aria-label={translate(`${I18N_NAMESPACE.appFrame}.label`)}>
       <ul className={styles.list}>
         {tools.map((tool) => (
           <li key={tool.id}>

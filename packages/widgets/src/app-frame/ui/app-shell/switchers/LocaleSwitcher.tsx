@@ -15,7 +15,7 @@ interface Props {
 }
 
 export const LocaleSwitcher: FC<Props> = ({ onLocaleChange }) => {
-  const translate = useTranslations(`${I18N_NAMESPACE.navigation}.localeSwitcher`);
+  const translate = useTranslations(`${I18N_NAMESPACE.appFrame}.localeSwitcher`);
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();

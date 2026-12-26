@@ -7,7 +7,7 @@ export interface ToolRegistryEntry {
 export const TOOL_LIST: ToolRegistryEntry[] = [
   {
     id: 'money-tracker',
-    nameKey: 'navigation.tools.moneyTracker',
+    nameKey: 'appFrame.tools.moneyTracker',
     path: '/',
   },
 ];

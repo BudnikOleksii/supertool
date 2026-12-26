@@ -31,7 +31,7 @@ interface Props {
 }
 
 export const UserMenu: FC<Props> = ({ userName, onLocaleChange, onOpenSettings, onSignOut }) => {
-  const translate = useTranslations(I18N_NAMESPACE.navigation);
+  const translate = useTranslations(I18N_NAMESPACE.appFrame);
   const { selectedTheme, onThemeChange } = useThemeRadio();
   const { selectedLocale, onLocaleSelect } = useLocaleRadio(onLocaleChange);
 

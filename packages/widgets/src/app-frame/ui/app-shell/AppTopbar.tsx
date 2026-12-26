@@ -23,7 +23,7 @@ interface Props {
 const MENU_ICON_SIZE = 20;
 
 export const AppTopbar: FC<Props> = ({ userName, onLocaleChange, onOpenSettings, onSignOut }) => {
-  const translate = useTranslations(`${I18N_NAMESPACE.navigation}.actions`);
+  const translate = useTranslations(`${I18N_NAMESPACE.appFrame}.actions`);
   const { onToggleMobile } = useSidebar();
 
   return (

@@ -12,7 +12,7 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
 }));
 
 const TEST_MESSAGES = {
-  navigation: {
+  appFrame: {
     localeSwitcher: { label: 'Language', en: 'English', uk: 'Українська' },
   },
 };

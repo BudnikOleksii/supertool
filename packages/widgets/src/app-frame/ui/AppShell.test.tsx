@@ -23,7 +23,7 @@ vi.mock('next-themes', () => ({
 }));
 
 const TEST_MESSAGES = {
-  navigation: {
+  appFrame: {
     label: 'Tools',
     primaryNav: 'Primary navigation',
     labels: { dashboard: 'Dashboard', transactions: 'Transactions' },
@@ -36,7 +36,7 @@ const TEST_MESSAGES = {
 };
 
 const TOOL_FIXTURE_LIST: ToolRegistryEntry[] = [
-  { id: 'money-tracker', nameKey: 'navigation.tools.moneyTracker', path: '/' },
+  { id: 'money-tracker', nameKey: 'appFrame.tools.moneyTracker', path: '/' },
 ];
 
 const NAV_ITEM_FIXTURE_LIST: NavItem[] = [

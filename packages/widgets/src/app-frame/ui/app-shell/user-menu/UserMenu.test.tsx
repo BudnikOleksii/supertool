@@ -20,7 +20,7 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
 }));
 
 const TEST_MESSAGES = {
-  navigation: {
+  appFrame: {
     userMenu: { settings: 'Settings', signOut: 'Sign out' },
     localeSwitcher: { label: 'Language', en: 'English', uk: 'Українська' },
     themeSwitcher: { label: 'Theme', light: 'Light', dark: 'Dark', system: 'System' },

@@ -35,8 +35,8 @@ const EMPTY_LIST_LENGTH = 0;
 const DRAWER_TAB_INDEX = -1;
 
 export const AppSidebar: FC<Props> = ({ tools, navItems }) => {
-  const translate = useTranslations(I18N_NAMESPACE.navigation);
-  const labelTranslate = useTranslations(`${I18N_NAMESPACE.navigation}.labels`);
+  const translate = useTranslations(I18N_NAMESPACE.appFrame);
+  const labelTranslate = useTranslations(`${I18N_NAMESPACE.appFrame}.labels`);
   const { isCollapsed, isMobileOpen, onToggleCollapse, onCloseMobile } = useSidebar();
   const pathname = usePathname();
   const sidebarRef = useRef<HTMLElement>(null);

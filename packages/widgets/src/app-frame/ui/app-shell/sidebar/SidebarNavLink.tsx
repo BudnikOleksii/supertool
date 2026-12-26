@@ -21,7 +21,7 @@ interface Props {
 const NAV_ICON_SIZE = 20;
 
 export const SidebarNavLink: FC<Props> = ({ item, isChild = false }) => {
-  const labelTranslate = useTranslations(`${I18N_NAMESPACE.navigation}.labels`);
+  const labelTranslate = useTranslations(`${I18N_NAMESPACE.appFrame}.labels`);
   const { isCollapsed, onCloseMobile } = useSidebar();
 
   const label = labelTranslate(item.labelKey);
