@@ -1171,6 +1171,9 @@ importers:
       '@supertool/core':
         specifier: workspace:*
         version: link:../shared/core
+      '@supertool/entities':
+        specifier: workspace:*
+        version: link:../entities
       '@supertool/features':
         specifier: workspace:*
         version: link:../features
@@ -1180,6 +1183,9 @@ importers:
       '@supertool/ui':
         specifier: workspace:*
         version: link:../shared/ui
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
       '@supertool/port-fakes':
         specifier: workspace:*
@@ -1220,6 +1226,9 @@ importers:
       sass:
         specifier: 'catalog:'
         version: 2.2.0
+      server-only:
+        specifier: 'catalog:'
+        version: 0.0.1
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
