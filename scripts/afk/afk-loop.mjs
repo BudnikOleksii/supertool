@@ -14,6 +14,7 @@ import {
   LockTimeoutError,
   MS_PER_SECOND,
 } from '../ops/machine-lock.mjs';
+import { addWorktree, buildAddWorktreeCommand } from './add-worktree.mjs';
 import { DIRECTIVE, formatDirective, parseDirective } from './afk-next.mjs';
 import { runChildProcess, runStep, stopRunningChildren } from './child-process.mjs';
 import { claimItem, getClaimState, heartbeatClaim, releaseClaim } from './claim.mjs';
@@ -374,11 +375,29 @@ export const createRunnerDeps = ({ agent, dryRun }) => {
   };
 };
 
-const runGitCommandList = async (deps, gitCommandList) => {
-  for (const gitCommand of gitCommandList) {
-    await runStep(deps, gitCommand, { cwd: deps.paths.mainRoot });
+const FETCH_BASE_COMMAND = ['git', 'fetch', 'origin', BASE_BRANCH];
+
+const prepareWorktree = async (deps, { worktree, hasWorktree }) => {
+  const cwd = deps.paths.mainRoot;
+
+  if (!hasWorktree) {
+    await runStep(deps, FETCH_BASE_COMMAND, { cwd });
+    await addWorktree(deps, { ...worktree, cwd });
   }
+
+  await runStep(deps, INSTALL_COMMAND, { cwd: worktree.path, timeoutMs: INSTALL_TIMEOUT_MS });
+
+  return { path: worktree.path, created: !hasWorktree, installed: true };
 };
+
+const planWorktree = (worktree, hasWorktree) => ({
+  path: worktree.path,
+  created: false,
+  plannedCommandList: [
+    ...(hasWorktree ? [] : [FETCH_BASE_COMMAND, buildAddWorktreeCommand(worktree)]),
+    INSTALL_COMMAND,
+  ],
+});
 
 export const ensureWorktree = async (deps) => {
   const { worktreePath } = deps.paths;
@@ -388,25 +407,13 @@ export const ensureWorktree = async (deps) => {
     return { path: worktreePath, created: false };
   }
 
-  const gitCommandList = hasWorktree
-    ? []
-    : [
-        ['git', 'fetch', 'origin', BASE_BRANCH],
-        ['git', 'worktree', 'add', '--detach', worktreePath, BASE_REF],
-      ];
+  const worktree = { path: worktreePath, ref: BASE_REF };
 
   if (deps.dryRun) {
-    return {
-      path: worktreePath,
-      created: false,
-      plannedCommandList: [...gitCommandList, INSTALL_COMMAND],
-    };
+    return planWorktree(worktree, hasWorktree);
   }
 
-  await runGitCommandList(deps, gitCommandList);
-  await runStep(deps, INSTALL_COMMAND, { cwd: worktreePath, timeoutMs: INSTALL_TIMEOUT_MS });
-
-  return { path: worktreePath, created: !hasWorktree, installed: true };
+  return prepareWorktree(deps, { worktree, hasWorktree });
 };
 
 const removeWorktree = async (deps) => {

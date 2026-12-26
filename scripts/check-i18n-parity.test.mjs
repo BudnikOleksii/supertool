@@ -731,7 +731,7 @@ describe('flat layout', () => {
   });
 
   it('reports an array that is empty in one locale file and absent in the other', () => {
-    const messages = { navigation: prepareNavigation() };
+    const messages = { appFrame: prepareAppFrame() };
     const actual = runParity({ 'en.json': { ...messages, steps: [] }, 'uk.json': messages });
 
     expect(actual.status).toBe(1);
