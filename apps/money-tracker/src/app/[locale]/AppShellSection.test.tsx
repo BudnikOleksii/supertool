@@ -26,7 +26,12 @@ vi.mock('@supertool/widgets/src/app-frame/ui/AppShell', () => ({
       <button type="button" onClick={onOpenSettings}>
         open the settings
       </button>
-      <button type="button" onClick={() => void onLocaleChange('uk')}>
+      <button
+        type="button"
+        onClick={() => {
+          void onLocaleChange('uk');
+        }}
+      >
         switch to Ukrainian
       </button>
     </>
@@ -62,6 +67,7 @@ describe('AppShellSection', () => {
     });
     expect(router.refresh).toHaveBeenCalledOnce();
   });
+
   it('opens the settings page', () => {
     render(<AppShellSection isSignedIn userName="Ada" />, { wrapper: PortsWrapper });
 
