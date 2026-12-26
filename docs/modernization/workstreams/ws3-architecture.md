@@ -17,7 +17,7 @@ Each layer is a workspace package and imports only layers below it. Cross-slice 
 
 | Layer | Package | May import | supertool content |
 |---|---|---|---|
-| `apps/*` | `apps/money-tracker` | `surfaces`, `app-shell`, `config` (typed `legacy-app`, importing everything, until ARCH-10) | Route files only (`app/[locale]/**/page.tsx`, `layout.tsx`, the `proxy.ts` and `i18n/request.ts` entries), tool config, messages |
+| `apps/*` | `apps/money-tracker` | `surfaces`, `app-shell`, `config` | Route files only (`app/[locale]/**/page.tsx`, `layout.tsx`, the `proxy.ts` and `i18n/request.ts` entries), tool config, messages |
 | `app-shell` | `@supertool/app-shell` | everything below except `surfaces`, **plus `adapter-*`** (the only importer) | Providers, composition roots (`createServerPorts()`, `getServerPorts()`, `PortsProvider`, proxy ports), the `'use server'` bindings (`server-actions/`, T-40), proxy factory (auth gating, next-intl), i18n mechanics, route guards, document shell |
 | `surfaces` | `@supertool/surfaces` | `widgets`, `features`, `entities`, `shared` | 7 screen groups, `ui/` + `lib/` only, no state, no port calls: `landing`, `auth`, `onboarding`, `dashboard`, `transactions`, `categories`, `settings`; one public entry per route |
 | `widgets` | `@supertool/widgets` (**new** layer, built by ARCH-09 `09a`; the legacy package of the same name is gone since ARCH-08 PR E) | `features`, `entities`, `shared` | One slice: `app-frame` (before: `packages/shell`). Segments `ui`, `model`, `lib` |
@@ -73,7 +73,7 @@ The full list — one row per invariant with its rule ID and fixture names — i
 | 4a | ARCH-07 | Feature-slice skill + reference slices `transactions-export`, then `transaction-delete` (T-51), each with its baseline spec | — |
 | 4b | ARCH-08 | The 12 remaining slices: group 1 (leaves), then group 2 (`transactions-list`, `transactions-by-category`, `onboarding`) | Seven PRs, up to three workers in parallel (T-118) |
 | 5 | ARCH-09 | `09a` widgets (`app-frame`), `09b` 7 surfaces, `09c` app-shell, `09d` thin app; delete `packages/shell` | Surfaces in parallel |
-| 6 | ARCH-10 | Close the contour: no legacy packages, no suppressions, `legacy-app` → `app`, remove legacy rules from AGENTS.md | — |
+| 6 | ARCH-10 | Close the contour: no legacy packages, no suppressions, the tool app typed `app`, remove legacy rules from AGENTS.md | — |
 | any | ARCH-11 | API layering rules (controller → service → repository; drizzle only in repositories; explicit `@Inject`; import fence) | Anytime after 02a |
 
 **Every wave's acceptance criteria include:**

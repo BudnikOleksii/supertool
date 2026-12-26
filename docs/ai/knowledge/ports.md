@@ -15,13 +15,13 @@ A port is an interface in `packages/shared/core/src/ports/`; one adapter package
 
 `AuthGateway` returns `{ ok: true }` or `{ ok: false, code }`; a wrong password is an answer, not an exception. A request that got no answer is reported by the adapter and has the code `UNKNOWN`, for which the forms show their generic message. `signOut` never rejects.
 
-A `BackendApi` method resolves with data or throws `AppError`: the code of the API answer, or `UNKNOWN` when there was no usable answer. The adapter reports the unexpected failures itself, so a caller does not report them again. The caller turns the error into what the screen needs: `toActionState(error)` in a mutation, `toReadFailure(error, locale)` in a reader of a slice, `resolveReadFailure(error)` in a read of the app. The types of the contract come from `@supertool/core/src/api-contract/types.gen`.
+A `BackendApi` method resolves with data or throws `AppError`: the code of the API answer, or `UNKNOWN` when there was no usable answer. The adapter reports the unexpected failures itself, so a caller does not report them again. The caller turns the error into what the screen needs: `toActionState(error)` in a mutation, `toReadFailure(error, locale)` in a reader of a slice. The types of the contract come from `@supertool/core/src/api-contract/types.gen`.
 
 ## Containers
 
 | Container | Import | Use it in |
 |---|---|---|
-| `getServerPorts()` | `@supertool/app-shell/src/composition/get-server-ports` | server components: one container per request |
+| `getServerPorts()` | `@supertool/app-shell/src/composition/get-server-ports` | page loaders and server components of `app-shell`, and a page without a loader: one container per request |
 | `createServerPorts()` | `@supertool/app-shell/src/composition/create-server-ports` | server actions and route handlers: a new container per call |
 | `PortsProvider`, read with `usePorts()` | `@supertool/app-shell/src/providers/PortsProvider`, `@supertool/lib/src/ports-context/ports-context` | client components; `AppProviders` mounts the provider once |
 | `createProxyPorts()` | `@supertool/app-shell/src/composition/create-proxy-ports` | `createProxy()` of `packages/app-shell/src/proxy/`, which `proxy.ts` calls once at module level |

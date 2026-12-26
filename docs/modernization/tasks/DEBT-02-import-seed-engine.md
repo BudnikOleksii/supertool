@@ -5,7 +5,7 @@ workstream: backlog
 status: issue
 issue: 239
 depends_on: [ARCH-10]
-touches: [apps/api/src/database/seeds/, apps/api/src/modules/transactions/, packages/features/src/transactions-import/]
+touches: [apps/api/src/database/seeds/, apps/api/src/shared/transaction-import/, apps/api/src/modules/transactions/, packages/features/src/transactions-import/]
 size: L
 human_gate: false
 ---
@@ -22,7 +22,7 @@ Triage is done (2026-12-21): the verdicts are in the tables below. `human_gate` 
 
 ## Triage (2026-12-21)
 Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md](../decisions.md)): frontend debt is not fixed on its own, it travels with the slice or wave that moves its code and becomes an acceptance item there; an item already fixed on `main` is closed with its evidence; code work happens only in separate stories or cards, never on a whole DEBT card at once. Every item was re-verified against `main` at `5c0a3a7` on 2026-12-21.
-- **The engine (items 1–13) is frozen until ARCH-10** (T-66): it is a size-L job with two open product decisions (items 1 and 2), it blocks nothing, and the owner does not plan to extend the import before the migration ends. The card is `blocked` on ARCH-10. Items 1 and 2 have their decision since 2026-12-26 (below).
+- **The engine (items 1–13) was frozen until ARCH-10** (T-66): it is a size-L job with two open product decisions (items 1 and 2), it blocks nothing, and the owner does not plan to extend the import before the migration ends. The card was `blocked` on ARCH-10. Items 1 and 2 have their decision since 2026-12-26 (below).
 - **The import page UI (items 14–23) moves to the `transactions-import` slice of ARCH-08.** Done there in PR B; the code is in `packages/features/src/transactions-import/`. Before that, since the ledger was written its components moved to `apps/money-tracker/src/components/transaction-import/`, the flow hook to `apps/money-tracker/src/hooks/use-import-flow.ts` and the helpers to `apps/money-tracker/src/utils/transaction-import/`.
 - Same root cause: items 8, 9 and 12 (the seed path skips the row validation the import has); item 3 and DEBT-03 #1, #3, #4 (check-then-write races); item 10 and DEBT-03 #2 (boot races); item 2 also explains the preview under-count.
 
@@ -30,24 +30,24 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 - **Item 1, the import key.** The key is the content of the row plus its ordinal among the identical rows of the file, and no longer its position in the file. The keys that exist get a one-time migration.
 - **Item 2, the resolution of names.** A category resolves by (name, type), a subcategory by (parent, name, type). Transactions that are already mislinked are only counted and shown to the owner; the change does not repair them.
 
-The engine stays frozen until ARCH-10 (T-66); these decisions remove the other obstacle.
+ARCH-10 is done, so the freeze of T-66 is over and the card can start. ARCH-10 moved the pure rules of the engine, with their specs, from `src/database/seeds/` to `src/shared/transaction-import/` and changed nothing in them.
 
 ## Items — engine (API)
 | # | Item | Origin | Where | Verdict |
 |---|---|---|---|---|
-| 1 | Import dedup is positional: `buildImportKey` hashes `rowIndex`, so an edited re-export (row inserted, removed or reordered) re-imports the whole shifted tail. The UI hint already says so (`messages/en/transactions-import-page.json`). What is left is the decision on a content-only key (and on identical rows inside one file). | 5-1 | `seeds/build-import-key.ts`, `transactions-import.service.ts` | frozen until ARCH-10 |
-| 2 | Category resolution is by name only and is now reachable with arbitrary user input: a subcategory name under two parents mis-links transactions; a name used as both income and expense gets the first-seen type; children inherit the parent type; preview can under-count categories to create. Resolve child ids by (parent, name) and key the hierarchy by (name, type). | 5-1, 2-1 | `seeds/seed-transactions.ts`, `seeds/derive-category-hierarchy.ts` | frozen until ARCH-10 |
-| 3 | Concurrent imports for the same user can deadlock on category creation inside the import transaction; the loser gets a 500. Add a per-user advisory lock or a sorted insert order. | 5-1 | `modules/transactions/transactions.repository.ts` | frozen until ARCH-10 |
-| 4 | The row-error list is capped at 50 with no total count or truncation marker (response-contract change + client regeneration). | 5-1 | `transactions-import.service.ts` | frozen until ARCH-10 |
-| 5 | Amounts with more than two decimals are rounded half-up. The UI hint documents the rounding, but the API row-error text still promises "at most two decimal places". Align the message. | 5-1 | `transactions-import.service.ts`, `seeds/convert-amount.ts` | frozen until ARCH-10 |
-| 6 | `insertTransactionRows` runs its batches with `Promise.all` inside a single-connection transaction: no real parallelism, and a failure cascades `25P02` noise over the root error. Make the loop sequential. | 5-1 | `seeds/seed-transactions.ts` | frozen until ARCH-10 |
-| 7 | `import_key` is nullable with a plain `uniqueIndex`, so NULL-key rows bypass `ON CONFLICT DO NOTHING`. Consider a partial unique index `WHERE import_key IS NOT NULL`. | 2-1 | `database/schemas/transactions.ts` | frozen until ARCH-10 |
-| 8 | `normalizeTransactionType` maps every non-"Income" string to `expense`. Reachable only from the boot seed: the import validates the type per row first. Throw on an unknown type in the seed path. | 2-1 | `seeds/normalize-transaction-type.ts` | frozen until ARCH-10 |
-| 9 | `convertAmountToString` has no NaN / negative / zero guard. Reachable only from the boot seed (the import reports a per-row error): a bad seed amount aborts the whole run through the `CHECK (amount > 0)` constraint. | 2-1 | `seeds/convert-amount.ts` | frozen until ARCH-10 |
-| 10 | Operator creation is not atomic across `signUpEmail` and role promotion; two concurrent boots could race. | 2-1 | `seeds/seed-operator.ts` | frozen until ARCH-10 |
-| 11 | Seed report counters can misattribute on an interrupted partial re-run (cosmetic). | 2-1 | `seeds/seed-transactions.ts` | frozen until ARCH-10 |
-| 12 | `parseSeedDate` accepts impossible calendar days (`2025-02-30`); Postgres rejects them at insert. Seed-only: the import path is guarded by `checkIsCalendarDate`. | 6-3 (retro 6) | `seeds/` | frozen until ARCH-10 |
-| 13 | No binding between preview and execute: if the dataset changes in between, the "Import N transactions" count and the disable-gate are stale. Needs a server-side preview token. | 5-2 | `packages/features/src/transactions-import/ui/import-flow/use-import-flow.ts` + API | frozen until ARCH-10 |
+| 1 | Import dedup is positional: `buildImportKey` hashes `rowIndex`, so an edited re-export (row inserted, removed or reordered) re-imports the whole shifted tail. The UI hint already says so (`messages/en/transactions-import-page.json`). What is left is the decision on a content-only key (and on identical rows inside one file). | 5-1 | `shared/transaction-import/build-import-key.ts`, `transactions-import.service.ts` | open |
+| 2 | Category resolution is by name only and is now reachable with arbitrary user input: a subcategory name under two parents mis-links transactions; a name used as both income and expense gets the first-seen type; children inherit the parent type; preview can under-count categories to create. Resolve child ids by (parent, name) and key the hierarchy by (name, type). | 5-1, 2-1 | `seeds/seed-transactions.ts`, `shared/transaction-import/derive-category-hierarchy.ts` | open |
+| 3 | Concurrent imports for the same user can deadlock on category creation inside the import transaction; the loser gets a 500. Add a per-user advisory lock or a sorted insert order. | 5-1 | `modules/transactions/transactions.repository.ts` | open |
+| 4 | The row-error list is capped at 50 with no total count or truncation marker (response-contract change + client regeneration). | 5-1 | `transactions-import.service.ts` | open |
+| 5 | Amounts with more than two decimals are rounded half-up. The UI hint documents the rounding, but the API row-error text still promises "at most two decimal places". Align the message. | 5-1 | `transactions-import.service.ts`, `shared/transaction-import/convert-amount.ts` | open |
+| 6 | `insertTransactionRows` runs its batches with `Promise.all` inside a single-connection transaction: no real parallelism, and a failure cascades `25P02` noise over the root error. Make the loop sequential. | 5-1 | `seeds/seed-transactions.ts` | open |
+| 7 | `import_key` is nullable with a plain `uniqueIndex`, so NULL-key rows bypass `ON CONFLICT DO NOTHING`. Consider a partial unique index `WHERE import_key IS NOT NULL`. | 2-1 | `database/schemas/transactions.ts` | open |
+| 8 | `normalizeTransactionType` maps every non-"Income" string to `expense`. Reachable only from the boot seed: the import validates the type per row first. Throw on an unknown type in the seed path. | 2-1 | `shared/transaction-import/normalize-transaction-type.ts` | open |
+| 9 | `convertAmountToString` has no NaN / negative / zero guard. Reachable only from the boot seed (the import reports a per-row error): a bad seed amount aborts the whole run through the `CHECK (amount > 0)` constraint. | 2-1 | `shared/transaction-import/convert-amount.ts` | open |
+| 10 | Operator creation is not atomic across `signUpEmail` and role promotion; two concurrent boots could race. | 2-1 | `seeds/seed-operator.ts` | open |
+| 11 | Seed report counters can misattribute on an interrupted partial re-run (cosmetic). | 2-1 | `seeds/seed-transactions.ts` | open |
+| 12 | `parseSeedDate` accepts impossible calendar days (`2025-02-30`); Postgres rejects them at insert. Seed-only: the import path is guarded by `checkIsCalendarDate`. | 6-3 (retro 6) | `shared/transaction-import/parse-seed-date.ts` | open |
+| 13 | No binding between preview and execute: if the dataset changes in between, the "Import N transactions" count and the disable-gate are stale. Needs a server-side preview token. | 5-2 | `packages/features/src/transactions-import/ui/import-flow/use-import-flow.ts` + API | open |
 
 ## Items — import page UI (advisory findings of the 5-2 review, retro 5)
 | # | Item | Verdict |

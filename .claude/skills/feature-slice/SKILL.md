@@ -1,11 +1,11 @@
 ---
 name: feature-slice
-description: 'Decide the shape of a feature slice and scaffold it in packages/features: segments, action factory and its binding, slots, state, message namespace, tests. Use when you add a new user scenario to the frontend, or when the slice-migration skill needs the target shape of a slice.'
+description: 'Decide the shape of a feature slice and scaffold it in packages/features: segments, action factory and its binding, slots, state, message namespace, tests. Use when you add a new user scenario to the frontend, or move an existing one into a slice.'
 ---
 
 # Feature slice
 
-A slice is one user scenario in `packages/features/src/<slice>`. This skill records its decisions first and then creates only the files the decisions need. To move existing code, start with the `slice-migration` skill; it calls this one for the decisions.
+A slice is one user scenario in `packages/features/src/<slice>`. This skill records its decisions first and then creates only the files the decisions need. To move existing code, read "Moving code between packages" of `docs/ai/knowledge/feature-slices.md` as well.
 
 Read before you start: `packages/features/AGENTS.md` and `docs/architecture/target-architecture.md` §3, §4, §7, §16. Those are the rules; where this file differs, they win.
 
@@ -25,7 +25,7 @@ Write them into the plan of the task (for a story `tasks.md` or `design.md` of t
 | Slice and capability | The capability is a file of `docs/specs/`; a slice belongs to one |
 | Segments | `ui → api → model → lib`; only the ones with content. `api`: it calls a port. `model`: a rule, schema, result type or search param without React. `lib`: a helper that two segments share |
 | Actions | Name, input, result (`ActionState` for a mutation, an own type in `model/` for data), what it revalidates, where it redirects. Bound in `packages/app-shell/src/server-actions/<slice>.ts`, passed by the page as `<verb>Action` |
-| Slots | What it exposes and what it fills. A function slot needs server components all the way from the page (`docs/ai/knowledge/slice-migration.md`, "Slots") |
+| Slots | What it exposes and what it fills. A function slot needs server components all the way from the surface (`docs/ai/knowledge/feature-slices.md`, "Slots") |
 | State (T-15) | Server data: props. Filters, period, page: URL. Form: react-hook-form. Open, pending, error: `useState` / `useTransition`. Shared inside the slice: a strict context. A zustand store only when §8 of the architecture document allows it; name the condition |
 | Messages | One namespace, the slice name in camelCase, in both locales |
 | Tests | One line per segment; every scenario of the spec has a test |
@@ -53,7 +53,7 @@ The tests of the templates are stubs of the smallest useful kind. Extend them to
 
 ## 5. Register and check
 
-- `packages/features/AGENTS.md`: one line in "Layout"; a row in "Debt by slice" only when there is debt.
+- `packages/features/AGENTS.md`: one line in "Layout". What the slice leaves for later is a row in a DEBT card.
 - `docs/specs/<capability>/spec.md`: the requirements and scenarios.
 - A package the slice imports for the first time: `packages/features/package.json` with `catalog:`. A library that no segment uses yet: the table of §3 and `slice-boundaries/segment-imports` first.
 

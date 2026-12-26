@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Importing transactions from a CSV or JSON file and exporting them to one. The baseline of the export and of the import page is complete. The rules that the import engine applies to a row are not described here yet: the engine is frozen until ARCH-10.
+Importing transactions from a CSV or JSON file and exporting them to one. The baseline of the export and of the import page is complete. The rules that the import engine applies to a row are not described here yet: DEBT-02 changes them.
 
 ## Requirements
 

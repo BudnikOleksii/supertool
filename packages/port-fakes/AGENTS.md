@@ -1,6 +1,6 @@
 # packages/port-fakes — `@supertool/port-fakes`
 
-Typed fakes of every port of `@supertool/core`, and the test helper `prepareDeferred`, for tests and stories only (T-52). It depends on `@supertool/core` only. Its users list it in `devDependencies`: the layer packages and the legacy app in their test files, Storybook in its stories (`package-boundaries/layer-direction`, `package-boundaries/declared-dependencies`). Source package: no build, no `exports` map, no barrel file.
+Typed fakes of every port of `@supertool/core`, and the test helper `prepareDeferred`, for tests and stories only (T-52). It depends on `@supertool/core` only. Its users list it in `devDependencies`: the layer packages in their test files, Storybook in its stories (`package-boundaries/layer-direction`, `package-boundaries/declared-dependencies`). Source package: no build, no `exports` map, no barrel file.
 
 ## Commands
 
