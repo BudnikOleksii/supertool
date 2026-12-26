@@ -27,7 +27,7 @@
   },
   "overrides": [
     {
-      "files": ["next.config.ts", "src/**/*.test.ts"],
+      "files": ["next.config.ts"],
       "rules": {
         "import/no-nodejs-modules": "off"
       }

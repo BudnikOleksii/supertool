@@ -1,5 +1,3 @@
-import { globSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
@@ -47,22 +45,12 @@ vi.mock('next-intl/server', () => ({
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({}));
 
-const PAGE_PATH_LIST = globSync('**/page.tsx', { cwd: import.meta.dirname });
-
-const PAGE_MODULE_BY_PATH = new Map<string, PageModule>(
-  await Promise.all(
-    PAGE_PATH_LIST.map(
-      async (pagePath) =>
-        [pagePath, await import(join(import.meta.dirname, pagePath))] satisfies [
-          string,
-          PageModule,
-        ],
-    ),
-  ),
-);
+const PAGE_LOADER_BY_PATH = import.meta.glob<PageModule>('./**/page.tsx');
+const PAGE_PATH_LIST = Object.keys(PAGE_LOADER_BY_PATH);
 
 const fetchTitle = async (pagePath: string, locale: string): Promise<unknown> => {
-  const metadata = await PAGE_MODULE_BY_PATH.get(pagePath)?.generateMetadata?.({
+  const page = await PAGE_LOADER_BY_PATH[pagePath]?.();
+  const metadata = await page?.generateMetadata?.({
     params: Promise.resolve({ locale }),
   });
 
@@ -75,7 +63,7 @@ describe('document titles', () => {
       PAGE_PATH_LIST.map(async (pagePath) => fetchTitle(pagePath, locale)),
     );
 
-    expect(PAGE_PATH_LIST).toContain('settings/page.tsx');
+    expect(PAGE_PATH_LIST).toContain('./settings/page.tsx');
     expect(titleList).toEqual(PAGE_PATH_LIST.map(() => expect.stringMatching(/\S/u)));
     expect(new Set(titleList).size).toBe(PAGE_PATH_LIST.length);
   });
