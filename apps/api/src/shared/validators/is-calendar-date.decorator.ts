@@ -1,4 +1,4 @@
-import type { ValidationOptions } from 'class-validator';
+import type { ValidationArguments, ValidationOptions } from 'class-validator';
 
 import { registerDecorator } from 'class-validator';
 
@@ -17,6 +17,8 @@ export const IsCalendarDate =
       ...(validationOptions ? { options: validationOptions } : {}),
       validator: {
         validate: checkIsCalendarDateValue,
+        defaultMessage: (args: ValidationArguments): string =>
+          `${args.property} must be a calendar date`,
       },
     });
   };

@@ -20,6 +20,9 @@ const ERROR_CODE_SET: ReadonlySet<string> = new Set(Object.values(ErrorCode));
 
 const SANITIZED_INTERNAL_ERROR_MESSAGE = 'Internal server error';
 
+const checkIsClientErrorStatus = (statusCode: number): boolean =>
+  statusCode >= HTTP_STATUS_CODE.BadRequest && statusCode < HTTP_STATUS_CODE.InternalServerError;
+
 const checkIsRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -135,6 +138,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   }
 
   private codeForStatus(statusCode: number): ErrorCode {
-    return STATUS_CODE_MAP[statusCode] ?? ErrorCode.InternalError;
+    return (
+      STATUS_CODE_MAP[statusCode] ??
+      (checkIsClientErrorStatus(statusCode) ? ErrorCode.ValidationError : ErrorCode.InternalError)
+    );
   }
 }
