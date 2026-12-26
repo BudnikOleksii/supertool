@@ -91,7 +91,7 @@ Narrowings that a package edge cannot express and that are therefore sub-path ru
 
 **Migration-time edge.** Until ARCH-09 thins the app, `apps/money-tracker` is classified `legacy-app` in the boundaries map and may import every layer below it, so that code not yet migrated can consume slices already migrated. The reverse never holds: a migrated slice never imports the app. ARCH-10 flips the type to `app`.
 
-**Packages outside the stack (T-71).** The boundaries map (`packages/lint-config/rules/package-boundaries/package-map.mjs`) also gives a type to the packages that sit outside the stack: `apps/api` is `api-app` (it may depend on `config` and `core`; its imports are row 34 of [§14](#14-lint-rules-arch-02-and-arch-11)); `apps/e2e` is `e2e-app` (imports no workspace package, and may declare the apps it starts as `devDependencies` so that they build first); the config packages, `scripts/afk`, `scripts/ops` and the repo root are `tooling`, which every package may import and declare and which imports no stack package. `@supertool/port-fakes` is a test-file import and a `devDependency` of the layer packages (`app-shell`, `surfaces`, `widgets`, `features`, `entities`, and the legacy app) (T-52). A package in `apps/<tool>` that the map does not name is a tool app (`app`). The legacy package `@supertool/shell` has no type on purpose: it counts one `unclassified-package` violation, and every edge to it counts against `layer-direction` and `declared-dependencies`, until the migration deletes it.
+**Packages outside the stack (T-71).** The boundaries map (`packages/lint-config/rules/package-boundaries/package-map.mjs`) also gives a type to the packages that sit outside the stack: `apps/api` is `api-app` (it may depend on `config` and `core`; its imports are row 34 of [§14](#14-lint-rules-arch-02-and-arch-11)); `apps/e2e` is `e2e-app` (imports no workspace package, and may declare the apps it starts as `devDependencies` so that they build first); the config packages, `scripts/afk`, `scripts/ops` and the repo root are `tooling`, which every package may import and declare and which imports no stack package. `@supertool/port-fakes` is a test-file import and a `devDependency` of the layer packages (`app-shell`, `surfaces`, `widgets`, `features`, `entities`, and the legacy app) (T-52). A package in `apps/<tool>` that the map does not name is a tool app (`app`). A package that the map does not know counts as `unclassified-package`; there is none since ARCH-09 `09a` deleted `@supertool/shell`.
 
 ## 3. Segments and the public API
 
@@ -212,7 +212,7 @@ A block enters the `widgets` layer only when all three hold: it needs domain dat
 
 | Slice | Content |
 | --- | --- |
-| `app-frame` | Today's `packages/shell`: app shell, top bar, sidebar and mobile drawer, tool nav, user menu with theme and locale switchers, sidebar context |
+| `app-frame` | App shell, top bar, sidebar and mobile drawer, tool nav, user menu with theme and locale switchers, sidebar context |
 
 That is the whole layer today. `app-frame` is layout chrome mounted by `app-shell` around every authenticated screen. The dashboard cards are features, not widgets: each is a self-contained read with one consumer.
 
@@ -548,7 +548,7 @@ Where a context is declared depends on who reads it:
 
 Shape follows the value: dependencies that never change (ports) share one container; state that changes gets one narrow context per concept, with state and actions split when consumers differ.
 
-The two contexts that exist today: `BulkDeleteContext` is a private strict context of `features/bulk-delete/ui` (ARCH-08); `SidebarContext` becomes a private strict context of `widgets/app-frame/ui`.
+The two contexts that exist today: `BulkDeleteContext` is a private strict context of `features/bulk-delete/ui` (ARCH-08); `SidebarContext` is a private strict context of `widgets/app-frame/ui` (ARCH-09).
 
 The provider tree (`NextIntlClientProvider`, the theme provider, `PortsProvider`) lives in `app-shell/src/providers` and is mounted by the app's root layout.
 
@@ -705,7 +705,7 @@ Rows 16–25 apply to the frontend scope: every tool app under `apps/` and every
 
 ### Code conventions (ARCH-02e)
 
-Prose conventions of `.claude/rules/*.md` and the root `AGENTS.md` that a machine can check without type information (T-85). Rows 35–37 apply to every linted file, rows 38–40 to files under `apps/` and `packages/`. The conventions that a built-in oxlint rule covers are in the ordinary configs instead (`pnpm lint`): `import/no-default-export` (framework entry files exempt), `typescript/consistent-type-assertions` with `assertionStyle: never` (tests exempt), `no-warning-comments`, and `no-restricted-imports` of `redirect`, `usePathname` and `useRouter` from `next/navigation` in `apps/money-tracker`, `packages/shell` and `packages/widgets`.
+Prose conventions of `.claude/rules/*.md` and the root `AGENTS.md` that a machine can check without type information (T-85). Rows 35–37 apply to every linted file, rows 38–40 to files under `apps/` and `packages/`. The conventions that a built-in oxlint rule covers are in the ordinary configs instead (`pnpm lint`): `import/no-default-export` (framework entry files exempt), `typescript/consistent-type-assertions` with `assertionStyle: never` (tests exempt), `no-warning-comments`, and `no-restricted-imports` of `redirect`, `usePathname` and `useRouter` from `next/navigation` in `apps/money-tracker`, `packages/widgets` and `packages/widgets`.
 
 | # | Rule ID | Forbids | `bad` fixtures | `good` fixtures |
 | --- | --- | --- | --- | --- |
@@ -740,7 +740,7 @@ Notes on the mapping:
 - A slice that serves two capabilities documents each behaviour in the capability where the user meets it: `auth`'s change-password form is specified under `settings`; the import flow embedded in onboarding's categories step is specified under `onboarding`, with a reference to `import-export` for the flow itself.
 - `period-select` (the month navigator) is listed under `transactions` because the three transaction list screens are its only consumers; the dashboard's own period selection is part of `analytics`. First-run auto-fit (`entities/period`) is specified where the user observes it.
 - Entities have no spec of their own: their rules show up as scenarios of the capabilities that use them.
-- `navigation` (T-57) covers the widget `app-frame`, which is not a feature slice: the frame is present on every authenticated screen, so its behaviour does not belong to `settings` or to any single screen's capability. ARCH-09 `09a` writes its baseline spec.
+- `navigation` (T-57) covers the widget `app-frame`, which is not a feature slice: the frame is present on every authenticated screen, so its behaviour does not belong to `settings` or to any single screen's capability. Its baseline spec was written by ARCH-09 `09a`.
 - `operations` (T-100) is not a user-facing area: it covers the behaviour of the API that starting and monitoring it depends on, which no screen shows and which therefore fits no other capability. It holds the health endpoint now, and the checks of the configuration at start-up later. No slice migration writes a baseline for it; the stories that change this behaviour add its requirements.
 
 **Baseline specs come from the migration.** Each slice PR of ARCH-07 and ARCH-08 writes the baseline spec for the behaviour it migrates into the matching capability file: behaviour unchanged, only documented, each scenario pointing at a test that exists after the PR. The first slice PR of a capability creates the file; later ones append to it.

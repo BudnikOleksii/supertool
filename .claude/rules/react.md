@@ -11,7 +11,7 @@ Mostly what lint does not check; where a rule exists, the line names it. Data fe
 ## Components
 
 - Type every component as `FC<Props>` (`export const Button: FC<ButtonProps> = ({ ... }) => ...`); use `PropsWithChildren` for children. `code-conventions/component-fc-type` (`pnpm lint:arch`) rejects a typed props parameter; a generic polymorphic component (`<T extends ElementType>`) is exempt, because `FC` cannot be generic.
-- Before building a component, find the closest existing one in `packages/shared/ui`, `packages/shell` or the app and follow its structure, typing and styling.
+- Before building a component, find the closest existing one in `packages/shared/ui`, `packages/widgets` or the app and follow its structure, typing and styling.
 - Use all simple UI components (Typography, Button, Input, etc.) from `@supertool/ui` (`packages/shared/ui`).
 - Use the `cn` utility from `packages/shared/ui/src/lib/utils.ts` for conditional class composition instead of ternary operators or string concatenation.
 - Favor React Server Components; add `'use client'` only where interactivity needs it.
