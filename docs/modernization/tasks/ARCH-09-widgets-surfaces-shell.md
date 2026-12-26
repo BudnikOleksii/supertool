@@ -2,8 +2,7 @@
 id: ARCH-09
 title: Wave 5 — widgets (app-frame), 7 surfaces, app-shell; thin apps/money-tracker
 workstream: WS3
-status: issue
-issue: 235
+status: done
 depends_on: [ARCH-08]
 touches: [packages/widgets/ (new layer), packages/surfaces/, packages/app-shell/, packages/shell/, packages/next-shared/, apps/money-tracker/]
 size: L
@@ -116,3 +115,33 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - The footer of the landing page for a visitor only: the condition stays and has a test (`AppFrame.test.tsx`).
 - `NavigationLink` has no user left, but its file stays: `.claude/rules/next-navigation.md` names it, and `pnpm ai:check` fails on a dead path. The two go away in one change that the owner approves, because `.claude/` is a risky path.
 - Left for 09d: §1 of the architecture document puts the tool config into the app, and §6 and the contour allow `lucide-react` only in a `ui` segment, so the list of navigation items keeps the limit at 1. Either the config names its icons by a key, or §6 and the rule allow the tool config.
+
+## Outcome of 09d (2026-12-26): the thin app
+
+- `apps/money-tracker/src` holds the route files with their tests, `proxy.ts`, `i18n/request.ts`, `tool.config.ts`, the namespace → file map with the loader of the messages, and `global.d.ts`. Six dependencies that no file of the app imports are gone from its `package.json`.
+- The tool config names an icon by a key, and `app-frame` maps the keys to the icons of `lucide-react` in its `ui` segment. The config is plain data without `'use client'`. The app has no architecture limit any more (`ui-vendors` 1 → 0).
+- `error.tsx` shows `ErrorScreen` inside the frame, in both locales, with a retry, and reports through the `ErrorReporter` port (T-151). Not covered: an error of the root layout itself.
+- DEBT-06 #27: every page has a title of its own and one `h1`; the import preview and result skip no level. The skips that are left are DEBT-06 #29.
+- DEBT-07 #8: re-checked with a build of the image.
+- `NavigationLink` is deleted, with its line in `.claude/rules/next-navigation.md`.
+
+**Acceptance criteria**
+
+| Criterion | Evidence |
+|---|---|
+| `packages/shell` is deleted | since PR A; `packages/next-shared` since ARCH-05 |
+| `apps/money-tracker/src` holds only route files, the two entries and config | the first item above |
+| Redirects, locale switching and auth gating in the running app | the specs `auth`, `expired-session`, `onboarding` and `locale` on the production build; status codes and redirects of unknown and protected addresses equal to `main` |
+| e2e and visual QA in both themes, with the mobile drawer | 153 e2e tests; every route on desktop and mobile in both themes equal to `main`, and the import preview, the import result, the collapsed sidebar and the open drawer too |
+
+**What ARCH-10 has to move before it flips the app to `app`.** With the type `app` the contour reports 41 imports and 5 declared dependencies (`core`, `entities`, `features`, `lib`, `port-fakes`). None is a simple move: they are the reads and parsers that a page needs before it can redirect, so ARCH-10 has to decide where such a read lives (for example a route loader in `app-shell`).
+
+| Route | Reaches below `surfaces` for |
+|---|---|
+| `layout.tsx` | `fetchProfile` |
+| `/`, `/onboarding` | `fetchProfile`; `redirect`; `/onboarding` also `resolveOnboardingStep` |
+| `/categories/new`, `/categories/[id]/edit` | `fetchCategoryList`; `redirect` |
+| `/dashboard` | `resolveDashboardSearchParams` |
+| `/transactions`, `/transactions/by-category`, `/transactions/by-category/[categoryId]` | `normalizeSearchParam`, `resolveDefaultPeriod`, `fetchCategoryList`, the parsers of the search params |
+| `/transactions/new`, `/transactions/[id]/edit` | `fetchCategoryList`, `parseTransactionViewParams`, `fetchTransaction`, `parseListQuery`; `redirect` |
+| `failed-reads.test.tsx`, `page.test.tsx` | `core`, `entities`, `features`, `lib`, `port-fakes` |

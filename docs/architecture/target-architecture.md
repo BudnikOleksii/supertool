@@ -40,7 +40,7 @@ packages/
 | Package | Holds | Does not hold |
 | --- | --- | --- |
 | `apps/<tool>` | `app/**` route files, `proxy.ts` and `i18n/request.ts` entries, `tool.config.ts`, `messages/`, `next.config.ts` | Components, hooks, server actions, utilities |
-| `@supertool/app-shell` | Provider tree, composition roots (`createServerPorts`, `getServerPorts`, `PortsProvider`, proxy ports), the proxy factory, next-intl request-config factory, route guards, server-action bindings (T-40), document shell | Screens. It never imports `surfaces` |
+| `@supertool/app-shell` | Provider tree, composition roots (`createServerPorts`, `getServerPorts`, `PortsProvider`, proxy ports), the proxy factory, next-intl request-config factory, route guards, server-action bindings (T-40), document shell and page metadata, the report of a render error (T-151) | Screens. It never imports `surfaces` |
 | `@supertool/surfaces` | Screen composers. Segments `ui` and `lib` only | State, backend calls, business rules |
 | `@supertool/widgets` | Blocks that pass all three admission criteria ([§4](#4-slices-of-supertool)). Segments `ui`, `model`, `lib` | An `api` segment, business processes |
 | `@supertool/features` | User scenarios. Segments `ui`, `api`, `model`, `lib` | Imports of other features |
@@ -89,7 +89,7 @@ Narrowings that a package edge cannot express and that are therefore sub-path ru
 - `surfaces` never imports `lib/src/ports-context` and never calls a port method. It may name a port **type** (`import type`) to type the prop it forwards from the route to a feature.
 - No slice imports another slice of the same layer, with no exception and no `@x` notation. What two slices share moves down a layer; what must run together is composed one layer up, through props and slots.
 
-**Migration-time edge.** Until ARCH-09 thins the app, `apps/money-tracker` is classified `legacy-app` in the boundaries map and may import every layer below it, so that code not yet migrated can consume slices already migrated. The reverse never holds: a migrated slice never imports the app. ARCH-10 flips the type to `app`.
+**Migration-time edge.** `apps/money-tracker` is classified `legacy-app` in the boundaries map and may import every layer below it. ARCH-09 left only route files in it, but these still read through `entities` and `features` before they redirect; the list is in the ARCH-09 card. The reverse never holds: a migrated slice never imports the app. ARCH-10 flips the type to `app`.
 
 **Packages outside the stack (T-71).** The boundaries map (`packages/lint-config/rules/package-boundaries/package-map.mjs`) also gives a type to the packages that sit outside the stack: `apps/api` is `api-app` (it may depend on `config` and `core`; its imports are row 34 of [§14](#14-lint-rules-arch-02-and-arch-11)); `apps/e2e` is `e2e-app` (imports no workspace package, and may declare the apps it starts as `devDependencies` so that they build first); the config packages, `scripts/afk`, `scripts/ops` and the repo root are `tooling`, which every package may import and declare and which imports no stack package. `@supertool/port-fakes` is a test-file import and a `devDependency` of the layer packages (`app-shell`, `surfaces`, `widgets`, `features`, `entities`, and the legacy app) (T-52). A package in `apps/<tool>` that the map does not name is a tool app (`app`). A package that the map does not know counts as `unclassified-package`; there is none since ARCH-09 `09a` deleted `@supertool/shell`.
 
@@ -229,6 +229,7 @@ One surface per screen group; a route file points at one public `ui` entry of a 
 | `transactions` | `TransactionsScreen`, `TransactionNewScreen`, `TransactionEditScreen`, `TransactionsByCategoryScreen`, `CategoryTransactionsScreen`, `TransactionsImportScreen` |
 | `categories` | `CategoriesScreen`, `CategoryNewScreen`, `CategoryEditScreen` |
 | `settings` | `SettingsScreen` |
+| `error` | `ErrorScreen`, which `error.tsx` of the app renders in the place of any page (T-151) |
 
 A surface decides what is on the screen, lays it out, places `Suspense` boundaries and connects slices (the result of one starts the action of another, one slice fills another's slot). It owns no domain state, calls no port and runs no transport. Filter and period state live in URL search params, so a surface needs no `model`.
 
@@ -341,6 +342,7 @@ export interface ServerPorts {
 
 export interface ClientPorts {
   auth: AuthGateway;
+  errorReporter: ErrorReporter;
 }
 
 export interface ProxyPorts {
@@ -388,7 +390,7 @@ All of them live in `@supertool/app-shell/src/composition/`.
 | `@supertool/ui` | None. Props and callbacks only |
 | `model`, `lib` of any slice | Explicit parameters only. Importing `ports-context` is a lint error |
 | `features/*/api`, `entities/*/api` | Explicit parameters: a reader is `(api, params) => …`, an action factory is `(ports) => (input) => …` |
-| `features/*/ui`, `widgets/*/ui` client leaf | `usePorts()` in the smallest client component that needs it (today: only the `auth` slice and the user menu's sign-out) |
+| `features/*/ui`, `widgets/*/ui` client leaf | `usePorts()` in the smallest client component that needs it (today: only the `auth` slice; in `app-shell`, the sign-out of the user menu and the report of a render error) |
 | `surfaces` | Pass-through only. A surface receives server ports from the route as a prop and forwards them to the feature entries that read data; it never calls one |
 | `app-shell` | Builds every container |
 
@@ -416,7 +418,7 @@ Never, in any form: `@supertool/core`, `@supertool/config`, `@supertool/ui`, any
 
 **`process.env` (T-48).** It is read in `adapter-env` and in root-level `*.config.ts` files only; `next.config.ts` keeps a local parse of the one variable it needs, because build-time config is not application code. A `createToolNextConfig()` factory in `app-shell` is recorded as a later idea for when a second tool app exists.
 
-**UI libraries (T-50).** They get allow-lists, not wrappers: `@base-ui/*` and `sonner` only in `@supertool/ui`; `recharts` only in `features/*/ui`; `next-themes` only in `app-shell` and `widgets/*/ui`; `react-hook-form` only in `ui` segments; `lucide-react` in any `ui` segment and `@supertool/ui`. Wrapping `recharts` as chart primitives of `@supertool/ui` is recorded as a later idea; it would be a redesign, not a migration step.
+**UI libraries (T-50).** They get allow-lists, not wrappers: `@base-ui/*` and `sonner` only in `@supertool/ui`; `recharts` only in `features/*/ui`; `next-themes` only in `app-shell` and `widgets/*/ui`; `react-hook-form` only in `ui` segments; `lucide-react` in any `ui` segment and `@supertool/ui`; the tool config names an icon by a key of `widgets/app-frame/ui/nav-icon`. Wrapping `recharts` as chart primitives of `@supertool/ui` is recorded as a later idea; it would be a redesign, not a migration step.
 
 `import 'server-only'` goes at the top of every `api` reader, every action factory and the server composition root; `next build` then fails if one of them is pulled into a client bundle.
 
@@ -524,7 +526,7 @@ export const convertToAppError = (error: unknown): AppError => …;
 
 - **Ports throw `AppError` and only `AppError`.** The backend adapter maps the API error body `{ statusCode, code, message, details? }` onto it one to one; a network failure or an unparseable body becomes `UNKNOWN`. The adapter reports unexpected failures to `ErrorReporter` once, before throwing.
 - **Expected outcomes are not errors.** "Email already registered", "category has children", "file over the limit" are branches of a scenario. They are modelled as a result type in the slice's `model` and returned.
-- **The server/client boundary carries data, not exceptions.** An action factory wraps its port calls: an `AppError` becomes `{ status: 'error', code, message? }` (no `message` for `UNKNOWN`: it can hold an internal detail) (`ActionState`, from `@supertool/lib/src/action-state`); the `ui` segment maps the code to a message key. Anything that is not an `AppError` is a bug: it is reported and rethrown to the nearest error boundary. A framework control-flow throw (`redirect`, `notFound`) is always rethrown untouched.
+- **The server/client boundary carries data, not exceptions.** An action factory wraps its port calls: an `AppError` becomes `{ status: 'error', code, message? }` (no `message` for `UNKNOWN`: it can hold an internal detail) (`ActionState`, from `@supertool/lib/src/action-state`); the `ui` segment maps the code to a message key. Anything that is not an `AppError` is a bug: it is reported and rethrown to the nearest error boundary: `app/[locale]/error.tsx`, which keeps the frame, offers a retry and reports what it caught (T-151). A framework control-flow throw (`redirect`, `notFound`) is always rethrown untouched.
 - **One helper** does the translation (`toActionState(error)`), so no slice writes its own `catch` ladder.
 - pdfaid's `recovery` field is left out: it exists to choose between two document engines, and supertool has one backend.
 

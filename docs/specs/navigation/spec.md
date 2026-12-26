@@ -238,3 +238,41 @@ The user menu, and the plain header, SHALL offer every language of the platform 
 - GIVEN a user whose request to save the language fails
 - WHEN the user chooses "Ukrainian"
 - THEN the same page opens in Ukrainian
+
+### Requirement: Every page names itself
+
+Every page SHALL set a document title in the language of the page, which no other page has. Every page except the home page SHALL end its title with the name of the tool. Every page SHALL have exactly one heading of level one.
+
+#### Scenario: The title of a page
+
+- GIVEN a user on the dashboard in English
+- WHEN the page is open
+- THEN the document title is "Dashboard — Money Tracker"
+
+#### Scenario: The title in Ukrainian
+
+- GIVEN a user on the dashboard in Ukrainian
+- WHEN the page is open
+- THEN the document title is in Ukrainian
+
+#### Scenario: The headings are listed
+
+- GIVEN any page
+- WHEN assistive technology lists the headings
+- THEN exactly one of them has level one
+
+### Requirement: A page that fails says so and can be tried again
+
+When a page throws an error while it renders, the frame SHALL stay and the content SHALL be replaced with a message in the language of the page and a button that tries again. The message SHALL NOT show details of the error. The error SHALL be reported.
+
+#### Scenario: A page fails
+
+- GIVEN a page that throws an error while it renders
+- WHEN the user opens it
+- THEN the frame is shown with the message "This page could not be shown" and the button "Try again"
+
+#### Scenario: The cause is gone
+
+- GIVEN the message of a failed page
+- WHEN the cause is gone and the user presses "Try again"
+- THEN the page is shown
