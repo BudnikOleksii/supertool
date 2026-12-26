@@ -6,12 +6,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AuthGateway, AuthResult } from '@supertool/core/src/ports/auth-gateway';
 import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
 import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { SignInFormProps } from './SignInForm';
 
 import { SignInForm } from './SignInForm';
 import { CONSOLE_METHOD_LIST, findLeakList } from './test-support/find-leak-list';
-import { prepareDeferred } from './test-support/prepare-deferred';
 import { TestMessages } from './test-support/TestMessages';
 
 const EMAIL = 'user@example.com';
