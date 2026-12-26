@@ -114,13 +114,10 @@ export const formatUnknownSlotReason = (value) =>
   `${ENV_NAME.PORT_SLOT}="${value}" is not a port slot; use ${SLOT_NAME_LIST.join(' or ')}`;
 
 // Next.js writes the address of the API into the build, so a build of another slot calls its API.
-export const getForeignBuildReason = ({ manifest, slot }) => {
-  const destination = `${slot.apiUrl}/`;
-
-  return manifest?.includes(`"destination":"${destination}`)
+export const getForeignBuildReason = ({ manifest, slot }) =>
+  manifest?.includes(`"${slot.apiUrl}/api/`)
     ? undefined
     : `the web app is not built for the API of port slot ${slot.name} (${slot.apiUrl}); add ${FLAG.BUILD}`;
-};
 
 export const prepareBuildEnvironment = (currentEnvironment) => ({
   ...BUILD_ENVIRONMENT_DEFAULTS,

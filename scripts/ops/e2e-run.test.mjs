@@ -17,8 +17,12 @@ import {
 
 const FALLBACK_MS = 1_800_000;
 
-const buildManifest = (apiUrl) =>
-  JSON.stringify({ rewrites: [{ source: '/api/:path*', destination: `${apiUrl}/api/:path*` }] });
+const buildManifest = (apiUrl, indent) =>
+  JSON.stringify(
+    { rewrites: [{ source: '/api/:path*', destination: `${apiUrl}/api/:path*` }] },
+    undefined,
+    indent,
+  );
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -135,13 +139,15 @@ describe('port slots of the e2e run (#312)', () => {
     ]);
   });
 
-  it('accepts a build for the API of its own slot only', () => {
+  it.each([undefined, 2])('accepts a build for its own API only (indent %j)', (indent) => {
     const slot = getPortSlot('2');
 
     expect(
-      getForeignBuildReason({ manifest: buildManifest('http://localhost:3101'), slot }),
+      getForeignBuildReason({ manifest: buildManifest('http://localhost:3101', indent), slot }),
     ).toBeUndefined();
-    expect(getForeignBuildReason({ manifest: buildManifest('http://localhost:3001'), slot })).toBe(
+    expect(
+      getForeignBuildReason({ manifest: buildManifest('http://localhost:3001', indent), slot }),
+    ).toBe(
       'the web app is not built for the API of port slot 2 (http://localhost:3101); add --build',
     );
   });
