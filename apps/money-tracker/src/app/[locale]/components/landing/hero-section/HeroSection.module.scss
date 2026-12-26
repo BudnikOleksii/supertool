@@ -32,13 +32,7 @@
 }
 
 .subtitle {
-  margin-top: var(--spacing-4);
-
   color: var(--on-surface-variant);
-
-  @include breakpoints.media-m {
-    margin-top: var(--spacing-6);
-  }
 }
 
 .actions {

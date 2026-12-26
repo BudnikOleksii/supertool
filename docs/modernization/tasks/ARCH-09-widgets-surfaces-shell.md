@@ -46,6 +46,7 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-05 #26 — the landing full-bleed bands cancel the shell `<main>` padding with hard-coded negative margins.
 - DEBT-05 #27 — the public `<footer>` sits inside `<main>`, so it is not a `contentinfo` landmark.
 - DEBT-05 #28 — review quote marks are hard-coded in `ReviewsSection.tsx`; Ukrainian needs «guillemets» from the messages.
+- The text under the two big headings of the landing (`HeroSection`, the call to action in `FooterSection`) stands right under the heading. Both had a `margin-top` that `Typography` overrode, because it had the same specificity and `Typography` came later in the CSS of the build. The `transactions` surface changed that order, so it removed the margins to keep the page as it was. Decide if the gap is wanted; if so, set it with a double class selector (`.claude/rules/styles.md`).
 
 **09d — thin app**
 - `apps/money-tracker` has no `error.tsx` (seen in ARCH-06): an error thrown during a render, such as a malformed date of the latest transaction, shows the default page of Next.js. Add an error page in both locales with a way to try again.
