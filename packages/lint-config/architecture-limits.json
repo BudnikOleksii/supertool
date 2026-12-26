@@ -4,8 +4,8 @@
     "api-boundaries/module-isolation": 2
   },
   "apps/money-tracker": {
-    "adapter-boundaries/ui-vendors": 5,
-    "next-boundaries/allowed-modules": 9
+    "adapter-boundaries/ui-vendors": 3,
+    "next-boundaries/allowed-modules": 4
   },
   "apps/storybook": {
     "code-conventions/component-fc-type": 4

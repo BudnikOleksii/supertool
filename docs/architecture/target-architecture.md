@@ -222,7 +222,7 @@ One surface per screen group; a route file points at one public `ui` entry of a 
 
 | Surface | Public entries (one per route) |
 | --- | --- |
-| `landing` | `LandingScreen` (+ its private sections) |
+| `landing` | `LandingScreen` (+ its private sections); `LandingFooter`, which the host puts into the footer slot of `app-frame` (T-150) |
 | `auth` | `SignInScreen`, `SignUpScreen` |
 | `onboarding` | `OnboardingScreen` |
 | `dashboard` | `DashboardScreen` |

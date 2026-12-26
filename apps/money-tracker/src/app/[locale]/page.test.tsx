@@ -28,8 +28,8 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   redirect: vi.fn(),
 }));
 
-vi.mock('./components/landing/landing-page/LandingPage', () => ({
-  LandingPage: () => <div data-testid="landing-page" />,
+vi.mock('@supertool/surfaces/src/landing/ui/LandingScreen', () => ({
+  LandingScreen: () => <div data-testid="landing-page" />,
 }));
 
 const fetchProfileMock = vi.mocked(fetchProfile);
@@ -40,19 +40,27 @@ const PROPS = { params: Promise.resolve({ locale: LOCALE }) };
 
 const MOCK_PROFILE = { id: 'user-1', onboardingCompleted: true } as unknown as Profile;
 
+const REDIRECT_ERROR = new Error('NEXT_REDIRECT');
+
 const renderHomePage = HomePage;
 
 describe('HomePage', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
-  it('redirects authenticated visitors to the dashboard', async () => {
+  it('redirects authenticated visitors to the dashboard and renders nothing', async () => {
     fetchProfileMock.mockResolvedValue(MOCK_PROFILE);
+    redirectMock.mockImplementation(() => {
+      throw REDIRECT_ERROR;
+    });
 
-    await renderHomePage(PROPS);
+    await expect(renderHomePage(PROPS)).rejects.toBe(REDIRECT_ERROR);
 
-    expect(redirectMock).toHaveBeenCalledWith({ href: ROUTES.dashboard, locale: LOCALE });
+    expect(redirectMock).toHaveBeenCalledExactlyOnceWith({
+      href: ROUTES.dashboard,
+      locale: LOCALE,
+    });
   });
 
   it('renders the landing page for unauthenticated visitors', async () => {
