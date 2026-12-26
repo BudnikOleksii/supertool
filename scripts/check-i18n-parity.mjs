@@ -52,7 +52,7 @@ const flattenKeyList = (value, prefix) => {
   });
 };
 
-const collectEmptySectionList = (value, keyPath) => {
+const collectEmptyValueList = (value, keyPath) => {
   if (typeof value !== 'object' || value === null) {
     return [];
   }
@@ -60,10 +60,12 @@ const collectEmptySectionList = (value, keyPath) => {
   const entryList = Object.entries(value);
 
   if (entryList.length === EMPTY_LENGTH) {
-    return Array.isArray(value) ? [] : [keyPath];
+    const kind = Array.isArray(value) ? 'array' : 'section';
+
+    return [{ kind, label: `${kind} "${keyPath}"` }];
   }
 
-  return entryList.flatMap(([key, child]) => collectEmptySectionList(child, `${keyPath}.${key}`));
+  return entryList.flatMap(([key, child]) => collectEmptyValueList(child, `${keyPath}.${key}`));
 };
 
 const formatErrorMessage = (error) => error.message.replaceAll(/\s+/gu, ' ').trim();
@@ -118,8 +120,8 @@ const readMessageFile = (path) => {
       isReadable: true,
       isEmpty: Object.keys(messages).length === EMPTY_LENGTH,
       keySet: new Set(flattenKeyList(messages, '')),
-      emptySectionSet: new Set(
-        Object.entries(messages).flatMap(([key, value]) => collectEmptySectionList(value, key)),
+      emptyValueList: Object.entries(messages).flatMap(([key, value]) =>
+        collectEmptyValueList(value, key),
       ),
       problemList: [],
     };
@@ -171,15 +173,18 @@ const checkEmptyFileList = (fileList) => {
   return [];
 };
 
-const checkEmptySectionList = (fileList) => {
+const checkHasEmptyValue = (file, label) =>
+  (file.emptyValueList ?? []).some((emptyValue) => emptyValue.label === label);
+
+const checkEmptyValueList = (fileList) => {
   const comparedFileList = fileList.filter((file) => !checkIsMalformed(file));
 
   return comparedFileList.flatMap((file) =>
-    [...(file.emptySectionSet ?? [])]
-      .filter((keyPath) => !comparedFileList.every((other) => other.emptySectionSet?.has(keyPath)))
+    (file.emptyValueList ?? [])
+      .filter(({ label }) => !comparedFileList.every((other) => checkHasEmptyValue(other, label)))
       .map(
-        (keyPath) =>
-          `${file.path}: section "${keyPath}" is empty (another locale does not have the same empty section)`,
+        ({ kind, label }) =>
+          `${file.path}: ${label} is empty (another locale does not have the same empty ${kind})`,
       ),
   );
 };
@@ -193,7 +198,7 @@ const checkFileGroup = ({ referenceFile, localeFileList }) => {
   return [
     ...fileList.flatMap((file) => file.problemList),
     ...checkEmptyFileList(fileList),
-    ...checkEmptySectionList(fileList),
+    ...checkEmptyValueList(fileList),
     ...comparableFileList.flatMap((file) => compareKeySetList(referenceFile, file)),
   ];
 };
