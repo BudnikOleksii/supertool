@@ -1,11 +1,17 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getMessagesByLocale } from '../../i18n/utils/get-messages-by-locale';
 import ErrorPage from './error';
 
-const { useRenderErrorReport } = vi.hoisted(() => ({ useRenderErrorReport: vi.fn() }));
+const { translate, useRenderErrorReport } = vi.hoisted(() => ({
+  translate: vi.fn<(namespace: string, key: string) => string>(),
+  useRenderErrorReport: vi.fn(),
+}));
+
+vi.mock('next-intl', () => ({
+  useTranslations: (namespace: string) => (key: string) => translate(namespace, key),
+}));
 
 vi.mock('@supertool/app-shell/src/error-report/use-render-error-report', () => ({
   useRenderErrorReport,
@@ -25,11 +31,12 @@ describe('ErrorPage', () => {
       const error = new Error('malformed date');
       const retry = vi.fn();
       const messages = await getMessagesByLocale(locale);
-      render(
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          <ErrorPage error={error} retry={retry} />
-        </NextIntlClientProvider>,
-      );
+      translate.mockImplementation((namespace, key) => {
+        const section = new Map(Object.entries(Object(messages[namespace])));
+
+        return String(section.get(key));
+      });
+      render(<ErrorPage error={error} retry={retry} />);
 
       expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(title);
       expect(useRenderErrorReport).toHaveBeenCalledExactlyOnceWith(error);
