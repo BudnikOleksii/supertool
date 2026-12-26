@@ -65,3 +65,4 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - `CategoriesStepWithImport` holds no state, so it moved unchanged: a private client component that fills the slot of `CategoriesStep`. The state of the step stays in the feature.
 - The namespaces `dashboardPage`, `categoriesPage` and `onboardingPage` became `dashboardSurface`, `categoriesSurface` (one section per screen, and `form` for the two form screens) and `onboardingSurface`.
 - No limit of `apps/money-tracker` went down: none of the violations it counts was in these five routes.
+- DEBT-06 #19: the description of the onboarding card stands on the left.
