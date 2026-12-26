@@ -10,7 +10,7 @@ import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import { Button } from '@supertool/ui/src/button/Button';
 
 import styles from './AppTopbar.module.scss';
-import { useSidebar } from './sidebar/SidebarProvider';
+import { useSidebar } from './sidebar/sidebar-context';
 import { UserMenu } from './user-menu/UserMenu';
 
 interface Props {

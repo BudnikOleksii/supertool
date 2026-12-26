@@ -2,29 +2,11 @@
 
 import type { FC, PropsWithChildren } from 'react';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { SidebarContext } from './sidebar-context';
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
-
-interface SidebarContextValue {
-  isCollapsed: boolean;
-  isMobileOpen: boolean;
-  onToggleCollapse: () => void;
-  onToggleMobile: () => void;
-  onCloseMobile: () => void;
-}
-
-const SidebarContext = createContext<SidebarContextValue | null>(null);
-
-export const useSidebar = (): SidebarContextValue => {
-  const context = useContext(SidebarContext);
-
-  if (context === null) {
-    throw new Error('useSidebar must be used within SidebarProvider');
-  }
-
-  return context;
-};
 
 export const SidebarProvider: FC<PropsWithChildren> = ({ children }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -63,7 +45,7 @@ export const SidebarProvider: FC<PropsWithChildren> = ({ children }) => {
     setIsMobileOpen(false);
   }, []);
 
-  const value = useMemo<SidebarContextValue>(
+  const value = useMemo(
     () => ({
       isCollapsed,
       isMobileOpen,
@@ -74,5 +56,5 @@ export const SidebarProvider: FC<PropsWithChildren> = ({ children }) => {
     [isCollapsed, isMobileOpen, handleToggleCollapse, handleToggleMobile, handleCloseMobile],
   );
 
-  return <SidebarContext.Provider value={value}>{children}</SidebarContext.Provider>;
+  return <SidebarContext value={value}>{children}</SidebarContext>;
 };

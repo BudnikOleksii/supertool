@@ -11,7 +11,7 @@ import { cn } from '@supertool/ui/src/lib/utils';
 import type { NavItem } from '../../nav-item';
 
 import styles from './AppSidebar.module.scss';
-import { useSidebar } from './SidebarProvider';
+import { useSidebar } from './sidebar-context';
 
 interface Props {
   item: NavItem;
