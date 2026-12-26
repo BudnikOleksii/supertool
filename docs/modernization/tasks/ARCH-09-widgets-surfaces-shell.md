@@ -74,3 +74,11 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - DEBT-01 #7 and DEBT-05 #24: done. DEBT-05 #25: closed, not a defect.
 - `docs/specs/navigation/spec.md` is written.
 - Left: the language switch opens the same path without its query, so the month or the filters of a list are lost. It was so before. Owner: `app-frame`. Trigger: 09c, which moves the host of the frame.
+
+## Outcome of 09b, part 1 (2026-12-26): `auth`, `settings`
+
+- New package `@supertool/surfaces` with `SignInScreen`, `SignUpScreen` and `SettingsScreen`. `packages/surfaces/AGENTS.md` describes what stays in the route and how to add the next surface.
+- `SignInScreen` takes the bound `fetchSignedInLocale` as the prop `fetchLocaleAction`, because a surface does not import `app-shell`.
+- The namespaces `signInPage` and `signUpPage` became `authSurface`, `settingsPage` became `settingsSurface` (T-147).
+- No limit of `apps/money-tracker` went down: none of the violations it counts was in these three routes.
+- Left for the other parts of 09b: `landing`, `onboarding`, `dashboard`, `transactions`, `categories`.

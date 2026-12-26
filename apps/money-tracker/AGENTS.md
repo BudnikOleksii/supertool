@@ -20,6 +20,7 @@ pnpm --filter @supertool/money-tracker type-check
 ## Layout
 
 - `src/app/[locale]/` holds route files; each route keeps its own `components/`, `constants/` and `utils/` next to its `page.tsx`.
+- A screen that is migrated lives in `packages/surfaces` ([packages/surfaces/AGENTS.md](../../packages/surfaces/AGENTS.md), today sign-in, sign-up and settings): the page keeps the params, the locale, the guard, the ports and the bound actions, and renders the screen.
 - A user scenario that is migrated lives in `packages/features` ([packages/features/AGENTS.md](../../packages/features/AGENTS.md)): the page renders its `ui` entry and passes the action bound in `@supertool/app-shell/src/server-actions/` as a prop.
 - The app holds no server read of its own: reads are in the `api/` segment of a slice in `packages/features`, or in `packages/entities` when two or more slices use them. `src/components/` holds the components shared by several routes, `src/i18n/` the next-intl request config and message loading.
 - The route map is `@supertool/config/src/routes/routes`; `src/proxy.ts` is the auth and locale proxy; its session-cookie check comes from `createProxyPorts()`. It redirects a page request without a session cookie to sign-in, but lets a server action through: the API answers it with `UNAUTHORIZED` and the form keeps its values.
@@ -56,7 +57,7 @@ pnpm --filter @supertool/money-tracker type-check
 
 - NEVER write a route path literal (`'/sign-in'`, `'/'`, …). Paths live in the `ROUTES` `as const` map in `@supertool/config/src/routes/routes`; reference `ROUTES.signIn` and the path helpers next to it everywhere: pages, `proxy.ts`, redirects, and `NavigationLink` / `UnderlineLink` hrefs.
 - A change to `proxy.ts`, a layout `redirect()` or locale routing is checked in the running app (sign-up, sign-in in both locales) before it is called done: redirect loops pass every static gate. Never write Next's internal `x-middleware-*` headers by hand (it broke next-intl's locale resolution); forward a request header with `NextResponse.next({ request: { headers } })`. Do not redirect on locale in a shared layout: the saved locale is applied once at sign-in success with a hard navigation (`globalThis.location.assign`).
-- Locale-aware navigation (`redirect`, `usePathname`, `useRouter`, `NavigationLink` from `@supertool/lib/src/i18n-navigation/`) is described in `.claude/rules/next-navigation.md`, because it also binds `packages/widgets` and `packages/features`.
+- Locale-aware navigation (`redirect`, `usePathname`, `useRouter`, `NavigationLink` from `@supertool/lib/src/i18n-navigation/`) is described in `.claude/rules/next-navigation.md`, because it also binds `packages/widgets`, `packages/features` and `packages/surfaces`.
 
 ## Further reading
 
