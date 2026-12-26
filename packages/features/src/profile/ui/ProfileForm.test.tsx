@@ -3,7 +3,7 @@ import type { PropsWithChildren, ReactNode } from 'react';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
@@ -225,6 +225,27 @@ describe('ProfileForm: a user without a stored first name', () => {
 
     await screen.findByText('Enter your first name.');
     expect(updateProfile).not.toHaveBeenCalled();
+  });
+});
+
+describe('ProfileForm: the currency field', () => {
+  beforeAll(() => {
+    globalThis.HTMLElement.prototype.scrollIntoView = () => {};
+  });
+
+  it('opens with ArrowDown and highlights the default currency', () => {
+    renderForm({ ...PROFILE, defaultCurrency: 'USD' });
+    const field = screen.getByRole('combobox', { name: 'USD' });
+    expect(field.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+
+    expect(field.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      screen
+        .getByRole('searchbox', { name: 'Search currencies' })
+        .getAttribute('aria-activedescendant'),
+    ).toBe(screen.getByRole('option', { name: 'USD' }).id);
   });
 });
 

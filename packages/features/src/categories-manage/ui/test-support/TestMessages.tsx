@@ -19,6 +19,7 @@ const MESSAGES = {
       parentPlaceholder: 'Select a parent category',
       parentSearchLabel: 'Search categories',
       parentEmptyMessage: 'No matching categories',
+      unknownCategoryLabel: 'Unknown category',
       parentLockedMessage: 'A category with subcategories cannot move.',
       submitCreate: 'Create category',
       submitSave: 'Save changes',

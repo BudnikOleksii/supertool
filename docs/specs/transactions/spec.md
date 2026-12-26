@@ -636,3 +636,14 @@ The OpenAPI document of the API SHALL list the status 400 with the error body of
 - GIVEN the OpenAPI document built from the API
 - WHEN the responses of `GET` and `DELETE /api/v1/transactions/{id}` are read
 - THEN each lists 400, and its JSON body refers to `ErrorResponseDto`
+
+### Requirement: The currency field of the transaction form opens from the keyboard
+
+ArrowDown, Enter and Space on the closed currency field of the transaction form SHALL open its list and highlight the chosen currency, or the first one when none is chosen. A click SHALL open the list without a highlight. The field SHALL say whether its list is open.
+
+#### Scenario: The chosen currency is highlighted
+
+- GIVEN the form of a new transaction in USD
+- WHEN the user presses ArrowDown on the currency field
+- THEN the list is open and USD is highlighted
+- AND the field says that its list is open

@@ -208,6 +208,41 @@ describe('DeleteCategoryDialog', () => {
   });
 });
 
+describe('DeleteCategoryDialog: a chosen target that leaves the list', () => {
+  afterEach(() => {
+    deleteAction.mockReset();
+  });
+
+  it('says that both targets are unknown and still sends them', async () => {
+    deleteAction.mockResolvedValue({ status: 'success' });
+    const { showDialog } = renderDialog({ category: PARENT });
+    clickConfirm();
+    chooseTarget(TRANSACTION_TARGET_INDEX, 'Coffee');
+    chooseTarget(CHILDREN_TARGET_INDEX, 'Travel');
+
+    showDialog({ category: PARENT, categoryList: [PARENT, CHILD] });
+
+    expect(getTargetTextList()).toEqual(['Unknown category', 'Unknown category']);
+    clickConfirm();
+    await waitFor(() => {
+      expect(deleteAction).toHaveBeenCalledExactlyOnceWith({
+        id: 'p1',
+        reassignment: { reassignTransactionsToCategoryId: 'l1', reassignChildrenToParentId: 'p2' },
+      });
+    });
+  });
+
+  it('keeps the placeholder of a field without a choice', () => {
+    const { showDialog } = renderDialog({ category: PARENT });
+    clickConfirm();
+    chooseTarget(TRANSACTION_TARGET_INDEX, 'Coffee');
+
+    showDialog({ category: PARENT, categoryList: [PARENT, CHILD] });
+
+    expect(getTargetTextList()).toEqual(['Unknown category', TARGET_PLACEHOLDER]);
+  });
+});
+
 describe('DeleteCategoryDialog reset', () => {
   afterEach(() => {
     deleteAction.mockReset();

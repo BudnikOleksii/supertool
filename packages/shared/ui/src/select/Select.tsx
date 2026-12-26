@@ -3,9 +3,13 @@
 import type { FC } from 'react';
 
 import { Select as SelectPrimitive } from '@base-ui/react/select';
+import { useId } from 'react';
 
+import { getChoice } from '../lib/get-choice';
 import { cn } from '../lib/utils';
 import styles from './Select.module.scss';
+
+const EMPTY_LIST_LENGTH = 0;
 
 export interface SelectOption {
   value: string;
@@ -17,6 +21,9 @@ export interface SelectProps {
   onValueChange: (value: string) => void;
   optionList: SelectOption[];
   ariaLabel?: string;
+  placeholder?: string;
+  unknownValueLabel?: string;
+  emptyMessage?: string;
   className?: string;
   disabled?: boolean;
   error?: boolean;
@@ -27,10 +34,20 @@ export const Select: FC<SelectProps> = ({
   onValueChange,
   optionList,
   ariaLabel,
+  placeholder,
+  unknownValueLabel = 'Unknown value',
+  emptyMessage = 'No options',
   className,
   disabled = false,
   error = false,
 }) => {
+  const emptyMessageId = useId();
+  const choice = getChoice(optionList, value);
+  const isKnown = choice.status === 'known';
+  const isUnknown = choice.status === 'unknown';
+  const unknownText = isUnknown ? unknownValueLabel : undefined;
+  const isListEmpty = optionList.length === EMPTY_LIST_LENGTH;
+
   const handleValueChange = (nextValue: string | null): void => {
     if (nextValue !== null) {
       onValueChange(nextValue);
@@ -40,17 +57,23 @@ export const Select: FC<SelectProps> = ({
   return (
     <SelectPrimitive.Root<string>
       items={optionList}
-      value={value}
+      value={isKnown ? value : null}
       onValueChange={handleValueChange}
       disabled={disabled}
     >
       <SelectPrimitive.Trigger
         data-slot="select-trigger"
+        data-unknown={isUnknown || undefined}
         aria-invalid={error || undefined}
         className={cn(styles.trigger, error && styles.error, className)}
         aria-label={ariaLabel}
       >
-        <SelectPrimitive.Value />
+        <SelectPrimitive.Value
+          className={cn(styles.value, isUnknown && styles.unknown)}
+          placeholder={placeholder}
+        >
+          {isKnown ? choice.label : unknownText}
+        </SelectPrimitive.Value>
         <SelectPrimitive.Icon className={styles.icon}>▼</SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal>
@@ -65,7 +88,10 @@ export const Select: FC<SelectProps> = ({
             <SelectPrimitive.ScrollUpArrow className={styles.scrollButton}>
               <span aria-hidden>▲</span>
             </SelectPrimitive.ScrollUpArrow>
-            <SelectPrimitive.List className={styles.viewport}>
+            <SelectPrimitive.List
+              className={styles.viewport}
+              aria-describedby={isListEmpty ? emptyMessageId : undefined}
+            >
               {optionList.map((option) => (
                 <SelectPrimitive.Item
                   key={option.value}
@@ -73,7 +99,9 @@ export const Select: FC<SelectProps> = ({
                   data-slot="select-item"
                   className={styles.item}
                 >
-                  <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
+                  <SelectPrimitive.ItemText className={styles.itemText}>
+                    {option.label}
+                  </SelectPrimitive.ItemText>
                   <SelectPrimitive.ItemIndicator className={styles.itemIndicator}>
                     <svg width="10" height="8" viewBox="0 0 10 8" fill="none" aria-hidden>
                       <path
@@ -88,6 +116,11 @@ export const Select: FC<SelectProps> = ({
                 </SelectPrimitive.Item>
               ))}
             </SelectPrimitive.List>
+            {isListEmpty && (
+              <div id={emptyMessageId} className={styles.empty}>
+                {emptyMessage}
+              </div>
+            )}
             <SelectPrimitive.ScrollDownArrow className={styles.scrollButton}>
               <span aria-hidden>▼</span>
             </SelectPrimitive.ScrollDownArrow>

@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
+const OUTSIDE_PRESS_REASON = 'outside-press';
+
 interface UseComboboxSearchConfig {
   onClose: () => void;
   onSearchChange: () => void;
@@ -9,6 +11,7 @@ export const useComboboxSearch = ({ onClose, onSearchChange }: UseComboboxSearch
   const [isOpen, setIsOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const isClosedByOutsidePressRef = useRef(false);
 
   const setSearch = useCallback(
     (value: string) => {
@@ -18,10 +21,11 @@ export const useComboboxSearch = ({ onClose, onSearchChange }: UseComboboxSearch
     [onSearchChange],
   );
 
-  const handleOpenChange = useCallback(
-    (open: boolean) => {
-      setIsOpen(open);
-      if (!open) {
+  const changeOpen = useCallback(
+    (nextIsOpen: boolean, reason?: string) => {
+      isClosedByOutsidePressRef.current = !nextIsOpen && reason === OUTSIDE_PRESS_REASON;
+      setIsOpen(nextIsOpen);
+      if (!nextIsOpen) {
         setSearchText('');
         onClose();
       }
@@ -29,5 +33,7 @@ export const useComboboxSearch = ({ onClose, onSearchChange }: UseComboboxSearch
     [onClose],
   );
 
-  return { isOpen, setIsOpen, search: searchText, setSearch, inputRef, handleOpenChange };
+  const checkShouldReturnFocus = useCallback(() => !isClosedByOutsidePressRef.current, []);
+
+  return { isOpen, changeOpen, search: searchText, setSearch, inputRef, checkShouldReturnFocus };
 };

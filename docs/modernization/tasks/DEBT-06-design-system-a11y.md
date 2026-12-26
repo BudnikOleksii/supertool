@@ -29,14 +29,14 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 ## Items
 | # | Item | Origin | Where (under `packages/shared/ui/src/`, T-90) | Verdict |
 |---|---|---|---|---|
-| 1 | `Select`: no empty-options state, and a controlled `value` missing from the options renders a blank trigger (no placeholder). | 1-4, 1-8 | `select/` | do: one pass after DEP-09d (this card) |
-| 2 | `Select`: an option longer than the available width clips with no ellipsis or wrap. | 1-9 | `select/Select.module.scss` | do: one pass after DEP-09d (this card) |
+| 1 | `Select`: no empty-options state, and a controlled `value` missing from the options renders a blank trigger (no placeholder). | 1-4, 1-8 | `select/` | done in #325: `Select` shows `emptyMessage` in an empty popup, and `unknownValueLabel` for a value outside the options |
+| 2 | `Select`: an option longer than the available width clips with no ellipsis or wrap. | 1-9 | `select/Select.module.scss` | done in #325: a long option wraps inside the popup, and the trigger cuts a long value with an ellipsis |
 | 3 | `AspectRatio`: `ratio <= 0` produces broken geometry; no guard. | 1-10 | `aspect-ratio/` | do: one pass after DEP-09d (this card) |
 | 4 | Atoms have smoke tests only. Still missing: TimePicker keyboard wrap / disabled / NaN; Checkbox indeterminate + disabled; RadioGroup no-selection and disabled group; Alert without icon. (Avatar image fallback and Checkbox error are covered now.) | 1-10 | `time-picker/`, `checkbox/`, `radio-group/`, `alert/` | do: one pass after DEP-09d (this card) |
 | 5 | `Skeleton` pulse animation has no `prefers-reduced-motion` opt-out. | 1-10 | `skeleton/Skeleton.module.scss` | do: one pass after DEP-09d (this card) |
-| 6 | `Combobox`: `role="combobox"` on both the trigger and the inner search input. | 1-11 | `combobox/` | do: one pass after DEP-09d (this card) |
-| 7 | `Combobox`: a controlled `value` missing from `optionList` renders the placeholder instead of a "set but unresolved" state. | 1-11 | same | do: one pass after DEP-09d (this card) |
-| 8 | `Combobox`: the trigger does not open-and-highlight on ArrowDown / Enter / Space. | 1-11 | same | do: one pass after DEP-09d (this card) |
+| 6 | `Combobox`: `role="combobox"` on both the trigger and the inner search input. | 1-11 | `combobox/` | done in #325: the trigger is the only `combobox`; the search input is a `searchbox` |
+| 7 | `Combobox`: a controlled `value` missing from `optionList` renders the placeholder instead of a "set but unresolved" state. | 1-11 | same | done in #325: the trigger shows `unknownValueLabel` in italics, and the value stays until a pick |
+| 8 | `Combobox`: the trigger does not open-and-highlight on ArrowDown / Enter / Space. | 1-11 | same | done in #325: the three keys open the list and highlight the chosen option, or the first one |
 | 9 | `BreadcrumbEllipsis` has no visually-hidden "More" label. Needs a visually-hidden convention in the package first. | 1-11 | `breadcrumb/` | do: one pass after DEP-09d (this card) |
 | 10 | `Card` `withAction` layout does not engage when `<CardAction>` is wrapped in a Fragment. | 1-11 | `card/` | do: one pass after DEP-09d (this card) |
 | 11 | `FieldError` dedups by `error.message`, so several message-less errors collapse into a one-item list. | 1-11 | `field/` | do: one pass after DEP-09d (this card) |

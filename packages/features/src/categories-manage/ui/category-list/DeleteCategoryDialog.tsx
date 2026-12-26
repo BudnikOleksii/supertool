@@ -97,6 +97,7 @@ export const DeleteCategoryDialog: FC<Props> = ({
                   onValueChange={handleTransactionTargetChange}
                   placeholder={translate('delete.reassignTransactionsPlaceholder')}
                   searchLabel={translate('form.parentSearchLabel')}
+                  unknownValueLabel={translate('form.unknownCategoryLabel')}
                   emptyMessage={translate('form.parentEmptyMessage')}
                 />
               </FieldContent>
@@ -114,6 +115,7 @@ export const DeleteCategoryDialog: FC<Props> = ({
                     onValueChange={handleChildrenTargetChange}
                     placeholder={translate('delete.reassignTransactionsPlaceholder')}
                     searchLabel={translate('form.parentSearchLabel')}
+                    unknownValueLabel={translate('form.unknownCategoryLabel')}
                     emptyMessage={translate('form.parentEmptyMessage')}
                   />
                 </FieldContent>

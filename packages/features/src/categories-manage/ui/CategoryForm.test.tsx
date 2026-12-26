@@ -31,8 +31,8 @@ const CATEGORY_LIST = [FOOD, CAFE, TERRACE, PETS];
 const createAction = vi.fn<CreateCategoryAction>();
 const updateAction = vi.fn<UpdateCategoryAction>();
 
-const renderCreateForm = (): void => {
-  render(<CategoryForm createAction={createAction} categoryList={CATEGORY_LIST} />, {
+const renderCreateForm = (categoryList = CATEGORY_LIST): void => {
+  render(<CategoryForm createAction={createAction} categoryList={categoryList} />, {
     wrapper: TestMessages,
   });
 };
@@ -50,6 +50,13 @@ const openParentList = (triggerName: string): void => {
 
 const getOptionTextList = (): (string | null)[] =>
   screen.queryAllByRole('option').map((option) => option.textContent);
+
+const chooseOption = (triggerName: string, optionName: string): void => {
+  fireEvent.click(screen.getByRole('combobox', { name: triggerName }));
+  const option = screen.getByRole('option', { name: optionName });
+  fireEvent.pointerDown(option);
+  fireEvent.click(option);
+};
 
 const typeName = (value: string): void => {
   fireEvent.change(screen.getByLabelText('Name'), { target: { value } });
@@ -214,6 +221,29 @@ describe('CategoryForm: two category levels', () => {
 
     await screen.findByText('This parent cannot be used.');
     expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('CategoryForm: a chosen parent of another type', () => {
+  const SALARY = buildCategory({ id: 'salary', name: 'Salary', type: 'income' });
+
+  it('says that the parent is unknown after a change of the type, and still sends it', async () => {
+    createAction.mockResolvedValue({ status: 'success' });
+    renderCreateForm([...CATEGORY_LIST, SALARY]);
+    typeName('Bonus');
+    chooseOption('Select a parent category', 'Food');
+    chooseOption('Type', 'Income');
+
+    screen.getByRole('combobox', { name: 'Unknown category' });
+    expect(screen.queryByRole('combobox', { name: 'Select a parent category' })).toBeNull();
+    clickButton('Create category');
+    await waitFor(() => {
+      expect(createAction).toHaveBeenCalledExactlyOnceWith({
+        name: 'Bonus',
+        type: 'income',
+        parentId: 'food',
+      });
+    });
   });
 });
 
