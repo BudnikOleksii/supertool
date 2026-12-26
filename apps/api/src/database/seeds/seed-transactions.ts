@@ -2,6 +2,7 @@ import type { Logger } from 'pino';
 
 import { eq } from 'drizzle-orm';
 
+import type { PlannedRow } from '../../shared/transaction-import/plan-import';
 import type {
   CategoryHierarchy,
   SeedReport,
@@ -9,7 +10,6 @@ import type {
 } from '../../shared/transaction-import/seed.types';
 import type { DatabaseExecutor } from '../database.types';
 
-import { buildImportKey } from '../../shared/transaction-import/build-import-key';
 import {
   buildMainCategoryKey,
   buildSubcategoryKey,
@@ -19,9 +19,11 @@ import { deriveCategoryHierarchy } from '../../shared/transaction-import/derive-
 import { findNearDuplicateCategories } from '../../shared/transaction-import/find-near-duplicate-categories';
 import { normalizeTransactionType } from '../../shared/transaction-import/normalize-transaction-type';
 import { parseSeedDate } from '../../shared/transaction-import/parse-seed-date';
+import { planImport } from '../../shared/transaction-import/plan-import';
 import { generateId } from '../generate-id';
 import { transactionCategories } from '../schemas/transaction-categories';
 import { transactions } from '../schemas/transactions';
+import { selectImportKeySet } from '../select-import-key-set';
 
 const TRANSACTION_BATCH_SIZE = 100;
 
@@ -152,14 +154,14 @@ const findRecordCategoryId = (
 
 const buildTransactionRows = ({
   userId,
-  recordList,
+  newRowList,
   categoryIdMaps,
 }: {
   userId: string;
-  recordList: SeedSourceRecord[];
+  newRowList: PlannedRow[];
   categoryIdMaps: CategoryIdMaps;
 }): (typeof transactions.$inferInsert)[] =>
-  recordList.map((record, rowIndex) => {
+  newRowList.map(({ record, rowIndex, importKey }) => {
     const categoryId = findRecordCategoryId(record, categoryIdMaps);
 
     if (!categoryId) {
@@ -175,7 +177,7 @@ const buildTransactionRows = ({
       currency: record.Currency,
       date: parseSeedDate(record.Date),
       note: '',
-      importKey: buildImportKey({ record, rowIndex }),
+      importKey,
     };
   });
 
@@ -216,14 +218,18 @@ export const seedTransactions = async ({
   recordList,
   logger,
 }: SeedTransactionsOptions): Promise<SeedReport> => {
-  const hierarchy = deriveCategoryHierarchy(recordList);
+  const newRowList = planImport({
+    recordList,
+    existingImportKeySet: await selectImportKeySet({ db, userId }),
+  }).filter(({ isKnown }) => !isKnown);
+  const hierarchy = deriveCategoryHierarchy(newRowList.map(({ record }) => record));
   const { topLevelCreated, childrenCreated, ...categoryIdMaps } = await seedCategories({
     db,
     userId,
     hierarchy,
   });
 
-  const rowList = buildTransactionRows({ userId, recordList, categoryIdMaps });
+  const rowList = buildTransactionRows({ userId, newRowList, categoryIdMaps });
   const inserted = await insertTransactionRows({ db, rowList });
 
   const report: SeedReport = {

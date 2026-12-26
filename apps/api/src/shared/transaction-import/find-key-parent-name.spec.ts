@@ -2,24 +2,25 @@ import { describe, expect, it } from 'vitest';
 
 import { TRANSACTION_IMPORT_MAX_ROWS } from '@supertool/config/src/api-limits/transaction-import';
 
-import { buildImportKey } from './build-import-key';
+import type { SeedSourceRecord } from './seed.types';
+
+import { buildImportKeyList, buildLegacyImportKey } from './build-import-key';
 import { findKeyParentName } from './find-key-parent-name';
 
 const PARENT_NAME_LIST = ['Food', 'Home', 'Transport'];
 const LAST_ROW_INDEX = TRANSACTION_IMPORT_MAX_ROWS - 1;
 
+const FOOD_RECORD: SeedSourceRecord = {
+  Date: '03/01/2025 10:00:00',
+  Category: 'Food',
+  Subcategory: 'Other',
+  Type: 'Expense',
+  Amount: 12.5,
+  Currency: 'UAH',
+};
+
 const buildFoodKey = (rowIndex: number): string =>
-  buildImportKey({
-    record: {
-      Date: '03/01/2025 10:00:00',
-      Category: 'Food',
-      Subcategory: 'Other',
-      Type: 'Expense',
-      Amount: 12.5,
-      Currency: 'UAH',
-    },
-    rowIndex,
-  });
+  buildLegacyImportKey({ record: FOOD_RECORD, rowIndex });
 
 const findParentName = (
   overrides: Partial<Parameters<typeof findKeyParentName>[0]>,
@@ -68,5 +69,17 @@ describe('findKeyParentName', () => {
     expect(
       findParentName({ currentParentName: 'Transport', parentNameList: ['Home', 'Transport'] }),
     ).toBeUndefined();
+  });
+
+  it.each([0, 1])('proves the parent of the identical row %i by a new key', (ordinal) => {
+    const importKey = buildImportKeyList([FOOD_RECORD, FOOD_RECORD])[ordinal] ?? '';
+
+    expect(findParentName({ importKey, currentParentName: 'Transport' })).toBe('Food');
+  });
+
+  it('proves no parent by a new key when a field changed after the import', () => {
+    const [importKey = ''] = buildImportKeyList([FOOD_RECORD]);
+
+    expect(findParentName({ importKey, amount: '13.00' })).toBeUndefined();
   });
 });

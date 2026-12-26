@@ -25,7 +25,7 @@ const MESSAGES = {
     nearDuplicateWarningDescription:
       'These names look alike and will be created as separate categories:',
     nearDuplicateResultDescription: 'These names look alike, but they are separate categories:',
-    previewHint: 'Duplicate detection applies to unmodified re-uploads of the same file.',
+    previewHint: 'Rows that were imported before are recognized by their content.',
     executeButton: 'Import {count, plural, one {# transaction} other {# transactions}}',
     importing: 'Importing…',
     rowErrorsTitle: 'Row errors',

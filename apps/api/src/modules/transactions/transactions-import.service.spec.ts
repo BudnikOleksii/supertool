@@ -7,6 +7,7 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { SeedReport } from '../../shared/transaction-import/seed.types';
 import type { TransactionsRepository } from './transactions.repository';
 
+import { buildImportKeyList } from '../../shared/transaction-import/build-import-key';
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';
 import { TransactionsImportService } from './transactions-import.service';
 
@@ -46,7 +47,7 @@ const buildCsvFile = (lineList: string[]): Express.Multer.File =>
 
 const buildRepositoryDouble = () => ({
   runImport: vi.fn().mockResolvedValue(EMPTY_SEED_REPORT),
-  findExistingImportKeys: vi.fn().mockResolvedValue(new Set<string>()),
+  findImportKeySetByUserId: vi.fn().mockResolvedValue(new Set<string>()),
   findCategoryListByUserId: vi.fn<TransactionsRepository['findCategoryListByUserId']>(() =>
     Promise.resolve([]),
   ),
@@ -340,20 +341,21 @@ describe('TransactionsImportService', () => {
   describe('previewImport', () => {
     it('reports duplicate and new rows without writing anything', async () => {
       const repositoryDouble = buildRepositoryDouble();
-      repositoryDouble.findExistingImportKeys.mockImplementation(
-        (_userId: string, importKeyList: string[]) => Promise.resolve(new Set([importKeyList[0]])),
+      repositoryDouble.findImportKeySetByUserId.mockResolvedValue(
+        new Set(buildImportKeyList([VALID_JSON_ROW])),
       );
       const service = buildService(repositoryDouble);
 
       const actual = await service.previewImport(
         'user-id',
-        buildJsonFile([VALID_JSON_ROW, { ...VALID_JSON_ROW, Amount: 42 }]),
+        buildJsonFile([VALID_JSON_ROW, { ...VALID_JSON_ROW, Category: 'Транспорт' }]),
       );
 
       expect(actual).toMatchObject({
         totalRows: PREVIEW_TOTAL_ROWS,
         duplicateRows: SINGLE_ROW,
         newRows: SINGLE_ROW,
+        topLevelCategoriesToCreateList: ['Транспорт'],
       });
       expect(repositoryDouble.runImport).not.toHaveBeenCalled();
     });
@@ -377,7 +379,7 @@ describe('TransactionsImportService', () => {
 
       expect(actual.topLevelCategoriesToCreateList).toEqual(['Транспорт']);
       expect(actual.childCategoriesToCreateList).toEqual(['Продукти', 'Таксі']);
-      expect(repositoryDouble.findExistingImportKeys).toHaveBeenCalledTimes(SINGLE_CALL);
+      expect(repositoryDouble.findImportKeySetByUserId).toHaveBeenCalledTimes(SINGLE_CALL);
     });
 
     it('names a category whose name exists with the other type only', async () => {
