@@ -373,7 +373,7 @@ The preview SHALL list one name for each main category and one for each subcateg
 
 ### Requirement: A command counts the transactions with a wrong link
 
-The API SHALL have a command that counts, over all accounts, the transactions whose type differs from the type of their category, and the transactions whose import key proves another parent than the one of their subcategory. It SHALL print one count for each kind, and one for the imported transactions in a subcategory whose key proves no parent. It SHALL print no name, amount or id, and SHALL change no data.
+The API SHALL have a command that counts, over all accounts, the transactions whose type differs from the type of their category, and the transactions whose import key proves another parent than the one of their subcategory. The key proves a main category by its name and type, so a parent with the same name and the other type is another parent. A transaction that is wrong in both ways SHALL be in both counts. The command SHALL print one count for each kind, and one for the imported transactions in a subcategory whose key proves no parent. It SHALL print no name, amount or id, and SHALL change no data.
 
 #### Scenario: Every link is right
 
@@ -388,6 +388,18 @@ The API SHALL have a command that counts, over all accounts, the transactions wh
 - WHEN the command runs
 - THEN it prints 1 for the other type and 1 for the other parent
 - AND no row of the database has changed
+
+#### Scenario: The parent has the right name and the other type
+
+- GIVEN an account with the main category "Gifts" as income and as expense, and an imported income of "Gifts / Family" in an income subcategory "Family" under the expense category "Gifts"
+- WHEN the command runs
+- THEN it prints 0 for the other type and 1 for the other parent
+
+#### Scenario: The subcategory and its parent have the other type
+
+- GIVEN the same two main categories, and an imported income of "Gifts / Family" in an expense subcategory "Family" under the expense category "Gifts"
+- WHEN the command runs
+- THEN it prints 1 for the other type and 1 for the other parent
 
 #### Scenario: The key proves nothing
 

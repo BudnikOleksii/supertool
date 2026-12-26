@@ -62,6 +62,7 @@ const countParentLinks = async (db: DatabaseExecutor): Promise<ParentLinkCounts>
       currency: transactions.currency,
       subcategoryName: transactionCategories.name,
       currentParentName: parentCategories.name,
+      currentParentType: parentCategories.type,
     })
     .from(transactions)
     .innerJoin(transactionCategories, eq(transactions.categoryId, transactionCategories.id))
@@ -69,7 +70,7 @@ const countParentLinks = async (db: DatabaseExecutor): Promise<ParentLinkCounts>
     .where(isNotNull(transactions.importKey));
 
   const counts: ParentLinkCounts = { otherParentCount: 0, unprovenCount: 0 };
-  linkList.forEach(({ userId, importKey, ...link }) => {
+  linkList.forEach(({ userId, importKey, currentParentType, ...link }) => {
     if (importKey === null) {
       return;
     }
@@ -82,7 +83,7 @@ const countParentLinks = async (db: DatabaseExecutor): Promise<ParentLinkCounts>
 
     if (keyParentName === undefined) {
       counts.unprovenCount += 1;
-    } else if (keyParentName !== link.currentParentName) {
+    } else if (keyParentName !== link.currentParentName || currentParentType !== link.type) {
       counts.otherParentCount += 1;
     }
   });

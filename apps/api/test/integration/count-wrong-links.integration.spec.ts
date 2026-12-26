@@ -78,6 +78,35 @@ const insertAccount = async (suffix: string): Promise<AccountCategories> => {
   return { userId, foodId, foodOtherId, transportOtherId, salaryId };
 };
 
+type CategoryType = (typeof transactionCategories.$inferInsert)['type'];
+
+const insertFamilyUnderGifts = async (
+  suffix: string,
+  { parentType, type }: { parentType: CategoryType; type: CategoryType },
+): Promise<{ userId: string; familyId: string }> => {
+  const db = drizzle(getPool());
+  const [userId, incomeId, expenseId, familyId] = [
+    generateId(),
+    generateId(),
+    generateId(),
+    generateId(),
+  ];
+  await db.insert(users).values({ id: userId, name: suffix, email: `${suffix}@example.com` });
+  await db.insert(transactionCategories).values([
+    { id: incomeId, userId, name: 'Gifts', type: 'income' },
+    { id: expenseId, userId, name: 'Gifts', type: 'expense' },
+    {
+      id: familyId,
+      userId,
+      name: 'Family',
+      type,
+      parentId: parentType === 'income' ? incomeId : expenseId,
+    },
+  ]);
+
+  return { userId, familyId };
+};
+
 interface TransactionInput {
   userId: string;
   categoryId: string;
@@ -227,6 +256,37 @@ describe('count-wrong-links command', { timeout: COMMAND_TIMEOUT_MS }, () => {
     });
 
     await expectOutputAndNoChange({ otherType: 1, otherParent: 1, unproven: 0 });
+  });
+
+  it.each([
+    {
+      title: 'counts a parent with the same name and the other type as another parent',
+      parentType: 'expense',
+      type: 'income',
+      expected: { otherType: 0, otherParent: 1, unproven: 0 },
+    },
+    {
+      title: 'counts a link in both kinds when the subcategory and its parent have the other type',
+      parentType: 'expense',
+      type: 'expense',
+      expected: { otherType: 1, otherParent: 1, unproven: 0 },
+    },
+    {
+      title: 'counts no wrong link when the parent of the right type shares its name',
+      parentType: 'income',
+      type: 'income',
+      expected: { otherType: 0, otherParent: 0, unproven: 0 },
+    },
+  ] as const)('$title', async ({ parentType, type, expected }) => {
+    const { userId, familyId } = await insertFamilyUnderGifts('gifts', { parentType, type });
+    await insertImportedTransaction({
+      userId,
+      categoryId: familyId,
+      record: buildRecord({ Category: 'Gifts', Subcategory: 'Family', Type: 'Income' }),
+      rowIndex: 0,
+    });
+
+    await expectOutputAndNoChange(expected);
   });
 
   it('counts an edited transaction as one that proves nothing', async () => {
