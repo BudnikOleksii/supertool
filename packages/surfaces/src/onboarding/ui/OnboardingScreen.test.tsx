@@ -16,7 +16,6 @@ import { OnboardingScreen } from './OnboardingScreen';
 
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }));
 
-// React waits for an async component only on the server: here `use` waits for the content of the real one.
 vi.mock('@supertool/features/src/onboarding/ui/StepIndicator', async (importOriginal) => {
   const { StepIndicator: renderStepIndicator } = await importOriginal<typeof StepIndicatorModule>();
   const contentByStep = new Map<string, Promise<ReactNode>>();

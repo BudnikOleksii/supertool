@@ -22,7 +22,6 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   redirect: vi.fn(),
 }));
 
-// React waits for an async component only on the server: here `use` waits for the content of the real one.
 vi.mock('@supertool/features/src/categories-manage/ui/CategoryList', async (importOriginal) => {
   const { CategoryList: renderCategoryList } = await importOriginal<typeof CategoryListModule>();
   const contentByApi = new Map<CategoriesApi, Promise<ReactNode>>();
