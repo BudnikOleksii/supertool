@@ -11,7 +11,7 @@ A port is an interface in `packages/shared/core/src/ports/`; one adapter package
 | `BackendApi` (`transactions`, `categories`, `analytics`, `users`) | `@supertool/adapter-backend-api`, `createBackendApi({ apiUrl, cookieHeader, errorReporter })` | `(await getServerPorts()).backendApi` in a server render, `(await createServerPorts()).backendApi` in a server action or a route handler | The generated SDK, `@hey-api/*` and a `fetch` to `/api/` outside `packages/adapters/backend-api` (`adapter-boundaries/backend-sdk`, T-16) |
 | `AuthGateway` (`signIn`, `signUp`, `changePassword`, `signOut`) | `@supertool/adapter-auth`, `createAuthGateway({ errorReporter })` | `usePorts().auth` in the smallest client component that needs it | `better-auth` outside `packages/adapters/auth` and `apps/api` (`adapter-boundaries/auth-sdk`) |
 | `ServerSession` (`clearSessionCookies()`) | `@supertool/adapter-auth`, `createServerSession({ cookieStore })` | `(await createServerPorts()).session` in a server action or a route handler | The name or the prefix of an auth cookie outside `packages/adapters/auth` (review) |
-| `checkHasSessionCookie(request)` | `@supertool/adapter-auth`, `checkHasSessionCookie` | `createProxyPorts()` in `proxy.ts` | `better-auth/cookies` outside `packages/adapters/auth` (`adapter-boundaries/auth-sdk`) |
+| `checkHasSessionCookie(request)` | `@supertool/adapter-auth`, `checkHasSessionCookie` | `createProxyPorts()` in `createProxy()` | `better-auth/cookies` outside `packages/adapters/auth` (`adapter-boundaries/auth-sdk`) |
 
 `AuthGateway` returns `{ ok: true }` or `{ ok: false, code }`; a wrong password is an answer, not an exception. A request that got no answer is reported by the adapter and has the code `UNKNOWN`, for which the forms show their generic message. `signOut` never rejects.
 
@@ -23,9 +23,9 @@ A `BackendApi` method resolves with data or throws `AppError`: the code of the A
 |---|---|---|
 | `getServerPorts()` | `@supertool/app-shell/src/composition/get-server-ports` | server components: one container per request |
 | `createServerPorts()` | `@supertool/app-shell/src/composition/create-server-ports` | server actions and route handlers: a new container per call |
-| `PortsProvider`, read with `usePorts()` | `@supertool/app-shell/src/providers/PortsProvider`, `@supertool/lib/src/ports-context/ports-context` | client components; the root layout mounts the provider once |
-| `createProxyPorts()` | `@supertool/app-shell/src/composition/create-proxy-ports` | `proxy.ts`, once at module level |
-| `createErrorReporter()` | `@supertool/app-shell/src/composition/create-error-reporter` | `apps/money-tracker/src/i18n/request.ts`: it renders during `next build`, where the environment may be empty |
+| `PortsProvider`, read with `usePorts()` | `@supertool/app-shell/src/providers/PortsProvider`, `@supertool/lib/src/ports-context/ports-context` | client components; `AppProviders` mounts the provider once |
+| `createProxyPorts()` | `@supertool/app-shell/src/composition/create-proxy-ports` | `createProxy()` of `packages/app-shell/src/proxy/`, which `proxy.ts` calls once at module level |
+| `createErrorReporter()` | `@supertool/app-shell/src/composition/create-error-reporter` | `createRequestConfig()` of `packages/app-shell/src/i18n/`: it runs during `next build`, where the environment may be empty |
 
 The first two return a promise of `ServerPorts` and reject when the environment is broken. `usePorts()` returns `ClientPorts` and throws without the provider; `createProxyPorts()` returns `ProxyPorts`. `createErrorReporter()` returns the reporter alone. The last three never read the environment. The container types are in `@supertool/core/src/ports/registry`. Only a composition root imports an adapter; everything else takes the port as a parameter (T-40).
 

@@ -106,3 +106,13 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - `apps/money-tracker` lowers `adapter-boundaries/ui-vendors` from 3 to 2.
 - `components/read-failure-alert/` of the app is deleted: the `transactions` surface has its own `ReadFailureAlert`, and no route uses the old one.
 - DEBT-06 item 21 is done in the same PR.
+
+## Outcome of 09c (2026-12-26): `app-shell`
+
+- `@supertool/app-shell` has the document (`AppDocument`), the providers (`AppProviders`), the host of the frame (`AppFrame` and `AppShellSection`), `createProxy()`, `createRequestConfig(fetchMessages)` and the guard, which is now `requireOnboardedProfile({ backendApi, locale })` as in §7 of the architecture document.
+- `proxy.ts` and `i18n/request.ts` are thin entries. The app passes in what depends on the tool: the navigation items, the messages, the footer of the landing page.
+- The limits of `apps/money-tracker` went down: `next-boundaries/allowed-modules` 4 → 0, `adapter-boundaries/ui-vendors` 2 → 1. The last one is `lucide-react` in `src/constants/nav-item-list.ts`.
+- The language switch keeps the query of the address.
+- The footer of the landing page for a visitor only: the condition stays and has a test (`AppFrame.test.tsx`).
+- `NavigationLink` has no user left, but its file stays: `.claude/rules/next-navigation.md` names it, and `pnpm ai:check` fails on a dead path. The two go away in one change that the owner approves, because `.claude/` is a risky path.
+- Left for 09d: §1 of the architecture document puts the tool config into the app, and §6 and the contour allow `lucide-react` only in a `ui` segment, so the list of navigation items keeps the limit at 1. Either the config names its icons by a key, or §6 and the rule allow the tool config.

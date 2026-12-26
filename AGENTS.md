@@ -23,7 +23,7 @@ packages/
     backend-api/   @supertool/adapter-backend-api: the BackendApi port, the generated API client and its config → packages/adapters/backend-api/AGENTS.md
     env/           @supertool/adapter-env: the EnvConfig port, the only reader of process.env → packages/adapters/env/AGENTS.md
     error-reporter/  @supertool/adapter-error-reporter: the ErrorReporter port, the only user of console → packages/adapters/error-reporter/AGENTS.md
-  app-shell/       @supertool/app-shell: composition roots that build the port containers, PortsProvider → packages/app-shell/AGENTS.md
+  app-shell/       @supertool/app-shell: port containers, providers, document, proxy, guards → packages/app-shell/AGENTS.md
   port-fakes/      @supertool/port-fakes: typed fakes of every port and the `prepareDeferred` helper, for tests and stories → packages/port-fakes/AGENTS.md
   entities/        @supertool/entities: domain types, rules, shared reads and UI atoms used by two or more slices → packages/entities/AGENTS.md
   features/        @supertool/features: user scenarios, one slice each → packages/features/AGENTS.md
@@ -36,7 +36,7 @@ scripts/           ops (pre-push, e2e runner, machine lock, docker clean), afk, 
 docker/            compose file and Dockerfiles of the local runtime
 ```
 
-Dependency direction: `core` → `config` → `lib` → `ui` → `entities` → `features` → `widgets` → `surfaces` → apps; `ui` imports only `lib/src/strict-context` from `lib`. `adapters/*` import only `core`; `app-shell` imports `core`, `config`, `lib`, `entities` and `features` and is the only package that imports adapters; the app gets every port container from it. `port-fakes` imports only `core` and is a `devDependency` of its users. `core`, `config` and `ui` never import Next.js; `lib` does it only in `src/i18n-navigation/` (T-45). The directories under `packages/shared/` are workspace packages of their own. `surfaces` may import `widgets` and below, never `app-shell`; nothing imports a tool app. `apps/api` imports `core` and `config` only.
+Dependency direction: `core` → `config` → `lib` → `ui` → `entities` → `features` → `widgets` → `surfaces` → apps; `ui` imports only `lib/src/strict-context` from `lib`. `adapters/*` import only `core`; `app-shell` imports `widgets` and below, never `surfaces`, and is the only package that imports adapters; the app gets every port container from it. `port-fakes` imports only `core` and is a `devDependency` of its users. `core`, `config` and `ui` never import Next.js; `lib` does it only in `src/i18n-navigation/` (T-45). The directories under `packages/shared/` are workspace packages of their own. `surfaces` may import `widgets` and below, never `app-shell`; nothing imports a tool app. `apps/api` imports `core` and `config` only.
 
 ## Commands
 

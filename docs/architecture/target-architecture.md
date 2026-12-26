@@ -222,7 +222,7 @@ One surface per screen group; a route file points at one public `ui` entry of a 
 
 | Surface | Public entries (one per route) |
 | --- | --- |
-| `landing` | `LandingScreen` (+ its private sections); `LandingFooter`, which the host puts into the footer slot of `app-frame` (T-150) |
+| `landing` | `LandingScreen` (+ its private sections); `LandingFooter`, which the root layout passes to `AppFrame` of `app-shell` for the footer slot of `app-frame` (T-150) |
 | `auth` | `SignInScreen`, `SignUpScreen` |
 | `onboarding` | `OnboardingScreen` |
 | `dashboard` | `DashboardScreen` |
@@ -551,7 +551,7 @@ Shape follows the value: dependencies that never change (ports) share one contai
 
 The two contexts that exist today: `BulkDeleteContext` is a private strict context of `features/bulk-delete/ui` (ARCH-08); `SidebarContext` is a private strict context of `widgets/app-frame/ui` (ARCH-09).
 
-The provider tree (`NextIntlClientProvider`, the theme provider, `PortsProvider`) lives in `app-shell/src/providers` and is mounted by the app's root layout.
+The provider tree (`NextIntlClientProvider`, the theme provider, `PortsProvider`) lives in `app-shell/src/providers` (`AppProviders`). `AppDocument` of `app-shell/src/document` mounts it inside `<body>`, and the app's root layout renders `AppDocument`.
 
 ## 11. i18n and testing
 
@@ -560,7 +560,7 @@ The provider tree (`NextIntlClientProvider`, the theme provider, `PortsProvider`
 - Message files stay in the tool app: `apps/<tool>/messages/{en,uk}/<namespace>.json`. The en/uk key-parity gate and hard rule 4 are unchanged.
 - **One namespace per owner.** Each feature, widget and surface reads its own namespace and nothing else; the file is named after the owner (`transactions-list.json`, `app-frame.json`). A surface adds the suffix `Surface`, because it can share its name with a feature: `authSurface` in `auth-surface.json` next to `auth.json` (T-147). Entities with UI get one too (`category.json`, `session.json`). Truly generic strings (generic validation messages, "Cancel") live in one `common` namespace.
 - No per-page namespace is left (ARCH-09): a slice migration moves its keys into its own namespace in the same PR, in both locales.
-- The namespace registry (`I18N_NAMESPACE`) stays in `@supertool/config/src/i18n/`; the namespace → file map and the dynamic import of messages stay in the app, because only the app knows its `messages/` folder.
+- The namespace registry (`I18N_NAMESPACE`) stays in `@supertool/config/src/i18n/`; the namespace → file map and the dynamic import of messages stay in the app, because only the app knows its `messages/` folder; the app passes the loader to `createRequestConfig` of `app-shell/src/i18n`.
 - `model` and `lib` never import next-intl. They return keys or codes; `ui` translates. ICU interpolation only, no string concatenation.
 - next-intl mechanics (request config, message fallback, translate-error handler, locale routing in the proxy) live in `app-shell/src/i18n` and `app-shell/src/proxy`; the app keeps the one-line entries the framework requires.
 
@@ -706,7 +706,7 @@ Rows 16–25 apply to the frontend scope: every tool app under `apps/` and every
 
 ### Code conventions (ARCH-02e)
 
-Prose conventions of `.claude/rules/*.md` and the root `AGENTS.md` that a machine can check without type information (T-85). Rows 35–37 apply to every linted file, rows 38–40 to files under `apps/` and `packages/`. The conventions that a built-in oxlint rule covers are in the ordinary configs instead (`pnpm lint`): `import/no-default-export` (framework entry files exempt), `typescript/consistent-type-assertions` with `assertionStyle: never` (tests exempt), `no-warning-comments`, and `no-restricted-imports` of `redirect`, `usePathname` and `useRouter` from `next/navigation` in `apps/money-tracker`, `packages/features`, `packages/widgets` and `packages/surfaces`.
+Prose conventions of `.claude/rules/*.md` and the root `AGENTS.md` that a machine can check without type information (T-85). Rows 35–37 apply to every linted file, rows 38–40 to files under `apps/` and `packages/`. The conventions that a built-in oxlint rule covers are in the ordinary configs instead (`pnpm lint`): `import/no-default-export` (framework entry files exempt), `typescript/consistent-type-assertions` with `assertionStyle: never` (tests exempt), `no-warning-comments`, and `no-restricted-imports` of `redirect`, `usePathname` and `useRouter` from `next/navigation` in `apps/money-tracker`, `packages/app-shell`, `packages/features`, `packages/widgets` and `packages/surfaces`.
 
 | # | Rule ID | Forbids | `bad` fixtures | `good` fixtures |
 | --- | --- | --- | --- | --- |
