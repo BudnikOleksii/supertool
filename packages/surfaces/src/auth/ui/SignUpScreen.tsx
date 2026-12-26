@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { NavigationLink } from '@supertool/lib/src/i18n-navigation/NavigationLink';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import {
   Card,
   CardContent,
@@ -32,7 +32,7 @@ export const SignUpScreen: FC = () => {
           <SignUpFormSection submitLabel={translate('submit')} />
           <Typography>
             {translate('haveAccount')}{' '}
-            <UnderlineLink component={NavigationLink} href={ROUTES.signIn}>
+            <UnderlineLink component={Link} href={ROUTES.signIn}>
               {translate('signInLink')}
             </UnderlineLink>
           </Typography>

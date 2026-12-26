@@ -24,7 +24,6 @@ vi.mock('@supertool/lib/src/ports-context/ports-context', async () => {
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: (props: ComponentProps<'a'>) => <a {...props} />,
-  usePathname: () => '/sign-up',
   useRouter: () => ({ replace, refresh }),
 }));
 
