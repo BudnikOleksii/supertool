@@ -32,7 +32,7 @@ export const ReviewsSection: FC = () => {
             <Card key={key} className={styles.card}>
               <CardContent className={styles.quoteWrapper}>
                 <Typography className={styles.quote} variant="body-m">
-                  &ldquo;{translate(`items.${key}.quote`)}&rdquo;
+                  {translate(`items.${key}.quote`)}
                 </Typography>
               </CardContent>
               <CardHeader>

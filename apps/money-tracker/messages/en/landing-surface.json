@@ -38,17 +38,17 @@
         "review1": {
           "name": "Olena K.",
           "role": "Freelance Designer",
-          "quote": "Finally a tracker I actually keep using. Importing my bank statements took minutes and the dashboard makes my spending obvious."
+          "quote": "“Finally a tracker I actually keep using. Importing my bank statements took minutes and the dashboard makes my spending obvious.”"
         },
         "review2": {
           "name": "Marko P.",
           "role": "Software Engineer",
-          "quote": "It runs entirely on my own machine, so my financial data never leaves home. Fast, clean, and exactly what I needed."
+          "quote": "“It runs entirely on my own machine, so my financial data never leaves home. Fast, clean, and exactly what I needed.”"
         },
         "review3": {
           "name": "Sofia H.",
           "role": "Small Business Owner",
-          "quote": "The category breakdowns changed how I plan each month. I can see where every hryvnia goes at a glance."
+          "quote": "“The category breakdowns changed how I plan each month. I can see where every hryvnia goes at a glance.”"
         }
       }
     },
