@@ -206,13 +206,19 @@ The user menu, and the plain header, SHALL offer the themes "Light", "Dark" and 
 
 ### Requirement: The user chooses the language
 
-The user menu, and the plain header, SHALL offer every language of the platform and SHALL open the same path in the chosen one. The choice of a signed-in user SHALL be saved first, also during the onboarding. When it cannot be saved, the page SHALL still open in the chosen language. The choice of a visitor SHALL NOT send a request to save it.
+The user menu, and the plain header, SHALL offer every language of the platform and SHALL open the same address in the chosen one, with its query, so that the month and the filters of a list stay. The choice of a signed-in user SHALL be saved first, also during the onboarding. When it cannot be saved, the page SHALL still open in the chosen language. The choice of a visitor SHALL NOT send a request to save it.
 
 #### Scenario: The language is changed in the user menu
 
 - GIVEN a signed-in user on the dashboard in English
 - WHEN the user chooses "Ukrainian" in the user menu
 - THEN the dashboard opens under `/uk` in Ukrainian
+
+#### Scenario: The list has a month and filters
+
+- GIVEN a signed-in user on the list of transactions with a chosen month and type
+- WHEN the user chooses "Ukrainian" in the user menu
+- THEN the list opens under `/uk` with the same month and type
 
 #### Scenario: A visitor changes the language
 

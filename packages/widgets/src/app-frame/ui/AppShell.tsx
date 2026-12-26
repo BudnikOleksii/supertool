@@ -42,8 +42,10 @@ export const AppShell: FC<AppShellProps> = ({
   const pathname = usePathname();
 
   const handleLocaleChange = async (locale: LocaleCode) => {
+    const href = `${pathname}${globalThis.location.search}`;
+
     await Promise.allSettled([onLocaleChange(locale)]);
-    router.replace(pathname, { locale });
+    router.replace(href, { locale });
   };
 
   if (userName === undefined) {

@@ -296,6 +296,7 @@ describe('AppShell: the locale switch', () => {
 
   afterEach(() => {
     router.replace.mockReset();
+    globalThis.history.replaceState(null, '', '/');
   });
 
   it.each([
@@ -320,6 +321,23 @@ describe('AppShell: the locale switch', () => {
       });
     },
   );
+
+  it.each([
+    { place: 'the header', userName: undefined, selectLocale: selectLocaleInHeader },
+    { place: 'the user menu', userName: 'Oleksii', selectLocale: selectLocaleInUserMenu },
+  ])('keeps the query of the address for the locale from $place', async (testCase) => {
+    globalThis.history.replaceState(null, '', '/categories?period=2024-03&type=expense');
+    renderAppShell(testCase.userName);
+
+    testCase.selectLocale();
+
+    await waitFor(() => {
+      expect(router.replace).toHaveBeenCalledExactlyOnceWith(
+        '/categories?period=2024-03&type=expense',
+        { locale: 'uk' },
+      );
+    });
+  });
 
   it.each([
     { place: 'the header', userName: undefined, selectLocale: selectLocaleInHeader },

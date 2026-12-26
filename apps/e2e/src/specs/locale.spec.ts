@@ -2,6 +2,11 @@ import { expect, test } from '@playwright/test';
 
 import { prepareAccount, signIn, signUp } from '../support/account';
 import { accountTest } from '../support/account-test';
+import {
+  importSampleTransactions,
+  SAMPLE_INCOME_AMOUNT_LIST,
+  SAMPLE_PERIOD,
+} from '../support/sample-transactions';
 
 const UKRAINIAN_SIGN_UP_LABEL = {
   firstName: "Ім'я",
@@ -92,6 +97,25 @@ accountTest.describe('locale switch: signed in', () => {
 
       await page.goto('/uk/settings');
       await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+    },
+  );
+
+  accountTest(
+    'keeps the month and the filters of the list when the language changes',
+    async ({ page, account }) => {
+      await importSampleTransactions(page);
+      await page.goto(`/transactions?period=${SAMPLE_PERIOD}&type=income`);
+      const rowList = page.getByRole('main').getByRole('listitem');
+      await expect(rowList).toHaveCount(SAMPLE_INCOME_AMOUNT_LIST.length);
+
+      await page.getByRole('button', { name: account.firstName }).click();
+      await page.getByRole('menuitemradio', { name: 'Ukrainian' }).click();
+
+      await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+      await expect(page).toHaveURL(
+        new RegExp(`/uk/transactions\\?period=${SAMPLE_PERIOD}&type=income$`),
+      );
+      await expect(rowList).toHaveCount(SAMPLE_INCOME_AMOUNT_LIST.length);
     },
   );
 });
