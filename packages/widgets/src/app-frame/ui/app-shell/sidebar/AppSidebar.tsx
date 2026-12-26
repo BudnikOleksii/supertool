@@ -14,9 +14,9 @@ import { cn } from '@supertool/ui/src/lib/utils';
 
 import type { NavItem } from '../../nav-item';
 
+import { checkHasActiveChild, getActiveHref } from '../../../model/active-route';
 import { ToolNav } from '../ToolNav';
 import styles from './AppSidebar.module.scss';
-import { checkHasActiveChild, getActiveHref } from './nav-active-state';
 import { useSidebar } from './sidebar-context';
 import { SidebarNavLink } from './SidebarNavLink';
 import { useActiveSubmenu } from './use-active-submenu';
@@ -104,7 +104,12 @@ export const AppSidebar: FC<Props> = ({ tools, navItems }) => {
                   {isOpen && (
                     <div className={styles.submenu}>
                       {children.map((child) => (
-                        <SidebarNavLink key={child.href} item={child} isChild />
+                        <SidebarNavLink
+                          key={child.href}
+                          item={child}
+                          isActive={child.href === activeHref}
+                          isChild
+                        />
                       ))}
                     </div>
                   )}
@@ -112,7 +117,9 @@ export const AppSidebar: FC<Props> = ({ tools, navItems }) => {
               );
             }
 
-            return <SidebarNavLink key={item.href} item={item} />;
+            return (
+              <SidebarNavLink key={item.href} item={item} isActive={item.href === activeHref} />
+            );
           })}
         </nav>
 

@@ -106,6 +106,30 @@ describe('AppSidebar', () => {
     expect(screen.getByRole('link', { name: 'Dashboard', current: 'page' })).toBeDefined();
   });
 
+  it.each([
+    { pathname: '/categories/new', name: 'Categories' },
+    { pathname: '/transactions/42/edit', name: 'By date' },
+  ])('marks $name on the page $pathname below it', ({ pathname, name }) => {
+    mockPathname = pathname;
+    renderSidebar();
+
+    expect(screen.getAllByRole('link', { current: 'page' })).toEqual([
+      screen.getByRole('link', { name }),
+    ]);
+  });
+
+  it('marks the tool only on its home page', () => {
+    mockPathname = '/dashboard';
+    const { rerender } = renderSidebar();
+
+    expect(screen.queryByRole('link', { name: 'Money Tracker', current: 'page' })).toBeNull();
+
+    mockPathname = '/';
+    rerender(buildSidebarTree());
+
+    expect(screen.getByRole('link', { name: 'Money Tracker', current: 'page' })).toBeDefined();
+  });
+
   it('opens the parent submenu by default when one of its children is active', () => {
     mockPathname = '/transactions';
     renderSidebar();

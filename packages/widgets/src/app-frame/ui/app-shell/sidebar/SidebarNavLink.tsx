@@ -5,7 +5,7 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import { NavigationLink } from '@supertool/lib/src/i18n-navigation/NavigationLink';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { cn } from '@supertool/ui/src/lib/utils';
 
 import type { NavItem } from '../../nav-item';
@@ -15,12 +15,13 @@ import { useSidebar } from './sidebar-context';
 
 interface Props {
   item: NavItem;
+  isActive: boolean;
   isChild?: boolean;
 }
 
 const NAV_ICON_SIZE = 20;
 
-export const SidebarNavLink: FC<Props> = ({ item, isChild = false }) => {
+export const SidebarNavLink: FC<Props> = ({ item, isActive, isChild = false }) => {
   const labelTranslate = useTranslations(`${I18N_NAMESPACE.appFrame}.labels`);
   const { isCollapsed, onCloseMobile } = useSidebar();
 
@@ -52,14 +53,15 @@ export const SidebarNavLink: FC<Props> = ({ item, isChild = false }) => {
   }
 
   return (
-    <NavigationLink
+    <Link
       href={item.href}
       className={className}
       onClick={onCloseMobile}
+      aria-current={isActive ? 'page' : undefined}
       aria-label={isCollapsed ? label : undefined}
       title={isCollapsed ? label : undefined}
     >
       {content}
-    </NavigationLink>
+    </Link>
   );
 };

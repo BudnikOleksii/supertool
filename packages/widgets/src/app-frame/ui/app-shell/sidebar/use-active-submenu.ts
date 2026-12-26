@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import type { NavItem } from '../../nav-item';
 
-import { checkHasActiveChild } from './nav-active-state';
+import { checkHasActiveChild } from '../../../model/active-route';
 
 interface ActiveSubmenu {
   openHrefList: string[];
