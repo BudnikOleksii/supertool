@@ -47,7 +47,7 @@ describe('TransactionEditScreen', () => {
   it('opens the transaction with the way back to the list', () => {
     renderScreen();
 
-    screen.getByText('Edit the transaction');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Edit the transaction');
     screen.getByDisplayValue('1234.56');
     screen.getByDisplayValue('Groceries');
     expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe(

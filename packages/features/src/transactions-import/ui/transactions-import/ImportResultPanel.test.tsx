@@ -36,6 +36,19 @@ describe('ImportResultPanel', () => {
     expect(screen.queryByText('Similar category names found')).toBeNull();
   });
 
+  it('puts its headings right below the title of the page', () => {
+    const report = {
+      ...REPORT,
+      nearDuplicateClusterList: [
+        { normalizedKey: 'food', rawNameList: ['Food', 'food'], hasMixedScript: false },
+      ],
+    };
+    render(<ImportResultPanel report={report} />, { wrapper: TestMessages });
+
+    screen.getByRole('heading', { level: 2, name: 'Import complete' });
+    screen.getByRole('heading', { level: 3, name: 'Similar category names found' });
+  });
+
   it.each([
     ['View transactions', '/transactions'],
     ['Open dashboard', '/dashboard'],

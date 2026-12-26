@@ -72,7 +72,7 @@ describe('TransactionsByCategoryScreen', () => {
   it('shows the totals of the month and opens a category of the same month', async () => {
     await renderScreen();
 
-    screen.getByText('Totals by category');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Totals by category');
     screen.getByText('February 2025');
     screen.getByText('$420.00');
     fireEvent.click(screen.getByRole('button', { name: /^Food/u }));

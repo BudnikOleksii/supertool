@@ -56,6 +56,13 @@ describe('ImportPreviewPanel', () => {
     });
   });
 
+  it('puts its headings right below the title of the page', () => {
+    renderPanel();
+
+    screen.getByRole('heading', { level: 2, name: 'Import preview' });
+    screen.getByRole('heading', { level: 3, name: 'Similar category names found' });
+  });
+
   it('leaves the empty blocks out', () => {
     renderPanel({
       preview: {

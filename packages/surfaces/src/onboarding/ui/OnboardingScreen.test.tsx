@@ -107,7 +107,7 @@ describe('OnboardingScreen: the currency step', () => {
   it('shows the saved currency under the title of the step', async () => {
     await renderScreen({ currentStep: 'currency', defaultCurrency: 'EUR' });
 
-    screen.getByRole('heading', { name: 'Choose your currency' });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Choose your currency');
     screen.getByText('The currency of every list.');
     screen.getByRole('combobox', { name: 'EUR' });
     expect(document.querySelector('[aria-current="step"]')?.textContent).toBe('stepCurrency');
@@ -137,7 +137,7 @@ describe('OnboardingScreen: the categories step', () => {
   it('shows the default categories and the import under the title of the step', async () => {
     await renderScreen({ currentStep: 'categories', defaultCurrency: 'EUR' });
 
-    screen.getByRole('heading', { name: 'Set up your categories' });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Set up your categories');
     screen.getByText('Start with a ready-made set.');
     expect(document.querySelector('[aria-current="step"]')?.textContent).toBe('stepCategories');
     screen.getByRole('button', { name: 'Use default categories' });

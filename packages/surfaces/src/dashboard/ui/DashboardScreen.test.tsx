@@ -132,7 +132,7 @@ describe('DashboardScreen', () => {
   it('shows the title, the filters and the six cards in their order', async () => {
     await renderToDocument();
 
-    screen.getByRole('heading', { name: 'dashboardSurface.title' });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('dashboardSurface.title');
     expect(screen.getByLabelText('analytics.filters.dateFrom')).toHaveProperty(
       'value',
       FEBRUARY.dateFrom,

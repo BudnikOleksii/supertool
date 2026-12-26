@@ -1,7 +1,9 @@
 import type { ToolConfig } from '@supertool/app-shell/src/frame/tool-config';
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 
 export const TOOL_CONFIG: ToolConfig = {
+  nameKey: `${I18N_NAMESPACE.appFrame}.tools.moneyTracker`,
   navItems: [
     { href: ROUTES.dashboard, labelKey: 'dashboard', icon: 'dashboard' },
     {

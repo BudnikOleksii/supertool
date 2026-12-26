@@ -39,6 +39,7 @@ describe('SignUpScreen', () => {
   it('shows the sign-up form with a link to the sign-in', () => {
     renderScreen();
 
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Create account');
     screen.getByText('Create a new account to get started');
     screen.getByLabelText('First name');
     screen.getByRole('button', { name: 'Create my account' });

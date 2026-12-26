@@ -45,7 +45,7 @@ describe('TransactionsImportScreen', () => {
       { wrapper: TestMessages },
     );
 
-    screen.getByText('Import a file');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Import a file');
     fireEvent.change(screen.getByLabelText('Upload file'), {
       target: { files: [new File(['[]'], 'transactions.json')] },
     });

@@ -102,7 +102,7 @@ describe('TransactionsScreen', () => {
   it('shows the month, the filters and the rows of the view', async () => {
     await renderScreen();
 
-    screen.getByText('My transactions');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('My transactions');
     screen.getByText('February 2025');
     screen.getByText('Food', { selector: 'button *' });
     screen.getByDisplayValue('coffee');

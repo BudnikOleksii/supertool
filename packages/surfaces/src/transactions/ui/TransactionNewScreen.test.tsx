@@ -48,7 +48,7 @@ describe('TransactionNewScreen', () => {
   it('opens a blank form in the default currency with the way back to the list', () => {
     renderScreen();
 
-    screen.getByText('Add a transaction');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Add a transaction');
     screen.getByText(/USD/u);
     expect(screen.getByLabelText<HTMLInputElement>('Amount').value).toBe('');
     expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe(

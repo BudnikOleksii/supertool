@@ -60,7 +60,7 @@ export const OnboardingScreen: FC<Props> = ({
       <Card className={styles.card}>
         <CardHeader className={styles.header}>
           <StepIndicator currentStep={currentStep} />
-          <CardTitle>{translate(STEP_TITLE_KEY[currentStep])}</CardTitle>
+          <CardTitle tag="h1">{translate(STEP_TITLE_KEY[currentStep])}</CardTitle>
           <CardDescription>{translate(STEP_DESCRIPTION_KEY[currentStep])}</CardDescription>
         </CardHeader>
         <CardContent className={styles.content}>

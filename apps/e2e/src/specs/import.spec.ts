@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 import { expect } from '@playwright/test';
 import { join } from 'node:path';
 
@@ -153,6 +155,28 @@ test.describe('import', () => {
       await page.keyboard.press('Tab');
       await expect(fileField).toBeFocused({ timeout: FOCUS_CHECK_TIMEOUT_MS });
     }).toPass({ intervals: [NO_WAIT_MS], timeout: TAB_THROUGH_TIMEOUT_MS });
+  });
+});
+
+const getHeadingTagList = async (page: Page): Promise<string[]> =>
+  page
+    .getByRole('main')
+    .getByRole('heading')
+    .evaluateAll((headingList) => headingList.map(({ tagName }) => tagName));
+
+test.describe('import: the headings', () => {
+  test('skips no level in the preview and in the result', async ({ page }) => {
+    await page.goto('/transactions/import');
+    await page.locator('input[type="file"]').setInputFiles(SIMILAR_NAMES_FILE);
+    await page.getByRole('button', { name: 'Preview import' }).click();
+    await expect(page.getByRole('heading', { name: 'Import preview' })).toBeVisible();
+
+    expect(await getHeadingTagList(page)).toEqual(['H1', 'H2', 'H3']);
+
+    await page.getByRole('button', { name: 'Import 2 transactions' }).click();
+    await expect(page.getByRole('heading', { name: 'Import complete' })).toBeVisible();
+
+    expect(await getHeadingTagList(page)).toEqual(['H1', 'H2', 'H3']);
   });
 });
 

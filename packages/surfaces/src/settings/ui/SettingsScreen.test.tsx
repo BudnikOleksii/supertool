@@ -104,6 +104,7 @@ describe('SettingsScreen', () => {
   it('shows each form under its title: the profile, the password, the danger zone', () => {
     renderScreen();
 
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Profile settings');
     screen.getByDisplayValue('Ann');
     expect(document.body.textContent).toMatch(
       /Profile settings.*Save changes.*Change password.*Save the password.*Danger zone.*Delete account/u,

@@ -95,7 +95,9 @@ export const TransactionsScreen: FC<Props> = ({
   return (
     <section className={styles.container}>
       <header className={styles.header}>
-        <Typography variant="title-l">{translate('title')}</Typography>
+        <Typography variant="title-l" tag="h1">
+          {translate('title')}
+        </Typography>
         <div className={styles.controls}>
           <MonthNavigator period={params.period} maxPeriod={getMaxPeriod()} />
           <ExportMenu

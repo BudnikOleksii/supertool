@@ -80,7 +80,7 @@ describe('CategoryTransactionsScreen', () => {
   it('shows the transactions of the category with the way back to the same month', async () => {
     await renderScreen({ page: 2 });
 
-    screen.getByText('Food', { selector: 'header *' });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Food');
     screen.getByText('February 2025');
     screen.getByText(FIRST_AMOUNT);
     screen.getByText(SECOND_AMOUNT);
@@ -104,7 +104,7 @@ describe('CategoryTransactionsScreen', () => {
   ] as const)('has a general title when %s', async (_name, override) => {
     await renderScreen(override);
 
-    screen.getByText('One category');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('One category');
   });
 
   it('deletes the selected rows inside the category', async () => {

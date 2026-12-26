@@ -65,7 +65,7 @@ describe('CategoriesScreen', () => {
     findAll.mockResolvedValue([buildCategory({ id: 'food', name: 'Food' })]);
     await renderScreen();
 
-    screen.getByRole('heading', { name: 'Categories' });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Categories');
     screen.getByText('Organize your categories.');
     expect(screen.getByRole('link', { name: 'New category' }).getAttribute('href')).toBe(
       '/categories/new',

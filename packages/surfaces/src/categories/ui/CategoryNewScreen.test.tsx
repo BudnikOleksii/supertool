@@ -38,7 +38,7 @@ describe('CategoryNewScreen', () => {
       categoryList: [buildCategory({ id: 'food', name: 'Food' })],
     });
 
-    screen.getByRole('heading', { name: 'Add a category' });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Add a category');
     expect(screen.getByRole('link', { name: 'Back to categories' }).getAttribute('href')).toBe(
       '/categories',
     );
