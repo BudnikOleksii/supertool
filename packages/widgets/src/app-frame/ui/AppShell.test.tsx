@@ -1,6 +1,6 @@
 import type { AnchorHTMLAttributes } from 'react';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Circle } from 'lucide-react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -189,6 +189,63 @@ const prepareSaving = () => {
     },
   };
 };
+
+const stubDesktopQuery = () => {
+  const desktopQuery = Object.assign(new EventTarget(), { matches: false });
+  vi.stubGlobal('matchMedia', () => desktopQuery);
+
+  return {
+    widenToDesktop: () => {
+      act(() => {
+        desktopQuery.matches = true;
+        desktopQuery.dispatchEvent(new Event('change'));
+      });
+    },
+  };
+};
+
+describe('AppShell: the keyboard in the mobile drawer', () => {
+  it('moves the focus into the drawer and back to the menu button', () => {
+    renderAppShell('Oleksii');
+    const menuButton = screen.getByRole('button', { name: 'Open menu' });
+    menuButton.focus();
+
+    openDrawer();
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Money Tracker' }));
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.activeElement).toBe(menuButton);
+  });
+
+  it('keeps Tab and Shift+Tab inside the drawer', () => {
+    renderAppShell('Oleksii');
+    openDrawer();
+    const firstElement = screen.getByRole('link', { name: 'Money Tracker' });
+    const lastElement = screen.getByRole('button', { name: 'Collapse sidebar' });
+
+    fireEvent.keyDown(firstElement, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(lastElement);
+
+    fireEvent.keyDown(lastElement, { key: 'Tab' });
+    expect(document.activeElement).toBe(firstElement);
+  });
+});
+
+describe('AppShell: a window that grows to the desktop width', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('closes the mobile drawer', () => {
+    const { widenToDesktop } = stubDesktopQuery();
+    renderAppShell('Oleksii');
+    openDrawer();
+
+    widenToDesktop();
+
+    expect(queryBackdrop()).toBeNull();
+  });
+});
 
 const selectLocaleInHeader = () => {
   fireEvent.click(screen.getByRole('combobox', { name: 'Language' }));

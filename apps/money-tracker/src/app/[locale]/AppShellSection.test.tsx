@@ -18,10 +18,13 @@ const { router, updateLocale } = vi.hoisted(() => ({
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ useRouter: () => router }));
 
 vi.mock('@supertool/widgets/src/app-frame/ui/AppShell', () => ({
-  AppShell: ({ onLocaleChange, onSignOut }: AppShellProps) => (
+  AppShell: ({ onLocaleChange, onOpenSettings, onSignOut }: AppShellProps) => (
     <>
       <button type="button" onClick={onSignOut}>
         sign out
+      </button>
+      <button type="button" onClick={onOpenSettings}>
+        open the settings
       </button>
       <button type="button" onClick={() => void onLocaleChange('uk')}>
         switch to Ukrainian
@@ -59,6 +62,14 @@ describe('AppShellSection', () => {
     });
     expect(router.refresh).toHaveBeenCalledOnce();
   });
+  it('opens the settings page', () => {
+    render(<AppShellSection isSignedIn userName="Ada" />, { wrapper: PortsWrapper });
+
+    fireEvent.click(screen.getByRole('button', { name: 'open the settings' }));
+
+    expect(router.push).toHaveBeenCalledExactlyOnceWith('/settings');
+  });
+
   it('saves the chosen locale of a signed-in user who has not finished the onboarding', () => {
     render(<AppShellSection isSignedIn />, { wrapper: PortsWrapper });
 
