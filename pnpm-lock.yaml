@@ -475,18 +475,6 @@ importers:
       '@supertool/config':
         specifier: workspace:*
         version: link:../../packages/shared/config
-      '@supertool/core':
-        specifier: workspace:*
-        version: link:../../packages/shared/core
-      '@supertool/entities':
-        specifier: workspace:*
-        version: link:../../packages/entities
-      '@supertool/features':
-        specifier: workspace:*
-        version: link:../../packages/features
-      '@supertool/lib':
-        specifier: workspace:*
-        version: link:../../packages/shared/lib
       '@supertool/surfaces':
         specifier: workspace:*
         version: link:../../packages/surfaces
@@ -509,9 +497,6 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@supertool/port-fakes':
-        specifier: workspace:*
-        version: link:../../packages/port-fakes
       '@supertool/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config

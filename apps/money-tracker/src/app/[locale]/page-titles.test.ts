@@ -43,7 +43,7 @@ vi.mock('next-intl/server', () => ({
   setRequestLocale: vi.fn(),
 }));
 
-vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({}));
+vi.mock('next-intl/navigation', () => ({ createNavigation: () => ({}) }));
 
 const PAGE_LOADER_BY_PATH = import.meta.glob<PageModule>('./**/page.tsx');
 const PAGE_MODULE_BY_PATH = new Map(

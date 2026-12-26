@@ -2,11 +2,9 @@ import type { FC } from 'react';
 
 import { setRequestLocale } from 'next-intl/server';
 
-import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { preparePageMetadata } from '@supertool/app-shell/src/document/prepare-page-metadata';
-import { requireOnboardedProfile } from '@supertool/app-shell/src/guards/require-onboarded-profile';
+import { loadDashboardPage } from '@supertool/app-shell/src/page-loaders/load-dashboard-page';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import { resolveDashboardSearchParams } from '@supertool/features/src/analytics/api/resolve-dashboard-search-params';
 import { DashboardScreen } from '@supertool/surfaces/src/dashboard/ui/DashboardScreen';
 
 interface Props {
@@ -21,19 +19,15 @@ const DashboardPage: FC<Props> = async (props) => {
 
   setRequestLocale(locale);
 
-  const { backendApi } = await getServerPorts();
-  await requireOnboardedProfile({ backendApi, locale });
-
-  const { dateFrom, dateTo, type } = await resolveDashboardSearchParams(
-    backendApi.transactions,
-    searchParams,
+  const { analyticsApi, transactionsApi, dateFrom, dateTo, type } = await loadDashboardPage({
     locale,
-  );
+    searchParams,
+  });
 
   return (
     <DashboardScreen
-      analyticsApi={backendApi.analytics}
-      transactionsApi={backendApi.transactions}
+      analyticsApi={analyticsApi}
+      transactionsApi={transactionsApi}
       dateFrom={dateFrom}
       dateTo={dateTo}
       type={type}
