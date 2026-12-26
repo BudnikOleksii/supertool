@@ -59,28 +59,20 @@ const MESSAGES = {
         getStarted: 'Create an account',
         signIn: 'I have an account',
       },
-      footer: {
-        tagline: 'Your private companion.',
-        copyright: '© {year} Money Tracker.',
-        signIn: 'Sign in below',
-        signUp: 'Sign up below',
-      },
     },
   },
 };
 
-const NOW = new Date('2024-07-01T12:00:00Z');
-
 const renderScreen = (): void => {
   render(
-    <NextIntlClientProvider locale="en" messages={MESSAGES} now={NOW} timeZone="UTC">
+    <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <LandingScreen />
     </NextIntlClientProvider>,
   );
 };
 
 describe('LandingScreen', () => {
-  it('shows its sections from the headline to the footer', () => {
+  it('shows its sections from the headline to the call to action', () => {
     renderScreen();
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('See where your money goes');
@@ -92,7 +84,13 @@ describe('LandingScreen', () => {
       'Frequently asked questions',
       'Ready to take control?',
     ]);
-    expect(document.body.textContent).toMatch(/Start in minutes\..*© 2024 Money Tracker\./u);
+    expect(screen.getByRole('link', { name: 'Create an account' })).toBeTruthy();
+  });
+
+  it('leaves the footer to the host, which places it outside the main landmark', () => {
+    renderScreen();
+
+    expect(document.querySelector('footer')).toBeNull();
   });
 
   it('leads "Learn more" to the advantages', () => {

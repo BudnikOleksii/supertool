@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC, PropsWithChildren } from 'react';
+import type { FC, PropsWithChildren, ReactNode } from 'react';
 
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
@@ -22,6 +22,7 @@ export interface AppShellProps extends PropsWithChildren {
   tools: ToolRegistryEntry[];
   navItems?: NavItem[];
   userName?: string | undefined;
+  footer?: ReactNode;
   onLocaleChange: (locale: LocaleCode) => void | Promise<void>;
   onOpenSettings: () => void;
   onSignOut: () => void;
@@ -31,6 +32,7 @@ export const AppShell: FC<AppShellProps> = ({
   tools,
   navItems = EMPTY_NAV_ITEM_LIST,
   userName,
+  footer,
   onLocaleChange,
   onOpenSettings,
   onSignOut,
@@ -55,6 +57,7 @@ export const AppShell: FC<AppShellProps> = ({
           </div>
         </header>
         <main className={styles.main}>{children}</main>
+        {footer !== undefined && <div className={styles.footer}>{footer}</div>}
       </div>
     );
   }

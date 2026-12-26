@@ -13,7 +13,7 @@ pnpm --filter @supertool/surfaces lint
 ## Layout
 
 - `auth/`: `ui/SignInScreen` (takes `fetchLocaleAction`; after a sign-in it opens the home page in the saved language with a hard navigation), `ui/SignUpScreen` (after a sign-up it opens the onboarding). Spec: `docs/specs/auth/spec.md`. The example of a screen whose slice reports back: the function `onSuccess` cannot cross from a server component into a client component, so a small client component in the private directory of the screen (`ui/sign-in-screen/SignInFormSection`) passes it.
-- `landing/`: `ui/LandingScreen` (the public page of the product; its sections are private in `ui/landing-screen/`). No spec: it is static. The page `/` redirects a signed-in user before it renders the screen.
+- `landing/`: `ui/LandingScreen` (the public page of the product; its sections are private in `ui/landing-screen/`) and `ui/LandingFooter`, which the root layout gives to the frame, because a footer inside `<main>` is no landmark (T-150). No spec of its own: it is static; the footer is in `docs/specs/navigation/spec.md`. The page `/` redirects a signed-in user before it renders the screen. The example of a screen that takes the full width of `<main>`: a negative margin of `--page-padding-*`.
 - `settings/`: `ui/SettingsScreen` (the profile, the password and the danger zone, one card each; takes `profile`, `updateProfileAction`, `deleteAccountAction`). Spec: `docs/specs/settings/spec.md`. The example of a screen that only lays out slices and forwards data and actions.
 
 ## The route and the screen

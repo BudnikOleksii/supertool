@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC, PropsWithChildren } from 'react';
+import type { FC, PropsWithChildren, ReactNode } from 'react';
 
 import {
   ArrowLeftRight,
@@ -17,7 +17,7 @@ import { updateLocale } from '@supertool/app-shell/src/server-actions/profile';
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { TOOL_LIST } from '@supertool/config/src/tools-registry/tools';
-import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
+import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { usePorts } from '@supertool/lib/src/ports-context/ports-context';
 import { AppShell } from '@supertool/widgets/src/app-frame/ui/AppShell';
 import type { NavItem } from '@supertool/widgets/src/app-frame/ui/nav-item';
@@ -55,10 +55,12 @@ const NAV_ITEM_LIST: NavItem[] = [
 interface Props extends PropsWithChildren {
   isSignedIn: boolean;
   userName?: string | undefined;
+  landingFooter?: ReactNode;
 }
 
-export const AppShellSection: FC<Props> = ({ isSignedIn, userName, children }) => {
+export const AppShellSection: FC<Props> = ({ isSignedIn, userName, landingFooter, children }) => {
   const router = useRouter();
+  const pathname = usePathname();
   const { auth } = usePorts();
 
   const handleSignOut = async () => {
@@ -87,6 +89,7 @@ export const AppShellSection: FC<Props> = ({ isSignedIn, userName, children }) =
       tools={TOOL_LIST}
       navItems={NAV_ITEM_LIST}
       userName={userName}
+      footer={pathname === ROUTES.home ? landingFooter : undefined}
       onLocaleChange={handleLocaleChange}
       onOpenSettings={handleOpenSettings}
       onSignOut={handleSignOut}

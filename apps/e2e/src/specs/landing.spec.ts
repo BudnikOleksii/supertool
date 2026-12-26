@@ -42,4 +42,17 @@ test.describe('landing page', () => {
       expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
     });
   }
+
+  test('has a footer landmark beside the main landmark, on this page only', async ({ page }) => {
+    await page.goto('/');
+    const footer = page.getByRole('contentinfo');
+
+    await expect(footer).toContainText('All rights reserved.');
+    await expect(page.getByRole('main').locator('footer')).not.toBeAttached();
+
+    await footer.getByRole('link', { name: 'Sign in' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    await expect(footer).not.toBeAttached();
+  });
 });

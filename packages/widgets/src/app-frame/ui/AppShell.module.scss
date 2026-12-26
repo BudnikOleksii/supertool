@@ -61,12 +61,16 @@
   min-width: 0;
 }
 
-.main {
-  flex: 1;
-
+.main,
+.footer {
   width: 100%;
   max-width: 1200px;
 
   margin: 0 auto;
+}
+
+.main {
+  flex: 1;
+
   padding: var(--page-padding-block) var(--page-padding-inline);
 }

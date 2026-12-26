@@ -82,3 +82,9 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - The namespaces `signInPage` and `signUpPage` became `authSurface`, `settingsPage` became `settingsSurface` (T-147).
 - No limit of `apps/money-tracker` went down: none of the violations it counts was in these three routes.
 - Left for the other parts of 09b: `landing`, `onboarding`, `dashboard`, `transactions`, `categories`.
+
+## Outcome of 09b, `landing` (2026-12-26)
+
+- `@supertool/surfaces` has `LandingScreen` and `LandingFooter`. The namespace `homePage` is `landingSurface` now. The limits of `apps/money-tracker` went down: `ui-vendors` 5 → 3, `allowed-modules` 9 → 4.
+- DEBT-01 #11 and DEBT-05 #26, #27, #28: done. T-150 is the contract with the frame for #26 and #27.
+- Left for 09c: `AppShellSection` compares the path with `/` to show the footer; the comparison moves with it.

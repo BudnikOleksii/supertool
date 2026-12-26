@@ -10,15 +10,19 @@ import type { AppShellProps } from '@supertool/widgets/src/app-frame/ui/AppShell
 
 import { AppShellSection } from './AppShellSection';
 
-const { router, updateLocale } = vi.hoisted(() => ({
+const { router, updateLocale, usePathname } = vi.hoisted(() => ({
   router: { push: vi.fn(), refresh: vi.fn(), replace: vi.fn() },
   updateLocale: vi.fn(),
+  usePathname: vi.fn(() => '/'),
 }));
 
-vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ useRouter: () => router }));
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
+  usePathname,
+  useRouter: () => router,
+}));
 
 vi.mock('@supertool/widgets/src/app-frame/ui/AppShell', () => ({
-  AppShell: ({ onLocaleChange, onOpenSettings, onSignOut }: AppShellProps) => (
+  AppShell: ({ footer, onLocaleChange, onOpenSettings, onSignOut }: AppShellProps) => (
     <>
       <button type="button" onClick={onSignOut}>
         sign out
@@ -34,6 +38,7 @@ vi.mock('@supertool/widgets/src/app-frame/ui/AppShell', () => ({
       >
         switch to Ukrainian
       </button>
+      {footer}
     </>
   ),
 }));
@@ -41,6 +46,8 @@ vi.mock('@supertool/widgets/src/app-frame/ui/AppShell', () => ({
 vi.mock('@supertool/app-shell/src/server-actions/profile', () => ({ updateLocale }));
 
 const signOut = vi.fn<AuthGateway['signOut']>();
+
+const LANDING_FOOTER = <footer>Footer of the landing page</footer>;
 
 const PORTS = createFakeClientPorts({ auth: { signOut } });
 
@@ -90,5 +97,23 @@ describe('AppShellSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'switch to Ukrainian' }));
 
     expect(updateLocale).not.toHaveBeenCalled();
+  });
+
+  it('shows the footer of the landing page on the landing page', () => {
+    usePathname.mockReturnValue('/');
+    render(<AppShellSection isSignedIn={false} landingFooter={LANDING_FOOTER} />, {
+      wrapper: PortsWrapper,
+    });
+
+    expect(screen.getByRole('contentinfo')).toBeDefined();
+  });
+
+  it('drops the footer of the landing page when the visitor goes to the sign-in', () => {
+    usePathname.mockReturnValue('/sign-in');
+    render(<AppShellSection isSignedIn={false} landingFooter={LANDING_FOOTER} />, {
+      wrapper: PortsWrapper,
+    });
+
+    expect(screen.queryByRole('contentinfo')).toBeNull();
   });
 });

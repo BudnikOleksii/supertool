@@ -1,5 +1,4 @@
 @use "@supertool/ui/src/styles/breakpoints";
-@use "@supertool/ui/src/styles/mixins";
 
 .cta {
   display: flex;
@@ -53,49 +52,4 @@
 
     width: auto;
   }
-}
-
-.footer {
-  padding: var(--spacing-10) var(--spacing-6);
-
-  background: var(--surface-container);
-  border-top: 1px solid var(--outline-variant);
-}
-
-.footerContainer {
-  display: flex;
-
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-4);
-
-  width: 100%;
-  max-width: 72rem;
-
-  margin: 0 auto;
-
-  text-align: center;
-}
-
-.tagline {
-  color: var(--on-surface);
-}
-
-.links {
-  display: flex;
-
-  gap: var(--spacing-6);
-}
-
-.link {
-  text-decoration: none;
-  color: var(--primary);
-
-  @include mixins.hover {
-    text-decoration: underline;
-  }
-}
-
-.copyright {
-  color: var(--on-surface-variant);
 }
