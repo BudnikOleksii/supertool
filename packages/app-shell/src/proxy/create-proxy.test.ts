@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import proxy from './proxy';
+import { createProxy } from './create-proxy';
 
 const { checkHasSessionCookie } = vi.hoisted(() => ({ checkHasSessionCookie: vi.fn() }));
 
 vi.mock('next-intl/middleware', () => ({ default: () => () => new Response() }));
 vi.mock('@supertool/lib/src/i18n-navigation/routing', () => ({ routing: {} }));
-vi.mock('@supertool/app-shell/src/composition/create-proxy-ports', () => ({
+vi.mock('../composition/create-proxy-ports', () => ({
   createProxyPorts: () => ({ checkHasSessionCookie }),
 }));
+
+const proxy = createProxy();
 
 const ORIGIN = 'http://localhost:3000';
 const ACTION_HEADERS = { 'next-action': 'action-id' };
@@ -26,7 +28,7 @@ const getRedirectPath = (path: string, init?: RequestInit) => {
   return location === null ? undefined : new URL(location).pathname;
 };
 
-describe('proxy', () => {
+describe('createProxy', () => {
   beforeEach(() => {
     checkHasSessionCookie.mockReturnValue(false);
   });

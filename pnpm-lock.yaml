@@ -774,6 +774,12 @@ importers:
       '@supertool/lib':
         specifier: workspace:*
         version: link:../shared/lib
+      '@supertool/ui':
+        specifier: workspace:*
+        version: link:../shared/ui
+      '@supertool/widgets':
+        specifier: workspace:*
+        version: link:../widgets
       server-only:
         specifier: 'catalog:'
         version: 0.0.1
@@ -808,6 +814,9 @@ importers:
       next-intl:
         specifier: 'catalog:'
         version: 4.17.4(@swc/helpers@0.5.24)(@types/react@19.3.4)(next@16.5.3(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@2.2.0))(react@19.3.1)
+      next-themes:
+        specifier: 'catalog:'
+        version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       oxlint:
         specifier: 'catalog:'
         version: 1.98.0
@@ -817,6 +826,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
+      sass:
+        specifier: 'catalog:'
+        version: 2.2.0
       typescript:
         specifier: 'catalog:'
         version: 7.1.2

@@ -2,7 +2,7 @@
   "name": "@supertool/app-shell",
   "version": "0.0.0",
   "private": true,
-  "description": "supertool app shell — the composition roots that build the port containers and the providers over them",
+  "description": "supertool app shell — the composition roots, the providers, the document and the frame around every screen, the proxy and the request config of next-intl",
   "scripts": {
     "type-check": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint",
@@ -20,6 +20,8 @@
     "@supertool/entities": "workspace:*",
     "@supertool/features": "workspace:*",
     "@supertool/lib": "workspace:*",
+    "@supertool/ui": "workspace:*",
+    "@supertool/widgets": "workspace:*",
     "server-only": "catalog:"
   },
   "devDependencies": {
@@ -33,15 +35,18 @@
     "jsdom": "catalog:",
     "next": "catalog:",
     "next-intl": "catalog:",
+    "next-themes": "catalog:",
     "oxlint": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "sass": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {
     "next": "catalog:",
     "next-intl": "catalog:",
+    "next-themes": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   }

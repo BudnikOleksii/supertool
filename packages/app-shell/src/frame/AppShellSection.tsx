@@ -2,18 +2,6 @@
 
 import type { FC, PropsWithChildren, ReactNode } from 'react';
 
-import {
-  ArrowLeftRight,
-  CalendarDays,
-  Import,
-  LayoutDashboard,
-  LayoutList,
-  Repeat,
-  Settings,
-  Tags,
-} from 'lucide-react';
-
-import { updateLocale } from '@supertool/app-shell/src/server-actions/profile';
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { TOOL_LIST } from '@supertool/config/src/tools-registry/tools';
@@ -22,43 +10,22 @@ import { usePorts } from '@supertool/lib/src/ports-context/ports-context';
 import { AppShell } from '@supertool/widgets/src/app-frame/ui/AppShell';
 import type { NavItem } from '@supertool/widgets/src/app-frame/ui/nav-item';
 
-const NAV_ITEM_LIST: NavItem[] = [
-  { href: ROUTES.dashboard, labelKey: 'dashboard', Icon: LayoutDashboard },
-  {
-    href: ROUTES.transactions,
-    labelKey: 'transactions',
-    Icon: ArrowLeftRight,
-    children: [
-      { href: ROUTES.transactions, labelKey: 'transactionsByDate', Icon: CalendarDays },
-      {
-        href: ROUTES.transactionsByCategory,
-        labelKey: 'transactionsByCategory',
-        Icon: LayoutList,
-      },
-      {
-        href: ROUTES.transactionsRecurring,
-        labelKey: 'recurringTransactions',
-        Icon: Repeat,
-        disabled: true,
-      },
-      {
-        href: ROUTES.transactionsImport,
-        labelKey: 'transactionsImport',
-        Icon: Import,
-      },
-    ],
-  },
-  { href: ROUTES.categories, labelKey: 'categories', Icon: Tags },
-  { href: ROUTES.settings, labelKey: 'settings', Icon: Settings },
-];
+import { updateLocale } from '../server-actions/profile';
 
 interface Props extends PropsWithChildren {
   isSignedIn: boolean;
   userName?: string | undefined;
+  navItems: NavItem[];
   landingFooter?: ReactNode;
 }
 
-export const AppShellSection: FC<Props> = ({ isSignedIn, userName, landingFooter, children }) => {
+export const AppShellSection: FC<Props> = ({
+  isSignedIn,
+  userName,
+  navItems,
+  landingFooter,
+  children,
+}) => {
   const router = useRouter();
   const pathname = usePathname();
   const { auth } = usePorts();
@@ -87,7 +54,7 @@ export const AppShellSection: FC<Props> = ({ isSignedIn, userName, landingFooter
   return (
     <AppShell
       tools={TOOL_LIST}
-      navItems={NAV_ITEM_LIST}
+      navItems={navItems}
       userName={userName}
       footer={pathname === ROUTES.home ? landingFooter : undefined}
       onLocaleChange={handleLocaleChange}

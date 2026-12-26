@@ -48,8 +48,8 @@ vi.mock('@supertool/entities/src/category/api/fetch-category-list', () => ({ fet
 vi.mock('@supertool/features/src/transaction-form/api/fetch-transaction', () => ({
   fetchTransaction,
 }));
-vi.mock('../../utils/resolve-onboarded-profile', () => ({
-  resolveOnboardedProfile: async () => ({ defaultCurrency: 'UAH' }),
+vi.mock('@supertool/app-shell/src/guards/require-onboarded-profile', () => ({
+  requireOnboardedProfile: async () => ({ defaultCurrency: 'UAH' }),
 }));
 
 vi.mock('@supertool/features/src/categories-manage/ui/CategoryForm', () => ({

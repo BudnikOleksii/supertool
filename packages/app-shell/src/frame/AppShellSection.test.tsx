@@ -7,6 +7,7 @@ import type { AuthGateway } from '@supertool/core/src/ports/auth-gateway';
 import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
 import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
 import type { AppShellProps } from '@supertool/widgets/src/app-frame/ui/AppShell';
+import type { NavItem } from '@supertool/widgets/src/app-frame/ui/nav-item';
 
 import { AppShellSection } from './AppShellSection';
 
@@ -43,11 +44,13 @@ vi.mock('@supertool/widgets/src/app-frame/ui/AppShell', () => ({
   ),
 }));
 
-vi.mock('@supertool/app-shell/src/server-actions/profile', () => ({ updateLocale }));
+vi.mock('../server-actions/profile', () => ({ updateLocale }));
 
 const signOut = vi.fn<AuthGateway['signOut']>();
 
 const LANDING_FOOTER = <footer>Footer of the landing page</footer>;
+
+const NAV_ITEM_FIXTURE_LIST: NavItem[] = [{ href: '/dashboard', labelKey: 'dashboard' }];
 
 const PORTS = createFakeClientPorts({ auth: { signOut } });
 
@@ -62,7 +65,9 @@ describe('AppShellSection', () => {
 
   it('signs out through the auth port, then goes to sign-in and refreshes', async () => {
     signOut.mockResolvedValue(undefined);
-    render(<AppShellSection isSignedIn userName="Ada" />, { wrapper: PortsWrapper });
+    render(<AppShellSection navItems={NAV_ITEM_FIXTURE_LIST} isSignedIn userName="Ada" />, {
+      wrapper: PortsWrapper,
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'sign out' }));
 
@@ -76,7 +81,9 @@ describe('AppShellSection', () => {
   });
 
   it('opens the settings page', () => {
-    render(<AppShellSection isSignedIn userName="Ada" />, { wrapper: PortsWrapper });
+    render(<AppShellSection navItems={NAV_ITEM_FIXTURE_LIST} isSignedIn userName="Ada" />, {
+      wrapper: PortsWrapper,
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'open the settings' }));
 
@@ -84,7 +91,9 @@ describe('AppShellSection', () => {
   });
 
   it('saves the chosen locale of a signed-in user who has not finished the onboarding', () => {
-    render(<AppShellSection isSignedIn />, { wrapper: PortsWrapper });
+    render(<AppShellSection navItems={NAV_ITEM_FIXTURE_LIST} isSignedIn />, {
+      wrapper: PortsWrapper,
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'switch to Ukrainian' }));
 
@@ -92,7 +101,9 @@ describe('AppShellSection', () => {
   });
 
   it('sends no request for the chosen locale of a visitor', () => {
-    render(<AppShellSection isSignedIn={false} />, { wrapper: PortsWrapper });
+    render(<AppShellSection navItems={NAV_ITEM_FIXTURE_LIST} isSignedIn={false} />, {
+      wrapper: PortsWrapper,
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'switch to Ukrainian' }));
 
@@ -101,18 +112,32 @@ describe('AppShellSection', () => {
 
   it('shows the footer of the landing page on the landing page', () => {
     usePathname.mockReturnValue('/');
-    render(<AppShellSection isSignedIn={false} landingFooter={LANDING_FOOTER} />, {
-      wrapper: PortsWrapper,
-    });
+    render(
+      <AppShellSection
+        navItems={NAV_ITEM_FIXTURE_LIST}
+        isSignedIn={false}
+        landingFooter={LANDING_FOOTER}
+      />,
+      {
+        wrapper: PortsWrapper,
+      },
+    );
 
     expect(screen.getByRole('contentinfo')).toBeDefined();
   });
 
   it('drops the footer of the landing page when the visitor goes to the sign-in', () => {
     usePathname.mockReturnValue('/sign-in');
-    render(<AppShellSection isSignedIn={false} landingFooter={LANDING_FOOTER} />, {
-      wrapper: PortsWrapper,
-    });
+    render(
+      <AppShellSection
+        navItems={NAV_ITEM_FIXTURE_LIST}
+        isSignedIn={false}
+        landingFooter={LANDING_FOOTER}
+      />,
+      {
+        wrapper: PortsWrapper,
+      },
+    );
 
     expect(screen.queryByRole('contentinfo')).toBeNull();
   });

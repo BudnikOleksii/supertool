@@ -1,11 +1,17 @@
-import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { ROUTES } from '@supertool/config/src/routes/routes';
+import type { ServerPorts } from '@supertool/core/src/ports/registry';
 import { fetchProfile } from '@supertool/entities/src/session/api/fetch-profile';
 import type { Profile } from '@supertool/entities/src/session/model/profile';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
-export const resolveOnboardedProfile = async (locale: string): Promise<Profile> => {
-  const { backendApi } = await getServerPorts();
+interface RequireOnboardedProfileParams extends Pick<ServerPorts, 'backendApi'> {
+  locale: string;
+}
+
+export const requireOnboardedProfile = async ({
+  backendApi,
+  locale,
+}: RequireOnboardedProfileParams): Promise<Profile> => {
   const profile = await fetchProfile(backendApi.users);
 
   if (!profile) {
