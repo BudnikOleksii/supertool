@@ -438,14 +438,90 @@ describe('empty sections', () => {
 
     expect(actual.status).toBe(0);
   });
+});
 
-  it('does not treat an empty array as a section', () => {
+describe('arrays', () => {
+  const HOME_PAGE = { title: 'Home', subtitle: 'Welcome' };
+
+  it.each(['en', 'uk'])('reports an array that is empty in %s and absent elsewhere', (locale) => {
     const actual = runParity({
       ...prepareFileMap(),
-      'en/home-page.json': { ...HOME_PAGE, list: [] },
+      [`${locale}/home-page.json`]: { ...HOME_PAGE, steps: [] },
     });
 
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      `${join(MESSAGES_DIR, locale, 'home-page.json')}: array "steps" is empty (another locale does not have the same empty array)`,
+    ]);
+  });
+
+  it('reports the empty array next to the extra key of the other locale', () => {
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': { ...HOME_PAGE, steps: [] },
+      'uk/home-page.json': { ...HOME_PAGE, steps: ['One'] },
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringMatching(/en\/home-page\.json: array "steps" is empty/u),
+      expect.stringMatching(/uk\/home-page\.json: extra key "steps\.0"/u),
+    ]);
+  });
+
+  it('reports a nested empty array with its full key path', () => {
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': { outer: { title: 'Outer', steps: [] } },
+      'uk/home-page.json': { outer: { title: 'Outer' } },
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringMatching(/en\/home-page\.json: array "outer\.steps" is empty/u),
+    ]);
+  });
+
+  it('does not take an empty section for the same empty array', () => {
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': { ...HOME_PAGE, steps: [] },
+      'uk/home-page.json': { ...HOME_PAGE, steps: {} },
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringMatching(/en\/home-page\.json: array "steps" is empty/u),
+      expect.stringMatching(/uk\/home-page\.json: section "steps" is empty/u),
+    ]);
+  });
+
+  it.each([
+    { state: 'empty', steps: [] },
+    { state: 'filled', steps: ['One', 'Two'] },
+  ])('passes when the same $state array is in every locale', ({ steps }) => {
+    const homePage = { ...HOME_PAGE, steps };
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': homePage,
+      'uk/home-page.json': homePage,
+    });
+
+    expect(actual.problemList).toEqual([]);
     expect(actual.status).toBe(0);
+  });
+
+  it('reports only the missing item of a shorter array', () => {
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': { ...HOME_PAGE, steps: ['One', 'Two'] },
+      'uk/home-page.json': { ...HOME_PAGE, steps: ['One'] },
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringMatching(/uk\/home-page\.json: missing key "steps\.1"/u),
+    ]);
   });
 });
 
@@ -651,6 +727,16 @@ describe('flat layout', () => {
     expect(actual.status).toBe(1);
     expect(actual.problemList).toEqual([
       expect.stringMatching(/en\.json: section "section" is empty/u),
+    ]);
+  });
+
+  it('reports an array that is empty in one locale file and absent in the other', () => {
+    const messages = { navigation: prepareNavigation() };
+    const actual = runParity({ 'en.json': { ...messages, steps: [] }, 'uk.json': messages });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringMatching(/en\.json: array "steps" is empty/u),
     ]);
   });
 });
