@@ -6,6 +6,7 @@ import {
   getClaimState,
   heartbeatClaim,
   main,
+  parseUiFlag,
   reapClaims,
   releaseClaim,
   takeoverClaim,
@@ -422,6 +423,19 @@ describe('heartbeatClaim', () => {
   });
 });
 
+describe('parseUiFlag', () => {
+  it.each([
+    ['Implemented.\nUI: no', 'no'],
+    ['UI: YES\nKNOWLEDGE-DELTA: none', 'yes'],
+    ['UI: yes\nRe-checked after the fix.\nUI: no', 'no'],
+    ['UI: no\nUI: yes', 'yes'],
+    ['No UI line here (UI: no inline).', null],
+    ['', null],
+  ])('reads the last UI line of %j as %s', (body, expected) => {
+    expect(parseUiFlag(body)).toBe(expected);
+  });
+});
+
 describe('takeoverClaim', () => {
   it('looks for the branch with the prefix of the config', async () => {
     const ctx = createTestContext({
@@ -462,6 +476,23 @@ describe('takeoverClaim', () => {
     });
     expect(ctx.gh.listStoredComments(number)).toHaveLength(3);
     expect(ctx.gh.getLabelNameList(number)).toContain('in progress');
+  });
+
+  it('continues a story without UI at the pull request, not at the local review (T-144)', async () => {
+    const ctx = createClaimContext();
+    const { number } = await seedStaleClaim(ctx);
+
+    ctx.gh.seedComment({
+      number,
+      body: withMarker(
+        { role: 'team-lead', agent: AGENT_ONE, kind: 'status', phase: 'review', round: 1 },
+        'Implemented.\nUI: no',
+      ),
+    });
+
+    const { lastStatus } = await takeoverClaim(ctx, { number, agent: AGENT_TWO });
+
+    expect(lastStatus).toMatchObject({ phase: 'pr', round: null, carriedLineList: ['UI: no'] });
   });
 
   it('tells the old holder it was superseded when it tries to heartbeat', async () => {

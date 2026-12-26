@@ -62,8 +62,8 @@ Runs in your own context.
 4. **Next phase.**
    - fresh story: `spec`, `round=1`;
    - takeover: the `phase` and `round` of `lastStatus`;
-   - the queue item has `resume` (a human cleared `needs human` or `needs input`): `resume.phase` with the counters reset (`round=1`, and no round for `gate`). For a story whose last phase was `fix`, `gate` or `merge`, the queue already answers `resume.phase=gate` (T-79); the runner claims such a story itself and evaluates the gates before any fix (T-131), so you see it only as a takeover. The claim writes `resume.phase` as it is: it never re-reads a `kind=report` comment to judge a verdict again, and never turns a nit into a must-fix (T-94).
-5. **Carried lines.** When the queue item has `resume.carriedLineList`, or the takeover answered `lastStatus.carriedLineList`, copy each of its lines (`UI:`, `KNOWLEDGE-DELTA:`) as it is into the body of the new status. Without `UI: no` the runner takes the dev-server lock for a review that starts no app.
+   - the queue item has `resume` (a human cleared `needs human` or `needs input`): `resume.phase` with the counters reset (`round=1`, and no round for `pr` and `gate`). For a story whose last phase was `fix`, `gate` or `merge`, the queue already answers `resume.phase=gate` (T-79); the runner claims such a story itself and evaluates the gates before any fix (T-131), so you see it only as a takeover. The claim writes `resume.phase` as it is: it never re-reads a `kind=report` comment to judge a verdict again, and never turns a nit into a must-fix (T-94).
+5. **Carried lines.** When the queue item has `resume.carriedLineList`, or the takeover answered `lastStatus.carriedLineList`, copy each of its lines (`UI:`, `KNOWLEDGE-DELTA:`) as it is into the body of the new status. The `UI:` line decides whether the story has a local review (section 5), and the `pr` phase reads it.
 6. Section 9 with that phase, then `AFK-NEXT: continue`.
 
 ## 3. spec
@@ -86,17 +86,17 @@ Subagent `afk-spec-reviewer`. Input: issue number, change folder path, `round`. 
 
 Subagent `afk-implementer`, mode `implement`. Input: issue number, branch, change folder path, `round` (local review round, default 1), `attempt` (default 1), and when `round` > 1 or `attempt` > 1 the `statusCommentId` with the findings or the failure report.
 
-- `RESULT: pass` → verify yourself: `git status --short` is clean, `git log origin/<branch>..HEAD` is empty (everything is pushed), the change folder is archived under `docs/changes/archive/`. Then status `phase=review round=<round>`; copy the subagent's `UI: yes|no` and `KNOWLEDGE-DELTA:` lines into the body → `AFK-NEXT: continue`. When the report has a `Deviations` list, record it first (section 12).
+- `RESULT: pass` → verify yourself: `git status --short` is clean, `git log origin/<branch>..HEAD` is empty (everything is pushed), the change folder is archived under `docs/changes/archive/`. Then the next phase by the subagent's `UI:` line (T-144): `UI: no` → status `phase=pr`, with no `round`; `UI: yes`, or no `UI:` line → status `phase=review round=<round>`. Copy the `UI:` and `KNOWLEDGE-DELTA:` lines into the body → `AFK-NEXT: continue`. When the report has a `Deviations` list, record it first (section 12).
 - `RESULT: fail` because a command the phase needs was denied → escalate, whatever the attempt (section 13).
 - `RESULT: fail` and `attempt` < `retries.implementAttempts` → status `phase=implement round=<round> attempt=<attempt+1>`, the failure report in the body → `AFK-NEXT: continue`.
 - `RESULT: fail` and `attempt` ≥ `retries.implementAttempts` → escalate.
 
 ## 6. review
 
-Subagent `afk-reviewer`. Input: issue number, branch, `round`, and the `UI:` line of the last status comment. The runner holds the machine lock `devserver` for this whole tick only when that status says `UI: yes` (or has no `UI:` line), so:
+Only for a story with UI, or without a `UI:` line (T-144): the queue answers `pr` for a `phase=review` status that says `UI: no`. Subagent `afk-reviewer`. Input: issue number, branch, `round`, and the `UI:` line of the last status comment. The runner holds the machine lock `devserver` for this whole tick, so:
 
 - **nothing in this tick pushes or commits**, because the verdict is about one fixed commit, and nothing in it starts an e2e run, which would wait for the same lock;
-- the subagent does the visual QA for a UI change itself, in both themes and in the interactive states; with `UI: no` it starts no app and answers `VERDICT: blocked` if `visual-qa.md` still requires visual QA for the diff.
+- the subagent does the visual QA for a UI change itself, in both themes and in the interactive states.
 
 Then:
 
@@ -120,6 +120,8 @@ Runs in your own context.
 
    ## Test plan
    <gates run with --force and their result; specs added; the visual QA done in the review phase>
+   <when the last status says `UI: no`, this line as it is:>
+   Local review: skipped, the story has no UI (T-144).
 
    Knowledge delta: <what was updated, or `none`>
 
