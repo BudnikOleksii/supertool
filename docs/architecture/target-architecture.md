@@ -33,7 +33,7 @@ packages/
 │
 └── tooling, outside the stack
     ├── lint-config/  stylelint-config/  typescript-config/
-    ├── port-fakes/   @supertool/port-fakes    typed fakes of every port, test-only (T-52)
+    ├── port-fakes/   @supertool/port-fakes    typed fakes of every port, prepareDeferred; test-only (T-52)
     └── (apps/storybook, apps/e2e are tooling apps)
 ```
 
@@ -433,9 +433,10 @@ The rule (T-40) keeps the dependency direction intact: **logic lives in the slic
 const DashboardPage: FC<Props> = async (props) => {
   const [{ locale }, searchParams] = await Promise.all([props.params, props.searchParams]);
   const { backendApi } = await getServerPorts();
-  const profile = await requireOnboardedProfile({ backendApi, locale });
+  await requireOnboardedProfile({ backendApi, locale });
+  const range = await resolveDashboardSearchParams(backendApi.transactions, searchParams, locale);
 
-  return <DashboardScreen backendApi={backendApi} locale={locale} profile={profile} searchParams={searchParams} />;
+  return <DashboardScreen analyticsApi={backendApi.analytics} transactionsApi={backendApi.transactions} locale={locale} {...range} />;
 };
 ```
 

@@ -8,12 +8,12 @@ import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import type { AuthGateway, AuthResult } from '@supertool/core/src/ports/auth-gateway';
 import { PortsContext } from '@supertool/lib/src/ports-context/ports-context';
 import { createFakeClientPorts } from '@supertool/port-fakes/src/create-fake-client-ports';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { SignUpFormProps } from './SignUpForm';
 
 import { SignUpForm } from './SignUpForm';
 import { CONSOLE_METHOD_LIST, findLeakList } from './test-support/find-leak-list';
-import { prepareDeferred } from './test-support/prepare-deferred';
 import { TestMessages } from './test-support/TestMessages';
 
 const PASSWORD = 'supersecret123';

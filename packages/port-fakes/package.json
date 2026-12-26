@@ -2,7 +2,7 @@
   "name": "@supertool/port-fakes",
   "version": "0.0.0",
   "private": true,
-  "description": "supertool typed fakes of every port, for tests and stories only",
+  "description": "supertool typed fakes of every port and a pending-request helper, for tests and stories only",
   "scripts": {
     "type-check": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint",

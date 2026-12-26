@@ -84,10 +84,19 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - No limit of `apps/money-tracker` went down: none of the violations it counts was in these three routes.
 - Left for the other parts of 09b: `landing`, `onboarding`, `dashboard`, `transactions`, `categories`.
 
+## Outcome of 09b, part 2 (2026-12-26): `dashboard`, `categories`, `onboarding`
+
+- `DashboardScreen`, `CategoriesScreen`, `CategoryNewScreen`, `CategoryEditScreen` and `OnboardingScreen` in `@supertool/surfaces`. The routes keep every read that can redirect: the profile, the range of the dashboard, the categories of the two form pages.
+- `CategoriesStepWithImport` holds no state, so it moved unchanged: a private client component that fills the slot of `CategoriesStep`. The state of the step stays in the feature.
+- The namespaces `dashboardPage`, `categoriesPage` and `onboardingPage` became `dashboardSurface`, `categoriesSurface` (one section per screen, and `form` for the two form screens) and `onboardingSurface`.
+- No limit of `apps/money-tracker` went down: none of the violations it counts was in these five routes.
+- DEBT-06 #19: the description of the onboarding card stands on the left.
+- DEBT-06 #26: the message of a failed request in the categories step goes away when an import or its preview starts, and when the import succeeds.
+
 ## Outcome of 09b, the `transactions` surface (2026-12-26)
 
 - Six screens in `packages/surfaces/src/transactions`, one per route under `transactions/`. The route keeps the read of the period, the categories and the transaction, because each of them can redirect; a screen gets the result.
 - The namespaces `transactionsPage`, `transactionsByCategoryPage` and `transactionsImportPage`, and the page texts of `transactionForm`, became `transactionsSurface`.
 - `apps/money-tracker` lowers `adapter-boundaries/ui-vendors` from 5 to 4.
-- `components/read-failure-alert/` of the app stays for the `categories` routes; the surface has its own `ReadFailureAlert`. The app's copy goes away with the `categories` surface.
+- `components/read-failure-alert/` of the app is deleted: the `transactions` surface has its own `ReadFailureAlert`, and no route uses the old one.
 - DEBT-06 item 21 is done in the same PR.

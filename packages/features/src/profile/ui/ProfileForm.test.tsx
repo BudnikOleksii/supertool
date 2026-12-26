@@ -8,11 +8,11 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { UpdateProfileAction } from '../api/create-update-profile-action';
 
 import { ProfileForm } from './ProfileForm';
-import { prepareDeferred } from './test-support/prepare-deferred';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children }: PropsWithChildren) => <a href="/sign-in">{children}</a>,

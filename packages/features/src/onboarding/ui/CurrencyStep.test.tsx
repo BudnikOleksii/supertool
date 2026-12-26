@@ -4,12 +4,12 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 import type { ComboboxOption } from '@supertool/ui/src/combobox/Combobox';
 
 import type { UpdateDefaultCurrencyAction } from '../api/create-update-default-currency-action';
 
 import { CurrencyStep } from './CurrencyStep';
-import { prepareDeferred } from './test-support/prepare-deferred';
 import { TestMessages } from './test-support/TestMessages';
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
