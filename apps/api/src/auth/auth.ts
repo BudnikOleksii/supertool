@@ -1,12 +1,12 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 
 import { parseEnv } from '../app/env.schema';
+import { createDatabase } from '../database/create-database';
 import { generateId } from '../database/generate-id';
 import { accounts } from '../database/schemas/accounts';
 import { DEFAULT_ROLE, roleEnum } from '../database/schemas/enums';
@@ -26,7 +26,7 @@ const env = parseEnv();
 
 export const authDatabasePool = new Pool({ connectionString: env.DATABASE_URL });
 
-const db = drizzle(authDatabasePool);
+const db = createDatabase(authDatabasePool);
 
 const parseLocaleInput = (value: unknown): LocaleCode | undefined =>
   LOCALE_CODE_LIST.find((localeCode) => localeCode === value);

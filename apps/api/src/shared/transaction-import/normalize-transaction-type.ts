@@ -1,4 +1,4 @@
-import type { TransactionType } from '../schemas/enums';
+import type { TransactionType } from '../../database/schemas/enums';
 
 const SOURCE_INCOME = 'Income';
 

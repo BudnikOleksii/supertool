@@ -15,14 +15,14 @@ import { updateLocale } from '../server-actions/profile';
 interface Props extends PropsWithChildren {
   isSignedIn: boolean;
   userName?: string | undefined;
-  navItems: NavItem[];
+  navItemList: NavItem[];
   landingFooter?: ReactNode;
 }
 
 export const AppShellSection: FC<Props> = ({
   isSignedIn,
   userName,
-  navItems,
+  navItemList,
   landingFooter,
   children,
 }) => {
@@ -54,7 +54,7 @@ export const AppShellSection: FC<Props> = ({
   return (
     <AppShell
       tools={TOOL_LIST}
-      navItems={navItems}
+      navItemList={navItemList}
       userName={userName}
       footer={pathname === ROUTES.home ? landingFooter : undefined}
       onLocaleChange={handleLocaleChange}

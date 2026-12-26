@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { Decimal } from 'decimal.js';
 import { expect } from 'vitest';
 
-import type { SeedSourceRecord } from '../../src/database/seeds/seed.types.js';
+import type { SeedSourceRecord } from '../../src/shared/transaction-import/seed.types.js';
 
 const MONEY_SCALE = 2;
 

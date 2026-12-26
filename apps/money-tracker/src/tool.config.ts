@@ -4,7 +4,7 @@ import { ROUTES } from '@supertool/config/src/routes/routes';
 
 export const TOOL_CONFIG: ToolConfig = {
   nameKey: `${I18N_NAMESPACE.appFrame}.tools.moneyTracker`,
-  navItems: [
+  navItemList: [
     { href: ROUTES.dashboard, labelKey: 'dashboard', icon: 'dashboard' },
     {
       href: ROUTES.transactions,

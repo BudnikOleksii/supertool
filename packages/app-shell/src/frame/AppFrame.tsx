@@ -7,18 +7,18 @@ import { AppShellSection } from './AppShellSection';
 
 interface Props extends PropsWithChildren {
   profile: Profile | null;
-  navItems: NavItem[];
+  navItemList: NavItem[];
   landingFooter: ReactNode;
 }
 
 const getUserName = (profile: Profile | null): string | undefined =>
   profile?.onboardingCompleted ? profile.name : undefined;
 
-export const AppFrame: FC<Props> = ({ profile, navItems, landingFooter, children }) => (
+export const AppFrame: FC<Props> = ({ profile, navItemList, landingFooter, children }) => (
   <AppShellSection
     isSignedIn={profile !== null}
     userName={getUserName(profile)}
-    navItems={navItems}
+    navItemList={navItemList}
     landingFooter={profile === null ? landingFooter : undefined}
   >
     {children}

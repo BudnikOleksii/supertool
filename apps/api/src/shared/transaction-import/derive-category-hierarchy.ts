@@ -1,4 +1,4 @@
-import type { TransactionType } from '../schemas/enums';
+import type { TransactionType } from '../../database/schemas/enums';
 import type {
   CategoryHierarchy,
   ChildCategory,

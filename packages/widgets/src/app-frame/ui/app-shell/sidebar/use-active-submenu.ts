@@ -9,22 +9,25 @@ interface ActiveSubmenu {
   onToggleSubmenu: (href: string) => void;
 }
 
-const getActiveParentHrefList = (navItems: NavItem[], activeHref: string | undefined): string[] =>
-  navItems.filter((item) => checkHasActiveChild(item, activeHref)).map((item) => item.href);
+const getActiveParentHrefList = (
+  navItemList: NavItem[],
+  activeHref: string | undefined,
+): string[] =>
+  navItemList.filter((item) => checkHasActiveChild(item, activeHref)).map((item) => item.href);
 
 export const useActiveSubmenu = (
-  navItems: NavItem[],
+  navItemList: NavItem[],
   activeHref: string | undefined,
 ): ActiveSubmenu => {
   const [openHrefList, setOpenHrefList] = useState(() =>
-    getActiveParentHrefList(navItems, activeHref),
+    getActiveParentHrefList(navItemList, activeHref),
   );
   const [followedHref, setFollowedHref] = useState(activeHref);
 
   if (followedHref !== activeHref) {
     setFollowedHref(activeHref);
     setOpenHrefList((previous) => [
-      ...new Set([...previous, ...getActiveParentHrefList(navItems, activeHref)]),
+      ...new Set([...previous, ...getActiveParentHrefList(navItemList, activeHref)]),
     ]);
   }
 

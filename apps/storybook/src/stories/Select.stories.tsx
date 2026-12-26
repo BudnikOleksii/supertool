@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { FC } from 'react';
 
 import { useState } from 'react';
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
@@ -101,7 +102,7 @@ const expectLongRowsWrapped = async (popup: HTMLElement): Promise<void> => {
   ).toEqual([]);
 };
 
-const ControlledSelect = (args: SelectProps) => {
+const ControlledSelect: FC<SelectProps> = (args) => {
   const [value, setValue] = useState(args.value);
 
   const handleValueChange = (nextValue: string) => {

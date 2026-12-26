@@ -14,6 +14,7 @@ import { AnalyticsCacheService } from '../../src/modules/analytics/analytics-cac
 import { AnalyticsRepository } from '../../src/modules/analytics/analytics.repository.js';
 import { AnalyticsService } from '../../src/modules/analytics/analytics.service.js';
 import { UsersRepository } from '../../src/modules/users/users.repository.js';
+import { UsersService } from '../../src/modules/users/users.service.js';
 import { stopIntegrationApp } from '../helpers/integration-app.js';
 import {
   BOOT_TIMEOUT_MS,
@@ -343,10 +344,11 @@ const connectDatabase = (databaseUrl: string): void => {
   pool = new Pool({ connectionString: databaseUrl });
   database = drizzle(pool);
   analyticsRepository = new AnalyticsRepository(database);
+  const analyticsCache = new AnalyticsCacheService();
   analyticsService = new AnalyticsService(
     analyticsRepository,
-    new UsersRepository(database),
-    new AnalyticsCacheService(),
+    new UsersService(new UsersRepository(database), analyticsCache),
+    analyticsCache,
   );
 };
 

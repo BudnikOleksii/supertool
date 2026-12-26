@@ -31,7 +31,11 @@ const LocaleLayout: FC<Props> = async (props) => {
 
   return (
     <AppDocument locale={locale}>
-      <AppFrame profile={profile} navItems={TOOL_CONFIG.navItems} landingFooter={LANDING_FOOTER}>
+      <AppFrame
+        profile={profile}
+        navItemList={TOOL_CONFIG.navItemList}
+        landingFooter={LANDING_FOOTER}
+      >
         {children}
       </AppFrame>
     </AppDocument>

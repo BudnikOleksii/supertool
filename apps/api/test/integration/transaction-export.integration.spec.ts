@@ -13,7 +13,7 @@ import {
   DEFAULT_SORT_ORDER,
 } from '@supertool/config/src/api-limits/transaction-sort';
 
-import type { SeedSourceRecord } from '../../src/database/seeds/seed.types.js';
+import type { SeedSourceRecord } from '../../src/shared/transaction-import/seed.types.js';
 
 import { parseEnv } from '../../src/app/env.schema.js';
 import { generateId } from '../../src/database/generate-id.js';

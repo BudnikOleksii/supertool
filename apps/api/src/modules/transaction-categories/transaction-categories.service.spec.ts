@@ -11,10 +11,7 @@ import type { TransactionCategoriesRepository } from './transaction-categories.r
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';
 import { TransactionCategoriesService } from './transaction-categories.service';
 
-const FAKE_TX = { tx: true };
-
 interface MockRepository {
-  runInTransaction: ReturnType<typeof vi.fn>;
   createDefaults: ReturnType<typeof vi.fn>;
   findAllByUserId: ReturnType<typeof vi.fn>;
   findByIdScoped: ReturnType<typeof vi.fn>;
@@ -31,7 +28,6 @@ interface MockRepository {
 }
 
 const buildRepository = (overrides: Partial<MockRepository> = {}): MockRepository => ({
-  runInTransaction: vi.fn((callback: (tx: unknown) => unknown) => callback(FAKE_TX)),
   createDefaults: vi.fn(),
   findAllByUserId: vi.fn(),
   findByIdScoped: vi.fn(),
@@ -48,9 +44,16 @@ const buildRepository = (overrides: Partial<MockRepository> = {}): MockRepositor
   ...overrides,
 });
 
+const buildRepositoryOutsideTransaction = (transactionRepository: MockRepository) => ({
+  createDefaults: transactionRepository.createDefaults,
+  findAllByUserId: transactionRepository.findAllByUserId,
+  runInTransaction: async <T>(callback: (repository: MockRepository) => Promise<T>): Promise<T> =>
+    callback(transactionRepository),
+});
+
 const buildService = (repository: MockRepository): TransactionCategoriesService =>
   new TransactionCategoriesService(
-    repository as unknown as TransactionCategoriesRepository,
+    buildRepositoryOutsideTransaction(repository) as unknown as TransactionCategoriesRepository,
     new AnalyticsCacheService(),
   );
 
@@ -123,10 +126,12 @@ describe('TransactionCategoriesService.create', () => {
     await expect(service.create('user-id', { name: 'Food', type: 'expense' })).resolves.toEqual(
       expectedCategory,
     );
-    expect(repository.create).toHaveBeenCalledWith(
-      { userId: 'user-id', name: 'Food', type: 'expense', parentId: null },
-      FAKE_TX,
-    );
+    expect(repository.create).toHaveBeenCalledWith({
+      userId: 'user-id',
+      name: 'Food',
+      type: 'expense',
+      parentId: null,
+    });
   });
 });
 
@@ -190,10 +195,11 @@ describe('TransactionCategoriesService.update', () => {
     await expect(service.update('user-id', 'c1', { parentId: null })).resolves.toEqual(
       expectedCategory,
     );
-    expect(repository.update).toHaveBeenCalledWith(
-      { id: 'c1', userId: 'user-id', data: { parentId: null } },
-      FAKE_TX,
-    );
+    expect(repository.update).toHaveBeenCalledWith({
+      id: 'c1',
+      userId: 'user-id',
+      data: { parentId: null },
+    });
   });
 });
 
@@ -205,7 +211,7 @@ describe('TransactionCategoriesService.delete', () => {
     const service = buildService(repository);
 
     await expect(service.delete('user-id', 'c1', {})).resolves.toBeUndefined();
-    expect(repository.deleteScoped).toHaveBeenCalledWith('c1', 'user-id', FAKE_TX);
+    expect(repository.deleteScoped).toHaveBeenCalledWith('c1', 'user-id');
     expect(repository.reassignTransactions).not.toHaveBeenCalled();
     expect(repository.reassignChildren).not.toHaveBeenCalled();
   });
@@ -251,15 +257,17 @@ describe('TransactionCategoriesService.delete', () => {
       reassignChildrenToParentId: null,
     });
 
-    expect(repository.reassignTransactions).toHaveBeenCalledWith(
-      { fromCategoryId: 'c1', toCategoryId: 'target', userId: 'user-id' },
-      FAKE_TX,
-    );
-    expect(repository.reassignChildren).toHaveBeenCalledWith(
-      { fromParentId: 'c1', toParentId: null, userId: 'user-id' },
-      FAKE_TX,
-    );
-    expect(repository.deleteScoped).toHaveBeenCalledWith('c1', 'user-id', FAKE_TX);
+    expect(repository.reassignTransactions).toHaveBeenCalledWith({
+      fromCategoryId: 'c1',
+      toCategoryId: 'target',
+      userId: 'user-id',
+    });
+    expect(repository.reassignChildren).toHaveBeenCalledWith({
+      fromParentId: 'c1',
+      toParentId: null,
+      userId: 'user-id',
+    });
+    expect(repository.deleteScoped).toHaveBeenCalledWith('c1', 'user-id');
   });
 
   it('rejects a missing transaction reassignment target with 422', async () => {
@@ -447,10 +455,11 @@ describe('TransactionCategoriesService: no third level on delete', () => {
 
     await service.delete('user-id', 'c1', { reassignChildrenToParentId: null });
 
-    expect(repository.reassignChildren).toHaveBeenCalledWith(
-      { fromParentId: 'c1', toParentId: null, userId: 'user-id' },
-      FAKE_TX,
-    );
-    expect(repository.deleteScoped).toHaveBeenCalledWith('c1', 'user-id', FAKE_TX);
+    expect(repository.reassignChildren).toHaveBeenCalledWith({
+      fromParentId: 'c1',
+      toParentId: null,
+      userId: 'user-id',
+    });
+    expect(repository.deleteScoped).toHaveBeenCalledWith('c1', 'user-id');
   });
 });

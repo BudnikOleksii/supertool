@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { TRANSACTION_IMPORT_MAX_ROWS } from '@supertool/config/src/api-limits/transaction-import';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
-import type { SeedReport } from '../../database/seeds/seed.types';
+import type { SeedReport } from '../../shared/transaction-import/seed.types';
 import type { TransactionsRepository } from './transactions.repository';
 
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';

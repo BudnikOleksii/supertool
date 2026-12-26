@@ -65,7 +65,7 @@ describe('AppShellSection', () => {
 
   it('signs out through the auth port, then goes to sign-in and refreshes', async () => {
     signOut.mockResolvedValue(undefined);
-    render(<AppShellSection navItems={NAV_ITEM_FIXTURE_LIST} isSignedIn userName="Ada" />, {
+    render(<AppShellSection navItemList={NAV_ITEM_FIXTURE_LIST} isSignedIn userName="Ada" />, {
       wrapper: PortsWrapper,
     });
 
@@ -81,7 +81,7 @@ describe('AppShellSection', () => {
   });
 
   it('opens the settings page', () => {
-    render(<AppShellSection navItems={NAV_ITEM_FIXTURE_LIST} isSignedIn userName="Ada" />, {
+    render(<AppShellSection navItemList={NAV_ITEM_FIXTURE_LIST} isSignedIn userName="Ada" />, {
       wrapper: PortsWrapper,
     });
 
@@ -91,7 +91,7 @@ describe('AppShellSection', () => {
   });
 
   it('saves the chosen locale of a signed-in user who has not finished the onboarding', () => {
-    render(<AppShellSection navItems={NAV_ITEM_FIXTURE_LIST} isSignedIn />, {
+    render(<AppShellSection navItemList={NAV_ITEM_FIXTURE_LIST} isSignedIn />, {
       wrapper: PortsWrapper,
     });
 
@@ -101,7 +101,7 @@ describe('AppShellSection', () => {
   });
 
   it('sends no request for the chosen locale of a visitor', () => {
-    render(<AppShellSection navItems={NAV_ITEM_FIXTURE_LIST} isSignedIn={false} />, {
+    render(<AppShellSection navItemList={NAV_ITEM_FIXTURE_LIST} isSignedIn={false} />, {
       wrapper: PortsWrapper,
     });
 
@@ -114,7 +114,7 @@ describe('AppShellSection', () => {
     usePathname.mockReturnValue('/');
     render(
       <AppShellSection
-        navItems={NAV_ITEM_FIXTURE_LIST}
+        navItemList={NAV_ITEM_FIXTURE_LIST}
         isSignedIn={false}
         landingFooter={LANDING_FOOTER}
       />,
@@ -130,7 +130,7 @@ describe('AppShellSection', () => {
     usePathname.mockReturnValue('/sign-in');
     render(
       <AppShellSection
-        navItems={NAV_ITEM_FIXTURE_LIST}
+        navItemList={NAV_ITEM_FIXTURE_LIST}
         isSignedIn={false}
         landingFooter={LANDING_FOOTER}
       />,

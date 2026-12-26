@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { FC } from 'react';
 
 import { useState } from 'react';
 import { fn } from 'storybook/test';
@@ -17,7 +18,11 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const PaginationDemo = ({ initialPage }: { initialPage: number }) => {
+interface PaginationDemoProps {
+  initialPage: number;
+}
+
+const PaginationDemo: FC<PaginationDemoProps> = ({ initialPage }) => {
   const [page, setPage] = useState(initialPage);
 
   return <Pagination page={page} limit={20} total={100} onPageChange={setPage} />;

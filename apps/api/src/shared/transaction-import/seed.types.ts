@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { TransactionType } from '../schemas/enums';
+import type { TransactionType } from '../../database/schemas/enums';
 
 export const seedSourceRecordSchema = z.object({
   Date: z.string(),

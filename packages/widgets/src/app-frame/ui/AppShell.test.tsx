@@ -56,20 +56,20 @@ const openDrawer = () => {
 };
 
 interface RenderOptions {
-  navItems?: NavItem[];
+  navItemList?: NavItem[];
   onLocaleChange?: AppShellProps['onLocaleChange'];
   footer?: AppShellProps['footer'];
 }
 
 const renderAppShell = (
   userName?: string,
-  { navItems = NAV_ITEM_FIXTURE_LIST, onLocaleChange = vi.fn(), footer }: RenderOptions = {},
+  { navItemList = NAV_ITEM_FIXTURE_LIST, onLocaleChange = vi.fn(), footer }: RenderOptions = {},
 ) => {
   render(
     <NextIntlClientProvider locale="en" messages={TEST_MESSAGES}>
       <AppShell
         tools={TOOL_FIXTURE_LIST}
-        navItems={navItems}
+        navItemList={navItemList}
         userName={userName}
         footer={footer}
         onLocaleChange={onLocaleChange}

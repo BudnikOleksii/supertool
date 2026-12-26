@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { FC } from 'react';
 
 import { useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
@@ -6,7 +7,7 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import type { TimePickerProps } from '@supertool/ui/src/time-picker/TimePicker';
 import { TimePicker } from '@supertool/ui/src/time-picker/TimePicker';
 
-const ControlledTimePicker = (args: TimePickerProps) => {
+const ControlledTimePicker: FC<TimePickerProps> = (args) => {
   const [value, setValue] = useState(args.value ?? '00:00');
 
   const handleChange = (nextValue: string) => {
