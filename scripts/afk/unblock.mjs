@@ -1,10 +1,10 @@
 import { parseArgs } from 'node:util';
 
 import { EMPTY_LENGTH } from '../ops/changed-areas.mjs';
-import { runCli } from './cli.mjs';
+import { AfkError, runCli } from './cli.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
 import { GhError } from './gh.mjs';
-import { moveLabel, TRANSITION_VIA } from './labels.mjs';
+import { FROM_LABEL_MISSING_CODE, moveLabel, TRANSITION_VIA } from './labels.mjs';
 import { checkIsTrustedLogin } from './markers.mjs';
 
 const BLOCKED_BY_LINE_PATTERN = /^[ \t>*_-]*Blocked by\b(?<blockers>[^\n]*)$/gim;
@@ -71,6 +71,21 @@ const listBlockedStoryList = async ({ gh, config }) => {
   return issueList.filter((issue) => issue.pull_request === undefined);
 };
 
+// The list of GitHub can still have a story whose label another run took away seconds ago.
+const moveToReady = async (ctx, number) => {
+  try {
+    await moveLabel(ctx, { number, from: 'blocked', to: 'ready', via: TRANSITION_VIA.UNBLOCK });
+
+    return true;
+  } catch (error) {
+    if (!(error instanceof AfkError) || error.code !== FROM_LABEL_MISSING_CODE) {
+      throw error;
+    }
+
+    return false;
+  }
+};
+
 const unblockStory = async (ctx, { issue: { number, user, body }, readBlockerState }) => {
   if (!checkIsTrustedLogin(user?.login, ctx.config.humans)) {
     return { skipped: { number, reason: 'untrusted-author' } };
@@ -88,9 +103,9 @@ const unblockStory = async (ctx, { issue: { number, user, body }, readBlockerSta
     return { stillBlocked: { number, openBlockerList } };
   }
 
-  await moveLabel(ctx, { number, from: 'blocked', to: 'ready', via: TRANSITION_VIA.UNBLOCK });
-
-  return { unblocked: { number, blockerNumberList } };
+  return (await moveToReady(ctx, number))
+    ? { unblocked: { number, blockerNumberList } }
+    : { skipped: { number, reason: 'no-longer-blocked' } };
 };
 
 export const unblockStories = async (ctx) => {
