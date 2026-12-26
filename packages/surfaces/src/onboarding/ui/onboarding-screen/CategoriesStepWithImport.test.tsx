@@ -123,6 +123,20 @@ describe('CategoriesStepWithImport: one action at a time', () => {
     await waitForDisabled(['useDefaultsButton', 'skipButton'], false);
   });
 
+  it('hides the message of a failed request when a file is checked', async () => {
+    completeOnboarding.mockResolvedValue({ status: 'error', code: 'UNKNOWN' });
+    previewImportAction.mockResolvedValue({ status: 'success', preview: PREVIEW });
+    renderStep();
+    fireEvent.click(screen.getByRole('button', { name: 'skipButton' }));
+    await screen.findByRole('alert');
+    await waitForDisabled(['skipButton'], false);
+
+    selectValidFile();
+    fireEvent.click(screen.getByRole('button', { name: 'previewButton' }));
+    await screen.findByRole('button', { name: 'executeButton' });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('locks the import, which keeps its text, while the default categories are added', async () => {
     const assignment = prepareDeferred<typeof DEFAULTS_RESULT>();
     assignDefaultCategories.mockReturnValue(assignment.promise);

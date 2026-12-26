@@ -64,6 +64,19 @@ export const useCategoriesStep = ({
     });
   };
 
+  const handleImportPendingChange = (isPending: boolean): void => {
+    setIsImportPending(isPending);
+
+    if (isPending) {
+      setErrorCode(null);
+    }
+  };
+
+  const handleImported = (importReport: TransactionImportResponseDto): void => {
+    setErrorCode(null);
+    setReport(importReport);
+  };
+
   return {
     isPending: isActionPending || isImportPending,
     isActionPending,
@@ -73,7 +86,7 @@ export const useCategoriesStep = ({
     hasCategoriesReady: defaultsResult !== null || report !== null,
     handleAssignDefaults,
     handleComplete,
-    handleImportPendingChange: setIsImportPending,
-    handleImported: setReport,
+    handleImportPendingChange,
+    handleImported,
   };
 };
