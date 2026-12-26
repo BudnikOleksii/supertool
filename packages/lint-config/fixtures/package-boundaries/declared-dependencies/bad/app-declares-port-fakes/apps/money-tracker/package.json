@@ -1,0 +1,7 @@
+{
+  "name": "@supertool/money-tracker",
+  "private": true,
+  "devDependencies": {
+    "@supertool/port-fakes": "workspace:*"
+  }
+}

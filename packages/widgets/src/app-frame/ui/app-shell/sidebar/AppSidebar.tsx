@@ -26,7 +26,7 @@ import { useDrawerModal } from './use-drawer-modal';
 
 interface Props {
   tools: ToolRegistryEntry[];
-  navItems: NavItem[];
+  navItemList: NavItem[];
 }
 
 const CHEVRON_SIZE = 16;
@@ -34,15 +34,15 @@ const COLLAPSE_ICON_SIZE = 18;
 const EMPTY_LIST_LENGTH = 0;
 const DRAWER_TAB_INDEX = -1;
 
-export const AppSidebar: FC<Props> = ({ tools, navItems }) => {
+export const AppSidebar: FC<Props> = ({ tools, navItemList }) => {
   const translate = useTranslations(I18N_NAMESPACE.appFrame);
   const labelTranslate = useTranslations(`${I18N_NAMESPACE.appFrame}.labels`);
   const { isCollapsed, isMobileOpen, onToggleCollapse, onCloseMobile } = useSidebar();
   const pathname = usePathname();
   const sidebarRef = useRef<HTMLElement>(null);
 
-  const activeHref = useMemo(() => getActiveHref(pathname, navItems), [pathname, navItems]);
-  const { openHrefList, onToggleSubmenu } = useActiveSubmenu(navItems, activeHref);
+  const activeHref = useMemo(() => getActiveHref(pathname, navItemList), [pathname, navItemList]);
+  const { openHrefList, onToggleSubmenu } = useActiveSubmenu(navItemList, activeHref);
 
   useDrawerEscapeClose(isMobileOpen, onCloseMobile);
   useDrawerModal(isMobileOpen, sidebarRef);
@@ -70,7 +70,7 @@ export const AppSidebar: FC<Props> = ({ tools, navItems }) => {
         </div>
 
         <nav className={styles.nav} aria-label={translate('primaryNav')}>
-          {navItems.map((item) => {
+          {navItemList.map((item) => {
             const children = item.children ?? [];
 
             if (children.length > EMPTY_LIST_LENGTH) {

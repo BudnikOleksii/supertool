@@ -16,7 +16,7 @@ import type { MonthlySummaryResponseDto } from './dtos/monthly-summary-response.
 import type { TopCategoriesResponseDto } from './dtos/top-categories-response.dto';
 import type { TrendResponseDto } from './dtos/trend-response.dto';
 
-import { UsersRepository } from '../users/users.repository';
+import { UsersService } from '../users/users.service';
 import { AnalyticsCacheService, getAnalyticsCacheKey } from './analytics-cache.service';
 import { AnalyticsRepository } from './analytics.repository';
 
@@ -26,7 +26,7 @@ const ZERO_AMOUNT = '0.00';
 export class AnalyticsService {
   constructor(
     @Inject(AnalyticsRepository) private readonly analyticsRepository: AnalyticsRepository,
-    @Inject(UsersRepository) private readonly usersRepository: UsersRepository,
+    @Inject(UsersService) private readonly usersService: UsersService,
     @Inject(AnalyticsCacheService) private readonly analyticsCache: AnalyticsCacheService,
   ) {}
 
@@ -34,8 +34,7 @@ export class AnalyticsService {
     userId: string,
     query: FindSummaryQueryDto,
   ): Promise<MonthlySummaryResponseDto> {
-    const user = await this.usersRepository.findByIdScoped(userId);
-    const currency = user?.defaultCurrency ?? null;
+    const currency = await this.usersService.findDefaultCurrency(userId);
 
     if (currency === null) {
       return { income: ZERO_AMOUNT, expense: ZERO_AMOUNT, net: ZERO_AMOUNT, currency: NO_CURRENCY };
@@ -64,8 +63,7 @@ export class AnalyticsService {
     userId: string,
     query: FindBreakdownQueryDto,
   ): Promise<CategoryBreakdownResponseDto> {
-    const user = await this.usersRepository.findByIdScoped(userId);
-    const currency = user?.defaultCurrency ?? null;
+    const currency = await this.usersService.findDefaultCurrency(userId);
 
     if (currency === null) {
       return { breakdown: [], totalExpense: ZERO_AMOUNT, currency: NO_CURRENCY };
@@ -91,8 +89,7 @@ export class AnalyticsService {
   }
 
   async getMonthlyTrend(userId: string, query: FindTrendQueryDto): Promise<TrendResponseDto> {
-    const user = await this.usersRepository.findByIdScoped(userId);
-    const currency = user?.defaultCurrency ?? null;
+    const currency = await this.usersService.findDefaultCurrency(userId);
 
     if (currency === null) {
       return { trend: [], currency: NO_CURRENCY };
@@ -121,8 +118,7 @@ export class AnalyticsService {
     userId: string,
     query: FindTopCategoriesQueryDto,
   ): Promise<TopCategoriesResponseDto> {
-    const user = await this.usersRepository.findByIdScoped(userId);
-    const currency = user?.defaultCurrency ?? null;
+    const currency = await this.usersService.findDefaultCurrency(userId);
 
     if (currency === null) {
       return { categories: [], totalExpense: ZERO_AMOUNT, currency: NO_CURRENCY };
@@ -154,8 +150,7 @@ export class AnalyticsService {
     userId: string,
     query: FindDailySpendingQueryDto,
   ): Promise<DailySpendingResponseDto> {
-    const user = await this.usersRepository.findByIdScoped(userId);
-    const currency = user?.defaultCurrency ?? null;
+    const currency = await this.usersService.findDefaultCurrency(userId);
 
     if (currency === null) {
       return { days: [], totalExpense: ZERO_AMOUNT, currency: NO_CURRENCY };
@@ -184,8 +179,7 @@ export class AnalyticsService {
     userId: string,
     query: FindByCategoryQueryDto,
   ): Promise<ByCategoryResponseDto> {
-    const user = await this.usersRepository.findByIdScoped(userId);
-    const currency = user?.defaultCurrency ?? null;
+    const currency = await this.usersService.findDefaultCurrency(userId);
 
     if (currency === null) {
       return { categories: [], currency: NO_CURRENCY };

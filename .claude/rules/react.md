@@ -26,7 +26,7 @@ Mostly what lint does not check; where a rule exists, the line names it. Data fe
 
 - **`packages/shared/ui` (`@supertool/ui`, T-90):** one flat directory per component. A hook or helper used only by that component sits next to it as a file; a helper shared by several design-system components goes to `packages/shared/ui/src/lib/`. The tree below shows this layout.
 - **The `shared/*` packages and the layer packages (`features`, `entities`, `widgets`, `surfaces`, `app-shell`; T-72):** no `components/`, `hooks/`, `types/`, `utils/`, `helpers/` or `constants/` directory at any depth (`slice-boundaries/slice-segments`).
-- **`apps/money-tracker`** keeps the layout of `apps/money-tracker/AGENTS.md` (routes and components with their own `components/`, `constants/`, `utils/` and `hooks/`) until its code is migrated.
+- **`apps/money-tracker`** holds route files only; see `apps/money-tracker/AGENTS.md`.
 
 ```text
 packages/shared/ui/src/my-component/

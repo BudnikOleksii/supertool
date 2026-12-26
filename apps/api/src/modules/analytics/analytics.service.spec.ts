@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { UsersRepository } from '../users/users.repository';
+import type { UsersService } from '../users/users.service';
 import type { AnalyticsRepository } from './analytics.repository';
 
 import { AnalyticsCacheService } from './analytics-cache.service';
@@ -15,12 +15,12 @@ const buildQuery = (): { dateFrom: string; dateTo: string } => ({
 
 const buildAnalyticsService = (
   analyticsRepository: Partial<AnalyticsRepository>,
-  usersRepository: Partial<UsersRepository>,
+  usersService: Partial<UsersService>,
   analyticsCache: AnalyticsCacheService = new AnalyticsCacheService(),
 ): AnalyticsService =>
   new AnalyticsService(
     analyticsRepository as unknown as AnalyticsRepository,
-    usersRepository as unknown as UsersRepository,
+    usersService as unknown as UsersService,
     analyticsCache,
   );
 
@@ -33,12 +33,12 @@ describe('AnalyticsService', () => {
       currency: 'UAH',
     };
     const getMonthlySummary = vi.fn().mockResolvedValue(expectedSummary);
-    const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: 'UAH' });
-    const service = buildAnalyticsService({ getMonthlySummary }, { findByIdScoped });
+    const findDefaultCurrency = vi.fn().mockResolvedValue('UAH');
+    const service = buildAnalyticsService({ getMonthlySummary }, { findDefaultCurrency });
 
     const actual = await service.getMonthlySummary('user-id', buildQuery());
 
-    expect(findByIdScoped).toHaveBeenCalledWith('user-id');
+    expect(findDefaultCurrency).toHaveBeenCalledWith('user-id');
     expect(getMonthlySummary).toHaveBeenCalledWith({
       userId: 'user-id',
       currency: 'UAH',
@@ -50,19 +50,8 @@ describe('AnalyticsService', () => {
 
   it('returns zero figures without querying when the user has no default currency', async () => {
     const getMonthlySummary = vi.fn();
-    const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: null });
-    const service = buildAnalyticsService({ getMonthlySummary }, { findByIdScoped });
-
-    const actual = await service.getMonthlySummary('user-id', buildQuery());
-
-    expect(actual).toEqual({ income: '0.00', expense: '0.00', net: '0.00', currency: '' });
-    expect(getMonthlySummary).not.toHaveBeenCalled();
-  });
-
-  it('returns zero figures when the user cannot be found', async () => {
-    const getMonthlySummary = vi.fn();
-    const findByIdScoped = vi.fn().mockResolvedValue(undefined);
-    const service = buildAnalyticsService({ getMonthlySummary }, { findByIdScoped });
+    const findDefaultCurrency = vi.fn().mockResolvedValue(null);
+    const service = buildAnalyticsService({ getMonthlySummary }, { findDefaultCurrency });
 
     const actual = await service.getMonthlySummary('user-id', buildQuery());
 
@@ -77,12 +66,12 @@ describe('AnalyticsService', () => {
       currency: 'UAH',
     };
     const getCategoryBreakdown = vi.fn().mockResolvedValue(expectedBreakdown);
-    const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: 'UAH' });
-    const service = buildAnalyticsService({ getCategoryBreakdown }, { findByIdScoped });
+    const findDefaultCurrency = vi.fn().mockResolvedValue('UAH');
+    const service = buildAnalyticsService({ getCategoryBreakdown }, { findDefaultCurrency });
 
     const actual = await service.getCategoryBreakdown('user-id', buildQuery());
 
-    expect(findByIdScoped).toHaveBeenCalledWith('user-id');
+    expect(findDefaultCurrency).toHaveBeenCalledWith('user-id');
     expect(getCategoryBreakdown).toHaveBeenCalledWith({
       userId: 'user-id',
       currency: 'UAH',
@@ -94,8 +83,8 @@ describe('AnalyticsService', () => {
 
   it('returns an empty breakdown without querying when the user has no default currency', async () => {
     const getCategoryBreakdown = vi.fn();
-    const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: null });
-    const service = buildAnalyticsService({ getCategoryBreakdown }, { findByIdScoped });
+    const findDefaultCurrency = vi.fn().mockResolvedValue(null);
+    const service = buildAnalyticsService({ getCategoryBreakdown }, { findDefaultCurrency });
 
     const actual = await service.getCategoryBreakdown('user-id', buildQuery());
 
@@ -112,15 +101,15 @@ describe('AnalyticsService', () => {
       currency: 'UAH',
     };
     const getMonthlyTrend = vi.fn().mockResolvedValue(expectedTrend);
-    const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: 'UAH' });
-    const service = buildAnalyticsService({ getMonthlyTrend }, { findByIdScoped });
+    const findDefaultCurrency = vi.fn().mockResolvedValue('UAH');
+    const service = buildAnalyticsService({ getMonthlyTrend }, { findDefaultCurrency });
 
     const actual = await service.getMonthlyTrend('user-id', {
       dateFrom: '2024-03-01',
       dateTo: '2025-02-28',
     });
 
-    expect(findByIdScoped).toHaveBeenCalledWith('user-id');
+    expect(findDefaultCurrency).toHaveBeenCalledWith('user-id');
     expect(getMonthlyTrend).toHaveBeenCalledWith({
       userId: 'user-id',
       currency: 'UAH',
@@ -132,8 +121,8 @@ describe('AnalyticsService', () => {
 
   it('returns an empty trend without querying when the user has no default currency', async () => {
     const getMonthlyTrend = vi.fn();
-    const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: null });
-    const service = buildAnalyticsService({ getMonthlyTrend }, { findByIdScoped });
+    const findDefaultCurrency = vi.fn().mockResolvedValue(null);
+    const service = buildAnalyticsService({ getMonthlyTrend }, { findDefaultCurrency });
 
     const actual = await service.getMonthlyTrend('user-id', {
       dateFrom: '2024-03-01',
@@ -161,12 +150,12 @@ describe('AnalyticsService', () => {
         currency: 'UAH',
       };
       const getTopCategories = vi.fn().mockResolvedValue(expectedTopCategories);
-      const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: 'UAH' });
-      const service = buildAnalyticsService({ getTopCategories }, { findByIdScoped });
+      const findDefaultCurrency = vi.fn().mockResolvedValue('UAH');
+      const service = buildAnalyticsService({ getTopCategories }, { findDefaultCurrency });
 
       const actual = await service.getTopCategories('user-id', buildQuery());
 
-      expect(findByIdScoped).toHaveBeenCalledWith('user-id');
+      expect(findDefaultCurrency).toHaveBeenCalledWith('user-id');
       expect(getTopCategories).toHaveBeenCalledWith({
         userId: 'user-id',
         currency: 'UAH',
@@ -183,8 +172,8 @@ describe('AnalyticsService', () => {
         totalExpense: '0.00',
         currency: 'UAH',
       });
-      const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: 'UAH' });
-      const service = buildAnalyticsService({ getTopCategories }, { findByIdScoped });
+      const findDefaultCurrency = vi.fn().mockResolvedValue('UAH');
+      const service = buildAnalyticsService({ getTopCategories }, { findDefaultCurrency });
 
       await service.getTopCategories('user-id', { ...buildQuery(), limit: 3 });
 
@@ -199,8 +188,8 @@ describe('AnalyticsService', () => {
 
     it('returns empty top categories without querying when the user has no default currency', async () => {
       const getTopCategories = vi.fn();
-      const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: null });
-      const service = buildAnalyticsService({ getTopCategories }, { findByIdScoped });
+      const findDefaultCurrency = vi.fn().mockResolvedValue(null);
+      const service = buildAnalyticsService({ getTopCategories }, { findDefaultCurrency });
 
       const actual = await service.getTopCategories('user-id', buildQuery());
 
@@ -215,12 +204,12 @@ describe('AnalyticsService', () => {
         currency: 'UAH',
       };
       const getDailySpending = vi.fn().mockResolvedValue(expectedDailySpending);
-      const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: 'UAH' });
-      const service = buildAnalyticsService({ getDailySpending }, { findByIdScoped });
+      const findDefaultCurrency = vi.fn().mockResolvedValue('UAH');
+      const service = buildAnalyticsService({ getDailySpending }, { findDefaultCurrency });
 
       const actual = await service.getDailySpending('user-id', buildQuery());
 
-      expect(findByIdScoped).toHaveBeenCalledWith('user-id');
+      expect(findDefaultCurrency).toHaveBeenCalledWith('user-id');
       expect(getDailySpending).toHaveBeenCalledWith({
         userId: 'user-id',
         currency: 'UAH',
@@ -232,8 +221,8 @@ describe('AnalyticsService', () => {
 
     it('returns empty daily spending without querying when the user has no default currency', async () => {
       const getDailySpending = vi.fn();
-      const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: null });
-      const service = buildAnalyticsService({ getDailySpending }, { findByIdScoped });
+      const findDefaultCurrency = vi.fn().mockResolvedValue(null);
+      const service = buildAnalyticsService({ getDailySpending }, { findDefaultCurrency });
 
       const actual = await service.getDailySpending('user-id', buildQuery());
 
@@ -258,12 +247,12 @@ describe('AnalyticsService', () => {
         currency: 'UAH',
       };
       const getByCategoryTotals = vi.fn().mockResolvedValue(expectedByCategory);
-      const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: 'UAH' });
-      const service = buildAnalyticsService({ getByCategoryTotals }, { findByIdScoped });
+      const findDefaultCurrency = vi.fn().mockResolvedValue('UAH');
+      const service = buildAnalyticsService({ getByCategoryTotals }, { findDefaultCurrency });
 
       const actual = await service.getByCategory('user-id', buildQuery());
 
-      expect(findByIdScoped).toHaveBeenCalledWith('user-id');
+      expect(findDefaultCurrency).toHaveBeenCalledWith('user-id');
       expect(getByCategoryTotals).toHaveBeenCalledWith({
         userId: 'user-id',
         currency: 'UAH',
@@ -275,8 +264,8 @@ describe('AnalyticsService', () => {
 
     it('returns empty categories without querying when the user has no default currency', async () => {
       const getByCategoryTotals = vi.fn();
-      const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: null });
-      const service = buildAnalyticsService({ getByCategoryTotals }, { findByIdScoped });
+      const findDefaultCurrency = vi.fn().mockResolvedValue(null);
+      const service = buildAnalyticsService({ getByCategoryTotals }, { findDefaultCurrency });
 
       const actual = await service.getByCategory('user-id', buildQuery());
 
@@ -294,8 +283,8 @@ describe('AnalyticsService', () => {
         currency: 'UAH',
       };
       const getMonthlySummary = vi.fn().mockResolvedValue(expectedSummary);
-      const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: 'UAH' });
-      const service = buildAnalyticsService({ getMonthlySummary }, { findByIdScoped });
+      const findDefaultCurrency = vi.fn().mockResolvedValue('UAH');
+      const service = buildAnalyticsService({ getMonthlySummary }, { findDefaultCurrency });
 
       const first = await service.getMonthlySummary('user-id', buildQuery());
       const second = await service.getMonthlySummary('user-id', buildQuery());
@@ -313,11 +302,11 @@ describe('AnalyticsService', () => {
         currency: 'UAH',
       };
       const getMonthlySummary = vi.fn().mockResolvedValue(expectedSummary);
-      const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: 'UAH' });
+      const findDefaultCurrency = vi.fn().mockResolvedValue('UAH');
       const analyticsCache = new AnalyticsCacheService();
       const service = buildAnalyticsService(
         { getMonthlySummary },
-        { findByIdScoped },
+        { findDefaultCurrency },
         analyticsCache,
       );
 
@@ -338,8 +327,8 @@ describe('AnalyticsService', () => {
           net: '20.00',
           currency: 'UAH',
         });
-      const findByIdScoped = vi.fn().mockResolvedValue({ defaultCurrency: 'UAH' });
-      const service = buildAnalyticsService({ getMonthlySummary }, { findByIdScoped });
+      const findDefaultCurrency = vi.fn().mockResolvedValue('UAH');
+      const service = buildAnalyticsService({ getMonthlySummary }, { findDefaultCurrency });
 
       const forUserA = await service.getMonthlySummary('user-a', buildQuery());
       const forUserB = await service.getMonthlySummary('user-b', buildQuery());

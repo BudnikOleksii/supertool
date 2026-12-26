@@ -33,7 +33,7 @@ const NAV_ITEM_LIST = buildNavItemList();
 
 interface HookProps {
   activeHref: string;
-  navItems?: NavItem[];
+  navItemList?: NavItem[];
 }
 
 interface Commit {
@@ -45,8 +45,8 @@ const renderActiveSubmenu = (initialHref: string) => {
   const commitList: Commit[] = [];
   const initialProps: HookProps = { activeHref: initialHref };
   const { result, rerender } = renderHook(
-    ({ activeHref, navItems = NAV_ITEM_LIST }: HookProps) => {
-      const submenu = useActiveSubmenu(navItems, activeHref);
+    ({ activeHref, navItemList = NAV_ITEM_LIST }: HookProps) => {
+      const submenu = useActiveSubmenu(navItemList, activeHref);
 
       useLayoutEffect(() => {
         commitList.push({ activeHref, openHrefList: submenu.openHrefList });
@@ -91,7 +91,7 @@ describe('useActiveSubmenu', () => {
     const { result, rerender, toggleSubmenu } = renderActiveSubmenu(BY_CATEGORY_HREF);
 
     toggleSubmenu(TRANSACTIONS_HREF);
-    rerender({ activeHref: BY_CATEGORY_HREF, navItems: buildNavItemList() });
+    rerender({ activeHref: BY_CATEGORY_HREF, navItemList: buildNavItemList() });
 
     expect(result.current.openHrefList).toEqual([]);
   });

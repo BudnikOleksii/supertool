@@ -141,12 +141,12 @@ describe('a miniature repo', () => {
   it('reports each unclassified package once, at its manifest', () => {
     const root = prepareRepo({
       '.': { name: 'supertool' },
-      'packages/legacy': { name: '@supertool/legacy' },
+      'packages/unmapped': { name: '@supertool/unmapped' },
       'packages/ui': { name: '@supertool/ui' },
     });
 
     expect(checkUnclassifiedPackageRepo({ repoRoot: root }).map(({ file }) => file)).toEqual([
-      'packages/legacy/package.json',
+      'packages/unmapped/package.json',
     ]);
   });
 
@@ -162,11 +162,11 @@ describe('a miniature repo', () => {
       },
       'packages/features': {
         name: '@supertool/features',
-        dependencies: { '@supertool/ui': 'workspace:*', '@supertool/legacy': 'workspace:*' },
+        dependencies: { '@supertool/ui': 'workspace:*', '@supertool/unmapped': 'workspace:*' },
         devDependencies: { '@supertool/port-fakes': 'workspace:*' },
       },
-      'packages/legacy': {
-        name: '@supertool/legacy',
+      'packages/unmapped': {
+        name: '@supertool/unmapped',
         dependencies: { '@supertool/features': '1' },
       },
     });

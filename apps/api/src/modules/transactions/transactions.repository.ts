@@ -26,7 +26,7 @@ import type {
 
 import type { Database } from '../../database/database.types';
 import type { TransactionType } from '../../database/schemas/enums';
-import type { SeedReport, SeedSourceRecord } from '../../database/seeds/seed.types';
+import type { SeedReport, SeedSourceRecord } from '../../shared/transaction-import/seed.types';
 import type { TransactionResponseDto } from './dtos/transaction-response.dto';
 
 import { DRIZZLE } from '../../database/database.constants';

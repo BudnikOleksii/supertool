@@ -20,7 +20,7 @@ const EMPTY_NAV_ITEM_LIST: NavItem[] = [];
 
 export interface AppShellProps extends PropsWithChildren {
   tools: ToolRegistryEntry[];
-  navItems?: NavItem[];
+  navItemList?: NavItem[];
   userName?: string | undefined;
   footer?: ReactNode;
   onLocaleChange: (locale: LocaleCode) => void | Promise<void>;
@@ -30,7 +30,7 @@ export interface AppShellProps extends PropsWithChildren {
 
 export const AppShell: FC<AppShellProps> = ({
   tools,
-  navItems = EMPTY_NAV_ITEM_LIST,
+  navItemList = EMPTY_NAV_ITEM_LIST,
   userName,
   footer,
   onLocaleChange,
@@ -67,7 +67,7 @@ export const AppShell: FC<AppShellProps> = ({
   return (
     <SidebarProvider>
       <div className={styles.appLayout}>
-        <AppSidebar tools={tools} navItems={navItems} />
+        <AppSidebar tools={tools} navItemList={navItemList} />
         <div className={styles.content}>
           <AppTopbar
             userName={userName}

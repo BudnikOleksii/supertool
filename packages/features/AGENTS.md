@@ -1,6 +1,6 @@
 # packages/features — `@supertool/features`
 
-The user scenarios: one slice per thing a user does (architecture doc §4). A slice holds the whole scenario, from the button to the call of the port. Source package: no build, no `exports` map, no barrel file. The scenarios move here from `apps/money-tracker` slice by slice (ARCH-07, ARCH-08).
+The user scenarios: one slice per thing a user does (architecture doc §4). A slice holds the whole scenario, from the button to the call of the port. Source package: no build, no `exports` map, no barrel file.
 
 ## Commands
 
@@ -29,34 +29,18 @@ pnpm --filter @supertool/features lint
 - `transaction-delete/`: `ui/TransactionRowActions` (duplicate, edit and delete of one row, the confirmation), `api/create-delete-transaction-action` (delete, `revalidatePath`, redirect to the same view). Spec: `docs/specs/transactions/spec.md`. The example of an `ActionState` mutation and of a slice that fills a slot.
 - `analytics/`: the filter bar and the six cards of the dashboard, one public file each in `ui/` (`Dashboard{Filters,Summary,Trend,Breakdown,TopCategories,DailySpending,RecentTransactions}`, the ones that wait for data with a skeleton next to them), five readers in `api/`, `api/resolve-dashboard-search-params`, and in `model/` the range of the URL, the query, the filter that is still loading, the typed date and the data of the trend chart. Spec: `docs/specs/dashboard/spec.md`. The example of a read-only slice: a card takes the port it reads as a prop (`analyticsApi`), so there is no binding. `DashboardScreen` of `packages/surfaces` composes the cards and owns the `Suspense` boundaries. Charts: `recharts` is imported only here; the colours are CSS variables (`ui/bar-chart/`), so they follow the theme without JavaScript; the geometry is a number, and every amount a user reads is formatted from the string of the API.
 
-## Add or move a slice
+## Add a slice
 
-- A new scenario: the `feature-slice` skill (`.claude/skills/feature-slice/`) holds the decisions to record and the templates.
-- A scenario that exists in the app: the `slice-migration` skill, with the procedure and the known traps in [docs/ai/knowledge/slice-migration.md](../../docs/ai/knowledge/slice-migration.md).
+- The `feature-slice` skill (`.claude/skills/feature-slice/`) holds the decisions to record and the templates.
+- How slots, server actions and message keys work, and the known traps: [docs/ai/knowledge/feature-slices.md](../../docs/ai/knowledge/feature-slices.md).
 
 ## Rules
 
-- A feature never imports another feature, in no form (T-43, `slice-boundaries/no-cross-slice-import`). A slice that needs a part of another one exposes a slot, and the page fills it. A slot per row is a function, `renderRowActions({ id, … }) => ReactNode`: it works as long as every component between the page and the row is a server component, because a function cannot cross into a client component. A client component on the way takes ready elements instead. A slot that reports back to its host (`renderImport({ disabled, onPendingChange, onImported })` of `onboarding`) is filled by a small client component of the surface.
+- A feature never imports another feature, in no form (T-43, `slice-boundaries/no-cross-slice-import`). A slice that needs a part of another one exposes a slot, and the surface fills it. A slot per row is a function, `renderRowActions({ id, … }) => ReactNode`: it works as long as every component between the surface and the row is a server component, because a function cannot cross into a client component. A client component on the way takes ready elements instead. A slot that reports back to its host (`renderImport({ disabled, onPendingChange, onImported })` of `onboarding`) is filled by a small client component of the surface.
 - **A mutation** is an action factory in `api/`: `create<Name>Action = (ports) => async (input) => result`. The file starts with `import 'server-only'` and takes only the ports it calls. It also exports the type of the action, `ReturnType` of the factory.
 - **The binding** is one function in `packages/app-shell/src/server-actions/<slice>.ts`, the only place for `'use server'` (T-40). The page imports it and passes it down as a prop named `<verb>Action`; the component imports only the type.
 - **Messages.** One namespace per slice, named after it, in both locales of the app (T-49). `ActionErrorMessage` of `entities/session` shows an error code (T-117). A form that hides the message of the last answer on a new submit takes `useDismissibleState` from `@supertool/lib/src/action-state/use-dismissible-state`.
 - **Tests.** `api/` calls the factory with `createFakeServerPorts` and mocks `server-only` (and `next/cache`). `ui/` renders with real message shapes through `NextIntlClientProvider` and passes the action as a prop; it mocks no module of its own slice. Only a `*.test.ts(x)` file may import the test tools (`segment-imports`), so a shared helper in `ui/test-support/` imports none of them; a shared render setup is a wrapper component: `render(…, { wrapper: TestMessages })`. A test that holds a request pending takes `prepareDeferred` from `@supertool/port-fakes/src/prepare-deferred`.
 - `Link`, `redirect`, `usePathname` and `useRouter` come from `@supertool/lib/src/i18n-navigation/navigation`; the lint config rejects the ones of `next/navigation`.
-- No suppression and no architecture limit above zero in this package.
-
-## Debt by slice
-
-What a slice still reads from a place that is not migrated, or leaves for a later card.
-
-| Slice                      | Debt                                                                                                                                                                        | Goes away with                |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `transactions-export`      | none                                                                                                                                                                        | —                             |
-| `transaction-delete`       | none                                                                                                                                                                        | —                             |
-| `bulk-delete`              | none                                                                                                                                                                        | —                             |
-| `period-select`            | none                                                                                                                                                                        | —                             |
-| `transaction-form`         | A host that links to the form hands it the place in the list: `TransactionRowActions` does it in the rows, `TransactionsScreen` with `buildListQuery` for "Add transaction" | — (a rule for every new host) |
-| `transactions-list`        | none                                                                                                                                                                        | —                             |
-| `transactions-by-category` | none                                                                                                                                                                        | —                             |
-| `transactions-import`      | none                                                                                                                                                                        | —                             |
-| `profile`                  | none                                                                                                                                                                        | —                             |
-| `auth`                     | none                                                                                                                                                                        | —                             |
+- A host that links to `TransactionForm` hands it the place in the list, so that the form can return there: `TransactionRowActions` does it in the rows, `TransactionsScreen` with `buildListQuery` for "Add transaction".
+- No suppression and no architecture limit above zero in this package. What a slice leaves for later is a row in a DEBT card.

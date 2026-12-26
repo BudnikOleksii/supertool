@@ -2,6 +2,6 @@
   "name": "@supertool/money-tracker",
   "private": true,
   "dependencies": {
-    "@supertool/legacy": "workspace:*"
+    "@supertool/features": "workspace:*"
   }
 }

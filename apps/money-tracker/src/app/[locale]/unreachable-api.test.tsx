@@ -22,7 +22,7 @@ vi.mock('next-intl', () => ({
 
 vi.mock('next-intl/server', () => ({ setRequestLocale: vi.fn(), getTranslations: vi.fn() }));
 
-vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
+vi.mock('next-intl/navigation', () => ({ createNavigation: () => ({ redirect }) }));
 
 vi.mock('@supertool/app-shell/src/composition/create-error-reporter', () => ({
   createErrorReporter: () => ({ report }),

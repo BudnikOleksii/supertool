@@ -23,7 +23,7 @@ packages/
     backend-api/   @supertool/adapter-backend-api: the BackendApi port, the generated API client and its config → packages/adapters/backend-api/AGENTS.md
     env/           @supertool/adapter-env: the EnvConfig port, the only reader of process.env → packages/adapters/env/AGENTS.md
     error-reporter/  @supertool/adapter-error-reporter: the ErrorReporter port, the only user of console → packages/adapters/error-reporter/AGENTS.md
-  app-shell/       @supertool/app-shell: port containers, providers, document, proxy, guards → packages/app-shell/AGENTS.md
+  app-shell/       @supertool/app-shell: port containers, providers, document, proxy, guards, page loaders → packages/app-shell/AGENTS.md
   port-fakes/      @supertool/port-fakes: typed fakes of every port and the `prepareDeferred` helper, for tests and stories → packages/port-fakes/AGENTS.md
   entities/        @supertool/entities: domain types, rules, shared reads and UI atoms used by two or more slices → packages/entities/AGENTS.md
   features/        @supertool/features: user scenarios, one slice each → packages/features/AGENTS.md
@@ -90,9 +90,9 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 
 ## Pattern authority
 
-- `docs/architecture/target-architecture.md` is the pattern authority for the frontend. Read it before you introduce a dependency or a pattern. It describes the **target**: a package named there exists only once its migration wave has landed.
-- `docs/history/bmad/planning-artifacts/architecture.md` is the reference for the system as it is built today, until the migration lands. `docs/history/bmad/` is a read-only archive.
-- `docs/modernization/decisions.md` holds the decisions (T-xx) both documents rest on.
+- `docs/architecture/target-architecture.md` is the pattern authority for the frontend. Read it before you introduce a dependency or a pattern.
+- `docs/history/` is a read-only archive, never a reference for the code.
+- `docs/modernization/decisions.md` holds the decisions (T-xx) it rests on.
 
 **Knowledge delta.** A code PR that changes how the system is built updates the living docs in the same PR: the target-architecture document, the nested `AGENTS.md` of every app or package it touches, and `docs/modernization/decisions.md` when it takes or changes a decision. A PR with nothing to update says `Knowledge delta: none` in its body.
 
@@ -104,12 +104,12 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Pick up, claim or finish a modernization card            | `docs/modernization/README.md` (board + "Protocol for agents"), then the card in `docs/modernization/tasks/` |
 | Change the NestJS API, a DTO, the database or an env var | `apps/api/AGENTS.md`                                                                                         |
-| Change a page, a server action, routing or data fetching | `apps/money-tracker/AGENTS.md`                                                                               |
+| Change a page, a server action, routing or data fetching | `apps/money-tracker/AGENTS.md`, `packages/app-shell/AGENTS.md`                                               |
 | Add or change a story                                    | `apps/storybook/AGENTS.md`                                                                                   |
 | Write or debug an e2e spec, or update visual baselines   | `apps/e2e/AGENTS.md`                                                                                         |
 | Add an architecture lint rule, a fixture or a limit      | `packages/lint-config/AGENTS.md`                                                                             |
 | Read an environment variable, or add or use a port       | `docs/ai/knowledge/ports.md`                                                                                 |
-| Add a feature slice, or move a scenario into one         | the `feature-slice` or `slice-migration` skill; `docs/ai/knowledge/slice-migration.md`                       |
+| Add a feature slice, or move a scenario into one         | the `feature-slice` skill; `docs/ai/knowledge/feature-slices.md`                                             |
 | Write TypeScript or React anywhere                       | `.claude/rules/javascript.md`, `.claude/rules/typescript.md`, `.claude/rules/react.md`                       |
 | Add or change a user-facing string                       | `.claude/rules/i18n.md`                                                                                      |
 | Write SCSS                                               | `.claude/rules/styles.md`                                                                                    |

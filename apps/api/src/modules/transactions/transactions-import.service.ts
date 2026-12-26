@@ -8,15 +8,15 @@ import { POSITIVE_AMOUNT_PATTERN } from '@supertool/config/src/api-limits/transa
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { checkIsCalendarDate } from '@supertool/core/src/primitives/date/calendar-date';
 
-import type { SeedSourceRecord } from '../../database/seeds/seed.types';
+import type { SeedSourceRecord } from '../../shared/transaction-import/seed.types';
 import type { TransactionImportPreviewResponseDto } from './dtos/transaction-import-preview-response.dto';
 import type { TransactionImportResponseDto } from './dtos/transaction-import-response.dto';
 
-import { buildImportKey } from '../../database/seeds/build-import-key';
-import { convertAmountToString } from '../../database/seeds/convert-amount';
-import { deriveCategoryHierarchy } from '../../database/seeds/derive-category-hierarchy';
-import { findNearDuplicateCategories } from '../../database/seeds/find-near-duplicate-categories';
-import { parseSeedDate } from '../../database/seeds/parse-seed-date';
+import { buildImportKey } from '../../shared/transaction-import/build-import-key';
+import { convertAmountToString } from '../../shared/transaction-import/convert-amount';
+import { deriveCategoryHierarchy } from '../../shared/transaction-import/derive-category-hierarchy';
+import { findNearDuplicateCategories } from '../../shared/transaction-import/find-near-duplicate-categories';
+import { parseSeedDate } from '../../shared/transaction-import/parse-seed-date';
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';
 import { TransactionsRepository } from './transactions.repository';
 

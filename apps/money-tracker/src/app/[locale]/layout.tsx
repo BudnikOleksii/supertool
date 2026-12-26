@@ -2,12 +2,11 @@ import type { FC, PropsWithChildren } from 'react';
 
 import { setRequestLocale } from 'next-intl/server';
 
-import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { AppDocument } from '@supertool/app-shell/src/document/AppDocument';
 import { prepareToolMetadata } from '@supertool/app-shell/src/document/prepare-page-metadata';
 import { AppFrame } from '@supertool/app-shell/src/frame/AppFrame';
+import { loadRootLayout } from '@supertool/app-shell/src/page-loaders/load-root-layout';
 import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
-import { fetchProfile } from '@supertool/entities/src/session/api/fetch-profile';
 import { LandingFooter } from '@supertool/surfaces/src/landing/ui/LandingFooter';
 
 import { TOOL_CONFIG } from '../../tool.config';
@@ -28,12 +27,15 @@ const LocaleLayout: FC<Props> = async (props) => {
 
   setRequestLocale(locale);
 
-  const { backendApi } = await getServerPorts();
-  const profile = await fetchProfile(backendApi.users);
+  const { profile } = await loadRootLayout();
 
   return (
     <AppDocument locale={locale}>
-      <AppFrame profile={profile} navItems={TOOL_CONFIG.navItems} landingFooter={LANDING_FOOTER}>
+      <AppFrame
+        profile={profile}
+        navItemList={TOOL_CONFIG.navItemList}
+        landingFooter={LANDING_FOOTER}
+      >
         {children}
       </AppFrame>
     </AppDocument>

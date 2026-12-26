@@ -1,0 +1,66 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { UsersApi } from '@supertool/core/src/ports/backend-api';
+import type { ServerPorts } from '@supertool/core/src/ports/registry';
+import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
+
+import { loadLandingPage } from './load-landing-page';
+import {
+  FAILED_REQUEST_ERROR,
+  LOCALE,
+  NEW_USER_PROFILE,
+  PROFILE,
+  REDIRECT_SIGNAL,
+  SIGNED_OUT_ERROR,
+} from './test-support/page-loader-fixtures';
+
+const { getServerPorts, redirect } = vi.hoisted(() => ({
+  getServerPorts: vi.fn<() => Promise<ServerPorts>>(),
+  redirect: vi.fn(),
+}));
+
+vi.mock('server-only', () => ({}));
+
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
+
+vi.mock('../composition/get-server-ports', () => ({ getServerPorts }));
+
+const me = vi.fn<UsersApi['me']>();
+const PORTS = createFakeServerPorts({
+  backendApi: { users: { me } },
+});
+
+beforeEach(() => {
+  getServerPorts.mockResolvedValue(PORTS);
+  redirect.mockImplementation(() => {
+    throw REDIRECT_SIGNAL;
+  });
+});
+
+afterEach(() => {
+  vi.resetAllMocks();
+});
+
+describe('loadLandingPage', () => {
+  it.each([
+    ['a user', PROFILE],
+    ['a user who has not finished the onboarding', NEW_USER_PROFILE],
+  ])('sends %s to the dashboard', async (_name, profile) => {
+    me.mockResolvedValue(profile);
+
+    await expect(loadLandingPage({ locale: LOCALE })).rejects.toBe(REDIRECT_SIGNAL);
+    expect(redirect).toHaveBeenCalledExactlyOnceWith({ href: '/dashboard', locale: LOCALE });
+  });
+
+  it.each([
+    ['nobody is signed in', SIGNED_OUT_ERROR],
+    ['the profile cannot be read', FAILED_REQUEST_ERROR],
+  ])('stays on the landing page when %s', async (_name, error) => {
+    me.mockRejectedValue(error);
+
+    await loadLandingPage({ locale: LOCALE });
+
+    expect(me).toHaveBeenCalledOnce();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+});

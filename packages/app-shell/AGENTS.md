@@ -1,6 +1,6 @@
 # packages/app-shell — `@supertool/app-shell`
 
-What every tool app needs around its screens: the composition roots that build the port containers (architecture doc §5), the providers, the document, the host of the frame, the proxy, the request config of next-intl and the route guards. It renders no screen and never imports `surfaces`. It is the only package that depends on an adapter, and it imports adapters only in `src/composition/` (`package-boundaries/adapter-isolation`). Source package: no build, no `exports` map, no barrel file.
+What every tool app needs around its screens: the composition roots that build the port containers (architecture doc §5), the providers, the document, the host of the frame, the proxy, the request config of next-intl, the route guards and the page loaders. It renders no screen and never imports `surfaces`. It is the only package that depends on an adapter, and it imports adapters only in `src/composition/` (`package-boundaries/adapter-isolation`). Source package: no build, no `exports` map, no barrel file.
 
 ## Commands
 
@@ -25,12 +25,21 @@ pnpm --filter @supertool/app-shell lint
 - `src/frame/AppFrame.tsx`: the server half of the frame. It takes the `profile` and passes on only what the browser needs: whether somebody is signed in, the name once the onboarding is finished, and the footer of the landing page for a visitor only.
 - `src/frame/AppShellSection.tsx` (`'use client'`): the host of `AppShell` of `@supertool/widgets`: the sign-out, the settings, saving the language, and the footer on the path `/` only (T-150).
 - `src/proxy/create-proxy.ts`: `createProxy()` returns the auth and locale proxy. `apps/money-tracker/src/proxy.ts` exports its result, and keeps `config.matcher`, which Next.js reads by static analysis.
-- `src/guards/require-onboarded-profile.ts`: `requireOnboardedProfile({ backendApi, locale })` returns the profile, or redirects to sign-in or to the onboarding. A page calls it before it reads anything else.
-- `src/guards/resolve-read-failure.ts`: `resolveReadFailure(error)`, for the `catch` of a read that is not in a slice yet: `toReadFailure` of `@supertool/lib` with the locale of the request. `NOT_FOUND` is the caller's case to handle before it.
+- `src/guards/require-onboarded-profile.ts`: `requireOnboardedProfile({ backendApi, locale })` returns the profile, or redirects to sign-in or to the onboarding. A page loader calls it before it reads anything else.
+- `src/guards/resolve-read-failure.ts`: `resolveReadFailure(error)`, `toReadFailure` of `@supertool/lib` with the locale of the request, for a read outside a slice. Nothing calls it today: every read is in a slice. `NOT_FOUND` is the caller's case to handle before it.
+- `src/page-loaders/load-<page>-page.ts` (and `load-root-layout.ts`): what a page reads, parses or redirects on before it renders (T-152), one loader per route that needs it. See "Page loaders".
 - `src/server-actions/<slice>.ts` (`'use server'`): the only place for that directive (T-40). Each export builds the ports with `createServerPorts()` and hands them to the `api` segment of its slice. Today: `bulk-delete.ts`, `categories-manage.ts`, `delete-account.ts`, `onboarding.ts`, `profile.ts`, `session.ts`, `transaction-delete.ts`, `transaction-form.ts`, `transactions-export.ts`, `transactions-import.ts`.
 - `src/i18n/`: `createRequestConfig(fetchMessages)`, the request config of next-intl, which `apps/money-tracker/src/i18n/request.ts` exports with its own loader of messages. It loads the messages of a locale once per process (`withCache` of `core`); a failed load is tried again. An unknown locale is "not found". It uses `createTranslateErrorHandler(errorReporter)` for `onError` and `getTranslationMessageFallback` for `getMessageFallback`.
 
 What depends on the tool comes in from the app: the navigation items, the messages, the footer of the landing page.
+
+## Page loaders
+
+- The order inside a loader: the server ports, the guard, the search params, the reads (independent ones in one `Promise.all`), the redirects, the plain data of the screen.
+- The page keeps `params`, `setRequestLocale`, the bound server actions and the screen. `/settings`, `/categories` and `/transactions/import` need only the guard and the ports, so their pages call both themselves and have no loader.
+- `app-shell` never imports `surfaces`, so a loader exports its own return type (`<Page>PageData`). The type-check of the page compares it with the props of the screen. A port that the screen forwards to a feature is part of that data.
+- A loader makes no decision of its own: the parser, the reader and the rule are in `entities` or `features`.
+- Every loader has a test for each of its redirects and for a failed read. `guarded-page-loaders.test.ts` holds what every guarded loader does for a visitor and for a user who has not finished the onboarding: add a new loader to its list. What the user sees after a failed read is tested in the app, with the page and the screen together (`failed-reads.test.tsx`).
 
 Which ports exist and how to get them: [docs/ai/knowledge/ports.md](../../docs/ai/knowledge/ports.md).
 

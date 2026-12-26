@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 
-import type { SeedSourceRecord } from './seed.types';
+import type { SeedSourceRecord } from '../../shared/transaction-import/seed.types';
 
-import { seedSourceRecordSchema } from './seed.types';
+import { seedSourceRecordSchema } from '../../shared/transaction-import/seed.types';
 
 const SEED_DATA_FILE_NAME = 'transactions-02.03.25.json';
 

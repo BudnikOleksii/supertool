@@ -1,8 +1,8 @@
 # Target architecture (supertool frontend)
 
-> **Status: approved at the ARCH-01 human gate (2026-12-20).** The decisions taken in that interview are T-40 … T-56 in [`docs/modernization/decisions.md`](../modernization/decisions.md); each section names the decision it rests on. The file-by-file mapping and the vendor greps are in [inventory.md](inventory.md). Sections describe the **target**: a package named here exists only once its wave ([§12](#12-waves)) has landed.
+> **Status: approved at the ARCH-01 human gate (2026-12-20).** The decisions taken in that interview are T-40 … T-56 in [`docs/modernization/decisions.md`](../modernization/decisions.md); each section names the decision it rests on. The file-by-file mapping and the vendor greps are in [inventory.md](inventory.md). Every wave of [§12](#12-waves) has landed (ARCH-10, 2026-12-26): the document describes the code as it is.
 
-This document applies decision T-06 (FSD layers as workspace packages + a Ports & Adapters wing, server-first, no barrel files, enforced by lint) to supertool. It is the pattern authority for the frontend; `docs/history/bmad/planning-artifacts/architecture.md` stays the reference for the as-built system until the migration lands. The NestJS API keeps its own layering (T-24) and is covered only by the lint rules in [§14](#14-lint-rules-arch-02-and-arch-11).
+This document applies decision T-06 (FSD layers as workspace packages + a Ports & Adapters wing, server-first, no barrel files, enforced by lint) to supertool. It is the pattern authority for the frontend. The NestJS API keeps its own layering (T-24) and is covered only by the lint rules in [§14](#14-lint-rules-arch-02-and-arch-11).
 
 Scale that the design is sized for: one tool app today (`apps/money-tracker`, about 250 source files), more tools later, one API, local-only runtime, one human and several agents as contributors. pdfaid is the example of the pattern (T-19); where its scale-driven machinery buys nothing here, this document leaves it out and says so in [§13](#13-deviations).
 
@@ -14,13 +14,13 @@ Seven layers stacked vertically, plus one wing outside the stack. A layer import
 apps/money-tracker                 thin tool app: route files, tool config, messages
 │
 packages/
-├── app-shell/      @supertool/app-shell       providers, composition roots, proxy, i18n mechanics, guards
+├── app-shell/      @supertool/app-shell       providers, composition roots, proxy, i18n mechanics, guards, page loaders
 ├── surfaces/       @supertool/surfaces        one slice per screen group; composes widgets + features
-├── widgets/        @supertool/widgets         composite blocks shared by several surfaces (new layer)
+├── widgets/        @supertool/widgets         composite blocks shared by several surfaces
 ├── features/       @supertool/features        one slice per user scenario
 ├── entities/       @supertool/entities        one slice per domain concept
 ├── shared/                                    the shared layer: one package per segment
-│   ├── ui/         @supertool/ui              design-system components, tokens (moved from packages/ui in ARCH-04a)
+│   ├── ui/         @supertool/ui              design-system components, tokens
 │   ├── lib/        @supertool/lib             strict-context, ports-context, action-state, i18n-navigation
 │   ├── config/     @supertool/config          constants, routes, tools registry, API limits
 │   └── core/       @supertool/core            ports, app-error, primitives, api-contract
@@ -40,7 +40,7 @@ packages/
 | Package | Holds | Does not hold |
 | --- | --- | --- |
 | `apps/<tool>` | `app/**` route files, `proxy.ts` and `i18n/request.ts` entries, `tool.config.ts`, `messages/`, `next.config.ts` | Components, hooks, server actions, utilities |
-| `@supertool/app-shell` | Provider tree, composition roots (`createServerPorts`, `getServerPorts`, `PortsProvider`, proxy ports), the proxy factory, next-intl request-config factory, route guards, server-action bindings (T-40), document shell and page metadata, the report of a render error (T-151) | Screens. It never imports `surfaces` |
+| `@supertool/app-shell` | Provider tree, composition roots (`createServerPorts`, `getServerPorts`, `PortsProvider`, proxy ports), the proxy factory, next-intl request-config factory, route guards, server-action bindings (T-40), document shell and page metadata, the report of a render error (T-151), the page loaders (T-152) | Screens. It never imports `surfaces` |
 | `@supertool/surfaces` | Screen composers. Segments `ui` and `lib` only | State, backend calls, business rules |
 | `@supertool/widgets` | Blocks that pass all three admission criteria ([§4](#4-slices-of-supertool)). Segments `ui`, `model`, `lib` | An `api` segment, business processes |
 | `@supertool/features` | User scenarios. Segments `ui`, `api`, `model`, `lib` | Imports of other features |
@@ -55,9 +55,9 @@ Package granularity follows purpose, not symmetry: one package per layer where p
 
 **More tools later (T-42).** There is one set of layer packages for all tools and a flat slice namespace. Tool-specific values travel as `tool.config.ts` data, not as code forks. `entities/session` and `features/auth` are written with no Money Tracker knowledge, because they are the obvious platform slices. The decision is reopened when the first slice of a second tool is planned. Considered and rejected for now: per-tool layer packages (a boundary nobody can cross yet) and tool-prefixed slice names (no enforcement behind the prefix).
 
-**Shared with `apps/api` (T-44).** `apps/api` imports constants and helpers from `@supertool/config` and `@supertool/core` — the only two frontend-stack packages it may touch (rule `api-boundaries/shared-imports`). Those two are dual packages: built with `tsc` to `dist`, free of React, with an `exports` map that resolves the one import shape `@supertool/core/src/<path>` to source types and built JavaScript. The map is `"./src/*": { "types": "./src/*.ts", "default": "./dist/*.js" }` (T-110, proven by the ARCH-04 spike). Considered and rejected: a separate `@supertool/contract` package (a second home for the same values) and keeping a slimmed `@supertool/shared` (the legacy package would never die).
+**Shared with `apps/api` (T-44).** `apps/api` imports constants and helpers from `@supertool/config` and `@supertool/core` — the only two frontend-stack packages it may touch (rule `api-boundaries/shared-imports`). Those two are dual packages: built with `tsc` to `dist`, free of React, with an `exports` map that resolves the one import shape `@supertool/core/src/<path>` to source types and built JavaScript. The map is `"./src/*": { "types": "./src/*.ts", "default": "./dist/*.js" }` (T-110, proven by the ARCH-04 spike). Considered and rejected: a separate `@supertool/contract` package (a second home for the same values) and keeping a slimmed `@supertool/shared` (the old package would never die).
 
-**Nesting.** `pnpm-workspace.yaml` lists `packages/shared/*`: each shared segment is its own workspace package, and `packages/shared` itself is a plain directory. The legacy `@supertool/shared` around them, and the exclusions it needed (T-91), are gone since ARCH-05 `05c`.
+**Nesting.** `pnpm-workspace.yaml` lists `packages/shared/*`: each shared segment is its own workspace package, and `packages/shared` itself is a plain directory.
 
 ## 2. Allowed edges
 
@@ -89,9 +89,7 @@ Narrowings that a package edge cannot express and that are therefore sub-path ru
 - `surfaces` never imports `lib/src/ports-context` and never calls a port method. It may name a port **type** (`import type`) to type the prop it forwards from the route to a feature.
 - No slice imports another slice of the same layer, with no exception and no `@x` notation. What two slices share moves down a layer; what must run together is composed one layer up, through props and slots.
 
-**Migration-time edge.** `apps/money-tracker` is classified `legacy-app` in the boundaries map and may import every layer below it. ARCH-09 left only route files in it, but these still read through `entities` and `features` before they redirect; the list is in the ARCH-09 card. The reverse never holds: a migrated slice never imports the app. ARCH-10 flips the type to `app`.
-
-**Packages outside the stack (T-71).** The boundaries map (`packages/lint-config/rules/package-boundaries/package-map.mjs`) also gives a type to the packages that sit outside the stack: `apps/api` is `api-app` (it may depend on `config` and `core`; its imports are row 34 of [§14](#14-lint-rules-arch-02-and-arch-11)); `apps/e2e` is `e2e-app` (imports no workspace package, and may declare the apps it starts as `devDependencies` so that they build first); the config packages, `scripts/afk`, `scripts/ops` and the repo root are `tooling`, which every package may import and declare and which imports no stack package. `@supertool/port-fakes` is a test-file import and a `devDependency` of the layer packages (`app-shell`, `surfaces`, `widgets`, `features`, `entities`, and the legacy app) (T-52). A package in `apps/<tool>` that the map does not name is a tool app (`app`). A package that the map does not know counts as `unclassified-package`; there is none since ARCH-09 `09a` deleted `@supertool/shell`.
+**Packages outside the stack (T-71).** The boundaries map (`packages/lint-config/rules/package-boundaries/package-map.mjs`) also gives a type to the packages that sit outside the stack: `apps/api` is `api-app` (it may depend on `config` and `core`; its imports are row 34 of [§14](#14-lint-rules-arch-02-and-arch-11)); `apps/e2e` is `e2e-app` (imports no workspace package, and may declare the apps it starts as `devDependencies` so that they build first); the config packages, `scripts/afk`, `scripts/ops` and the repo root are `tooling`, which every package may import and declare and which imports no stack package. `@supertool/port-fakes` is a test-file import and a `devDependency` of the layer packages (`app-shell`, `surfaces`, `widgets`, `features`, `entities`) (T-52). A package in `apps/<tool>` that the map does not name is a tool app (`app`). A package that the map does not know counts as `unclassified-package`; there is none.
 
 ## 3. Segments and the public API
 
@@ -196,9 +194,9 @@ Entities never import each other. Where a transaction row needs a category label
 | `profile` | Profile form (names), update-profile, update-locale | `ui`, `api`, `model` |
 | `delete-account` | Danger-zone section, type-to-confirm schema, delete-account action | `ui`, `api`, `model` |
 
-Cross-slice knots that exist in today's code and how the target dissolves them (none becomes a cross-slice import):
+Cross-slice knots of the code before the migration and how they were dissolved (none became a cross-slice import):
 
-| Today | Target |
+| Before | Now |
 | --- | --- |
 | `TransactionCard` imports the bulk-delete checkbox and the row actions | `transactions-list` exposes slots (`renderSelectionArea` around the rows, `renderSelect` and `renderRowActions` in each row); the `transactions` surface fills them with `bulk-delete` and `transaction-delete` |
 | `CategoryDetailList` (by-category) imports bulk-delete and the pagination of the list | The same two slots for the selection, and `renderPagination`, which the surface fills with `TransactionPagination` of `transactions-list` |
@@ -428,17 +426,57 @@ The app is server-first: every read happens in a server component, every mutatio
 
 The rule (T-40) keeps the dependency direction intact: **logic lives in the slice's `api` segment and takes ports as a parameter; the entry that the framework calls lives in `app-shell` and supplies them.** A `'use server'` directive exists only in `app-shell/src/server-actions/`.
 
-**Reads.** The route file obtains the container and hands the piece a screen needs to the surface; the surface hands it to the feature's server component; the component calls its own reader.
+**Reads.** What a page must read, parse or redirect on before it renders is a **page loader** in `app-shell/src/page-loaders/`, one per route that needs it (T-152): the server ports, the guard, the search params, the reads, the redirects, and then the plain data of the screen. The route file awaits the params, sets the locale, calls the loader, passes the bound server actions and renders the screen. `app-shell` never imports `surfaces`, so a loader has a return type of its own. A port that a screen forwards is part of the data; the surface hands it to the feature's server component, and the component calls its own reader.
 
 ```tsx
 // apps/money-tracker/src/app/[locale]/dashboard/page.tsx
 const DashboardPage: FC<Props> = async (props) => {
   const [{ locale }, searchParams] = await Promise.all([props.params, props.searchParams]);
+
+  setRequestLocale(locale);
+
+  const { analyticsApi, transactionsApi, dateFrom, dateTo, type } = await loadDashboardPage({
+    locale,
+    searchParams,
+  });
+
+  return (
+    <DashboardScreen
+      analyticsApi={analyticsApi}
+      transactionsApi={transactionsApi}
+      dateFrom={dateFrom}
+      dateTo={dateTo}
+      type={type}
+      locale={locale}
+    />
+  );
+};
+```
+
+```ts
+// packages/app-shell/src/page-loaders/load-dashboard-page.ts
+import 'server-only';
+
+export const loadDashboardPage = async ({
+  locale,
+  searchParams,
+}: LoadDashboardPageParams): Promise<DashboardPageData> => {
   const { backendApi } = await getServerPorts();
   await requireOnboardedProfile({ backendApi, locale });
-  const range = await resolveDashboardSearchParams(backendApi.transactions, searchParams, locale);
 
-  return <DashboardScreen analyticsApi={backendApi.analytics} transactionsApi={backendApi.transactions} locale={locale} {...range} />;
+  const { dateFrom, dateTo, type } = await resolveDashboardSearchParams(
+    backendApi.transactions,
+    searchParams,
+    locale,
+  );
+
+  return {
+    analyticsApi: backendApi.analytics,
+    transactionsApi: backendApi.transactions,
+    dateFrom,
+    dateTo,
+    type,
+  };
 };
 ```
 
@@ -477,10 +515,10 @@ export const createTransaction = async (input: CreateTransactionInput): Promise<
 Conventions for every server function:
 
 - A mutation returns `ActionState` (`idle | success | error` with a code), never throws across the server/client boundary for an expected outcome, and calls `revalidatePath` itself before returning.
-- A read returns a discriminated result (`{ status: 'success', … } | { status: 'error' }`) when the screen renders an inline error state, or throws `AppError` into the nearest `error.tsx` when it does not. A failed read is never returned as an empty list or as "not found": `toReadFailure(error, locale)` in `lib/src/i18n-navigation` (T-114) redirects an `UNAUTHORIZED` read to sign-in and answers `{ status: 'error' }` for every other `AppError`. A read that is not in a slice yet calls it through `resolveReadFailure(error)` in `app-shell/src/guards`.
+- A read returns a discriminated result (`{ status: 'success', … } | { status: 'error' }`) when the screen renders an inline error state, or throws `AppError` into the nearest `error.tsx` when it does not. A failed read is never returned as an empty list or as "not found": `toReadFailure(error, locale)` in `lib/src/i18n-navigation` (T-114) redirects an `UNAUTHORIZED` read to sign-in and answers `{ status: 'error' }` for every other `AppError`.
 - An `UNAUTHORIZED` mutation does not redirect (T-113): the surface shows a message with a link to sign-in and keeps the typed values. The proxy lets a server action without a session cookie through, so that the API gives this answer. `ActionErrorMessage` in `entities/src/session/ui` (T-117) renders it for every surface.
 - Input is validated in the action with the same zod schema from `model` that the form uses.
-- Route guards (`requireOnboardedProfile`: fetch the profile, redirect to sign-in or onboarding) live in `app-shell/src/guards` and are called by route files.
+- Route guards (`requireOnboardedProfile`: fetch the profile, redirect to sign-in or onboarding) live in `app-shell/src/guards` and are called by the page loaders, or by a route file that needs no loader.
 
 ## 8. State
 
@@ -587,7 +625,7 @@ Money stays a string in every fixture; a test that builds an amount with a numbe
 
 ## 12. Waves
 
-Final wave list. The cards ARCH-02..ARCH-11 keep their IDs and were updated to match this section in the ARCH-01 PR.
+All waves are done; the list stays as the record of the order. The cards ARCH-02..ARCH-11 keep their IDs and were updated to match this section in the ARCH-01 PR.
 
 | Wave | Card | Units (one agent / one PR each unless noted) |
 | --- | --- | --- |
@@ -596,10 +634,10 @@ Final wave list. The cards ARCH-02..ARCH-11 keep their IDs and were updated to m
 | 1 | ARCH-04 | `exports` spike for the dual packages (T-44) · `04a` `git mv packages/ui → packages/shared/ui` · `04b` `@supertool/core` (primitives, app-error with `ErrorCode`, utility types) · `04c` `@supertool/config` (routes, locales, namespaces, tools registry, API limits) and switch `apps/api` imports · `04d` `@supertool/lib` (strict-context, action-state, i18n-navigation, debounce). Sequential: each rewrites many imports |
 | 2 | ARCH-05 | `05a` env port + adapter + `app-shell` skeleton with `createServerPorts` / `getServerPorts` (first) → in parallel `05b` error-reporter, `05c` backend-api (generator split with `api-contract`, 27 call sites switched, dead browser client deleted), `05d` auth (client gateway, `PortsProvider`, proxy cookie check, session purge) → `05e` port-fakes |
 | 3 | ARCH-06 | `06a` package skeleton → in parallel `06b` period, `06c` category (with `CategoryPicker`), `06d` transaction, `06e` session |
-| 4a | ARCH-07 | Feature package skeleton + reference slice `transactions-export`, then `transaction-delete` as the second example (T-51) + `feature-slice` and `slice-migration` skills. Both reference slices write their baseline spec |
+| 4a | ARCH-07 | Feature package skeleton + reference slice `transactions-export`, then `transaction-delete` as the second example (T-51) + the `feature-slice` skill and a migration skill (removed by ARCH-10). Both reference slices write their baseline spec |
 | 4b | ARCH-08 | 12 remaining slices, parallel within each group; each PR writes the baseline spec of the behaviour it migrates. **Group 1 (leaves):** `period-select`, `bulk-delete`, `transaction-form`, `transactions-import`, `categories-manage`, `analytics`, `profile`, `delete-account`, `auth`. **Group 2 (needs group 1 slots):** `transactions-list`, `transactions-by-category`, `onboarding` |
 | 5 | ARCH-09 | `09a` widgets package + `app-frame` · `09b` surfaces, one unit per surface (7), parallel · `09c` app-shell: providers, proxy factory, i18n mechanics, guards · `09d` thin app |
-| 6 | ARCH-10 | Close the contour: empty suppressions, `legacy-app` → `app`, legacy text out of agent docs |
+| 6 | ARCH-10 | Close the contour: empty limits, page loaders in `app-shell` (T-152), the tool app typed `app`, text about the migration out of agent docs |
 | any | ARCH-11 | API layering rules, any time after `02a` |
 
 ### Differences from the first ws3 draft, as resolved
@@ -654,18 +692,18 @@ Each is deliberate. To move one back, change this list first.
 
 ## 14. Lint rules (ARCH-02 and ARCH-11)
 
-One row per invariant. Per T-08 a rule is accepted when its `bad` fixtures fail and its `good` fixtures pass under `scripts/check-fixtures.mjs`. Fixtures live in `packages/lint-config/fixtures/<rule-id>/{bad,good}/<name>`; names below are file or directory names without extension. Rules for paths that do not exist yet are active from day one; rules that hit legacy code start with a measured limit per package and rule in `packages/lint-config/architecture-limits.json`, which may only go down (T-62). Row 28 has more fixtures than listed: one per form of disable comment that oxlint honours.
+One row per invariant. Per T-08 a rule is accepted when its `bad` fixtures fail and its `good` fixtures pass under `scripts/check-fixtures.mjs`. Fixtures live in `packages/lint-config/fixtures/<rule-id>/{bad,good}/<name>`; names below are file or directory names without extension. Rules for paths that do not exist yet are active from day one; a rule that hits existing code starts with a measured limit per package and rule in `packages/lint-config/architecture-limits.json`, which may only go down (T-62). The file is empty since ARCH-10. Row 28 has more fixtures than listed: one per form of disable comment that oxlint honours.
 
 ### Frontend (ARCH-02)
 
-Rows 16–25 apply to the frontend scope: every tool app under `apps/` and every package under `packages/`, except `apps/api` (rows 30–34c), the tooling apps `apps/e2e` and `apps/storybook`, the config packages `lint-config`, `stylelint-config` and `typescript-config`, `scripts/` and the files at the repo root. They classify a file by its path as laid out in [§1](#1-layers-and-package-map); `@supertool/ui` is recognised both at today's `packages/ui` and at `packages/shared/ui`.
+Rows 16–25 apply to the frontend scope: every tool app under `apps/` and every package under `packages/`, except `apps/api` (rows 30–34c), the tooling apps `apps/e2e` and `apps/storybook`, the config packages `lint-config`, `stylelint-config` and `typescript-config`, `scripts/` and the files at the repo root. They classify a file by its path as laid out in [§1](#1-layers-and-package-map); `@supertool/ui` is `packages/shared/ui`.
 
 | # | Rule ID | Forbids | `bad` fixtures | `good` fixtures |
 | --- | --- | --- | --- | --- |
-| 1 | `package-boundaries/layer-direction` | An import (static, `export … from`, dynamic, `require`, or a relative path into another package) between packages that the map of [§2](#2-allowed-edges) does not list, at package level; an import of a package that has no type; `@supertool/port-fakes` outside a test file of a layer package. Edges to and from adapters belong to row 4, sub-path qualifiers to row 5, the imports of `apps/api` to row 34 | `feature-imports-surface`, `entity-imports-feature`, `ui-imports-entities`, `core-imports-lib`, `app-imports-feature`, `app-shell-imports-surface`, `relative-import-across-packages`, `feature-reexports-surface`, `feature-dynamic-imports-surface`, `feature-requires-surface`, `feature-imports-unclassified-package`, `port-fakes-outside-test`, `storybook-imports-app-shell` | `surface-imports-feature`, `feature-imports-entity`, `legacy-app-imports-feature`, `app-imports-surface-and-config`, `port-fakes-in-test`, `relative-import-inside-package`, `package-imports-tooling` |
+| 1 | `package-boundaries/layer-direction` | An import (static, `export … from`, dynamic, `require`, or a relative path into another package) between packages that the map of [§2](#2-allowed-edges) does not list, at package level; an import of a package that has no type; `@supertool/port-fakes` outside a test file of a layer package. Edges to and from adapters belong to row 4, sub-path qualifiers to row 5, the imports of `apps/api` to row 34 | `feature-imports-surface`, `entity-imports-feature`, `ui-imports-entities`, `core-imports-lib`, `app-imports-feature`, `app-imports-entity`, `app-imports-lib`, `app-imports-core`, `app-test-imports-port-fakes`, `money-tracker-imports-feature`, `app-shell-imports-surface`, `relative-import-across-packages`, `feature-reexports-surface`, `feature-dynamic-imports-surface`, `feature-requires-surface`, `feature-imports-unclassified-package`, `port-fakes-outside-test`, `storybook-imports-app-shell` | `surface-imports-feature`, `feature-imports-entity`, `app-imports-page-loader`, `app-imports-surface-and-config`, `port-fakes-in-test`, `relative-import-inside-package`, `package-imports-tooling` |
 | 2 | `package-boundaries/unclassified-package` (script over the workspace, not a rule) | A workspace package (or the root) that has no type in the map: neither a name in `rules/package-boundaries/package-map.mjs`, nor `@supertool/adapter-*`, nor a package directly in `apps/<tool>` | `unknown-package`, `package-without-name` | `classified-package` |
-| 3 | `package-boundaries/declared-dependencies` (script over the workspace, not a rule) | A `package.json` that declares an internal dependency the map does not allow, in any dependency section; an adapter declared outside `app-shell`; `@supertool/port-fakes` outside `devDependencies`; any `dependencies` / `peerDependencies` / `optionalDependencies` entry of `core` | `feature-declares-adapter`, `core-declares-react`, `entity-declares-feature`, `port-fakes-as-dependency`, `legacy-app-declares-unclassified-package`, `adapter-declared-as-dev-dependency` | `app-shell-declares-adapter`, `core-with-dev-dependencies-only`, `e2e-declares-the-apps-it-drives` |
-| 4 | `package-boundaries/adapter-isolation` | An adapter importing anything internal except `@supertool/core` and the tooling packages (T-71); any package except `app-shell` importing `@supertool/adapter-*`; `app-shell` importing an adapter outside `src/composition/` ([§5](#5-ports-and-adapters)) | `adapter-imports-lib`, `adapter-imports-adapter`, `feature-imports-adapter`, `app-shell-provider-imports-adapter`, `legacy-app-imports-adapter` | `adapter-imports-core`, `app-shell-composition-imports-adapter` |
+| 3 | `package-boundaries/declared-dependencies` (script over the workspace, not a rule) | A `package.json` that declares an internal dependency the map does not allow, in any dependency section; an adapter declared outside `app-shell`; `@supertool/port-fakes` outside `devDependencies`; any `dependencies` / `peerDependencies` / `optionalDependencies` entry of `core` | `feature-declares-adapter`, `core-declares-react`, `entity-declares-feature`, `port-fakes-as-dependency`, `app-declares-unclassified-package`, `app-declares-feature`, `app-declares-port-fakes`, `adapter-declared-as-dev-dependency` | `app-declares-its-three-layers`, `app-shell-declares-adapter`, `core-with-dev-dependencies-only`, `e2e-declares-the-apps-it-drives` |
+| 4 | `package-boundaries/adapter-isolation` | An adapter importing anything internal except `@supertool/core` and the tooling packages (T-71); any package except `app-shell` importing `@supertool/adapter-*`; `app-shell` importing an adapter outside `src/composition/` ([§5](#5-ports-and-adapters)) | `adapter-imports-lib`, `adapter-imports-adapter`, `feature-imports-adapter`, `app-shell-provider-imports-adapter`, `app-imports-adapter` | `adapter-imports-core`, `app-shell-composition-imports-adapter` |
 | 5 | `package-boundaries/shared-subpaths` | Every sub-path narrowing of [§2](#2-allowed-edges): `ui` importing anything of `core` but `src/primitives` or of `lib` but `src/strict-context` (so also `core/src/ports`, `core/src/api-contract`, `lib/src/ports-context`); `surfaces` importing `ports-context`; `ports-context` imported from a `model` or `lib` segment or from `entities/*/ui`; Storybook importing anything of `entities`, `features`, `widgets` but `src/<slice>/ui/<file>` (T-55) | `ui-imports-ports`, `ui-imports-api-contract`, `ui-imports-ports-context`, `model-imports-ports-context`, `lib-segment-imports-ports-context`, `entity-ui-imports-ports-context`, `surface-imports-ports-context`, `storybook-imports-feature-model` | `ui-imports-primitives`, `ui-imports-strict-context`, `feature-ui-imports-ports-context`, `surface-type-imports-port`, `storybook-imports-feature-ui` |
 | 6 | `slice-boundaries/no-cross-slice-import` | A slice importing another slice of the same layer (features, entities, widgets, surfaces) | `feature-imports-feature`, `entity-imports-entity`, `widget-imports-widget`, `surface-imports-surface`, `relative-escape-to-sibling-slice` | `feature-imports-own-segment`, `surface-imports-two-features` |
 | 7 | `slice-boundaries/slice-public-api` | An import of another package's slice that is not exactly `src/<slice>/<segment>/<file>` (the package root included) | `deep-import-private-dir`, `import-slice-root`, `import-segment-root`, `import-package-root` | `import-segment-file` |
@@ -676,7 +714,7 @@ Rows 16–25 apply to the frontend scope: every tool app under `apps/` and every
 | 12 | `slice-boundaries/no-barrel-files` | An `index.*` file in a layer package; a file whose only statements are imports and re-exports | `slice-index`, `segment-index`, `reexport-only-file`, `import-then-export-file` | `file-with-own-export` |
 | 13 | `surfaces-boundaries/no-state-no-transport` | In `surfaces`: a store (`zustand`, `effector`), a context definition (`createContext`, `createStrictContext`), a `'use server'` directive (file or function), a call of a method of a binding typed with a port type (a parameter, a destructured prop, a prop of `FC<Props>`), a value import from an `api` segment | `surface-creates-store`, `surface-creates-context`, `surface-creates-strict-context`, `surface-use-server`, `surface-use-server-file`, `surface-calls-port-method`, `surface-calls-port-method-through-fc-props`, `surface-imports-api-reader` | `surface-local-use-state`, `surface-passes-port-prop` |
 | 14 | `state-boundaries/no-effector` | Any import, re-export, `require` or dynamic import of `effector`, `effector-*` or `@effector/*`, repo-wide (T-15) | `import-effector`, `import-effector-react`, `require-effector`, `dynamic-import-effector`, `reexport-effector` | `import-zustand-in-model` |
-| 15 | `state-boundaries/segment-store` | A `zustand` import outside `features/*/model`, repo-wide | `store-in-ui`, `store-in-entity`, `store-in-widget`, `store-in-surface`, `store-in-app-shell`, `store-in-legacy-app` | `store-in-feature-model` |
+| 15 | `state-boundaries/segment-store` | A `zustand` import outside `features/*/model`, repo-wide | `store-in-ui`, `store-in-entity`, `store-in-widget`, `store-in-surface`, `store-in-app-shell`, `store-in-app` | `store-in-feature-model` |
 | 16 | `adapter-boundaries/process-env` | `process.env` (including `globalThis.process.env`, destructuring, `import { env } from 'node:process'`, `import.meta.env`) outside `adapter-env` and root-level `*.config.ts` files, that is a config file outside every `src/` directory (T-48) | `feature-reads-env`, `destructured-env`, `global-this-env`, `import-meta-env`, `node-process-env-import` | `adapter-env-reads-env`, `next-config-reads-env` |
 | 17 | `adapter-boundaries/web-storage` | `localStorage` / `sessionStorage` in every form (`window.`, `globalThis.`, bare, destructured from a global object), everywhere | `bare-local-storage`, `window-session-storage`, `global-this-local-storage`, `destructured-storage` | `no-storage-use` |
 | 18 | `adapter-boundaries/cookies` | `document.cookie` everywhere; `next/headers` outside `app-shell/src/composition` (this rule owns `next/headers`; row 23 skips it) | `document-cookie-read`, `document-cookie-write`, `feature-imports-next-headers`, `app-route-imports-next-headers` | `composition-imports-next-headers` |
@@ -744,9 +782,9 @@ Notes on the mapping:
 - `period-select` (the month navigator) is listed under `transactions` because the three transaction list screens are its only consumers; the dashboard's own period selection is part of `analytics`. First-run auto-fit (`entities/period`) is specified where the user observes it.
 - Entities have no spec of their own: their rules show up as scenarios of the capabilities that use them.
 - `navigation` (T-57) covers the widget `app-frame`, which is not a feature slice: the frame is present on every authenticated screen, so its behaviour does not belong to `settings` or to any single screen's capability. Its baseline spec was written by ARCH-09 `09a`.
-- `operations` (T-100) is not a user-facing area: it covers the behaviour of the API that starting and monitoring it depends on, which no screen shows and which therefore fits no other capability. It holds the health endpoint now, and the checks of the configuration at start-up later. No slice migration writes a baseline for it; the stories that change this behaviour add its requirements.
+- `operations` (T-100) is not a user-facing area: it covers the behaviour of the API that starting and monitoring it depends on, which no screen shows and which therefore fits no other capability. It holds the health endpoint now, and the checks of the configuration at start-up later. The stories that change this behaviour add its requirements.
 
-**Baseline specs come from the migration.** Each slice PR of ARCH-07 and ARCH-08 writes the baseline spec for the behaviour it migrates into the matching capability file: behaviour unchanged, only documented, each scenario pointing at a test that exists after the PR. The first slice PR of a capability creates the file; later ones append to it.
+**Where the baselines came from.** Each slice PR of ARCH-07 and ARCH-08 wrote the baseline spec of the behaviour it moved: behaviour unchanged, only documented, each scenario pointing at a test. New behaviour is added by the change folder of its story.
 
 ## 16. Daily rules
 
@@ -758,6 +796,7 @@ Where does new code go?
 | A type, pure rule, shared read or UI atom of a domain concept that two or more slices use | `entities/<concept>` |
 | A self-contained user scenario | `features/<scenario>`, its own slice |
 | A block that needs domain data or ports, coordinates two or more features or is layout chrome, and is used by two or more surfaces | `widgets/<block>` — all three, or it is something else |
+| What a page reads, parses or redirects on before it renders | `app-shell/src/page-loaders/` (T-152) |
 | A screen that a route file points at | `surfaces/<screen-group>/ui/<Screen>` |
 | A value that differs per tool; a route file | `apps/<tool>` |
 | A hook | Next to its purpose: the `ui` segment of its slice; a non-domain React helper used by two slices goes to `@supertool/lib` as its own small library. There is no `hooks/` directory |
@@ -771,6 +810,6 @@ Standing rules:
 4. **A hook that holds logic does not decide what the user sees.** It takes `onSuccess` / `onError`; the component reacts.
 5. **Server data is not copied into client state.** It arrives as props and is refreshed by revalidation.
 6. **Rule of two.** Code moves to a shared home (`entities`, `widgets`, `@supertool/lib`, `core/primitives`) when the second real consumer appears, not before.
-7. **Behaviour is specified.** A PR that adds or changes behaviour updates the capability's `docs/specs/<capability>/spec.md` and the tests behind its scenarios, following `docs/sdd/spec.md` §9. A migration PR writes the baseline spec for what it moves ([§15](#15-capabilities-and-behaviour-specs)).
+7. **Behaviour is specified.** A PR that adds or changes behaviour updates the capability's `docs/specs/<capability>/spec.md` and the tests behind its scenarios, following `docs/sdd/spec.md` §9.
 8. **Knowledge delta.** A code PR that changes how the system is built updates the living docs in the same PR: this document, the nested `AGENTS.md` of every package it touches, and `docs/modernization/decisions.md` when it takes or changes a decision. A PR with nothing to update states `Knowledge delta: none` in its body. (`docs/sdd/spec.md` §9.4.)
 9. **A rule exists when its fixture fails** (T-08). A new invariant gets a row in [§14](#14-lint-rules-arch-02-and-arch-11), a rule and a `bad` fixture, or it is listed as review-only.

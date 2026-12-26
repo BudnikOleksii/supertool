@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { aliasedTable, and, eq, isNull, ne, sql } from 'drizzle-orm';
 
-import type { Database, DatabaseExecutor } from '../../database/database.types';
+import type { DatabaseExecutor } from '../../database/database.types';
 import type { TransactionType } from '../../database/schemas/enums';
 import type { CategoryResponseDto } from './dtos/category-response.dto';
 import type { DefaultCategoriesResponseDto } from './dtos/default-categories-response.dto';
@@ -94,10 +94,12 @@ const toResponseDto = (row: CategoryRow): CategoryResponseDto => ({
 
 @Injectable()
 export class TransactionCategoriesRepository {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@Inject(DRIZZLE) private readonly db: DatabaseExecutor) {}
 
-  async runInTransaction<T>(callback: (tx: DatabaseExecutor) => Promise<T>): Promise<T> {
-    return this.db.transaction(callback);
+  async runInTransaction<T>(
+    callback: (repository: TransactionCategoriesRepository) => Promise<T>,
+  ): Promise<T> {
+    return this.db.transaction(async (tx) => callback(new TransactionCategoriesRepository(tx)));
   }
 
   async createDefaults(userId: string): Promise<DefaultCategoriesResponseDto> {
@@ -169,12 +171,8 @@ export class TransactionCategoriesRepository {
     return rowList.map(toResponseDto);
   }
 
-  async findByIdScoped(
-    id: string,
-    userId: string,
-    executor: DatabaseExecutor = this.db,
-  ): Promise<CategoryResponseDto | undefined> {
-    const [row] = await executor
+  async findByIdScoped(id: string, userId: string): Promise<CategoryResponseDto | undefined> {
+    const [row] = await this.db
       .select(CATEGORY_RESPONSE_COLUMNS)
       .from(transactionCategories)
       .where(and(eq(transactionCategories.id, id), eq(transactionCategories.userId, userId)))
@@ -183,10 +181,7 @@ export class TransactionCategoriesRepository {
     return row ? toResponseDto(row) : undefined;
   }
 
-  async existsByNameTypeAndParent(
-    params: DuplicateCheckParams,
-    executor: DatabaseExecutor = this.db,
-  ): Promise<boolean> {
+  async existsByNameTypeAndParent(params: DuplicateCheckParams): Promise<boolean> {
     const conditionList = [
       eq(transactionCategories.userId, params.userId),
       eq(transactionCategories.name, params.name),
@@ -200,7 +195,7 @@ export class TransactionCategoriesRepository {
       conditionList.push(ne(transactionCategories.id, params.excludeId));
     }
 
-    const [row] = await executor
+    const [row] = await this.db
       .select({ id: transactionCategories.id })
       .from(transactionCategories)
       .where(and(...conditionList))
@@ -209,11 +204,8 @@ export class TransactionCategoriesRepository {
     return row !== undefined;
   }
 
-  async create(
-    data: CreateCategoryData,
-    executor: DatabaseExecutor = this.db,
-  ): Promise<CategoryResponseDto> {
-    const [row] = await executor
+  async create(data: CreateCategoryData): Promise<CategoryResponseDto> {
+    const [row] = await this.db
       .insert(transactionCategories)
       .values({
         id: generateId(),
@@ -231,10 +223,7 @@ export class TransactionCategoriesRepository {
     return toResponseDto(row);
   }
 
-  async update(
-    params: UpdateCategoryParams,
-    executor: DatabaseExecutor = this.db,
-  ): Promise<CategoryResponseDto | undefined> {
+  async update(params: UpdateCategoryParams): Promise<CategoryResponseDto | undefined> {
     const updateValues: Partial<typeof transactionCategories.$inferInsert> = {
       updatedAt: new Date(),
     };
@@ -247,7 +236,7 @@ export class TransactionCategoriesRepository {
       updateValues.parentId = params.data.parentId;
     }
 
-    const [row] = await executor
+    const [row] = await this.db
       .update(transactionCategories)
       .set(updateValues)
       .where(
@@ -261,11 +250,8 @@ export class TransactionCategoriesRepository {
     return row ? toResponseDto(row) : undefined;
   }
 
-  async isDescendantOf(
-    params: AncestryParams,
-    executor: DatabaseExecutor = this.db,
-  ): Promise<boolean> {
-    const result = await executor.execute<{ found: boolean }>(sql`
+  async isDescendantOf(params: AncestryParams): Promise<boolean> {
+    const result = await this.db.execute<{ found: boolean }>(sql`
       WITH RECURSIVE ancestors AS (
         SELECT id, parent_id, 1 AS depth
         FROM transaction_categories
@@ -284,12 +270,8 @@ export class TransactionCategoriesRepository {
     return result.rows[0]?.found === true;
   }
 
-  async hasTransactions(
-    categoryId: string,
-    userId: string,
-    executor: DatabaseExecutor = this.db,
-  ): Promise<boolean> {
-    const [row] = await executor
+  async hasTransactions(categoryId: string, userId: string): Promise<boolean> {
+    const [row] = await this.db
       .select({ id: transactions.id })
       .from(transactions)
       .where(and(eq(transactions.categoryId, categoryId), eq(transactions.userId, userId)))
@@ -298,12 +280,8 @@ export class TransactionCategoriesRepository {
     return row !== undefined;
   }
 
-  async hasChildren(
-    categoryId: string,
-    userId: string,
-    executor: DatabaseExecutor = this.db,
-  ): Promise<boolean> {
-    const [row] = await executor
+  async hasChildren(categoryId: string, userId: string): Promise<boolean> {
+    const [row] = await this.db
       .select({ id: transactionCategories.id })
       .from(transactionCategories)
       .where(
@@ -317,12 +295,8 @@ export class TransactionCategoriesRepository {
     return row !== undefined;
   }
 
-  async hasGrandchildren(
-    categoryId: string,
-    userId: string,
-    executor: DatabaseExecutor = this.db,
-  ): Promise<boolean> {
-    const [row] = await executor
+  async hasGrandchildren(categoryId: string, userId: string): Promise<boolean> {
+    const [row] = await this.db
       .select({ id: transactionCategories.id })
       .from(transactionCategories)
       .innerJoin(
@@ -338,11 +312,8 @@ export class TransactionCategoriesRepository {
     return row !== undefined;
   }
 
-  async reassignTransactions(
-    params: ReassignTransactionsParams,
-    executor: DatabaseExecutor = this.db,
-  ): Promise<void> {
-    await executor
+  async reassignTransactions(params: ReassignTransactionsParams): Promise<void> {
+    await this.db
       .update(transactions)
       .set({ categoryId: params.toCategoryId, updatedAt: new Date() })
       .where(
@@ -353,11 +324,8 @@ export class TransactionCategoriesRepository {
       );
   }
 
-  async reassignChildren(
-    params: ReassignChildrenParams,
-    executor: DatabaseExecutor = this.db,
-  ): Promise<void> {
-    await executor
+  async reassignChildren(params: ReassignChildrenParams): Promise<void> {
+    await this.db
       .update(transactionCategories)
       .set({ parentId: params.toParentId, updatedAt: new Date() })
       .where(
@@ -368,12 +336,8 @@ export class TransactionCategoriesRepository {
       );
   }
 
-  async deleteScoped(
-    id: string,
-    userId: string,
-    executor: DatabaseExecutor = this.db,
-  ): Promise<void> {
-    await executor
+  async deleteScoped(id: string, userId: string): Promise<void> {
+    await this.db
       .delete(transactionCategories)
       .where(and(eq(transactionCategories.id, id), eq(transactionCategories.userId, userId)));
   }

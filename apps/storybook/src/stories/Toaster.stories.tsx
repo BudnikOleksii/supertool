@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { FC } from 'react';
 
 import { screen, userEvent, within } from 'storybook/test';
 
@@ -18,7 +19,11 @@ type Story = StoryObj<typeof meta>;
 
 const resolveTheme = (theme: string): 'light' | 'dark' => (theme === 'dark' ? 'dark' : 'light');
 
-const ToasterDemo = ({ theme }: { theme: 'light' | 'dark' }) => (
+interface ToasterDemoProps {
+  theme: 'light' | 'dark';
+}
+
+const ToasterDemo: FC<ToasterDemoProps> = ({ theme }) => (
   <div style={{ display: 'flex', gap: 12 }}>
     <Toaster theme={theme} position="top-center" />
     <Button

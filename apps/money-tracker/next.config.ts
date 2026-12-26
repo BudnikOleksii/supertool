@@ -24,13 +24,6 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '6mb',
     },
   },
-  transpilePackages: [
-    '@supertool/ui',
-    '@supertool/lib',
-    '@supertool/entities',
-    '@supertool/features',
-    '@supertool/widgets',
-  ],
   rewrites: async () => [
     {
       source: '/api/:path*',

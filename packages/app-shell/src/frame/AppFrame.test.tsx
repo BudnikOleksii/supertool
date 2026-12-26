@@ -14,13 +14,13 @@ vi.mock('./AppShellSection', () => ({
   AppShellSection: ({
     isSignedIn,
     userName,
-    navItems,
+    navItemList,
     landingFooter,
     children,
   }: ComponentProps<typeof AppShellSection>) => (
     <>
       <main data-signed-in={isSignedIn} data-user={userName ?? 'nobody'}>
-        {navItems.map(({ href }) => href)}
+        {navItemList.map(({ href }) => href)}
         {children}
       </main>
       {landingFooter}
@@ -44,7 +44,7 @@ const PROFILE: Profile = {
 
 const renderFrame = (profile: Profile | null) => {
   render(
-    <AppFrame profile={profile} navItems={NAV_ITEM_FIXTURE_LIST} landingFooter={LANDING_FOOTER}>
+    <AppFrame profile={profile} navItemList={NAV_ITEM_FIXTURE_LIST} landingFooter={LANDING_FOOTER}>
       content
     </AppFrame>,
   );

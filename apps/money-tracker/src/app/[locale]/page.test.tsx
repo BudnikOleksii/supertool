@@ -1,44 +1,38 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { fetchProfile } from '@supertool/entities/src/session/api/fetch-profile';
-import type { Profile } from '@supertool/entities/src/session/model/profile';
-import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
 import HomePage from './page';
 
-vi.mock('next-intl/server', () => ({
-  setRequestLocale: vi.fn(),
-  getTranslations: async () => (key: string) => key,
-}));
-
-vi.mock('@supertool/app-shell/src/composition/get-server-ports', async () => {
-  const { createFakeServerPorts } =
-    await import('@supertool/port-fakes/src/create-fake-server-ports');
-
-  return { getServerPorts: async () => createFakeServerPorts() };
-});
-
-vi.mock('@supertool/entities/src/session/api/fetch-profile', () => ({
-  fetchProfile: vi.fn(),
-}));
-
-vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
+const { fetchAnswer, redirect } = vi.hoisted(() => ({
+  fetchAnswer: vi.fn<() => Promise<Response>>(),
   redirect: vi.fn(),
 }));
+
+vi.mock('server-only', () => ({}));
+
+vi.mock('next/headers', () => ({ cookies: async () => ({ toString: () => '' }) }));
+
+vi.mock('next-intl/server', () => ({ setRequestLocale: vi.fn(), getTranslations: vi.fn() }));
+
+vi.mock('next-intl/navigation', () => ({ createNavigation: () => ({ redirect }) }));
 
 vi.mock('@supertool/surfaces/src/landing/ui/LandingScreen', () => ({
   LandingScreen: () => <div data-testid="landing-page" />,
 }));
 
-const fetchProfileMock = vi.mocked(fetchProfile);
-const redirectMock = vi.mocked(redirect);
-
 const LOCALE = 'en';
 const PROPS = { params: Promise.resolve({ locale: LOCALE }) };
 
-const MOCK_PROFILE = { id: 'user-1', onboardingCompleted: true } as unknown as Profile;
+const PROFILE_BODY = { id: 'user-1', onboardingCompleted: true };
+
+const HTTP_UNAUTHORIZED = 401;
+const SIGNED_OUT_BODY = {
+  statusCode: HTTP_UNAUTHORIZED,
+  code: 'UNAUTHORIZED',
+  message: 'No session',
+};
 
 const REDIRECT_ERROR = new Error('NEXT_REDIRECT');
 
@@ -46,29 +40,36 @@ const renderHomePage = HomePage;
 
 describe('HomePage', () => {
   beforeEach(() => {
+    vi.stubEnv('API_URL', 'http://api.test');
+    vi.stubGlobal('fetch', fetchAnswer);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     vi.resetAllMocks();
   });
 
   it('redirects authenticated visitors to the dashboard and renders nothing', async () => {
-    fetchProfileMock.mockResolvedValue(MOCK_PROFILE);
-    redirectMock.mockImplementation(() => {
+    fetchAnswer.mockResolvedValue(Response.json(PROFILE_BODY));
+    redirect.mockImplementation(() => {
       throw REDIRECT_ERROR;
     });
 
     await expect(renderHomePage(PROPS)).rejects.toBe(REDIRECT_ERROR);
 
-    expect(redirectMock).toHaveBeenCalledExactlyOnceWith({
+    expect(redirect).toHaveBeenCalledExactlyOnceWith({
       href: ROUTES.dashboard,
       locale: LOCALE,
     });
   });
 
   it('renders the landing page for unauthenticated visitors', async () => {
-    fetchProfileMock.mockResolvedValue(null);
+    fetchAnswer.mockResolvedValue(Response.json(SIGNED_OUT_BODY, { status: HTTP_UNAUTHORIZED }));
 
     render(await renderHomePage(PROPS));
 
     expect(screen.getByTestId('landing-page')).toBeTruthy();
-    expect(redirectMock).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
   });
 });

@@ -60,7 +60,7 @@ const NAV_ITEM_FIXTURE_LIST: NavItem[] = [
 const buildSidebarTree = () => (
   <NextIntlClientProvider locale="en" messages={TEST_MESSAGES}>
     <SidebarProvider>
-      <AppSidebar tools={TOOL_FIXTURE_LIST} navItems={NAV_ITEM_FIXTURE_LIST} />
+      <AppSidebar tools={TOOL_FIXTURE_LIST} navItemList={NAV_ITEM_FIXTURE_LIST} />
     </SidebarProvider>
   </NextIntlClientProvider>
 );

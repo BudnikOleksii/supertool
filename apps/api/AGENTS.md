@@ -17,7 +17,7 @@ pnpm generate:client                        # from the repo root: build the API,
 ## Structure
 
 - One module per domain in `src/modules/<domain>/`: `<domain>.module.ts`, `.controller.ts`, `.service.ts`, `.repository.ts` and `dtos/`. Controllers call services, services call repositories, and only repositories touch Drizzle.
-- Cross-module pieces live in `src/shared/{constants,decorators,dtos,filters,guards,pipes,transforms,validators}`. `transforms` holds the functions passed to class-transformer `@Transform` (`trimValue`); a DTO imports one from there instead of declaring its own.
+- Cross-module pieces live in `src/shared/{constants,decorators,dtos,filters,guards,pipes,transaction-import,transforms,validators}`. `transforms` holds the functions passed to class-transformer `@Transform` (`trimValue`); a DTO imports one from there instead of declaring its own.
 - App wiring (env, OpenAPI, routing) is in `src/app/`; the better-auth instance is in `src/auth/`.
 - Schemas, migrations, seeds and seed data are in `src/database/`.
 
@@ -32,7 +32,7 @@ The conventions below are machine-checked by the `api-boundaries/*` rules of the
 - `shared-imports`: no `@supertool/*` import except `@supertool/core` and `@supertool/config` (T-44). Tests are not exempt. In a test, import a constant such as `NAME_MAX_LENGTH` from `@supertool/config` instead of reading it back from Swagger metadata.
 - `openapi-enum-name`, `process-env`, `no-dto-jsdoc`: see "DTOs and the generated client" and "Configuration and environment". They do not see an enum without `enumName`, nor a fallback literal.
 
-Existing violations are held by descending limits in `packages/lint-config/architecture-limits.json` (`apps/api`): `analytics.service.ts` reaching into `users.repository`, the seed helpers that `transactions-import.service.ts` imports from `src/database/seeds/`, the `DatabaseExecutor` type in `transaction-categories.service.ts`, and the Drizzle client in `src/auth/auth.ts`. A fix lowers the limit with `pnpm lint:arch:lower-limits`; nothing raises it.
+There are no violations and no limits (ARCH-10). How the code keeps to the rules where it is not obvious: a service that needs a transaction calls `runInTransaction` of its repository and gets a repository bound to that transaction, never the Drizzle executor (`transaction-categories.repository.ts`); a module that needs data of another one calls its service (`UsersService.findDefaultCurrency` in `analytics.service.ts`); the pure rules that the import and the boot seed share are in `src/shared/transaction-import/`; `createDatabase(pool)` in `src/database/` builds the client for `src/auth/auth.ts`.
 
 ## HTTP contract
 
@@ -57,7 +57,7 @@ Existing violations are held by descending limits in `packages/lint-config/archi
 - Tables and columns are snake_case; Drizzle maps them to camelCase.
 - Primary keys are UUIDv7 generated in the app (`src/database/generate-id.ts`).
 - One schema file per table in `src/database/schemas/`; DB-backed enums are in `src/database/schemas/enums.ts`.
-- Money columns are `numeric(14,2)` and stay strings in JS. Sums are computed in SQL and cast to text (`src/modules/analytics/analytics.repository.ts`) or with `decimal.js` (`src/database/seeds/convert-amount.ts`), never with float arithmetic.
+- Money columns are `numeric(14,2)` and stay strings in JS. Sums are computed in SQL and cast to text (`src/modules/analytics/analytics.repository.ts`) or with `decimal.js` (`src/shared/transaction-import/convert-amount.ts`), never with float arithmetic.
 - `nullsNotDistinct()` exists on the `unique()` table-constraint builder, not on `uniqueIndex()`: write `unique('name').on(…).nullsNotDistinct()` (as in `schemas/transaction-categories.ts`); the `uniqueIndex` form throws at `db:generate`. The constraint still backs a unique index, so `onConflictDoNothing({ target: [...] })` works the same.
 - `db:seed` is idempotent (`onConflictDoNothing` on `[userId, importKey]`): it never removes rows created through the API. To get the seed state back on a local database (latest transaction 2025-02-03, busiest month 2024-12), run `TRUNCATE TABLE transactions;` and seed again.
 - A `pg` pool that lives as long as the process gets `logPoolErrors` (`src/database/log-pool-errors.ts`): an `error` event without a listener ends the process when Postgres drops an idle connection. The main pool gets it in `database.module.ts`, the better-auth pool in `AuthDatabaseLifecycle`, where the logger exists. It logs the error without the `client` that `pg-pool` attaches to it, and leaves the error object as it is. The listener runs in the async context of its registration, so that the line names no request: call `logPoolErrors` while the application starts, never inside a request.
