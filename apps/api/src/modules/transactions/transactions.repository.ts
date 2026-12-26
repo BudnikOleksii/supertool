@@ -11,8 +11,6 @@ import {
   gte,
   ilike,
   inArray,
-  isNotNull,
-  isNull,
   lte,
   sql,
 } from 'drizzle-orm';
@@ -125,9 +123,11 @@ interface RunImportInput {
   recordList: SeedSourceRecord[];
 }
 
-interface CategoryNameSets {
-  topLevelNameSet: Set<string>;
-  childNameSet: Set<string>;
+export interface ExistingCategory {
+  id: string;
+  name: string;
+  type: TransactionType;
+  parentId: string | null;
 }
 
 const NO_ROWS_AFFECTED = 0;
@@ -240,25 +240,16 @@ export class TransactionsRepository {
     );
   }
 
-  async findCategoryNameSetsByUserId(userId: string): Promise<CategoryNameSets> {
-    const ownedByUser = eq(transactionCategories.userId, userId);
-    const isTopLevel = and(ownedByUser, isNull(transactionCategories.parentId));
-    const isChild = and(ownedByUser, isNotNull(transactionCategories.parentId));
-    const [topLevelRowList, childRowList] = await Promise.all([
-      this.db
-        .select({ name: transactionCategories.name })
-        .from(transactionCategories)
-        .where(isTopLevel),
-      this.db
-        .select({ name: transactionCategories.name })
-        .from(transactionCategories)
-        .where(isChild),
-    ]);
-
-    return {
-      topLevelNameSet: new Set(topLevelRowList.map((row) => row.name)),
-      childNameSet: new Set(childRowList.map((row) => row.name)),
-    };
+  async findCategoryListByUserId(userId: string): Promise<ExistingCategory[]> {
+    return this.db
+      .select({
+        id: transactionCategories.id,
+        name: transactionCategories.name,
+        type: transactionCategories.type,
+        parentId: transactionCategories.parentId,
+      })
+      .from(transactionCategories)
+      .where(eq(transactionCategories.userId, userId));
   }
 
   async findAllByUserId(

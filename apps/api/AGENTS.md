@@ -11,6 +11,7 @@ pnpm --filter @supertool/api test           # unit specs + Testcontainers integr
 pnpm --filter @supertool/api db:generate    # drizzle-kit: write a migration from the schema files
 pnpm --filter @supertool/api db:migrate     # apply migrations to DATABASE_URL
 pnpm --filter @supertool/api db:seed        # build, then run the seed
+pnpm --filter @supertool/api db:count-wrong-links  # build, then count the transactions linked to a wrong category (read only, prints counts)
 pnpm generate:client                        # from the repo root: build the API, then regenerate the client
 ```
 
@@ -59,6 +60,7 @@ There are no violations and no limits (ARCH-10). How the code keeps to the rules
 - One schema file per table in `src/database/schemas/`; DB-backed enums are in `src/database/schemas/enums.ts`.
 - Money columns are `numeric(14,2)` and stay strings in JS. Sums are computed in SQL and cast to text (`src/modules/analytics/analytics.repository.ts`) or with `decimal.js` (`src/shared/transaction-import/convert-amount.ts`), never with float arithmetic.
 - `nullsNotDistinct()` exists on the `unique()` table-constraint builder, not on `uniqueIndex()`: write `unique('name').on(…).nullsNotDistinct()` (as in `schemas/transaction-categories.ts`); the `uniqueIndex` form throws at `db:generate`. The constraint still backs a unique index, so `onConflictDoNothing({ target: [...] })` works the same.
+- The import and the boot seed resolve a main category by (name, type) and a subcategory by (parent, name, type), never by name only; the keys are in `src/shared/transaction-import/category-key.ts`, and the import preview compares by the same ones.
 - `db:seed` is idempotent (`onConflictDoNothing` on `[userId, importKey]`): it never removes rows created through the API. To get the seed state back on a local database (latest transaction 2025-02-03, busiest month 2024-12), run `TRUNCATE TABLE transactions;` and seed again.
 - A `pg` pool that lives as long as the process gets `logPoolErrors` (`src/database/log-pool-errors.ts`): an `error` event without a listener ends the process when Postgres drops an idle connection. The main pool gets it in `database.module.ts`, the better-auth pool in `AuthDatabaseLifecycle`, where the logger exists. It logs the error without the `client` that `pg-pool` attaches to it, and leaves the error object as it is. The listener runs in the async context of its registration, so that the line names no request: call `logPoolErrors` while the application starts, never inside a request.
 - Change a schema file, then run `db:generate` and commit the generated migration from `src/database/migrations/`. The API applies pending migrations on boot (`src/database/prepare-database.ts`).
