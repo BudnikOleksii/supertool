@@ -11,7 +11,7 @@ export const I18N_NAMESPACE = {
   category: 'category',
   dashboardPage: 'dashboardPage',
   deleteAccount: 'deleteAccount',
-  homePage: 'homePage',
+  landingSurface: 'landingSurface',
   onboarding: 'onboarding',
   onboardingPage: 'onboardingPage',
   periodSelect: 'periodSelect',

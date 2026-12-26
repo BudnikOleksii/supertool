@@ -6,6 +6,7 @@ import { ROUTES } from '@supertool/config/src/routes/routes';
 import { FooterSection } from './FooterSection';
 
 vi.mock('next-intl', () => ({
+  useNow: () => new Date('2024-07-01T12:00:00Z'),
   useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
 }));
 
@@ -15,8 +16,8 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   ),
 }));
 
-const CTA_NAMESPACE = 'homePage.content.cta';
-const FOOTER_NAMESPACE = 'homePage.content.footer';
+const CTA_NAMESPACE = 'landingSurface.content.cta';
+const FOOTER_NAMESPACE = 'landingSurface.content.footer';
 
 describe('FooterSection', () => {
   it('renders the closing CTA band with sign-up and sign-in actions', () => {

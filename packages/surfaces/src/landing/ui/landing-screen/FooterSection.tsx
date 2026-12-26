@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 
-import { useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
@@ -13,10 +13,9 @@ import styles from './FooterSection.module.scss';
 const CTA_TITLE_ID = 'cta-title';
 
 export const FooterSection: FC = () => {
-  const translateCta = useTranslations(`${I18N_NAMESPACE.homePage}.content.cta`);
-  const translateFooter = useTranslations(`${I18N_NAMESPACE.homePage}.content.footer`);
-  // oxlint-disable-next-line react/purity -- Server Component: rendered once per request, never re-rendered or memoized on the client
-  const currentYear = new Date().getFullYear();
+  const translateCta = useTranslations(`${I18N_NAMESPACE.landingSurface}.content.cta`);
+  const translateFooter = useTranslations(`${I18N_NAMESPACE.landingSurface}.content.footer`);
+  const currentYear = useNow().getFullYear();
 
   return (
     <>

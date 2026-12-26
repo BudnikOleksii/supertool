@@ -13,7 +13,7 @@ const REVIEWS_TITLE_ID = 'reviews-title';
 const REVIEW_KEY_LIST = ['review1', 'review2', 'review3'] as const;
 
 export const ReviewsSection: FC = () => {
-  const translate = useTranslations(`${I18N_NAMESPACE.homePage}.content.reviews`);
+  const translate = useTranslations(`${I18N_NAMESPACE.landingSurface}.content.reviews`);
 
   return (
     <section className={styles.section} aria-labelledby={REVIEWS_TITLE_ID}>

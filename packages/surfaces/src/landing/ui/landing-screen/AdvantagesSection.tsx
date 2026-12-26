@@ -25,7 +25,7 @@ const ADVANTAGE_ICON_MAP: Record<AdvantageKey, LucideIcon> = {
 };
 
 export const AdvantagesSection: FC = () => {
-  const translate = useTranslations(`${I18N_NAMESPACE.homePage}.content.advantages`);
+  const translate = useTranslations(`${I18N_NAMESPACE.landingSurface}.content.advantages`);
 
   return (
     <section className={styles.section} id="features" aria-labelledby={ADVANTAGES_TITLE_ID}>

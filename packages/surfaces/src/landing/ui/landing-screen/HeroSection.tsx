@@ -14,7 +14,7 @@ const HERO_TITLE_ID = 'hero-title';
 const FEATURES_ANCHOR = '#features';
 
 export const HeroSection: FC = () => {
-  const translate = useTranslations(`${I18N_NAMESPACE.homePage}.content.hero`);
+  const translate = useTranslations(`${I18N_NAMESPACE.landingSurface}.content.hero`);
 
   return (
     <section className={styles.hero} aria-labelledby={HERO_TITLE_ID}>

@@ -15,7 +15,7 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   ),
 }));
 
-const NAMESPACE = 'homePage.content.hero';
+const NAMESPACE = 'landingSurface.content.hero';
 
 describe('HeroSection', () => {
   it('renders a single h1 headline', () => {

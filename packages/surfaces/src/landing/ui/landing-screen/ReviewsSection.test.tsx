@@ -7,7 +7,7 @@ vi.mock('next-intl', () => ({
   useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
 }));
 
-const NAMESPACE = 'homePage.content.reviews';
+const NAMESPACE = 'landingSurface.content.reviews';
 
 const REVIEW_KEY_LIST = ['review1', 'review2', 'review3'] as const;
 

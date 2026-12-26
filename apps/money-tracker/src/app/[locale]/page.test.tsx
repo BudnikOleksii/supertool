@@ -28,8 +28,8 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   redirect: vi.fn(),
 }));
 
-vi.mock('./components/landing/landing-page/LandingPage', () => ({
-  LandingPage: () => <div data-testid="landing-page" />,
+vi.mock('@supertool/surfaces/src/landing/ui/LandingScreen', () => ({
+  LandingScreen: () => <div data-testid="landing-page" />,
 }));
 
 const fetchProfileMock = vi.mocked(fetchProfile);
