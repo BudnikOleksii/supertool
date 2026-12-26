@@ -48,4 +48,18 @@ describe('Alert', () => {
 
     screen.getByRole('button', { name: 'Retry' });
   });
+
+  it('shows the title and the description without an icon', () => {
+    render(
+      <Alert>
+        <AlertTitle>Heads up</AlertTitle>
+        <AlertDescription>Your balance is low.</AlertDescription>
+      </Alert>,
+    );
+    const alert = screen.getByRole('alert');
+
+    expect(alert.contains(screen.getByRole('heading', { name: 'Heads up' }))).toBe(true);
+    expect(alert.contains(screen.getByText('Your balance is low.'))).toBe(true);
+    expect(alert.querySelector('svg')).toBeNull();
+  });
 });

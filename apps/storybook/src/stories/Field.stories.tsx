@@ -64,3 +64,20 @@ export const GroupedSignUp: Story = {
     </FieldSet>
   ),
 };
+
+export const WithSeveralErrors: Story = {
+  render: () => (
+    <Field style={{ width: 320 }}>
+      <FieldLabel htmlFor="new-password">Password</FieldLabel>
+      <Input id="new-password" type="password" error />
+      <FieldError
+        errors={[
+          { message: 'Use at least 8 characters.' },
+          { message: 'Use at least 8 characters.' },
+          {},
+          { message: 'Use at least one digit.' },
+        ]}
+      />
+    </Field>
+  ),
+};

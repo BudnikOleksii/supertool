@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
+import { expect, userEvent, within } from 'storybook/test';
+
 import { RadioGroup, RadioGroupItem } from '@supertool/ui/src/radio-group/RadioGroup';
 
 const meta = {
@@ -39,6 +41,10 @@ export const Disabled: Story = {
       <RadioGroupItem value="expense">Expense</RadioGroupItem>
     </RadioGroup>
   ),
+  play: async ({ canvasElement }) => {
+    await userEvent.tab();
+    await expect(within(canvasElement).getAllByRole('radio')).not.toContain(document.activeElement);
+  },
 };
 
 export const DisabledItem: Story = {
@@ -50,4 +56,20 @@ export const DisabledItem: Story = {
       </RadioGroupItem>
     </RadioGroup>
   ),
+};
+
+export const NoSelection: Story = {
+  render: () => (
+    <RadioGroup aria-label="Transaction type" style={{ width: 280 }}>
+      <RadioGroupItem value="income">Income</RadioGroupItem>
+      <RadioGroupItem value="expense">Expense</RadioGroupItem>
+    </RadioGroup>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.tab();
+    await expect(canvas.getByRole('radio', { name: 'Income' })).toHaveFocus();
+    await expect(canvas.queryByRole('radio', { checked: true })).toBeNull();
+  },
 };

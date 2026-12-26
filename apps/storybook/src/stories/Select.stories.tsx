@@ -6,6 +6,8 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 import type { SelectOption, SelectProps } from '@supertool/ui/src/select/Select';
 import { Select } from '@supertool/ui/src/select/Select';
 
+import { getRequiredElement } from '../get-required-element';
+
 const OPTION_LIST: SelectOption[] = [
   { value: 'food', label: 'Food' },
   { value: 'transport', label: 'Transport' },
@@ -36,16 +38,6 @@ const getTextBox = (element: Element): DOMRect => {
   range.selectNodeContents(element);
 
   return range.getBoundingClientRect();
-};
-
-const getRequiredElement = (parent: Element, selector: string): Element => {
-  const element = parent.querySelector(selector);
-
-  if (element === null) {
-    throw new TypeError(`No element matches ${selector}`);
-  }
-
-  return element;
 };
 
 const expectCutTriggerText = async (trigger: Element): Promise<void> => {
