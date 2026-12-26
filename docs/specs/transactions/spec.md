@@ -25,7 +25,7 @@ On the list of transactions, every row SHALL offer three actions without a hover
 
 ### Requirement: A transaction is deleted only after a confirmation
 
-Before it deletes a transaction, the system SHALL ask for a confirmation in a dialog that names the amount and the date of the transaction. The system SHALL delete nothing when the user cancels. When the delete fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended; the message SHALL be gone when the dialog is opened again. The message SHALL also go away as soon as the user confirms again, before the new request ends. When the new request fails as well, its message SHALL be shown.
+Before it deletes a transaction, the system SHALL ask for a confirmation in a dialog that names the amount and the date of the transaction. The system SHALL delete nothing when the user cancels. The dialog SHALL NOT close while the delete runs. When the delete fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended; the message SHALL be gone when the dialog is opened again. The message SHALL also go away as soon as the user confirms again, before the new request ends. When the new request fails as well, its message SHALL be shown.
 
 #### Scenario: The user confirms
 
@@ -68,6 +68,13 @@ Before it deletes a transaction, the system SHALL ask for a confirmation in a di
 - GIVEN a confirmation that shows the message of a failed request
 - WHEN the user confirms again and the new request fails
 - THEN the dialog stays open and shows only the message of the new failure
+
+#### Scenario: Escape or "Cancel" while the delete runs
+
+- GIVEN a confirmed delete that has not been answered
+- WHEN the user presses Escape or "Cancel"
+- THEN the dialog stays open until the answer comes
+- AND it closes when the delete succeeds, and stays open with a message when it fails
 
 ### Requirement: After a delete the user stays in the same view of the list
 
@@ -299,7 +306,7 @@ On the lists of transactions, by date and inside one category, the user SHALL be
 
 ### Requirement: A bulk delete says what it could not delete
 
-A transaction that no longer exists cannot be deleted. When only a part of the selection was deleted, the system SHALL close the dialog and show how many were deleted and how many were not. When none was deleted, the dialog SHALL stay open and say so. In both cases nothing SHALL stay selected, because a second try cannot succeed. When the request itself fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended, and the rows SHALL stay selected.
+A transaction that no longer exists cannot be deleted. When only a part of the selection was deleted, the system SHALL close the dialog and show how many were deleted and how many were not. When none was deleted, the dialog SHALL stay open and say so. In both cases nothing SHALL stay selected, because a second try cannot succeed. When the request itself fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended, and the rows SHALL stay selected. A message in the dialog SHALL go away as soon as the user confirms again, before the new request ends; when the new request fails as well, its message SHALL be shown, also when it is the same as before. The message SHALL be gone when the dialog is opened again.
 
 #### Scenario: A part was deleted
 
@@ -321,6 +328,24 @@ A transaction that no longer exists cannot be deleted. When only a part of the s
 - WHEN the user confirms the delete and the request fails, or the session has ended
 - THEN the dialog stays open with a message, or with a link to sign-in
 - AND both rows stay selected
+
+#### Scenario: The user confirms again after a failure
+
+- GIVEN the dialog of a bulk delete that shows the message of the last request
+- WHEN the user confirms again and the new request still runs
+- THEN the dialog stays open and shows no message
+
+#### Scenario: The next bulk delete fails as well
+
+- GIVEN the dialog of a bulk delete that shows the message of the last request
+- WHEN the user confirms again and the new request fails, for the same or for another reason
+- THEN the dialog stays open and shows only the message of the new failure
+
+#### Scenario: The dialog of a bulk delete is opened again after a failure
+
+- GIVEN the dialog of a bulk delete that shows the message of a failed request
+- WHEN the user closes it and chooses "Delete" in the bar again
+- THEN the dialog shows no message
 
 ### Requirement: The list shows the transactions of one month
 
@@ -438,7 +463,7 @@ When no transaction can be shown, the system SHALL tell an empty month, filters 
 
 ### Requirement: The selection holds only rows of the list
 
-The selection for a bulk delete SHALL hold only rows that the list shows. A selected row that leaves the list SHALL leave the selection and its count. After a bulk delete that deleted nothing, the system SHALL read the list again when the user closes the dialog.
+The selection for a bulk delete SHALL hold only rows that the list shows. A selected row that leaves the list SHALL leave the selection and its count. After a bulk delete that deleted nothing, the system SHALL read the list again when the user closes the dialog, also when a later request of the same dialog failed for another reason.
 
 #### Scenario: A selected row is deleted with its own button
 
@@ -452,6 +477,12 @@ The selection for a bulk delete SHALL hold only rows that the list shows. A sele
 - GIVEN a selected row that was deleted elsewhere
 - WHEN the user confirms the bulk delete and closes the dialog that says so
 - THEN the list no longer shows the row
+
+#### Scenario: The rows were already gone and the next request fails
+
+- GIVEN the dialog that says that none of the rows could be deleted
+- WHEN the user confirms again, the request itself fails, and the user closes the dialog
+- THEN the list is read again and no longer shows the rows
 
 ### Requirement: The transaction form leads back to the same place in the list
 

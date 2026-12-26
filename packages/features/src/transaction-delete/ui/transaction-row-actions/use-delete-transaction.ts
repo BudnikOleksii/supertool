@@ -29,6 +29,10 @@ export const useDeleteTransaction = ({
   const [isPending, startTransition] = useTransition();
 
   const handleOpenChange = (isNextOpen: boolean): void => {
+    if (isPending) {
+      return;
+    }
+
     setIsOpen(isNextOpen);
 
     if (isNextOpen) {

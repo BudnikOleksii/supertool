@@ -41,11 +41,13 @@ export const useBulkDelete = ({
 }: UseBulkDeleteParams): UseBulkDeleteResult => {
   const [dialogIdList, setDialogIdList] = useState<string[] | null>(null);
   const [dialogMessage, setDialogMessage] = useState<DialogMessage | null>(null);
+  const [areRowsStale, setAreRowsStale] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const handleOpen = useCallback(() => {
     onBeforeOpen();
     setDialogMessage(null);
+    setAreRowsStale(false);
     setDialogIdList([...selectedIdSet]);
   }, [onBeforeOpen, selectedIdSet]);
 
@@ -54,13 +56,13 @@ export const useBulkDelete = ({
       return;
     }
 
-    if (dialogMessage?.kind === 'totalFailure') {
+    if (areRowsStale) {
       onStaleRows();
     }
 
     setDialogIdList(null);
     setDialogMessage(null);
-  }, [dialogMessage, isPending, onStaleRows]);
+  }, [areRowsStale, isPending, onStaleRows]);
 
   const applyAnswer = useCallback(
     (deletedCount: number, failedCount: number) => {
@@ -68,6 +70,7 @@ export const useBulkDelete = ({
 
       if (deletedCount === NO_DELETIONS) {
         setDialogMessage({ kind: 'totalFailure', failedCount });
+        setAreRowsStale(true);
         return;
       }
 
@@ -97,6 +100,7 @@ export const useBulkDelete = ({
       return;
     }
 
+    setDialogMessage(null);
     startTransition(async () => {
       handleResult(await bulkDeleteAction({ idList: dialogIdList, view }));
     });

@@ -3,9 +3,10 @@ import type { ComponentProps, ReactElement } from 'react';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transaction-bulk';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { BulkDeleteTransactionsAction } from '../api/create-bulk-delete-transactions-action';
 import type { BulkDeleteResult } from '../model/bulk-delete-result';
@@ -47,6 +48,9 @@ const TOTAL_FAILURE: BulkDeleteResult = {
     { id: 'b', reason: 'NOT_FOUND' },
   ],
 };
+const REQUEST_FAILURE: BulkDeleteResult = { status: 'error', code: 'UNKNOWN' };
+const TOTAL_FAILURE_TEXT = 'None of 2 could be deleted.';
+const REQUEST_FAILURE_TEXT = 'Something went wrong.';
 
 const bulkDeleteAction = vi.fn<BulkDeleteTransactionsAction>();
 
@@ -108,6 +112,48 @@ const deleteBothRows = (result: BulkDeleteResult): void => {
   bulkDeleteAction.mockResolvedValue(result);
   renderRows();
   confirmDeleteOfBothRows();
+};
+
+const waitForConfirmButton = async ({ isDisabled }: { isDisabled: boolean }): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Yes, delete' }).disabled).toBe(
+      isDisabled,
+    );
+  });
+};
+
+type AnswerRequest = (result: BulkDeleteResult) => Promise<void>;
+
+const prepareHeldRequest = (): { promise: Promise<BulkDeleteResult>; answer: AnswerRequest } => {
+  const { promise, resolve } = prepareDeferred<BulkDeleteResult>();
+  const answer: AnswerRequest = async (result) => {
+    await act(async () => {
+      resolve(result);
+      await promise;
+    });
+  };
+  onTestFinished(async () => {
+    await answer(REQUEST_FAILURE);
+  });
+
+  return { promise, answer };
+};
+
+const confirmAgainWithHeldRequest = async (
+  firstResult: BulkDeleteResult,
+  firstText: string,
+): Promise<AnswerRequest> => {
+  const { promise, answer } = prepareHeldRequest();
+  bulkDeleteAction.mockResolvedValueOnce(firstResult).mockReturnValueOnce(promise);
+  renderRows();
+  confirmDeleteOfBothRows();
+  expect(await findAlertText()).toBe(firstText);
+  await waitForConfirmButton({ isDisabled: false });
+
+  clickButton('Yes, delete');
+  await waitForConfirmButton({ isDisabled: true });
+
+  return answer;
 };
 
 afterEach(() => {
@@ -277,5 +323,57 @@ describe('a bulk delete that fails', () => {
     await waitFor(() => {
       expect(screen.queryByText('Delete transactions?')).toBeNull();
     });
+  });
+});
+
+describe('a bulk delete that is confirmed again after a failure', () => {
+  it.each([
+    ['no row could be deleted', TOTAL_FAILURE, TOTAL_FAILURE_TEXT],
+    ['the request failed', REQUEST_FAILURE, REQUEST_FAILURE_TEXT],
+  ] as const)(
+    'removes the message that %s while the next request runs',
+    async (_name, result, text) => {
+      await confirmAgainWithHeldRequest(result, text);
+
+      screen.getByRole('alertdialog');
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
+
+  it.each([
+    ['the same message again', REQUEST_FAILURE, REQUEST_FAILURE_TEXT],
+    ['only the new message', TOTAL_FAILURE, TOTAL_FAILURE_TEXT],
+  ] as const)('shows %s when the next request fails as well', async (_name, result, text) => {
+    const answerNextRequest = await confirmAgainWithHeldRequest(
+      REQUEST_FAILURE,
+      REQUEST_FAILURE_TEXT,
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    await answerNextRequest(result);
+
+    expect(screen.getAllByRole('alert').map(({ textContent }) => textContent)).toEqual([text]);
+    screen.getByRole('alertdialog');
+  });
+
+  it('forgets the message when the dialog is opened again', async () => {
+    deleteBothRows(REQUEST_FAILURE);
+    await findAlertText();
+    await closeDialog();
+
+    clickButton('Delete selected');
+
+    screen.getByRole('alertdialog');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('reads the list again on close when the rows were gone and the next request failed', async () => {
+    const answerNextRequest = await confirmAgainWithHeldRequest(TOTAL_FAILURE, TOTAL_FAILURE_TEXT);
+    await answerNextRequest(REQUEST_FAILURE);
+    expect(await findAlertText()).toBe(REQUEST_FAILURE_TEXT);
+
+    await closeDialog();
+
+    expect(refresh).toHaveBeenCalledOnce();
   });
 });

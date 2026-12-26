@@ -97,6 +97,53 @@ const confirmUntilFailure = async (text: string): Promise<void> => {
   await waitForConfirmButton({ isDisabled: false });
 };
 
+type DeleteResult = Awaited<ReturnType<DeleteTransactionAction>>;
+
+const NOT_FOUND_RESULT: DeleteResult = {
+  status: 'error',
+  code: 'NOT_FOUND',
+  message: 'Raw message',
+};
+
+const prepareHeldRequest = (): {
+  promise: Promise<DeleteResult>;
+  answer: (result: DeleteResult) => Promise<void>;
+} => {
+  const { promise, resolve } = prepareDeferred<DeleteResult>();
+  const answer = async (result: DeleteResult): Promise<void> => {
+    await act(async () => {
+      resolve(result);
+      await promise;
+    });
+  };
+  onTestFinished(async () => {
+    await answer({ status: 'success' });
+  });
+
+  return { promise, answer };
+};
+
+const pressEscape = (): void => {
+  fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+};
+
+const waitUntilDialogIsClosed = async (): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+};
+
+const tryToCloseDuringRequest = async (request: Promise<DeleteResult>): Promise<void> => {
+  deleteAction.mockReturnValueOnce(request);
+  renderActions();
+  openDialog();
+  confirmDelete();
+  await waitForConfirmButton({ isDisabled: true });
+
+  pressEscape();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+};
+
 const cancelDialog = async (): Promise<void> => {
   const cancelButton = screen.getByRole<HTMLButtonElement>('button', { name: 'Cancel' });
   await waitFor(() => {
@@ -109,11 +156,11 @@ const cancelDialog = async (): Promise<void> => {
   });
 };
 
-describe('TransactionRowActions', () => {
-  afterEach(() => {
-    deleteAction.mockReset();
-  });
+afterEach(() => {
+  deleteAction.mockReset();
+});
 
+describe('TransactionRowActions', () => {
   it('links to the copy and the edit form, and hands them the place in the list', () => {
     renderActions();
 
@@ -188,13 +235,7 @@ describe('TransactionRowActions', () => {
   });
 
   it('removes the message of a failed request while the next request runs', async () => {
-    const nextRequest = prepareDeferred<Awaited<ReturnType<DeleteTransactionAction>>>();
-    onTestFinished(async () => {
-      await act(async () => {
-        nextRequest.resolve({ status: 'success' });
-        await nextRequest.promise;
-      });
-    });
+    const nextRequest = prepareHeldRequest();
     deleteAction
       .mockResolvedValueOnce({ status: 'error', code: 'NOT_FOUND', message: 'Raw message' })
       .mockReturnValueOnce(nextRequest.promise);
@@ -223,5 +264,44 @@ describe('TransactionRowActions', () => {
     });
     await waitForConfirmButton({ isDisabled: false });
     screen.getByText('Delete transaction?');
+  });
+
+  it('shows the same message again when the next request fails for the same reason', async () => {
+    const nextRequest = prepareHeldRequest();
+    deleteAction.mockResolvedValueOnce(NOT_FOUND_RESULT).mockReturnValueOnce(nextRequest.promise);
+    renderActions();
+    await confirmUntilFailure('It no longer exists.');
+    confirmDelete();
+    await waitForConfirmButton({ isDisabled: true });
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    await nextRequest.answer(NOT_FOUND_RESULT);
+
+    expect(screen.getByRole('alert').textContent).toBe('It no longer exists.');
+    screen.getByRole('alertdialog');
+  });
+});
+
+describe('a delete that still runs', () => {
+  it('ignores Escape and "Cancel", so that a failure is shown', async () => {
+    const request = prepareHeldRequest();
+    await tryToCloseDuringRequest(request.promise);
+    screen.getByRole('alertdialog');
+
+    await request.answer(NOT_FOUND_RESULT);
+
+    expect(screen.getByRole('alert').textContent).toBe('It no longer exists.');
+    pressEscape();
+    await waitUntilDialogIsClosed();
+  });
+
+  it('ignores Escape and "Cancel", and closes when it succeeds', async () => {
+    const request = prepareHeldRequest();
+    await tryToCloseDuringRequest(request.promise);
+    screen.getByRole('alertdialog');
+
+    await request.answer({ status: 'success' });
+
+    await waitUntilDialogIsClosed();
   });
 });

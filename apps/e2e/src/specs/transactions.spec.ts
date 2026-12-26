@@ -260,12 +260,15 @@ test.describe('transactions: delete inside a view of the list', () => {
   });
 
   test('drops the rows that are already gone after a bulk delete', async ({ page }) => {
+    const remainingAmountList = SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING.filter(
+      (amount) => amount !== 'UAH 80.00',
+    );
     await openSampleTransactionList(page);
     await getRowByAmount(page, 'UAH 80.00').getByRole('checkbox').check();
     const otherPage = await page.context().newPage();
     await openSampleTransactionList(otherPage);
     await confirmDelete(otherPage, getRowByAmount(otherPage, 'UAH 80.00'));
-    await expect(getRowByAmount(otherPage, 'UAH 80.00')).toBeHidden();
+    await expect(getAmountList(otherPage)).toHaveText(remainingAmountList);
     await otherPage.close();
 
     await page
@@ -277,9 +280,7 @@ test.describe('transactions: delete inside a view of the list', () => {
     await expect(dialog.getByRole('alert')).toBeVisible();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
 
-    await expect(getAmountList(page)).toHaveText(
-      SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING.filter((amount) => amount !== 'UAH 80.00'),
-    );
+    await expect(getAmountList(page)).toHaveText(remainingAmountList);
   });
 });
 
