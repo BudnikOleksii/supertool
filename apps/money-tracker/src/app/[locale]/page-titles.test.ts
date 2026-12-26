@@ -46,11 +46,17 @@ vi.mock('next-intl/server', () => ({
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({}));
 
 const PAGE_LOADER_BY_PATH = import.meta.glob<PageModule>('./**/page.tsx');
-const PAGE_PATH_LIST = Object.keys(PAGE_LOADER_BY_PATH);
+const PAGE_MODULE_BY_PATH = new Map(
+  await Promise.all(
+    Object.entries(PAGE_LOADER_BY_PATH).map(
+      async ([pagePath, loadPage]) => [pagePath, await loadPage()] satisfies [string, PageModule],
+    ),
+  ),
+);
+const PAGE_PATH_LIST = [...PAGE_MODULE_BY_PATH.keys()];
 
 const fetchTitle = async (pagePath: string, locale: string): Promise<unknown> => {
-  const page = await PAGE_LOADER_BY_PATH[pagePath]?.();
-  const metadata = await page?.generateMetadata?.({
+  const metadata = await PAGE_MODULE_BY_PATH.get(pagePath)?.generateMetadata?.({
     params: Promise.resolve({ locale }),
   });
 
