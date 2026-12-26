@@ -32,20 +32,11 @@ import { generateId } from '../../database/generate-id';
 import { transactionCategories } from '../../database/schemas/transaction-categories';
 import { transactions } from '../../database/schemas/transactions';
 import { seedTransactions } from '../../database/seeds/seed-transactions';
+import { selectImportKeySet } from '../../database/select-import-key-set';
 
 const SINGLE_ROW_LIMIT = 1;
 
 const SUBTREE_MAX_DEPTH = 100;
-
-const IMPORT_KEY_BATCH_SIZE = 100;
-
-const splitIntoChunks = (valueList: string[], chunkSize: number): string[][] => {
-  const chunkList: string[][] = [];
-  for (let start = 0; start < valueList.length; start += chunkSize) {
-    chunkList.push(valueList.slice(start, start + chunkSize));
-  }
-  return chunkList;
-};
 
 interface TransactionFilterQuery {
   dateFrom?: string | undefined;
@@ -223,21 +214,8 @@ export class TransactionsRepository {
     );
   }
 
-  async findExistingImportKeys(userId: string, importKeyList: string[]): Promise<Set<string>> {
-    const chunkResultList = await Promise.all(
-      splitIntoChunks(importKeyList, IMPORT_KEY_BATCH_SIZE).map((importKeyChunk) =>
-        this.db
-          .select({ importKey: transactions.importKey })
-          .from(transactions)
-          .where(
-            and(eq(transactions.userId, userId), inArray(transactions.importKey, importKeyChunk)),
-          ),
-      ),
-    );
-
-    return new Set(
-      chunkResultList.flat().flatMap((row) => (row.importKey === null ? [] : [row.importKey])),
-    );
+  async findImportKeySetByUserId(userId: string): Promise<Set<string>> {
+    return selectImportKeySet({ db: this.db, userId });
   }
 
   async findCategoryListByUserId(userId: string): Promise<ExistingCategory[]> {

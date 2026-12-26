@@ -50,7 +50,7 @@ describe('ImportPreviewPanel', () => {
       'Similar category names found',
       'These names look alike and will be created as separate categories:',
       'Food, food',
-      'Duplicate detection applies to unmodified re-uploads of the same file.',
+      'Rows that were imported before are recognized by their content.',
     ].forEach((text) => {
       screen.getByText(text);
     });

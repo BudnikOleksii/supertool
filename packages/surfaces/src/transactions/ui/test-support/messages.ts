@@ -115,7 +115,7 @@ export const MESSAGES = {
     totalRows: 'Total rows: {count}',
     newRows: 'New rows: {count}',
     duplicateRows: 'Duplicate rows: {count}',
-    previewHint: 'Duplicates are found in the same file only.',
+    previewHint: 'Rows that were imported before are recognized by their content.',
     executeButton: 'Import {count} transactions',
     importing: 'Importing…',
     resultTitle: 'Import complete',

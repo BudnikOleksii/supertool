@@ -16,7 +16,6 @@ import type { TransactionImportPreviewResponseDto } from './dtos/transaction-imp
 import type { TransactionImportResponseDto } from './dtos/transaction-import-response.dto';
 import type { ExistingCategory } from './transactions.repository';
 
-import { buildImportKey } from '../../shared/transaction-import/build-import-key';
 import {
   buildMainCategoryKey,
   buildSubcategoryKey,
@@ -25,6 +24,7 @@ import { convertAmountToString } from '../../shared/transaction-import/convert-a
 import { deriveCategoryHierarchy } from '../../shared/transaction-import/derive-category-hierarchy';
 import { findNearDuplicateCategories } from '../../shared/transaction-import/find-near-duplicate-categories';
 import { parseSeedDate } from '../../shared/transaction-import/parse-seed-date';
+import { planImport } from '../../shared/transaction-import/plan-import';
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';
 import { TransactionsRepository } from './transactions.repository';
 
@@ -375,24 +375,20 @@ export class TransactionsImportService {
     file: Express.Multer.File,
   ): Promise<TransactionImportPreviewResponseDto> {
     const recordList = parseImportFile(file);
-    const importKeyList = recordList.map((record, rowIndex) =>
-      buildImportKey({ record, rowIndex }),
-    );
-
     const [existingImportKeySet, existingCategoryList] = await Promise.all([
-      this.transactionsRepository.findExistingImportKeys(userId, importKeyList),
+      this.transactionsRepository.findImportKeySetByUserId(userId),
       this.transactionsRepository.findCategoryListByUserId(userId),
     ]);
 
-    const duplicateRows = importKeyList.filter((importKey) =>
-      existingImportKeySet.has(importKey),
-    ).length;
+    const newRecordList = planImport({ recordList, existingImportKeySet })
+      .filter(({ isKnown }) => !isKnown)
+      .map(({ record }) => record);
 
     return {
       totalRows: recordList.length,
-      newRows: recordList.length - duplicateRows,
-      duplicateRows,
-      ...buildCategoryNamesToCreate(deriveCategoryHierarchy(recordList), existingCategoryList),
+      newRows: newRecordList.length,
+      duplicateRows: recordList.length - newRecordList.length,
+      ...buildCategoryNamesToCreate(deriveCategoryHierarchy(newRecordList), existingCategoryList),
       nearDuplicateClusterList: findNearDuplicateCategories(recordList),
     };
   }
