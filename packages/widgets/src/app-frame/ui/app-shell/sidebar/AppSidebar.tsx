@@ -17,6 +17,7 @@ import type { NavItem } from '../../nav-item';
 import { checkHasActiveChild, getActiveHref } from '../../../model/active-route';
 import { ToolNav } from '../ToolNav';
 import styles from './AppSidebar.module.scss';
+import { NavItemIcon } from './NavItemIcon';
 import { useSidebar } from './sidebar-context';
 import { SidebarNavLink } from './SidebarNavLink';
 import { useActiveSubmenu } from './use-active-submenu';
@@ -28,7 +29,6 @@ interface Props {
   navItems: NavItem[];
 }
 
-const NAV_ICON_SIZE = 20;
 const CHEVRON_SIZE = 16;
 const COLLAPSE_ICON_SIZE = 18;
 const EMPTY_LIST_LENGTH = 0;
@@ -89,11 +89,7 @@ export const AppSidebar: FC<Props> = ({ tools, navItems }) => {
                       onToggleSubmenu(item.href);
                     }}
                   >
-                    {item.Icon !== undefined && (
-                      <span className={styles.navIcon}>
-                        <item.Icon size={NAV_ICON_SIZE} aria-hidden="true" />
-                      </span>
-                    )}
+                    <NavItemIcon icon={item.icon} />
                     <span className={styles.navLabel}>{labelTranslate(item.labelKey)}</span>
                     <ChevronDown
                       size={CHEVRON_SIZE}

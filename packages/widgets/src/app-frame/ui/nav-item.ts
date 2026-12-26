@@ -1,9 +1,9 @@
-import type { LucideIcon } from 'lucide-react';
+import type { NavIconKey } from './nav-icon';
 
 export interface NavItem {
   href: string;
   labelKey: string;
-  Icon?: LucideIcon;
+  icon?: NavIconKey;
   children?: NavItem[];
   disabled?: boolean;
 }
