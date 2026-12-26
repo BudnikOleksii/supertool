@@ -1,0 +1,16 @@
+{
+  "signIn": {
+    "title": "Sign in",
+    "description": "Sign in to your account",
+    "submit": "Sign in",
+    "noAccount": "Don't have an account?",
+    "signUpLink": "Sign up"
+  },
+  "signUp": {
+    "title": "Create account",
+    "description": "Create a new account to get started",
+    "submit": "Sign up",
+    "haveAccount": "Already have an account?",
+    "signInLink": "Sign in"
+  }
+}

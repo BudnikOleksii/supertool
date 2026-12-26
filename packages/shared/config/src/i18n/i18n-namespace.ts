@@ -3,6 +3,7 @@ import type { ObjectValuesUnion } from '@supertool/core/src/primitives/utility-t
 export const I18N_NAMESPACE = {
   analytics: 'analytics',
   auth: 'auth',
+  authSurface: 'authSurface',
   bulkDelete: 'bulkDelete',
   categoriesManage: 'categoriesManage',
   categoriesPage: 'categoriesPage',
@@ -16,9 +17,7 @@ export const I18N_NAMESPACE = {
   periodSelect: 'periodSelect',
   profile: 'profile',
   session: 'session',
-  settingsPage: 'settingsPage',
-  signInPage: 'signInPage',
-  signUpPage: 'signUpPage',
+  settingsSurface: 'settingsSurface',
   transactionDelete: 'transactionDelete',
   transactionForm: 'transactionForm',
   transactionsByCategory: 'transactionsByCategory',
