@@ -88,5 +88,12 @@ Found in the categories, in the delete of the account and in the shared `Button`
 | 37 | The tests of two client components replace `next-intl` with a stub (`TransactionPagination`, `DashboardFilters`; `TransactionFilters` got real messages in #215), while `packages/features/AGENTS.md` asks for real messages through `NextIntlClientProvider`. A missing key or a wrong placeholder does not fail them. | reviews of #195 and #209 | `packages/features/src/{transactions-list,analytics}/ui/` | open, owner: the slice of the file. Trigger: the next change of one of these test files |
 | 38 | The e2e test "drops a deleted category when the month changes before the first drop has loaded" waits for the first request without the category. The "clear" link of the empty list has the same address, so its prefetch can match first. Read from the code; it did not happen in a run. | review of #209 | `apps/e2e/src/specs/transactions.spec.ts` | open, owner: the e2e suite. Trigger: the test fails once, or the next change of it; leave out prefetches by their header |
 
+## Items — found in ARCH-10
+
+| # | Item | Origin | Where | Verdict |
+|---|---|---|---|---|
+| 39 | `resolveReadFailure` has no caller since every read is in a slice. It stays with its test. | ARCH-10 | `packages/app-shell/src/guards/resolve-read-failure.ts` | open, owner `app-shell`. Trigger: the next change of `packages/app-shell/src/guards/`; delete it with its test when it still has no caller |
+| 40 | The error page has no browser test. A page throws only on a broken answer of the API, and that read runs on the server, where Playwright cannot replace it. A proxy between the app and the API in the e2e harness would do it. | ARCH-10 | `apps/money-tracker/src/app/[locale]/error.tsx`, `apps/e2e` | open, owner `apps/e2e`. Trigger: the next spec that needs a broken answer of the API on the server, or a bug of the error page |
+
 ## Acceptance criteria
 - Every item is either fixed with a test (and visual QA for visible changes), or closed with a one-line reason in this card.

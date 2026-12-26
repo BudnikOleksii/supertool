@@ -23,7 +23,7 @@ packages/
     backend-api/   @supertool/adapter-backend-api: the BackendApi port, the generated API client and its config → packages/adapters/backend-api/AGENTS.md
     env/           @supertool/adapter-env: the EnvConfig port, the only reader of process.env → packages/adapters/env/AGENTS.md
     error-reporter/  @supertool/adapter-error-reporter: the ErrorReporter port, the only user of console → packages/adapters/error-reporter/AGENTS.md
-  app-shell/       @supertool/app-shell: port containers, providers, document, proxy, guards → packages/app-shell/AGENTS.md
+  app-shell/       @supertool/app-shell: port containers, providers, document, proxy, guards, page loaders → packages/app-shell/AGENTS.md
   port-fakes/      @supertool/port-fakes: typed fakes of every port and the `prepareDeferred` helper, for tests and stories → packages/port-fakes/AGENTS.md
   entities/        @supertool/entities: domain types, rules, shared reads and UI atoms used by two or more slices → packages/entities/AGENTS.md
   features/        @supertool/features: user scenarios, one slice each → packages/features/AGENTS.md

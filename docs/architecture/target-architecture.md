@@ -194,9 +194,9 @@ Entities never import each other. Where a transaction row needs a category label
 | `profile` | Profile form (names), update-profile, update-locale | `ui`, `api`, `model` |
 | `delete-account` | Danger-zone section, type-to-confirm schema, delete-account action | `ui`, `api`, `model` |
 
-Cross-slice knots that exist in today's code and how the target dissolves them (none becomes a cross-slice import):
+Cross-slice knots of the code before the migration and how they were dissolved (none became a cross-slice import):
 
-| Today | Target |
+| Before | Now |
 | --- | --- |
 | `TransactionCard` imports the bulk-delete checkbox and the row actions | `transactions-list` exposes slots (`renderSelectionArea` around the rows, `renderSelect` and `renderRowActions` in each row); the `transactions` surface fills them with `bulk-delete` and `transaction-delete` |
 | `CategoryDetailList` (by-category) imports bulk-delete and the pagination of the list | The same two slots for the selection, and `renderPagination`, which the surface fills with `TransactionPagination` of `transactions-list` |
