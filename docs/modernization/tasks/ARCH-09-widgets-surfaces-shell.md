@@ -50,3 +50,11 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 **09d — thin app**
 - `apps/money-tracker` has no `error.tsx` (seen in ARCH-06): an error thrown during a render, such as a malformed date of the latest transaction, shows the default page of Next.js. Add an error page in both locales with a way to try again.
 - DEBT-07 #8 (closed there) — re-check the `outputFileTracingRoot` ↔ `web.Dockerfile` coupling when the app layout changes.
+
+## Outcome of 09b, part 1 (2026-12-26): `auth`, `settings`
+
+- New package `@supertool/surfaces` with `SignInScreen`, `SignUpScreen` and `SettingsScreen`. `packages/surfaces/AGENTS.md` describes what stays in the route and how to add the next surface.
+- `SignInScreen` takes the bound `fetchSignedInLocale` as the prop `fetchLocaleAction`, because a surface does not import `app-shell`.
+- The namespaces `signInPage` and `signUpPage` became `authSurface`, `settingsPage` became `settingsSurface` (T-147).
+- No limit of `apps/money-tracker` went down: none of the violations it counts was in these three routes.
+- Left for the other parts of 09b: `landing`, `onboarding`, `dashboard`, `transactions`, `categories`.
