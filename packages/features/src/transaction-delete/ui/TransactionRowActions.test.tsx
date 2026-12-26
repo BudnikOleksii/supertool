@@ -4,9 +4,10 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
+
 import type { DeleteTransactionAction } from '../api/create-delete-transaction-action';
 
-import { prepareDeferred } from './test-support/prepare-deferred';
 import { TransactionRowActions } from './TransactionRowActions';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({

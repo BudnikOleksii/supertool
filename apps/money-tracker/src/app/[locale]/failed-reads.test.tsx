@@ -23,6 +23,10 @@ const { fetchCategoryList, fetchTransaction, redirect } = vi.hoisted(() => ({
 
 vi.mock('server-only', () => ({}));
 
+vi.mock('next-intl', () => ({
+  useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
+}));
+
 vi.mock('next-intl/server', () => ({
   setRequestLocale: vi.fn(),
   getTranslations: async (namespace: string) => (key: string) => `${namespace}.${key}`,

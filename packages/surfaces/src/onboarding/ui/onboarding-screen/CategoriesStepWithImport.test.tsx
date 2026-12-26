@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ExecuteTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-execute-transaction-import-action';
 import type { PreviewTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-preview-transaction-import-action';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import { CategoriesStepWithImport } from './CategoriesStepWithImport';
 
@@ -83,22 +84,6 @@ describe('CategoriesStepWithImport', () => {
   });
 });
 
-interface Deferred<T> {
-  promise: Promise<T>;
-  resolve: (value: T) => void;
-}
-
-const noop = (): void => undefined;
-
-const prepareDeferred = <T,>(): Deferred<T> => {
-  let resolve: Deferred<T>['resolve'] = noop;
-  const promise = new Promise<T>((resolvePromise) => {
-    resolve = resolvePromise;
-  });
-
-  return { promise, resolve };
-};
-
 const DEFAULTS_RESULT = {
   status: 'success',
   result: { topLevelCreated: 18, childrenCreated: 39 },
@@ -136,6 +121,20 @@ describe('CategoriesStepWithImport: one action at a time', () => {
     execution.resolve({ status: 'success', report: REPORT });
     await screen.findByText('importResultTitle');
     await waitForDisabled(['useDefaultsButton', 'skipButton'], false);
+  });
+
+  it('hides the message of a failed request when a file is checked', async () => {
+    completeOnboarding.mockResolvedValue({ status: 'error', code: 'UNKNOWN' });
+    previewImportAction.mockResolvedValue({ status: 'success', preview: PREVIEW });
+    renderStep();
+    fireEvent.click(screen.getByRole('button', { name: 'skipButton' }));
+    await screen.findByRole('alert');
+    await waitForDisabled(['skipButton'], false);
+
+    selectValidFile();
+    fireEvent.click(screen.getByRole('button', { name: 'previewButton' }));
+    await screen.findByRole('button', { name: 'executeButton' });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('locks the import, which keeps its text, while the default categories are added', async () => {

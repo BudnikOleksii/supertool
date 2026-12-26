@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useActionState, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import { useActionState, useCallback, useEffect, useMemo, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
+import { useDismissibleState } from '@supertool/lib/src/action-state/use-dismissible-state';
 
 import type { CreateCategoryAction } from '../../api/create-create-category-action';
 import type { UpdateCategoryAction } from '../../api/create-update-category-action';
@@ -35,17 +36,6 @@ const getDefaultValues = (category: CategoryResponseDto | null): CategoryFormVal
   category === null
     ? { name: '', type: TRANSACTION_TYPE.expense, parentId: '' }
     : { name: category.name, type: category.type, parentId: category.parentId ?? '' };
-
-const useDismissibleState = (state: ActionState) => {
-  const [dismissedState, setDismissedState] = useState<ActionState>(INITIAL_ACTION_STATE);
-  const visibleState = state === dismissedState ? INITIAL_ACTION_STATE : state;
-
-  const dismissMessage = useCallback(() => {
-    setDismissedState(state);
-  }, [state]);
-
-  return { visibleState, dismissMessage };
-};
 
 export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategoryFormParams) => {
   const category = 'category' in target ? target.category : null;

@@ -33,7 +33,7 @@ packages/
 │
 └── tooling, outside the stack
     ├── lint-config/  stylelint-config/  typescript-config/
-    ├── port-fakes/   @supertool/port-fakes    typed fakes of every port, test-only (T-52)
+    ├── port-fakes/   @supertool/port-fakes    typed fakes of every port, prepareDeferred; test-only (T-52)
     └── (apps/storybook, apps/e2e are tooling apps)
 ```
 
@@ -433,9 +433,10 @@ The rule (T-40) keeps the dependency direction intact: **logic lives in the slic
 const DashboardPage: FC<Props> = async (props) => {
   const [{ locale }, searchParams] = await Promise.all([props.params, props.searchParams]);
   const { backendApi } = await getServerPorts();
-  const profile = await requireOnboardedProfile({ backendApi, locale });
+  await requireOnboardedProfile({ backendApi, locale });
+  const range = await resolveDashboardSearchParams(backendApi.transactions, searchParams, locale);
 
-  return <DashboardScreen backendApi={backendApi} locale={locale} profile={profile} searchParams={searchParams} />;
+  return <DashboardScreen analyticsApi={backendApi.analytics} transactionsApi={backendApi.transactions} locale={locale} {...range} />;
 };
 ```
 
@@ -558,7 +559,7 @@ The provider tree (`NextIntlClientProvider`, the theme provider, `PortsProvider`
 
 - Message files stay in the tool app: `apps/<tool>/messages/{en,uk}/<namespace>.json`. The en/uk key-parity gate and hard rule 4 are unchanged.
 - **One namespace per owner.** Each feature, widget and surface reads its own namespace and nothing else; the file is named after the owner (`transactions-list.json`, `app-frame.json`). A surface adds the suffix `Surface`, because it can share its name with a feature: `authSurface` in `auth-surface.json` next to `auth.json` (T-147). Entities with UI get one too (`category.json`, `session.json`). Truly generic strings (generic validation messages, "Cancel") live in one `common` namespace.
-- Today's per-page namespaces (`transactionsPage`, `categoriesPage`, …) are re-cut slice by slice: a slice migration moves its keys into its own namespace in the same PR, in both locales.
+- Today's per-page namespaces (`transactionsPage`, `homePage`, …) are re-cut slice by slice: a slice migration moves its keys into its own namespace in the same PR, in both locales.
 - The namespace registry (`I18N_NAMESPACE`) stays in `@supertool/config/src/i18n/`; the namespace → file map and the dynamic import of messages stay in the app, because only the app knows its `messages/` folder.
 - `model` and `lib` never import next-intl. They return keys or codes; `ui` translates. ICU interpolation only, no string concatenation.
 - next-intl mechanics (request config, message fallback, translate-error handler, locale routing in the proxy) live in `app-shell/src/i18n` and `app-shell/src/proxy`; the app keeps the one-line entries the framework requires.

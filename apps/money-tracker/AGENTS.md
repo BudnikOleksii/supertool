@@ -20,7 +20,7 @@ pnpm --filter @supertool/money-tracker type-check
 ## Layout
 
 - `src/app/[locale]/` holds route files; each route keeps its own `components/`, `constants/` and `utils/` next to its `page.tsx`.
-- A screen that is migrated lives in `packages/surfaces` ([packages/surfaces/AGENTS.md](../../packages/surfaces/AGENTS.md), today the landing page, sign-in, sign-up and settings): the page keeps the params, the locale, the guard, the ports and the bound actions, and renders the screen.
+- A screen that is migrated lives in `packages/surfaces` ([packages/surfaces/AGENTS.md](../../packages/surfaces/AGENTS.md), today the landing page, sign-in, sign-up, onboarding, dashboard, categories and settings): the page keeps the params, the locale, the guard, the ports and the bound actions, and renders the screen.
 - A user scenario that is migrated lives in `packages/features` ([packages/features/AGENTS.md](../../packages/features/AGENTS.md)): the page renders its `ui` entry and passes the action bound in `@supertool/app-shell/src/server-actions/` as a prop.
 - The app holds no server read of its own: reads are in the `api/` segment of a slice in `packages/features`, or in `packages/entities` when two or more slices use them. `src/components/` holds the components shared by several routes, `src/i18n/` the next-intl request config and message loading.
 - The route map is `@supertool/config/src/routes/routes`; `src/proxy.ts` is the auth and locale proxy; its session-cookie check comes from `createProxyPorts()`. It redirects a page request without a session cookie to sign-in, but lets a server action through: the API answers it with `UNAUTHORIZED` and the form keeps its values.

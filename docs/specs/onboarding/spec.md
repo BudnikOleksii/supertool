@@ -141,7 +141,7 @@ Adding the default categories, importing a file (its preview included) and finis
 
 ### Requirement: A message goes away with the next try
 
-The message of a failed request in the currency step or in the categories step SHALL go away as soon as the user submits the currency again, or starts adding the default categories or finishing onboarding again, before the new request ends. When the new request fails as well, its message SHALL be shown. The button that sends a request SHALL be disabled while the request runs.
+The message of a failed request in the currency step or in the categories step SHALL go away as soon as the user submits the currency again, or starts adding the default categories, checking or importing a file, or finishing onboarding again, before the new request ends. The message of an earlier request SHALL NOT be shown next to the result of an import. When the new request fails as well, its message SHALL be shown. The button that sends a request SHALL be disabled while the request runs.
 
 #### Scenario: The currency is submitted again
 
@@ -163,6 +163,13 @@ The message of a failed request in the currency step or in the categories step S
 - WHEN the user starts either of these actions and the new request still runs
 - THEN no message is shown
 - AND the default categories and "Skip for now" are disabled
+
+#### Scenario: A file is imported after a failed request
+
+- GIVEN the categories step with the message of a failed request to add the default categories or to finish onboarding
+- WHEN the user starts the preview or the import of a file
+- THEN no message of that request is shown
+- AND none is shown next to "Import complete"
 
 #### Scenario: An action of the categories step fails again
 

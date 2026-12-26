@@ -83,6 +83,15 @@ Moved here by the triage of 2026-12-21 (T-66). Each line is an acceptance item o
 - No limit of `apps/money-tracker` went down: none of the violations it counts was in these three routes.
 - Left for the other parts of 09b: `landing`, `onboarding`, `dashboard`, `transactions`, `categories`.
 
+## Outcome of 09b, part 2 (2026-12-26): `dashboard`, `categories`, `onboarding`
+
+- `DashboardScreen`, `CategoriesScreen`, `CategoryNewScreen`, `CategoryEditScreen` and `OnboardingScreen` in `@supertool/surfaces`. The routes keep every read that can redirect: the profile, the range of the dashboard, the categories of the two form pages.
+- `CategoriesStepWithImport` holds no state, so it moved unchanged: a private client component that fills the slot of `CategoriesStep`. The state of the step stays in the feature.
+- The namespaces `dashboardPage`, `categoriesPage` and `onboardingPage` became `dashboardSurface`, `categoriesSurface` (one section per screen, and `form` for the two form screens) and `onboardingSurface`.
+- No limit of `apps/money-tracker` went down: none of the violations it counts was in these five routes.
+- DEBT-06 #19: the description of the onboarding card stands on the left.
+- DEBT-06 #26: the message of a failed request in the categories step goes away when an import or its preview starts, and when the import succeeds.
+
 ## Outcome of 09b, `landing` (2026-12-26)
 
 - `@supertool/surfaces` has `LandingScreen` and `LandingFooter`. The namespace `homePage` is `landingSurface` now. The limits of `apps/money-tracker` went down: `ui-vendors` 5 → 3, `allowed-modules` 9 → 4.

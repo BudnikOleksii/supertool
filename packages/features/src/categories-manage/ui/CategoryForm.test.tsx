@@ -6,13 +6,13 @@ import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from '
 import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { CreateCategoryAction } from '../api/create-create-category-action';
 import type { UpdateCategoryAction } from '../api/create-update-category-action';
 
 import { CategoryForm } from './CategoryForm';
 import { buildCategory } from './test-support/build-category';
-import { prepareDeferred } from './test-support/prepare-deferred';
 import { TestMessages } from './test-support/TestMessages';
 
 const { router } = vi.hoisted(() => ({ router: { push: vi.fn(), refresh: vi.fn() } }));
