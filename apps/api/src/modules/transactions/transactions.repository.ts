@@ -24,7 +24,11 @@ import type {
 
 import type { Database } from '../../database/database.types';
 import type { TransactionType } from '../../database/schemas/enums';
-import type { SeedReport, SeedSourceRecord } from '../../shared/transaction-import/seed.types';
+import type {
+  CheckImportResult,
+  SeedReport,
+  SeedSourceRecord,
+} from '../../shared/transaction-import/seed.types';
 import type { TransactionResponseDto } from './dtos/transaction-response.dto';
 
 import { DRIZZLE } from '../../database/database.constants';
@@ -112,6 +116,7 @@ interface ScopedCategory {
 interface RunImportInput {
   userId: string;
   recordList: SeedSourceRecord[];
+  checkResult?: CheckImportResult | undefined;
 }
 
 export interface ExistingCategory {
@@ -208,6 +213,7 @@ export class TransactionsRepository {
       db: this.db,
       userId: input.userId,
       recordList: input.recordList,
+      checkResult: input.checkResult,
       logger: this.pinoLogger.logger,
     });
   }

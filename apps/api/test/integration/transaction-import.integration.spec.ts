@@ -100,7 +100,7 @@ interface ErrorBody {
   statusCode: number;
   code: string;
   message: string;
-  details?: { rowErrorList?: string[] };
+  details?: { rowErrorList?: string[]; rowErrorCount?: number };
 }
 
 let container: StartedTestContainer | undefined = undefined;
@@ -489,4 +489,34 @@ describe('the row check of the import (Testcontainers Postgres)', () => {
     expect(await countTransactions(userId)).toBe(NO_ROWS);
     expect(await countCategories(userId)).toBe(NO_ROWS);
   });
+
+  it.each([
+    { label: 'more errors than the list holds', badRowCount: 30, errorCount: 60, listedCount: 50 },
+    { label: 'fewer errors than the limit', badRowCount: 1, errorCount: 2, listedCount: 2 },
+  ])(
+    'counts all errors of a file with $label, for the preview and the import',
+    async ({ badRowCount, errorCount, listedCount }) => {
+      const { cookie } = await signInNewUser(`import-error-count-${badRowCount}`);
+      const content = JSON.stringify(
+        Array.from({ length: badRowCount }, () => ({
+          ...JSON_ROW_LIST[0],
+          Amount: 'abc',
+          Type: 'Transfer',
+        })),
+      );
+
+      const responseList = await Promise.all(
+        [PREVIEW_PATH, IMPORT_PATH].map((path) =>
+          postImportFile({ path, filename: 'import.json', content, cookie }),
+        ),
+      );
+      const bodyList = await Promise.all(responseList.map(readBody<ErrorBody>));
+
+      bodyList.forEach((body) => {
+        expect(body.statusCode).toBe(HTTP_STATUS_CODE.BadRequest);
+        expect(body.details?.rowErrorList).toHaveLength(listedCount);
+        expect(body.details?.rowErrorCount).toBe(errorCount);
+      });
+    },
+  );
 });

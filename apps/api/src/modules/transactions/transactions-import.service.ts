@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
 import { parse } from 'csv-parse/sync';
 import { extname } from 'node:path';
 
@@ -7,6 +7,7 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 import type {
   CategoryHierarchy,
+  CheckImportResult,
   SeedSourceRecord,
 } from '../../shared/transaction-import/seed.types';
 import type { TransactionImportPreviewResponseDto } from './dtos/transaction-import-preview-response.dto';
@@ -23,6 +24,7 @@ import { findNearDuplicateCategories } from '../../shared/transaction-import/fin
 import { parseImportRows } from '../../shared/transaction-import/parse-import-rows';
 import { planImport } from '../../shared/transaction-import/plan-import';
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';
+import { buildPreviewToken } from './build-preview-token';
 import { TransactionsRepository } from './transactions.repository';
 
 const IMPORT_MAX_REPORTED_ROW_ERRORS = 50;
@@ -115,6 +117,7 @@ const parseImportFile = (file: Express.Multer.File): SeedSourceRecord[] => {
   if (rowErrorList.length > NO_ROWS) {
     throwValidationError('Import file failed row validation', {
       rowErrorList: rowErrorList.slice(NO_ROWS, IMPORT_MAX_REPORTED_ROW_ERRORS),
+      rowErrorCount: rowErrorList.length,
     });
   }
 
@@ -160,6 +163,38 @@ const buildCategoryNamesToCreate = (
   };
 };
 
+const buildPreviewCheck =
+  ({
+    userId,
+    fileContent,
+    previewToken,
+  }: {
+    userId: string;
+    fileContent: Buffer;
+    previewToken: string;
+  }): CheckImportResult =>
+  ({ report, createdTopLevelNameList, createdChildNameList }) => {
+    const resultToken = buildPreviewToken({
+      userId,
+      fileContent,
+      preview: {
+        totalRows: report.inserted + report.skippedDuplicates,
+        newRows: report.inserted,
+        duplicateRows: report.skippedDuplicates,
+        topLevelCategoriesToCreateList: createdTopLevelNameList,
+        childCategoriesToCreateList: createdChildNameList,
+        nearDuplicateClusterList: report.nearDuplicateClusterList,
+      },
+    });
+
+    if (resultToken !== previewToken) {
+      throw new ConflictException({
+        code: ErrorCode.Conflict,
+        message: 'The preview does not describe this import any more. Preview the file again',
+      });
+    }
+  };
+
 @Injectable()
 export class TransactionsImportService {
   constructor(
@@ -170,9 +205,17 @@ export class TransactionsImportService {
   async importTransactions(
     userId: string,
     file: Express.Multer.File,
+    previewToken?: string,
   ): Promise<TransactionImportResponseDto> {
     const recordList = parseImportFile(file);
-    const report = await this.transactionsRepository.runImport({ userId, recordList });
+    const report = await this.transactionsRepository.runImport({
+      userId,
+      recordList,
+      checkResult:
+        previewToken === undefined
+          ? undefined
+          : buildPreviewCheck({ userId, fileContent: file.buffer, previewToken }),
+    });
 
     this.analyticsCache.invalidateUser(userId);
 
@@ -199,12 +242,17 @@ export class TransactionsImportService {
       .filter(({ isKnown }) => !isKnown)
       .map(({ record }) => record);
 
-    return {
+    const preview = {
       totalRows: recordList.length,
       newRows: newRecordList.length,
       duplicateRows: recordList.length - newRecordList.length,
       ...buildCategoryNamesToCreate(deriveCategoryHierarchy(newRecordList), existingCategoryList),
       nearDuplicateClusterList: findNearDuplicateCategories(recordList),
+    };
+
+    return {
+      ...preview,
+      previewToken: buildPreviewToken({ userId, fileContent: file.buffer, preview }),
     };
   }
 }

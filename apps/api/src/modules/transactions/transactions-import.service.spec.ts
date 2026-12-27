@@ -329,6 +329,33 @@ describe('TransactionsImportService', () => {
       expect(rowErrorList[0]).toContain('Row 1');
     });
 
+    it.each([
+      { badRowCount: 30, errorCount: 60, listedCount: EXPECTED_REPORTED_ROW_ERROR_CAP },
+      { badRowCount: 1, errorCount: 2, listedCount: 2 },
+    ])(
+      'counts $errorCount errors of $badRowCount rows next to a list of $listedCount',
+      async ({ badRowCount, errorCount, listedCount }) => {
+        const service = buildService(buildRepositoryDouble());
+        const file = buildJsonFile(
+          Array.from({ length: badRowCount }, () => ({
+            ...VALID_IMPORT_ROW,
+            Amount: 'abc',
+            Type: 'Transfer',
+          })),
+        );
+
+        const bodyList = await Promise.all([
+          getBadRequestBody(service.importTransactions('user-id', file)),
+          getBadRequestBody(service.previewImport('user-id', file)),
+        ]);
+
+        bodyList.forEach((body) => {
+          expect(getRowErrorList(body)).toHaveLength(listedCount);
+          expect(body['details']).toMatchObject({ rowErrorCount: errorCount });
+        });
+      },
+    );
+
     it('rejects a non-object row', async () => {
       const service = buildService(buildRepositoryDouble());
 

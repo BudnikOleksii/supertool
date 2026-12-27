@@ -36,6 +36,7 @@ const PREVIEW = {
   topLevelCategoriesToCreateList: ['Food'],
   childCategoriesToCreateList: [],
   nearDuplicateClusterList: [],
+  previewToken: 'preview-token',
 };
 
 const REPORT = {

@@ -30,11 +30,12 @@ interface IngestCounts {
   childrenCreated: number;
 }
 
-interface PreviewBody {
+export interface PreviewBody {
   newRows: number;
   duplicateRows: number;
   topLevelCategoriesToCreateList: string[];
   childCategoriesToCreateList: string[];
+  previewToken: string;
 }
 
 export interface StoredTransaction {
@@ -83,7 +84,7 @@ const pickContent = (transaction: StoredTransaction): TransactionContent => ({
   subcategory: transaction.subcategory,
 });
 
-const countByName = (nameList: string[]): Map<string, number> => {
+export const countByName = (nameList: string[]): Map<string, number> => {
   const countMap = new Map<string, number>();
   nameList.forEach((name) => countMap.set(name, (countMap.get(name) ?? 0) + 1));
 
@@ -158,12 +159,19 @@ const buildImportRequests = ({ getBaseUrl, getPool }: CreateImportClientOptions)
     return { cookie, userId: row.id };
   };
 
-  const postRecordList = async (
-    path: string,
-    { cookie }: ImportAccount,
-    recordList: SeedSourceRecord[],
-  ): Promise<Response> => {
+  const postRecordList = async ({
+    path,
+    account: { cookie },
+    recordList,
+    previewTokenList = [],
+  }: {
+    path: string;
+    account: ImportAccount;
+    recordList: SeedSourceRecord[];
+    previewTokenList?: string[];
+  }): Promise<Response> => {
     const formData = new FormData();
+    previewTokenList.forEach((previewToken) => formData.append('previewToken', previewToken));
     formData.append('file', new Blob([JSON.stringify(recordList)]), 'import.json');
 
     return fetch(`${getBaseUrl()}${TRANSACTIONS_PATH}${path}`, {
@@ -177,14 +185,21 @@ const buildImportRequests = ({ getBaseUrl, getPool }: CreateImportClientOptions)
     account: ImportAccount,
     recordList: SeedSourceRecord[],
   ): Promise<PreviewBody> => {
-    const response = await postRecordList('/import/preview', account, recordList);
+    const response = await postRecordList({ path: '/import/preview', account, recordList });
     expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
 
     return httpClient.readJson<PreviewBody>(response);
   };
 
+  const requestImport = async (
+    account: ImportAccount,
+    recordList: SeedSourceRecord[],
+    previewTokenList: string[],
+  ): Promise<Response> =>
+    postRecordList({ path: '/import', account, recordList, previewTokenList });
+
   const importOverHttp: Ingest = async (account, recordList) => {
-    const response = await postRecordList('/import', account, recordList);
+    const response = await postRecordList({ path: '/import', account, recordList });
     expect(response.status).toBe(HTTP_STATUS_CODE.Created);
     const body = await httpClient.readJson<{
       inserted: number;
@@ -209,7 +224,7 @@ const buildImportRequests = ({ getBaseUrl, getPool }: CreateImportClientOptions)
       logger: pino({ level: 'silent' }),
     });
 
-  return { signInNewUser, previewOverHttp, importOverHttp, seedDirectly };
+  return { signInNewUser, previewOverHttp, requestImport, importOverHttp, seedDirectly };
 };
 
 const buildAccountReads = ({ getPool }: Pick<CreateImportClientOptions, 'getPool'>) => {

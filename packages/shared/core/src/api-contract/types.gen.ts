@@ -137,6 +137,10 @@ export type TransactionImportPreviewResponseDto = {
     topLevelCategoriesToCreateList: Array<string>;
     childCategoriesToCreateList: Array<string>;
     nearDuplicateClusterList: Array<NearDuplicateClusterDto>;
+    /**
+     * Send it with the import of the same file: the import is refused with 409 when it would no longer do what this preview says
+     */
+    previewToken: string;
 };
 
 export type BulkDeleteTransactionsDto = {
@@ -477,6 +481,10 @@ export type TransactionsCreateResponse = TransactionsCreateResponses[keyof Trans
 export type TransactionsImportData = {
     body: {
         file: Blob | File;
+        /**
+         * The token of the preview of this file; without it nothing is compared
+         */
+        previewToken?: string;
     };
     path?: never;
     query?: never;
@@ -486,6 +494,7 @@ export type TransactionsImportData = {
 export type TransactionsImportErrors = {
     400: ErrorResponseDto;
     401: ErrorResponseDto;
+    409: ErrorResponseDto;
     413: ErrorResponseDto;
 };
 

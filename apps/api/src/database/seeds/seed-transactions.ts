@@ -5,6 +5,8 @@ import { eq } from 'drizzle-orm';
 import type { PlannedRow } from '../../shared/transaction-import/plan-import';
 import type {
   CategoryHierarchy,
+  CheckImportResult,
+  ImportResult,
   SeedReport,
   SeedSourceRecord,
 } from '../../shared/transaction-import/seed.types';
@@ -44,6 +46,7 @@ interface StoreRecordsOptions {
 interface SeedTransactionsOptions extends StoreRecordsOptions {
   db: Database;
   logger: Logger;
+  checkResult?: CheckImportResult | undefined;
 }
 
 interface CategoryIdMaps {
@@ -52,9 +55,18 @@ interface CategoryIdMaps {
 }
 
 interface SeededCategories extends CategoryIdMaps {
-  topLevelCreated: number;
-  childrenCreated: number;
+  createdTopLevelNameList: string[];
+  createdChildNameList: string[];
 }
+
+const pickInsertedNames = (
+  rowList: { id: string; name: string }[],
+  insertedList: { id: string }[],
+): string[] => {
+  const insertedIdSet = new Set(insertedList.map(({ id }) => id));
+
+  return rowList.filter(({ id }) => insertedIdSet.has(id)).map(({ name }) => name);
+};
 
 const selectCategoryIdMaps = async ({
   db,
@@ -134,8 +146,8 @@ const seedCategories = async ({
 
   return {
     ...(await selectCategoryIdMaps({ db, userId })),
-    topLevelCreated: insertedTopLevelList.length,
-    childrenCreated: insertedChildList.length,
+    createdTopLevelNameList: pickInsertedNames(topLevelRowList, insertedTopLevelList),
+    createdChildNameList: pickInsertedNames(childRowList, insertedChildList),
   };
 };
 
@@ -218,27 +230,29 @@ const storeRecords = async ({
   db,
   userId,
   recordList,
-}: StoreRecordsOptions): Promise<SeedReport> => {
+}: StoreRecordsOptions): Promise<ImportResult> => {
   const newRowList = planImport({
     recordList,
     existingImportKeySet: await selectImportKeySet({ db, userId }),
   }).filter(({ isKnown }) => !isKnown);
   const hierarchy = deriveCategoryHierarchy(newRowList.map(({ record }) => record));
-  const { topLevelCreated, childrenCreated, ...categoryIdMaps } = await seedCategories({
-    db,
-    userId,
-    hierarchy,
-  });
+  const { createdTopLevelNameList, createdChildNameList, ...categoryIdMaps } = await seedCategories(
+    { db, userId, hierarchy },
+  );
 
   const rowList = buildTransactionRows({ userId, newRowList, categoryIdMaps });
   const inserted = await insertTransactionRows({ db, rowList });
 
   return {
-    inserted,
-    skippedDuplicates: recordList.length - inserted,
-    topLevelCreated,
-    childrenCreated,
-    nearDuplicateClusterList: findNearDuplicateCategories(recordList),
+    report: {
+      inserted,
+      skippedDuplicates: recordList.length - inserted,
+      topLevelCreated: createdTopLevelNameList.length,
+      childrenCreated: createdChildNameList.length,
+      nearDuplicateClusterList: findNearDuplicateCategories(recordList),
+    },
+    createdTopLevelNameList,
+    createdChildNameList,
   };
 };
 
@@ -247,11 +261,17 @@ export const seedTransactions = async ({
   userId,
   recordList,
   logger,
+  checkResult,
 }: SeedTransactionsOptions): Promise<SeedReport> => {
-  const report = await runWithUserImportLock({
+  const { report } = await runWithUserImportLock({
     db,
     userId,
-    run: (tx) => storeRecords({ db: tx, userId, recordList }),
+    run: async (tx) => {
+      const result = await storeRecords({ db: tx, userId, recordList });
+      checkResult?.(result);
+
+      return result;
+    },
   });
 
   logger.info({ seedReport: report }, 'Seed import complete');
