@@ -39,6 +39,6 @@ On a phone, the row of a category whose buttons do not fit next to its name SHAL
 #### Scenario: A subcategory with a long name
 
 - GIVEN a main category with the subcategories "Чай" and "Дохід (програмування)"
-- WHEN the user opens the main category on a phone
+- WHEN the user opens the main category on a phone, in Ukrainian
 - THEN the buttons of "Дохід (програмування)" are directly under its name
 - AND the name and the buttons of "Чай" are on one line

@@ -44,17 +44,17 @@ Heights and positions are measured with `getBox`, after `document.fonts.ready`, 
 
 ## 3. A subcategory (B4)
 
-- [ ] 3.1 Test on a phone, before the code: under an open main category are the subcategories "Чай" and `LONG_CATEGORY_NAME`. The buttons of "Чай" are on the line of the name. The buttons of the long one are under the name, not above its bottom edge, and the distance is within the same limit of 12px. Today they stay next to a name that is broken over two lines, so this fails.
+- [ ] 3.1 Test on a phone, on `/uk/categories`, before the code: under an open main category are the subcategories "Чай" and `LONG_CATEGORY_NAME`. The buttons of "Чай" are on the line of the name. The buttons of the long one are under the name, not above its bottom edge, and the distance is within the same limit of 12px. Today they stay next to a name that is broken over two lines, so this fails. The test needs the Ukrainian labels: with the shorter English ones this name fits next to its buttons at 390px, before and after the change.
 - [ ] 3.2 `.childRow`: the phone styles of `design.md` 4, with the present values from `breakpoints.media-m` up.
-- [ ] 3.3 Test on a desktop: the buttons of the long subcategory are on the line of the name.
+- [ ] 3.3 Test on a desktop, on `/uk/categories` with the names of 3.1: the buttons of the long subcategory are on the line of the name.
 
 ## 4. Story, visual QA and baselines
 
-- [ ] 4.1 `CategoryTree.stories.tsx`, title `Features/CategoryTree`, by the rules of `apps/storybook/AGENTS.md`: the messages come from `NextIntlClientProvider` in the story, `deleteAction` is `fn()`. Stories: short names, long names (main category and subcategory; `play` opens the main category), and no categories.
+- [ ] 4.1 `CategoryTree.stories.tsx`, title `Features/CategoryTree`, by the rules of `apps/storybook/AGENTS.md`: the messages come from `NextIntlClientProvider` in the story, `deleteAction` is `fn()`. Stories: short names, long names (main category and subcategory; `play` opens the main category), and no categories. The phone styles depend on the viewport, not on the container, so the story with long names sets a phone viewport through `globals`, as `Select.stories.tsx` does; a narrow wrapper would show the desktop styles. Its subcategory has a name that wraps with the labels of the story.
 - [ ] 4.2 `pnpm turbo run test --filter=@supertool/storybook --force`.
 - [ ] 4.3 `pnpm --filter @supertool/e2e test:e2e --build src/specs/categories.spec.ts`.
 - [ ] 4.4 `pnpm --filter @supertool/e2e test:e2e:update --build src/specs/visual.spec.ts`. Look at every changed PNG: only the two phone baselines of the categories page may change. Then run the spec once without the update. The PR body says why they change (A3).
-- [ ] 4.5 Visual QA through `docs/ai/knowledge/visual-qa.md` (A2): `/categories` and `/uk/categories`, light and dark, Pixel 7 and 1440×900, with a long row closed and open. Also look at the keyboard focus outline of the trigger on a phone. The baselines and these captures run on the clean seed; captures of long subcategories need an account of their own, never the operator. The PR body names the checkout that served the app and says that the captures ran on the clean seed.
+- [ ] 4.5 Visual QA through `docs/ai/knowledge/visual-qa.md` (A2): `/categories` and `/uk/categories`, light and dark, Pixel 7 and 1440×900, with a long row closed and open. Also look at the keyboard focus outline of the trigger on a phone. The baselines and these captures run on the clean seed; there the long rows are main categories only. Captures of a long subcategory need an account of their own, never the operator, and `/uk/categories` or a name longer than `LONG_CATEGORY_NAME`, which does not wrap in English. The PR body names the checkout that served the app and says that the captures ran on the clean seed.
 
 ## 5. Archive and gates
 

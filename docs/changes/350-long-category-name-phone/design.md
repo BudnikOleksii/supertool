@@ -33,6 +33,6 @@ A name can have 100 characters and no space. On a phone the names get `overflow-
 
 ## 4. Subcategories
 
-`.childRow` does not wrap today: the name is squeezed next to the buttons. On a phone it gets `flex-wrap: wrap`, a row gap of 0 and `padding-block: var(--spacing)`. The buttons are 32px high around a 20px line, so the text of a button is already about 8px below its name; the padding keeps the buttons nearer to their own name than to the next one.
+`.childRow` does not wrap today: the name is squeezed next to the buttons. On a phone it gets `flex-wrap: wrap` (whether a name wraps depends on the width of the labels: "Дохід (програмування)" wraps in Ukrainian and fits in English at 390px), a row gap of 0 and `padding-block: var(--spacing)`. The buttons are 32px high around a 20px line, so the text of a button is already about 8px below its name; the padding keeps the buttons nearer to their own name than to the next one.
 
 `.childRow` uses `var(--spacing-1)`, which `metrics.scss` does not define (the scale starts at 2), so its padding is 0 today. A subcategory row with one line therefore grows from 32px to 40px on a phone. From `media-m` up the padding stays 0. Do not define the token here: about twenty other places would change.
