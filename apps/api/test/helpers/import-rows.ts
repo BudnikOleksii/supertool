@@ -9,7 +9,7 @@ export const VALID_IMPORT_ROW = {
 
 const DATE_ERROR = '"Date" must be a parseable MM/DD/YYYY[ HH:mm:ss] date';
 const CATEGORY_ERROR = '"Category" must be a non-empty string';
-const TYPE_ERROR = '"Type" must be "Expense" or "Income"';
+export const TYPE_ERROR = '"Type" must be "Expense" or "Income"';
 const CURRENCY_ERROR = '"Currency" must be a known ISO 4217 currency code';
 const SUBCATEGORY_ERROR = '"Subcategory" must be a string when present';
 export const AMOUNT_ERROR =

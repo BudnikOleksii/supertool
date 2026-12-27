@@ -5,7 +5,7 @@ import type { SeedSourceRecord } from '../../shared/transaction-import/seed.type
 
 import { parseImportRows } from '../../shared/transaction-import/parse-import-rows';
 
-const SEED_DATA_FILE_NAME = 'transactions-02.03.25.json';
+export const SEED_DATA_FILE_NAME = 'transactions-02.03.25.json';
 
 export const loadSeedData = (dataDir: string): SeedSourceRecord[] => {
   const filePath = join(dataDir, SEED_DATA_FILE_NAME);

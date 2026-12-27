@@ -1,8 +1,9 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
+import { SEED_DATA_FILE_NAME } from '../../src/database/seeds/load-seed-data';
+
 const TEMPORARY_ROOT = resolve(process.cwd(), 'node_modules/.tmp');
-const SEED_DATA_FILE_NAME = 'transactions-02.03.25.json';
 
 export interface SeedDataDir {
   dataDir: string;

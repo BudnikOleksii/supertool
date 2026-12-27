@@ -12,6 +12,7 @@ import type { TestUser } from '../helpers/auth-client.js';
 import { buildTestUser, createAuthClient } from '../helpers/auth-client.js';
 import { getActualSumByCurrency, getExpectedSumByCurrency } from '../helpers/decimal-safe-sums.js';
 import { createHttpClient } from '../helpers/http-client.js';
+import { AMOUNT_ERROR, TYPE_ERROR } from '../helpers/import-rows.js';
 import {
   bootIntegrationApp,
   configureTestEnvironment,
@@ -427,32 +428,6 @@ describe('transaction import (Testcontainers Postgres)', () => {
     expect(await countCategories(userB.userId)).toBe(JSON_TOP_LEVEL_COUNT + JSON_CHILD_COUNT);
   });
 
-  it('rejects a file with any invalid row using the shared envelope and writes nothing', async () => {
-    const { cookie, userId } = await signInNewUser('import-invalid');
-    const mixedRowList = [
-      ...JSON_ROW_LIST,
-      { ...JSON_ROW_LIST[0], Amount: 'abc' },
-      { ...JSON_ROW_LIST[0], Type: 'Transfer' },
-    ];
-
-    const response = await postImportFile({
-      path: IMPORT_PATH,
-      filename: 'import.json',
-      content: JSON.stringify(mixedRowList),
-      cookie,
-    });
-    const body = await readBody<ErrorBody>(response);
-
-    expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
-    expect(body.code).toBe(ErrorCode.ValidationError);
-    expect(body.details?.rowErrorList).toEqual([
-      expect.stringContaining('Row 5'),
-      expect.stringContaining('Row 6'),
-    ]);
-    expect(await countTransactions(userId)).toBe(NO_ROWS);
-    expect(await countCategories(userId)).toBe(NO_ROWS);
-  });
-
   it('rejects an unsupported extension with the shared envelope', async () => {
     const { cookie } = await signInNewUser('import-ext');
 
@@ -467,5 +442,51 @@ describe('transaction import (Testcontainers Postgres)', () => {
     expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
     expect(body.code).toBe(ErrorCode.ValidationError);
     expect(body.message).toContain('Unsupported file format');
+  });
+});
+
+describe('the row check of the import (Testcontainers Postgres)', () => {
+  it('stores an amount with three decimal places rounded to two', async () => {
+    const { cookie, userId } = await signInNewUser('import-rounding');
+
+    const response = await postImportFile({
+      path: IMPORT_PATH,
+      filename: 'import.json',
+      content: JSON.stringify([{ ...JSON_ROW_LIST[0], Amount: 10.005 }]),
+      cookie,
+    });
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.Created);
+    expect(await loadTransactionRows(userId)).toEqual([
+      { amount: '10.01', currency: 'UAH', date: '2025-02-03', type: 'expense' },
+    ]);
+  });
+
+  it('rejects a file with any invalid row using the shared envelope and writes nothing', async () => {
+    const { cookie, userId } = await signInNewUser('import-invalid');
+    const mixedRowList = [
+      ...JSON_ROW_LIST,
+      { ...JSON_ROW_LIST[0], Amount: 'abc' },
+      { ...JSON_ROW_LIST[0], Type: 'Transfer' },
+      { ...JSON_ROW_LIST[0], Type: 'constructor' },
+    ];
+
+    const response = await postImportFile({
+      path: IMPORT_PATH,
+      filename: 'import.json',
+      content: JSON.stringify(mixedRowList),
+      cookie,
+    });
+    const body = await readBody<ErrorBody>(response);
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
+    expect(body.code).toBe(ErrorCode.ValidationError);
+    expect(body.details?.rowErrorList).toEqual([
+      `Row 5: ${AMOUNT_ERROR}`,
+      `Row 6: ${TYPE_ERROR}`,
+      `Row 7: ${TYPE_ERROR}`,
+    ]);
+    expect(await countTransactions(userId)).toBe(NO_ROWS);
+    expect(await countCategories(userId)).toBe(NO_ROWS);
   });
 });

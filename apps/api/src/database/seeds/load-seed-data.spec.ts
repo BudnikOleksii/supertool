@@ -7,13 +7,12 @@ import type { SeedDataDir } from '../../../test/helpers/seed-data-dir';
 import { VALID_IMPORT_ROW, WRONG_ROW_LIST } from '../../../test/helpers/import-rows';
 import { createSeedDataDir } from '../../../test/helpers/seed-data-dir';
 import { buildImportKeyList } from '../../shared/transaction-import/build-import-key';
-import { loadSeedData } from './load-seed-data';
+import { loadSeedData, SEED_DATA_FILE_NAME } from './load-seed-data';
 
 const REPOSITORY_DATA_DIR = resolve(process.cwd(), 'src/database/data');
 const REPOSITORY_RECORD_COUNT = 1880;
 const REPOSITORY_IMPORT_KEYS_DIGEST =
   '6aadd8ef55486f53d2d76655c170de7da6983b012b34ea3fd3d0974ee2750b26';
-const SEED_DATA_FILE_NAME = 'transactions-02.03.25.json';
 const WRONG_ROW_COUNT = 51;
 
 let seedDataDir: SeedDataDir | undefined = undefined;
