@@ -38,13 +38,13 @@ const CAFE_RECORD = buildImportRecord({
   Date: '02/03/2025 15:41:17',
   Category: 'Їжа',
   Subcategory: 'Кафе',
-  Amount: 10.5,
+  Amount: '10.50',
 });
 const TRANSPORT_RECORD = buildImportRecord({ Category: 'Transport', Amount: '1588.29' });
 const SALARY_RECORD = buildImportRecord({
   Category: 'Зарплата',
   Type: 'Income',
-  Amount: 3000,
+  Amount: '3000.00',
   Currency: 'USD',
 });
 const FILE_RECORD_LIST = [CAFE_RECORD, TRANSPORT_RECORD, SALARY_RECORD];

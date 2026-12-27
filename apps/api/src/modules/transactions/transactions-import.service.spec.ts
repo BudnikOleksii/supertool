@@ -7,6 +7,7 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { SeedReport } from '../../shared/transaction-import/seed.types';
 import type { TransactionsRepository } from './transactions.repository';
 
+import { AMOUNT_ERROR, VALID_IMPORT_ROW, WRONG_ROW_LIST } from '../../../test/helpers/import-rows';
 import { buildImportKeyList } from '../../shared/transaction-import/build-import-key';
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';
 import { TransactionsImportService } from './transactions-import.service';
@@ -15,15 +16,6 @@ const EXPECTED_REPORTED_ROW_ERROR_CAP = 50;
 const SINGLE_CALL = 1;
 const PREVIEW_TOTAL_ROWS = 2;
 const SINGLE_ROW = 1;
-
-const VALID_JSON_ROW = {
-  Date: '02/03/2025 15:41:17',
-  Category: 'Їжа',
-  Type: 'Expense',
-  Amount: 1588.29,
-  Currency: 'UAH',
-  Subcategory: 'Кафе',
-};
 
 const EMPTY_SEED_REPORT: SeedReport = {
   inserted: 0,
@@ -99,7 +91,7 @@ describe('TransactionsImportService', () => {
 
       const actual = await service.importTransactions(
         'user-id',
-        buildJsonFile([VALID_JSON_ROW, { ...VALID_JSON_ROW, Subcategory: undefined }]),
+        buildJsonFile([VALID_IMPORT_ROW, { ...VALID_IMPORT_ROW, Subcategory: undefined }]),
       );
 
       expect(repositoryDouble.runImport).toHaveBeenCalledWith({
@@ -109,7 +101,7 @@ describe('TransactionsImportService', () => {
             Date: '02/03/2025 15:41:17',
             Category: 'Їжа',
             Type: 'Expense',
-            Amount: 1588.29,
+            Amount: '1588.29',
             Currency: 'UAH',
             Subcategory: 'Кафе',
           },
@@ -117,7 +109,7 @@ describe('TransactionsImportService', () => {
             Date: '02/03/2025 15:41:17',
             Category: 'Їжа',
             Type: 'Expense',
-            Amount: 1588.29,
+            Amount: '1588.29',
             Currency: 'UAH',
           },
         ],
@@ -144,6 +136,22 @@ describe('TransactionsImportService', () => {
       expect(input.recordList[0].Amount).toBe('1588.29');
     });
 
+    it.each([{ amount: 10.005 }, { amount: '10.005' }])(
+      'rounds the amount $amount half up to 10.01',
+      async ({ amount }) => {
+        const repositoryDouble = buildRepositoryDouble();
+        const service = buildService(repositoryDouble);
+
+        await service.importTransactions(
+          'user-id',
+          buildJsonFile([{ ...VALID_IMPORT_ROW, Amount: amount }]),
+        );
+
+        const [input] = repositoryDouble.runImport.mock.calls[0] ?? [];
+        expect(input.recordList[0].Amount).toBe('10.01');
+      },
+    );
+
     it('accepts case-variant types and canonicalizes them so they persist as income', async () => {
       const repositoryDouble = buildRepositoryDouble();
       const service = buildService(repositoryDouble);
@@ -151,9 +159,9 @@ describe('TransactionsImportService', () => {
       await service.importTransactions(
         'user-id',
         buildJsonFile([
-          { ...VALID_JSON_ROW, Type: 'income' },
-          { ...VALID_JSON_ROW, Type: 'INCOME' },
-          { ...VALID_JSON_ROW, Type: 'expense' },
+          { ...VALID_IMPORT_ROW, Type: 'income' },
+          { ...VALID_IMPORT_ROW, Type: 'INCOME' },
+          { ...VALID_IMPORT_ROW, Type: 'expense' },
         ]),
       );
 
@@ -196,11 +204,11 @@ describe('TransactionsImportService', () => {
 
       await service.importTransactions(
         'user-id',
-        buildFile('import.json', `${UTF8_BOM}${JSON.stringify([VALID_JSON_ROW])}`),
+        buildFile('import.json', `${UTF8_BOM}${JSON.stringify([VALID_IMPORT_ROW])}`),
       );
 
       const [input] = repositoryDouble.runImport.mock.calls[0] ?? [];
-      expect(input.recordList).toEqual([VALID_JSON_ROW]);
+      expect(input.recordList).toEqual([{ ...VALID_IMPORT_ROW, Amount: '1588.29' }]);
     });
 
     it('maps the seed report onto the execute response', async () => {
@@ -219,7 +227,7 @@ describe('TransactionsImportService', () => {
       });
       const service = buildService(repositoryDouble);
 
-      const actual = await service.importTransactions('user-id', buildJsonFile([VALID_JSON_ROW]));
+      const actual = await service.importTransactions('user-id', buildJsonFile([VALID_IMPORT_ROW]));
 
       expect(actual).toEqual({
         inserted: 2,
@@ -233,18 +241,18 @@ describe('TransactionsImportService', () => {
 
   describe('row validation', () => {
     it.each([
-      ['zero amount', { ...VALID_JSON_ROW, Amount: 0 }, '"Amount"'],
-      ['negative amount', { ...VALID_JSON_ROW, Amount: -5 }, '"Amount"'],
-      ['non-numeric string amount', { ...VALID_JSON_ROW, Amount: 'abc' }, '"Amount"'],
-      ['literal NaN amount', { ...VALID_JSON_ROW, Amount: 'NaN' }, '"Amount"'],
-      ['unknown type', { ...VALID_JSON_ROW, Type: 'Transfer' }, '"Type"'],
-      ['unparseable date', { ...VALID_JSON_ROW, Date: '13/45/2025' }, '"Date"'],
-      ['impossible February day', { ...VALID_JSON_ROW, Date: '02/30/2025 15:41:17' }, '"Date"'],
-      ['non-leap-year February 29th', { ...VALID_JSON_ROW, Date: '02/29/2025' }, '"Date"'],
-      ['impossible April 31st', { ...VALID_JSON_ROW, Date: '04/31/2025' }, '"Date"'],
-      ['unknown currency', { ...VALID_JSON_ROW, Currency: 'ZZZ' }, '"Currency"'],
-      ['empty category', { ...VALID_JSON_ROW, Category: '  ' }, '"Category"'],
-      ['non-string subcategory', { ...VALID_JSON_ROW, Subcategory: 7 }, '"Subcategory"'],
+      ['zero amount', { ...VALID_IMPORT_ROW, Amount: 0 }, '"Amount"'],
+      ['negative amount', { ...VALID_IMPORT_ROW, Amount: -5 }, '"Amount"'],
+      ['non-numeric string amount', { ...VALID_IMPORT_ROW, Amount: 'abc' }, '"Amount"'],
+      ['literal NaN amount', { ...VALID_IMPORT_ROW, Amount: 'NaN' }, '"Amount"'],
+      ['unknown type', { ...VALID_IMPORT_ROW, Type: 'Transfer' }, '"Type"'],
+      ['unparseable date', { ...VALID_IMPORT_ROW, Date: '13/45/2025' }, '"Date"'],
+      ['impossible February day', { ...VALID_IMPORT_ROW, Date: '02/30/2025 15:41:17' }, '"Date"'],
+      ['non-leap-year February 29th', { ...VALID_IMPORT_ROW, Date: '02/29/2025' }, '"Date"'],
+      ['impossible April 31st', { ...VALID_IMPORT_ROW, Date: '04/31/2025' }, '"Date"'],
+      ['unknown currency', { ...VALID_IMPORT_ROW, Currency: 'ZZZ' }, '"Currency"'],
+      ['empty category', { ...VALID_IMPORT_ROW, Category: '  ' }, '"Category"'],
+      ['non-string subcategory', { ...VALID_IMPORT_ROW, Subcategory: 7 }, '"Subcategory"'],
     ])('rejects a row with %s and writes nothing', async (_label, inputRow, expectedFragment) => {
       const repositoryDouble = buildRepositoryDouble();
       const service = buildService(repositoryDouble);
@@ -259,13 +267,45 @@ describe('TransactionsImportService', () => {
       expect(repositoryDouble.runImport).not.toHaveBeenCalled();
     });
 
+    it.each(WRONG_ROW_LIST)('names the row and the field of $label', async ({ row, error }) => {
+      const repositoryDouble = buildRepositoryDouble();
+      const service = buildService(repositoryDouble);
+
+      const body = await getBadRequestBody(
+        service.importTransactions('user-id', buildJsonFile([VALID_IMPORT_ROW, row])),
+      );
+
+      expect(getRowErrorList(body)).toEqual([`Row 2: ${error}`]);
+      expect(repositoryDouble.runImport).not.toHaveBeenCalled();
+    });
+
+    it.each([{ amount: 0 }, { amount: -5 }, { amount: 0.004 }, { amount: 'abc' }])(
+      'says for the amount $amount that the import rounds to two decimal places',
+      async ({ amount }) => {
+        const service = buildService(buildRepositoryDouble());
+
+        const body = await getBadRequestBody(
+          service.importTransactions(
+            'user-id',
+            buildJsonFile([{ ...VALID_IMPORT_ROW, Amount: amount }]),
+          ),
+        );
+
+        expect(getRowErrorList(body)).toEqual([`Row 1: ${AMOUNT_ERROR}`]);
+      },
+    );
+
     it('reports row numbers 1-based for a bad row after valid rows', async () => {
       const service = buildService(buildRepositoryDouble());
 
       const body = await getBadRequestBody(
         service.importTransactions(
           'user-id',
-          buildJsonFile([VALID_JSON_ROW, VALID_JSON_ROW, { ...VALID_JSON_ROW, Type: 'Transfer' }]),
+          buildJsonFile([
+            VALID_IMPORT_ROW,
+            VALID_IMPORT_ROW,
+            { ...VALID_IMPORT_ROW, Type: 'Transfer' },
+          ]),
         ),
       );
 
@@ -276,7 +316,7 @@ describe('TransactionsImportService', () => {
       const service = buildService(buildRepositoryDouble());
       const badRowCount = 60;
       const badRowList = Array.from({ length: badRowCount }, () => ({
-        ...VALID_JSON_ROW,
+        ...VALID_IMPORT_ROW,
         Amount: 'abc',
       }));
 
@@ -327,7 +367,7 @@ describe('TransactionsImportService', () => {
       const service = buildService(buildRepositoryDouble());
       const overflowRowList = Array.from(
         { length: TRANSACTION_IMPORT_MAX_ROWS + 1 },
-        () => VALID_JSON_ROW,
+        () => VALID_IMPORT_ROW,
       );
 
       const body = await getBadRequestBody(
@@ -342,13 +382,13 @@ describe('TransactionsImportService', () => {
     it('reports duplicate and new rows without writing anything', async () => {
       const repositoryDouble = buildRepositoryDouble();
       repositoryDouble.findImportKeySetByUserId.mockResolvedValue(
-        new Set(buildImportKeyList([VALID_JSON_ROW])),
+        new Set(buildImportKeyList([{ ...VALID_IMPORT_ROW, Amount: '1588.29' }])),
       );
       const service = buildService(repositoryDouble);
 
       const actual = await service.previewImport(
         'user-id',
-        buildJsonFile([VALID_JSON_ROW, { ...VALID_JSON_ROW, Category: 'Транспорт' }]),
+        buildJsonFile([VALID_IMPORT_ROW, { ...VALID_IMPORT_ROW, Category: 'Транспорт' }]),
       );
 
       expect(actual).toMatchObject({
@@ -371,9 +411,9 @@ describe('TransactionsImportService', () => {
       const actual = await service.previewImport(
         'user-id',
         buildJsonFile([
-          VALID_JSON_ROW,
-          { ...VALID_JSON_ROW, Subcategory: 'Продукти' },
-          { ...VALID_JSON_ROW, Category: 'Транспорт', Subcategory: 'Таксі' },
+          VALID_IMPORT_ROW,
+          { ...VALID_IMPORT_ROW, Subcategory: 'Продукти' },
+          { ...VALID_IMPORT_ROW, Category: 'Транспорт', Subcategory: 'Таксі' },
         ]),
       );
 
@@ -393,7 +433,7 @@ describe('TransactionsImportService', () => {
       const actual = await service.previewImport(
         'user-id',
         buildJsonFile([
-          { ...VALID_JSON_ROW, Category: 'Gifts', Subcategory: 'Family', Type: 'Income' },
+          { ...VALID_IMPORT_ROW, Category: 'Gifts', Subcategory: 'Family', Type: 'Income' },
         ]),
       );
 
@@ -412,9 +452,9 @@ describe('TransactionsImportService', () => {
       const actual = await service.previewImport(
         'user-id',
         buildJsonFile([
-          { ...VALID_JSON_ROW, Category: 'Food', Subcategory: 'Other' },
-          { ...VALID_JSON_ROW, Category: 'Transport', Subcategory: 'Other' },
-          { ...VALID_JSON_ROW, Category: 'Home', Subcategory: 'Other' },
+          { ...VALID_IMPORT_ROW, Category: 'Food', Subcategory: 'Other' },
+          { ...VALID_IMPORT_ROW, Category: 'Transport', Subcategory: 'Other' },
+          { ...VALID_IMPORT_ROW, Category: 'Home', Subcategory: 'Other' },
         ]),
       );
 
@@ -427,7 +467,7 @@ describe('TransactionsImportService', () => {
 
       const actual = await service.previewImport(
         'user-id',
-        buildJsonFile([VALID_JSON_ROW, { ...VALID_JSON_ROW, Category: 'їжа' }]),
+        buildJsonFile([VALID_IMPORT_ROW, { ...VALID_IMPORT_ROW, Category: 'їжа' }]),
       );
 
       expect(actual.nearDuplicateClusterList).toEqual([

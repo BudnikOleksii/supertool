@@ -10,7 +10,7 @@ const buildRecord = (overrides: Partial<SeedSourceRecord>): SeedSourceRecord => 
   Date: '02/03/2025 15:41:17',
   Category: 'Транспорт',
   Type: 'Expense',
-  Amount: 100,
+  Amount: '100.00',
   Currency: 'UAH',
   ...overrides,
 });

@@ -51,7 +51,7 @@ const buildRecord = (overrides: Partial<SeedSourceRecord> = {}): SeedSourceRecor
   Category: 'Food',
   Subcategory: 'Other',
   Type: 'Expense',
-  Amount: 12.5,
+  Amount: '12.50',
   Currency: 'UAH',
   ...overrides,
 });

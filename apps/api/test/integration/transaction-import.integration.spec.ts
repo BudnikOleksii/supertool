@@ -7,7 +7,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
-import type { SeedSourceRecord } from '../../src/shared/transaction-import/seed.types.js';
 import type { TestUser } from '../helpers/auth-client.js';
 
 import { buildTestUser, createAuthClient } from '../helpers/auth-client.js';
@@ -28,7 +27,7 @@ import {
 const IMPORT_PATH = '/api/v1/transactions/import';
 const PREVIEW_PATH = '/api/v1/transactions/import/preview';
 
-const JSON_ROW_LIST: SeedSourceRecord[] = [
+const JSON_ROW_LIST = [
   {
     Date: '02/03/2025 15:41:17',
     Category: 'Їжа',
@@ -68,7 +67,7 @@ const CSV_CONTENT = [
 
 const CSV_ROW_COUNT = 2;
 
-const SECOND_BATCH_ROW_LIST: SeedSourceRecord[] = [
+const SECOND_BATCH_ROW_LIST = [
   {
     Date: '03/01/2025',
     Category: 'Їжа',
@@ -263,7 +262,9 @@ describe('transaction import (Testcontainers Postgres)', () => {
     });
 
     const actualSumByCurrency = await getActualSumByCurrency(getPool(), userId);
-    const expectedSumByCurrency = getExpectedSumByCurrency(JSON_ROW_LIST);
+    const expectedSumByCurrency = getExpectedSumByCurrency(
+      JSON_ROW_LIST.map((row) => ({ ...row, Amount: String(row.Amount) })),
+    );
 
     expect(actualSumByCurrency.size).toBe(expectedSumByCurrency.size);
     expectedSumByCurrency.forEach((expectedTotal, currency) => {
