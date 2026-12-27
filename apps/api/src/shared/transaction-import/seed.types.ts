@@ -38,3 +38,11 @@ export interface SeedReport {
   childrenCreated: number;
   nearDuplicateClusterList: NearDuplicateCluster[];
 }
+
+export interface ImportResult {
+  report: SeedReport;
+  createdTopLevelNameList: string[];
+  createdChildNameList: string[];
+}
+
+export type CheckImportResult = (result: ImportResult) => void;

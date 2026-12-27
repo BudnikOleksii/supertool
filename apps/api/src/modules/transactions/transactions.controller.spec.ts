@@ -213,7 +213,7 @@ describe('TransactionsController', () => {
     expect(bulkDelete).toHaveBeenCalledWith('user-id', inputIdList);
   });
 
-  it('forwards the session user id and file to the import service on import', async () => {
+  it('forwards the session user id, file and preview token to the import service on import', async () => {
     const expectedResult = {
       inserted: 2,
       skippedDuplicates: 0,
@@ -233,10 +233,10 @@ describe('TransactionsController', () => {
     const controller = moduleRef.get(TransactionsController);
     const inputFile = createImportFile('import.json');
 
-    await expect(controller.import(createSession('user-id'), inputFile)).resolves.toEqual(
-      expectedResult,
-    );
-    expect(importTransactions).toHaveBeenCalledWith('user-id', inputFile);
+    await expect(
+      controller.import(createSession('user-id'), inputFile, { previewToken: 'token' }),
+    ).resolves.toEqual(expectedResult);
+    expect(importTransactions).toHaveBeenCalledWith('user-id', inputFile, 'token');
   });
 
   it('forwards the session user id and file to the import service on preview', async () => {
@@ -247,6 +247,7 @@ describe('TransactionsController', () => {
       topLevelCategoriesToCreateList: [],
       childCategoriesToCreateList: [],
       nearDuplicateClusterList: [],
+      previewToken: 'token',
     };
     const previewImport = vi.fn().mockResolvedValue(expectedResult);
     const moduleRef = await Test.createTestingModule({
@@ -279,7 +280,7 @@ describe('TransactionsController', () => {
 
     const controller = moduleRef.get(TransactionsController);
 
-    await expect(controller.import(createSession('user-id'), undefined)).rejects.toBeInstanceOf(
+    await expect(controller.import(createSession('user-id'), undefined, {})).rejects.toBeInstanceOf(
       BadRequestException,
     );
     await expect(

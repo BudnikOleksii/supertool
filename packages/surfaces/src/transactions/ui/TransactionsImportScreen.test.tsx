@@ -22,6 +22,7 @@ const previewImport = vi.fn<PreviewTransactionImportAction>().mockResolvedValue(
     topLevelCategoriesToCreateList: [],
     childCategoriesToCreateList: [],
     nearDuplicateClusterList: [],
+    previewToken: 'preview-token',
   },
 });
 const executeImport = vi.fn<ExecuteTransactionImportAction>().mockResolvedValue({

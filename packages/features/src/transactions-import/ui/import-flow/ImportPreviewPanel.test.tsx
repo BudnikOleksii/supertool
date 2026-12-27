@@ -17,6 +17,7 @@ const PREVIEW: TransactionImportPreviewResponseDto = {
   nearDuplicateClusterList: [
     { normalizedKey: 'food', rawNameList: ['Food', 'food'], hasMixedScript: false },
   ],
+  previewToken: 'preview-token',
 };
 
 const onExecute = vi.fn<() => void>();

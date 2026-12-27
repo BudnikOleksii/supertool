@@ -39,6 +39,7 @@ describe('the actions of the import', () => {
       topLevelCategoriesToCreateList: [],
       childCategoriesToCreateList: [],
       nearDuplicateClusterList: [],
+      previewToken: 'preview-token',
     };
     const importPreview = vi.fn().mockResolvedValue(preview);
     createServerPorts.mockResolvedValue(

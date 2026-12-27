@@ -33,6 +33,7 @@ const PREVIEW_RESPONSE = {
   topLevelCategoriesToCreateList: ['Food'],
   childCategoriesToCreateList: ['Food > Groceries'],
   nearDuplicateClusterList: [],
+  previewToken: 'preview-token',
 };
 
 describe('createPreviewTransactionImportAction', () => {
