@@ -1,11 +1,15 @@
 import type { StorybookConfig } from '@storybook/react-vite';
 
-const resolveSourceDirectory = (relativePath: string): string =>
+const resolveSourcePath = (relativePath: string): string =>
   decodeURIComponent(new URL(relativePath, import.meta.url).pathname);
 
 const COMMONJS_PACKAGE_SOURCE_ALIAS = {
-  '@supertool/core/src': resolveSourceDirectory('../../../packages/shared/core/src'),
-  '@supertool/config/src': resolveSourceDirectory('../../../packages/shared/config/src'),
+  '@supertool/core/src': resolveSourcePath('../../../packages/shared/core/src'),
+  '@supertool/config/src': resolveSourcePath('../../../packages/shared/config/src'),
+};
+
+const NAVIGATION_ALIAS = {
+  '@supertool/lib/src/i18n-navigation/navigation': resolveSourcePath('./navigation-stub.tsx'),
 };
 
 const config: StorybookConfig = {
@@ -24,7 +28,7 @@ const config: StorybookConfig = {
     const { mergeConfig } = await import('vite');
 
     return mergeConfig(viteConfig, {
-      resolve: { alias: COMMONJS_PACKAGE_SOURCE_ALIAS },
+      resolve: { alias: { ...COMMONJS_PACKAGE_SOURCE_ALIAS, ...NAVIGATION_ALIAS } },
     });
   },
 };

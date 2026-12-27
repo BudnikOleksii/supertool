@@ -1,13 +1,5 @@
 import { useRef, useTransition } from 'react';
 
-const prepareImportFormData = (file: File): FormData => {
-  const formData = new FormData();
-
-  formData.append('file', file);
-
-  return formData;
-};
-
 interface UseImportStepParams {
   file: File | null;
   onPendingChange: ((isPending: boolean) => void) | undefined;
@@ -15,7 +7,7 @@ interface UseImportStepParams {
 
 interface UseImportStepResult {
   isPending: boolean;
-  runStep: (step: (formData: FormData) => Promise<void>) => void;
+  runStep: (step: (stepFile: File) => Promise<void>) => void;
 }
 
 export const useImportStep = ({
@@ -33,7 +25,7 @@ export const useImportStep = ({
     isRunningRef.current = true;
     onPendingChange?.(true);
     startTransition(async () => {
-      await step(prepareImportFormData(file));
+      await step(file);
       isRunningRef.current = false;
       onPendingChange?.(false);
     });

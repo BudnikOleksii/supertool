@@ -45,7 +45,7 @@ export interface TransactionsApi {
   remove: (id: string) => Promise<void>;
   bulkDelete: (body: BulkDeleteTransactionsDto) => Promise<BulkDeleteResponseDto>;
   importPreview: (file: File) => Promise<TransactionImportPreviewResponseDto>;
-  importExecute: (file: File) => Promise<TransactionImportResponseDto>;
+  importExecute: (file: File, previewToken: string) => Promise<TransactionImportResponseDto>;
   export: (query: TransactionExportQuery) => Promise<ExportedFile>;
 }
 

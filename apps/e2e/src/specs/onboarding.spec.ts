@@ -110,4 +110,30 @@ test.describe('onboarding', () => {
     await openSampleTransactionList(page);
     await expect(page.getByText('UAH 120.50')).toBeVisible();
   });
+
+  test('shows a new preview when the default categories are added after the preview', async ({
+    page,
+  }) => {
+    await signUp(page, prepareAccount());
+    await chooseOnboardingCurrency(page, 'UAH');
+    await uploadSampleFile(page);
+
+    const categoryList = page.getByRole('region', { name: 'Import preview' }).getByRole('listitem');
+    await expect(categoryList.filter({ hasText: 'Salary' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Use default categories' }).click();
+    await expect(page.getByText('Default categories added')).toBeVisible();
+    const importButton = page.getByRole('button', {
+      name: `Import ${SAMPLE_TRANSACTION_COUNT} transactions`,
+    });
+    await importButton.click();
+
+    await expect(
+      page.getByText('The data changed after the preview, so nothing was imported.'),
+    ).toBeVisible();
+    await expect(categoryList).toHaveText(['Groceries', 'Freelance', 'Market']);
+
+    await importButton.click();
+    await expect(page.getByText(`${SAMPLE_TRANSACTION_COUNT} transactions imported`)).toBeVisible();
+  });
 });

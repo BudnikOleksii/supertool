@@ -27,6 +27,7 @@ pnpm turbo run test --filter=@supertool/storybook --force   # every story as a V
 - A story does not set `globals.theme`: that replaces the theme of the project, and the story is then checked twice in the same theme.
 - A story with the tag `reduced-motion` first asserts that the media query matches, so in `storybook dev` it is red unless your browser asks for less motion. `Skeleton.stories.tsx` is the example.
 - `@supertool/core` and `@supertool/config` are built to CommonJS, which Vite does not convert for a linked package. The aliases in `.storybook/main.ts` read their source instead (T-110).
+- `@supertool/lib/src/i18n-navigation/navigation` loads `next/navigation`, which fails in Vite with "process is not defined". An alias in `.storybook/main.ts` replaces it with `.storybook/navigation-stub.tsx`, whose `Link` is a plain `<a>`. A story whose component uses another export of the module needs it in the stub.
 
 ## Stories
 

@@ -173,6 +173,27 @@ const DELETE_REQUEST_CASE_LIST: RequestCase[] = [
   },
 ];
 
+const readFormFile = async (request: ReceivedRequest): Promise<File> => {
+  const formData = await readFormData(request);
+
+  return formData.get('file') as File;
+};
+
+const UPLOAD_CASE_LIST = [
+  {
+    name: 'importPreview',
+    call: async (api: BackendApi, file: File) => api.transactions.importPreview(file),
+    url: '/api/v1/transactions/import/preview',
+    previewTokenList: [],
+  },
+  {
+    name: 'importExecute',
+    call: async (api: BackendApi, file: File) => api.transactions.importExecute(file, 'token'),
+    url: '/api/v1/transactions/import',
+    previewTokenList: ['token'],
+  },
+];
+
 const server = await startTestServer();
 const report = vi.fn<ErrorReporter['report']>();
 
@@ -189,13 +210,10 @@ const expectRequest = ({ method, url, body }: RequestCase): void => {
   expect(request.body.toString()).toBe(body === undefined ? '' : JSON.stringify(body));
 };
 
-const readFormFile = async ({ headers, body }: ReceivedRequest): Promise<File> => {
-  const formData = await new Response(new Uint8Array(body), {
+const readFormData = async ({ headers, body }: ReceivedRequest): Promise<FormData> =>
+  new Response(new Uint8Array(body), {
     headers: { 'Content-Type': headers['content-type'] ?? '' },
   }).formData();
-
-  return formData.get('file') as File;
-};
 
 beforeEach(() => {
   report.mockReset();
@@ -245,23 +263,37 @@ describe('createBackendApi', () => {
     ]);
   });
 
-  it.each([
-    { name: 'importPreview' as const, url: '/api/v1/transactions/import/preview' },
-    { name: 'importExecute' as const, url: '/api/v1/transactions/import' },
-  ])('transactions.$name uploads the file as multipart form data', async ({ name, url }) => {
-    const file = new File(['date,amount\n2025-02-03,"1,10"'], 'виписка.csv', { type: 'text/csv' });
-    server.respondWith(respondJson(MONEY_ANSWER, HTTP_STATUS_CODE.Created));
+  it.each(UPLOAD_CASE_LIST)(
+    'transactions.$name uploads the file as multipart form data',
+    async ({ call, url }) => {
+      const file = new File(['date,amount\n2025-02-03,"1,10"'], 'виписка.csv', {
+        type: 'text/csv',
+      });
+      server.respondWith(respondJson(MONEY_ANSWER, HTTP_STATUS_CODE.Created));
 
-    await expect(createApi().transactions[name](file)).resolves.toEqual(MONEY_ANSWER);
+      await expect(call(createApi(), file)).resolves.toEqual(MONEY_ANSWER);
 
-    const request = server.getLastRequest();
-    const receivedFile = await readFormFile(request);
+      const request = server.getLastRequest();
+      const receivedFile = await readFormFile(request);
 
-    expect(request).toMatchObject({ method: 'POST', url, headers: { cookie: COOKIE_HEADER } });
-    expect(request.headers['content-type']).toMatch(/^multipart\/form-data; boundary=/u);
-    expect(receivedFile).toMatchObject({ name: 'виписка.csv', type: 'text/csv' });
-    await expect(receivedFile.text()).resolves.toBe(await file.text());
-  });
+      expect(request).toMatchObject({ method: 'POST', url, headers: { cookie: COOKIE_HEADER } });
+      expect(request.headers['content-type']).toMatch(/^multipart\/form-data; boundary=/u);
+      expect(receivedFile).toMatchObject({ name: 'виписка.csv', type: 'text/csv' });
+      await expect(receivedFile.text()).resolves.toBe(await file.text());
+    },
+  );
+
+  it.each(UPLOAD_CASE_LIST)(
+    'transactions.$name sends the preview tokens $previewTokenList',
+    async ({ call, previewTokenList }) => {
+      server.respondWith(respondJson(MONEY_ANSWER, HTTP_STATUS_CODE.Created));
+
+      await call(createApi(), new File(['[]'], 'transactions.json'));
+
+      const formData = await readFormData(server.getLastRequest());
+      expect(formData.getAll('previewToken')).toEqual(previewTokenList);
+    },
+  );
 });
 
 describe('createBackendApi files', () => {
