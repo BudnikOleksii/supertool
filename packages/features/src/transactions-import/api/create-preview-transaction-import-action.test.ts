@@ -91,6 +91,49 @@ describe('createPreviewTransactionImportAction', () => {
     });
   });
 
+  it('passes the total of the errors through next to the list', async () => {
+    importPreview.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.ValidationError,
+        message: 'Import validation failed',
+        statusCode: HTTP_STATUS_CODE.BadRequest,
+        details: { rowErrorList: ['Row 1: amount is invalid'], rowErrorCount: 60 },
+      }),
+    );
+
+    const actual = await previewTransactionImport(
+      prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
+    );
+
+    expect(actual).toEqual({
+      status: 'error',
+      code: 'VALIDATION_ERROR',
+      rowErrorList: ['Row 1: amount is invalid'],
+      rowErrorCount: 60,
+    });
+  });
+
+  it('leaves out a total that is not a number', async () => {
+    importPreview.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.ValidationError,
+        message: 'Import validation failed',
+        statusCode: HTTP_STATUS_CODE.BadRequest,
+        details: { rowErrorList: ['Row 1: amount is invalid'], rowErrorCount: '60' },
+      }),
+    );
+
+    const actual = await previewTransactionImport(
+      prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
+    );
+
+    expect(actual).toEqual({
+      status: 'error',
+      code: 'VALIDATION_ERROR',
+      rowErrorList: ['Row 1: amount is invalid'],
+    });
+  });
+
   it('ignores a malformed rowErrorList payload', async () => {
     importPreview.mockRejectedValue(
       new AppError({

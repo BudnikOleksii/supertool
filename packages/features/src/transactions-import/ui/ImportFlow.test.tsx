@@ -1,9 +1,10 @@
 import type { ComponentProps } from 'react';
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { TransactionImportResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { ExecuteTransactionImportAction } from '../api/create-execute-transaction-import-action';
 import type { PreviewTransactionImportAction } from '../api/create-preview-transaction-import-action';
@@ -24,6 +25,23 @@ const PREVIEW = {
   nearDuplicateClusterList: [],
   previewToken: 'preview-token',
 };
+
+const NEW_PREVIEW = {
+  ...PREVIEW,
+  newRows: 1,
+  duplicateRows: 1,
+  topLevelCategoriesToCreateList: [],
+  previewToken: 'new-preview-token',
+};
+
+const OUTDATED_TITLE = 'The data changed after the preview, so nothing was imported.';
+const OUTDATED_DESCRIPTION =
+  'The preview now shows the current numbers. Check them before you import.';
+
+const CALLS_WITH_NEW_PREVIEW = 2;
+
+type PreviewState = Awaited<ReturnType<PreviewTransactionImportAction>>;
+type ExecuteState = Awaited<ReturnType<ExecuteTransactionImportAction>>;
 
 const REPORT: TransactionImportResponseDto = {
   inserted: 2,
@@ -61,6 +79,9 @@ const getSentFileName = (action: typeof previewAction | typeof executeAction): u
   return file instanceof File ? file.name : file;
 };
 
+const getSentTokenList = (action: typeof previewAction | typeof executeAction): unknown[] =>
+  action.mock.calls.map(([formData]) => formData.get('previewToken'));
+
 const selectFile = (file: File): void => {
   fireEvent.change(screen.getByLabelText('Upload file'), { target: { files: [file] } });
 };
@@ -83,6 +104,43 @@ const clickTwiceAtOnce = async (button: HTMLElement): Promise<void> => {
 
 const findImportButton = async (): Promise<HTMLElement> =>
   screen.findByRole('button', { name: 'Import 2 transactions' });
+
+const findNewImportButton = async (): Promise<HTMLElement> =>
+  screen.findByRole('button', { name: 'Import 1 transaction' });
+
+const startOutdatedImport = async (): Promise<void> => {
+  previewAction.mockResolvedValueOnce({ status: 'success', preview: PREVIEW });
+  executeAction.mockResolvedValueOnce({ status: 'error', code: 'CONFLICT' });
+  renderFlow();
+  runPreview();
+  fireEvent.click(await findImportButton());
+};
+
+const startHeldImport = async (): Promise<ReturnType<typeof prepareDeferred<ExecuteState>>> => {
+  const execution = prepareDeferred<ExecuteState>();
+  executeAction.mockReturnValue(execution.promise);
+  fireEvent.click(await findNewImportButton());
+  await screen.findByRole('button', { name: 'Importing…' });
+
+  return execution;
+};
+
+const waitForNewPreviewRequest = async (): Promise<void> => {
+  await vi.waitFor(() => {
+    expect(previewAction).toHaveBeenCalledTimes(CALLS_WITH_NEW_PREVIEW);
+  });
+};
+
+const expectLocked = (controlList: HTMLElement[]): void => {
+  for (const control of controlList) {
+    expect(control).toHaveProperty('disabled', true);
+  }
+};
+
+const expectNoOutdatedMessage = (): void => {
+  expect(screen.queryByText(OUTDATED_TITLE)).toBeNull();
+  expect(screen.queryByText(OUTDATED_DESCRIPTION)).toBeNull();
+};
 
 afterEach(() => {
   vi.resetAllMocks();
@@ -179,6 +237,22 @@ describe('ImportFlow: the import', () => {
     expect(getSentFileName(executeAction)).toBe('transactions.json');
   });
 
+  it('sends the token of the preview, and no token with the preview itself', async () => {
+    previewAction.mockResolvedValue({ status: 'success', preview: PREVIEW });
+    executeAction.mockResolvedValue({ status: 'success', report: REPORT });
+    renderFlow();
+    runPreview();
+
+    fireEvent.click(await findImportButton());
+
+    await vi.waitFor(() => {
+      expect(onImported).toHaveBeenCalledOnce();
+    });
+    expect(getSentTokenList(executeAction)).toEqual(['preview-token']);
+    expect(getSentTokenList(previewAction)).toEqual([null]);
+    expectNoOutdatedMessage();
+  });
+
   it('disables the import button while the import runs', async () => {
     previewAction.mockResolvedValue({ status: 'success', preview: PREVIEW });
     const finishList: (() => void)[] = [];
@@ -227,6 +301,201 @@ describe('ImportFlow: the import', () => {
     screen.getByText('Import preview');
     await findImportButton();
     expect(onImported).not.toHaveBeenCalled();
+  });
+});
+
+describe('ImportFlow: an out-of-date preview', () => {
+  it('imports nothing and shows a new preview of the same file', async () => {
+    previewAction.mockResolvedValue({ status: 'success', preview: NEW_PREVIEW });
+    await startOutdatedImport();
+
+    await findNewImportButton();
+    screen.getByText('New rows: 1');
+    screen.getByText('Duplicate rows: 1');
+    expect(getSentFileName(previewAction)).toBe('transactions.json');
+    expect(getSentTokenList(previewAction)).toEqual([null, null]);
+    expect(executeAction).toHaveBeenCalledOnce();
+    expect(onImported).not.toHaveBeenCalled();
+  });
+
+  it('says why nothing was imported, without a new heading', async () => {
+    previewAction.mockResolvedValue({ status: 'success', preview: NEW_PREVIEW });
+    await startOutdatedImport();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(`${OUTDATED_TITLE}${OUTDATED_DESCRIPTION}`);
+    expect(within(alert).queryByRole('heading')).toBeNull();
+  });
+
+  it('imports with the token of the new preview after the user confirms it', async () => {
+    previewAction.mockResolvedValue({ status: 'success', preview: NEW_PREVIEW });
+    await startOutdatedImport();
+    executeAction.mockResolvedValue({ status: 'success', report: REPORT });
+
+    fireEvent.click(await findNewImportButton());
+
+    await vi.waitFor(() => {
+      expect(onImported).toHaveBeenCalledExactlyOnceWith(REPORT);
+    });
+    expect(getSentTokenList(executeAction)).toEqual(['preview-token', 'new-preview-token']);
+  });
+
+  it('cannot start the import when no new row is left', async () => {
+    previewAction.mockResolvedValue({
+      status: 'success',
+      preview: { ...NEW_PREVIEW, newRows: 0, duplicateRows: 2 },
+    });
+    await startOutdatedImport();
+
+    const button = await screen.findByRole('button', { name: 'Import 0 transactions' });
+    expect(button).toHaveProperty('disabled', true);
+    screen.getByText(OUTDATED_TITLE);
+  });
+});
+
+describe('ImportFlow: the new preview fails', () => {
+  it.each([
+    [
+      'the action rejects',
+      async () => {
+        throw new Error('network failure');
+      },
+      'Something went wrong. Please try again.',
+    ],
+    [
+      'the session is over',
+      async () => ({ status: 'error', code: 'UNAUTHORIZED' }) as const,
+      'The session is over. Sign in again.',
+    ],
+  ])('removes the old preview when %s', async (_name, answer, text) => {
+    previewAction.mockImplementation(answer);
+    await startOutdatedImport();
+
+    await screen.findByText(OUTDATED_TITLE);
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
+      OUTDATED_TITLE,
+      text,
+    ]);
+    expect(screen.queryByText('Import preview')).toBeNull();
+    const button = await screen.findByRole('button', { name: 'Preview import' });
+    expect(button).toHaveProperty('disabled', false);
+  });
+});
+
+describe('ImportFlow: the import and the new preview are one step', () => {
+  it('stays locked until the new preview is shown', async () => {
+    const newPreview = prepareDeferred<PreviewState>();
+    previewAction.mockReturnValue(newPreview.promise);
+    await startOutdatedImport();
+    await waitForNewPreviewRequest();
+
+    screen.getByText('New rows: 2');
+    expectLocked([
+      screen.getByRole('button', { name: 'Importing…' }),
+      screen.getByRole('button', { name: 'Remove file' }),
+      screen.getByRole('button', { name: 'Replace file' }),
+      screen.getByLabelText('Upload file'),
+    ]);
+
+    newPreview.resolve({ status: 'success', preview: NEW_PREVIEW });
+    expect(await findNewImportButton()).toHaveProperty('disabled', false);
+  });
+
+  it('sends nothing on a click before the new preview is shown', async () => {
+    const newPreview = prepareDeferred<PreviewState>();
+    previewAction.mockReturnValue(newPreview.promise);
+    await startOutdatedImport();
+    await waitForNewPreviewRequest();
+
+    await clickTwiceAtOnce(screen.getByRole('button', { name: 'Importing…' }));
+
+    expect(executeAction).toHaveBeenCalledOnce();
+    expect(previewAction).toHaveBeenCalledTimes(CALLS_WITH_NEW_PREVIEW);
+    newPreview.resolve({ status: 'success', preview: NEW_PREVIEW });
+    await findNewImportButton();
+  });
+
+  it('tells its host once that it starts and once that it ends', async () => {
+    const newPreview = prepareDeferred<PreviewState>();
+    previewAction.mockReturnValue(newPreview.promise);
+    await startOutdatedImport();
+    await waitForNewPreviewRequest();
+    const firstPreviewCallList = [[true], [false]];
+
+    expect(onPendingChange.mock.calls).toEqual([...firstPreviewCallList, [true]]);
+
+    newPreview.resolve({ status: 'success', preview: NEW_PREVIEW });
+    await findNewImportButton();
+    expect(onPendingChange.mock.calls).toEqual([...firstPreviewCallList, [true], [false]]);
+  });
+});
+
+describe('ImportFlow: the message about an out-of-date preview', () => {
+  it('goes away while the next import runs', async () => {
+    previewAction.mockResolvedValue({ status: 'success', preview: NEW_PREVIEW });
+    await startOutdatedImport();
+    const execution = await startHeldImport();
+
+    expectNoOutdatedMessage();
+
+    execution.resolve({ status: 'success', report: REPORT });
+    await vi.waitFor(() => {
+      expect(onImported).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('comes back with another new preview when the data changes again', async () => {
+    previewAction.mockResolvedValue({ status: 'success', preview: NEW_PREVIEW });
+    await startOutdatedImport();
+    const execution = await startHeldImport();
+    previewAction.mockResolvedValue({ status: 'success', preview: PREVIEW });
+
+    execution.resolve({ status: 'error', code: 'CONFLICT' });
+
+    await screen.findByText(OUTDATED_TITLE);
+    await findImportButton();
+    expect(onImported).not.toHaveBeenCalled();
+  });
+
+  it('goes away while a preview runs that the user started', async () => {
+    const nextPreview = prepareDeferred<PreviewState>();
+    previewAction.mockRejectedValue(new Error('network failure'));
+    await startOutdatedImport();
+    await screen.findByText(OUTDATED_TITLE);
+    previewAction.mockReturnValue(nextPreview.promise);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview import' }));
+
+    await screen.findByRole('button', { name: 'Analyzing file…' });
+    expectNoOutdatedMessage();
+
+    nextPreview.resolve({ status: 'success', preview: NEW_PREVIEW });
+    await findNewImportButton();
+  });
+
+  it.each([
+    [
+      'removed',
+      () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Remove file' }));
+      },
+    ],
+    [
+      'replaced',
+      () => {
+        selectFile(new File(['[]'], 'other.json'));
+      },
+    ],
+  ])('goes away when the file is %s', async (_name, changeFile) => {
+    previewAction.mockResolvedValue({ status: 'success', preview: NEW_PREVIEW });
+    await startOutdatedImport();
+    await findNewImportButton();
+    screen.getByText(OUTDATED_TITLE);
+
+    changeFile();
+
+    expectNoOutdatedMessage();
+    expect(screen.queryByText('Import preview')).toBeNull();
   });
 });
 

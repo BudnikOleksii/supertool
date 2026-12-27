@@ -24,10 +24,23 @@ const executeTransactionImport = createExecuteTransactionImportAction(
 
 const SINGLE_BYTE = 1;
 
+const PREVIEW_TOKEN = 'preview-token';
+
 const prepareFormDataWithFile = (file: File): FormData => {
   const formData = new FormData();
 
   formData.append('file', file);
+
+  return formData;
+};
+
+const prepareImportFormData = (
+  file: File,
+  previewToken: string | File = PREVIEW_TOKEN,
+): FormData => {
+  const formData = prepareFormDataWithFile(file);
+
+  formData.append('previewToken', previewToken);
 
   return formData;
 };
@@ -58,17 +71,44 @@ describe('createExecuteTransactionImportAction', () => {
       'over.json',
     );
 
-    const actual = await executeTransactionImport(prepareFormDataWithFile(oversizeFile));
+    const actual = await executeTransactionImport(prepareImportFormData(oversizeFile));
 
     expect(actual).toEqual({ status: 'error', code: 'fileTooLarge' });
     expect(importExecute).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['has no preview token', prepareFormDataWithFile(new File(['[]'], 'transactions.json'))],
+    [
+      'has a file in place of the preview token',
+      prepareImportFormData(
+        new File(['[]'], 'transactions.json'),
+        new File([PREVIEW_TOKEN], 'token.txt'),
+      ),
+    ],
+  ])('returns a validation error when the form data %s', async (_name, formData) => {
+    const actual = await executeTransactionImport(formData);
+
+    expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
+    expect(importExecute).not.toHaveBeenCalled();
+  });
+
+  it('sends the file with the token of its preview', async () => {
+    importExecute.mockResolvedValue(IMPORT_REPORT);
+
+    await executeTransactionImport(prepareImportFormData(new File(['[]'], 'transactions.json')));
+
+    expect(importExecute).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ name: 'transactions.json' }),
+      PREVIEW_TOKEN,
+    );
   });
 
   it('returns the report and revalidates the affected routes on success', async () => {
     importExecute.mockResolvedValue(IMPORT_REPORT);
 
     const actual = await executeTransactionImport(
-      prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
+      prepareImportFormData(new File(['[]'], 'transactions.json')),
     );
 
     expect(actual).toEqual({ status: 'success', report: IMPORT_REPORT });
@@ -87,11 +127,33 @@ describe('createExecuteTransactionImportAction', () => {
     );
 
     const actual = await executeTransactionImport(
-      prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
+      prepareImportFormData(new File(['[]'], 'transactions.json')),
     );
 
     expect(actual).toEqual({ status: 'error', code: 'fileTooLarge' });
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('passes the list and the total of the errors through', async () => {
+    importExecute.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.ValidationError,
+        message: 'Import validation failed',
+        statusCode: HTTP_STATUS_CODE.BadRequest,
+        details: { rowErrorList: ['Row 1: amount is invalid'], rowErrorCount: 60 },
+      }),
+    );
+
+    const actual = await executeTransactionImport(
+      prepareImportFormData(new File(['[]'], 'transactions.json')),
+    );
+
+    expect(actual).toEqual({
+      status: 'error',
+      code: 'VALIDATION_ERROR',
+      rowErrorList: ['Row 1: amount is invalid'],
+      rowErrorCount: 60,
+    });
   });
 
   it('maps an API error code without revalidating', async () => {
@@ -104,7 +166,7 @@ describe('createExecuteTransactionImportAction', () => {
     );
 
     const actual = await executeTransactionImport(
-      prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
+      prepareImportFormData(new File(['[]'], 'transactions.json')),
     );
 
     expect(actual).toEqual({ status: 'error', code: 'UNAUTHORIZED' });

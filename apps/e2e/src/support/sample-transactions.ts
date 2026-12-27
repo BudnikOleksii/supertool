@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { UPLOAD_FILE_DIR } from '../constants/environment';
@@ -36,6 +37,16 @@ export const SAMPLE_AMOUNT_LIST_BY_AMOUNT_ASCENDING = [
 export const SAMPLE_INCOME_AMOUNT_LIST = ['UAH 750.75', 'UAH 5,000.00'];
 
 export const SAMPLE_TRANSPORT_AMOUNT_LIST = ['UAH 30.00', 'UAH 45.25'];
+
+export const readSampleRowList = (): unknown[] => {
+  const rowList: unknown = JSON.parse(readFileSync(SAMPLE_FILE_PATH, 'utf8'));
+
+  if (!Array.isArray(rowList)) {
+    throw new TypeError(`${SAMPLE_FILE_NAME} holds no list of rows`);
+  }
+
+  return rowList;
+};
 
 export const uploadSampleFile = async (page: Page): Promise<void> => {
   await page.locator('input[type="file"]').setInputFiles(SAMPLE_FILE_PATH);

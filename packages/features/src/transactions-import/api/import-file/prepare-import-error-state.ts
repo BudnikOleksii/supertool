@@ -15,6 +15,14 @@ const getRowErrorList = (details: unknown): string[] | undefined => {
   return checkIsStringList(details.rowErrorList) ? details.rowErrorList : undefined;
 };
 
+const getRowErrorCount = (details: unknown): number | undefined => {
+  if (typeof details !== 'object' || details === null || !('rowErrorCount' in details)) {
+    return undefined;
+  }
+
+  return typeof details.rowErrorCount === 'number' ? details.rowErrorCount : undefined;
+};
+
 export const prepareImportErrorState = (error: unknown): ImportActionError => {
   if (!(error instanceof AppError)) {
     throw error;
@@ -30,5 +38,10 @@ export const prepareImportErrorState = (error: unknown): ImportActionError => {
     return { status: 'error', code: error.code };
   }
 
-  return { status: 'error', code: error.code, rowErrorList };
+  return {
+    status: 'error',
+    code: error.code,
+    rowErrorList,
+    rowErrorCount: getRowErrorCount(error.details),
+  };
 };

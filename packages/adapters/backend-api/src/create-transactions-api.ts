@@ -21,8 +21,10 @@ export const createTransactionsApi = (client: Client, reader: ResponseReader): T
     reader.readContent(
       TransactionsApiService.transactionsImportPreview({ client, body: { file } }),
     ),
-  importExecute: (file) =>
-    reader.readContent(TransactionsApiService.transactionsImport({ client, body: { file } })),
+  importExecute: (file, previewToken) =>
+    reader.readContent(
+      TransactionsApiService.transactionsImport({ client, body: { file, previewToken } }),
+    ),
   export: (query) =>
     reader.readFile(TransactionsApiService.transactionsExport({ client, query, parseAs: 'blob' })),
 });

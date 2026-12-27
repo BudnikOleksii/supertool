@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ExecuteTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-execute-transaction-import-action';
@@ -21,10 +22,84 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   useRouter: () => ({ replace }),
 }));
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
-  useLocale: () => 'en',
-}));
+const MESSAGES = {
+  onboarding: {
+    stepCurrency: 'Currency',
+    stepCategories: 'Categories',
+    currencyLabel: 'Currency',
+    currencyPlaceholder: 'Select a currency',
+    currencySearchLabel: 'Search currencies',
+    currencyEmptyMessage: 'No currencies found',
+    continueButton: 'Continue',
+    useDefaultsButton: 'Use default categories',
+    defaultsResultTitle: 'Default categories added',
+    defaultsResultTopLevel: '{count, plural, one {# category} other {# categories}}',
+    defaultsResultChildren: '{count, plural, one {# subcategory} other {# subcategories}}',
+    orDivider: 'or',
+    importSectionLabel: 'Import transactions from a file',
+    importResultTitle: 'Import complete',
+    importResultInserted:
+      '{count, plural, one {# transaction imported} other {# transactions imported}}',
+    importResultSkipped: '{count, plural, one {# duplicate skipped} other {# duplicates skipped}}',
+    importResultCategoriesCreated:
+      '{count, plural, one {# category created} other {# categories created}}',
+    importResultSubcategoriesCreated:
+      '{count, plural, one {# subcategory created} other {# subcategories created}}',
+    skipButton: 'Skip for now',
+    errors: {
+      currencyRequired: 'Choose a currency to continue.',
+      VALIDATION_ERROR: 'Please check your input and try again.',
+      NOT_FOUND: 'Your account could not be found. Please sign in again.',
+      CONFLICT: 'Some of these categories already exist.',
+      UNKNOWN: 'Something went wrong. Please try again.',
+    },
+  },
+  transactionsImport: {
+    dropzoneLabel: 'Upload file',
+    dropzoneDescription: 'Select a JSON or CSV file with transactions',
+    dropzoneInstruction: 'Drag and drop your file here',
+    dropzoneBrowse: 'Browse files',
+    dropzoneHint: 'Accepted formats: .json, .csv — up to {maxSize}',
+    replaceFile: 'Replace file',
+    clearFile: 'Remove file',
+    previewButton: 'Preview import',
+    previewing: 'Analyzing file…',
+    previewTitle: 'Import preview',
+    totalRows: 'Total rows: {count}',
+    newRows: 'New rows: {count}',
+    duplicateRows: 'Duplicate rows: {count}',
+    topLevelCategoriesToCreate: 'Categories to create',
+    childCategoriesToCreate: 'Subcategories to create',
+    nearDuplicateWarningTitle: 'Similar category names found',
+    nearDuplicateWarningDescription:
+      'These names look alike and will be created as separate categories:',
+    nearDuplicateResultDescription: 'These names look alike, but they are separate categories:',
+    previewHint:
+      'Rows that were imported before are recognized by their content: if you add, remove or move rows and import the file again, only the new rows are added. Amounts with more than two decimal places are rounded half-up during import.',
+    executeButton: 'Import {count, plural, one {# transaction} other {# transactions}}',
+    importing: 'Importing…',
+    rowErrorsTitle: 'Row errors',
+    rowErrorsShown: 'Showing the first {shownCount, number} of {totalCount, number} errors.',
+    outdatedPreviewTitle: 'The data changed after the preview, so nothing was imported.',
+    outdatedPreviewDescription:
+      'The preview now shows the current numbers. Check them before you import.',
+    resultTitle: 'Import complete',
+    resultInserted: 'Transactions imported: {count}',
+    resultSkippedDuplicates: 'Duplicates skipped: {count}',
+    resultTopLevelCategoriesCreated: 'Categories created: {count}',
+    resultChildCategoriesCreated: 'Subcategories created: {count}',
+    goToTransactions: 'View transactions',
+    goToDashboard: 'Open dashboard',
+    errors: {
+      unsupportedFileType: 'Unsupported file type. Only .json and .csv files are accepted.',
+      fileEmpty: 'The file is empty.',
+      fileTooLarge: 'The file is larger than {maxSize}. Choose a smaller file.',
+      VALIDATION_ERROR:
+        'The file could not be imported. Review the issues below, fix the file, and try again.',
+      UNKNOWN: 'Something went wrong. Please try again.',
+    },
+  },
+};
 
 const previewImportAction = vi.fn<PreviewTransactionImportAction>();
 const executeImportAction = vi.fn<ExecuteTransactionImportAction>();
@@ -49,17 +124,19 @@ const REPORT = {
 
 const renderStep = (): void => {
   render(
-    <CategoriesStepWithImport
-      assignDefaultsAction={assignDefaultCategories}
-      completeAction={completeOnboarding}
-      previewImportAction={previewImportAction}
-      executeImportAction={executeImportAction}
-    />,
+    <NextIntlClientProvider locale="en" messages={MESSAGES}>
+      <CategoriesStepWithImport
+        assignDefaultsAction={assignDefaultCategories}
+        completeAction={completeOnboarding}
+        previewImportAction={previewImportAction}
+        executeImportAction={executeImportAction}
+      />
+    </NextIntlClientProvider>,
   );
 };
 
 const selectValidFile = (): void => {
-  fireEvent.change(screen.getByLabelText('dropzoneLabel'), {
+  fireEvent.change(screen.getByLabelText('Upload file'), {
     target: { files: [new File(['[]'], 'transactions.json')] },
   });
 };
@@ -75,13 +152,13 @@ describe('CategoriesStepWithImport', () => {
     renderStep();
 
     selectValidFile();
-    fireEvent.click(screen.getByRole('button', { name: 'previewButton' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview import' }));
 
-    fireEvent.click(await screen.findByRole('button', { name: 'executeButton' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Import 2 transactions' }));
 
-    await screen.findByText('importResultTitle');
-    screen.getByText('importResultInserted');
-    screen.getByRole('button', { name: 'continueButton' });
+    await screen.findByText('Import complete');
+    screen.getByText('2 transactions imported');
+    screen.getByRole('button', { name: 'Continue' });
   });
 });
 
@@ -100,9 +177,9 @@ const waitForDisabled = async (nameList: string[], expected: boolean): Promise<v
 
 const startImport = async (): Promise<void> => {
   selectValidFile();
-  fireEvent.click(screen.getByRole('button', { name: 'previewButton' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'executeButton' }));
-  await screen.findByRole('button', { name: 'importing' });
+  fireEvent.click(screen.getByRole('button', { name: 'Preview import' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Import 2 transactions' }));
+  await screen.findByRole('button', { name: 'Importing…' });
 };
 
 describe('CategoriesStepWithImport: one action at a time', () => {
@@ -117,24 +194,24 @@ describe('CategoriesStepWithImport: one action at a time', () => {
     renderStep();
 
     await startImport();
-    await waitForDisabled(['useDefaultsButton', 'skipButton'], true);
+    await waitForDisabled(['Use default categories', 'Skip for now'], true);
 
     execution.resolve({ status: 'success', report: REPORT });
-    await screen.findByText('importResultTitle');
-    await waitForDisabled(['useDefaultsButton', 'skipButton'], false);
+    await screen.findByText('Import complete');
+    await waitForDisabled(['Use default categories', 'Skip for now'], false);
   });
 
   it('hides the message of a failed request when a file is checked', async () => {
     completeOnboarding.mockResolvedValue({ status: 'error', code: 'UNKNOWN' });
     previewImportAction.mockResolvedValue({ status: 'success', preview: PREVIEW });
     renderStep();
-    fireEvent.click(screen.getByRole('button', { name: 'skipButton' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
     await screen.findByRole('alert');
-    await waitForDisabled(['skipButton'], false);
+    await waitForDisabled(['Skip for now'], false);
 
     selectValidFile();
-    fireEvent.click(screen.getByRole('button', { name: 'previewButton' }));
-    await screen.findByRole('button', { name: 'executeButton' });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview import' }));
+    await screen.findByRole('button', { name: 'Import 2 transactions' });
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -144,12 +221,68 @@ describe('CategoriesStepWithImport: one action at a time', () => {
     renderStep();
     selectValidFile();
 
-    fireEvent.click(screen.getByRole('button', { name: 'useDefaultsButton' }));
-    await waitForDisabled(['previewButton'], true);
-    expect(screen.queryByRole('button', { name: 'previewing' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Use default categories' }));
+    await waitForDisabled(['Preview import'], true);
+    expect(screen.queryByRole('button', { name: 'Analyzing file…' })).toBeNull();
 
     assignment.resolve(DEFAULTS_RESULT);
-    await screen.findByText('defaultsResultTitle');
-    await waitForDisabled(['previewButton'], false);
+    await screen.findByText('Default categories added');
+    await waitForDisabled(['Preview import'], false);
+  });
+});
+
+const PREVIEWS_OF_OUTDATED_IMPORT = 2;
+const OUTDATED_TITLE = 'The data changed after the preview, so nothing was imported.';
+
+const NEW_PREVIEW = {
+  ...PREVIEW,
+  topLevelCategoriesToCreateList: [],
+  previewToken: 'new-preview-token',
+};
+
+type PreviewState = Awaited<ReturnType<PreviewTransactionImportAction>>;
+
+const startOutdatedImport = async (newPreview: Promise<PreviewState>): Promise<void> => {
+  previewImportAction
+    .mockResolvedValueOnce({ status: 'success', preview: PREVIEW })
+    .mockReturnValueOnce(newPreview);
+  executeImportAction.mockResolvedValueOnce({ status: 'error', code: 'CONFLICT' });
+  renderStep();
+  await startImport();
+};
+
+describe('CategoriesStepWithImport: an out-of-date preview', () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('locks its own buttons until the new preview is shown, and reports no import', async () => {
+    const newPreview = prepareDeferred<PreviewState>();
+    await startOutdatedImport(newPreview.promise);
+    await waitFor(() => {
+      expect(previewImportAction).toHaveBeenCalledTimes(PREVIEWS_OF_OUTDATED_IMPORT);
+    });
+
+    await waitForDisabled(['Use default categories', 'Skip for now'], true);
+
+    newPreview.resolve({ status: 'success', preview: NEW_PREVIEW });
+    await screen.findByText(OUTDATED_TITLE);
+    await waitForDisabled(['Use default categories', 'Skip for now'], false);
+    expect(screen.queryByText('Import complete')).toBeNull();
+  });
+
+  it('shows the message with the new preview and imports after the second click', async () => {
+    await startOutdatedImport(Promise.resolve({ status: 'success', preview: NEW_PREVIEW }));
+    executeImportAction.mockResolvedValueOnce({ status: 'success', report: REPORT });
+
+    await screen.findByText(OUTDATED_TITLE);
+    screen.getByText('The preview now shows the current numbers. Check them before you import.');
+    expect(screen.queryByText('Food')).toBeNull();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Import 2 transactions' }));
+
+    await screen.findByText('Import complete');
+    screen.getByText('2 transactions imported');
+    expect(screen.queryByText(OUTDATED_TITLE)).toBeNull();
   });
 });
