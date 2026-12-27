@@ -8,7 +8,7 @@ const inputRecord: SeedSourceRecord = {
   Date: '02/03/2025 15:41:12',
   Category: 'Транспорт',
   Type: 'Expense',
-  Amount: 303,
+  Amount: '303.00',
   Currency: 'UAH',
   Subcategory: 'Tаксі',
 };
@@ -37,7 +37,7 @@ describe('buildLegacyImportKey', () => {
   it('changes when a normalized field changes', () => {
     const original = buildLegacyImportKey({ record: inputRecord, rowIndex: 0 });
     const withDifferentAmount = buildLegacyImportKey({
-      record: { ...inputRecord, Amount: 304 },
+      record: { ...inputRecord, Amount: '304.00' },
       rowIndex: 0,
     });
 
@@ -81,7 +81,7 @@ describe('buildImportKeyList', () => {
   });
 
   it('gives a row the same key at another position', () => {
-    const otherRecord = { ...inputRecord, Amount: 304 };
+    const otherRecord = { ...inputRecord, Amount: '304.00' };
 
     const [key, otherKey] = buildImportKeyList([inputRecord, otherRecord]);
 
@@ -89,7 +89,7 @@ describe('buildImportKeyList', () => {
   });
 
   it('counts identical rows from the top of the file', () => {
-    const otherRecord = { ...inputRecord, Amount: 304 };
+    const otherRecord = { ...inputRecord, Amount: '304.00' };
 
     const importKeyList = buildImportKeyList([inputRecord, otherRecord, inputRecord, inputRecord]);
 
@@ -102,7 +102,7 @@ describe('buildImportKeyList', () => {
 
   it.each([
     ['the time of the date', { Date: '02/03/2025' }, { Date: '02/03/2025 15:41:12' }],
-    ['the notation of the amount', { Amount: 10.5 }, { Amount: '10.50' }],
+    ['the notation of the amount', { Amount: '10.5' }, { Amount: '10.50' }],
   ])('takes rows that differ only in %s as identical', (_label, first, second) => {
     expect(checkIsSameKey({ ...inputRecord, ...first }, { ...inputRecord, ...second })).toBe(true);
   });
@@ -120,7 +120,7 @@ describe('buildImportKeyList', () => {
     { Category: 'Їжа' },
     { Subcategory: 'Метро' },
     { Type: 'Income' },
-    { Amount: 304 },
+    { Amount: '304.00' },
     { Currency: 'USD' },
   ])('gives another key when the row has %o', (changes) => {
     expect(checkIsSameKey(inputRecord, { ...inputRecord, ...changes })).toBe(false);

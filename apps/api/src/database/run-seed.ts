@@ -11,14 +11,18 @@ import { seedTransactions } from './seeds/seed-transactions';
 
 interface RunSeedOptions {
   databaseUrl: string;
+  dataDir?: string;
 }
 
 const resolveSeedDataDir = (): string => join(__dirname, 'data');
 
-const seedDatabase = async ({ databaseUrl }: RunSeedOptions): Promise<void> => {
+const seedDatabase = async ({
+  databaseUrl,
+  dataDir = resolveSeedDataDir(),
+}: RunSeedOptions): Promise<void> => {
   const env = parseEnv();
   const logger = pino();
-  const recordList = loadSeedData(resolveSeedDataDir());
+  const recordList = loadSeedData(dataDir);
 
   const pool = new Pool({ connectionString: databaseUrl });
 
@@ -31,5 +35,5 @@ const seedDatabase = async ({ databaseUrl }: RunSeedOptions): Promise<void> => {
   }
 };
 
-export const runSeed = async ({ databaseUrl }: RunSeedOptions): Promise<void> =>
-  runWithStartLock({ databaseUrl, run: () => seedDatabase({ databaseUrl }) });
+export const runSeed = async (options: RunSeedOptions): Promise<void> =>
+  runWithStartLock({ databaseUrl: options.databaseUrl, run: () => seedDatabase(options) });

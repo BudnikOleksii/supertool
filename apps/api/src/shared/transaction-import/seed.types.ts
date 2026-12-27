@@ -1,17 +1,13 @@
-import { z } from 'zod';
-
 import type { TransactionType } from '../../database/schemas/enums';
 
-export const seedSourceRecordSchema = z.object({
-  Date: z.string(),
-  Category: z.string(),
-  Type: z.string(),
-  Amount: z.union([z.number(), z.string()]),
-  Currency: z.string(),
-  Subcategory: z.string().optional(),
-});
-
-export type SeedSourceRecord = z.infer<typeof seedSourceRecordSchema>;
+export interface SeedSourceRecord {
+  Date: string;
+  Category: string;
+  Type: string;
+  Amount: string;
+  Currency: string;
+  Subcategory?: string | undefined;
+}
 
 export interface TopLevelCategory {
   name: string;

@@ -1,7 +1,5 @@
 import { hash } from 'node:crypto';
 
-import { TRANSACTION_IMPORT_MAX_ROWS } from '@supertool/config/src/api-limits/transaction-import';
-
 import type { TransactionType } from '../../database/schemas/enums';
 import type { SeedSourceRecord } from './seed.types';
 
@@ -11,10 +9,9 @@ import { parseSeedDate } from './parse-seed-date';
 
 const FIELD_SEPARATOR = '\u001f';
 const CONTENT_KEY_PREFIX = 'v2:';
+const LEGACY_ROW_INDEX_COUNT = 3000;
 
-export const LEGACY_ROW_INDEX_LIST: readonly number[] = [
-  ...Array(TRANSACTION_IMPORT_MAX_ROWS).keys(),
-];
+export const LEGACY_ROW_INDEX_LIST: readonly number[] = [...Array(LEGACY_ROW_INDEX_COUNT).keys()];
 
 export interface ImportContentFields {
   date: string;

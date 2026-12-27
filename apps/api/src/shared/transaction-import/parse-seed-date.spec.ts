@@ -49,3 +49,16 @@ describe('parseSeedDate', () => {
     expect(() => parseSeedDate('aa/bb/cccc 00:00:00')).toThrowError(/Unparseable seed date/u);
   });
 });
+
+describe('parseSeedDate at the end of a month', () => {
+  it.each(['2025-02-30', '02/29/2025', '4/31/2025 10:00:00'])(
+    'throws on %s, a day that does not exist',
+    (sourceDate) => {
+      expect(() => parseSeedDate(sourceDate)).toThrowError(/Unparseable seed date/u);
+    },
+  );
+
+  it('accepts February 29th of a leap year', () => {
+    expect(parseSeedDate('02/29/2024')).toBe('2024-02-29');
+  });
+});

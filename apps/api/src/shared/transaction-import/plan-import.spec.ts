@@ -1,14 +1,15 @@
 import { hash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 
-import { TRANSACTION_IMPORT_MAX_ROWS } from '@supertool/config/src/api-limits/transaction-import';
-
 import type { SeedSourceRecord } from './seed.types';
 
 import { buildImportKeyList, buildLegacyImportKey } from './build-import-key';
 import { planImport } from './plan-import';
 
 vi.mock(import('node:crypto'), { spy: true });
+vi.mock('@supertool/config/src/api-limits/transaction-import', () => ({
+  TRANSACTION_IMPORT_MAX_ROWS: 10,
+}));
 
 const FOOD_RECORD: SeedSourceRecord = {
   Date: '2025-03-01',
@@ -20,7 +21,7 @@ const FOOD_RECORD: SeedSourceRecord = {
 const TRANSPORT_RECORD: SeedSourceRecord = { ...FOOD_RECORD, Category: 'Transport' };
 const OTHER_ROW_INDEX = 7;
 const PROVEN_ROW_COUNT = 2;
-const LAST_ROW_INDEX = TRANSACTION_IMPORT_MAX_ROWS - 1;
+const LAST_LEGACY_ROW_INDEX = 2999;
 
 const buildFoodKeyList = (count: number): string[] =>
   buildImportKeyList(Array.from({ length: count }, () => FOOD_RECORD));
@@ -56,7 +57,7 @@ describe('planImport', () => {
     ['the same position', 1],
     ['another position', OTHER_ROW_INDEX],
     ['the first position', 0],
-    ['the last position an import accepts', LAST_ROW_INDEX],
+    ['the last old position, above the row limit', LAST_LEGACY_ROW_INDEX],
   ])('knows a row by an old key of %s', (_label, legacyRowIndex) => {
     expect(
       getKnownList([TRANSPORT_RECORD, FOOD_RECORD], [buildLegacyFoodKey(legacyRowIndex)]),

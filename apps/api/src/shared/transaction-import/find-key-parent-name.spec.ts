@@ -1,21 +1,24 @@
-import { describe, expect, it } from 'vitest';
-
-import { TRANSACTION_IMPORT_MAX_ROWS } from '@supertool/config/src/api-limits/transaction-import';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { SeedSourceRecord } from './seed.types';
 
 import { buildImportKeyList, buildLegacyImportKey } from './build-import-key';
 import { findKeyParentName } from './find-key-parent-name';
 
+vi.mock('@supertool/config/src/api-limits/transaction-import', () => ({
+  TRANSACTION_IMPORT_MAX_ROWS: 10,
+}));
+
 const PARENT_NAME_LIST = ['Food', 'Home', 'Transport'];
-const LAST_ROW_INDEX = TRANSACTION_IMPORT_MAX_ROWS - 1;
+const LAST_LEGACY_ROW_INDEX = 2999;
+const FIRST_INDEX_WITHOUT_LEGACY_KEY = 3000;
 
 const FOOD_RECORD: SeedSourceRecord = {
   Date: '03/01/2025 10:00:00',
   Category: 'Food',
   Subcategory: 'Other',
   Type: 'Expense',
-  Amount: 12.5,
+  Amount: '12.50',
   Currency: 'UAH',
 };
 
@@ -47,17 +50,17 @@ describe('findKeyParentName', () => {
   });
 
   it.each(['Food', 'Transport'])(
-    'finds the key of the last row an import accepts, linked to %s',
+    'finds the key of the last old position, above the row limit, linked to %s',
     (currentParentName) => {
-      expect(findParentName({ importKey: buildFoodKey(LAST_ROW_INDEX), currentParentName })).toBe(
-        'Food',
-      );
+      expect(
+        findParentName({ importKey: buildFoodKey(LAST_LEGACY_ROW_INDEX), currentParentName }),
+      ).toBe('Food');
     },
   );
 
-  it('returns nothing for a row index that no import accepts', () => {
+  it('returns nothing for a position that no old key was made for', () => {
     expect(
-      findParentName({ importKey: buildFoodKey(TRANSACTION_IMPORT_MAX_ROWS) }),
+      findParentName({ importKey: buildFoodKey(FIRST_INDEX_WITHOUT_LEGACY_KEY) }),
     ).toBeUndefined();
   });
 
