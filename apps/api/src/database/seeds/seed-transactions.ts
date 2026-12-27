@@ -8,7 +8,7 @@ import type {
   SeedReport,
   SeedSourceRecord,
 } from '../../shared/transaction-import/seed.types';
-import type { DatabaseExecutor } from '../database.types';
+import type { Database, DatabaseExecutor } from '../database.types';
 
 import {
   buildMainCategoryKey,
@@ -21,6 +21,7 @@ import { normalizeTransactionType } from '../../shared/transaction-import/normal
 import { parseSeedDate } from '../../shared/transaction-import/parse-seed-date';
 import { planImport } from '../../shared/transaction-import/plan-import';
 import { generateId } from '../generate-id';
+import { runWithUserImportLock } from '../run-with-user-import-lock';
 import { transactionCategories } from '../schemas/transaction-categories';
 import { transactions } from '../schemas/transactions';
 import { selectImportKeySet } from '../select-import-key-set';
@@ -34,10 +35,14 @@ const CATEGORY_CONFLICT_TARGET = [
   transactionCategories.parentId,
 ];
 
-interface SeedTransactionsOptions {
+interface StoreRecordsOptions {
   db: DatabaseExecutor;
   userId: string;
   recordList: SeedSourceRecord[];
+}
+
+interface SeedTransactionsOptions extends StoreRecordsOptions {
+  db: Database;
   logger: Logger;
 }
 
@@ -197,27 +202,23 @@ const insertTransactionRows = async ({
 }: {
   db: DatabaseExecutor;
   rowList: (typeof transactions.$inferInsert)[];
-}): Promise<number> => {
-  const insertedCountList = await Promise.all(
-    splitIntoBatches(rowList).map((batch) =>
-      db
-        .insert(transactions)
-        .values(batch)
-        .onConflictDoNothing({ target: [transactions.userId, transactions.importKey] })
-        .returning({ id: transactions.id })
-        .then((insertedBatch) => insertedBatch.length),
-    ),
-  );
+}): Promise<number> =>
+  splitIntoBatches(rowList).reduce(async (previousCount, batch) => {
+    const insertedCount = await previousCount;
+    const insertedBatch = await db
+      .insert(transactions)
+      .values(batch)
+      .onConflictDoNothing({ target: [transactions.userId, transactions.importKey] })
+      .returning({ id: transactions.id });
 
-  return insertedCountList.reduce((total, batchCount) => total + batchCount, 0);
-};
+    return insertedCount + insertedBatch.length;
+  }, Promise.resolve(0));
 
-export const seedTransactions = async ({
+const storeRecords = async ({
   db,
   userId,
   recordList,
-  logger,
-}: SeedTransactionsOptions): Promise<SeedReport> => {
+}: StoreRecordsOptions): Promise<SeedReport> => {
   const newRowList = planImport({
     recordList,
     existingImportKeySet: await selectImportKeySet({ db, userId }),
@@ -232,13 +233,26 @@ export const seedTransactions = async ({
   const rowList = buildTransactionRows({ userId, newRowList, categoryIdMaps });
   const inserted = await insertTransactionRows({ db, rowList });
 
-  const report: SeedReport = {
+  return {
     inserted,
     skippedDuplicates: recordList.length - inserted,
     topLevelCreated,
     childrenCreated,
     nearDuplicateClusterList: findNearDuplicateCategories(recordList),
   };
+};
+
+export const seedTransactions = async ({
+  db,
+  userId,
+  recordList,
+  logger,
+}: SeedTransactionsOptions): Promise<SeedReport> => {
+  const report = await runWithUserImportLock({
+    db,
+    userId,
+    run: (tx) => storeRecords({ db: tx, userId, recordList }),
+  });
 
   logger.info({ seedReport: report }, 'Seed import complete');
 

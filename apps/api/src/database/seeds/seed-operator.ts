@@ -1,29 +1,35 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { splitFullName } from '@supertool/core/src/primitives/full-name/full-name';
 
 import type { Env } from '../../app/env.schema';
 
 import { auth } from '../../auth/auth';
+import { accounts } from '../schemas/accounts';
 import { ADMIN_ROLE } from '../schemas/enums';
 import { users } from '../schemas/users';
 
 const SEED_DEFAULT_CURRENCY = 'UAH';
+const CREDENTIAL_PROVIDER_ID = 'credential';
 
 interface SeedOperatorOptions {
   db: NodePgDatabase;
   env: Env;
 }
 
+interface StoredOperator {
+  id: string;
+  role: string;
+  defaultCurrency: string | null;
+  onboardingCompleted: boolean;
+}
+
 const findOperatorByEmail = async (
   db: NodePgDatabase,
   email: string,
-): Promise<
-  | { id: string; role: string; defaultCurrency: string | null; onboardingCompleted: boolean }
-  | undefined
-> => {
+): Promise<StoredOperator | undefined> => {
   const [operator] = await db
     .select({
       id: users.id,
@@ -53,7 +59,28 @@ const ensureOnboardingCompleted = async (db: NodePgDatabase, userId: string): Pr
   await db.update(users).set({ onboardingCompleted: true }).where(eq(users.id, userId));
 };
 
-const createOperator = async ({ db, env }: SeedOperatorOptions): Promise<string> => {
+const checkHasCredentialAccount = async (db: NodePgDatabase, userId: string): Promise<boolean> => {
+  const [account] = await db
+    .select({ id: accounts.id })
+    .from(accounts)
+    .where(and(eq(accounts.userId, userId), eq(accounts.providerId, CREDENTIAL_PROVIDER_ID)))
+    .limit(1);
+
+  return account !== undefined;
+};
+
+const createCredentialAccount = async (userId: string, password: string): Promise<void> => {
+  const context = await auth.$context;
+
+  await context.internalAdapter.linkAccount({
+    userId,
+    providerId: CREDENTIAL_PROVIDER_ID,
+    accountId: userId,
+    password: await context.password.hash(password),
+  });
+};
+
+const createOperator = async ({ db, env }: SeedOperatorOptions): Promise<StoredOperator> => {
   const { firstName, lastName } = splitFullName(env.SEED_OPERATOR_NAME);
 
   await auth.api.signUpEmail({
@@ -72,31 +99,36 @@ const createOperator = async ({ db, env }: SeedOperatorOptions): Promise<string>
     throw new Error('Operator account creation via better-auth did not persist a user');
   }
 
-  await promoteToAdmin(db, created.id);
-  await ensureDefaultCurrency(db, created.id);
-  await ensureOnboardingCompleted(db, created.id);
-
-  return created.id;
+  return created;
 };
 
-export const seedOperator = async ({ db, env }: SeedOperatorOptions): Promise<string> => {
-  const existing = await findOperatorByEmail(db, env.SEED_OPERATOR_EMAIL);
-
-  if (!existing) {
-    return createOperator({ db, env });
+const completeOperator = async (
+  { db, env }: SeedOperatorOptions,
+  operator: StoredOperator,
+): Promise<void> => {
+  if (!(await checkHasCredentialAccount(db, operator.id))) {
+    await createCredentialAccount(operator.id, env.SEED_OPERATOR_PASSWORD);
   }
 
-  if (existing.role !== ADMIN_ROLE) {
-    await promoteToAdmin(db, existing.id);
+  if (operator.role !== ADMIN_ROLE) {
+    await promoteToAdmin(db, operator.id);
   }
 
-  if (existing.defaultCurrency === null) {
-    await ensureDefaultCurrency(db, existing.id);
+  if (operator.defaultCurrency === null) {
+    await ensureDefaultCurrency(db, operator.id);
   }
 
-  if (!existing.onboardingCompleted) {
-    await ensureOnboardingCompleted(db, existing.id);
+  if (!operator.onboardingCompleted) {
+    await ensureOnboardingCompleted(db, operator.id);
   }
+};
 
-  return existing.id;
+export const seedOperator = async (options: SeedOperatorOptions): Promise<string> => {
+  const operator =
+    (await findOperatorByEmail(options.db, options.env.SEED_OPERATOR_EMAIL)) ??
+    (await createOperator(options));
+
+  await completeOperator(options, operator);
+
+  return operator.id;
 };

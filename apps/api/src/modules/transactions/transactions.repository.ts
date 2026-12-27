@@ -204,14 +204,12 @@ export class TransactionsRepository {
   ) {}
 
   async runImport(input: RunImportInput): Promise<SeedReport> {
-    return this.db.transaction((tx) =>
-      seedTransactions({
-        db: tx,
-        userId: input.userId,
-        recordList: input.recordList,
-        logger: this.pinoLogger.logger,
-      }),
-    );
+    return seedTransactions({
+      db: this.db,
+      userId: input.userId,
+      recordList: input.recordList,
+      logger: this.pinoLogger.logger,
+    });
   }
 
   async findImportKeySetByUserId(userId: string): Promise<Set<string>> {

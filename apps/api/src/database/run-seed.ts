@@ -4,6 +4,7 @@ import { Pool } from 'pg';
 import { pino } from 'pino';
 
 import { parseEnv } from '../app/env.schema';
+import { runWithStartLock } from './run-with-start-lock';
 import { loadSeedData } from './seeds/load-seed-data';
 import { seedOperator } from './seeds/seed-operator';
 import { seedTransactions } from './seeds/seed-transactions';
@@ -14,7 +15,7 @@ interface RunSeedOptions {
 
 const resolveSeedDataDir = (): string => join(__dirname, 'data');
 
-export const runSeed = async ({ databaseUrl }: RunSeedOptions): Promise<void> => {
+const seedDatabase = async ({ databaseUrl }: RunSeedOptions): Promise<void> => {
   const env = parseEnv();
   const logger = pino();
   const recordList = loadSeedData(resolveSeedDataDir());
@@ -29,3 +30,6 @@ export const runSeed = async ({ databaseUrl }: RunSeedOptions): Promise<void> =>
     await pool.end();
   }
 };
+
+export const runSeed = async ({ databaseUrl }: RunSeedOptions): Promise<void> =>
+  runWithStartLock({ databaseUrl, run: () => seedDatabase({ databaseUrl }) });
