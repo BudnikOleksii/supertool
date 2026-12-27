@@ -47,6 +47,7 @@ Each spec file, except `build-output.integration.spec.ts`, `database-outage.inte
 | `raw-http-client.ts` | `createRawHttpClient(() => baseUrl)` with `rawGet`: the raw, still compressed body and the headers; rejects after a deadline |
 | `auth-client.ts` | `buildTestUser(suffix)`, `createAuthClient(httpClient)` with `registerAndSignIn` returning the session cookie |
 | `import-client.ts` | `createImportClient({ getBaseUrl, getPool })`: import, preview, seed, edit and rename for one account, and `expectIngestAddsOnly`, which compares the preview, the counts and the stored rows of an import |
+| `wait-for-blocked-connections.ts` | `waitForBlockedConnections(pool, count)`: waits until exactly that many connections of the database wait for a lock and returns their pids; `waitUntilFound` polls any other state until a deadline. Use them instead of a fixed sleep in a test of a race: a connection of the test holds the lock, and releases it when the others are blocked |
 | `decimal-safe-sums.ts` | sums of money per currency computed with `decimal.js`, for assertions that must not use floats |
 
 Skeleton (the full example is `apps/api/test/integration/users-profile.integration.spec.ts`):
