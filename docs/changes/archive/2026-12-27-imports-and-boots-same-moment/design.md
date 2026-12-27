@@ -14,7 +14,7 @@ A sorted insert order, the other way of the card, was not taken: it needs the sa
 
 The main pool has `statement_timeout` and `query_timeout` of 5 s, and both count the time that a statement waits for a lock. A plain `pg_advisory_xact_lock` would turn an import that waits longer into a 500 again. Therefore:
 
-1. In the transaction: `SET LOCAL lock_timeout = '1s'`, then the lock, then the value of `lock_timeout` from before.
+1. In the transaction: `SET LOCAL lock_timeout = '1s'`, then the lock, then `SET LOCAL lock_timeout TO DEFAULT`. Nothing in the API sets the value per session, so the default is the value from before.
 2. When the statement of the lock (and only this one) fails with `55P03`, roll back, give the connection back to the pool and start again. There is no limit of attempts: the holder is a running transaction, and its end frees the lock.
 
 A `55P03` or any other error after the lock is taken is a real error and is never retried. Because each attempt gives its connection back, a queue of imports of one user does not hold the pool for longer than a second at a time.

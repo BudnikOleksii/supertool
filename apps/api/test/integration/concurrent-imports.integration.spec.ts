@@ -1,12 +1,23 @@
 import type { INestApplication } from '@nestjs/common';
 import type { StartedTestContainer } from 'testcontainers';
 
+import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Logger } from 'nestjs-pino';
 import { EventEmitter, once } from 'node:events';
 import { Pool } from 'pg';
 import { pino } from 'pino';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
 
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
@@ -17,6 +28,7 @@ import { PG_POOL } from '../../src/database/database.constants.js';
 import { generateId } from '../../src/database/generate-id.js';
 import { runWithUserImportLock } from '../../src/database/run-with-user-import-lock.js';
 import { seedTransactions } from '../../src/database/seeds/seed-transactions.js';
+import { endPool } from '../helpers/end-pool.js';
 import { buildImportRecord, createImportClient } from '../helpers/import-client.js';
 import {
   bootIntegrationApp,
@@ -42,10 +54,15 @@ const SENT_BATCH_COUNT = 2;
 const CONCURRENT_IMPORT_COUNT = 2;
 const REFUSED_AMOUNT = '13.13';
 const REFUSED_SQL_STATE = 'ST001';
+const FAILED_LOCK_TIMEOUT_MS = 10_000;
+const SHORT_STATEMENT_TIMEOUT_MS = 200;
+const STATEMENT_TIMEOUT_SQL_STATE = '57014';
+const REFUSED_CONNECTION_URL = 'postgresql://user:password@127.0.0.1:1/none';
 
 let container: StartedTestContainer | undefined = undefined;
 let app: INestApplication | undefined = undefined;
 let pool: Pool | undefined = undefined;
+let databaseUrl = '';
 let baseUrl = '';
 
 const getApp = (): INestApplication => {
@@ -209,7 +226,7 @@ const seedAndListInserts = async (account: ImportAccount, recordList: SeedSource
 
 beforeAll(async () => {
   container = await startPostgresContainer();
-  const databaseUrl = buildDatabaseUrl(container);
+  databaseUrl = buildDatabaseUrl(container);
   configureTestEnvironment(databaseUrl);
   await runMigrations(databaseUrl);
   pool = new Pool({ connectionString: databaseUrl });
@@ -338,4 +355,53 @@ describe('an import whose second batch is refused', { timeout: TEST_TIMEOUT_MS }
     expect(await loadTransactionList(account)).toEqual([]);
     expect(await loadCategoryNameList(account)).toEqual([]);
   });
+});
+
+describe('the lock of an import', { timeout: TEST_TIMEOUT_MS }, () => {
+  it('limits the wait for a lock only until the user lock is taken', async () => {
+    const { rows } = await runWithUserImportLock({
+      db: drizzle(getPool()),
+      userId: generateId(),
+      run: (tx) => tx.execute(sql`select current_setting('lock_timeout') as "lockTimeout"`),
+    });
+
+    expect(rows).toEqual([{ lockTimeout: '0' }]);
+  });
+
+  it(
+    'ends the import when the database refuses the connection',
+    { timeout: FAILED_LOCK_TIMEOUT_MS },
+    async () => {
+      const run = vi.fn<() => Promise<void>>();
+      const db = drizzle(new Pool({ connectionString: REFUSED_CONNECTION_URL }));
+
+      await expect(runWithUserImportLock({ db, userId: generateId(), run })).rejects.toMatchObject({
+        code: 'ECONNREFUSED',
+      });
+
+      expect(run).not.toHaveBeenCalled();
+    },
+  );
+
+  it(
+    'ends the import when the wait for the user lock fails with another error than its limit',
+    { timeout: FAILED_LOCK_TIMEOUT_MS },
+    async () => {
+      const account = await signInNewUser('failed-lock');
+      const shortLimitPool = new Pool({
+        connectionString: databaseUrl,
+        statement_timeout: SHORT_STATEMENT_TIMEOUT_MS,
+      });
+      onTestFinished(() => endPool(shortLimitPool));
+      const { release } = await holdUserLock(account);
+      onTestFinished(release);
+      const run = vi.fn<() => Promise<void>>();
+
+      await expect(
+        runWithUserImportLock({ db: drizzle(shortLimitPool), userId: account.userId, run }),
+      ).rejects.toMatchObject({ cause: { code: STATEMENT_TIMEOUT_SQL_STATE } });
+
+      expect(run).not.toHaveBeenCalled();
+    },
+  );
 });

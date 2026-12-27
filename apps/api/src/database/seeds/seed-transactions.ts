@@ -203,15 +203,15 @@ const insertTransactionRows = async ({
   db: DatabaseExecutor;
   rowList: (typeof transactions.$inferInsert)[];
 }): Promise<number> =>
-  splitIntoBatches(rowList).reduce(async (previousCount, batch) => {
+  splitIntoBatches(rowList).reduce(async (previousCount, batchRowList) => {
     const insertedCount = await previousCount;
-    const insertedBatch = await db
+    const insertedRowList = await db
       .insert(transactions)
-      .values(batch)
+      .values(batchRowList)
       .onConflictDoNothing({ target: [transactions.userId, transactions.importKey] })
       .returning({ id: transactions.id });
 
-    return insertedCount + insertedBatch.length;
+    return insertedCount + insertedRowList.length;
   }, Promise.resolve(0));
 
 const storeRecords = async ({
