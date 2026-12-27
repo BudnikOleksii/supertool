@@ -420,13 +420,13 @@ describe('ImportFlow: the import and the new preview are one step', () => {
     previewAction.mockReturnValue(newPreview.promise);
     await startOutdatedImport();
     await waitForNewPreviewRequest();
-    const callsOfFirstPreview = [[true], [false]];
+    const firstPreviewCallList = [[true], [false]];
 
-    expect(onPendingChange.mock.calls).toEqual([...callsOfFirstPreview, [true]]);
+    expect(onPendingChange.mock.calls).toEqual([...firstPreviewCallList, [true]]);
 
     newPreview.resolve({ status: 'success', preview: NEW_PREVIEW });
     await findNewImportButton();
-    expect(onPendingChange.mock.calls).toEqual([...callsOfFirstPreview, [true], [false]]);
+    expect(onPendingChange.mock.calls).toEqual([...firstPreviewCallList, [true], [false]]);
   });
 });
 
