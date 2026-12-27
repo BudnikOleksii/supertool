@@ -1,3 +1,5 @@
+@use "@supertool/ui/src/styles/breakpoints";
+
 .tree {
   display: flex;
 
@@ -16,18 +18,43 @@
 }
 
 .row {
+  position: relative;
+
   display: flex;
 
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-2);
+  gap: var(--spacing) var(--spacing-2);
 
-  padding-inline: var(--spacing-3);
+  padding: var(--spacing-3);
+
+  @include breakpoints.media-m {
+    row-gap: var(--spacing-2);
+
+    padding-block: 0;
+  }
 }
 
 .trigger.trigger {
   flex: 1;
+
+  padding-block: var(--spacing);
+
+  &::after {
+    position: absolute;
+    inset: 0;
+
+    content: "";
+  }
+
+  @include breakpoints.media-m {
+    padding-block: var(--spacing-4);
+
+    &::after {
+      content: none;
+    }
+  }
 }
 
 .name {
@@ -35,9 +62,19 @@
 
   align-items: center;
   gap: var(--spacing-2);
+
+  text-align: start;
+  overflow-wrap: anywhere;
+
+  @include breakpoints.media-m {
+    text-align: inherit;
+    overflow-wrap: normal;
+  }
 }
 
 .actions {
+  position: relative;
+
   display: flex;
 
   align-items: center;
@@ -61,14 +98,29 @@
 .childRow {
   display: flex;
 
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-2);
+  gap: 0 var(--spacing-2);
 
-  padding-block: var(--spacing-1);
+  padding-block: var(--spacing);
   padding-inline: var(--spacing-3);
 
   border-radius: var(--radius-sm);
+
+  @include breakpoints.media-m {
+    flex-wrap: nowrap;
+
+    padding-block: 0;
+  }
+}
+
+.childName.childName {
+  overflow-wrap: anywhere;
+
+  @include breakpoints.media-m {
+    overflow-wrap: normal;
+  }
 }
 
 .childRow:hover {
