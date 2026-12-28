@@ -19,7 +19,10 @@ const REQUIRED_SKILL_KEY_LIST = ['name', 'description'];
 const EXCEPTION_LIST = [
   { path: 'apps/api/openapi.json', reason: 'git-ignored output of the API build' },
   { path: 'apps/api/node_modules/.tmp/', reason: 'git-ignored directory of an API test' },
-  { path: 'docs/product/prds/', reason: 'SDD-07 creates it; the spec writer already names it' },
+  {
+    path: 'docs/product/prds/',
+    reason: 'the directory of the PRDs; a repository without a PRD does not have it',
+  },
   { path: '.afk/', reason: 'git-ignored working directory of the afk roles' },
   { path: '.afk/gates/', reason: 'git-ignored logs of pnpm gates' },
   { path: '.afk/scratch/', reason: 'git-ignored working directory of the afk roles' },
