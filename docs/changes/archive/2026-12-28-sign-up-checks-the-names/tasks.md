@@ -36,28 +36,28 @@ No DTO, no migration and nothing generated changes. `update-user.dto.ts` stays a
 
 ## 1. The rule
 
-- [ ] 1.1 `prepare-sign-up-names.spec.ts`: trims both names and composes `name`; a last name that is missing, `null`, empty or only spaces becomes `null`; accepts 100 characters with spaces around them and 100 emojis; refuses 101 characters, U+0000 and a value that is not a text in either name, and a first name that is `null`, empty or only spaces. Each message names the field; the one for U+0000 comes from `formatNulFreeMessage`. Build the lengths from `NAME_MAX_LENGTH`.
-- [ ] 1.2 Write the function.
+- [x] 1.1 `prepare-sign-up-names.spec.ts`: trims both names and composes `name`; a last name that is missing, `null`, empty or only spaces becomes `null`; accepts 100 characters with spaces around them and 100 emojis; refuses 101 characters, U+0000 and a value that is not a text in either name, and a first name that is `null`, empty or only spaces. Each message names the field; the one for U+0000 comes from `formatNulFreeMessage`. Build the lengths from `NAME_MAX_LENGTH`.
+- [x] 1.2 Write the function.
 
 ## 2. Sign-up over HTTP
 
 Build the file like `sign-up-locale.integration.spec.ts` (one container, the real `AppModule`), with a pool of its own to read the tables. Write 2.1 to 2.3 before 2.6.
 
-- [ ] 2.1 B1: `"  Ann "` and `" Smith  "` answer 200, and the row in `users` holds `Ann`, `Smith` and the display name `Ann Smith`. A last name of spaces is stored as `NULL`. A `name` in the request that differs from the names, or is longer than both limits, is not stored.
-- [ ] 2.2 B2, one case each: first name missing (guard: better-auth refuses it today), `null`, empty, only spaces, 101 characters, with U+0000, a number; last name of 101 characters, with U+0000, a number. Each answers 400 with `VALIDATION_ERROR` (missing: `MISSING_FIELD`) and sets no session cookie. No user has the email, and the row counts of `users`, `accounts` and `sessions` are the same as before the call.
-- [ ] 2.3 B3: one table of names, for the first and for the last name. Each is sent to sign-up with a new email, and to `PATCH /users/me` of an existing user. Both accept it and store the same `first_name`, `last_name` and `name`, or both answer 400. The table has 100 and 101 characters, 100 with spaces around them, 100 and 101 emojis, an empty text, only spaces, `null`, U+0000, U+0001, spaces inside the name, and a number. A missing field is not in it: for `PATCH` it means "leave as it is".
-- [ ] 2.4 B4, guard: `seedOperator` with a `SEED_OPERATOR_NAME` of one word of 101 characters, and with one that has two spaces between its words, creates the operator, and `name` is stored as configured. It fails when the hook does not look at the request.
-- [ ] 2.5 `users-profile.integration.spec.ts`, "composes a clean display name over a stored last name with whitespace around it": sign-up can no longer store `" Smith"`, so write it to the row directly. The assertions stay.
-- [ ] 2.6 Add the hook to `auth.ts`. It acts only when its context has a `request`. All of section 2 passes.
+- [x] 2.1 B1: `"  Ann "` and `" Smith  "` answer 200, and the row in `users` holds `Ann`, `Smith` and the display name `Ann Smith`. A last name of spaces is stored as `NULL`. A `name` in the request that differs from the names, or is longer than both limits, is not stored.
+- [x] 2.2 B2, one case each: first name missing (guard: better-auth refuses it today), `null`, empty, only spaces, 101 characters, with U+0000, a number; last name of 101 characters, with U+0000, a number. Each answers 400 with `VALIDATION_ERROR` (missing: `MISSING_FIELD`) and sets no session cookie. No user has the email, and the row counts of `users`, `accounts` and `sessions` are the same as before the call.
+- [x] 2.3 B3: one table of names, for the first and for the last name. Each is sent to sign-up with a new email, and to `PATCH /users/me` of an existing user. Both accept it and store the same `first_name`, `last_name` and `name`, or both answer 400. The table has 100 and 101 characters, 100 with spaces around them, 100 and 101 emojis, an empty text, only spaces, `null`, U+0000, U+0001, spaces inside the name, and a number. A missing field is not in it: for `PATCH` it means "leave as it is".
+- [x] 2.4 B4, guard: `seedOperator` with a `SEED_OPERATOR_NAME` of one word of 101 characters, and with one that has two spaces between its words, creates the operator, and `name` is stored as configured. It fails when the hook does not look at the request.
+- [x] 2.5 `users-profile.integration.spec.ts`, "composes a clean display name over a stored last name with whitespace around it": sign-up can no longer store `" Smith"`, so write it to the row directly. The assertions stay.
+- [x] 2.6 Add the hook to `auth.ts`. It acts only when its context has a `request`. All of section 2 passes.
 
 ## 3. Docs and archive
 
-- [ ] 3.1 `DEBT-04`, row 21: what was done, with #352.
-- [ ] 3.2 `apps/api/AGENTS.md`: a user is created through the hook in `src/auth/auth.ts`, which applies the name rules of `UpdateUserDto` to HTTP sign-ups only; a change of one changes the other, and `sign-up-names.integration.spec.ts` compares them.
-- [ ] 3.3 Apply the delta to `docs/specs/auth/spec.md` and move this folder to `docs/changes/archive/<YYYY-MM-DD>-sign-up-checks-the-names/`.
+- [x] 3.1 `DEBT-04`, row 21: what was done, with #352.
+- [x] 3.2 `apps/api/AGENTS.md`: a user is created through the hook in `src/auth/auth.ts`, which applies the name rules of `UpdateUserDto` to HTTP sign-ups only; a change of one changes the other, and `sign-up-names.integration.spec.ts` compares them.
+- [x] 3.3 Apply the delta to `docs/specs/auth/spec.md` and move this folder to `docs/changes/archive/<YYYY-MM-DD>-sign-up-checks-the-names/`.
 
 ## 4. Gates and PR body
 
-- [ ] 4.1 `pnpm turbo run test --filter=@supertool/api --force`, run as `pnpm gates test --filter=@supertool/api`, which sets the environment.
-- [ ] 4.2 `pnpm gates` is green on the last commit of the branch.
-- [ ] 4.3 Hand over for the PR body, in the report of the phase: the hook, the version of better-auth and what was observed on Postgres; the decision about `name`; how each new test was seen to fail, and why that was the right reason; a true `Knowledge delta:` line. The PR needs the label `approved` of the owner.
+- [x] 4.1 `pnpm turbo run test --filter=@supertool/api --force`, run as `pnpm gates test --filter=@supertool/api`, which sets the environment.
+- [x] 4.2 `pnpm gates` is green on the last commit of the branch.
+- [x] 4.3 Hand over for the PR body, in the report of the phase: the hook, the version of better-auth and what was observed on Postgres; the decision about `name`; how each new test was seen to fail, and why that was the right reason; a true `Knowledge delta:` line. The PR needs the label `approved` of the owner.
