@@ -30,7 +30,7 @@ export const useDeleteRecurringTransaction = ({
   const [isOpen, setIsOpen] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const confirmRef = useFocusAfterPending({ isPending, isEnabled: errorCode !== null });
+  const confirmRef = useFocusAfterPending(isPending);
 
   const handleOpenChange = (isNextOpen: boolean): void => {
     if (isPending) {

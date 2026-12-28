@@ -194,6 +194,12 @@ describe('the focus after a pause', () => {
     });
   });
 
+  it('is not taken by a row that only appears', () => {
+    renderActions();
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('stays where the user moved it while the request ran', async () => {
     const request = prepareHeldRequest();
     pauseAction.mockReturnValueOnce(request.promise);

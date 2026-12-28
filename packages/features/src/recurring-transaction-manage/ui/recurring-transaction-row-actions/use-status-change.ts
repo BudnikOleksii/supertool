@@ -27,7 +27,7 @@ export const useStatusChange = ({
 }: UseStatusChangeParams): UseStatusChangeResult => {
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const buttonRef = useFocusAfterPending({ isPending, isEnabled: true });
+  const buttonRef = useFocusAfterPending(isPending);
 
   const handleChange = (): void => {
     setErrorCode(null);
