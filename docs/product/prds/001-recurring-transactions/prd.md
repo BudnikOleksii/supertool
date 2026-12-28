@@ -46,7 +46,7 @@ No question of the grilling is open. These details follow from the decisions, bu
 - **On time** means at most five minutes after the date has begun in the configured time zone, while the API runs.
 - **Due dates come first.** When a rule is changed, paused or deleted while a due date is not created yet, that transaction is created first, with the old values. When it cannot be created, the request fails and nothing is changed or deleted.
 - **Step and dates.** The step is 1 to 99. The end date itself still counts and is not before the start date. The form accepts a start date in the same bounds as the transaction form. A new rule that has no date left from today on is rejected.
-- **Finished and paused.** A rule with no date left is finished, also when it is paused. A finished rule can be changed or deleted, not paused or resumed. An edit keeps a pause.
+- **Finished and paused.** A rule with no date left is finished, also when it is paused. A finished rule can be changed or deleted, not paused or resumed. A pause that first creates the last due date succeeds, and the rule is then finished. An edit keeps a pause.
 - **After a save.** A new rule is shown in the list without a status filter. After an edit the filter stays and the list opens on the page that holds the rule, or on the first page when the filter hides it.
 - **Order of the list.** The nearest next date first; rules without a next date come last.
 
@@ -56,7 +56,7 @@ A user opens "Recurring" and creates a rule: type, amount, currency, category, n
 
 **Dates.** The dates of a rule are always counted from its start date. A monthly rule from 31 January gives 31 January, 28 February (29 in a leap year), 31 March. A yearly rule from 29 February gives 28 February in other years. A rule every 2 weeks keeps its weeks, also after a pause.
 
-**Creation.** On each date the API creates an ordinary transaction with the values that the rule has then. It is in the lists, the dashboard and the export like any other. When the API was off, it creates every missed date at its next start.
+**Creation.** On each date the API creates an ordinary transaction with the values that the rule has then. It is in the lists, the dashboard and the export like any other. When the API was off, it creates every missed date at its next start, but no date before the day on which the rule was stored.
 
 **States.** A rule is active, paused or finished. A paused rule creates nothing and shows no next date. A rule is finished when its end date leaves no date to create.
 
