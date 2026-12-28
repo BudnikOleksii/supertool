@@ -328,6 +328,18 @@ describe('RecurringTransactionDatesService.changeRule', () => {
     expect(writeList).toEqual([`insert ${RULE_ID}`, 'update']);
   });
 
+  it('drops the numbers of the user when only the old values had a due date', async () => {
+    const service = await createService();
+    const eventList = recordEvents();
+    const lockedRule = buildRule();
+    storeOnUpdate(lockedRule);
+
+    await service.changeRule(change);
+
+    expect(repository.insertTransactions.mock.calls).toEqual([[lockedRule, [TODAY]]]);
+    expect(eventList).toEqual(['end of the database transaction', USER_ID]);
+  });
+
   it.each([
     ['none', null, YESTERDAY],
     ['an older one', '2026-12-28', YESTERDAY],
@@ -426,6 +438,26 @@ describe('RecurringTransactionDatesService.deleteRules', () => {
     expect(repository.deleteMany.mock.calls).toEqual([[USER_ID, ['a', 'b']]]);
     expect(eventList).toEqual(['end of the database transaction', USER_ID]);
   });
+
+  it.each([
+    ['first', YESTERDAY, TODAY],
+    ['last', TODAY, YESTERDAY],
+  ])(
+    'drops the numbers of the user when only the %s rule has a due date',
+    async (_name, firstDate, lastDate) => {
+      const service = await createService();
+      const eventList = recordEvents();
+      repository.findManyForUpdate.mockResolvedValue([
+        buildRule({ id: 'a', lastCreatedDate: firstDate }),
+        buildRule({ id: 'b', lastCreatedDate: lastDate }),
+      ]);
+
+      await service.deleteRules(deletion);
+
+      expect(repository.insertTransactions).toHaveBeenCalledOnce();
+      expect(eventList).toEqual(['end of the database transaction', USER_ID]);
+    },
+  );
 
   it('keeps the numbers of the user when no date was due', async () => {
     const service = await createService();
