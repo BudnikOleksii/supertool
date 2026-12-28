@@ -63,6 +63,9 @@ export interface RecurringTransactionsApi {
     id: string,
     body: UpdateRecurringTransactionDto,
   ) => Promise<RecurringTransactionResponseDto>;
+  pause: (id: string) => Promise<RecurringTransactionResponseDto>;
+  resume: (id: string) => Promise<RecurringTransactionResponseDto>;
+  remove: (id: string) => Promise<void>;
 }
 
 export interface CategoriesApi {

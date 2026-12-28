@@ -1,8 +1,9 @@
 .card {
   display: flex;
 
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--spacing-3);
+  gap: var(--spacing-3) var(--spacing);
 
   min-width: 0;
 
@@ -23,6 +24,8 @@
   gap: var(--spacing);
 
   min-width: 0;
+
+  padding-right: var(--spacing-2);
 }
 
 .line {

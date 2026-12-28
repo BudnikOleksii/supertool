@@ -18,6 +18,7 @@ export const I18N_NAMESPACE = {
   periodSelect: 'periodSelect',
   profile: 'profile',
   recurringTransactionForm: 'recurringTransactionForm',
+  recurringTransactionManage: 'recurringTransactionManage',
   recurringTransactionsList: 'recurringTransactionsList',
   recurringTransactionsSurface: 'recurringTransactionsSurface',
   session: 'session',

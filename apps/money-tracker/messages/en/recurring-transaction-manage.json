@@ -1,0 +1,18 @@
+{
+  "actions": {
+    "pause": "Pause",
+    "resume": "Resume",
+    "delete": "Delete"
+  },
+  "dialog": {
+    "title": "Delete recurring transaction?",
+    "description": "Amount: {amount}, repeats {interval}. The transactions already created stay. This action cannot be undone.",
+    "confirm": "Delete",
+    "cancel": "Cancel"
+  },
+  "errors": {
+    "NOT_FOUND": "This recurring transaction no longer exists.",
+    "CONFLICT": "This recurring transaction is already finished.",
+    "UNKNOWN": "Something went wrong. Please try again."
+  }
+}

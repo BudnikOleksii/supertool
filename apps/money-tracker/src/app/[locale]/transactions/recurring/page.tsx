@@ -4,6 +4,11 @@ import { setRequestLocale } from 'next-intl/server';
 
 import { preparePageMetadata } from '@supertool/app-shell/src/document/prepare-page-metadata';
 import { loadRecurringTransactionsPage } from '@supertool/app-shell/src/page-loaders/load-recurring-transactions-page';
+import {
+  deleteRecurringTransaction,
+  pauseRecurringTransaction,
+  resumeRecurringTransaction,
+} from '@supertool/app-shell/src/server-actions/recurring-transaction-manage';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { RecurringTransactionsScreen } from '@supertool/surfaces/src/recurring-transactions/ui/RecurringTransactionsScreen';
 
@@ -31,6 +36,9 @@ const RecurringTransactionsPage: FC<Props> = async (props) => {
       recurringTransactionsApi={recurringTransactionsApi}
       params={params}
       locale={locale}
+      pauseRecurringTransactionAction={pauseRecurringTransaction}
+      resumeRecurringTransactionAction={resumeRecurringTransaction}
+      deleteRecurringTransactionAction={deleteRecurringTransaction}
     />
   );
 };

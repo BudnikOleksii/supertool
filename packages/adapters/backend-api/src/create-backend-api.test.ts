@@ -107,6 +107,18 @@ const DATA_REQUEST_CASE_LIST: RequestCase[] = [
     body: RECURRING_TRANSACTION_BODY,
   },
   {
+    name: 'recurringTransactions.pause',
+    call: (api) => api.recurringTransactions.pause(ID),
+    method: 'POST',
+    url: `/api/v1/recurring-transactions/${ID}/pause`,
+  },
+  {
+    name: 'recurringTransactions.resume',
+    call: (api) => api.recurringTransactions.resume(ID),
+    method: 'POST',
+    url: `/api/v1/recurring-transactions/${ID}/resume`,
+  },
+  {
     name: 'categories.findAll',
     call: (api) => api.categories.findAll(),
     method: 'GET',
@@ -189,6 +201,12 @@ const DELETE_REQUEST_CASE_LIST: RequestCase[] = [
     call: (api) => api.transactions.remove(ID),
     method: 'DELETE',
     url: `/api/v1/transactions/${ID}`,
+  },
+  {
+    name: 'recurringTransactions.remove',
+    call: (api) => api.recurringTransactions.remove(ID),
+    method: 'DELETE',
+    url: `/api/v1/recurring-transactions/${ID}`,
   },
   {
     name: 'categories.remove',
@@ -349,6 +367,23 @@ describe('createBackendApi refusals', () => {
       createApi().recurringTransactions.create(RECURRING_TRANSACTION_BODY),
     ).rejects.toMatchObject({ name: 'AppError', ...refusal });
   });
+
+  it.each(['pause', 'resume'] as const)(
+    'recurringTransactions.%s rejects with the conflict of a finished rule',
+    async (method) => {
+      const conflict = {
+        statusCode: HTTP_STATUS_CODE.Conflict,
+        code: 'CONFLICT',
+        message: 'The rule is finished',
+      };
+      server.respondWith(respondJson(conflict, HTTP_STATUS_CODE.Conflict));
+
+      await expect(createApi().recurringTransactions[method](ID)).rejects.toMatchObject({
+        name: 'AppError',
+        ...conflict,
+      });
+    },
+  );
 });
 
 describe('createBackendApi files', () => {

@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
 
@@ -13,15 +13,16 @@ import {
   RHYTHM_LIST,
   RULE_CATEGORY,
 } from '../support/operator-rules';
+import { getRowList, LIST_PATH } from '../support/recurring-transactions';
 
-const PAGE_PATH = '/transactions/recurring';
 const PAGE_SIZE = 50;
 const ONE_ROW = 1;
 const SECOND_PAGE_ROW_COUNT = 3;
-const PATH_BY_LOCALE = { en: PAGE_PATH, uk: `/uk${PAGE_PATH}` } as const;
+const PATH_BY_LOCALE = { en: LIST_PATH, uk: `/uk${LIST_PATH}` } as const;
 const CATEGORY_LABEL = `${RULE_CATEGORY.parentName} / ${RULE_CATEGORY.name}`;
 
 const EDIT_LINK_NAME = /^(?:Edit|Редагувати)$/;
+const ACTION_BUTTON_NAME_LIST = [/^(?:Pause|Призупинити)$/, /^(?:Delete|Видалити)$/];
 
 const FULL_ROW_TEXT_LIST_BY_PATH = {
   [PATH_BY_LOCALE.en]: [
@@ -45,8 +46,6 @@ const FULL_ROW_TEXT_LIST_BY_PATH = {
     /^Завершується: 31 груд\. 2099/,
   ],
 };
-
-const getRowList = (page: Page): Locator => page.getByRole('main').getByRole('listitem');
 
 const chooseStatus = async (page: Page, status: string): Promise<void> => {
   await page.getByRole('combobox', { name: 'Filter by status' }).click();
@@ -84,6 +83,7 @@ test.describe('recurring transactions: the list', () => {
       const valueList = [
         ...textList.map((text) => firstRow.getByText(text)),
         firstRow.getByRole('link', { name: EDIT_LINK_NAME }),
+        ...ACTION_BUTTON_NAME_LIST.map((name) => firstRow.getByRole('button', { name })),
       ];
       const isInsideList = await Promise.all(
         valueList.map((value) => checkIsInside(value, firstRow)),
@@ -111,7 +111,7 @@ test.describe('recurring transactions: the list', () => {
   test('goes to the next page, where paused and finished rules have no next date', async ({
     page,
   }) => {
-    await page.goto(PAGE_PATH);
+    await page.goto(LIST_PATH);
     await page.getByRole('button', { name: 'Next page' }).click();
 
     await expect(page).toHaveURL(/\/transactions\/recurring\?page=2$/);
@@ -129,14 +129,14 @@ test.describe('recurring transactions: the list', () => {
   });
 
   test('leads from a page after the last one to the last page', async ({ page }) => {
-    await page.goto(`${PAGE_PATH}?page=9`);
+    await page.goto(`${LIST_PATH}?page=9`);
 
     await expect(page).toHaveURL(/\/transactions\/recurring\?page=2$/);
     await expect(getRowList(page)).toHaveCount(SECOND_PAGE_ROW_COUNT);
   });
 
   test('filters by status from the first page on and keeps it after a reload', async ({ page }) => {
-    await page.goto(`${PAGE_PATH}?page=2`);
+    await page.goto(`${LIST_PATH}?page=2`);
     await chooseStatus(page, 'Paused');
 
     await expect(page).toHaveURL(/\/transactions\/recurring\?status=paused$/);
@@ -156,7 +156,7 @@ test.describe('recurring transactions: the list', () => {
   });
 
   test('counts an unknown status as all', async ({ page }) => {
-    await page.goto(`${PAGE_PATH}?status=unknown`);
+    await page.goto(`${LIST_PATH}?status=unknown`);
 
     await expect(getRowList(page)).toHaveCount(PAGE_SIZE);
     await expect(page.getByRole('combobox', { name: 'Filter by status' })).toContainText(
@@ -168,7 +168,7 @@ test.describe('recurring transactions: the list', () => {
 accountTest(
   'recurring transactions: a new account sees why the list is empty',
   async ({ page }) => {
-    await page.goto(PAGE_PATH);
+    await page.goto(LIST_PATH);
     await expect(page.getByText('No recurring transactions yet')).toBeVisible();
 
     await chooseStatus(page, 'Paused');

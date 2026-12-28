@@ -42,6 +42,7 @@ const prepareList = (params: RecurringTransactionsSearchParams): ReactNode | Pro
     params,
     locale: 'en',
     renderPagination: ({ page, limit, total }) => `page ${page}, ${limit} of ${total}`,
+    renderRowActions: ({ id }) => <button type="button">{`actions of ${id}`}</button>,
   });
 
 const renderList = async (params = FIRST_PAGE_PARAMS): Promise<void> => {
@@ -69,6 +70,10 @@ describe('RecurringTransactionListServer', () => {
     expect(screen.getAllByText(/^(?:first|second)$/u).map((note) => note.textContent)).toEqual([
       'second',
       'first',
+    ]);
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'actions of second',
+      'actions of first',
     ]);
     screen.getByText('page 1, 50 of 60');
     expect(redirect).not.toHaveBeenCalled();

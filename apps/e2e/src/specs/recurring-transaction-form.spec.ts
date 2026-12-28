@@ -1,22 +1,28 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
 
 import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
 import { accountTest } from '../support/account-test';
 import { checkHasSideOverflow } from '../support/element-box';
+import {
+  CATEGORY_NAME,
+  createCategory,
+  createRuleOfToday,
+  fillPayment,
+  getRowList,
+  LIST_PATH,
+  LIST_URL_WITHOUT_QUERY,
+  openNewForm,
+  openTransactionsOf,
+} from '../support/recurring-transactions';
 
-const LIST_PATH = '/transactions/recurring';
 const UNKNOWN_RULE_ID = '00000000-0000-4000-8000-000000000000';
-const CATEGORY_NAME = 'Housing';
 const ONE_ROW = 1;
-const PERIOD_START = 0;
-const PERIOD_LENGTH = 7;
 const PRESS_TIME_MS = 80;
 const PAST_DATE = '2020-01-01';
 const FUTURE_DATE = '2099-01-01';
 const VIEWPORT_BY_DEVICE = { desktop: DESKTOP_VIEWPORT, phone: PHONE_VIEWPORT };
-const LIST_URL_WITHOUT_QUERY = /\/transactions\/recurring$/;
 const ACTIVE_LIST_URL = /\/transactions\/recurring\?status=active$/;
 
 const FORM_TEXT_BY_PREFIX = {
@@ -28,52 +34,10 @@ const FORM_TEXT_BY_PREFIX = {
   },
 };
 
-const getRowList = (page: Page): Locator => page.getByRole('main').getByRole('listitem');
-
-const createCategory = async (page: Page): Promise<void> => {
-  await page.goto('/categories/new');
-  await page.getByLabel('Name').fill(CATEGORY_NAME);
-  await page.getByRole('button', { name: 'Create category' }).click();
-  await expect(page).toHaveURL(/\/categories$/);
-};
-
-const openNewForm = async (page: Page): Promise<string> => {
-  await page.goto(LIST_PATH);
-  await page.getByRole('link', { name: 'Add recurring transaction' }).click();
-  const startDate = page.getByLabel('Start date');
-  await expect(startDate).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
-
-  return startDate.inputValue();
-};
-
-const fillPayment = async (page: Page, amount: string): Promise<void> => {
-  await page.getByLabel('Amount').fill(amount);
-  await page.getByRole('button', { name: 'Category' }).click();
-  await page.getByRole('option', { name: CATEGORY_NAME }).click();
-};
-
 const pressAddButton = async (page: Page): Promise<void> => {
   await page
     .getByRole('button', { name: 'Add recurring transaction' })
     .click({ delay: PRESS_TIME_MS });
-};
-
-const saveNewRule = async (page: Page): Promise<void> => {
-  await page.getByRole('button', { name: 'Add recurring transaction' }).click();
-  await expect(page).toHaveURL(LIST_URL_WITHOUT_QUERY);
-};
-
-const createRuleOfToday = async (page: Page, amount: string): Promise<string> => {
-  await createCategory(page);
-  const today = await openNewForm(page);
-  await fillPayment(page, amount);
-  await saveNewRule(page);
-
-  return today;
-};
-
-const openTransactionsOf = async (page: Page, date: string): Promise<void> => {
-  await page.goto(`/transactions?period=${date.slice(PERIOD_START, PERIOD_LENGTH)}`);
 };
 
 accountTest.describe('recurring transactions: the form', () => {

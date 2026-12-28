@@ -168,8 +168,8 @@ An entity is admitted when two or more slices use its types, rules or reads. Wit
 
 | Slice | Content | Why it is an entity |
 | --- | --- | --- |
-| `transaction` | Type constants (`income` / `expense`), the transactions-list URL contract (search-param names, redirect-query builder), date display helper, the shared `fetch-transactions` reader | Read by `transactions-list`, `transactions-by-category`, `analytics`, `transaction-form`, `transaction-delete`; `recurring-transactions-list` uses the type constants, the page param and the date helper; `recurring-transaction-form` uses the type constants and the page param |
-| `recurring-transaction` | The shared `fetch-recurring-transactions` reader, the search-param name of the status filter | Read by `recurring-transactions-list` and by `recurring-transaction-form`, which looks for the page of a saved rule |
+| `transaction` | Type constants (`income` / `expense`), the transactions-list URL contract (search-param names, redirect-query builder), date display helper, the shared `fetch-transactions` reader | Read by `transactions-list`, `transactions-by-category`, `analytics`, `transaction-form`, `transaction-delete`; `recurring-transactions-list` uses the type constants, the page param and the date helper; `recurring-transaction-form` uses the type constants and the page param; `recurring-transaction-manage` uses the page param |
+| `recurring-transaction` | The shared `fetch-recurring-transactions` reader, `find-recurring-transaction-page` (the page of the list that holds a rule), the search-param name of the status filter | Read by `recurring-transactions-list`; `recurring-transaction-form` and `recurring-transaction-manage` look for the page of a rule after a change |
 | `category` | Two-level hierarchy helpers, label lookup, the `fetch-category-list` reader, the two-pane `CategoryPicker` | `CategoryPicker` is used by `transaction-form`, `recurring-transaction-form` and `transactions-list`; the hierarchy by `categories-manage` and `transactions-by-category`; the label by the lists, `recurring-transactions-list` included |
 | `period` | Month model (`parsePeriod`, `getMonthDateRange`, …) with its bounds (T-115), period label, period search-param names, first-run auto-fit (`resolve-default-period` + `fetch-latest-transaction-date`) | Read by `period-select`, `analytics`, `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete`; `recurring-transaction-form` uses the bounds of a day |
 | `session` | The current profile read (`fetch-profile`, `fetch-profile-locale`), the profile type | Read by `app-shell` (layout, guards), `onboarding`, `profile`, the landing and auth surfaces |
@@ -184,8 +184,9 @@ Entities never import each other. Where a transaction row needs a category label
 | `onboarding` | Currency step, categories step, step indicator; complete-onboarding, assign-default-categories, update-default-currency | `ui`, `api`, `model` |
 | `analytics` | The five dashboard cards with their skeletons, recent transactions, dashboard filters, dashboard search-param parsing, five analytics readers | `ui`, `api`, `model` |
 | `transactions-list` | Grouped card list, card, empty and error states, skeleton, pagination, filters (type, search, sort, category), list search-param parsing | `ui`, `model` |
-| `recurring-transactions-list` | One page of the recurring transactions, the row with the interval in words and the link to its form, the empty and error texts, the status filter, search-param parsing; the slot `renderPagination`, which the surface fills with `TransactionPagination` of `transactions-list` | `ui`, `model` |
+| `recurring-transactions-list` | One page of the recurring transactions, the row with the interval in words and the link to its form, the empty and error texts, the status filter, search-param parsing; the slots `renderPagination`, which the surface fills with `TransactionPagination` of `transactions-list`, and `renderRowActions`, filled with `recurring-transaction-manage` | `ui`, `model` |
 | `recurring-transaction-form` | The create/edit form of a recurring transaction, its schema, request-body builder, create and update actions with the reason of a refusal, the single-rule reader, redirect to the page of the list that holds the rule | `ui`, `api`, `model` |
+| `recurring-transaction-manage` | Pause, resume and delete of one row, the confirmation of the delete, the three actions, the page of the list that is shown after a change | `ui`, `api`, `model` |
 | `transactions-by-category` | Accordion, category detail list, skeletons, the by-category reader | `ui`, `api` |
 | `transaction-form` | The create/edit form, its schema, request-body builder, create and update actions, the single-transaction reader, redirect to the transaction's month | `ui`, `api`, `model` |
 | `transaction-delete` | Row actions, delete confirmation, delete action, redirect after delete | `ui`, `api` |
@@ -290,6 +291,9 @@ export interface RecurringTransactionsApi {
   findOne: (id: string) => Promise<RecurringTransactionResponseDto>;
   create: (body: CreateRecurringTransactionDto) => Promise<RecurringTransactionResponseDto>;
   update: (id: string, body: UpdateRecurringTransactionDto) => Promise<RecurringTransactionResponseDto>;
+  pause: (id: string) => Promise<RecurringTransactionResponseDto>;
+  resume: (id: string) => Promise<RecurringTransactionResponseDto>;
+  remove: (id: string) => Promise<void>;
 }
 
 export interface CategoriesApi {
@@ -786,7 +790,7 @@ The current behaviour of the product is written down per **capability** in `docs
 | `categories` | `categories-manage` | `categories`: `CategoriesScreen`, `CategoryNewScreen`, `CategoryEditScreen` |
 | `settings` | `profile`, `delete-account`, `auth` (the change-password entry only) | `settings`: `SettingsScreen` |
 | `navigation` | — (widget `app-frame`: sidebar and mobile drawer navigation, theme switch, locale switch, user menu) | every authenticated screen, through the frame |
-| `recurring-transactions` | `recurring-transactions-list`, `recurring-transaction-form` | `recurring-transactions`: `RecurringTransactionsScreen`, `RecurringTransactionNewScreen`, `RecurringTransactionEditScreen` |
+| `recurring-transactions` | `recurring-transactions-list`, `recurring-transaction-form`, `recurring-transaction-manage` | `recurring-transactions`: `RecurringTransactionsScreen`, `RecurringTransactionNewScreen`, `RecurringTransactionEditScreen` |
 | `operations` | — (code in `apps/api`: the health endpoint, the checks of the configuration at start-up) | — |
 | — (no spec while it is a static page) | — | `landing`: `LandingScreen` |
 
