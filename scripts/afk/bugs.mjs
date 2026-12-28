@@ -21,7 +21,7 @@ const OPEN_STATE = 'open';
 const EMPTY_LIST_LENGTH = 0;
 const REQUIRED_SECTION_LIST = ['Steps', 'Expected', 'Actual', 'Behaviour'];
 const CRITERIA_SECTION = 'Acceptance criteria';
-// The longest tick of the runner, so everything the agent filed since then is of this hunt.
+// The longest tick of the runner. Two hunts within this time count as one.
 const HUNT_WINDOW_MINUTES = 120;
 const HUNT_WINDOW_MS = HUNT_WINDOW_MINUTES * MS_PER_MINUTE;
 
@@ -45,16 +45,19 @@ const normalizeTitle = (title) =>
     .trim();
 
 const checkHasSection = (body, name) =>
-  new RegExp(String.raw`^##[ \t]+${name}[ \t]*\r?\n+[^#\s]`, 'm').test(body);
+  new RegExp(String.raw`^##[ \t]+${name}[ \t]*\r?\n\s*[^#\s]`, 'm').test(body);
+
+const checkHasItem = (body, kind) =>
+  parseStoryItemList(body).some(({ id }) => getItemKind(id) === kind);
 
 const listReportProblems = (body) => [
   ...REQUIRED_SECTION_LIST.filter((name) => !checkHasSection(body, name)).map(
     (name) => `"## ${name}" is missing or empty`,
   ),
-  ...(parseStoryItemList(body).some(({ id }) => getItemKind(id) === ITEM_KIND.BEHAVIOUR)
+  ...(checkHasItem(body, ITEM_KIND.BEHAVIOUR)
     ? []
     : ['"## Behaviour" has no numbered list of what the app must do']),
-  ...(checkHasSection(body, CRITERIA_SECTION)
+  ...(checkHasItem(body, ITEM_KIND.ACCEPTANCE)
     ? [`"## ${CRITERIA_SECTION}" is added by the script`]
     : []),
 ];
@@ -82,8 +85,18 @@ const assertHasRoom = ({ config, now }, { issueList, agent }) => {
   ).length;
 
   if (huntCount >= HUNT_BUG_LIMIT) {
-    throw createRefusal('hunt-limit', `one hunt files at most ${HUNT_BUG_LIMIT} bugs`);
+    throw createRefusal(
+      'hunt-limit',
+      `at most ${HUNT_BUG_LIMIT} bugs within ${HUNT_WINDOW_MINUTES} minutes`,
+    );
   }
+};
+
+const assertMayFile = async (ctx, { agent, title }) => {
+  const issueList = await listBugIssues(ctx);
+
+  assertIsNew(issueList, title);
+  assertHasRoom(ctx, { issueList, agent });
 };
 
 export const fileBug = async (ctx, { agent, title, body }) => {
@@ -94,23 +107,25 @@ export const fileBug = async (ctx, { agent, title, body }) => {
     throw createRefusal('incomplete-report', problemList.join('; '), { problemList });
   }
 
-  const issueList = await listBugIssues(ctx);
-
-  assertIsNew(issueList, title);
-  assertHasRoom(ctx, { issueList, agent });
+  await assertMayFile(ctx, { agent, title });
 
   const prepared = prepareCommentBody({
     marker: { role: HUNTER_ROLE, agent, kind: BUG_KIND },
     body: `${body.trim()}\n\n${CRITERIA_TEXT}\n`,
     redaction,
   });
+  const safeTitle = redactText({ text: title, ...redaction });
   const { number } = await gh.createIssue({
-    title: redactText({ text: title, ...redaction }).text,
+    title: safeTitle.text,
     body: prepared.body,
     labelList: BUG_LABEL_KEY_LIST.map((labelKey) => config.labels[labelKey]),
   });
 
-  return { ok: true, number, redactionCount: prepared.redactionCount };
+  return {
+    ok: true,
+    number,
+    redactionCount: safeTitle.redactionCount + prepared.redactionCount,
+  };
 };
 
 const parseFileOptions = ({ agent, title, 'body-file': bodyFile }, config) => {

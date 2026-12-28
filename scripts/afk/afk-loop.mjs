@@ -1162,7 +1162,10 @@ const runModelTick = async (deps, { role, agent, item, phase }) => {
   }
 
   const lock = devServerLock
-    ? await tryAcquireDevServerLock(deps, `afk ${agent} ${phase} visual QA`)
+    ? await tryAcquireDevServerLock(
+        deps,
+        ['afk', agent, phase, 'visual QA'].filter((part) => part !== NO_PHASE).join(' '),
+      )
     : undefined;
 
   return lock === null

@@ -102,6 +102,16 @@ describe('afk:bugs file', () => {
     expect(output.error.details.problemList).toHaveLength(2);
   });
 
+  it('refuses criteria under any heading that a story reads', async () => {
+    const { output } = await runFile(createTestContext(), {
+      report: `${REPORT}\n## acceptance criteria (draft)\n\n1. Mine.\n`,
+    });
+
+    expect(output.error.details.problemList).toEqual([
+      '"## Acceptance criteria" is added by the script',
+    ]);
+  });
+
   it.each(['open', 'closed'])('refuses the title of a bug that is %s', async (state) => {
     const ctx = createTestContext();
     const number = ctx.gh.seedIssue({
@@ -145,6 +155,25 @@ describe('afk:bugs file', () => {
     const { exitCode } = await runFile(createTestContext(), { agent: 'team-lead-1' });
 
     expect(exitCode).toBe(EXIT_CODE.USAGE);
+  });
+});
+
+describe('afk:bugs file: the text of a report', () => {
+  it('redacts the title too, and counts both', async () => {
+    const ctx = createTestContext();
+    const { output } = await runFile(ctx, { title: `${TITLE} ${SECRET}` });
+    const { title } = await ctx.gh.getIssue(output.number);
+
+    expect(title).toContain(TITLE);
+    expect(title).not.toContain(SECRET);
+    expect(output.redactionCount).toBe(2);
+  });
+
+  it('takes a report with Windows line ends and blank lines with spaces', async () => {
+    const report = REPORT.replaceAll('\n\n', '\n  \n').replaceAll('\n', '\r\n');
+    const { exitCode } = await runFile(createTestContext(), { report });
+
+    expect(exitCode).toBe(EXIT_CODE.OK);
   });
 });
 

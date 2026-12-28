@@ -1,6 +1,6 @@
 ---
 id: SDD-09
-title: Bug hunter + bug fixer roles
+title: Bug hunter; a bug is a story
 workstream: WS4
 status: done
 issue: 248

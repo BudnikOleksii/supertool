@@ -1982,7 +1982,7 @@ describe('runLoop: the bug hunter (SDD-09)', () => {
     await harness.run({ once: true });
 
     expect(harness.claudeCallList()).toHaveLength(1);
-    expect(harness.lockEventList).toEqual([expect.stringMatching(/^acquire /), 'release']);
+    expect(harness.lockEventList).toEqual(['acquire afk bug-hunter-1 visual QA', 'release']);
   });
 
   it('starts no model while the limit of open bugs is reached', async () => {

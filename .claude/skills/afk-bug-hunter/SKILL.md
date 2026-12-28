@@ -21,7 +21,7 @@ The first argument is the agent id. `--dry-run` after it: hunt as usual, and cal
 
 ## Steps
 
-1. Load the `afk-preamble` skill and follow it. The claim, heartbeat and status rules do not apply: this role takes no claim. The runner has checked the limit of open bugs and holds the lock `devserver`.
+1. Load the `afk-preamble` skill and follow it. The claim, heartbeat and status rules do not apply: this role takes no claim. It posts no comment either: a denied permission ends the tick with `AFK-NEXT: human <what was denied>` only, after the clean-up of step 10. The runner has checked the limit of open bugs and holds the lock `devserver`.
 2. `git fetch origin main`. In a detached worktree with a clean `git status --porcelain`: `git checkout --detach origin/main`.
 3. `pnpm afk:bugs list`: the known bugs, open and closed. Read the ones near the flows you are about to walk.
 4. Write the plan to `.afk/hunt-<date>.md`. First the flows of the features merged in the last 14 days: `gh pr list --state merged --limit 50 --json number,title,mergedAt`, the titles with `feat`; the behaviour each one promises is in its story. Then the main flows: sign in, transactions, categories, import, the overview.
