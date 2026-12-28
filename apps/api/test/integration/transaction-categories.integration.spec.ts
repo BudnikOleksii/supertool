@@ -32,6 +32,7 @@ const EXPECTED_TOTAL_COUNT = EXPECTED_TOP_LEVEL_COUNT + EXPECTED_CHILDREN_COUNT;
 const ONE_EXISTING_TOP_LEVEL = 1;
 
 const CATEGORIES_PATH = '/api/v1/transaction-categories';
+const RULES_PATH = '/api/v1/recurring-transactions';
 const DEFAULTS_PATH = '/api/v1/transaction-categories/defaults';
 
 interface CategoryBody {
@@ -689,4 +690,191 @@ describe('optional category fields reject null (Testcontainers Postgres)', () =>
     expect(response.status).toBe(HTTP_STATUS_CODE.NoContent);
     expect(await listCategories(cookie)).toEqual([]);
   });
+});
+
+interface RuleBody {
+  id: string;
+  categoryId: string;
+  nextDate: string | null;
+  updatedAt: string;
+}
+
+const createRule = async (
+  cookie: string,
+  categoryId: string,
+  change: Record<string, unknown> = {},
+): Promise<RuleBody> => {
+  const response = await postJson(
+    RULES_PATH,
+    {
+      type: 'expense',
+      amount: '15000',
+      currency: 'UAH',
+      categoryId,
+      startDate: '2099-01-05',
+      interval: 'month',
+      step: 1,
+      ...change,
+    },
+    cookie,
+  );
+  expect(response.status).toBe(HTTP_STATUS_CODE.Created);
+
+  return readJson<RuleBody>(response);
+};
+
+const getRule = async (cookie: string, id: string): Promise<RuleBody> => {
+  const response = await getJson(`${RULES_PATH}/${id}`, cookie);
+  expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+
+  return readJson<RuleBody>(response);
+};
+
+const expectMovedRule = async (
+  cookie: string,
+  before: RuleBody,
+  target: CategoryBody,
+): Promise<void> => {
+  const after = await getRule(cookie, before.id);
+
+  expect(after).toEqual({
+    ...before,
+    categoryId: target.id,
+    categoryName: target.name,
+    categoryParentName: null,
+    updatedAt: after.updatedAt,
+  });
+  expect(Date.parse(after.updatedAt)).toBeGreaterThan(Date.parse(before.updatedAt));
+};
+
+interface RuleMoveScenario {
+  cookie: string;
+  category: CategoryBody;
+  target: CategoryBody;
+  movedRuleList: RuleBody[];
+  otherRule: RuleBody;
+}
+
+const seedRuleMove = async (): Promise<RuleMoveScenario> => {
+  const user = buildTestUser('rule-move');
+  const cookie = await registerAndSignIn(user);
+  const userId = await resolveUserId(user.email);
+  const { child: category } = await seedParentAndChild(cookie);
+  const target = await createCategory(cookie, { name: 'Leisure', type: 'expense' });
+  const other = await createCategory(cookie, { name: 'Rent', type: 'expense' });
+  await insertTransaction({ userId, categoryId: category.id, type: 'expense' });
+  await insertTransaction({ userId, categoryId: category.id, type: 'expense' });
+  const movedRuleList = [
+    await createRule(cookie, category.id, {
+      amount: '99.90',
+      note: 'Season ticket',
+      interval: 'week',
+      step: 2,
+      endDate: '2099-12-05',
+    }),
+    await createRule(cookie, category.id),
+  ];
+
+  return { cookie, category, target, movedRuleList, otherRule: await createRule(cookie, other.id) };
+};
+
+interface RuleRollbackScenario {
+  cookie: string;
+  parent: CategoryBody;
+  target: CategoryBody;
+  rule: RuleBody;
+}
+
+const seedRuleRollback = async (): Promise<RuleRollbackScenario> => {
+  const user = buildTestUser('rule-rollback');
+  const cookie = await registerAndSignIn(user);
+  const { parent } = await seedParentAndChild(cookie);
+  const target = await createCategory(cookie, { name: 'Leisure', type: 'expense' });
+  await insertTransaction({
+    userId: await resolveUserId(user.email),
+    categoryId: parent.id,
+    type: 'expense',
+  });
+  const rule = await createRule(cookie, parent.id);
+
+  return { cookie, parent, target, rule };
+};
+
+const seedWrongTargets = async (cookie: string, categoryId: string) => {
+  const otherCookie = await registerAndSignIn(buildTestUser(`rule-other-${randomUUID()}`));
+  const income = await createCategory(cookie, { name: 'Salary', type: 'income' });
+  const foreign = await createCategory(otherCookie, { name: 'Leisure', type: 'expense' });
+
+  return {
+    'another type': income.id,
+    unknown: randomUUID(),
+    'another user': foreign.id,
+    'the category itself': categoryId,
+  };
+};
+
+describe('delete of a category with recurring transactions (Testcontainers Postgres)', () => {
+  it('asks for a target when only a recurring transaction uses the category (422)', async () => {
+    const cookie = await registerAndSignIn(buildTestUser('rule-no-target'));
+    const category = await createCategory(cookie, { name: 'Rent', type: 'expense' });
+    const rule = await createRule(cookie, category.id);
+
+    const response = await deleteJson(`${CATEGORIES_PATH}/${category.id}`, {}, cookie);
+
+    await verifyTargetRequired(response);
+    expect(await listCategories(cookie)).toEqual([category]);
+    expect(await getRule(cookie, rule.id)).toEqual(rule);
+  });
+
+  it('moves the transactions and the recurring transactions and changes nothing else', async () => {
+    const { cookie, category, target, movedRuleList, otherRule } = await seedRuleMove();
+
+    const response = await deleteJson(
+      `${CATEGORIES_PATH}/${category.id}`,
+      { reassignTransactionsToCategoryId: target.id },
+      cookie,
+    );
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.NoContent);
+    expect(await listCategoryIds(cookie)).not.toContain(category.id);
+    expect(await countTransactionsForCategory(target.id)).toBe(EXPECTED_TARGET_TRANSACTIONS);
+    await Promise.all(movedRuleList.map((rule) => expectMovedRule(cookie, rule, target)));
+    expect(await getRule(cookie, otherRule.id)).toEqual(otherRule);
+  });
+
+  it('moves nothing when the delete fails after the moves (422)', async () => {
+    const { cookie, parent, target, rule } = await seedRuleRollback();
+    const parentIdByIdBefore = await getParentIdById(cookie);
+
+    const response = await deleteJson(
+      `${CATEGORIES_PATH}/${parent.id}`,
+      { reassignTransactionsToCategoryId: target.id },
+      cookie,
+    );
+
+    await verifyTargetRequired(response);
+    expect(await countTransactionsForCategory(parent.id)).toBe(ONE_TRANSACTION);
+    expect(await getRule(cookie, rule.id)).toEqual(rule);
+    expect(await getParentIdById(cookie)).toEqual(parentIdByIdBefore);
+  });
+
+  it.each(['another type', 'unknown', 'another user', 'the category itself'] as const)(
+    'rejects a wrong target for a recurring transaction: %s (422)',
+    async (targetName) => {
+      const cookie = await registerAndSignIn(buildTestUser(`rule-target-${randomUUID()}`));
+      const category = await createCategory(cookie, { name: 'Rent', type: 'expense' });
+      const rule = await createRule(cookie, category.id);
+      const targetIdByName = await seedWrongTargets(cookie, category.id);
+
+      const response = await deleteJson(
+        `${CATEGORIES_PATH}/${category.id}`,
+        { reassignTransactionsToCategoryId: targetIdByName[targetName] },
+        cookie,
+      );
+
+      await verifyTargetRequired(response);
+      expect(await listCategoryIds(cookie)).toContain(category.id);
+      expect(await getRule(cookie, rule.id)).toEqual(rule);
+    },
+  );
 });

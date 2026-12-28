@@ -21,6 +21,18 @@ const LONGEST_CATEGORY_NAME = 'щ'.repeat(NAME_MAX_LENGTH);
 const LONGEST_SUBCATEGORY_NAME = 'ж'.repeat(NAME_MAX_LENGTH);
 const UKRAINIAN_DELETE_LABEL = 'Видалити';
 const CATEGORY_LIST_PATH_LIST = ['/categories', '/uk/categories'];
+const DELETE_TEXTS_BY_PATH = {
+  '/categories': {
+    confirm: 'Delete',
+    targetLabel: 'Move transactions and recurring transactions to',
+    targetRequired: 'Choose where to move the transactions and recurring transactions.',
+  },
+  '/uk/categories': {
+    confirm: UKRAINIAN_DELETE_LABEL,
+    targetLabel: 'Перемістити транзакції та регулярні транзакції до',
+    targetRequired: 'Оберіть, куди перемістити транзакції та регулярні транзакції.',
+  },
+};
 const ONE_LINE_ROW_HEIGHT = 56;
 const BUTTON_HEIGHT = 32;
 const TOLERANCE = 1;
@@ -48,6 +60,18 @@ const createCategory = async (page: Page, name: string, parentName?: string): Pr
 
   await page.getByRole('button', { name: 'Create category' }).click();
   await expect(page).toHaveURL(/\/categories$/);
+};
+
+const addExpense = async (page: Page, categoryName: string): Promise<void> => {
+  await page.goto('/transactions/new');
+  await page.getByLabel('Amount').fill('25.00');
+  await page.getByRole('button', { name: 'Category' }).click();
+  await page
+    .getByRole('listbox', { name: 'Category' })
+    .getByRole('option', { name: categoryName })
+    .click();
+  await page.getByRole('button', { name: 'Add transaction' }).click();
+  await expect(page).toHaveURL(/\/transactions\?/);
 };
 
 const prepareCategoryRow = (row: Locator, name: string): CategoryRow => ({
@@ -157,6 +181,25 @@ const expectTapAreas = async (categoryRow: CategoryRow): Promise<void> => {
   await expectWholeRowTakesTap(categoryRow);
   await expectWholeButtonTakesTap(categoryRow.editLink);
   await expectWholeButtonTakesTap(categoryRow.deleteButton);
+};
+
+const confirmDeleteWithoutTarget = async (
+  page: Page,
+  path: keyof typeof DELETE_TEXTS_BY_PATH,
+  categoryName: string,
+): Promise<Locator> => {
+  const { confirm, targetLabel, targetRequired } = DELETE_TEXTS_BY_PATH[path];
+  await page.goto(path);
+  await getMainCategoryRow(page, categoryName).deleteButton.click();
+  const dialog = page.getByRole('alertdialog');
+  const confirmButton = dialog.getByRole('button', { name: confirm });
+
+  await confirmButton.click();
+  await expect(dialog.getByText(targetLabel, { exact: true })).toBeVisible();
+  await confirmButton.click();
+  await expect(dialog.getByText(targetRequired, { exact: true })).toBeVisible();
+
+  return dialog;
 };
 
 test.describe('categories', () => {
@@ -410,5 +453,37 @@ test.describe('categories', () => {
     await expect(page.getByRole('heading', { name: 'Food Expense' })).toBeHidden();
     await page.getByRole('button', { name: 'Pets Expense' }).click();
     await expect(page.getByText('Groceries')).toBeVisible();
+  });
+
+  test('asks where to move the transactions and recurring transactions of a deleted category', async ({
+    page,
+  }) => {
+    await createCategory(page, 'Food');
+    await createCategory(page, 'Pets');
+    await addExpense(page, 'Food');
+
+    const dialog = await confirmDeleteWithoutTarget(page, '/categories', 'Food');
+    await dialog.getByRole('combobox').click();
+    await page.getByRole('option', { name: 'Pets' }).click();
+    await dialog.getByRole('button', { name: 'Delete' }).click();
+
+    await expect(page.getByRole('main').getByRole('heading', { level: 3 })).toHaveText([/Pets/]);
+  });
+
+  test('asks for the target of a deleted category in Ukrainian and keeps the texts inside the dialog on a phone', async ({
+    page,
+  }) => {
+    await createCategory(page, 'Food');
+    await addExpense(page, 'Food');
+    await page.setViewportSize(PHONE_VIEWPORT);
+
+    const dialog = await confirmDeleteWithoutTarget(page, '/uk/categories', 'Food');
+    const { targetLabel, targetRequired } = DELETE_TEXTS_BY_PATH['/uk/categories'];
+
+    expect(await checkIsInside(dialog.getByText(targetLabel, { exact: true }), dialog)).toBe(true);
+    expect(await checkIsInside(dialog.getByText(targetRequired, { exact: true }), dialog)).toBe(
+      true,
+    );
+    expect(await checkHasSideOverflow(dialog)).toBe(false);
   });
 });

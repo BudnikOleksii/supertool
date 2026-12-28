@@ -8,6 +8,7 @@ import type { DefaultCategoriesResponseDto } from './dtos/default-categories-res
 
 import { DRIZZLE } from '../../database/database.constants';
 import { generateId } from '../../database/generate-id';
+import { recurringTransactions } from '../../database/schemas/recurring-transactions';
 import { transactionCategories } from '../../database/schemas/transaction-categories';
 import { transactions } from '../../database/schemas/transactions';
 import { DEFAULT_CATEGORY_CATALOG } from './transaction-categories.constants';
@@ -280,6 +281,21 @@ export class TransactionCategoriesRepository {
     return row !== undefined;
   }
 
+  async hasRecurringTransactions(categoryId: string, userId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: recurringTransactions.id })
+      .from(recurringTransactions)
+      .where(
+        and(
+          eq(recurringTransactions.categoryId, categoryId),
+          eq(recurringTransactions.userId, userId),
+        ),
+      )
+      .limit(EXISTS_LIMIT);
+
+    return row !== undefined;
+  }
+
   async hasChildren(categoryId: string, userId: string): Promise<boolean> {
     const [row] = await this.db
       .select({ id: transactionCategories.id })
@@ -320,6 +336,18 @@ export class TransactionCategoriesRepository {
         and(
           eq(transactions.categoryId, params.fromCategoryId),
           eq(transactions.userId, params.userId),
+        ),
+      );
+  }
+
+  async reassignRecurringTransactions(params: ReassignTransactionsParams): Promise<void> {
+    await this.db
+      .update(recurringTransactions)
+      .set({ categoryId: params.toCategoryId, updatedAt: new Date() })
+      .where(
+        and(
+          eq(recurringTransactions.categoryId, params.fromCategoryId),
+          eq(recurringTransactions.userId, params.userId),
         ),
       );
   }

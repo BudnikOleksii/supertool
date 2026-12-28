@@ -36,14 +36,15 @@ const MESSAGES = {
       title: 'Delete category',
       description: 'Delete “{name}”? This action cannot be undone.',
       reassignDescription: '“{name}” still has linked items.',
-      reassignTransactionsLabel: 'Move transactions to',
+      reassignTransactionsLabel: 'Move transactions and recurring transactions to',
       reassignTransactionsPlaceholder: 'Select a category',
       reassignChildrenLabel: 'Move subcategories to',
       reassignChildrenTopLevel: 'Top level (no parent)',
       confirm: 'Delete',
       cancel: 'Cancel',
       errors: {
-        reassignTransactionsRequired: 'Choose where to move the transactions.',
+        reassignTransactionsRequired:
+          'Choose where to move the transactions and recurring transactions.',
         reassignChildrenRequired: 'Choose where to move the subcategories.',
         reassignTargetRejected: 'The items cannot be moved this way.',
         UNPROCESSABLE_ENTITY: 'This category has linked items.',
