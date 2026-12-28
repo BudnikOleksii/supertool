@@ -28,7 +28,7 @@ const DEPENDENCY_LINE_PATTERN = /^Depends on: *(?<ids>\S.*)$/gm;
  * of a story file has to follow, because a behaviour can start with the same words.
  */
 const DEPENDENCY_LIKE_LINE_PATTERN =
-  /^[ \t>*_-]*(?:\d+[.)][ \t]+)?[*_]*depends on\b[ \t:*_`]*(?:(?:the )?stor(?:y|ies)[ \t:`]+)?\d{2}-[a-z].*$/gim;
+  /^[ \t>*_-]*(?:\d+[.)][ \t]+)?[*_]*depends on\b[ \t:*_`]*(?:(?:the )?stor(?:y|ies)[ \t:`]+)?(?:\S*\/)?\d{2}-[a-z].*$/gim;
 const STORY_MARKER_PATTERN = /<!-- prd-story: (?<key>\S+) -->/;
 const REQUIRED_SECTION_LIST = ['Problem', 'Goals', 'Non-goals', 'Architecture impact'];
 const REQUIRED_ITEM_KIND_MAP = {

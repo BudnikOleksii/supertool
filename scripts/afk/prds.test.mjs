@@ -151,6 +151,8 @@ describe('listPrdProblems: lines that only look like a dependency', () => {
     `Depends on ${FIRST_STORY_ID}`,
     `1. Depends on: ${FIRST_STORY_ID}`,
     `Depends on the story ${FIRST_STORY_ID}`,
+    `- Depends on: ${FIRST_PATH}`,
+    `Depends on the story \`${FIRST_PATH}\``,
     `2) **Depends on** \`${FIRST_STORY_ID}\``,
   ])('names %s', (line) => {
     const text = createStoryText().replace('## Behaviour', `${line}\n\n## Behaviour`);

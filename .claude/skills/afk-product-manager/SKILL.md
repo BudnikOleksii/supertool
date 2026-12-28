@@ -21,14 +21,15 @@ One tick moves one concept issue through one phase: from `approved concept` to a
 | `null`, with `pinnedItem` | return `AFK-NEXT: wait 60` |
 | `null` | return `AFK-NEXT: idle` |
 | `closed: true`, or `held: true` with `phase` = `gate` or `merge` | runner-only: change nothing, return `AFK-NEXT: wait 180` |
-| `held: false`, with `takeover` | section 2 with `takeover`, then the phase of `lastStatus`, or `grill` without one |
+| `held: false`, with `takeover` | section 2 with `takeover`, then `resume.phase` of the queue item, else the phase of `lastStatus`, else `grill` |
 | `held: false` | section 2, then the phase of `resume.phase`, or `grill` without one |
 | `held: true`, `danglingClaim: true` | section 2, continued; then `grill` |
 | `held: true`, `phase` = `answers`, and the issue has the label `needs input` | an earlier tick stopped before the release: do it now (section 3, step 5), then `AFK-NEXT: human` |
 | `held: true` | heartbeat, then `phase` |
 
-4. Phases: `grill` (section 3), `answers` (section 4), `write` (section 5), `fix` (section 6). `resume.phase` = `gate` belongs to the runner: post the status `phase=gate` and return `AFK-NEXT: continue`. Any other phase: `AFK-NEXT: stop unknown phase <phase> on #<n>`.
-5. For a held item: `pnpm afk:claim heartbeat <n> --agent <agent-id>`. `superseded` or `held` means another instance owns the concept: `AFK-NEXT: stop #<n>: claim <reason>`.
+4. Before `write` and `fix` the worktree must be on the branch of the concept: `git branch --show-current` starts with `TOOLS-<n>/`. When it does not, and exactly one remote branch `TOOLS-<n>/*` exists (`git ls-remote --heads origin 'TOOLS-<n>/*'`), fetch it and switch to it. No such branch, or several: `AFK-NEXT: stop #<n>: no single TOOLS-<n>/* branch`.
+5. Phases: `grill` (section 3), `answers` (section 4), `write` (section 5), `fix` (section 6). `resume.phase` = `gate` belongs to the runner: post the status `phase=gate` and return `AFK-NEXT: continue`. Any other phase: `AFK-NEXT: stop unknown phase <phase> on #<n>`.
+6. For a held item: `pnpm afk:claim heartbeat <n> --agent <agent-id>`. `superseded` or `held` means another instance owns the concept: `AFK-NEXT: stop #<n>: claim <reason>`.
 
 ## 1. What you never do
 
@@ -81,8 +82,9 @@ When the concept and the owner's comments leave no open question, skip steps 4 t
 
 `round` is the round of the last status (`round` of the marker of `resume.statusCommentId`).
 
-1. Read the last `kind=grill` comment and every unmarked comment by a login in `humans` after it, oldest first; a newer one wins. "Yes" or "ok" accepts every recommendation. A question they did not answer stays open; do not guess an answer from another one.
-2. Decide:
+1. **Is there an answer?** Without an unmarked comment by a login in `humans` that is newer than the last `kind=grill` comment, nobody has answered: an earlier tick stopped before it set the label. Never take silence for a "yes". Do the rest of section 3, step 5 (the label, then the release), and return `AFK-NEXT: human #<n>: questions wait for an answer`.
+2. Read the last `kind=grill` comment and every such comment after it, oldest first; a newer one wins. "Yes" or "ok" accepts every recommendation. A question they did not answer stays open; do not guess an answer from another one.
+3. Decide:
    - Open questions, or an answer that opens a new decision, and `round` is 1: `grill` with `round=2`, only those questions.
    - Otherwise: status `phase=write`, with the list of decisions in the body: number, question, answer, comment id. After round 2 an open question takes the recommended answer and is marked `assumption`. Return `AFK-NEXT: continue`.
    - The owner says that the concept should stop: section 8 with that as the reason.

@@ -139,7 +139,7 @@ One concept moves through these phases. The skill is `.claude/skills/afk-product
 | Phase | Executor | What happens | Next |
 |---|---|---|---|
 | `grill` | model | claim the concept, move it to `in discovery`, create the branch `TOOLS-<concept>/prd-<slug>`; read the repository, research, post one `kind=grill` comment with numbered questions and a recommended answer each; set `needs input`, release the claim | `answers`, or `write` when nothing is open |
-| `answers` | model | claim again, read the answers; an open question after round 2 takes the recommended answer and is listed in the PRD as an assumption | `write`, or `grill` round 2 |
+| `answers` | model | claim again, read the answers; with no comment of the owner after the questions it only finishes the hand-over and waits; an open question after round 2 takes the recommended answer and is listed in the PRD as an assumption | `write`, or `grill` round 2 |
 | `write` | model | the PRD and the story files, the format check, the pull request with the label `PRD` | `gate` |
 | `gate`, `merge` | **script only** | as for a story; after the merge the runner creates the story issues (section 10) | `fix`, `merge`, done |
 | `fix` | model | must-fix findings of the PRD reviewer, comments of the human, a conflict with `main`; at most 3 rounds | `gate` |
