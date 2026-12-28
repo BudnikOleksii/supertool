@@ -13,6 +13,7 @@ import {
   buildNotifyCommand,
   GATE_WAIT_SECONDS,
   getRuntimePaths,
+  parseUiFlag,
   LOCK_WAIT_SECONDS,
   main,
   MERGEABILITY_WAIT_LIMIT,
@@ -1829,6 +1830,19 @@ describe('runLoop: a story without acceptance criteria', () => {
   });
 });
 
+describe('parseUiFlag', () => {
+  it.each([
+    ['Implemented.\nUI: no', 'no'],
+    ['UI: YES\nKNOWLEDGE-DELTA: none', 'yes'],
+    ['UI: yes\nRe-checked after the fix.\nUI: no', 'no'],
+    ['UI: no\nUI: yes', 'yes'],
+    ['No UI line here (UI: no inline).', null],
+    ['', null],
+  ])('reads the last UI line of %j as %s', (body, expected) => {
+    expect(parseUiFlag(body)).toBe(expected);
+  });
+});
+
 describe('runLoop: dev-server lock', () => {
   it('holds the devserver machine lock around a review-phase tick', async () => {
     const harness = createHarness();
@@ -1849,7 +1863,7 @@ describe('runLoop: dev-server lock', () => {
     expect(harness.lockEventList).toEqual(['acquire afk team-lead-1 review visual QA', 'release']);
   });
 
-  it('opens the pull request of a UI: no story instead of a review, without the lock (T-144)', async () => {
+  it('runs the review of a UI: no story without the lock', async () => {
     const harness = createHarness();
 
     seedHeldStory(harness.ctx, {
@@ -1859,8 +1873,7 @@ describe('runLoop: dev-server lock', () => {
     await harness.run({ once: true });
 
     expect(harness.lockEventList).toEqual([]);
-    expect(harness.claudeCallList()[0].argList).not.toContain(REVIEW_MODEL);
-    expect(harness.logList()[0].phase).toBe('pr');
+    expect(harness.claudeCallList()[0].argList).toContain(REVIEW_MODEL);
   });
 
   it('does not take the lock for other phases', async () => {
