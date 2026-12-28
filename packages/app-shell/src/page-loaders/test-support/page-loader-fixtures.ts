@@ -1,5 +1,6 @@
 import type {
   CategoryResponseDto,
+  RecurringTransactionResponseDto,
   TransactionListResponseDto,
   TransactionResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
@@ -59,6 +60,25 @@ export const TRANSACTION: TransactionResponseDto = {
   note: '',
   categoryName: CATEGORY.name,
   categoryParentName: null,
+  createdAt: '2025-02-03T00:00:00.000Z',
+  updatedAt: '2025-02-03T00:00:00.000Z',
+};
+
+export const RULE: RecurringTransactionResponseDto = {
+  id: 'rule-1',
+  type: 'expense',
+  amount: '10.00',
+  currency: 'UAH',
+  note: '',
+  categoryId: CATEGORY.id,
+  categoryName: CATEGORY.name,
+  categoryParentName: null,
+  startDate: '2025-02-03',
+  interval: 'month',
+  step: 1,
+  endDate: null,
+  nextDate: null,
+  status: 'paused',
   createdAt: '2025-02-03T00:00:00.000Z',
   updatedAt: '2025-02-03T00:00:00.000Z',
 };

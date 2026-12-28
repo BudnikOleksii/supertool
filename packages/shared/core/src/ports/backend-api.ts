@@ -7,12 +7,14 @@ import type {
   CategoryBreakdownResponseDto,
   CategoryResponseDto,
   CreateCategoryDto,
+  CreateRecurringTransactionDto,
   CreateTransactionDto,
   DailySpendingResponseDto,
   DefaultCategoriesResponseDto,
   DeleteCategoryDto,
   MonthlySummaryResponseDto,
   RecurringTransactionListResponseDto,
+  RecurringTransactionResponseDto,
   RecurringTransactionsFindAllData,
   TopCategoriesResponseDto,
   TransactionImportPreviewResponseDto,
@@ -23,6 +25,7 @@ import type {
   TransactionsFindAllData,
   TrendResponseDto,
   UpdateCategoryDto,
+  UpdateRecurringTransactionDto,
   UpdateTransactionDto,
   UpdateUserDto,
   UserResponseDto,
@@ -54,6 +57,12 @@ export interface TransactionsApi {
 
 export interface RecurringTransactionsApi {
   findAll: (query: RecurringTransactionListQuery) => Promise<RecurringTransactionListResponseDto>;
+  findOne: (id: string) => Promise<RecurringTransactionResponseDto>;
+  create: (body: CreateRecurringTransactionDto) => Promise<RecurringTransactionResponseDto>;
+  update: (
+    id: string,
+    body: UpdateRecurringTransactionDto,
+  ) => Promise<RecurringTransactionResponseDto>;
 }
 
 export interface CategoriesApi {

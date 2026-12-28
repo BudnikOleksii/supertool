@@ -17,6 +17,7 @@ export const I18N_NAMESPACE = {
   onboardingSurface: 'onboardingSurface',
   periodSelect: 'periodSelect',
   profile: 'profile',
+  recurringTransactionForm: 'recurringTransactionForm',
   recurringTransactionsList: 'recurringTransactionsList',
   recurringTransactionsSurface: 'recurringTransactionsSurface',
   session: 'session',

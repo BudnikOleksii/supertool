@@ -13,4 +13,16 @@ export const createRecurringTransactionsApi = (
     reader.readContent(
       RecurringTransactionsApiService.recurringTransactionsFindAll({ client, query }),
     ),
+  findOne: (id) =>
+    reader.readContent(
+      RecurringTransactionsApiService.recurringTransactionsFindOne({ client, path: { id } }),
+    ),
+  create: (body) =>
+    reader.readContent(
+      RecurringTransactionsApiService.recurringTransactionsCreate({ client, body }),
+    ),
+  update: (id, body) =>
+    reader.readContent(
+      RecurringTransactionsApiService.recurringTransactionsUpdate({ client, path: { id }, body }),
+    ),
 });

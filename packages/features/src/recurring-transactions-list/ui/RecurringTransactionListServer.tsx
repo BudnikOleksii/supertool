@@ -3,11 +3,11 @@ import type { FC, ReactNode } from 'react';
 import { DEFAULT_PAGE_SIZE } from '@supertool/config/src/api-limits/pagination';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { RecurringTransactionsApi } from '@supertool/core/src/ports/backend-api';
+import { fetchRecurringTransactions } from '@supertool/entities/src/recurring-transaction/api/fetch-recurring-transactions';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
 import type { RecurringTransactionsSearchParams } from '../model/parse-recurring-transactions-search-params';
 
-import { fetchRecurringTransactions } from '../api/fetch-recurring-transactions';
 import { buildRecurringListQuery } from '../model/build-recurring-list-query';
 import { RecurringTransactionCard } from './recurring-transaction-list-server/RecurringTransactionCard';
 import { RecurringTransactionMessage } from './recurring-transaction-list-server/RecurringTransactionMessage';
@@ -87,6 +87,7 @@ export const RecurringTransactionListServer: FC<Props> = async ({
           <RecurringTransactionCard
             key={recurringTransaction.id}
             recurringTransaction={recurringTransaction}
+            listQuery={buildRecurringListQuery(params)}
             locale={locale}
           />
         ))}

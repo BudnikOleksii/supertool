@@ -11,12 +11,16 @@ export const ROUTES = {
   transactionsNew: '/transactions/new',
   transactionsByCategory: '/transactions/by-category',
   transactionsRecurring: '/transactions/recurring',
+  transactionsRecurringNew: '/transactions/recurring/new',
   transactionsImport: '/transactions/import',
 } as const;
 
 export const getCategoryEditPath = (id: string): string => `${ROUTES.categories}/${id}/edit`;
 
 export const getTransactionEditPath = (id: string): string => `${ROUTES.transactions}/${id}/edit`;
+
+export const getRecurringTransactionEditPath = (id: string): string =>
+  `${ROUTES.transactionsRecurring}/${id}/edit`;
 
 export const getTransactionsByCategoryDetailPath = (id: string): string =>
   `${ROUTES.transactionsByCategory}/${id}`;

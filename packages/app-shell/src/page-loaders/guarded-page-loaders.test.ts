@@ -8,6 +8,8 @@ import { loadCategoryEditPage } from './load-category-edit-page';
 import { loadCategoryNewPage } from './load-category-new-page';
 import { loadCategoryTransactionsPage } from './load-category-transactions-page';
 import { loadDashboardPage } from './load-dashboard-page';
+import { loadRecurringTransactionEditPage } from './load-recurring-transaction-edit-page';
+import { loadRecurringTransactionNewPage } from './load-recurring-transaction-new-page';
 import { loadRecurringTransactionsPage } from './load-recurring-transactions-page';
 import { loadTransactionEditPage } from './load-transaction-edit-page';
 import { loadTransactionNewPage } from './load-transaction-new-page';
@@ -19,6 +21,7 @@ import {
   NEW_USER_PROFILE,
   PROFILE,
   REDIRECT_SIGNAL,
+  RULE,
   SIGNED_OUT_ERROR,
   TRANSACTION,
 } from './test-support/page-loader-fixtures';
@@ -39,7 +42,7 @@ const read = vi.fn<() => Promise<never>>();
 const BACKEND_API_OVERRIDES = {
   categories: { findAll: read },
   transactions: { findAll: read, findOne: read },
-  recurringTransactions: { findAll: read },
+  recurringTransactions: { findAll: read, findOne: read },
   users: { me },
 } satisfies { [Tag in keyof BackendApi]?: Partial<BackendApi[Tag]> };
 
@@ -56,6 +59,11 @@ const READING_LOADER_LIST = [
   [
     'loadTransactionEditPage',
     async () => loadTransactionEditPage({ ...LIST_PARAMS, id: TRANSACTION.id }),
+  ],
+  ['loadRecurringTransactionNewPage', async () => loadRecurringTransactionNewPage(LIST_PARAMS)],
+  [
+    'loadRecurringTransactionEditPage',
+    async () => loadRecurringTransactionEditPage({ ...LIST_PARAMS, id: RULE.id }),
   ],
 ] satisfies [string, () => Promise<unknown>][];
 

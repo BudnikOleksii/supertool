@@ -21,6 +21,8 @@ const SECOND_PAGE_ROW_COUNT = 3;
 const PATH_BY_LOCALE = { en: PAGE_PATH, uk: `/uk${PAGE_PATH}` } as const;
 const CATEGORY_LABEL = `${RULE_CATEGORY.parentName} / ${RULE_CATEGORY.name}`;
 
+const EDIT_LINK_NAME = /^(?:Edit|Редагувати)$/;
+
 const FULL_ROW_TEXT_LIST_BY_PATH = {
   [PATH_BY_LOCALE.en]: [
     'UAH 1,234.56',
@@ -79,10 +81,14 @@ test.describe('recurring transactions: the list', () => {
       await expect(firstRow).toBeVisible();
 
       expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
+      const valueList = [
+        ...textList.map((text) => firstRow.getByText(text)),
+        firstRow.getByRole('link', { name: EDIT_LINK_NAME }),
+      ];
       const isInsideList = await Promise.all(
-        textList.map((text) => checkIsInside(firstRow.getByText(text), firstRow)),
+        valueList.map((value) => checkIsInside(value, firstRow)),
       );
-      expect(isInsideList).toEqual(textList.map(() => true));
+      expect(isInsideList).toEqual(valueList.map(() => true));
     });
   }
 

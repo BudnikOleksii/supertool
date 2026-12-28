@@ -23,6 +23,9 @@ export const createFakeBackendApi = (overrides: FakeBackendApiOverrides = {}): B
   },
   recurringTransactions: {
     findAll: createUnansweredMethod('recurringTransactions.findAll'),
+    findOne: createUnansweredMethod('recurringTransactions.findOne'),
+    create: createUnansweredMethod('recurringTransactions.create'),
+    update: createUnansweredMethod('recurringTransactions.update'),
     ...overrides.recurringTransactions,
   },
   categories: {

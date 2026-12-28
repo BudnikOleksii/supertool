@@ -1,0 +1,405 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
+
+import type { RecurringTransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
+
+import type { CreateRecurringTransactionAction } from '../api/create-create-recurring-transaction-action';
+import type { UpdateRecurringTransactionAction } from '../api/create-update-recurring-transaction-action';
+import type { RecurringTransactionFormState } from '../model/recurring-transaction-form-state';
+
+import { RecurringTransactionForm } from './RecurringTransactionForm';
+import { CATEGORY_LIST, RULE, RULE_VALUES } from './test-support/form-fixtures';
+import { TestMessages } from './test-support/TestMessages';
+
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {
+  const { TestLink } = await import('./test-support/TestLink');
+
+  return { Link: TestLink };
+});
+
+const LIST_QUERY = { status: 'paused', page: '2' };
+const PAST_DATE_NOTE = 'Nothing is created for past dates.';
+const EDIT_NOTE = 'Created transactions stay.';
+
+const createAction = vi.fn<CreateRecurringTransactionAction>();
+const updateAction = vi.fn<UpdateRecurringTransactionAction>();
+
+const renderNewForm = (defaultCurrency: string | null = 'USD'): void => {
+  render(
+    <RecurringTransactionForm
+      createAction={createAction}
+      defaultCurrency={defaultCurrency}
+      categoryList={CATEGORY_LIST}
+      listQuery={LIST_QUERY}
+    />,
+    { wrapper: TestMessages },
+  );
+};
+
+const renderEditForm = (override: Partial<RecurringTransactionResponseDto> = {}): void => {
+  render(
+    <RecurringTransactionForm
+      updateAction={updateAction}
+      recurringTransaction={{ ...RULE, ...override }}
+      status="paused"
+      categoryList={CATEGORY_LIST}
+      listQuery={LIST_QUERY}
+    />,
+    { wrapper: TestMessages },
+  );
+};
+
+const clickButton = (name: string): void => {
+  fireEvent.click(screen.getByRole('button', { name }));
+};
+
+const getInputValue = (label: string): string =>
+  screen.getByLabelText<HTMLInputElement>(label).value;
+
+const getInputValueList = (): string[] =>
+  ['Amount', 'Note', 'Start date', 'Repeat every', 'End date'].map(getInputValue);
+
+const changeInput = (label: string, value: string): void => {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+};
+
+const getCategoryText = (): string | null =>
+  screen.getByRole('button', { name: 'Category' }).textContent;
+
+const getIntervalText = (): string | null =>
+  screen.getByRole('combobox', { name: 'Interval' }).textContent;
+
+const chooseCategory = (name: string): void => {
+  clickButton('Category');
+  fireEvent.click(screen.getByRole('option', { name }));
+};
+
+const getFieldMessage = async (label: string, message: string): Promise<HTMLElement> => {
+  const field = screen
+    .getAllByRole('group')
+    .find((group) => group.dataset.slot === 'field' && within(group).queryByText(label) !== null);
+
+  if (field === undefined) {
+    throw new Error(`No field ${label}`);
+  }
+
+  return within(field).findByText(message);
+};
+
+const setHalfTyped = (label: string): void => {
+  Object.defineProperty(screen.getByLabelText(label), 'validity', { value: { badInput: true } });
+};
+
+const waitForSaveButton = async ({ isDisabled }: { isDisabled: boolean }): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Save changes' })).toHaveProperty(
+      'disabled',
+      isDisabled,
+    );
+  });
+};
+
+const getAlertTextList = (): (string | null)[] =>
+  screen.queryAllByRole('alert').map(({ textContent }) => textContent);
+
+const failSave = async (text: string): Promise<void> => {
+  clickButton('Save changes');
+  await screen.findByText(text);
+  await waitForSaveButton({ isDisabled: false });
+};
+
+const holdNextRequest = (): (() => Promise<void>) => {
+  const request = prepareDeferred<RecurringTransactionFormState>();
+  const refuseRequest = async (): Promise<void> => {
+    await act(async () => {
+      request.resolve({ status: 'error', code: 'NO_DATE_LEFT' });
+      await request.promise;
+    });
+  };
+  onTestFinished(refuseRequest);
+  updateAction.mockReturnValueOnce(request.promise);
+
+  return refuseRequest;
+};
+
+beforeAll(() => {
+  globalThis.HTMLElement.prototype.scrollIntoView = () => {};
+  globalThis.HTMLElement.prototype.hasPointerCapture = () => false;
+  globalThis.HTMLElement.prototype.releasePointerCapture = () => {};
+});
+
+afterEach(() => {
+  vi.resetAllMocks();
+});
+
+describe('a new recurring transaction', () => {
+  it('starts as a monthly expense from today in the default currency, without an end', () => {
+    renderNewForm();
+
+    screen.getByRole('button', { name: 'Expense', pressed: true });
+    screen.getByRole('combobox', { name: 'USD' });
+    expect(getCategoryText()).toContain('Select a category');
+    expect(getIntervalText()).toContain('Month');
+    expect(getInputValueList()).toEqual(['', '', getTodayDate(), '1', '']);
+  });
+
+  it('has no currency when the user has no default one', () => {
+    renderNewForm(null);
+
+    screen.getByRole('combobox', { name: 'Select a currency' });
+  });
+
+  it('describes the start date with the note about past dates only', () => {
+    renderNewForm();
+
+    const noteId = screen.getByLabelText('Start date').getAttribute('aria-describedby');
+    expect(screen.getByText(PAST_DATE_NOTE).id).toBe(noteId);
+    expect(screen.queryByText(EDIT_NOTE)).toBeNull();
+  });
+
+  it('sends the typed values, the amount as a string', async () => {
+    createAction.mockResolvedValue({ status: 'success' });
+    renderNewForm();
+    changeInput('Amount', '1234.5');
+    chooseCategory('Rent');
+    changeInput('Repeat every', '99');
+    changeInput('Start date', '2025-02-03');
+    changeInput('End date', '2025-02-03');
+
+    clickButton('Add rule');
+
+    await waitFor(() => {
+      expect(createAction).toHaveBeenCalledExactlyOnceWith({
+        values: {
+          type: 'expense',
+          amount: '1234.50',
+          currency: 'USD',
+          categoryId: 'rent',
+          note: '',
+          startDate: '2025-02-03',
+          interval: 'month',
+          step: '99',
+          endDate: '2025-02-03',
+        },
+        locale: 'en',
+      });
+    });
+  });
+});
+
+describe('an edited recurring transaction', () => {
+  it('starts with the values of the rule and both notes', () => {
+    renderEditForm();
+
+    screen.getByRole('button', { name: 'Expense', pressed: true });
+    screen.getByRole('combobox', { name: 'UAH' });
+    expect(getCategoryText()).toContain('Rent');
+    expect(getIntervalText()).toContain('Week');
+    expect(getInputValueList()).toEqual(['1234.56', 'Flat', '2025-02-03', '2', '2099-12-31']);
+    screen.getByText(PAST_DATE_NOTE);
+    screen.getByText(EDIT_NOTE);
+  });
+
+  it('has an empty end date for a rule without an end', () => {
+    renderEditForm({ endDate: null });
+
+    expect(getInputValue('End date')).toBe('');
+  });
+
+  it('sends the values with the id and the status of the list', async () => {
+    updateAction.mockResolvedValue({ status: 'success' });
+    renderEditForm();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Interval' }));
+    const option = await screen.findByRole('option', { name: 'Year' });
+    fireEvent.pointerDown(option);
+    fireEvent.click(option);
+
+    clickButton('Save changes');
+
+    await waitFor(() => {
+      expect(updateAction).toHaveBeenCalledExactlyOnceWith({
+        id: 'rule-1',
+        values: { ...RULE_VALUES, interval: 'year' },
+        status: 'paused',
+        locale: 'en',
+      });
+    });
+    expect(createAction).not.toHaveBeenCalled();
+  });
+});
+
+describe('the type and the way back', () => {
+  it('clears a category of the other type and offers the ones of the new type', async () => {
+    renderEditForm();
+
+    clickButton('Income');
+
+    await waitFor(() => {
+      expect(getCategoryText()).toContain('Select a category');
+    });
+    clickButton('Category');
+    screen.getByRole('option', { name: 'Salary' });
+    expect(screen.queryByRole('option', { name: 'Rent' })).toBeNull();
+  });
+
+  it('keeps the category when the chosen type is chosen again', () => {
+    renderEditForm();
+
+    clickButton('Expense');
+
+    expect(getCategoryText()).toContain('Rent');
+  });
+
+  it.each([
+    ['a new', renderNewForm],
+    ['an edited', renderEditForm],
+  ])('leads from %s recurring transaction to the same place in the list', (_name, renderTarget) => {
+    renderTarget();
+
+    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe(
+      '/transactions/recurring?status=paused&page=2',
+    );
+  });
+});
+
+describe('a value that is not valid', () => {
+  it.each([
+    ['Amount', '0', 'Enter a positive amount.'],
+    ['Amount', '1.234', 'Enter a positive amount.'],
+    ['Repeat every', '0', 'Enter a whole number.'],
+    ['Repeat every', '100', 'Enter a whole number.'],
+    ['Repeat every', '1.5', 'Enter a whole number.'],
+    ['Start date', '', 'Enter a valid date.'],
+    ['Start date', '1999-12-31', 'Enter a date from January 2000.'],
+    ['Start date', '2205-03-25', 'Enter a date from January 2000.'],
+    ['End date', '2025-02-02', 'The end is before the start.'],
+  ])('shows its message under "%s" for "%s" and sends nothing', async (label, value, message) => {
+    renderEditForm();
+    changeInput(label, value);
+
+    clickButton('Save changes');
+
+    await getFieldMessage(label, message);
+    expect(getAlertTextList()).toEqual([message]);
+    expect(updateAction).not.toHaveBeenCalled();
+  });
+
+  it('shows the messages of a missing currency, a missing category and the end date together', async () => {
+    renderNewForm(null);
+    changeInput('Amount', '10');
+    changeInput('Start date', '2025-02-03');
+    changeInput('End date', '2025-02-02');
+
+    clickButton('Add rule');
+
+    await getFieldMessage('Currency', 'Choose a valid currency.');
+    await getFieldMessage('Category', 'Choose a category.');
+    await getFieldMessage('End date', 'The end is before the start.');
+    expect(createAction).not.toHaveBeenCalled();
+  });
+
+  it('checks the end date again when the start date changes', async () => {
+    renderEditForm({ endDate: '2025-03-01' });
+    changeInput('Start date', '2025-04-01');
+    fireEvent.blur(screen.getByLabelText('Start date'));
+    await getFieldMessage('End date', 'The end is before the start.');
+
+    changeInput('Start date', '2025-02-01');
+    fireEvent.blur(screen.getByLabelText('Start date'));
+
+    await waitFor(() => {
+      expect(getAlertTextList()).toEqual([]);
+    });
+  });
+});
+
+describe('an end date that is typed only in part', () => {
+  it('has a message after the user leaves the field', async () => {
+    renderEditForm({ endDate: null });
+    setHalfTyped('End date');
+
+    fireEvent.blur(screen.getByLabelText('End date'));
+
+    await getFieldMessage('End date', 'Enter a valid date.');
+  });
+
+  it('is not sent as a rule without an end', async () => {
+    renderEditForm({ endDate: null });
+    setHalfTyped('End date');
+
+    clickButton('Save changes');
+
+    await getFieldMessage('End date', 'Enter a valid date.');
+    expect(updateAction).not.toHaveBeenCalled();
+  });
+});
+
+describe('a save that fails', () => {
+  it.each([
+    ['the message of the code', 'NOT_FOUND', 'It could not be found.'],
+    ['that no date is left', 'NO_DATE_LEFT', 'No date is left.'],
+    [
+      'that the category does not match',
+      'CATEGORY_TYPE_MISMATCH',
+      'The category has another type.',
+    ],
+    ['a general message', 'UNPROCESSABLE_ENTITY', 'Something went wrong.'],
+    ['a link to sign-in', 'UNAUTHORIZED', 'The session is over. Sign in again.'],
+  ] as const)('shows %s and keeps the values', async (_name, code, text) => {
+    updateAction.mockResolvedValue({ status: 'error', code });
+    renderEditForm();
+    changeInput('Note', 'Changed note');
+    changeInput('Repeat every', '3');
+
+    clickButton('Save changes');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(text);
+    expect(getInputValue('Note')).toBe('Changed note');
+    expect(getInputValue('Repeat every')).toBe('3');
+  });
+
+  it('offers the sign-in as a link', async () => {
+    updateAction.mockResolvedValue({ status: 'error', code: 'UNAUTHORIZED' });
+    renderEditForm();
+
+    clickButton('Save changes');
+
+    const link = await screen.findByRole('link', { name: 'Sign in' });
+    expect(link.getAttribute('href')).toBe('/sign-in');
+  });
+});
+
+describe('a new submit', () => {
+  it('disables the button and hides the old message until the answer comes', async () => {
+    updateAction.mockResolvedValueOnce({ status: 'error', code: 'NOT_FOUND' });
+    renderEditForm();
+    await failSave('It could not be found.');
+    const refuseRequest = holdNextRequest();
+
+    clickButton('Save changes');
+
+    await waitForSaveButton({ isDisabled: true });
+    expect(getAlertTextList()).toEqual([]);
+
+    await refuseRequest();
+    await waitForSaveButton({ isDisabled: false });
+    expect(getAlertTextList()).toEqual(['No date is left.']);
+  });
+
+  it('hides the old message also when it stops at a field', async () => {
+    updateAction.mockResolvedValueOnce({ status: 'error', code: 'NOT_FOUND' });
+    renderEditForm();
+    await failSave('It could not be found.');
+    changeInput('Amount', '');
+
+    clickButton('Save changes');
+
+    await waitFor(() => {
+      expect(getAlertTextList()).toEqual(['Enter a positive amount.']);
+    });
+    expect(updateAction).toHaveBeenCalledOnce();
+  });
+});
