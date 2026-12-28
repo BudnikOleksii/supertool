@@ -1,0 +1,9 @@
+.list {
+  display: flex;
+
+  flex-direction: column;
+
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-xl);
+}

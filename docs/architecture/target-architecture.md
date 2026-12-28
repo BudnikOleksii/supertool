@@ -168,8 +168,8 @@ An entity is admitted when two or more slices use its types, rules or reads. Wit
 
 | Slice | Content | Why it is an entity |
 | --- | --- | --- |
-| `transaction` | Type constants (`income` / `expense`), the transactions-list URL contract (search-param names, redirect-query builder), date display helper, the shared `fetch-transactions` reader | Read by `transactions-list`, `transactions-by-category`, `analytics`, `transaction-form`, `transaction-delete` |
-| `category` | Two-level hierarchy helpers, label lookup, the `fetch-category-list` reader, the two-pane `CategoryPicker` | `CategoryPicker` is used by `transaction-form` and `transactions-list`; the hierarchy by `categories-manage` and `transactions-by-category` |
+| `transaction` | Type constants (`income` / `expense`), the transactions-list URL contract (search-param names, redirect-query builder), date display helper, the shared `fetch-transactions` reader | Read by `transactions-list`, `transactions-by-category`, `analytics`, `transaction-form`, `transaction-delete`; `recurring-transactions-list` uses the type constants, the page param and the date helper |
+| `category` | Two-level hierarchy helpers, label lookup, the `fetch-category-list` reader, the two-pane `CategoryPicker` | `CategoryPicker` is used by `transaction-form` and `transactions-list`; the hierarchy by `categories-manage` and `transactions-by-category`; the label by the lists, `recurring-transactions-list` included |
 | `period` | Month model (`parsePeriod`, `getMonthDateRange`, …) with its bounds (T-115), period label, period search-param names, first-run auto-fit (`resolve-default-period` + `fetch-latest-transaction-date`) | Read by `period-select`, `analytics`, `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete` |
 | `session` | The current profile read (`fetch-profile`, `fetch-profile-locale`), the profile type | Read by `app-shell` (layout, guards), `onboarding`, `profile`, the landing and auth surfaces |
 
@@ -183,6 +183,7 @@ Entities never import each other. Where a transaction row needs a category label
 | `onboarding` | Currency step, categories step, step indicator; complete-onboarding, assign-default-categories, update-default-currency | `ui`, `api`, `model` |
 | `analytics` | The five dashboard cards with their skeletons, recent transactions, dashboard filters, dashboard search-param parsing, five analytics readers | `ui`, `api`, `model` |
 | `transactions-list` | Grouped card list, card, empty and error states, skeleton, pagination, filters (type, search, sort, category), list search-param parsing | `ui`, `model` |
+| `recurring-transactions-list` | One page of the recurring transactions, the row with the interval in words, the empty and error texts, the status filter, search-param parsing, the reader; the slot `renderPagination`, which the surface fills with `TransactionPagination` of `transactions-list` | `ui`, `api`, `model` |
 | `transactions-by-category` | Accordion, category detail list, skeletons, the by-category reader | `ui`, `api` |
 | `transaction-form` | The create/edit form, its schema, request-body builder, create and update actions, the single-transaction reader, redirect to the transaction's month | `ui`, `api`, `model` |
 | `transaction-delete` | Row actions, delete confirmation, delete action, redirect after delete | `ui`, `api` |
@@ -225,6 +226,7 @@ One surface per screen group; a route file points at one public `ui` entry of a 
 | `onboarding` | `OnboardingScreen` |
 | `dashboard` | `DashboardScreen` |
 | `transactions` | `TransactionsScreen`, `TransactionNewScreen`, `TransactionEditScreen`, `TransactionsByCategoryScreen`, `CategoryTransactionsScreen`, `TransactionsImportScreen` |
+| `recurring-transactions` | `RecurringTransactionsScreen` |
 | `categories` | `CategoriesScreen`, `CategoryNewScreen`, `CategoryEditScreen` |
 | `settings` | `SettingsScreen` |
 | `error` | `ErrorScreen`, which `error.tsx` of the app renders in the place of any page (T-151) |
@@ -281,6 +283,10 @@ export interface TransactionsApi {
   export: (query: TransactionExportQuery) => Promise<ExportedFile>; // { content: Blob, fileName, isTruncated }
 }
 
+export interface RecurringTransactionsApi {
+  findAll: (query: RecurringTransactionListQuery) => Promise<RecurringTransactionListResponseDto>;
+}
+
 export interface CategoriesApi {
   findAll: () => Promise<CategoryResponseDto[]>;
   create: (body: CreateCategoryDto) => Promise<CategoryResponseDto>;
@@ -306,6 +312,7 @@ export interface UsersApi {
 
 export interface BackendApi {
   transactions: TransactionsApi;
+  recurringTransactions: RecurringTransactionsApi;
   categories: CategoriesApi;
   analytics: AnalyticsApi;
   users: UsersApi;
@@ -773,7 +780,7 @@ The current behaviour of the product is written down per **capability** in `docs
 | `categories` | `categories-manage` | `categories`: `CategoriesScreen`, `CategoryNewScreen`, `CategoryEditScreen` |
 | `settings` | `profile`, `delete-account`, `auth` (the change-password entry only) | `settings`: `SettingsScreen` |
 | `navigation` | — (widget `app-frame`: sidebar and mobile drawer navigation, theme switch, locale switch, user menu) | every authenticated screen, through the frame |
-| `recurring-transactions` | — (no slice yet; code in `apps/api`: the module `recurring-transactions`) | — (no surface yet) |
+| `recurring-transactions` | `recurring-transactions-list` | `recurring-transactions`: `RecurringTransactionsScreen` |
 | `operations` | — (code in `apps/api`: the health endpoint, the checks of the configuration at start-up) | — |
 | — (no spec while it is a static page) | — | `landing`: `LandingScreen` |
 

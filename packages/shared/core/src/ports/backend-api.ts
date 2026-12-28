@@ -12,6 +12,8 @@ import type {
   DefaultCategoriesResponseDto,
   DeleteCategoryDto,
   MonthlySummaryResponseDto,
+  RecurringTransactionListResponseDto,
+  RecurringTransactionsFindAllData,
   TopCategoriesResponseDto,
   TransactionImportPreviewResponseDto,
   TransactionImportResponseDto,
@@ -28,6 +30,7 @@ import type {
 
 export type TransactionListQuery = NonNullable<TransactionsFindAllData['query']>;
 export type TransactionExportQuery = TransactionsExportData['query'];
+export type RecurringTransactionListQuery = NonNullable<RecurringTransactionsFindAllData['query']>;
 export type DateRangeQuery = AnalyticsGetMonthlySummaryData['query'];
 export type TopCategoriesQuery = AnalyticsGetTopCategoriesData['query'];
 
@@ -47,6 +50,10 @@ export interface TransactionsApi {
   importPreview: (file: File) => Promise<TransactionImportPreviewResponseDto>;
   importExecute: (file: File, previewToken: string) => Promise<TransactionImportResponseDto>;
   export: (query: TransactionExportQuery) => Promise<ExportedFile>;
+}
+
+export interface RecurringTransactionsApi {
+  findAll: (query: RecurringTransactionListQuery) => Promise<RecurringTransactionListResponseDto>;
 }
 
 export interface CategoriesApi {
@@ -74,6 +81,7 @@ export interface UsersApi {
 
 export interface BackendApi {
   transactions: TransactionsApi;
+  recurringTransactions: RecurringTransactionsApi;
   categories: CategoriesApi;
   analytics: AnalyticsApi;
   users: UsersApi;

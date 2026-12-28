@@ -1,0 +1,17 @@
+@use "@supertool/ui/src/styles/breakpoints";
+
+.container {
+  display: flex;
+
+  flex-direction: column;
+
+  > * {
+    width: 100%;
+  }
+
+  @include breakpoints.media-m {
+    align-self: flex-start;
+
+    min-width: 12rem;
+  }
+}

@@ -1,4 +1,5 @@
 import { API_HEALTH_URL } from '../constants/environment';
+import { insertOperatorRules } from './insert-operator-rules';
 import { resetDatabase } from './reset-database';
 
 const DATABASE_UP_MARKER = '"database":"up"';
@@ -15,6 +16,7 @@ const assertApiUnderTestIsHealthy = async (): Promise<void> => {
 const globalSetup = async (): Promise<void> => {
   await assertApiUnderTestIsHealthy();
   await resetDatabase();
+  await insertOperatorRules();
 };
 
 export default globalSetup;

@@ -13,6 +13,7 @@ const PAGE_LIST = [
   { path: '/transactions/new', heading: 'Add transaction' },
   { path: '/transactions/import', heading: 'Import transactions' },
   { path: '/transactions/by-category?period=2024-12', heading: 'By category' },
+  { path: '/transactions/recurring', heading: 'Recurring transactions' },
   { path: '/categories', heading: 'Categories' },
   { path: '/categories/new', heading: 'New category' },
   { path: '/settings', heading: 'Profile settings' },
