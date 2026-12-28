@@ -53,6 +53,8 @@ Rejected: `@nestjs/schedule` (12.0.5, brings `cron`). There is one job with a fi
 
 The check reads the schedule of all rules and decides in TypeScript which are due, because the rhythm is not in SQL. The tool is personal and has tens of rules.
 
+Three providers instead of two, because a constructor takes at most three parameters (`max-params`): `RecurringTransactionDatesService` holds everything that depends on today (the next date, the due rules, the database transaction of one rule, the cache), `DueTransactionsService` runs the check over all rules and logs the failures, and `DueTransactionsScheduler` holds the timer.
+
 ## 5. The current time
 
 The service gets the moment as a parameter (`now: Date`). Only two places read the clock: the scheduler and the request. Tests of the service pass a moment. Tests that boot the API set it with `vi.useFakeTimers({ now, toFake: ['Date'] })`, as the service spec of this module already does; the other timers stay real, so Postgres and HTTP work.

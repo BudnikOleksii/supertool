@@ -4,17 +4,20 @@ import { getInclusiveDaySpan } from '@supertool/core/src/primitives/date/calenda
 
 import type { RecurrenceInterval } from '../../database/schemas/enums';
 
-interface FindNextRecurringDateInput {
+export interface RecurrenceRule {
   startDate: string;
   interval: RecurrenceInterval;
   step: number;
   endDate: string | null;
-  today: string;
+}
+
+interface FindNextRecurringDateInput extends RecurrenceRule {
+  fromDate: string;
 }
 
 interface RhythmInput {
   startDate: string;
-  today: string;
+  fromDate: string;
   length: number;
 }
 
@@ -27,18 +30,20 @@ const getMonthNumber = (date: string): number => {
   return year * MONTHS_PER_YEAR + month;
 };
 
-const findDateByDays = ({ startDate, today, length }: RhythmInput): string => {
-  const passedDayCount = getInclusiveDaySpan(startDate, today) - 1;
+const findDateByDays = ({ startDate, fromDate, length }: RhythmInput): string => {
+  const passedDayCount = getInclusiveDaySpan(startDate, fromDate) - 1;
 
   return addCalendarDays(startDate, Math.ceil(passedDayCount / length) * length);
 };
 
-const findDateByMonths = ({ startDate, today, length }: RhythmInput): string => {
-  const passedMonthCount = getMonthNumber(today) - getMonthNumber(startDate);
+const findDateByMonths = ({ startDate, fromDate, length }: RhythmInput): string => {
+  const passedMonthCount = getMonthNumber(fromDate) - getMonthNumber(startDate);
   const wholeStepMonthCount = Math.floor(passedMonthCount / length) * length;
   const candidate = addCalendarMonths(startDate, wholeStepMonthCount);
 
-  return candidate < today ? addCalendarMonths(startDate, wholeStepMonthCount + length) : candidate;
+  return candidate < fromDate
+    ? addCalendarMonths(startDate, wholeStepMonthCount + length)
+    : candidate;
 };
 
 const RHYTHM_BY_INTERVAL: Record<
@@ -56,11 +61,13 @@ export const findNextRecurringDate = ({
   interval,
   step,
   endDate,
-  today,
+  fromDate,
 }: FindNextRecurringDateInput): string | null => {
   const { findDate, unitLength } = RHYTHM_BY_INTERVAL[interval];
   const nextDate =
-    startDate >= today ? startDate : findDate({ startDate, today, length: unitLength * step });
+    startDate >= fromDate
+      ? startDate
+      : findDate({ startDate, fromDate, length: unitLength * step });
 
   return endDate !== null && nextDate > endDate ? null : nextDate;
 };

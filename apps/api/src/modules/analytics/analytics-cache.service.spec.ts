@@ -1,3 +1,4 @@
+import { EventEmitter, once } from 'node:events';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ANALYTICS_CACHE_TTL_MS } from '@supertool/config/src/api-limits/analytics';
@@ -138,6 +139,22 @@ describe('AnalyticsCacheService', () => {
 
     expect(computeA).toHaveBeenCalledTimes(EXPECTED_TWO_CALLS);
     expect(computeB).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not serve a value whose computation began before the invalidation and ended after it', async () => {
+    const gate = new EventEmitter();
+    const compute = vi.fn().mockResolvedValue({ income: '20.00' });
+
+    const lateRead = service.getOrCompute('user-a', KEY, async () => {
+      await once(gate, 'end');
+
+      return { income: '10.00' };
+    });
+    service.invalidateUser('user-a');
+    gate.emit('end');
+
+    expect(await lateRead).toEqual({ income: '10.00' });
+    expect(await service.getOrCompute('user-a', KEY, compute)).toEqual({ income: '20.00' });
   });
 
   afterEach(() => {

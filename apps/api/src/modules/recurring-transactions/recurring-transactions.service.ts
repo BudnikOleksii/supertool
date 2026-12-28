@@ -10,17 +10,14 @@ import { RECURRING_TRANSACTION_REFUSAL_REASON } from '@supertool/config/src/api-
 import type { RecurringTransactionRefusalReason } from '@supertool/config/src/api-limits/recurring-transaction';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
-import type { Env } from '../../app/env.schema';
 import type { PaginationQueryDto } from '../../shared/dtos/pagination-query.dto';
 import type { CreateRecurringTransactionDto } from './dtos/create-recurring-transaction.dto';
 import type { RecurringTransactionListResponseDto } from './dtos/recurring-transaction-list-response.dto';
 import type { RecurringTransactionResponseDto } from './dtos/recurring-transaction-response.dto';
 import type { StoredRecurringTransaction } from './recurring-transactions.repository';
 
-import { ENV } from '../../app/env.schema';
 import { TransactionCategoriesService } from '../transaction-categories/transaction-categories.service';
-import { findNextRecurringDate } from './find-next-recurring-date';
-import { getDateInTimeZone } from './get-date-in-time-zone';
+import { RecurringTransactionDatesService } from './recurring-transaction-dates.service';
 import { RecurringTransactionsRepository } from './recurring-transactions.repository';
 
 const LEFT_FIRST = -1;
@@ -49,14 +46,6 @@ const compareByNextDate = (
   return right.nextDate === null ? LEFT_FIRST : compareText(left.nextDate, right.nextDate);
 };
 
-const addNextDate = (
-  rule: StoredRecurringTransaction,
-  today: string,
-): RecurringTransactionResponseDto => ({
-  ...rule,
-  nextDate: findNextRecurringDate({ ...rule, today }),
-});
-
 const buildRefusal = (
   reason: RecurringTransactionRefusalReason,
   message: string,
@@ -74,7 +63,8 @@ export class RecurringTransactionsService {
     private readonly repository: RecurringTransactionsRepository,
     @Inject(TransactionCategoriesService)
     private readonly categoriesService: TransactionCategoriesService,
-    @Inject(ENV) private readonly env: Env,
+    @Inject(RecurringTransactionDatesService)
+    private readonly datesService: RecurringTransactionDatesService,
   ) {}
 
   async findAll(
@@ -83,10 +73,10 @@ export class RecurringTransactionsService {
   ): Promise<RecurringTransactionListResponseDto> {
     const page = query.page ?? FIRST_PAGE;
     const limit = query.limit ?? DEFAULT_PAGE_SIZE;
-    const today = this.getToday();
+    const now = new Date();
     const storedRuleList = await this.repository.findAllByUserId(userId);
     const ruleList = storedRuleList
-      .map((rule) => addNextDate(rule, today))
+      .map((rule) => this.buildResponse(rule, now))
       .toSorted(compareByNextDate);
     const offset = (page - FIRST_PAGE) * limit;
 
@@ -106,14 +96,14 @@ export class RecurringTransactionsService {
       });
     }
 
-    return addNextDate(rule, this.getToday());
+    return this.buildResponse(rule, new Date());
   }
 
   async create(
     userId: string,
     dto: CreateRecurringTransactionDto,
   ): Promise<RecurringTransactionResponseDto> {
-    const today = this.getToday();
+    const now = new Date();
     const endDate = dto.endDate ?? null;
     const category = await this.categoriesService.findOne(userId, dto.categoryId);
 
@@ -124,14 +114,14 @@ export class RecurringTransactionsService {
       );
     }
 
-    if (findNextRecurringDate({ ...dto, endDate, today }) === null) {
+    if (this.datesService.findNextDate({ ...dto, endDate, lastCreatedDate: null }, now) === null) {
       throw buildRefusal(
         RECURRING_TRANSACTION_REFUSAL_REASON.noDateLeft,
         'The recurring transaction has no date from today on',
       );
     }
 
-    const created = await this.repository.create({
+    const created = await this.datesService.createRule({
       userId,
       categoryId: dto.categoryId,
       type: dto.type,
@@ -142,12 +132,19 @@ export class RecurringTransactionsService {
       interval: dto.interval,
       step: dto.step,
       endDate,
+      createdAt: now,
     });
 
-    return addNextDate(created, today);
+    return this.buildResponse(created, now);
   }
 
-  private getToday(): string {
-    return getDateInTimeZone({ now: new Date(), timeZone: this.env.APP_TIME_ZONE });
+  private buildResponse(
+    { lastCreatedDate, ...rule }: StoredRecurringTransaction,
+    now: Date,
+  ): RecurringTransactionResponseDto {
+    return {
+      ...rule,
+      nextDate: this.datesService.findNextDate({ ...rule, lastCreatedDate }, now),
+    };
   }
 }

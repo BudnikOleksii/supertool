@@ -48,8 +48,12 @@ export class AnalyticsCacheService {
       return structuredClone(liveEntry.value as T);
     }
 
+    const userStore = this.getUserStore(userId);
     const value = await compute();
-    this.writeEntry(userId, key, value);
+    userStore.set(key, {
+      value: structuredClone(value),
+      expiresAt: Date.now() + ANALYTICS_CACHE_TTL_MS,
+    });
 
     return structuredClone(value);
   }
@@ -75,12 +79,10 @@ export class AnalyticsCacheService {
     return entry;
   }
 
-  private writeEntry(userId: string, key: string, value: unknown): void {
+  private getUserStore(userId: string): Map<string, CacheEntry> {
     const userStore = this.store.get(userId) ?? new Map<string, CacheEntry>();
-    userStore.set(key, {
-      value: structuredClone(value),
-      expiresAt: Date.now() + ANALYTICS_CACHE_TTL_MS,
-    });
     this.store.set(userId, userStore);
+
+    return userStore;
   }
 }

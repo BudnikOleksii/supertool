@@ -31,6 +31,7 @@ export const recurringTransactions = pgTable(
     interval: recurrenceIntervalEnum('interval').notNull(),
     step: integer('step').notNull(),
     endDate: date('end_date', { mode: 'string' }),
+    lastCreatedDate: date('last_created_date', { mode: 'string' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

@@ -176,8 +176,8 @@ export class TransactionCategoriesService {
     const toCategoryId = await this.resolveTransactionTarget(params, repository);
     const move = { fromCategoryId: id, toCategoryId, userId };
 
-    await repository.reassignTransactions(move);
     await repository.reassignRecurringTransactions(move);
+    await repository.reassignTransactions(move);
   }
 
   private async loadScopedOrThrow(

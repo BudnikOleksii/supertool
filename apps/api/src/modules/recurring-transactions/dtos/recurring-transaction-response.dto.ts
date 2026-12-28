@@ -52,7 +52,8 @@ export class RecurringTransactionResponseDto {
     type: 'string',
     nullable: true,
     example: '2027-02-05',
-    description: 'The nearest date from today on, today included; null when no date is left',
+    description:
+      'The nearest date from today on for which no transaction was created yet; null when none is left',
   })
   nextDate!: string | null;
 
