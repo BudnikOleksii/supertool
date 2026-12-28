@@ -753,7 +753,7 @@ Rows 16–25 apply to the frontend scope: every tool app under `apps/` and every
 
 ### Code conventions (ARCH-02e)
 
-Prose conventions of `.claude/rules/*.md` and the root `AGENTS.md` that a machine can check without type information (T-85). Rows 35–37 apply to every linted file, rows 38–40 to files under `apps/` and `packages/`. The conventions that a built-in oxlint rule covers are in the ordinary configs instead (`pnpm lint`): `import/no-default-export` (framework entry files exempt), `typescript/consistent-type-assertions` with `assertionStyle: never` (tests exempt), `no-warning-comments`, and `no-restricted-imports` of `redirect`, `usePathname` and `useRouter` from `next/navigation` in `apps/money-tracker`, `packages/app-shell`, `packages/features`, `packages/widgets` and `packages/surfaces`.
+Prose conventions of `.claude/rules/*.md` and the root `AGENTS.md` that a machine can check without type information (T-85). Rows 35–37 and 40a apply to every linted file, rows 38–40 to files under `apps/` and `packages/`. The conventions that a built-in oxlint rule covers are in the ordinary configs instead (`pnpm lint`): `import/no-default-export` (framework entry files exempt), `typescript/consistent-type-assertions` with `assertionStyle: never` (tests exempt), `no-warning-comments`, and `no-restricted-imports` of `redirect`, `usePathname` and `useRouter` from `next/navigation` in `apps/money-tracker`, `packages/app-shell`, `packages/features`, `packages/widgets` and `packages/surfaces`.
 
 | # | Rule ID | Forbids | `bad` fixtures | `good` fixtures |
 | --- | --- | --- | --- | --- |
@@ -763,6 +763,7 @@ Prose conventions of `.claude/rules/*.md` and the root `AGENTS.md` that a machin
 | 38 | `code-conventions/directory-case` | A directory that is not kebab-case; hidden directories (`.storybook`) and Next.js route segments (`[param]`, `[...slug]`, `(group)`, `@slot`) under `src/app` are exempt | `camel-case-directory`, `pascal-case-directory`, `snake-case-directory`, `route-segment-outside-app-router` | `kebab-case-directories`, `next-route-segments`, `hidden-directory`, `outside-workspace` |
 | 39 | `code-conventions/pascal-case-file` | A PascalCase file name that does not end in `.tsx` (PascalCase is for a component file and its co-located test and story; the file name's own case is `unicorn/filename-case`) | `pascal-case-context-file`, `pascal-case-hook-file` | `component-file`, `component-test-and-story`, `kebab-case-file` |
 | 40 | `code-conventions/test-file-suffix` | `*.test.*` in `apps/api`; `*.spec.*` in the other apps and packages, except the Playwright specs of `apps/e2e` | `spec-in-frontend-package`, `spec-in-frontend-app`, `test-in-api` | `test-in-frontend-package`, `spec-in-api`, `playwright-spec-in-e2e`, `test-in-lint-config` |
+| 40a | `code-conventions/no-explanatory-comment` | A comment in a `.ts` or `.tsx` file, except a JSDoc block and a comment for a tool (`oxlint-…`, `@ts-…`, `@vitest-…`, `/// <…>`) | `line-comment`, `block-comment`, `trailing-comment`, `jsx-comment` | `jsdoc`, `tool-comment`, `script` |
 
 Not machine-checked, held by review and by the `feature-slice` skill: "a business decision lives in `model`, not in a component", "a handler that chains two port calls belongs in `api` or `model`", "server data is not copied into a store", "each slice reads only its own message namespace".
 

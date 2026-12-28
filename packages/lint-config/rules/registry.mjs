@@ -34,6 +34,10 @@ import {
 import { directoryCase, RULE_ID as DIRECTORY_CASE_ID } from './code-conventions/directory-case.mjs';
 import { noEnum, RULE_ID as NO_ENUM_ID } from './code-conventions/no-enum.mjs';
 import {
+  noExplanatoryComment,
+  RULE_ID as NO_EXPLANATORY_COMMENT_ID,
+} from './code-conventions/no-explanatory-comment.mjs';
+import {
   pascalCaseFile,
   RULE_ID as PASCAL_CASE_FILE_ID,
 } from './code-conventions/pascal-case-file.mjs';
@@ -174,6 +178,7 @@ export const CHECK_LIST = [
   { id: DIRECTORY_CASE_ID, kind: CHECK_KIND.LINT, rule: directoryCase },
   { id: PASCAL_CASE_FILE_ID, kind: CHECK_KIND.LINT, rule: pascalCaseFile },
   { id: TEST_FILE_SUFFIX_ID, kind: CHECK_KIND.LINT, rule: testFileSuffix },
+  { id: NO_EXPLANATORY_COMMENT_ID, kind: CHECK_KIND.LINT, rule: noExplanatoryComment },
 ];
 
 export const getLintRuleIdList = (checkList = CHECK_LIST) =>

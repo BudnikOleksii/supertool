@@ -72,6 +72,7 @@
     "code-conventions/translations-namespace": "error",
     "code-conventions/directory-case": "error",
     "code-conventions/pascal-case-file": "error",
-    "code-conventions/test-file-suffix": "error"
+    "code-conventions/test-file-suffix": "error",
+    "code-conventions/no-explanatory-comment": "error"
   }
 }
