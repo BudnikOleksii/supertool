@@ -89,6 +89,14 @@ describe('session usage', () => {
     expect(subagentList).toEqual([expect.objectContaining({ type: 'Explore', costUsd: null })]);
   });
 
+  it('keeps a subagent it cannot read, with an unknown cost', () => {
+    const { subagentList } = readSeeded({ subagentList: [{ type: 'Explore', rowList: [] }] });
+
+    expect(subagentList).toEqual([
+      expect.objectContaining({ type: 'Explore', model: 'unknown', costUsd: null }),
+    ]);
+  });
+
   it('counts the denied calls of the session and of its subagents by the program', () => {
     const { deniedList } = readSeeded({
       rowList: createDeniedRowList(),

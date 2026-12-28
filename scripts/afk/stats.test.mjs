@@ -12,7 +12,7 @@ import {
   PRIVATE_TEXT_LIST,
   seedTranscript,
 } from './testing/transcripts.mjs';
-import { getProjectDir } from './usage-store.mjs';
+import { getProjectDir, readRecordList } from './usage-store.mjs';
 
 const rootList = [];
 
@@ -88,7 +88,7 @@ const seedPeriod = async (ctx) => {
   });
   seedTranscript(getProjectDir(ctx.projectsDir, ctx.mainRoot), {
     sessionId: 'mine',
-    rowList: [createCostRow({ totalCostUSD: 77 })],
+    rowList: [createCostRow({ totalCostUSD: 77 }), ...createDeniedRowList({ name: 'Write' })],
   });
   await main(['collect'], () => ctx);
 };
@@ -97,6 +97,14 @@ const runReport = async (ctx, argList = ['report']) => {
   const { output } = await main(argList, () => ctx);
 
   return output;
+};
+
+const writeSnapshot = async (ctx) => {
+  const out = join(ctx.root, 'snapshot.md');
+
+  await main(['snapshot', '--out', out], () => ctx);
+
+  return readFileSync(out, 'utf8');
 };
 
 describe('afk:stats report', () => {
@@ -128,6 +136,25 @@ describe('afk:stats report', () => {
     appendLogEntry(ctx.logDir, 'team-lead-1', { ...ENTRY_LIST[1], costUnknown: true });
 
     expect(await runReport(ctx)).toContain('| fix | claude-opus-5-6 | 1 | ? 3.00 |');
+  });
+
+  it.each([
+    ['?', { costUnknown: true }, {}],
+    ['~', {}, { hasUnknownModelCost: true }],
+  ])('marks such a cost with %s in every table', async (mark, entryFieldMap, costFieldMap) => {
+    const ctx = createCtx();
+    const leadDir = getProjectDir(ctx.projectsDir, ctx.getWorktreePath('team-lead-1'));
+
+    appendLogEntry(ctx.logDir, 'team-lead-1', { ...ENTRY_LIST[1], ...entryFieldMap });
+    seedTranscript(leadDir, { sessionId: 'fix', rowList: [createCostRow(costFieldMap)] });
+    await main(['collect'], () => ctx);
+
+    const text = await writeSnapshot(ctx);
+
+    expect(text).toContain(`: 1, ${mark} 3.00 USD.`);
+    expect(text).toContain(`| 1 | ${mark} 3.00 | 100 % | ${mark} 3.00 |`);
+    expect(text).toContain(`| #7 | — | ${mark} 3.00 |`);
+    expect(text).toContain(`| 1.92 | ${mark} 3.00 | +56 % |`);
   });
 
   it('counts the review, the fix rounds, one stop per reason and the working time of a story', async () => {
@@ -180,14 +207,6 @@ describe('afk:stats report', () => {
   });
 });
 
-const writeSnapshot = async (ctx) => {
-  const out = join(ctx.root, 'snapshot.md');
-
-  await main(['snapshot', '--out', out], () => ctx);
-
-  return readFileSync(out, 'utf8');
-};
-
 describe('afk:stats snapshot', () => {
   it('compares each phase with 2026-12-21 and leaves the other sessions out', async () => {
     const ctx = createCtx();
@@ -219,7 +238,12 @@ describe('afk:stats snapshot', () => {
 
     await seedPeriod(ctx);
 
-    const text = [await runReport(ctx), await writeSnapshot(ctx)].join('\n');
+    const recordList = readRecordList(ctx.statsDir);
+    const text = [JSON.stringify(recordList), await runReport(ctx), await writeSnapshot(ctx)].join(
+      '\n',
+    );
+
+    expect(recordList.map(({ id }) => id)).toEqual(expect.arrayContaining(['fix', 'mine']));
 
     for (const privateText of PRIVATE_TEXT_LIST) {
       expect(text).not.toContain(privateText);

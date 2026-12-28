@@ -170,9 +170,13 @@ const toSubagentList = ({ type, transcript }, modelList) => {
   );
   const durationMs = measureDuration(transcript);
 
+  // A subagent that ran and cannot be read stays in the list, with an unknown cost.
+  if (answerMap.size === NO_TOKENS) {
+    return [{ ...sumTokenMap([]), type, model: UNKNOWN_NAME, durationMs, costUsd: null }];
+  }
+
   return [...answerMap].map(([model, answerList]) => {
     const tokenMap = sumTokenMap(answerList.map((row) => toMessageTokenMap(row.message.usage)));
-
     const costUsd = estimateCost({ model, tokenMap, modelList });
 
     return Object.assign(tokenMap, { type, model, durationMs, costUsd });
@@ -259,12 +263,15 @@ export const readSessionUsage = ({ projectDir, sessionId, modelUsage }) => {
   const costRow = rowList.findLast((row) => row.type === COST_ROW_TYPE);
   const modelList = toModelUsageList(costRow?.modelUsage ?? modelUsage);
   const fileList = readSubagentFileList(join(projectDir, sessionId));
+  const turnCount = listAnswerList(rowList).length;
 
   return {
+    // False for a transcript of another shape: its empty lists then say nothing.
+    isRecognised: costRow?.modelUsage !== undefined || turnCount > NO_TOKENS,
     startedAt,
     costUsd: toCost(costRow?.totalCostUSD),
     durationMs: toCost(costRow?.totalDuration),
-    turnCount: listAnswerList(rowList).length,
+    turnCount,
     ...(costRow?.hasUnknownModelCost === true ? { hasUnknownPrice: true } : {}),
     modelList,
     subagentList: fileList.flatMap((file) => toSubagentList(file, modelList)),

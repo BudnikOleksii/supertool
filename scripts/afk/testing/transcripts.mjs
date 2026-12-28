@@ -62,26 +62,26 @@ export const createDeniedRowList = ({
   },
 ];
 
-const PROMPT_ROW = {
+const createPromptRow = (timestamp = '2026-12-28T10:00:00.000Z') => ({
   type: 'user',
-  timestamp: '2026-12-28T10:00:00.000Z',
+  timestamp,
   message: { content: PROMPT },
-};
+});
 
 const writeRows = (filePath, rowList) =>
   writeFileSync(filePath, rowList.map((row) => JSON.stringify(row)).join('\n'));
 
 export const seedTranscript = (
   projectDir,
-  { sessionId = 'session-1', rowList = [createCostRow()], subagentList = [] } = {},
+  { sessionId = 'session-1', rowList = [createCostRow()], subagentList = [], startedAt } = {},
 ) => {
   const subagentDir = join(projectDir, sessionId, 'subagents');
 
   mkdirSync(subagentDir, { recursive: true });
-  writeRows(join(projectDir, `${sessionId}.jsonl`), [PROMPT_ROW, ...rowList]);
+  writeRows(join(projectDir, `${sessionId}.jsonl`), [createPromptRow(startedAt), ...rowList]);
 
   for (const [index, { type, rowList: agentRowList }] of subagentList.entries()) {
-    writeRows(join(subagentDir, `agent-${index}.jsonl`), [PROMPT_ROW, ...agentRowList]);
+    writeRows(join(subagentDir, `agent-${index}.jsonl`), [createPromptRow(), ...agentRowList]);
     writeFileSync(
       join(subagentDir, `agent-${index}.meta.json`),
       JSON.stringify({ agentType: type, description: DESCRIPTION }),

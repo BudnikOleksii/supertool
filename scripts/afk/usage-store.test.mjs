@@ -100,6 +100,21 @@ describe('usage store', () => {
     ]);
   });
 
+  it('falls back to the result when the transcript has another shape', () => {
+    const store = createStore();
+
+    seedTranscript(store.getProjectDir(store.worktreePath), { rowList: [{ kind: 'new-format' }] });
+    recordTick(store, { entry: createEntry(), resultUsage: RESULT_USAGE });
+
+    expect(readRecordList(store.statsDir)).toEqual([
+      expect.objectContaining({
+        usage: 'result',
+        subagentList: null,
+        deniedList: [{ tool: 'Bash', program: 'rm', count: 1 }],
+      }),
+    ]);
+  });
+
   it('says that the usage of a tick that gave no result is unknown', () => {
     const store = createStore();
 
@@ -160,6 +175,19 @@ describe('collect', () => {
       ['main', 'interactive'],
       ['replay', 'replay'],
     ]);
+  });
+
+  it('deletes the old records and does not bring them back', () => {
+    const store = createStore();
+
+    recordTick(
+      { ...store, now: new Date(OLD_DATE_TEXT) },
+      { entry: createEntry({ at: OLD_DATE_TEXT, sessionId: 'old' }) },
+    );
+    seedTranscript(store.getProjectDir(store.mainRoot), { startedAt: OLD_DATE_TEXT });
+
+    expect(collectUsage(store)).toEqual({ tickCount: 0, sessionCount: 0, deletedCount: 1 });
+    expect(readRecordList(store.statsDir)).toEqual([]);
   });
 
   it('replaces the record of a session that went on', () => {

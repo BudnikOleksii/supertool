@@ -2,7 +2,7 @@
 
 Ticks from 2026-12-20 to 2026-12-28: 640, 710.97 USD. Times are UTC.
 
-`~` is an estimated cost: the share of the subagent in the tokens of its model, or a model without a known price. `?` is a tick that reported no cost: it counts at its budget, the most it may cost, or as 0 when no budget is known.
+`~` is an estimated cost: the share of the subagent in the tokens of its model, or a model without a known price. `?` is a cost that was not reported: a tick then counts at its budget, the most it may cost, and anything else as 0. A story claimed before the period counts from its first tick in it.
 
 Written by `pnpm afk:stats snapshot` (T-159), except this section.
 
@@ -54,16 +54,16 @@ Written by `pnpm afk:stats snapshot` (T-159), except this section.
 
 | Subagent | Model | Runs | USD | USD per run | Minutes |
 | --- | --- | --- | --- | --- | --- |
-| afk-implementer | claude-opus-5-6 | 66 | ~ 104.14 | 1.58 | 711.1 |
-| afk-spec-writer | claude-opus-5-6 | 62 | ~ 60.49 | 0.98 | 176.9 |
-| afk-reviewer | claude-opus-5-6 | 49 | ~ 52.88 | 1.08 | 270.0 |
-| afk-spec-reviewer | claude-opus-5-6 | 63 | ~ 41.34 | 0.66 | 73.9 |
-| afk-implementer | claude-fable-5-2 | 3 | ~ 13.42 | 4.47 | 48.7 |
-| afk-spec-writer | claude-fable-5-2 | 2 | ~ 3.09 | 1.54 | 4.9 |
-| afk-reviewer | claude-opus-5-5 | 2 | ~ 2.52 | 1.26 | 19.6 |
-| afk-spec-reviewer | claude-opus-5-5 | 2 | ~ 0.99 | 0.50 | 1.8 |
-| afk-reviewer | claude-sonnet-5-5 | 1 | ~ 0.22 | 0.22 | 0.9 |
-| web-fetch | claude-haiku-5-5 | 3 | ~ 0.03 | 0.01 | 1.2 |
+| afk-implementer | claude-opus-5-6 | 66 | ~ 104.14 | ~ 1.58 | 711.1 |
+| afk-spec-writer | claude-opus-5-6 | 62 | ~ 60.49 | ~ 0.98 | 176.9 |
+| afk-reviewer | claude-opus-5-6 | 49 | ~ 52.88 | ~ 1.08 | 270.0 |
+| afk-spec-reviewer | claude-opus-5-6 | 63 | ~ 41.34 | ~ 0.66 | 73.9 |
+| afk-implementer | claude-fable-5-2 | 3 | ~ 13.42 | ~ 4.47 | 48.7 |
+| afk-spec-writer | claude-fable-5-2 | 2 | ~ 3.09 | ~ 1.54 | 4.9 |
+| afk-reviewer | claude-opus-5-5 | 2 | ~ 2.52 | ~ 1.26 | 19.6 |
+| afk-spec-reviewer | claude-opus-5-5 | 2 | ~ 0.99 | ~ 0.50 | 1.8 |
+| afk-reviewer | claude-sonnet-5-5 | 1 | ~ 0.22 | ~ 0.22 | 0.9 |
+| web-fetch | claude-haiku-5-5 | 3 | ~ 0.03 | ~ 0.01 | 1.2 |
 
 ## By story
 

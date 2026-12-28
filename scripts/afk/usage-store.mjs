@@ -111,7 +111,7 @@ const readTickUsage = ({ projectDir, sessionId, resultUsage }) => {
     ? readSessionUsage({ projectDir, sessionId, modelUsage: resultUsage.modelUsage })
     : null;
 
-  if (usage === null || usage.modelList.length === EMPTY_LIST_LENGTH) {
+  if (usage?.isRecognised !== true || usage.modelList.length === EMPTY_LIST_LENGTH) {
     return readResultUsage(resultUsage);
   }
 
@@ -234,29 +234,33 @@ const createFreshnessCheck = (statsDir) => {
   return ({ id, changedAt }) => savedAtMap.has(id) && savedAtMap.get(id) >= changedAt;
 };
 
-const saveSession = (statsDir, { id, kind, projectDir, changedAt }) => {
-  const { startedAt, ...usage } = readSessionUsage({ projectDir, sessionId: id });
+const readSessionRecord = ({ id, kind, projectDir, changedAt }) => {
+  const { startedAt, isRecognised, ...usage } = readSessionUsage({ projectDir, sessionId: id });
+  const isKnown = isRecognised && usage.modelList.length > EMPTY_LIST_LENGTH;
 
-  writeRecord(statsDir, {
+  return {
     kind,
     id,
     at: startedAt ?? changedAt.toISOString(),
-    usage: usage.modelList.length === EMPTY_LIST_LENGTH ? USAGE_SOURCE.UNKNOWN : USAGE_SOURCE.FULL,
+    usage: isKnown ? USAGE_SOURCE.FULL : USAGE_SOURCE.UNKNOWN,
     ...usage,
-  });
+  };
 };
 
 const collectSessions = ({ statsDir, projectsDir, mainRoot, now }) => {
+  const oldestDate = getOldestDate(now);
   const checkIsFresh = createFreshnessCheck(statsDir);
-  const sessionList = listSessionList({ projectsDir, mainRoot }).filter(
-    (session) => getUtcDate(session.changedAt) >= getOldestDate(now) && !checkIsFresh(session),
-  );
+  const recordList = listSessionList({ projectsDir, mainRoot })
+    .filter((session) => getUtcDate(session.changedAt) >= oldestDate && !checkIsFresh(session))
+    .map(readSessionRecord)
+    // A session belongs to the day of its start, also when it goes on for months.
+    .filter((record) => record.at >= oldestDate);
 
-  for (const session of sessionList) {
-    saveSession(statsDir, session);
+  for (const record of recordList) {
+    writeRecord(statsDir, record);
   }
 
-  return sessionList.length;
+  return recordList.length;
 };
 
 export const collectUsage = (options) => ({

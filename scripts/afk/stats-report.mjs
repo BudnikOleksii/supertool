@@ -21,8 +21,10 @@ const DEFAULT_PHASE_MAP = { 'team-lead': 'claim', 'code-reviewer': 'review' };
 
 const COST_MARK = { ESTIMATED: '~', UNKNOWN: '?' };
 
+const SINGLE_COUNT = 1;
+
 export const MARK_LEGEND =
-  '`~` is an estimated cost: the share of the subagent in the tokens of its model, or a model without a known price. `?` is a tick that reported no cost: it counts at its budget, the most it may cost, or as 0 when no budget is known.';
+  '`~` is an estimated cost: the share of the subagent in the tokens of its model, or a model without a known price. `?` is a cost that was not reported: a tick then counts at its budget, the most it may cost, and anything else as 0. A story claimed before the period counts from its first tick in it.';
 
 /*
  * The team lead on 2026-12-21, two stories (docs/sdd/tick-analytics-2026-12-21.md): the setup
@@ -60,12 +62,10 @@ const getCostMark = (list) => {
   return list.some(checkIsEstimated) ? COST_MARK.ESTIMATED : '';
 };
 
-const formatCost = (list) => {
+// With `count`, the cost of one of them.
+const formatCost = (list, count = SINGLE_COUNT) => {
   const mark = getCostMark(list);
-  const cost = formatNumber(
-    sumBy(list, (item) => item.costUsd),
-    USD_DIGITS,
-  );
+  const cost = formatNumber(sumBy(list, (item) => item.costUsd) / count, USD_DIGITS);
 
   return mark === '' ? cost : `${mark} ${cost}`;
 };
@@ -106,7 +106,7 @@ const buildPhaseTable = (tickList) => {
           list.length,
           formatCost(list),
           formatPercent(cost, total),
-          formatNumber(cost / list.length, USD_DIGITS),
+          formatCost(list, list.length),
           formatMinutes(sumBy(list, (tick) => tick.durationMs)),
         ];
       },
@@ -120,7 +120,7 @@ const toModelRowList = (tick) =>
   (tick.record?.modelList ?? []).length === EMPTY_LIST_LENGTH
     ? [{ model: `${tick.model} (no tokens)`, costUsd: tick.costUsd, costUnknown: tick.costUnknown }]
     : tick.record.modelList.map((usage) =>
-        withField(usage, { hasUnknownPrice: tick.record.hasUnknownPrice }),
+        withField(usage, { hasUnknownPrice: tick.hasUnknownPrice }),
       );
 
 const buildModelTable = (tickList) => ({
@@ -152,7 +152,7 @@ const buildSubagentTable = (tickList) => {
       list[FIRST_INDEX].model,
       list.length,
       formatCost(list),
-      formatNumber(sumBy(list, ({ costUsd }) => costUsd) / list.length, USD_DIGITS),
+      formatCost(list, list.length),
       formatMinutes(sumBy(list, ({ durationMs }) => durationMs)),
     ]),
   };
@@ -334,7 +334,7 @@ const buildBaselineTable = (tickList) => {
           base.model,
           [...new Set(list.map((tick) => tick.model))].join(', '),
           formatNumber(baseCost, USD_DIGITS),
-          formatNumber(cost, USD_DIGITS),
+          formatCost(list, list.length),
           formatChange(cost, baseCost),
           formatNumber(base.minutes / base.tickCount, MINUTE_DIGITS),
           formatMinutes(sumBy(list, (tick) => tick.durationMs) / list.length),
@@ -344,15 +344,18 @@ const buildBaselineTable = (tickList) => {
   };
 };
 
-const buildTickList = ({ entryList, recordList }) => {
+const joinRecords = (entryList, recordList) => {
   const recordMap = new Map(recordList.map((record) => [record.id, record]));
 
-  return entryList.filter(checkRanModel).map((entry) =>
-    withField(entry, {
+  return entryList.map((entry) => {
+    const record = recordMap.get(getTickRecordId(entry));
+
+    return withField(entry, {
       phase: entry.phase ?? DEFAULT_PHASE_MAP[entry.role] ?? null,
-      record: recordMap.get(getTickRecordId(entry)),
-    }),
-  );
+      hasUnknownPrice: record?.hasUnknownPrice,
+      record,
+    });
+  });
 };
 
 const formatDocument = ({ title, since, until, tickList, tableList }) =>
@@ -372,13 +375,12 @@ const selectPeriod = (list, since) =>
     .toSorted((first, second) => getStartTime(first) - getStartTime(second));
 
 const readPeriod = ({ entryList, recordList, since }) => {
-  const periodEntryList = selectPeriod(entryList, since);
-  const periodRecordList = selectPeriod(recordList, since);
+  const periodEntryList = joinRecords(selectPeriod(entryList, since), recordList);
 
   return {
     entryList: periodEntryList,
-    recordList: periodRecordList,
-    tickList: buildTickList({ entryList: periodEntryList, recordList }),
+    recordList: selectPeriod(recordList, since),
+    tickList: periodEntryList.filter(checkRanModel),
   };
 };
 
@@ -433,17 +435,14 @@ const buildStopTable = (story) => ({
 });
 
 export const buildStoryReport = ({ number, since, until, ...source }) => {
-  const { entryList, recordList } = readPeriod({ ...source, since });
+  const { entryList } = readPeriod({ ...source, since });
   const story = buildStoryList(entryList).find((item) => item.number === number);
 
   if (story === undefined) {
     return null;
   }
 
-  const tickList = buildTickList({
-    entryList: [...story.leadTickList, ...story.reviewList],
-    recordList,
-  });
+  const tickList = [...story.leadTickList, ...story.reviewList].filter(checkRanModel);
 
   return formatDocument({
     title: `AI usage of story #${number}`,
