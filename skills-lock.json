@@ -17,6 +17,10 @@
       "source": "homegrown (afk product manager role, SDD-07)",
       "sourceType": "local"
     },
+    "afk-retro": {
+      "source": "homegrown (afk retro, SDD-10)",
+      "sourceType": "local"
+    },
     "afk-team-lead": {
       "source": "homegrown (afk team-lead role, SDD-05)",
       "sourceType": "local"

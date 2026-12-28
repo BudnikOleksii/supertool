@@ -2,10 +2,10 @@
 id: SDD-10
 title: Human inbox, notifications, papercuts, retro agent
 workstream: WS4
-status: issue
+status: done
 issue: 249
 depends_on: [SDD-05]
-touches: [.claude/skills/afk-{inbox,retro}/, scripts/afk/]
+touches: [.claude/skills/afk-retro/, .claude/skills/afk-team-lead/, scripts/afk/]
 size: M
 human_gate: false
 ---
@@ -25,3 +25,8 @@ The human can see at a glance what is waiting on them, and the harness improves 
 ## Acceptance criteria
 - The inbox shows correct items on the live repo.
 - The first retro PR is opened from real pilot data.
+
+## Outcome (2026-12-28)
+The owner settled the open points (T-160). `pnpm afk:inbox`, the papercuts and the skill `afk-retro` exist. The light usage log is not built, because AI-10 (T-159) already collects more than it asked for.
+
+The first retro on real data is the next step: a pull request of its own, with its own issue.

@@ -26,6 +26,17 @@ const runComment = (ctx, argList) => runMain((list) => main(list, () => ctx), ar
 const postAsOrchestrator = (ctx, number, extraArgList) =>
   runComment(ctx, ['post', String(number), '--agent', 'orchestrator-1', ...extraArgList]);
 
+const createPapercutArgList = ({ target = 'papercuts', kind = 'papercut' } = {}) => [
+  'post',
+  target,
+  '--agent',
+  'team-lead-1',
+  '--kind',
+  kind,
+  '--body',
+  'The port was taken.',
+];
+
 describe('redactText', () => {
   it.each([
     ['a classic GitHub token', `token is ${GITHUB_TOKEN}.`, `token is ${REDACTED}.`],
@@ -221,6 +232,57 @@ describe('comment.mjs command line', () => {
       },
     ]);
     expect(ctx.gh.listStoredComments(number)).toEqual([]);
+  });
+
+  it('posts a papercut to the oldest open issue with the label', async () => {
+    const ctx = createTestContext();
+
+    ctx.gh.seedIssue({ labelList: ['papercut'], state: 'closed' });
+    ctx.gh.seedPull({ labelList: ['papercut'] });
+
+    const number = ctx.gh.seedIssue({ labelList: ['papercut'] });
+
+    ctx.clock.advanceMinutes(1);
+    ctx.gh.seedIssue({ labelList: ['papercut'] });
+
+    const { exitCode } = await runComment(ctx, createPapercutArgList());
+
+    expect(exitCode).toBe(EXIT_CODE.OK);
+    expect(ctx.gh.listStoredComments(number).map(({ body }) => body)).toEqual([
+      '<!-- afk:role=team-lead agent=team-lead-1 kind=papercut -->\nThe port was taken.',
+    ]);
+  });
+
+  it('refuses a papercut when no issue collects them', async () => {
+    const { exitCode, output } = await runComment(createTestContext(), createPapercutArgList());
+
+    expect(exitCode).toBe(EXIT_CODE.REFUSED);
+    expect(output.error.code).toBe('no-papercut-issue');
+  });
+
+  it.each([
+    ['a papercut on another issue', { target: '1' }],
+    ['another kind among the papercuts', { kind: 'report' }],
+  ])('refuses %s', async (name, fieldMap) => {
+    const ctx = createTestContext();
+    const number = ctx.gh.seedIssue({ labelList: ['papercut'] });
+    const { exitCode } = await runComment(ctx, createPapercutArgList(fieldMap));
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
+    expect(ctx.gh.listStoredComments(number)).toEqual([]);
+  });
+
+  it('does not turn another comment into a papercut', async () => {
+    const ctx = createTestContext();
+    const number = ctx.gh.seedIssue();
+    const comment = ctx.gh.seedComment({ number, body: withMarker(STATUS_MARKER, 'old') });
+    const { exitCode } = await runComment(ctx, [
+      'edit',
+      ...createPapercutArgList({ target: String(comment.id) }).slice(1),
+    ]);
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
+    expect(ctx.gh.listStoredComments(number)).toEqual([comment]);
   });
 
   it('exits with the usage code when the agent is missing or unknown', async () => {

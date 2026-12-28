@@ -27,7 +27,8 @@ const ROW_HINT_LIST = [
 ];
 const ASSIGNMENT_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const COMMAND_SEPARATOR_PATTERN = /&&|\|\||[;|\n]/;
-const NAME_PATTERN = /^[A-Za-z][\w:.-]{0,79}$/;
+// The brackets are for a model with a variant, such as a longer context.
+const NAME_PATTERN = /^[A-Za-z][\w:.[\]-]{0,79}$/;
 
 export const UNKNOWN_NAME = 'unknown';
 export const OTHER_PROGRAM = 'other';
