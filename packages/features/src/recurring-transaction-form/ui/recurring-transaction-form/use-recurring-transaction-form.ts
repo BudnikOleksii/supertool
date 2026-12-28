@@ -96,7 +96,9 @@ export const useRecurringTransactionForm = ({
   } = useForm<RecurringTransactionFormValues>({
     resolver: recurringTransactionFormResolver,
     defaultValues: getDefaultValues(target),
-    mode: 'onBlur',
+    // With 'onBlur' a message that comes or goes moves the button during the press: no click.
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
   });
   const selectedType = useWatch({ control, name: 'type' });
 

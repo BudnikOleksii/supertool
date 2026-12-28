@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
 
-import { PHONE_VIEWPORT } from '../constants/viewport';
+import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
 import { accountTest } from '../support/account-test';
 import { checkHasSideOverflow } from '../support/element-box';
 
@@ -12,6 +12,10 @@ const CATEGORY_NAME = 'Housing';
 const ONE_ROW = 1;
 const PERIOD_START = 0;
 const PERIOD_LENGTH = 7;
+const PRESS_TIME_MS = 80;
+const PAST_DATE = '2020-01-01';
+const FUTURE_DATE = '2099-01-01';
+const VIEWPORT_BY_DEVICE = { desktop: DESKTOP_VIEWPORT, phone: PHONE_VIEWPORT };
 const LIST_URL_WITHOUT_QUERY = /\/transactions\/recurring$/;
 const ACTIVE_LIST_URL = /\/transactions\/recurring\?status=active$/;
 
@@ -46,6 +50,12 @@ const fillPayment = async (page: Page, amount: string): Promise<void> => {
   await page.getByLabel('Amount').fill(amount);
   await page.getByRole('button', { name: 'Category' }).click();
   await page.getByRole('option', { name: CATEGORY_NAME }).click();
+};
+
+const pressAddButton = async (page: Page): Promise<void> => {
+  await page
+    .getByRole('button', { name: 'Add recurring transaction' })
+    .click({ delay: PRESS_TIME_MS });
 };
 
 const saveNewRule = async (page: Page): Promise<void> => {
@@ -137,11 +147,60 @@ accountTest.describe('recurring transactions: the form', () => {
     await openNewForm(page);
     await fillPayment(page, '20.00');
     await page.getByLabel('End date').pressSequentially('12');
-    await page.getByRole('button', { name: 'Add recurring transaction' }).click();
+    await pressAddButton(page);
 
     await expect(page.getByText('Enter a valid date.')).toBeVisible();
     await expect(page).toHaveURL(/\/transactions\/recurring\/new/);
+    await page.goto(LIST_PATH);
+    await expect(page.getByText('No recurring transactions yet')).toBeVisible();
   });
+
+  accountTest('saves with the first click after the end date is corrected', async ({ page }) => {
+    await createCategory(page);
+    await openNewForm(page);
+    await fillPayment(page, '20.00');
+    await page.getByLabel('End date').fill(PAST_DATE);
+    await pressAddButton(page);
+    await expect(page.getByText('The end date can’t be before the start date.')).toBeVisible();
+    await page.getByLabel('End date').fill(FUTURE_DATE);
+
+    await pressAddButton(page);
+
+    await expect(page).toHaveURL(LIST_URL_WITHOUT_QUERY);
+    await expect(getRowList(page)).toHaveCount(ONE_ROW);
+  });
+
+  accountTest('saves with the first click after the end date was left wrong', async ({ page }) => {
+    await createCategory(page);
+    await openNewForm(page);
+    await fillPayment(page, '20.00');
+    await page.getByLabel('End date').fill(PAST_DATE);
+    await page.getByLabel('Note').focus();
+    await page.getByLabel('End date').fill(FUTURE_DATE);
+
+    await pressAddButton(page);
+
+    await expect(page).toHaveURL(LIST_URL_WITHOUT_QUERY);
+    await expect(getRowList(page)).toHaveCount(ONE_ROW);
+  });
+
+  for (const [device, viewport] of Object.entries(VIEWPORT_BY_DEVICE)) {
+    accountTest(
+      `shows every message after the first click from the end date on a ${device}`,
+      async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await createCategory(page);
+        await openNewForm(page);
+        await page.getByLabel('End date').fill(PAST_DATE);
+
+        await pressAddButton(page);
+
+        await expect(page.getByText('Choose a category.')).toBeVisible();
+        await expect(page.getByText('Enter a positive amount')).toBeVisible();
+        await expect(page.getByText('The end date can’t be before the start date.')).toBeVisible();
+      },
+    );
+  }
 
   accountTest('says why a rule without a date left is not saved', async ({ page }) => {
     await createCategory(page);

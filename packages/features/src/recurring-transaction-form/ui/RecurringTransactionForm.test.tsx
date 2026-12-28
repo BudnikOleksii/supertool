@@ -92,6 +92,12 @@ const setHalfTyped = (label: string): void => {
   Object.defineProperty(screen.getByLabelText(label), 'validity', { value: { badInput: true } });
 };
 
+const leaveField = async (label: string): Promise<void> => {
+  await act(async () => {
+    fireEvent.blur(screen.getByLabelText(label));
+  });
+};
+
 const waitForSaveButton = async ({ isDisabled }: { isDisabled: boolean }): Promise<void> => {
   await waitFor(() => {
     expect(screen.getByRole('button', { name: 'Save changes' })).toHaveProperty(
@@ -312,14 +318,37 @@ describe('a value that is not valid', () => {
     expect(createAction).not.toHaveBeenCalled();
   });
 
-  it('checks the end date again when the start date changes', async () => {
+  it('checks the end date again when the start date changes after a save', async () => {
     renderEditForm({ endDate: '2025-03-01' });
     changeInput('Start date', '2025-04-01');
-    fireEvent.blur(screen.getByLabelText('Start date'));
+    clickButton('Save changes');
     await getFieldMessage('End date', 'The end is before the start.');
 
     changeInput('Start date', '2025-02-01');
-    fireEvent.blur(screen.getByLabelText('Start date'));
+    await waitFor(() => {
+      expect(getAlertTextList()).toEqual([]);
+    });
+
+    changeInput('Start date', '2025-04-01');
+    await getFieldMessage('End date', 'The end is before the start.');
+  });
+
+  it('gets no message when the user leaves the field, so the buttons stay in place', async () => {
+    renderEditForm();
+    changeInput('End date', '2025-02-02');
+
+    await leaveField('End date');
+
+    expect(getAlertTextList()).toEqual([]);
+  });
+
+  it('loses its message while the user corrects it, before the field is left', async () => {
+    renderEditForm();
+    changeInput('End date', '2025-02-02');
+    clickButton('Save changes');
+    await getFieldMessage('End date', 'The end is before the start.');
+
+    changeInput('End date', '2099-01-01');
 
     await waitFor(() => {
       expect(getAlertTextList()).toEqual([]);
@@ -328,18 +357,11 @@ describe('a value that is not valid', () => {
 });
 
 describe('an end date that is typed only in part', () => {
-  it('has a message after the user leaves the field', async () => {
+  it('is not sent as a rule without an end, and has its message only after the save', async () => {
     renderEditForm({ endDate: null });
     setHalfTyped('End date');
-
-    fireEvent.blur(screen.getByLabelText('End date'));
-
-    await getFieldMessage('End date', 'Enter a valid date.');
-  });
-
-  it('is not sent as a rule without an end', async () => {
-    renderEditForm({ endDate: null });
-    setHalfTyped('End date');
+    await leaveField('End date');
+    expect(getAlertTextList()).toEqual([]);
 
     clickButton('Save changes');
 

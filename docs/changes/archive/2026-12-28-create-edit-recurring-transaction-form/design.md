@@ -32,8 +32,14 @@ Rejected: a `reason` in the shared `ActionState`. No other form needs it.
 ## 4. Two traps of the fields
 
 - **The step is a text in the form.** The values that the resolver returns go through the same schema again in the action. A schema that turned the text into a number would reject its own output. The number is made in the request body.
-- **A half-typed end date looks empty.** The browser gives such a date field the value `''`, which here means "without an end". The rule would then silently run for ever. The form asks the field for `validity.badInput` when it checks the values, on leaving the field and on a submit. The other date field needs no such check, because an empty start date is an error anyway.
+- **A half-typed end date looks empty.** The browser gives such a date field the value `''`, which here means "without an end". The rule would then silently run for ever. The form asks the field for `validity.badInput` when it checks the values. The other date field needs no such check, because an empty start date is an error anyway.
 
 ## 5. The interval
 
 `RecurrenceInterval` comes from the API contract. The list of its values for the `Select` is in the `model` of the slice and is checked against this type, as `TRANSACTION_TYPE_LIST` is.
+
+## 6. When the values are checked
+
+On a submit, and after the first submit on every change (`mode: 'onSubmit'`, `reValidateMode: 'onChange'`). `transaction-form` checks on leaving a field. There a press on the button takes the focus from the last field, its message comes or goes, the button moves between press and release, and the browser sends no click.
+
+Rejected: a reserved line under each field. A message can take two lines on a phone, so the button would still move.
