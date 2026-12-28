@@ -119,7 +119,7 @@ Runs in your own context.
    <what changed and why, a few bullets>
 
    ## Test plan
-   <gates run with --force and their result; specs added; the visual QA done in the review phase>
+   <gates run with --force and their result; specs added; the visual QA done in the review phase: what was captured, that this worktree served `:3000`, that the captures ran on the clean seed, and that the seed was restored after captures that changed data>
    <when the last status says `UI: no`, this line as it is:>
    Local review: skipped, the story has no UI (T-144).
 

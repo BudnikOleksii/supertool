@@ -13,6 +13,7 @@ import {
   syncApproved,
   TRANSITION_VIA,
 } from './labels.mjs';
+import { checkIsMainFresh, MAIN_FRESHNESS_REASON, readMainFreshness } from './main-freshness.mjs';
 import { checkIsTrustedLogin, findLatestMarkerComment, parseMarker } from './markers.mjs';
 import { getMergeability, MERGEABILITY, rereadUntilMergeabilityKnown } from './mergeability.mjs';
 import {
@@ -35,6 +36,7 @@ export const WAITING_ON = {
   HUMAN: 'human',
   AUTHOR: 'author',
   GITHUB: 'github',
+  MAIN: 'main',
 };
 
 export const MERGEABLE_GATE = 'mergeable';
@@ -308,6 +310,26 @@ export const evaluateHumanThreadGate = ({ humanThreadList, config, headPushedAt 
     : { gate: 'human-threads', status: GATE_STATUS.PENDING, waitingOn: WAITING_ON.HUMAN, detail };
 };
 
+const MAIN_TESTED_GATE = 'main-tested';
+
+// Before CI is green there is nothing to compare: a run that ends now says which `main` it knew.
+const readMainTestedGate = async (ctx, { pull, ciGate }) => {
+  if (ciGate.status !== GATE_STATUS.PASS) {
+    return { gate: MAIN_TESTED_GATE, status: GATE_STATUS.PASS, detail: { testedAt: null } };
+  }
+
+  const freshness = await readMainFreshness(ctx, { pull });
+
+  return checkIsMainFresh(freshness)
+    ? { gate: MAIN_TESTED_GATE, status: GATE_STATUS.PASS, detail: freshness }
+    : {
+        gate: MAIN_TESTED_GATE,
+        status: GATE_STATUS.PENDING,
+        waitingOn: WAITING_ON.MAIN,
+        detail: { ...freshness, reason: MAIN_FRESHNESS_REASON.MOVED },
+      };
+};
+
 const readHumanThreadGate = async ({ gh, config }, { pull }) => {
   const humanThreadList = listHumanThreadList({
     threadList: await gh.listReviewThreads(pull.number),
@@ -489,16 +511,18 @@ const readRisk = async (ctx, { pull }) => {
 const readGateList = async (ctx, { pull, type, isRisky, approval, hasNeedsHuman }) => {
   const { gh, config } = ctx;
   const headSha = pull.head.sha;
+  const ciGate = evaluateCiGate({
+    requiredCheckList: await gh.getRequiredCheckList(pull.base.ref),
+    checkRunList: await gh.listCheckRuns(headSha),
+    commitStatusList: await gh.listStatuses(headSha),
+  });
 
   return [
     evaluateOpenGate(pull),
     evaluateAuthorGate(pull, config),
     evaluateMergeableGate(pull),
-    evaluateCiGate({
-      requiredCheckList: await gh.getRequiredCheckList(pull.base.ref),
-      checkRunList: await gh.listCheckRuns(headSha),
-      commitStatusList: await gh.listStatuses(headSha),
-    }),
+    ciGate,
+    await readMainTestedGate(ctx, { pull, ciGate }),
     ...evaluateVerdictGates({
       commentList: await gh.listComments(pull.number),
       config,

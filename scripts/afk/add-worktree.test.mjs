@@ -42,6 +42,18 @@ describe('addWorktree (#306)', () => {
     expect(deps.runProcess).toHaveBeenCalledTimes(3);
   });
 
+  it('fails at once on a missing file in the path of a worktree itself', async () => {
+    const deps = createDeps({
+      exitCode: 128,
+      stdout: '',
+      stderr:
+        "fatal: could not create directory of '/repo/.claude/worktrees/tick': No such file or directory",
+    });
+
+    await expect(addWorktree(deps, REQUEST)).rejects.toThrow('No such file or directory');
+    expect(deps.runProcess).toHaveBeenCalledOnce();
+  });
+
   it('fails at once on any other error', async () => {
     const deps = createDeps({
       exitCode: 128,

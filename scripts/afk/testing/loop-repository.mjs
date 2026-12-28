@@ -168,6 +168,9 @@ const createLoopStarter =
       });
     });
 
+    // A test may wait for something else first. Its `await finished` still gets the error.
+    finished.catch(() => {});
+
     return { child, finished };
   };
 

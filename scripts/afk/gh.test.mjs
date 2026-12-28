@@ -373,6 +373,52 @@ describe('createGh pulls and merge', () => {
     ]);
   });
 
+  it('starts the checks of a pull request again by closing and reopening it (T-153)', async () => {
+    const { run, callList } = createRunner([{ stdout: {} }, { stdout: {} }]);
+
+    await createGh({ run }).restartPullChecks(7);
+
+    expect(callList.map(({ argList, input }) => [argList[3], input])).toEqual([
+      ['repos/{owner}/{repo}/pulls/7', JSON.stringify({ state: 'closed' })],
+      ['repos/{owner}/{repo}/pulls/7', JSON.stringify({ state: 'open' })],
+    ]);
+  });
+
+  it('reopens again when the first try is lost, so no pull request stays closed', async () => {
+    const stateList = [];
+    const run = async ({ input }) => {
+      stateList.push(JSON.parse(input).state);
+
+      return stateList.length === 2
+        ? { exitCode: 1, stdout: '', stderr: 'HTTP 502' }
+        : { exitCode: 0, stdout: '{}', stderr: '' };
+    };
+
+    await createGh({ run }).restartPullChecks(7);
+
+    expect(stateList).toEqual(['closed', 'open', 'open']);
+  });
+
+  it('reads the runs of a head, the commits since a time and their paths', async () => {
+    const { run, callList } = createRunner([
+      { stdout: [{ workflow_runs: [{ workflow_id: 1 }] }, { workflow_runs: [] }] },
+      { stdout: [[{ sha: 'abc' }], [{ sha: 'def' }]] },
+      { stdout: { files: [{ filename: 'b.ts', previous_filename: 'a.ts' }, { filename: 'c' }] } },
+    ]);
+    const gh = createGh({ run });
+
+    expect(await gh.listPullRequestRuns('abc')).toEqual([{ workflow_id: 1 }]);
+    expect(await gh.listCommitShasSince({ branch: 'main', since: '2026-12-28T05:00:00Z' })).toEqual(
+      ['abc', 'def'],
+    );
+    expect(await gh.listCommitPaths('abc')).toEqual(['b.ts', 'a.ts', 'c']);
+    expect(callList.map(({ argList }) => argList.at(-1))).toEqual([
+      'repos/{owner}/{repo}/actions/runs?head_sha=abc&event=pull_request&per_page=100',
+      'repos/{owner}/{repo}/commits?sha=main&since=2026-12-28T05:00:00Z&per_page=100',
+      'repos/{owner}/{repo}/commits/abc',
+    ]);
+  });
+
   it('throws GhError when the merge is refused', async () => {
     const gh = createGh({ run: runRefusedMerge });
 

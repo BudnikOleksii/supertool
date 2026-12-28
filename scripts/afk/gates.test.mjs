@@ -274,6 +274,7 @@ describe('evaluateGates on a code pull request', () => {
       ['author', 'pass'],
       ['mergeable', 'pass'],
       ['ci', 'pass'],
+      ['main-tested', 'pass'],
       ['verdict', 'pass'],
       ['mustfix', 'pass'],
       ['human-threads', 'pass'],
@@ -472,6 +473,100 @@ describe('evaluateGates: blocking labels of the story', () => {
     };
 
     await expect(evaluateGates(ctx, { number })).rejects.toThrow(/HTTP 502/);
+  });
+});
+
+describe('evaluateGates when main moved after CI (T-153)', () => {
+  const CODE_PATH_LIST = ['packages/widgets/src/app-frame/ui/AppShell.tsx'];
+  const CI_WORKFLOW_ID = 1;
+
+  const seedRun = (ctx, minutes, workflowId = CI_WORKFLOW_ID) => {
+    const runList = ctx.gh.store.workflowRunMap.get(HEAD_SHA) ?? [];
+
+    ctx.gh.store.workflowRunMap.set(HEAD_SHA, [
+      ...runList,
+      { workflow_id: workflowId, created_at: ctx.clock.isoAfterMinutes(minutes) },
+    ]);
+  };
+
+  const seedMainCommit = (ctx, { sha, minutes, pathList = CODE_PATH_LIST }) =>
+    ctx.gh.store.mainCommitList.push({
+      sha,
+      committedAt: ctx.clock.isoAfterMinutes(minutes),
+      pathList,
+    });
+
+  const seedReviewedPull = (ctx) => {
+    const number = seedGreenPull(ctx);
+
+    seedPassingReview(ctx, number);
+    seedRun(ctx, -5);
+
+    return number;
+  };
+
+  it('waits on main when code arrived after the run was created', async () => {
+    const ctx = createTestContext();
+    const number = seedReviewedPull(ctx);
+
+    seedMainCommit(ctx, { sha: 'old', minutes: -6 });
+    seedMainCommit(ctx, { sha: 'new', minutes: -4 });
+
+    const result = await evaluateGates(ctx, { number });
+
+    expect(result).toMatchObject({
+      result: GATE_STATUS.PENDING,
+      waitingOnList: [WAITING_ON.MAIN],
+    });
+    expect(getGate(result, 'main-tested').detail).toMatchObject({
+      reason: 'main-moved-after-ci',
+      newCodeCommitList: ['new'],
+    });
+  });
+
+  it('passes when only documents arrived', async () => {
+    const ctx = createTestContext();
+    const number = seedReviewedPull(ctx);
+
+    seedMainCommit(ctx, {
+      sha: 'docs',
+      minutes: -4,
+      pathList: ['docs/sdd/spec.md', '.claude/rules/react.md'],
+    });
+
+    expect(await getGateResult(ctx, number)).toBe(GATE_STATUS.PASS);
+  });
+
+  it('passes again once a newer run knows the commit', async () => {
+    const ctx = createTestContext();
+    const number = seedReviewedPull(ctx);
+
+    seedMainCommit(ctx, { sha: 'new', minutes: -4 });
+    seedRun(ctx, -3);
+
+    expect(await getGateResult(ctx, number)).toBe(GATE_STATUS.PASS);
+  });
+
+  it('takes the oldest answer when several workflows test the pull request', async () => {
+    const ctx = createTestContext();
+    const number = seedReviewedPull(ctx);
+
+    seedMainCommit(ctx, { sha: 'new', minutes: -4 });
+    seedRun(ctx, -3, CI_WORKFLOW_ID + 1);
+
+    expect(await getGateResult(ctx, number)).toBe(GATE_STATUS.PENDING);
+  });
+
+  it('leaves a pull request with running checks to the ci gate', async () => {
+    const ctx = createTestContext();
+    const number = seedReviewedPull(ctx);
+
+    seedMainCommit(ctx, { sha: 'new', minutes: -4 });
+    ctx.gh.store.checkRunMap.clear();
+
+    const result = await evaluateGates(ctx, { number });
+
+    expect(result.waitingOnList).toEqual([WAITING_ON.CI]);
   });
 });
 

@@ -3,7 +3,7 @@ import { runStep } from './child-process.mjs';
 
 const MAX_RETRY_COUNT = 2;
 const RETRY_STEP = 1;
-const LOST_ENTRY_PATTERN = /worktrees\/[^\n]+: No such file or directory/u;
+const LOST_ENTRY_PATTERN = /\.git\/worktrees\/[^\n]+: No such file or directory/u;
 
 export const buildAddWorktreeCommand = ({ path, ref }) => [
   'git',

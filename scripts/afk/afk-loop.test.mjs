@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LockTimeoutError } from '../ops/machine-lock.mjs';
 import {
   BROKEN_TICK_LIMIT,
+  CHECK_RESTART_LIMIT,
   buildClaudeArgList,
   buildClaudeEnv,
   buildNotifyCommand,
@@ -389,6 +390,35 @@ const seedGateStatus = (ctx, story) =>
     }),
   });
 
+const moveMainAfterChecks = ({ ctx }) => {
+  ctx.gh.store.workflowRunMap.set(HEAD_SHA, [
+    { workflow_id: 1, created_at: ctx.clock.isoAfterMinutes(-2) },
+  ]);
+  ctx.gh.store.mainCommitList.push({
+    sha: 'new',
+    committedAt: ctx.clock.isoAfterMinutes(-1),
+    pathList: ['apps/api/src/main.ts'],
+  });
+};
+
+const listRestartList = ({ ctx }) =>
+  ctx.gh.store.writeList.filter(({ call }) => call === 'restartPullChecks');
+
+const loseFirstWorktreeEntry = (deps) => {
+  const { runProcess } = deps;
+  const failureList = [
+    {
+      exitCode: 128,
+      stdout: '',
+      stderr:
+        "fatal: could not open '.git/worktrees/tick/locked' for writing: No such file or directory",
+    },
+  ];
+
+  deps.runProcess = async (call) =>
+    (isWorktreeCall(call, 'add') && failureList.shift()) || runProcess(call);
+};
+
 const touchRiskyPath = (ctx, pr) => {
   ctx.gh.store.pullMap.get(pr).fileList = [{ filename: RISKY_FILE }];
 };
@@ -731,6 +761,19 @@ describe('main', () => {
     );
 
     expect(output.modelCommand.command.slice(-2)).toEqual(['--mcp-config', MCP_CONFIG]);
+  });
+});
+
+describe('runLoop: a lost worktree entry (#306)', () => {
+  it('adds the instance worktree again when a parallel prune took its entry away', async () => {
+    const harness = createHarness();
+
+    seedStory(harness.ctx);
+    loseFirstWorktreeEntry(harness.deps);
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0].broken).toBeUndefined();
+    expect(harness.claudeCallList()).toHaveLength(1);
   });
 });
 
@@ -2189,6 +2232,75 @@ describe('runLoop: merge conflicts', () => {
     await harness.run({ once: true });
 
     expect(harness.logList().at(-1).directive).toBe(`AFK-NEXT: wait ${GATE_WAIT_SECONDS}`);
+  });
+});
+
+describe('runLoop: main moved after CI (T-153)', () => {
+  it('runs CI again and does not merge when main moved after it', async () => {
+    const { harness, pr } = createPullScene(createHarness(), { phase: 'gate' });
+
+    moveMainAfterChecks(harness);
+    await harness.run({ once: true });
+
+    expect(listRestartList(harness)).toEqual([expect.objectContaining({ argList: [pr] })]);
+    expect(harness.logList()[0]).toMatchObject({
+      costUsd: 0,
+      directive: `AFK-NEXT: wait ${GATE_WAIT_SECONDS}`,
+      gates: { waitingOnList: ['main'] },
+    });
+  });
+
+  it('does not run CI again while the reviewer still has to answer', async () => {
+    const { harness } = createPullScene(createHarness(), {
+      phase: 'gate',
+      pull: { verdict: null },
+    });
+
+    moveMainAfterChecks(harness);
+    await harness.run({ once: true });
+
+    expect(listRestartList(harness)).toEqual([]);
+    expect(harness.logList()[0].gates.waitingOnList).toEqual(['main', 'reviewer']);
+  });
+
+  it('does not count the ticks that waited on the human as restarts', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+
+    seedStoryPull(harness.ctx, story);
+
+    for (let tick = 0; tick < CHECK_RESTART_LIMIT; tick += 1) {
+      appendLogEntry(harness.paths.logDir, 'team-lead-1', {
+        item: story,
+        gates: { waitingOnList: ['main', 'human'] },
+      });
+    }
+
+    moveMainAfterChecks(harness);
+    await harness.run({ once: true });
+
+    expect(listRestartList(harness)).toHaveLength(1);
+  });
+
+  it('tells the human when CI does not start again', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+    const pr = seedStoryPull(harness.ctx, story);
+
+    for (let tick = 0; tick < CHECK_RESTART_LIMIT; tick += 1) {
+      appendLogEntry(harness.paths.logDir, 'team-lead-1', {
+        item: story,
+        gates: { waitingOnList: ['main'] },
+      });
+    }
+
+    moveMainAfterChecks(harness);
+    await harness.run({ once: true });
+
+    expect(listRestartList(harness)).toEqual([]);
+    expect(harness.logList().at(-1).directive).toBe(
+      `AFK-NEXT: human PR #${pr}: CI did not start again with the new main after ${CHECK_RESTART_LIMIT} tries`,
+    );
   });
 });
 

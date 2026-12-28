@@ -126,7 +126,7 @@ describe('the readers of the ports (#312)', () => {
         'docker-compose.yml': 'apps/e2e/docker-compose.yml',
       };
       const text = readRealFile(new URL(`../../${pathMap[name]}`, import.meta.url), 'utf8');
-      const readNameList = text.match(/E2E_[A-Z]+_PORT/gu);
+      const readNameList = text.match(/E2E_\w+_PORT/gu);
 
       expect(readNameList).not.toBeNull();
       expect(Object.keys(SLOT_2_PORTS)).toEqual(expect.arrayContaining(readNameList));

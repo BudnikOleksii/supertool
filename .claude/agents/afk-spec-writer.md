@@ -21,9 +21,8 @@ Issue number `<n>`, branch `TOOLS-<n>/<slug>`, change folder `docs/changes/<n>-<
    - When the story changes no user-visible behaviour (tooling, lint, CI, refactoring), write no delta and put `No behaviour change` on a line of its own in `tasks.md`, below the `Story:` line.
    - `design.md` only when there is a non-obvious technical decision.
    - **Story candidates (T-84).** Work you found that the story does not ask for (a defect next to the change, a missing validation, a follow-up) is not specified here. List each in your report under `Story candidates`, one bullet: what, where (`path:line` when there is one), why it matters; no file of the change folder holds them. Never open an issue; the team lead surfaces the list and the human files it.
-4. **Only when the story says it is a slice migration** (it links the ARCH-08 card or names a slice of the target architecture): `tasks.md` also holds the slice-migration Inventory and Mapping (every file of the old location and where it goes), and the delta is the baseline spec of the behaviour being moved, written as `## ADDED Requirements`. For every other story none of this applies.
-5. `pnpm afk:specs check` must exit 0.
-6. Commit only the change folder (`docs(changes): add the change folder for #<n>`, or `revise` on a later round) and `pnpm push`.
+4. `pnpm afk:specs check` must exit 0.
+5. Commit only the change folder (`docs(changes): add the change folder for #<n>`, or `revise` on a later round) and `pnpm push`.
 
 ## Report
 

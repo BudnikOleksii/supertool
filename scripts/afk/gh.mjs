@@ -211,6 +211,21 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
     mergePull: ({ number, headSha }) =>
       runCommand(['pr', 'merge', String(number), '--squash', '--match-head-commit', headSha]),
 
+    // The event `reopened` starts CI on the merge with the base of now; the head SHA stays the same.
+    restartPullChecks: async (number) => {
+      const setState = (state) =>
+        write({ method: 'PATCH', path: `${REPO_PATH}/pulls/${number}`, body: { state } });
+
+      await setState('closed');
+
+      try {
+        return await setState('open');
+      } catch {
+        // A pull request that stays closed would stop the loop, so one lost request is repeated.
+        return setState('open');
+      }
+    },
+
     closeIssue: (number) =>
       write({
         method: 'PATCH',
@@ -238,6 +253,28 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
       );
 
       return pageList.flatMap((page) => page.check_runs);
+    },
+
+    listPullRequestRuns: async (sha) => {
+      const pageList = await readPageList(
+        `${REPO_PATH}/actions/runs?head_sha=${sha}&event=pull_request&per_page=${PAGE_SIZE}`,
+      );
+
+      return pageList.flatMap((page) => page.workflow_runs);
+    },
+
+    listCommitShasSince: async ({ branch, since }) => {
+      const commitList = await readAll(
+        `${REPO_PATH}/commits?sha=${encodeURIComponent(branch)}&since=${since}&per_page=${PAGE_SIZE}`,
+      );
+
+      return commitList.map(({ sha }) => sha);
+    },
+
+    listCommitPaths: async (sha) => {
+      const { files } = await read(`${REPO_PATH}/commits/${sha}`);
+
+      return files.flatMap((file) => [file.filename, file.previous_filename]).filter(Boolean);
     },
 
     listStatuses: async (sha) => {
