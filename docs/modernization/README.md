@@ -117,7 +117,7 @@ This table is an index. The status of an open card is its GitHub issue (T-21): t
 | [SDD-12](tasks/SDD-12-fewer-team-lead-stops.md) | Fewer stops of the team lead: a denied side step does not stop a finished phase; tighter budgets; one gate script | SDD-11 | M | done |
 | **Carried-over debt (open items of the BMAD ledger, saved by AI-03; triaged on 2026-12-21, T-66; the verdict of every item is in its card)** |||||
 | [DEBT-01](tasks/DEBT-01-auth-fetch-resilience.md) | Auth and fetch-edge resilience (frontend) (every item moved to its ARCH card or closed; #14 waits for its trigger) | — | M | done |
-| [DEBT-02](tasks/DEBT-02-import-seed-engine.md) | Import and seed engine correctness (UI items moved to ARCH-08) | ARCH-10 | L | [#239](https://github.com/BudnikOleksii/supertool/issues/239) |
+| [DEBT-02](tasks/DEBT-02-import-seed-engine.md) | Import and seed engine correctness (engine items: stories #340 to #345; UI items: ARCH-08) | ARCH-10 | L | done |
 | [DEBT-03](tasks/DEBT-03-concurrency-multi-instance.md) | Concurrency, multi-instance readiness, security posture (API) | — | M | [#240](https://github.com/BudnikOleksii/supertool/issues/240) |
 | [DEBT-04](tasks/DEBT-04-api-robustness-tests.md) | API robustness and test hardening | — | M | [#241](https://github.com/BudnikOleksii/supertool/issues/241) |
 | [DEBT-05](tasks/DEBT-05-frontend-ux-edges.md) | Transactions, dashboard, navigation and landing UX edges (every item of the triage moved to its ARCH card; #29 to #38 wait for their trigger) | ARCH-03 | L | done |
