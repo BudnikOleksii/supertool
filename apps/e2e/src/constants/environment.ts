@@ -37,9 +37,12 @@ export const OPERATOR_STORAGE_STATE_PATH = join(PACKAGE_ROOT, '.auth', 'operator
 
 export const UPLOAD_FILE_DIR = join(PACKAGE_ROOT, 'src', 'files');
 
+export const BROWSER_TIME_ZONE = 'UTC';
+
 export const API_ENVIRONMENT = {
   NODE_ENV: 'development',
   PORT: E2E_API_PORT,
+  APP_TIME_ZONE: BROWSER_TIME_ZONE,
   DATABASE_URL: E2E_DATABASE_URL,
   BETTER_AUTH_SECRET: 'supertool-e2e-secret-not-for-production',
   BETTER_AUTH_URL: API_URL,

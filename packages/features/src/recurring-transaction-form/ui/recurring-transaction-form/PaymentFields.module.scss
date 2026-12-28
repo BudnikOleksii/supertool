@@ -1,0 +1,11 @@
+.segmented {
+  display: grid;
+
+  grid-template-columns: 1fr 1fr;
+
+  gap: var(--spacing-2);
+}
+
+.segment.segment {
+  width: 100%;
+}

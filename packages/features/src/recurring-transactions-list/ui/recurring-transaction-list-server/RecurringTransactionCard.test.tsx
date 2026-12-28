@@ -1,11 +1,17 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { RecurringTransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
 import { buildRecurringTransaction } from '../test-support/build-recurring-transaction';
 import { TestMessages } from '../test-support/TestMessages';
 import { RecurringTransactionCard } from './RecurringTransactionCard';
+
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {
+  const { TestLink } = await import('../test-support/TestLink');
+
+  return { Link: TestLink };
+});
 
 const NOTE = 'Flat in the centre';
 
@@ -14,6 +20,7 @@ const renderCard = (override: Partial<RecurringTransactionResponseDto> = {}): vo
     <ul>
       <RecurringTransactionCard
         recurringTransaction={buildRecurringTransaction(override)}
+        listQuery={{ status: 'paused', page: '2' }}
         locale="en"
       />
     </ul>,
@@ -54,6 +61,17 @@ describe('RecurringTransactionCard', () => {
     screen.getByText('Income');
     screen.getByText('Salary');
   });
+
+  it.each(['active', 'paused', 'finished'] as const)(
+    'leads from a rule with the status %s to its form, with the place in the list',
+    (status) => {
+      renderCard({ status });
+
+      expect(screen.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe(
+        '/transactions/recurring/rule-1/edit?status=paused&page=2',
+      );
+    },
+  );
 
   it.each([
     ['active', 'Active'],

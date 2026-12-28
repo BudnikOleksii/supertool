@@ -14,6 +14,7 @@ const PAGE_LIST = [
   { path: '/transactions/import', heading: 'Import transactions' },
   { path: '/transactions/by-category?period=2024-12', heading: 'By category' },
   { path: '/transactions/recurring', heading: 'Recurring transactions' },
+  { path: '/transactions/recurring/new', heading: 'Add recurring transaction' },
   { path: '/categories', heading: 'Categories' },
   { path: '/categories/new', heading: 'New category' },
   { path: '/settings', heading: 'Profile settings' },
@@ -44,6 +45,17 @@ test.describe('page structure', () => {
     await page.getByRole('link', { name: 'Edit' }).first().click();
 
     await expectTitleAndHeading(page, 'Edit category — Money Tracker', 'Edit category');
+  });
+
+  test('names the form of a recurring transaction in the same way', async ({ page }) => {
+    await page.goto('/transactions/recurring');
+    await page.getByRole('main').getByRole('link', { name: 'Edit' }).first().click();
+
+    await expectTitleAndHeading(
+      page,
+      'Edit recurring transaction — Money Tracker',
+      'Edit recurring transaction',
+    );
   });
 });
 

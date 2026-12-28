@@ -14,6 +14,7 @@ const MESSAGES = {
     },
     nextDate: 'Next date: {date}',
     endDate: 'Ends: {date}',
+    edit: 'Edit',
     filter: { label: 'Filter by status', all: 'All statuses' },
     empty: { title: 'Nothing repeats yet', description: 'What they are for' },
     noMatches: { title: 'None has this status', description: 'Choose another status' },

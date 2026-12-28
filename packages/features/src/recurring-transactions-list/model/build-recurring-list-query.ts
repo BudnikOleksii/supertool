@@ -1,9 +1,8 @@
 import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
+import { STATUS_SEARCH_PARAM } from '@supertool/entities/src/recurring-transaction/model/search-params';
 import { PAGE_SEARCH_PARAM } from '@supertool/entities/src/transaction/model/search-params';
 
 import type { RecurringTransactionsSearchParams } from './parse-recurring-transactions-search-params';
-
-import { STATUS_SEARCH_PARAM } from './search-params';
 
 export const buildRecurringListQuery = ({
   status,

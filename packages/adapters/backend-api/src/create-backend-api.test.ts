@@ -1,6 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { CreateTransactionDto } from '@supertool/core/src/api-contract/types.gen';
+import type {
+  CreateRecurringTransactionDto,
+  CreateTransactionDto,
+} from '@supertool/core/src/api-contract/types.gen';
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import type { ErrorReporter } from '@supertool/core/src/ports/error-reporter';
@@ -23,6 +26,16 @@ const TRANSACTION_BODY: CreateTransactionDto = {
   currency: 'UAH',
   categoryId: ID,
   date: '2025-02-03',
+};
+
+const RECURRING_TRANSACTION_BODY: CreateRecurringTransactionDto = {
+  type: 'expense',
+  amount: '12345678901.10',
+  currency: 'UAH',
+  categoryId: ID,
+  startDate: '2025-02-03',
+  interval: 'month',
+  step: 2,
 };
 
 interface RequestCase {
@@ -72,6 +85,26 @@ const DATA_REQUEST_CASE_LIST: RequestCase[] = [
     call: (api) => api.recurringTransactions.findAll({ status: 'paused', page: 2, limit: 50 }),
     method: 'GET',
     url: '/api/v1/recurring-transactions?status=paused&page=2&limit=50',
+  },
+  {
+    name: 'recurringTransactions.findOne',
+    call: (api) => api.recurringTransactions.findOne(ID),
+    method: 'GET',
+    url: `/api/v1/recurring-transactions/${ID}`,
+  },
+  {
+    name: 'recurringTransactions.create',
+    call: (api) => api.recurringTransactions.create(RECURRING_TRANSACTION_BODY),
+    method: 'POST',
+    url: '/api/v1/recurring-transactions',
+    body: RECURRING_TRANSACTION_BODY,
+  },
+  {
+    name: 'recurringTransactions.update',
+    call: (api) => api.recurringTransactions.update(ID, RECURRING_TRANSACTION_BODY),
+    method: 'PATCH',
+    url: `/api/v1/recurring-transactions/${ID}`,
+    body: RECURRING_TRANSACTION_BODY,
   },
   {
     name: 'categories.findAll',
@@ -300,6 +333,22 @@ describe('createBackendApi', () => {
       expect(formData.getAll('previewToken')).toEqual(previewTokenList);
     },
   );
+});
+
+describe('createBackendApi refusals', () => {
+  it('recurringTransactions.create rejects with the reason of a refusal', async () => {
+    const refusal = {
+      statusCode: HTTP_STATUS_CODE.UnprocessableEntity,
+      code: 'UNPROCESSABLE_ENTITY',
+      message: 'No date left',
+      details: { reason: 'NO_DATE_LEFT' },
+    };
+    server.respondWith(respondJson(refusal, HTTP_STATUS_CODE.UnprocessableEntity));
+
+    await expect(
+      createApi().recurringTransactions.create(RECURRING_TRANSACTION_BODY),
+    ).rejects.toMatchObject({ name: 'AppError', ...refusal });
+  });
 });
 
 describe('createBackendApi files', () => {

@@ -1,10 +1,9 @@
 import type { RecurringTransactionStatus } from '@supertool/config/src/api-limits/recurring-transaction';
 import { RECURRING_TRANSACTION_STATUS_LIST } from '@supertool/config/src/api-limits/recurring-transaction';
 import { normalizeSearchParam } from '@supertool/core/src/primitives/search-params/normalize-search-param';
+import { STATUS_SEARCH_PARAM } from '@supertool/entities/src/recurring-transaction/model/search-params';
 import { parsePageParam } from '@supertool/entities/src/transaction/model/parse-page-param';
 import { PAGE_SEARCH_PARAM } from '@supertool/entities/src/transaction/model/search-params';
-
-import { STATUS_SEARCH_PARAM } from './search-params';
 
 type RawSearchParams = Record<string, string | string[] | undefined>;
 

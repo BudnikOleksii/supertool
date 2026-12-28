@@ -1,8 +1,8 @@
 .card {
   display: flex;
 
-  flex-direction: column;
-  gap: var(--spacing);
+  align-items: center;
+  gap: var(--spacing-3);
 
   min-width: 0;
 
@@ -13,6 +13,16 @@
   &:last-child {
     border-bottom: none;
   }
+}
+
+.content {
+  display: flex;
+
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing);
+
+  min-width: 0;
 }
 
 .line {

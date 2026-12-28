@@ -17,7 +17,11 @@ const { redirect } = vi.hoisted(() => ({ redirect: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
 
-vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {
+  const { TestLink } = await import('./test-support/TestLink');
+
+  return { Link: TestLink, redirect };
+});
 
 const PAGE_SIZE = 50;
 const ROWS_OF_TWO_PAGES = 60;
@@ -74,6 +78,10 @@ describe('RecurringTransactionListServer', () => {
     answerWithNotes(['one'], ROWS_OF_TWO_PAGES);
 
     await renderList({ status: 'paused', page: 2 });
+
+    expect(screen.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe(
+      '/transactions/recurring/one/edit?status=paused&page=2',
+    );
 
     expect(findAll).toHaveBeenCalledExactlyOnceWith({
       page: 2,

@@ -7,6 +7,8 @@ import editCategoryPage from './categories/[id]/edit/page';
 import newCategoryPage from './categories/new/page';
 import editTransactionPage from './transactions/[id]/edit/page';
 import newTransactionPage from './transactions/new/page';
+import editRecurringTransactionPage from './transactions/recurring/[id]/edit/page';
+import newRecurringTransactionPage from './transactions/recurring/new/page';
 
 const { fetchAnswer, redirect } = vi.hoisted(() => ({
   fetchAnswer: vi.fn<(path: string) => Response>(),
@@ -42,6 +44,7 @@ const API_PATH = {
   profile: '/api/v1/users/me',
   categoryList: '/api/v1/transaction-categories',
   transaction: '/api/v1/transactions/transaction-1',
+  recurringTransaction: '/api/v1/recurring-transactions/rule-1',
 } as const;
 
 const TIMESTAMPS = {
@@ -81,6 +84,26 @@ const BODY_BY_PATH = new Map<string, unknown>([
       ...TIMESTAMPS,
     },
   ],
+  [
+    API_PATH.recurringTransaction,
+    {
+      id: 'rule-1',
+      type: 'expense',
+      amount: '12.50',
+      currency: 'UAH',
+      note: '',
+      categoryId: 'category-1',
+      categoryName: 'Food',
+      categoryParentName: null,
+      startDate: '2025-02-03',
+      interval: 'month',
+      step: 1,
+      endDate: null,
+      nextDate: '2099-02-03',
+      status: 'active',
+      ...TIMESTAMPS,
+    },
+  ],
 ]);
 
 const HTTP_NOT_FOUND = 404;
@@ -113,6 +136,7 @@ const LIST_QUERY = {
 
 const CATEGORY_FIELD = 'categoriesManage.form.nameLabel';
 const TRANSACTION_FIELD = 'transactionForm.amountLabel';
+const RECURRING_TRANSACTION_FIELD = 'recurringTransactionForm.amountLabel';
 
 const renderNewCategory = async () =>
   newCategoryPage({ params: Promise.resolve({ locale: 'en' }) }) as Promise<ReactElement>;
@@ -127,6 +151,16 @@ const renderEditTransaction = async (searchParams = NO_SEARCH_PARAMS) =>
   editTransactionPage({
     params: Promise.resolve({ locale: 'en', id: 'transaction-1' }),
     searchParams,
+  }) as Promise<ReactElement>;
+const renderNewRecurringTransaction = async () =>
+  newRecurringTransactionPage({
+    params: Promise.resolve({ locale: 'en' }),
+    searchParams: NO_SEARCH_PARAMS,
+  }) as Promise<ReactElement>;
+const renderEditRecurringTransaction = async () =>
+  editRecurringTransactionPage({
+    params: Promise.resolve({ locale: 'en', id: 'rule-1' }),
+    searchParams: NO_SEARCH_PARAMS,
   }) as Promise<ReactElement>;
 
 describe('screens after a failed read', () => {
@@ -147,6 +181,8 @@ describe('screens after a failed read', () => {
     ['a category', renderEditCategory, CATEGORY_FIELD],
     ['a new transaction', renderNewTransaction, TRANSACTION_FIELD],
     ['a transaction', () => renderEditTransaction(), TRANSACTION_FIELD],
+    ['a new recurring transaction', renderNewRecurringTransaction, RECURRING_TRANSACTION_FIELD],
+    ['a recurring transaction', renderEditRecurringTransaction, RECURRING_TRANSACTION_FIELD],
   ])('shows an error instead of %s when the categories fail', async (_name, renderPage, field) => {
     const { unmount } = render(await renderPage());
     screen.getByLabelText(field);
@@ -169,6 +205,19 @@ describe('screens after a failed read', () => {
     render(await renderPage());
 
     expect(screen.getByRole('alert').textContent).toBe('transactionsSurface.errors.UNKNOWN');
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['cannot be read', buildServerError, 'recurringTransactionsSurface.errors.UNKNOWN'],
+    ['does not exist', buildNotFound, 'recurringTransactionsSurface.edit.notFound'],
+  ])('says that a recurring transaction %s', async (_name, buildFailure, text) => {
+    failRead(API_PATH.recurringTransaction, buildFailure);
+
+    render(await renderEditRecurringTransaction());
+
+    screen.getByText(text);
+    expect(screen.queryByLabelText(RECURRING_TRANSACTION_FIELD)).toBeNull();
     expect(redirect).not.toHaveBeenCalled();
   });
 

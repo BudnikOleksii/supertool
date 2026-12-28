@@ -16,6 +16,7 @@
   },
   "nextDate": "Next date: {date}",
   "endDate": "Ends: {date}",
+  "edit": "Edit",
   "filter": {
     "label": "Filter by status",
     "all": "All statuses"
