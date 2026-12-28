@@ -2,7 +2,7 @@
 id: SDD-07
 title: Product manager + PRD reviewer roles (async grilling, PRD PR, story materialization)
 workstream: WS4
-status: issue
+status: done
 issue: 246
 depends_on: [SDD-05]
 touches: [.claude/skills/afk-{product-manager,prd-reviewer,setup}/, docs/product/]
@@ -37,3 +37,6 @@ The first PRD goes through end to end with the human.
 
 ## Acceptance criteria
 - One real concept becomes stories that the team lead then picks up.
+
+## Outcome (2026-12-28)
+Concept #362 (recurring transactions) became [PRD 001](../../product/prds/001-recurring-transactions/prd.md) (#368) and the stories #369 to #377; the team lead built the first one (#380). One round of seven questions, three reviews, two fix rounds, 7.20 USD. The PRD reviewer found two gaps that would have reached the code: what the list shows after a save, and a missing lower bound for missed dates. The setup skill is #365.

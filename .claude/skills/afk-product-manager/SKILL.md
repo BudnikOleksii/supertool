@@ -80,7 +80,7 @@ When the concept and the owner's comments leave no open question, skip steps 4 t
 
 ## 4. answers
 
-`round` is the round of the last status (`round` of the marker of `resume.statusCommentId`).
+`round` is the round in the marker of the last `kind=grill` comment. The last status can be one round behind when a tick stopped between the two comments.
 
 1. **Is there an answer?** Without an unmarked comment by a login in `humans` that is newer than the last `kind=grill` comment, nobody has answered: an earlier tick stopped before it set the label. Never take silence for a "yes". Do the rest of section 3, step 5 (the label, then the release), and return `AFK-NEXT: human #<n>: questions wait for an answer`.
 2. Read the last `kind=grill` comment and every such comment after it, oldest first; a newer one wins. "Yes" or "ok" accepts every recommendation. A question they did not answer stays open; do not guess an answer from another one.
@@ -103,11 +103,11 @@ When the concept and the owner's comments leave no open question, skip steps 4 t
    - The living spec of the capability is named in `## Notes`. You write no delta (T-156).
 4. `## Architecture impact`: "None", with the reason, or what changes. A real impact edits `docs/architecture/target-architecture.md` in the same pull request.
 5. Read the result once as a team lead who knows only one story file. Then run `pnpm gates fmt:check afk:prds ai:check` and fix what it names.
-6. Commit (`docs(product): PRD <NNN> <title> (#<n>)`), then `pnpm push`.
+6. Commit (`docs(product): add PRD <NNN> <title> (#<n>)`; commitlint refuses a subject that starts with a capital letter), then `pnpm push`.
 7. Pull request: `gh pr list --head <branch> --state open --json number,labels`. None: write `.afk/tick/pr-body.md` and run
 
    ```bash
-   gh pr create --base main --head <branch> --label PRD --title "docs(product): PRD <NNN> <title> (#<n>)" --body-file .afk/tick/pr-body.md
+   gh pr create --base main --head <branch> --label PRD --title "docs(product): add PRD <NNN> <title> (#<n>)" --body-file .afk/tick/pr-body.md
    ```
 
    The label belongs in this command: a pull request without it is code, and the code reviewer takes it. The body: a summary for the owner in five to ten lines (what the user gets, what is left out, the assumptions), a table of the stories (number, title, depends on, risky path), `Knowledge delta: <documents, or none>`, and `Concept: #<n>`. **Never write "Closes #<n>"**: the runner closes the concept after the stories exist.
