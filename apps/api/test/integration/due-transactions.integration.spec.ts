@@ -68,6 +68,7 @@ interface TransactionRow {
 }
 
 const TEST_TIMEOUT_MS = 60_000;
+const CLOSED_CONNECTION_DEADLINE_MS = 3000;
 const STORED_ON = '2026-12-28T10:00:00Z';
 const RULES_PATH = '/api/v1/recurring-transactions';
 const CATEGORIES_PATH = '/api/v1/transaction-categories';
@@ -91,6 +92,10 @@ let baseUrl = '';
 const httpClient = createHttpClient(() => baseUrl);
 const { readJson, getJson, postJson, patchJson, deleteJson } = httpClient;
 const { registerAndSignIn, signInForCookie } = createAuthClient(httpClient);
+
+const fixDate = (): void => {
+  vi.useFakeTimers({ now: new Date(STORED_ON), toFake: ['Date'] });
+};
 
 const requirePool = (): Pool => {
   if (!pool) {
@@ -416,7 +421,7 @@ beforeAll(async () => {
   process.env.APP_TIME_ZONE = TIME_ZONE;
   await runMigrations(databaseUrl);
   pool = new Pool({ connectionString: databaseUrl, application_name: TEST_APPLICATION_NAME });
-  vi.useFakeTimers({ now: new Date(STORED_ON), toFake: ['Date'] });
+  fixDate();
 }, BOOT_TIMEOUT_MS);
 
 beforeEach(async () => {
@@ -677,10 +682,12 @@ describe('the stop of the API', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await countConnectionsOfApi()).toBeGreaterThan(0);
 
     await stopApi();
+    vi.useRealTimers();
+    onTestFinished(fixDate);
 
     await waitUntilFound({
-      description: 'the connections of the API to end',
-      deadlineMs: TEST_TIMEOUT_MS,
+      description: 'the connections of the API to end before their idle timeout of 10 seconds',
+      deadlineMs: CLOSED_CONNECTION_DEADLINE_MS,
       read: async () => {
         const connectionCount = await countConnectionsOfApi();
 
