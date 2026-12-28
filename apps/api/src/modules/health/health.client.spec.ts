@@ -9,6 +9,7 @@ import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code
 import { AppModule } from '../../app/app.module';
 import { configureAppRouting } from '../../app/configure-app-routing';
 import { buildOpenApiDocument } from '../../app/openapi';
+import { DueTransactionsService } from '../recurring-transactions/due-transactions.service';
 import { HealthRepository } from './health.repository';
 
 const HEALTH_RESPONSE_CONTENT = {
@@ -32,6 +33,8 @@ describe('health endpoint over HTTP', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(HealthRepository)
       .useValue({ ping })
+      .overrideProvider(DueTransactionsService)
+      .useValue({ createDueTransactions: vi.fn() })
       .compile();
     app = moduleRef.createNestApplication();
     configureAppRouting(app);

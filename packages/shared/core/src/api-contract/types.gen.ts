@@ -184,7 +184,7 @@ export type RecurringTransactionResponseDto = {
     step: number;
     endDate: string | null;
     /**
-     * The nearest date from today on, today included; null when no date is left
+     * The nearest date from today on for which no transaction was created yet; null when none is left
      */
     nextDate: string | null;
     createdAt: string;

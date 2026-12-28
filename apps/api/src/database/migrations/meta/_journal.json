@@ -71,6 +71,13 @@
       "when": 1798451443251,
       "tag": "0009_cloudy_marauders",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798465813725,
+      "tag": "0010_bright_hex",
+      "breakpoints": true
     }
   ]
 }

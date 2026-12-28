@@ -138,6 +138,18 @@ describe('logPoolErrors', () => {
     expect(line.err).not.toHaveProperty('code');
   });
 
+  it('keeps the process alive when a client in use loses its connection, and writes no line', () => {
+    const pool = new Pool();
+    const client = new Client();
+    logPoolErrors(pool, 'main', logger);
+
+    pool.emit('connect', client);
+
+    expect(client.emit('error', new Error(ERROR_MESSAGE))).toBe(true);
+    expect(client.emit('error', new Error(ERROR_MESSAGE))).toBe(true);
+    expect(rawLineList).toEqual([]);
+  });
+
   it.each(['main', 'auth'] as const)(
     'writes no field of the request that is active when the %s pool reports an error',
     (poolName) => {
