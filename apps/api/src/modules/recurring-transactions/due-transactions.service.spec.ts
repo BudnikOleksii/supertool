@@ -6,6 +6,8 @@ import { Logger } from 'nestjs-pino';
 import { DatabaseError } from 'pg';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { RECURRING_TRANSACTION_STATUS } from '@supertool/config/src/api-limits/recurring-transaction';
+
 import type { LockedRule } from './recurring-transactions.repository';
 
 import { ENV } from '../../app/env.schema';
@@ -37,6 +39,8 @@ const buildRule = (change: Partial<LockedRule> = {}): LockedRule => ({
   endDate: null,
   lastCreatedDate: null,
   createdAt: new Date('2026-12-28T10:00:00Z'),
+  isPaused: false,
+  status: RECURRING_TRANSACTION_STATUS.active,
   ...change,
 });
 

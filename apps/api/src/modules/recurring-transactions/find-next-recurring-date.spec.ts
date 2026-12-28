@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { RecurrenceInterval } from '../../database/schemas/enums';
+import type { RecurrenceRule } from './find-next-recurring-date';
 
 import { RECURRENCE_INTERVAL_LIST } from '../../database/schemas/enums';
-import { findNextRecurringDate } from './find-next-recurring-date';
+import { findLastRecurringDate, findNextRecurringDate } from './find-next-recurring-date';
 
 interface RhythmCase {
   interval: RecurrenceInterval;
@@ -11,6 +12,10 @@ interface RhythmCase {
   startDate: string;
   fromDate: string;
   expectedDate: string;
+}
+
+interface LastDateCase extends RecurrenceRule {
+  expectedDate: string | null;
 }
 
 const RHYTHM_CASE_LIST: RhythmCase[] = [
@@ -240,6 +245,114 @@ const RHYTHM_CASE_LIST: RhythmCase[] = [
   },
 ];
 
+const LAST_DATE_CASE_LIST: LastDateCase[] = [
+  {
+    interval: 'month',
+    step: 1,
+    startDate: '2027-01-31',
+    endDate: null,
+    expectedDate: null,
+  },
+  {
+    interval: 'day',
+    step: 1,
+    startDate: '2027-01-01',
+    endDate: '2027-01-10',
+    expectedDate: '2027-01-10',
+  },
+  {
+    interval: 'day',
+    step: 3,
+    startDate: '2027-01-01',
+    endDate: '2027-01-09',
+    expectedDate: '2027-01-07',
+  },
+  {
+    interval: 'week',
+    step: 2,
+    startDate: '2026-12-21',
+    endDate: '2027-01-04',
+    expectedDate: '2027-01-04',
+  },
+  {
+    interval: 'week',
+    step: 2,
+    startDate: '2026-12-21',
+    endDate: '2027-01-10',
+    expectedDate: '2027-01-04',
+  },
+  {
+    interval: 'week',
+    step: 2,
+    startDate: '2026-12-21',
+    endDate: '2027-01-03',
+    expectedDate: '2026-12-21',
+  },
+  {
+    interval: 'month',
+    step: 1,
+    startDate: '2027-01-31',
+    endDate: '2027-01-31',
+    expectedDate: '2027-01-31',
+  },
+  {
+    interval: 'month',
+    step: 1,
+    startDate: '2027-01-31',
+    endDate: '2027-02-27',
+    expectedDate: '2027-01-31',
+  },
+  {
+    interval: 'month',
+    step: 1,
+    startDate: '2027-01-31',
+    endDate: '2027-02-28',
+    expectedDate: '2027-02-28',
+  },
+  {
+    interval: 'month',
+    step: 1,
+    startDate: '2027-01-31',
+    endDate: '2027-03-30',
+    expectedDate: '2027-02-28',
+  },
+  {
+    interval: 'month',
+    step: 3,
+    startDate: '2027-01-31',
+    endDate: '2027-08-01',
+    expectedDate: '2027-07-31',
+  },
+  {
+    interval: 'month',
+    step: 1,
+    startDate: '2026-12-28',
+    endDate: '2027-02-10',
+    expectedDate: '2027-01-28',
+  },
+  {
+    interval: 'year',
+    step: 1,
+    startDate: '2028-02-29',
+    endDate: '2029-02-27',
+    expectedDate: '2028-02-29',
+  },
+  {
+    interval: 'year',
+    step: 1,
+    startDate: '2028-02-29',
+    endDate: '2029-12-31',
+    expectedDate: '2029-02-28',
+  },
+  {
+    interval: 'year',
+    step: 2,
+    startDate: '2028-02-29',
+    endDate: '2033-01-01',
+    expectedDate: '2032-02-29',
+  },
+];
+
 describe('findNextRecurringDate', () => {
   it.each(RHYTHM_CASE_LIST)(
     'every $step $interval from $startDate, read on $fromDate, is next on $expectedDate',
@@ -274,4 +387,13 @@ describe('findNextRecurringDate', () => {
 
     expect(actualDate).toBe(expectedDate);
   });
+});
+
+describe('findLastRecurringDate', () => {
+  it.each(LAST_DATE_CASE_LIST)(
+    'every $step $interval from $startDate to $endDate, the last date is $expectedDate',
+    ({ expectedDate, ...rule }) => {
+      expect(findLastRecurringDate(rule)).toBe(expectedDate);
+    },
+  );
 });

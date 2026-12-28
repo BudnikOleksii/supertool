@@ -1,8 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import type { StartedTestContainer } from 'testcontainers';
 
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -26,9 +24,8 @@ import {
   MIGRATIONS_FOLDER,
   startPostgresContainer,
 } from '../helpers/postgres-container.js';
+import { runMigrationsBefore } from '../helpers/run-migrations-before.js';
 
-const TEMPORARY_ROOT = resolve(process.cwd(), 'node_modules/.tmp');
-const JOURNAL_PATH = 'meta/_journal.json';
 const KEY_MIGRATION_TAG = '0008_content_import_keys';
 const LEGACY_KEY_LENGTH = 64;
 const UNPROVABLE_KEY = 'f'.repeat(LEGACY_KEY_LENGTH);
@@ -78,31 +75,6 @@ const {
   enterByHand,
   expectIngestAddsOnly,
 } = createImportClient({ getBaseUrl: () => baseUrl, getPool });
-
-const cutJournalBeforeKeyMigration = async (migrationsFolder: string): Promise<void> => {
-  const journalPath = join(migrationsFolder, JOURNAL_PATH);
-  const journal = JSON.parse(await readFile(journalPath, 'utf8')) as { entries: { tag: string }[] };
-  const keyMigrationIndex = journal.entries.findIndex(({ tag }) => tag === KEY_MIGRATION_TAG);
-  expect(keyMigrationIndex).toBeGreaterThan(0);
-
-  await writeFile(
-    journalPath,
-    JSON.stringify({ ...journal, entries: journal.entries.slice(0, keyMigrationIndex) }),
-  );
-};
-
-const runMigrationsBeforeKeyMigration = async (databaseUrl: string): Promise<void> => {
-  await mkdir(TEMPORARY_ROOT, { recursive: true });
-  const migrationsFolder = await mkdtemp(join(TEMPORARY_ROOT, 'migrations-'));
-
-  try {
-    await cp(MIGRATIONS_FOLDER, migrationsFolder, { recursive: true });
-    await cutJournalBeforeKeyMigration(migrationsFolder);
-    await runMigrations({ databaseUrl, migrationsFolder });
-  } finally {
-    await rm(migrationsFolder, { recursive: true, force: true });
-  }
-};
 
 const setImportKey = async (id: string, importKey: string): Promise<void> => {
   await getPool().query('UPDATE transactions SET import_key = $1 WHERE id = $2', [importKey, id]);
@@ -295,7 +267,7 @@ beforeAll(async () => {
   container = await startPostgresContainer();
   const databaseUrl = buildDatabaseUrl(container);
   configureTestEnvironment(databaseUrl);
-  await runMigrationsBeforeKeyMigration(databaseUrl);
+  await runMigrationsBefore({ databaseUrl, tag: KEY_MIGRATION_TAG });
   pool = new Pool({ connectionString: databaseUrl });
   ({ app, baseUrl } = await bootIntegrationApp());
 

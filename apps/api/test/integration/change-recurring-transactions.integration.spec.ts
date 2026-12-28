@@ -1,11 +1,10 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
 import type { Account, RuleBody } from '../helpers/recurring-rules.js';
 
 import {
-  authClient,
   httpClient,
   requirePool,
   runCheck,
@@ -14,7 +13,7 @@ import {
 } from '../helpers/fixed-date-api.js';
 import { BOOT_TIMEOUT_MS } from '../helpers/postgres-container.js';
 import {
-  buildRule,
+  changeRule,
   createCategory,
   createRule,
   DAILY_FROM_TOMORROW,
@@ -22,6 +21,7 @@ import {
   holdRule,
   loadDateList,
   loadFirstTransaction,
+  loadRows,
   loadTransactionList,
   patchTransaction,
   readExpense,
@@ -29,6 +29,9 @@ import {
   REFUSED_AMOUNT,
   refuseAmount,
   RULES_PATH,
+  sendChange,
+  setNow,
+  signInOn,
   startWithRule,
   SUMMARY_PATH,
 } from '../helpers/recurring-rules.js';
@@ -60,34 +63,7 @@ const CHANGED_VALUES = {
 };
 const OLD_DATE_LIST = ['2026-12-29', '2026-12-30'];
 
-const { readJson, getJson, postJson, patchJson, deleteJson } = httpClient;
-
-const setNow = (moment: string): void => {
-  vi.setSystemTime(new Date(moment));
-};
-
-const signInOn = async (moment: string, account: Account): Promise<Account> => {
-  setNow(moment);
-
-  return { ...account, cookie: await authClient.signInForCookie(account.user) };
-};
-
-const sendChange = async (
-  { cookie, categoryId }: Account,
-  id: string,
-  change: Record<string, unknown>,
-): Promise<Response> => patchJson(`${RULES_PATH}/${id}`, buildRule(categoryId, change), cookie);
-
-const changeRule = async (
-  account: Account,
-  id: string,
-  change: Record<string, unknown>,
-): Promise<RuleBody> => {
-  const response = await sendChange(account, id, change);
-  expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
-
-  return readJson<RuleBody>(response);
-};
+const { readJson, getJson, postJson, deleteJson } = httpClient;
 
 const changeRuleAndRunCheck = async (
   account: Account,
@@ -114,18 +90,6 @@ const requireSecond = (ruleList: RuleBody[]): RuleBody => {
   }
 
   return second;
-};
-
-const loadRows = async (
-  table: 'transactions' | 'recurring_transactions',
-  { userId }: Account,
-): Promise<Record<string, unknown>[]> => {
-  const { rows } = await requirePool().query<Record<string, unknown>>(
-    `SELECT * FROM ${table} WHERE user_id = $1 ORDER BY id`,
-    [userId],
-  );
-
-  return rows;
 };
 
 const startWithRefusedSecondRule = async (

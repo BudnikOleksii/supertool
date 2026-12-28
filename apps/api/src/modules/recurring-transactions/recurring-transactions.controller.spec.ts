@@ -3,6 +3,8 @@ import type { UserSession } from '@thallesp/nestjs-better-auth';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { RECURRING_TRANSACTION_STATUS } from '@supertool/config/src/api-limits/recurring-transaction';
+
 import type { auth } from '../../auth/auth';
 import type { CreateRecurringTransactionDto } from './dtos/create-recurring-transaction.dto';
 
@@ -28,6 +30,8 @@ const service = {
   update: vi.fn(),
   delete: vi.fn(),
   bulkDelete: vi.fn(),
+  pause: vi.fn(),
+  resume: vi.fn(),
 };
 
 const createController = async (): Promise<RecurringTransactionsController> => {
@@ -44,13 +48,14 @@ beforeEach(() => {
 });
 
 describe('RecurringTransactionsController', () => {
-  it('forwards the session user id and the page to the service', async () => {
+  it('forwards the session user id, the page and the status to the service', async () => {
     const controller = await createController();
     const expectedResult = { data: [], meta: { page: 1, limit: 50, total: 0 } };
     service.findAll.mockResolvedValue(expectedResult);
+    const query = { page: 1, status: RECURRING_TRANSACTION_STATUS.paused };
 
-    await expect(controller.findAll(SESSION, { page: 1 })).resolves.toBe(expectedResult);
-    expect(service.findAll).toHaveBeenCalledWith('user-id', { page: 1 });
+    await expect(controller.findAll(SESSION, query)).resolves.toBe(expectedResult);
+    expect(service.findAll).toHaveBeenCalledWith('user-id', query);
   });
 
   it('forwards the session user id and the rule id to the service', async () => {
@@ -97,4 +102,16 @@ describe('RecurringTransactionsController', () => {
     );
     expect(service.bulkDelete).toHaveBeenCalledWith('user-id', ['rule-id']);
   });
+
+  it.each(['pause', 'resume'] as const)(
+    'forwards the session user id and the rule id to the service on %s',
+    async (action) => {
+      const controller = await createController();
+      const expectedResult = { id: 'rule-id' };
+      service[action].mockResolvedValue(expectedResult);
+
+      await expect(controller[action](SESSION, 'rule-id')).resolves.toBe(expectedResult);
+      expect(service[action]).toHaveBeenCalledWith('user-id', 'rule-id');
+    },
+  );
 });

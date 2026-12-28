@@ -16,6 +16,7 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBody,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
@@ -32,12 +33,12 @@ import type { auth } from '../../auth/auth';
 
 import { BulkDeleteResponseDto } from '../../shared/dtos/bulk-delete-response.dto';
 import { ErrorResponseDto } from '../../shared/dtos/error-response.dto';
-// oxlint-disable-next-line typescript/consistent-type-imports -- runtime import: ValidationPipe needs the @Query paramtype metadata, which SWC erases from type-only imports
-import { PaginationQueryDto } from '../../shared/dtos/pagination-query.dto';
 import { AuthGuard } from '../../shared/guards/auth.guard';
 import { NulFreePipe } from '../../shared/pipes/nul-free.pipe';
 import { BulkDeleteRecurringTransactionsDto } from './dtos/bulk-delete-recurring-transactions.dto';
 import { CreateRecurringTransactionDto } from './dtos/create-recurring-transaction.dto';
+// oxlint-disable-next-line typescript/consistent-type-imports -- runtime import: ValidationPipe needs the @Query paramtype metadata, which SWC erases from type-only imports
+import { FindRecurringTransactionsQueryDto } from './dtos/find-recurring-transactions-query.dto';
 import { RecurringTransactionListResponseDto } from './dtos/recurring-transaction-list-response.dto';
 import { RecurringTransactionResponseDto } from './dtos/recurring-transaction-response.dto';
 import { UpdateRecurringTransactionDto } from './dtos/update-recurring-transaction.dto';
@@ -58,7 +59,7 @@ export class RecurringTransactionsController {
   @ApiUnauthorizedResponse({ type: ErrorResponseDto })
   async findAll(
     @Session() session: UserSession<typeof auth>,
-    @Query() query: PaginationQueryDto,
+    @Query() query: FindRecurringTransactionsQueryDto,
   ): Promise<RecurringTransactionListResponseDto> {
     return this.recurringTransactionsService.findAll(session.user.id, query);
   }
@@ -119,6 +120,36 @@ export class RecurringTransactionsController {
     @Body() dto: UpdateRecurringTransactionDto,
   ): Promise<RecurringTransactionResponseDto> {
     return this.recurringTransactionsService.update(session.user.id, id, dto);
+  }
+
+  @Post(':id/pause')
+  @UseGuards(AuthGuard)
+  @HttpCode(HTTP_STATUS_CODE.Ok)
+  @ApiOkResponse({ type: RecurringTransactionResponseDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  @ApiConflictResponse({ type: ErrorResponseDto })
+  async pause(
+    @Session() session: UserSession<typeof auth>,
+    @Param('id', NulFreePipe) id: string,
+  ): Promise<RecurringTransactionResponseDto> {
+    return this.recurringTransactionsService.pause(session.user.id, id);
+  }
+
+  @Post(':id/resume')
+  @UseGuards(AuthGuard)
+  @HttpCode(HTTP_STATUS_CODE.Ok)
+  @ApiOkResponse({ type: RecurringTransactionResponseDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  @ApiConflictResponse({ type: ErrorResponseDto })
+  async resume(
+    @Session() session: UserSession<typeof auth>,
+    @Param('id', NulFreePipe) id: string,
+  ): Promise<RecurringTransactionResponseDto> {
+    return this.recurringTransactionsService.resume(session.user.id, id);
   }
 
   @Delete(':id')

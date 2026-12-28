@@ -1,4 +1,4 @@
-import { expect, onTestFinished } from 'vitest';
+import { expect, onTestFinished, vi } from 'vitest';
 
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
@@ -16,6 +16,7 @@ import {
 export interface RuleBody {
   id: string;
   nextDate: string | null;
+  status: string;
   categoryId: string;
 }
 
@@ -208,4 +209,43 @@ export const holdRule = async (id: string): Promise<{ release: () => Promise<voi
       client.release();
     },
   };
+};
+
+export const setNow = (moment: string): void => {
+  vi.setSystemTime(new Date(moment));
+};
+
+export const signInOn = async (moment: string, account: Account): Promise<Account> => {
+  setNow(moment);
+
+  return { ...account, cookie: await authClient.signInForCookie(account.user) };
+};
+
+export const sendChange = async (
+  { cookie, categoryId }: Account,
+  id: string,
+  change: Record<string, unknown>,
+): Promise<Response> => patchJson(`${RULES_PATH}/${id}`, buildRule(categoryId, change), cookie);
+
+export const changeRule = async (
+  account: Account,
+  id: string,
+  change: Record<string, unknown>,
+): Promise<RuleBody> => {
+  const response = await sendChange(account, id, change);
+  expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+
+  return readJson<RuleBody>(response);
+};
+
+export const loadRows = async (
+  table: 'transactions' | 'recurring_transactions',
+  { userId }: Account,
+): Promise<Record<string, unknown>[]> => {
+  const { rows } = await requirePool().query<Record<string, unknown>>(
+    `SELECT * FROM ${table} WHERE user_id = $1 ORDER BY id`,
+    [userId],
+  );
+
+  return rows;
 };

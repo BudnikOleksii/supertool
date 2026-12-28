@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -11,11 +12,12 @@ import type { RecurringTransactionRefusalReason } from '@supertool/config/src/ap
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 import type { BulkDeleteResponseDto } from '../../shared/dtos/bulk-delete-response.dto';
-import type { PaginationQueryDto } from '../../shared/dtos/pagination-query.dto';
 import type { CreateRecurringTransactionDto } from './dtos/create-recurring-transaction.dto';
+import type { FindRecurringTransactionsQueryDto } from './dtos/find-recurring-transactions-query.dto';
 import type { RecurringTransactionListResponseDto } from './dtos/recurring-transaction-list-response.dto';
 import type { RecurringTransactionResponseDto } from './dtos/recurring-transaction-response.dto';
 import type { UpdateRecurringTransactionDto } from './dtos/update-recurring-transaction.dto';
+import type { SwitchRuleResult } from './recurring-transaction-dates.service';
 import type {
   RecurringTransactionValues,
   StoredRecurringTransaction,
@@ -67,6 +69,12 @@ const buildNotFound = (): NotFoundException =>
     message: 'Recurring transaction not found',
   });
 
+const buildFinishedConflict = (): ConflictException =>
+  new ConflictException({
+    code: ErrorCode.Conflict,
+    message: 'The recurring transaction is finished',
+  });
+
 const prepareValues = (dto: CreateRecurringTransactionDto): RecurringTransactionValues => ({
   categoryId: dto.categoryId,
   type: dto.type,
@@ -92,12 +100,16 @@ export class RecurringTransactionsService {
 
   async findAll(
     userId: string,
-    query: PaginationQueryDto,
+    query: FindRecurringTransactionsQueryDto,
   ): Promise<RecurringTransactionListResponseDto> {
     const page = query.page ?? FIRST_PAGE;
     const limit = query.limit ?? DEFAULT_PAGE_SIZE;
     const now = new Date();
-    const storedRuleList = await this.repository.findAllByUserId(userId);
+    const storedRuleList = await this.repository.findAllByUserId({
+      userId,
+      today: this.datesService.getDate(now),
+      status: query.status,
+    });
     const ruleList = storedRuleList
       .map((rule) => this.buildResponse(rule, now))
       .toSorted(compareByNextDate);
@@ -110,13 +122,10 @@ export class RecurringTransactionsService {
   }
 
   async findOne(userId: string, id: string): Promise<RecurringTransactionResponseDto> {
-    const rule = await this.repository.findOneByUserIdAndId(userId, id);
+    const now = new Date();
+    const rule = await this.findStoredRule(userId, id, now);
 
-    if (!rule) {
-      throw buildNotFound();
-    }
-
-    return this.buildResponse(rule, new Date());
+    return this.buildResponse(rule, now);
   }
 
   async create(
@@ -127,7 +136,10 @@ export class RecurringTransactionsService {
     const values = prepareValues(dto);
     await this.requireMatchingCategory(userId, dto);
 
-    if (this.datesService.findNextDate({ ...values, lastCreatedDate: null }, now) === null) {
+    if (
+      this.datesService.findNextDate({ ...values, lastCreatedDate: null, isPaused: false }, now) ===
+      null
+    ) {
       throw buildRefusal(
         RECURRING_TRANSACTION_REFUSAL_REASON.noDateLeft,
         'The recurring transaction has no date from today on',
@@ -145,12 +157,7 @@ export class RecurringTransactionsService {
     dto: UpdateRecurringTransactionDto,
   ): Promise<RecurringTransactionResponseDto> {
     const now = new Date();
-    const rule = await this.repository.findOneByUserIdAndId(userId, id);
-
-    if (!rule) {
-      throw buildNotFound();
-    }
-
+    await this.findStoredRule(userId, id, now);
     await this.requireMatchingCategory(userId, dto);
     const changed = await this.datesService.changeRule({
       userId,
@@ -164,6 +171,24 @@ export class RecurringTransactionsService {
     }
 
     return this.buildResponse(changed, now);
+  }
+
+  async pause(userId: string, id: string): Promise<RecurringTransactionResponseDto> {
+    const now = new Date();
+
+    return this.buildSwitchResponse(
+      await this.datesService.pauseRule({ userId, ruleId: id, now }),
+      now,
+    );
+  }
+
+  async resume(userId: string, id: string): Promise<RecurringTransactionResponseDto> {
+    const now = new Date();
+
+    return this.buildSwitchResponse(
+      await this.datesService.resumeRule({ userId, ruleId: id, now }),
+      now,
+    );
   }
 
   async delete(userId: string, id: string): Promise<void> {
@@ -190,6 +215,24 @@ export class RecurringTransactionsService {
     };
   }
 
+  private async findStoredRule(
+    userId: string,
+    id: string,
+    now: Date,
+  ): Promise<StoredRecurringTransaction> {
+    const rule = await this.repository.findOneByUserIdAndId(
+      userId,
+      id,
+      this.datesService.getDate(now),
+    );
+
+    if (!rule) {
+      throw buildNotFound();
+    }
+
+    return rule;
+  }
+
   private async requireMatchingCategory(
     userId: string,
     { categoryId, type }: CreateRecurringTransactionDto,
@@ -204,13 +247,28 @@ export class RecurringTransactionsService {
     }
   }
 
+  private buildSwitchResponse(
+    result: SwitchRuleResult,
+    now: Date,
+  ): RecurringTransactionResponseDto {
+    if (result.outcome === 'not-found') {
+      throw buildNotFound();
+    }
+
+    if (result.outcome === 'finished') {
+      throw buildFinishedConflict();
+    }
+
+    return this.buildResponse(result.rule, now);
+  }
+
   private buildResponse(
-    { lastCreatedDate, ...rule }: StoredRecurringTransaction,
+    { lastCreatedDate, isPaused, ...rule }: StoredRecurringTransaction,
     now: Date,
   ): RecurringTransactionResponseDto {
     return {
       ...rule,
-      nextDate: this.datesService.findNextDate({ ...rule, lastCreatedDate }, now),
+      nextDate: this.datesService.findNextDate({ ...rule, lastCreatedDate, isPaused }, now),
     };
   }
 }

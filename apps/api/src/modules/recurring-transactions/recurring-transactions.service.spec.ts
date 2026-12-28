@@ -2,8 +2,12 @@ import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RECURRING_TRANSACTION_REFUSAL_REASON } from '@supertool/config/src/api-limits/recurring-transaction';
+import {
+  RECURRING_TRANSACTION_REFUSAL_REASON,
+  RECURRING_TRANSACTION_STATUS,
+} from '@supertool/config/src/api-limits/recurring-transaction';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
 import type { CreateRecurringTransactionDto } from './dtos/create-recurring-transaction.dto';
 import type { LockedRule, StoredRecurringTransaction } from './recurring-transactions.repository';
@@ -37,6 +41,8 @@ const buildRule = (
   step: 1,
   endDate: null,
   lastCreatedDate: null,
+  isPaused: false,
+  status: RECURRING_TRANSACTION_STATUS.active,
   createdAt: '2026-01-05T00:00:00.000Z',
   updatedAt: '2026-01-05T00:00:00.000Z',
   ...change,
@@ -44,8 +50,8 @@ const buildRule = (
 
 const buildAnswer = (
   change: Partial<StoredRecurringTransaction> = {},
-): Omit<StoredRecurringTransaction, 'lastCreatedDate'> => {
-  const { lastCreatedDate: _lastCreatedDate, ...answer } = buildRule(change);
+): Omit<StoredRecurringTransaction, 'lastCreatedDate' | 'isPaused'> => {
+  const { lastCreatedDate: _lastCreatedDate, isPaused: _isPaused, ...answer } = buildRule(change);
 
   return answer;
 };
@@ -73,6 +79,8 @@ const repository = {
   updateLastCreatedDate: vi.fn(),
   findManyForUpdate: vi.fn(),
   update: vi.fn(),
+  pause: vi.fn(),
+  resume: vi.fn(),
   deleteMany: vi.fn(),
 };
 const analyticsCache = { invalidateUser: vi.fn() };
@@ -106,19 +114,26 @@ const buildLockedRule = (change: Partial<StoredRecurringTransaction> = {}): Lock
 const storeOnCreate = (change: Partial<StoredRecurringTransaction> = {}): LockedRule => {
   const lockedRule = buildLockedRule(change);
   categoriesService.findOne.mockResolvedValue({ type: 'expense' });
-  repository.create.mockResolvedValue(buildRule(change));
+  repository.create.mockResolvedValue('rule-1');
   repository.findOneForUpdate.mockResolvedValue(lockedRule);
+  repository.findOneByUserIdAndId.mockImplementation(async () =>
+    buildRule({
+      ...change,
+      lastCreatedDate: repository.updateLastCreatedDate.mock.lastCall?.[1] ?? null,
+    }),
+  );
 
   return lockedRule;
 };
 
 const storeOnUpdate = (change: Partial<StoredRecurringTransaction> = {}): void => {
   categoriesService.findOne.mockResolvedValue({ type: 'expense' });
-  repository.findOneByUserIdAndId.mockResolvedValue(buildRule());
+  repository.findOneByUserIdAndId.mockResolvedValue(
+    buildRule({ ...change, lastCreatedDate: '2027-03-05' }),
+  );
   repository.findManyForUpdate.mockResolvedValue([
     buildLockedRule({ lastCreatedDate: '2027-03-05' }),
   ]);
-  repository.update.mockResolvedValue(buildRule(change));
 };
 
 beforeEach(() => {
@@ -146,7 +161,7 @@ describe('RecurringTransactionsService reads', () => {
     setNow('2027-03-06T10:00:00Z');
 
     expect(await service.findOne(USER_ID, 'rule-1')).toMatchObject({ nextDate: '2027-04-05' });
-    expect(repository.findOneByUserIdAndId).toHaveBeenCalledWith(USER_ID, 'rule-1');
+    expect(repository.findOneByUserIdAndId).toHaveBeenCalledWith(USER_ID, 'rule-1', '2027-03-06');
   });
 
   it.each([
@@ -182,6 +197,31 @@ describe('RecurringTransactionsService reads', () => {
     expect(await service.findAll(USER_ID, {})).toMatchObject({
       data: [{ nextDate: expectedDate }],
     });
+  });
+
+  it('answers with the status of the repository, and without a next date for a paused rule', async () => {
+    const service = await createService();
+    const rule = buildRule({ isPaused: true, status: RECURRING_TRANSACTION_STATUS.paused });
+    repository.findOneByUserIdAndId.mockResolvedValue(rule);
+
+    expect(await service.findOne(USER_ID, rule.id)).toEqual({
+      ...buildAnswer({ status: RECURRING_TRANSACTION_STATUS.paused }),
+      nextDate: null,
+    });
+  });
+
+  it('asks the repository for the status and counts the rules that it gives', async () => {
+    const service = await createService();
+    const { active } = RECURRING_TRANSACTION_STATUS;
+    repository.findAllByUserId.mockResolvedValue([buildRule({ id: 'a' }), buildRule({ id: 'b' })]);
+
+    expect(await service.findAll(USER_ID, { status: active, limit: 1 })).toMatchObject({
+      data: [{ id: 'a' }],
+      meta: { total: 2 },
+    });
+    expect(repository.findAllByUserId.mock.calls).toEqual([
+      [{ userId: USER_ID, today: '2027-03-05', status: active }],
+    ]);
   });
 
   it('answers 404 for a rule that the user does not have', async () => {
@@ -324,7 +364,7 @@ describe('RecurringTransactionsService.update', () => {
       ...buildAnswer({ startDate: '2026-01-10' }),
       nextDate: '2027-03-10',
     });
-    expect(repository.findOneByUserIdAndId).toHaveBeenCalledWith(USER_ID, 'rule-1');
+    expect(repository.findOneByUserIdAndId).toHaveBeenCalledWith(USER_ID, 'rule-1', '2027-03-05');
     expect(repository.update).toHaveBeenCalledWith({
       id: 'rule-1',
       userId: USER_ID,
@@ -409,7 +449,7 @@ describe('RecurringTransactionsService deletes', () => {
 
     await service.delete(USER_ID, 'rule-1');
 
-    expect(repository.findManyForUpdate).toHaveBeenCalledWith(USER_ID, ['rule-1']);
+    expect(repository.findManyForUpdate).toHaveBeenCalledWith(USER_ID, ['rule-1'], '2027-03-05');
     expect(repository.deleteMany.mock.calls).toEqual([[USER_ID, ['rule-1']]]);
   });
 
@@ -434,4 +474,56 @@ describe('RecurringTransactionsService deletes', () => {
       ],
     });
   });
+});
+
+describe('RecurringTransactionsService pause and resume', () => {
+  const { active, paused, finished } = RECURRING_TRANSACTION_STATUS;
+
+  it.each([
+    {
+      action: 'pause',
+      locked: { status: active },
+      stored: { isPaused: true, status: paused },
+      nextDate: null,
+    },
+    {
+      action: 'resume',
+      locked: { isPaused: true, status: paused },
+      stored: { isPaused: false, status: active },
+      nextDate: '2027-04-05',
+    },
+  ] as const)('answers a $action with the changed rule', async (ruleCase) => {
+    const { action, locked, stored, nextDate } = ruleCase;
+    const service = await createService();
+    storeOnUpdate(stored);
+    repository.findManyForUpdate.mockResolvedValue([
+      buildLockedRule({ ...locked, lastCreatedDate: '2027-03-05' }),
+    ]);
+
+    expect(await service[action](USER_ID, 'rule-1')).toEqual({
+      ...buildAnswer({ status: stored.status }),
+      nextDate,
+    });
+    expect(repository[action]).toHaveBeenCalledOnce();
+  });
+
+  it.each(['pause', 'resume'] as const)(
+    'refuses a %s of an unknown rule with 404 and of a finished one with 409',
+    async (action) => {
+      const service = await createService();
+      repository.findManyForUpdate.mockResolvedValueOnce([]);
+
+      await expect(service[action](USER_ID, 'unknown')).rejects.toMatchObject({
+        status: HTTP_STATUS_CODE.NotFound,
+        response: { code: ErrorCode.NotFound },
+      });
+
+      repository.findManyForUpdate.mockResolvedValueOnce([buildLockedRule({ status: finished })]);
+
+      await expect(service[action](USER_ID, 'rule-1')).rejects.toMatchObject({
+        status: HTTP_STATUS_CODE.Conflict,
+        response: { code: ErrorCode.Conflict },
+      });
+    },
+  );
 });

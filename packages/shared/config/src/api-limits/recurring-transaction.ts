@@ -12,3 +12,13 @@ export const RECURRING_TRANSACTION_REFUSAL_REASON = {
 export type RecurringTransactionRefusalReason = ObjectValuesUnion<
   typeof RECURRING_TRANSACTION_REFUSAL_REASON
 >;
+
+export const RECURRING_TRANSACTION_STATUS = {
+  active: 'active',
+  paused: 'paused',
+  finished: 'finished',
+} as const;
+
+export type RecurringTransactionStatus = ObjectValuesUnion<typeof RECURRING_TRANSACTION_STATUS>;
+
+export const RECURRING_TRANSACTION_STATUS_LIST = Object.values(RECURRING_TRANSACTION_STATUS);

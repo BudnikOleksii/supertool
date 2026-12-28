@@ -1,7 +1,10 @@
 import type { SQL } from 'drizzle-orm';
 
 import { Inject, Injectable } from '@nestjs/common';
-import { aliasedTable, and, eq, inArray } from 'drizzle-orm';
+import { aliasedTable, and, eq, inArray, sql } from 'drizzle-orm';
+
+import { RECURRING_TRANSACTION_STATUS } from '@supertool/config/src/api-limits/recurring-transaction';
+import type { RecurringTransactionStatus } from '@supertool/config/src/api-limits/recurring-transaction';
 
 import type { DatabaseExecutor } from '../../database/database.types';
 import type { RecurrenceInterval, TransactionType } from '../../database/schemas/enums';
@@ -13,22 +16,26 @@ import { generateId } from '../../database/generate-id';
 import { recurringTransactions } from '../../database/schemas/recurring-transactions';
 import { transactionCategories } from '../../database/schemas/transaction-categories';
 import { transactions } from '../../database/schemas/transactions';
+import { findLastRecurringDate } from './find-next-recurring-date';
 
 export interface StoredRecurringTransaction extends Omit<
   RecurringTransactionResponseDto,
   'nextDate'
 > {
   lastCreatedDate: string | null;
+  isPaused: boolean;
 }
 
 export interface RuleSchedule extends RecurrenceRule {
   id: string;
   userId: string;
   lastCreatedDate: string | null;
+  isPaused: boolean;
   createdAt: Date;
 }
 
 export interface LockedRule extends RuleSchedule {
+  status: RecurringTransactionStatus;
   categoryId: string;
   type: TransactionType;
   amount: string;
@@ -70,6 +77,18 @@ interface UpdateRecurringTransactionInput {
   updatedAt: Date;
 }
 
+interface ResumeRecurringTransactionInput {
+  id: string;
+  lastCreatedDate: string;
+  updatedAt: Date;
+}
+
+interface FindAllByUserIdInput {
+  userId: string;
+  today: string;
+  status?: RecurringTransactionStatus | undefined;
+}
+
 const parentCategory = aliasedTable(transactionCategories, 'parent_category');
 
 const RECURRING_TRANSACTION_COLUMNS = {
@@ -86,6 +105,7 @@ const RECURRING_TRANSACTION_COLUMNS = {
   step: recurringTransactions.step,
   endDate: recurringTransactions.endDate,
   lastCreatedDate: recurringTransactions.lastCreatedDate,
+  isPaused: recurringTransactions.isPaused,
   createdAt: recurringTransactions.createdAt,
   updatedAt: recurringTransactions.updatedAt,
 };
@@ -98,6 +118,7 @@ const SCHEDULE_COLUMNS = {
   step: recurringTransactions.step,
   endDate: recurringTransactions.endDate,
   lastCreatedDate: recurringTransactions.lastCreatedDate,
+  isPaused: recurringTransactions.isPaused,
   createdAt: recurringTransactions.createdAt,
 };
 
@@ -108,6 +129,17 @@ const LOCKED_RULE_COLUMNS = {
   amount: recurringTransactions.amount,
   currency: recurringTransactions.currency,
   note: recurringTransactions.note,
+};
+
+const buildStatus = (today: string): SQL<RecurringTransactionStatus> => {
+  const { lastDate, lastCreatedDate, isPaused } = recurringTransactions;
+
+  return sql<RecurringTransactionStatus>`case
+    when ${lastDate} <= ${lastCreatedDate} or (${isPaused} and ${lastDate} < ${today}::date)
+      then ${RECURRING_TRANSACTION_STATUS.finished}
+    when ${isPaused} then ${RECURRING_TRANSACTION_STATUS.paused}
+    else ${RECURRING_TRANSACTION_STATUS.active}
+  end`;
 };
 
 const mapRowToStoredRule = (row: RecurringTransactionRow): StoredRecurringTransaction => ({
@@ -134,9 +166,9 @@ export class RecurringTransactionsRepository {
       .orderBy(recurringTransactions.id);
   }
 
-  async findOneForUpdate(id: string): Promise<LockedRule | null> {
+  async findOneForUpdate(id: string, today: string): Promise<LockedRule | null> {
     const [rule] = await this.db
-      .select(LOCKED_RULE_COLUMNS)
+      .select({ ...LOCKED_RULE_COLUMNS, status: buildStatus(today) })
       .from(recurringTransactions)
       .where(eq(recurringTransactions.id, id))
       .for('update');
@@ -144,9 +176,9 @@ export class RecurringTransactionsRepository {
     return rule ?? null;
   }
 
-  async findManyForUpdate(userId: string, idList: string[]): Promise<LockedRule[]> {
+  async findManyForUpdate(userId: string, idList: string[], today: string): Promise<LockedRule[]> {
     return this.db
-      .select(LOCKED_RULE_COLUMNS)
+      .select({ ...LOCKED_RULE_COLUMNS, status: buildStatus(today) })
       .from(recurringTransactions)
       .where(
         and(eq(recurringTransactions.userId, userId), inArray(recurringTransactions.id, idList)),
@@ -177,35 +209,54 @@ export class RecurringTransactionsRepository {
       .where(eq(recurringTransactions.id, id));
   }
 
-  async findAllByUserId(userId: string): Promise<StoredRecurringTransaction[]> {
-    return this.findJoined(eq(recurringTransactions.userId, userId));
+  async pause(id: string, updatedAt: Date): Promise<void> {
+    await this.db
+      .update(recurringTransactions)
+      .set({ isPaused: true, updatedAt })
+      .where(eq(recurringTransactions.id, id));
+  }
+
+  async resume({ id, lastCreatedDate, updatedAt }: ResumeRecurringTransactionInput): Promise<void> {
+    await this.db
+      .update(recurringTransactions)
+      .set({ isPaused: false, lastCreatedDate, updatedAt })
+      .where(eq(recurringTransactions.id, id));
+  }
+
+  async findAllByUserId({
+    userId,
+    today,
+    status,
+  }: FindAllByUserIdInput): Promise<StoredRecurringTransaction[]> {
+    const statusCondition = status === undefined ? undefined : eq(buildStatus(today), status);
+
+    return this.findJoined(and(eq(recurringTransactions.userId, userId), statusCondition), today);
   }
 
   async findOneByUserIdAndId(
     userId: string,
     id: string,
+    today: string,
   ): Promise<StoredRecurringTransaction | null> {
     const [rule] = await this.findJoined(
       and(eq(recurringTransactions.userId, userId), eq(recurringTransactions.id, id)),
+      today,
     );
 
     return rule ?? null;
   }
 
-  async create(input: CreateRecurringTransactionInput): Promise<StoredRecurringTransaction> {
+  async create(input: CreateRecurringTransactionInput): Promise<string> {
     const id = generateId();
 
-    await this.db
-      .insert(recurringTransactions)
-      .values({ ...input, id, updatedAt: input.createdAt });
+    await this.db.insert(recurringTransactions).values({
+      ...input,
+      id,
+      lastDate: findLastRecurringDate(input),
+      updatedAt: input.createdAt,
+    });
 
-    const created = await this.findOneByUserIdAndId(input.userId, id);
-
-    if (!created) {
-      throw new Error('Created recurring transaction could not be loaded');
-    }
-
-    return created;
+    return id;
   }
 
   async update({
@@ -214,19 +265,11 @@ export class RecurringTransactionsRepository {
     values,
     lastCreatedDate,
     updatedAt,
-  }: UpdateRecurringTransactionInput): Promise<StoredRecurringTransaction> {
+  }: UpdateRecurringTransactionInput): Promise<void> {
     await this.db
       .update(recurringTransactions)
-      .set({ ...values, lastCreatedDate, updatedAt })
+      .set({ ...values, lastDate: findLastRecurringDate(values), lastCreatedDate, updatedAt })
       .where(and(eq(recurringTransactions.userId, userId), eq(recurringTransactions.id, id)));
-
-    const updated = await this.findOneByUserIdAndId(userId, id);
-
-    if (!updated) {
-      throw new Error('Updated recurring transaction could not be loaded');
-    }
-
-    return updated;
   }
 
   async deleteMany(userId: string, idList: string[]): Promise<void> {
@@ -237,9 +280,12 @@ export class RecurringTransactionsRepository {
       );
   }
 
-  private async findJoined(condition: SQL | undefined): Promise<StoredRecurringTransaction[]> {
+  private async findJoined(
+    condition: SQL | undefined,
+    today: string,
+  ): Promise<StoredRecurringTransaction[]> {
     const rowList = await this.db
-      .select(RECURRING_TRANSACTION_COLUMNS)
+      .select({ ...RECURRING_TRANSACTION_COLUMNS, status: buildStatus(today) })
       .from(recurringTransactions)
       .leftJoin(
         transactionCategories,

@@ -168,6 +168,8 @@ export type UpdateTransactionDto = {
     note?: string;
 };
 
+export type RecurringTransactionStatus = 'active' | 'paused' | 'finished';
+
 export type RecurrenceInterval = 'day' | 'week' | 'month' | 'year';
 
 export type RecurringTransactionResponseDto = {
@@ -184,9 +186,13 @@ export type RecurringTransactionResponseDto = {
     step: number;
     endDate: string | null;
     /**
-     * The nearest date from today on for which no transaction was created yet; null when none is left
+     * The nearest date from today on for which no transaction was created yet; null when none is left or the recurring transaction is paused
      */
     nextDate: string | null;
+    /**
+     * The status on the day of the request: finished when no date is left, also for a paused one
+     */
+    status: RecurringTransactionStatus;
     createdAt: string;
     updatedAt: string;
 };
@@ -727,6 +733,7 @@ export type RecurringTransactionsFindAllData = {
     query?: {
         page?: number;
         limit?: number;
+        status?: RecurringTransactionStatus;
     };
     url: '/api/v1/recurring-transactions';
 };
@@ -855,6 +862,54 @@ export type RecurringTransactionsUpdateResponses = {
 };
 
 export type RecurringTransactionsUpdateResponse = RecurringTransactionsUpdateResponses[keyof RecurringTransactionsUpdateResponses];
+
+export type RecurringTransactionsPauseData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/recurring-transactions/{id}/pause';
+};
+
+export type RecurringTransactionsPauseErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+    409: ErrorResponseDto;
+};
+
+export type RecurringTransactionsPauseError = RecurringTransactionsPauseErrors[keyof RecurringTransactionsPauseErrors];
+
+export type RecurringTransactionsPauseResponses = {
+    200: RecurringTransactionResponseDto;
+};
+
+export type RecurringTransactionsPauseResponse = RecurringTransactionsPauseResponses[keyof RecurringTransactionsPauseResponses];
+
+export type RecurringTransactionsResumeData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/recurring-transactions/{id}/resume';
+};
+
+export type RecurringTransactionsResumeErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+    409: ErrorResponseDto;
+};
+
+export type RecurringTransactionsResumeError = RecurringTransactionsResumeErrors[keyof RecurringTransactionsResumeErrors];
+
+export type RecurringTransactionsResumeResponses = {
+    200: RecurringTransactionResponseDto;
+};
+
+export type RecurringTransactionsResumeResponse = RecurringTransactionsResumeResponses[keyof RecurringTransactionsResumeResponses];
 
 export type AnalyticsGetMonthlySummaryData = {
     body?: never;
