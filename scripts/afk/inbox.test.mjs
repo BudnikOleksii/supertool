@@ -177,9 +177,10 @@ describe('listInbox: pull requests', () => {
 
   it('names a label of the pull request, but leaves a label of the story to the story', async () => {
     const ctx = createTestContext();
-    const story = ctx.gh.seedIssue({ labelList: ['needs human'], body: STORY_BODY });
+    const story = ctx.gh.seedIssue({ labelList: ['story', 'needs human'], body: STORY_BODY });
     const own = seedRiskyPull(ctx, {
       fileNameList: ['docs/notes.md'],
+      headRef: 'fix/notes',
       labelList: ['needs human'],
     });
 
