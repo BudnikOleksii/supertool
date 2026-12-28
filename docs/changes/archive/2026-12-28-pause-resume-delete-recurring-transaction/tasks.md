@@ -38,8 +38,8 @@ Acceptance criteria with a proof of their own: A1 and A2 are 6.1; A3 is the CI j
 
 ## 1. The port and the texts
 
-- [ ] 1.1 `create-backend-api.test.ts`: `recurringTransactions.pause` and `resume` send `POST …/:id/pause` and `…/:id/resume` and return the rule, `remove` sends `DELETE …/:id`; a 409 arrives as an `AppError` with the code `CONFLICT`. Then add the three methods to the port, the adapter and the fake.
-- [ ] 1.2 Register the namespace `recurringTransactionManage` (`recurring-transaction-manage.json`) in both places, add the texts of the table below in both locales, and rebuild `core` and `config`.
+- [x] 1.1 `create-backend-api.test.ts`: `recurringTransactions.pause` and `resume` send `POST …/:id/pause` and `…/:id/resume` and return the rule, `remove` sends `DELETE …/:id`; a 409 arrives as an `AppError` with the code `CONFLICT`. Then add the three methods to the port, the adapter and the fake.
+- [x] 1.2 Register the namespace `recurringTransactionManage` (`recurring-transaction-manage.json`) in both places, add the texts of the table below in both locales, and rebuild `core` and `config`.
 
 | Key | en | uk |
 |---|---|---|
@@ -56,13 +56,13 @@ Acceptance criteria with a proof of their own: A1 and A2 are 6.1; A3 is the CI j
 
 ## 2. The page of a rule
 
-- [ ] 2.1 `find-recurring-transaction-page.test.ts` in the entity: the first, a later and the last page, with and without a status; `null` when no page holds the rule and when a read fails. Move the search out of `redirect-to-saved-recurring-transaction` (`design.md` §3). The tests of the form slice stay unchanged and green.
+- [x] 2.1 `find-recurring-transaction-page.test.ts` in the entity: the first, a later and the last page, with and without a status; `null` when no page holds the rule and when a read fails. Move the search out of `redirect-to-saved-recurring-transaction` (`design.md` §3). The tests of the form slice stay unchanged and green.
 
 ## 3. The slice `recurring-transaction-manage`: `api`
 
 Each action takes `{ id, status, page, locale }`, where `status` and `page` are the ones of the list. The three share one private helper for the place of the list (`design.md` §2).
 
-- [ ] 3.1 `pause`:
+- [x] 3.1 `pause`:
   - it calls the port with the id and revalidates `/transactions/recurring` and `/transactions`;
   - without a filter, the rule still on the current page: `success` and no redirect;
   - without a filter, the rule now on page 2: a redirect to page 2;
@@ -70,40 +70,40 @@ Each action takes `{ id, status, page, locale }`, where `status` and `page` are 
   - filter `active`, the answer is a finished rule: the same as hidden;
   - the read of the list fails after the pause: `success` and no redirect;
   - `NOT_FOUND`, `CONFLICT`, `UNAUTHORIZED` and an unknown error come back as an error state, with no read, no revalidation and no redirect.
-- [ ] 3.2 `resume`: the same cases, with the filter `paused` as the one that hides the rule.
-- [ ] 3.3 `delete`: the same place as for a hidden rule, with and without a filter, page 2 of 2 that loses its only row included; the same failures.
+- [x] 3.2 `resume`: the same cases, with the filter `paused` as the one that hides the rule.
+- [x] 3.3 `delete`: the same place as for a hidden rule, with and without a filter, page 2 of 2 that loses its only row included; the same failures.
 
 ## 4. The slice `recurring-transaction-manage`: `ui`
 
 The test messages of the slice are in `ui/test-support/TestMessages.tsx`, as in `recurring-transaction-form`. Icon buttons with an accessible name, as in `TransactionRowActions`. They are always visible, not only on hover. The hooks with the pending and error state are private to `ui/recurring-transaction-row-actions/`. Hold a request pending with `prepareDeferred`.
 
-- [ ] 4.1 An active rule has "Pause" and no "Resume", a paused one "Resume" and no "Pause", a finished one neither; each has "Delete".
-- [ ] 4.2 Pause and resume: the action gets the id, the filter, the page and the locale; the button is disabled while it runs; `NOT_FOUND`, `CONFLICT` and an unknown error show their text, `UNAUTHORIZED` the link to sign-in; the button is enabled again after a failure; the next press removes the old message before the answer comes.
-- [ ] 4.3 The dialog names the amount and the interval and says that the created transactions stay. "Cancel" closes it and calls no action.
-- [ ] 4.4 The delete: the action gets the same input; while it runs, both buttons are disabled and Escape does not close the dialog; it closes after a success. After a failure it stays open with the text of `NOT_FOUND` or of an unknown error, or with the link to sign-in. The message goes away on the next confirm, before the answer, and when the dialog is opened again.
+- [x] 4.1 An active rule has "Pause" and no "Resume", a paused one "Resume" and no "Pause", a finished one neither; each has "Delete".
+- [x] 4.2 Pause and resume: the action gets the id, the filter, the page and the locale; the button is disabled while it runs; `NOT_FOUND`, `CONFLICT` and an unknown error show their text, `UNAUTHORIZED` the link to sign-in; the button is enabled again after a failure; the next press removes the old message before the answer comes.
+- [x] 4.3 The dialog names the amount and the interval and says that the created transactions stay. "Cancel" closes it and calls no action.
+- [x] 4.4 The delete: the action gets the same input; while it runs, both buttons are disabled and Escape does not close the dialog; it closes after a success. After a failure it stays open with the text of `NOT_FOUND` or of an unknown error, or with the link to sign-in. The message goes away on the next confirm, before the answer, and when the dialog is opened again.
 
 ## 5. The row, the screen and the page
 
-- [ ] 5.1 `row`: the slot gets the id, the status, the amount with its currency and the interval in words. "Edit" stays for every status. The card wraps, so that a message gets a line of its own (`design.md` §4). `RecurringTransactionListServer` passes the slot on.
-- [ ] 5.2 `screen` (add `recurringTransactionManage` to `ui/test-support/messages.ts`): a row has "Edit", "Pause" and "Delete", and a press on "Pause" calls the action with the filter and the page of the list.
-- [ ] 5.3 `server-actions/recurring-transaction-manage.ts` with its test (the ports of the request reach all three actions). The page passes the three actions to the screen.
+- [x] 5.1 `row`: the slot gets the id, the status, the amount with its currency and the interval in words. "Edit" stays for every status. The card wraps, so that a message gets a line of its own (`design.md` §4). `RecurringTransactionListServer` passes the slot on.
+- [x] 5.2 `screen` (add `recurringTransactionManage` to `ui/test-support/messages.ts`): a row has "Edit", "Pause" and "Delete", and a press on "Pause" calls the action with the filter and the page of the list.
+- [x] 5.3 `server-actions/recurring-transaction-manage.ts` with its test (the ports of the request reach all three actions). The page passes the three actions to the screen.
 
 ## 6. The browser
 
-- [ ] 6.1 `e2e` with `accountTest`; create the category and a monthly rule from today through the pages, as `recurring-transaction-form.spec.ts` does, and move the shared steps to `apps/e2e/src/support/`. Then, in this order:
+- [x] 6.1 `e2e` with `accountTest`; create the category and a monthly rule from today through the pages, as `recurring-transaction-form.spec.ts` does, and move the shared steps to `apps/e2e/src/support/`. Then, in this order:
   1. On `?status=active` press "Pause": the address stays and the page says that no recurring transaction has this status.
   2. Open the list without a filter: the row shows "Paused", no "Next date" and "Resume". Press "Resume" with the keyboard: the same row shows "Active", the next date it had before the pause, and "Pause".
   3. Press "Pause" in this list: the same row shows "Paused", no "Next date" and "Resume". From the press of "Resume" in step 2 to these checks there is no `goto` and no reload.
   4. On `?status=paused`, with the keyboard alone, open the dialog; it names the amount and "monthly"; "Cancel" keeps the row; open it again and confirm. The row is gone, the address stays, and the page says that no recurring transaction has this status.
   5. The list without a filter says that there are no recurring transactions. `/transactions?period=<month of the start date>` still has the transaction of today.
-- [ ] 6.2 `e2e` with `PHONE_VIEWPORT`: a second tab of the same context deletes the rule. In the first tab "Pause" shows that the rule no longer exists, the row still shows "Active" and the same "Next date" text as before the press, the message is inside the row and the page has no sideways overflow. "Delete" shows the same message in the dialog, which stays open.
-- [ ] 6.3 `recurring-transactions.spec.ts`: add the buttons "Pause" and "Delete" to the phone test of the first row, in both locales. The operator is read-only, so press none of them.
-- [ ] 6.4 Run the three specs of the recurring transactions with `--build`. No screen of the visual baselines changes.
-- [ ] 6.5 Visual QA (`docs/ai/knowledge/visual-qa.md`): both themes, phone and desktop, for a row of each status, the message in a row, the dialog and its message; and pause, resume and delete with the keyboard alone, the focus included.
+- [x] 6.2 `e2e` with `PHONE_VIEWPORT`: a second tab of the same context deletes the rule. In the first tab "Pause" shows that the rule no longer exists, the row still shows "Active" and the same "Next date" text as before the press, the message is inside the row and the page has no sideways overflow. "Delete" shows the same message in the dialog, which stays open.
+- [x] 6.3 `recurring-transactions.spec.ts`: add the buttons "Pause" and "Delete" to the phone test of the first row, in both locales. The operator is read-only, so press none of them.
+- [x] 6.4 Run the three specs of the recurring transactions with `--build`. No screen of the visual baselines changes.
+- [x] 6.5 Visual QA (`docs/ai/knowledge/visual-qa.md`): both themes, phone and desktop, for a row of each status, the message in a row, the dialog and its message; and pause, resume and delete with the keyboard alone, the focus included.
 
 ## 7. Documents and gates
 
-- [ ] 7.1 `docs/architecture/target-architecture.md`: §4 the feature `recurring-transaction-manage`, the slot of `recurring-transactions-list`, the search that the entity `recurring-transaction` got and its new user; the three methods of `RecurringTransactionsApi`; §15 the row `recurring-transactions`. `packages/{entities,features,surfaces,app-shell}/AGENTS.md`: their lists of slices and server actions.
-- [ ] 7.2 `pnpm turbo run test --filter=@supertool/entities --filter=@supertool/features --filter=@supertool/surfaces --filter=@supertool/app-shell --filter=@supertool/adapter-backend-api --filter=@supertool/money-tracker --force`.
-- [ ] 7.3 Apply the delta to `docs/specs/recurring-transactions/spec.md`, and let its Purpose say that the user also pauses, resumes and deletes rules from the list. Move this folder to the archive.
-- [ ] 7.4 `pnpm gates` is green on the last commit.
+- [x] 7.1 `docs/architecture/target-architecture.md`: §4 the feature `recurring-transaction-manage`, the slot of `recurring-transactions-list`, the search that the entity `recurring-transaction` got and its new user; the three methods of `RecurringTransactionsApi`; §15 the row `recurring-transactions`. `packages/{entities,features,surfaces,app-shell}/AGENTS.md`: their lists of slices and server actions.
+- [x] 7.2 `pnpm turbo run test --filter=@supertool/entities --filter=@supertool/features --filter=@supertool/surfaces --filter=@supertool/app-shell --filter=@supertool/adapter-backend-api --filter=@supertool/money-tracker --force`.
+- [x] 7.3 Apply the delta to `docs/specs/recurring-transactions/spec.md`, and let its Purpose say that the user also pauses, resumes and deletes rules from the list. Move this folder to the archive.
+- [x] 7.4 `pnpm gates` is green on the last commit.

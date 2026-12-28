@@ -19,6 +19,16 @@ export const MESSAGES = {
     empty: { title: 'Nothing repeats yet', description: 'What they are for' },
     error: { title: 'The list could not be loaded', description: 'Try again' },
   },
+  recurringTransactionManage: {
+    actions: { pause: 'Pause', resume: 'Resume', delete: 'Delete' },
+    dialog: {
+      title: 'Delete the rule?',
+      description: '{amount}, repeats {interval}.',
+      confirm: 'Yes, delete',
+      cancel: 'No',
+    },
+    errors: { UNKNOWN: 'It did not work.' },
+  },
   transactionsList: {
     pagination: { previous: 'Previous page', next: 'Next page', info: 'Page {page} of {total}' },
   },

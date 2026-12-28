@@ -25,4 +25,16 @@ export const createRecurringTransactionsApi = (
     reader.readContent(
       RecurringTransactionsApiService.recurringTransactionsUpdate({ client, path: { id }, body }),
     ),
+  pause: (id) =>
+    reader.readContent(
+      RecurringTransactionsApiService.recurringTransactionsPause({ client, path: { id } }),
+    ),
+  resume: (id) =>
+    reader.readContent(
+      RecurringTransactionsApiService.recurringTransactionsResume({ client, path: { id } }),
+    ),
+  remove: (id) =>
+    reader.readNothing(
+      RecurringTransactionsApiService.recurringTransactionsRemove({ client, path: { id } }),
+    ),
 });

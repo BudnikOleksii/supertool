@@ -7,6 +7,7 @@ import { fetchRecurringTransactions } from '@supertool/entities/src/recurring-tr
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
 import type { RecurringTransactionsSearchParams } from '../model/parse-recurring-transactions-search-params';
+import type { RenderRowActions } from './recurring-transaction-list-slots';
 
 import { buildRecurringListQuery } from '../model/build-recurring-list-query';
 import { RecurringTransactionCard } from './recurring-transaction-list-server/RecurringTransactionCard';
@@ -52,6 +53,7 @@ interface Props {
   params: RecurringTransactionsSearchParams;
   locale: string;
   renderPagination: RenderPagination;
+  renderRowActions: RenderRowActions;
 }
 
 export const RecurringTransactionListServer: FC<Props> = async ({
@@ -59,6 +61,7 @@ export const RecurringTransactionListServer: FC<Props> = async ({
   params,
   locale,
   renderPagination,
+  renderRowActions,
 }) => {
   const result = await fetchRecurringTransactions(
     recurringTransactionsApi,
@@ -89,6 +92,7 @@ export const RecurringTransactionListServer: FC<Props> = async ({
             recurringTransaction={recurringTransaction}
             listQuery={buildRecurringListQuery(params)}
             locale={locale}
+            renderRowActions={renderRowActions}
           />
         ))}
       </ul>

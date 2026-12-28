@@ -1,0 +1,12 @@
+.actions {
+  display: flex;
+
+  align-items: center;
+  gap: var(--spacing);
+}
+
+.message.message {
+  flex-basis: 100%;
+
+  min-width: 0;
+}

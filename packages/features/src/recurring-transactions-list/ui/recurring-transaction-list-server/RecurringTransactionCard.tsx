@@ -20,6 +20,8 @@ import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
+import type { RenderRowActions } from '../recurring-transaction-list-slots';
+
 import styles from './RecurringTransactionCard.module.scss';
 
 const ICON_SIZE = 16;
@@ -34,23 +36,27 @@ interface Props {
   recurringTransaction: RecurringTransactionResponseDto;
   listQuery: Record<string, string>;
   locale: string;
+  renderRowActions: RenderRowActions;
 }
 
 export const RecurringTransactionCard: FC<Props> = ({
   recurringTransaction,
   listQuery,
   locale,
+  renderRowActions,
 }) => {
   const translate = useTranslations(I18N_NAMESPACE.recurringTransactionsList);
   const { id, type, amount, currency, note, interval, step, status, nextDate, endDate } =
     recurringTransaction;
+  const formattedAmount = formatAmount(amount, currency, locale);
+  const formattedInterval = translate(`interval.${interval}`, { step });
 
   return (
     <li className={styles.card}>
       <div className={styles.content}>
         <div className={styles.line}>
           <Typography variant="body-m" fontWeight="semibold" className={styles.amount}>
-            {formatAmount(amount, currency, locale)}
+            {formattedAmount}
           </Typography>
           <Badge variant={type === TRANSACTION_TYPE.income ? 'success' : 'secondary'}>
             {translate(`type.${type}`)}
@@ -68,7 +74,7 @@ export const RecurringTransactionCard: FC<Props> = ({
           )}
         </div>
         <div className={styles.line}>
-          <Typography variant="body-s">{translate(`interval.${interval}`, { step })}</Typography>
+          <Typography variant="body-s">{formattedInterval}</Typography>
           {nextDate !== null && (
             <Typography variant="body-s">
               {translate('nextDate', { date: formatTransactionDate(nextDate, locale) })}
@@ -90,6 +96,7 @@ export const RecurringTransactionCard: FC<Props> = ({
       >
         <Pencil size={ICON_SIZE} />
       </Button>
+      {renderRowActions({ id, status, formattedAmount, formattedInterval })}
     </li>
   );
 };

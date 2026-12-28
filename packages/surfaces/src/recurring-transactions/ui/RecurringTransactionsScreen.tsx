@@ -6,8 +6,13 @@ import { Suspense } from 'react';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { RecurringTransactionsApi } from '@supertool/core/src/ports/backend-api';
+import type { DeleteRecurringTransactionAction } from '@supertool/features/src/recurring-transaction-manage/api/create-delete-recurring-transaction-action';
+import type { PauseRecurringTransactionAction } from '@supertool/features/src/recurring-transaction-manage/api/create-pause-recurring-transaction-action';
+import type { ResumeRecurringTransactionAction } from '@supertool/features/src/recurring-transaction-manage/api/create-resume-recurring-transaction-action';
+import { RecurringTransactionRowActions } from '@supertool/features/src/recurring-transaction-manage/ui/RecurringTransactionRowActions';
 import { buildRecurringListQuery } from '@supertool/features/src/recurring-transactions-list/model/build-recurring-list-query';
 import type { RecurringTransactionsSearchParams } from '@supertool/features/src/recurring-transactions-list/model/parse-recurring-transactions-search-params';
+import type { RenderRowActions } from '@supertool/features/src/recurring-transactions-list/ui/recurring-transaction-list-slots';
 import { RecurringStatusFilter } from '@supertool/features/src/recurring-transactions-list/ui/RecurringStatusFilter';
 import type { RenderPagination } from '@supertool/features/src/recurring-transactions-list/ui/RecurringTransactionListServer';
 import { RecurringTransactionListServer } from '@supertool/features/src/recurring-transactions-list/ui/RecurringTransactionListServer';
@@ -23,6 +28,9 @@ interface Props {
   recurringTransactionsApi: RecurringTransactionsApi;
   params: RecurringTransactionsSearchParams;
   locale: string;
+  pauseRecurringTransactionAction: PauseRecurringTransactionAction;
+  resumeRecurringTransactionAction: ResumeRecurringTransactionAction;
+  deleteRecurringTransactionAction: DeleteRecurringTransactionAction;
 }
 
 const listFallback = <TransactionListSkeleton />;
@@ -35,8 +43,21 @@ export const RecurringTransactionsScreen: FC<Props> = ({
   recurringTransactionsApi,
   params,
   locale,
+  pauseRecurringTransactionAction,
+  resumeRecurringTransactionAction,
+  deleteRecurringTransactionAction,
 }) => {
   const translate = useTranslations(`${I18N_NAMESPACE.recurringTransactionsSurface}.list`);
+  const renderRowActions: RenderRowActions = (rowActionsParams) => (
+    <RecurringTransactionRowActions
+      {...rowActionsParams}
+      pauseAction={pauseRecurringTransactionAction}
+      resumeAction={resumeRecurringTransactionAction}
+      deleteAction={deleteRecurringTransactionAction}
+      listStatus={params.status}
+      page={params.page}
+    />
+  );
 
   return (
     <section className={styles.container}>
@@ -61,6 +82,7 @@ export const RecurringTransactionsScreen: FC<Props> = ({
           params={params}
           locale={locale}
           renderPagination={renderPagination}
+          renderRowActions={renderRowActions}
         />
       </Suspense>
     </section>

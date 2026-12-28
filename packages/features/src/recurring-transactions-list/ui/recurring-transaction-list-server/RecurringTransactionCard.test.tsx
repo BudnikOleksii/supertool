@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { RecurringTransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
+
+import type { RenderRowActions } from '../recurring-transaction-list-slots';
 
 import { buildRecurringTransaction } from '../test-support/build-recurring-transaction';
 import { TestMessages } from '../test-support/TestMessages';
@@ -13,6 +15,8 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {
   return { Link: TestLink };
 });
 
+const renderRowActions = vi.fn<RenderRowActions>();
+
 const NOTE = 'Flat in the centre';
 
 const renderCard = (override: Partial<RecurringTransactionResponseDto> = {}): void => {
@@ -22,13 +26,35 @@ const renderCard = (override: Partial<RecurringTransactionResponseDto> = {}): vo
         recurringTransaction={buildRecurringTransaction(override)}
         listQuery={{ status: 'paused', page: '2' }}
         locale="en"
+        renderRowActions={renderRowActions}
       />
     </ul>,
     { wrapper: TestMessages },
   );
 };
 
+afterEach(() => {
+  renderRowActions.mockReset();
+});
+
 describe('RecurringTransactionCard', () => {
+  it.each(['active', 'paused', 'finished'] as const)(
+    'hands the actions of a rule with the status %s what the row shows',
+    (status) => {
+      renderRowActions.mockReturnValue('the actions');
+
+      renderCard({ status });
+
+      expect(screen.getByRole('listitem').textContent).toContain('the actions');
+      expect(renderRowActions).toHaveBeenCalledExactlyOnceWith({
+        id: 'rule-1',
+        status,
+        formattedAmount: '$1,234.56',
+        formattedInterval: 'every 2 weeks',
+      });
+    },
+  );
+
   it('shows every value of a recurring transaction in one row', () => {
     renderCard();
 
