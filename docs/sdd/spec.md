@@ -2,7 +2,7 @@
 
 `afk` is supertool's own spec-driven delivery framework. Independent role agents run in loops on the owner's machine and coordinate only through GitHub issues, pull requests and labels. This document is the contract that cards SDD-02 to SDD-10 implement. Decisions behind it are T-01 to T-05, T-17, T-18, T-21, T-22, T-25, T-26, T-30 to T-39 and T-63 to T-65 in [decisions.md](../modernization/decisions.md).
 
-Depth is uneven on purpose (T-35). The delivery half (team lead, code reviewer, bug fixer, runner, claim, merge) is specified in full. The discovery half (researcher, concept reviewer, product manager, PRD reviewer) and the bug hunter are specified as contracts only; their internals are written in SDD-07 to SDD-09 from pilot experience.
+Depth is uneven on purpose (T-35). The delivery half (team lead, code reviewer, bug fixer, runner, claim, merge) is specified in full. The product manager and the PRD reviewer are in §3.5 and §3.6. The researcher, the concept reviewer and the bug hunter are specified as contracts only; their internals are written in SDD-08 and SDD-09 from pilot experience.
 
 ## 1. Principles
 
@@ -132,6 +132,26 @@ On the PR of a story (head branch `TOOLS-<issue>/*`, issue with the `story` labe
   - **What it does not show.** With step 7.5 and the section "Story items" cut out of the skill, all four defect cases that were tried stayed green: the suite then measures the model more than the skill. A green record means "still finds these defects", not "every part of the skill works". The results are in `docs/sdd/evals/code-reviewer/README.md`.
   - **The cases are not for tuning.** An expectation is not changed to fit an answer, and a red record stays. The cases with `isHoldOut` run only in the full suite; do not read their results while you change the skill.
 
+### 3.5 Product manager: phases (SDD-07)
+
+One concept moves through these phases. The skill is `.claude/skills/afk-product-manager/SKILL.md`, the shape of the files its `template.md` (section 9.5).
+
+| Phase | Executor | What happens | Next |
+|---|---|---|---|
+| `grill` | model | claim the concept, move it to `in discovery`, create the branch `TOOLS-<concept>/prd-<slug>`; read the repository, research, post one `kind=grill` comment with numbered questions and a recommended answer each; set `needs input`, release the claim | `answers`, or `write` when nothing is open |
+| `answers` | model | claim again, read the answers; with no comment of the owner after the questions it only finishes the hand-over and waits; an open question after round 2 takes the recommended answer and is listed in the PRD as an assumption | `write`, or `grill` round 2 |
+| `write` | model | the PRD and the story files, the format check, the pull request with the label `PRD` | `gate` |
+| `gate`, `merge` | **script only** | as for a story; after the merge the runner creates the story issues (section 10) | `fix`, `merge`, done |
+| `fix` | model | must-fix findings of the PRD reviewer, comments of the human, a conflict with `main`; at most 3 rounds | `gate` |
+
+- **It asks only what the owner decides:** scope, what a user sees, money and existing data. A fact in the repository is never a question. It never decides silently: what nobody answered is listed under `## Assumptions`, and the owner accepts it with `approved`.
+- **It writes story files, no spec delta (T-156).** The spec writer of each story writes the delta against the code of that day.
+- **It writes no code and creates no issue.** Its pull request holds `docs/product/prds/**` and, for a real impact, `docs/architecture/target-architecture.md` (T-31).
+
+### 3.6 PRD reviewer (SDD-07)
+
+One tick gives one pull request with the label `PRD` a verdict for its head SHA; the skill is `.claude/skills/afk-prd-reviewer/SKILL.md`. It has no story items (section 3.4): the reviewer states the verdict, and `pass` means no must-fix. It checks the files of the pull request, the answers of the owner, the scope, each story on its own, testable behaviours, edge cases, size and order, consistency with the rules, specs and earlier PRDs, and the architecture impact. A must-fix is a text from which a team lead would build the wrong thing, could not build it, or could not tell when it is done. Its comment starts with a short summary for the owner, who decides with `approved`. No eval suite measures this role yet: the first real PRDs are its first cases.
+
 ## 4. Labels
 
 Label names live in `afk.config.json`; scripts and skills refer to them by key, never by literal string.
@@ -234,7 +254,7 @@ The numbers are starting values, recalibrated from the prototype checks and the 
   - `envExamplePaths`: the files, relative to the root, whose variable names the redaction of comments reads (section 11). `[]` says that the repository has none; then only the known secret shapes are redacted. A file that is named here and cannot be read stops the script (T-135).
 - **The tests do not read this config.** They take `scripts/afk/testing/afk.config.json`. Only `scripts/afk/repository.test.mjs` checks the values of this repository: this file, the Storybook glob, the scripts of `ci.yml` and the names in the env examples. A second repository writes its own version of that one test file and takes the others as they are.
 - **`labelDetails`** holds the colour and description of each label, keyed like `labels`, so `labels` keeps its `key: name` shape. `pnpm afk:bootstrap-labels` creates or updates the labels from both maps.
-- **`tickBudgetUsd` is optional in the schema, required to run.** Only `team-lead` (15) and `code-reviewer` (5) have a decided value (T-37); the other roles are in the config with their T-33 / T-89 / T-92 model and no budget. The runner refuses to start a role without `tickBudgetUsd`. Each role's card (SDD-07 to SDD-09) decides its number.
+- **`tickBudgetUsd` is optional in the schema, required to run.** `team-lead` (15) and `code-reviewer` (5) have a decided value (T-37); `product-manager` (8) and `prd-reviewer` (5) have a starting value until the first PRD is measured (SDD-07); the other roles are in the config with their T-33 / T-89 / T-92 model and no budget. The runner refuses to start a role without `tickBudgetUsd`. The card of each of them (SDD-08, SDD-09) decides its number.
 - **`evals`** (optional) is the directory of the eval cases and records (section 3.4). Without it `pnpm afk:evals check` says so and passes, so a repository without reviewed pull requests needs no cases.
 - **`riskyPaths`** includes `**/openapi.json` for "the OpenAPI output" of T-22. `apps/api/openapi.json` is git-ignored today, so the entry matters only if that changes.
 
@@ -500,7 +520,6 @@ The pilot runs one team-lead instance (T-35). A second instance is allowed after
 
 ## 15. What is deliberately not decided here
 
-- Whether the PM writes spec deltas in the PRD PR, or only the story files (SDD-07).
-- Whether discovery roles need their own change folders (SDD-07, SDD-08).
+- Whether the researcher and the concept reviewer need their own change folders (SDD-08). The product manager needs none (T-156).
 - Codex as the code reviewer (a follow-up of SDD-06, T-65).
 - A second team-lead instance and Orca as an executor (after the pilot report).

@@ -643,6 +643,26 @@ describe('the item of a tick (T-131)', () => {
   });
 });
 
+// The writes of one tick that ends with questions to the owner.
+const askQuestions = async (ctx) => {
+  const number = ctx.gh.seedIssue({ labelList: ['idea', 'approved concept'] });
+  const marker = { role: 'product-manager', agent: 'product-manager-1' };
+  const claim = { number, agent: marker.agent };
+
+  await claimItem(ctx, claim);
+  await moveLabel(ctx, { number, from: 'approvedConcept', to: 'inDiscovery' });
+
+  const { id } = ctx.gh.seedComment({
+    number,
+    body: withMarker({ ...marker, kind: 'status', phase: 'answers', round: 1 }),
+  });
+
+  await moveLabel(ctx, { number, from: 'none', to: 'needsInput' });
+  await releaseClaim(ctx, claim);
+
+  return { number, statusCommentId: id };
+};
+
 describe('product-manager queue', () => {
   it('takes a concept that the human approved', async () => {
     const ctx = createQueueContext();
@@ -696,6 +716,25 @@ describe('product-manager queue', () => {
 
     expect(waiting.skippedList).toEqual([{ number, reason: SKIP_REASON.NEEDS_INPUT }]);
     expect(answered.item).toMatchObject({ number, inputAnswered: true });
+  });
+
+  it('keeps the phase of a concept that comes back with an answer', async () => {
+    const ctx = createQueueContext();
+    const { number, statusCommentId } = await askQuestions(ctx);
+    const waiting = await getPmQueue(ctx);
+
+    ctx.clock.advanceMinutes(1);
+    ctx.gh.seedComment({ number, body: '1A, 2B' });
+
+    const { item } = await getPmQueue(ctx);
+
+    expect(waiting.skippedList).toEqual([{ number, reason: SKIP_REASON.NEEDS_INPUT }]);
+    expect(item).toMatchObject({
+      number,
+      held: false,
+      inputAnswered: true,
+      resume: { phase: 'answers', statusCommentId },
+    });
   });
 
   it('does not offer a new proposal or a story', async () => {

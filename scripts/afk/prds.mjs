@@ -23,8 +23,12 @@ const STORY_PATH_PATTERN = /^stories\/(?<id>\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*)\.md$
 const TITLE_PATTERN = /^# (?<title>\S.*)$/;
 const SECTION_PATTERN = /^## (?<name>\S.*?)\s*$/gm;
 const DEPENDENCY_LINE_PATTERN = /^Depends on: *(?<ids>\S.*)$/gm;
-// What a person would read as a dependency: a list item, bold text, another case, no colon.
-const DEPENDENCY_LIKE_LINE_PATTERN = /^[ \t>*_-]*depends on\b.*$/gim;
+/*
+ * What a person would read as a dependency: a list item, bold text, another case, no colon. The name
+ * of a story file has to follow, because a behaviour can start with the same words.
+ */
+const DEPENDENCY_LIKE_LINE_PATTERN =
+  /^[ \t>*_-]*(?:\d+[.)][ \t]+)?[*_]*depends on\b[ \t:*_`]*(?:(?:the )?stor(?:y|ies)[ \t:`]+)?(?:\S*\/)?\d{2}-[a-z].*$/gim;
 const STORY_MARKER_PATTERN = /<!-- prd-story: (?<key>\S+) -->/;
 const REQUIRED_SECTION_LIST = ['Problem', 'Goals', 'Non-goals', 'Architecture impact'];
 const REQUIRED_ITEM_KIND_MAP = {
