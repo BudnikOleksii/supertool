@@ -103,65 +103,14 @@ const getUpdateList = (): unknown[][] => repository.updateLastCreatedDate.mock.c
 
 const runCheck = async (
   service: DueTransactionsService,
-  { now = NOW, signal = new AbortController().signal } = {},
-): Promise<void> => service.createDueTransactions({ now, signal });
+  signal = new AbortController().signal,
+): Promise<void> => service.createDueTransactions({ now: NOW, signal });
 
 beforeEach(() => {
   vi.resetAllMocks();
   repository.runInTransaction.mockImplementation(
     async (callback: (bound: typeof repository) => Promise<unknown>) => callback(repository),
   );
-});
-
-describe('DueTransactionsService dates', () => {
-  it('creates the transaction of a day from its first moment in the time zone', async () => {
-    const service = await createService();
-    const rule = buildRule({
-      startDate: '2026-01-01',
-      interval: 'day',
-      lastCreatedDate: '2026-12-31',
-    });
-    storeRules([rule]);
-
-    await runCheck(service, { now: new Date('2026-12-31T21:59:59Z') });
-    expect(repository.insertTransactions).not.toHaveBeenCalled();
-
-    await runCheck(service, { now: new Date('2026-12-31T22:00:00Z') });
-    expect(repository.insertTransactions.mock.calls).toEqual([[rule, ['2027-01-01']]]);
-    expect(getUpdateList()).toEqual([['rule-1', '2027-01-01']]);
-  });
-
-  it('takes the dates and the values from the rule that was read with the lock', async () => {
-    const service = await createService();
-    const lockedRule = buildRule({
-      interval: 'day',
-      amount: '1.00',
-      lastCreatedDate: '2027-01-03',
-      startDate: '2027-01-01',
-    });
-    storeRules([buildRule({ interval: 'day', startDate: '2027-01-01' })]);
-    repository.findOneForUpdate.mockResolvedValue(lockedRule);
-
-    await runCheck(service);
-
-    expect(repository.insertTransactions.mock.calls).toEqual([[lockedRule, ['2027-01-04', TODAY]]]);
-  });
-
-  it.each([
-    ['is gone', null],
-    ['was done by another process', buildRule({ lastCreatedDate: TODAY })],
-  ])('creates nothing when the rule %s', async (_name, lockedRule) => {
-    const service = await createService();
-    storeRules([buildRule()]);
-    repository.findOneForUpdate.mockResolvedValue(lockedRule);
-
-    await runCheck(service);
-
-    expect(repository.insertTransactions).not.toHaveBeenCalled();
-    expect(repository.updateLastCreatedDate).not.toHaveBeenCalled();
-    expect(logger.error).not.toHaveBeenCalled();
-    expect(analyticsCache.invalidateUser).toHaveBeenCalledWith('user-1');
-  });
 });
 
 describe('DueTransactionsService failures', () => {
@@ -239,23 +188,7 @@ describe('DueTransactionsService failures', () => {
   });
 });
 
-describe('DueTransactionsService cache and stop', () => {
-  it('drops the numbers of the user after the database transaction, also after a failure', async () => {
-    const service = await createService();
-    storeThreeRules();
-    refuseRule('rule-2', buildRefusal());
-    const eventList: string[] = [];
-    repository.runInTransaction.mockImplementation(
-      async (callback: (bound: typeof repository) => Promise<unknown>) =>
-        callback(repository).finally(() => eventList.push('end')),
-    );
-    analyticsCache.invalidateUser.mockImplementation((userId: string) => eventList.push(userId));
-
-    await runCheck(service);
-
-    expect(eventList).toEqual(['end', 'user-1', 'end', 'user-2', 'end', 'user-3']);
-  });
-
+describe('DueTransactionsService stop', () => {
   it('finishes the current rule after the stop signal and starts no other', async () => {
     const service = await createService();
     const abortController = new AbortController();
@@ -264,7 +197,7 @@ describe('DueTransactionsService cache and stop', () => {
       abortController.abort();
     });
 
-    await runCheck(service, { signal: abortController.signal });
+    await runCheck(service, abortController.signal);
 
     expect(getUpdateList()).toEqual([['rule-1', TODAY]]);
   });

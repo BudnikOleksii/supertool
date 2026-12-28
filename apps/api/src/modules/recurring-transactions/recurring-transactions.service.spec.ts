@@ -209,14 +209,6 @@ describe('RecurringTransactionsService.create', () => {
   it('stores the rule with the default values and creates the transaction of today', async () => {
     const service = await createService();
     const lockedRule = storeOnCreate();
-    repository.runInTransaction.mockImplementation(
-      async (callback: (bound: typeof repository) => Promise<unknown>) => {
-        const result = await callback(repository);
-        expect(analyticsCache.invalidateUser).not.toHaveBeenCalled();
-
-        return result;
-      },
-    );
 
     expect(await service.create(USER_ID, buildDto())).toEqual({
       ...buildAnswer(),

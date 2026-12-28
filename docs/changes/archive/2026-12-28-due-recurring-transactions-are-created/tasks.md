@@ -20,11 +20,11 @@ No new dependency, no new environment variable, no change of the shape of the AP
 
 ## Proof of each behaviour
 
-All paths are under `apps/api/`. `due` is `test/integration/due-transactions.integration.spec.ts` (Postgres), `dates` is `src/modules/recurring-transactions/find-due-date-list.spec.ts`, `job` is `src/modules/recurring-transactions/due-transactions.service.spec.ts`, `scheduler` is `src/modules/recurring-transactions/due-transactions.scheduler.spec.ts`, `service` is `src/modules/recurring-transactions/recurring-transactions.service.spec.ts`, `cache` is `src/modules/analytics/analytics-cache.service.spec.ts`, `pool` is `src/database/log-pool-errors.spec.ts`.
+All paths are under `apps/api/`. `due` is `test/integration/due-transactions.integration.spec.ts` (Postgres), `dates` is `src/modules/recurring-transactions/find-due-date-list.spec.ts`, `job` is `src/modules/recurring-transactions/due-transactions.service.spec.ts`, `rule` is `src/modules/recurring-transactions/recurring-transaction-dates.service.spec.ts` (added in the review; it took the cases of 2.2 about the dates, the lock and the cache from `job`), `scheduler` is `src/modules/recurring-transactions/due-transactions.scheduler.spec.ts`, `service` is `src/modules/recurring-transactions/recurring-transactions.service.spec.ts`, `cache` is `src/modules/analytics/analytics-cache.service.spec.ts`, `pool` is `src/database/log-pool-errors.spec.ts`.
 
 | Behaviour | Proof | Steps |
 |---|---|---|
-| B1, when | `scheduler` for the interval; `job` for the first moment of a day in the time zone | 2.2, 3.1 |
+| B1, when | `scheduler` for the interval; `rule` for the first moment of a day in the time zone | 2.2, 3.1 |
 | B1, the values | `due` | 4.2 |
 | B2 | `due`; `service` | 2.4, 4.1 |
 | B3 | `due`, with a new start of the API; `dates` | 1.1, 4.2, 4.3 |
@@ -32,8 +32,8 @@ All paths are under `apps/api/`. `due` is `test/integration/due-transactions.int
 | B5, a stop in the middle | `due` | 4.4 |
 | B5, a restart | `due` | 4.2 |
 | B5, two processes | `due` | 4.5 |
-| B6, created by the job | `due`; `job`; `cache` | 1.3, 2.2, 4.6 |
-| B6, created by the request that stores the rule | `due`; `service` | 2.4, 4.6 |
+| B6, created by the job | `due`; `rule`; `cache` | 1.3, 2.2, 4.6 |
+| B6, created by the request that stores the rule | `due`; `rule`; `service` | 2.4, 4.6 |
 | B7 | `due` | 4.7 |
 | B8 | `due`; `job`; `scheduler`; `pool` for a lost connection | 1.4, 2.2, 3.1, 4.4, 4.8 |
 
