@@ -506,3 +506,21 @@ describe('createGh pull body (T-77)', () => {
     expect(dryRunGh.plannedCallList).toHaveLength(1);
   });
 });
+
+describe('createIssue', () => {
+  it('creates an issue with its labels in one call', async () => {
+    const { run, callList } = createRunner([{ stdout: { number: 12 } }]);
+
+    await createGh({ run }).createIssue({ title: 'T', body: 'B', labelList: ['story'] });
+
+    expect(callList[0].argList).toEqual([
+      'api',
+      '--method',
+      'POST',
+      'repos/{owner}/{repo}/issues',
+      '--input',
+      '-',
+    ]);
+    expect(JSON.parse(callList[0].input)).toEqual({ title: 'T', body: 'B', labels: ['story'] });
+  });
+});

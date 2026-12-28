@@ -315,6 +315,10 @@ jobs:
         run: |
           node scripts/check-ai-setup.mjs
 
+      - name: Check the format of the PRDs
+        run: |
+          node scripts/afk/prds.mjs check
+
       - name: Check that the code reviewer was measured
         run: |
           node scripts/afk/evals.mjs check

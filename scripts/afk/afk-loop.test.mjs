@@ -37,6 +37,12 @@ import {
   stubStaleBlockedList,
   withMarker,
 } from './testing/fixtures.mjs';
+import {
+  createPrdFileMap,
+  failSecondIssue,
+  listPrdFileNames,
+  seedPrdFiles,
+} from './testing/prd-fixtures.mjs';
 
 const MS_PER_MINUTE = 60_000;
 const CODE_REVIEWER_IDLE_MINUTES = 3;
@@ -2753,5 +2759,189 @@ describe('runLoop: auto-merge applies to story issues only', () => {
 
     expect(harness.logList()[0].directive).toMatch(/ready for a human merge$/);
     expect(listWriteCallList(harness.ctx)).not.toContain('mergePull');
+  });
+});
+
+const PM_AGENT = 'product-manager-1';
+
+const seedConcept = (ctx, phase) => {
+  const number = ctx.gh.seedIssue({ labelList: ['idea', 'in discovery'] });
+  const marker = { role: 'product-manager', agent: PM_AGENT };
+
+  ctx.gh.seedComment({
+    number,
+    body: withMarker({ ...marker, kind: 'claim', at: ctx.clock.now().toISOString() }),
+  });
+  ctx.gh.seedLabel({ number, labelName: 'in progress' });
+  ctx.gh.seedComment({ number, body: withMarker({ ...marker, kind: 'status', phase }) });
+  ctx.clock.advanceMinutes(1);
+
+  return number;
+};
+
+const seedPrdVerdict = (ctx, pr) =>
+  ctx.gh.seedComment({
+    number: pr,
+    body: withMarker({
+      role: 'prd-reviewer',
+      agent: 'prd-reviewer-1',
+      kind: 'review',
+      sha: HEAD_SHA,
+      verdict: 'pass',
+      mustfix: 0,
+    }),
+  });
+
+const seedGreenChecks = (ctx) => {
+  ctx.gh.store.requiredCheckList = ['ci-ok'];
+  ctx.gh.store.checkRunMap.set(HEAD_SHA, [
+    { name: 'ci-ok', status: 'completed', conclusion: 'success' },
+  ]);
+};
+
+const seedPrdReview = (ctx, { pr, isApproved }) => {
+  ctx.clock.advanceMinutes(1);
+  seedPrdVerdict(ctx, pr);
+
+  if (isApproved) {
+    ctx.gh.seedLabel({ number: pr, labelName: 'approved' });
+  }
+
+  ctx.clock.advanceMinutes(1);
+};
+
+const createPrdScene = ({
+  phase = 'gate',
+  labelList = ['PRD'],
+  isApproved = true,
+  fileMap = createPrdFileMap(),
+} = {}) => {
+  const harness = createAutoMergeHarness({ role: 'product-manager' });
+  const { ctx } = harness;
+  const concept = seedConcept(ctx, phase);
+
+  seedPrdFiles(ctx.gh, { headSha: HEAD_SHA, fileMap });
+  seedGreenChecks(ctx);
+
+  const pr = ctx.gh.seedPull({
+    headSha: HEAD_SHA,
+    headRef: `TOOLS-${concept}/prd`,
+    headPushedAt: ctx.clock.now().toISOString(),
+    fileNameList: listPrdFileNames(fileMap),
+    labelList,
+  });
+
+  seedPrdReview(ctx, { pr, isApproved });
+
+  return { harness, ctx, concept, pr };
+};
+
+const listStoryIssueList = (ctx) => ctx.gh.listIssues({ labelList: ['story'] });
+
+describe('runLoop: a PRD merges only as a PRD (#363)', () => {
+  it('waits for the approved of a human, also outside the risky paths', async () => {
+    const { harness, ctx } = createPrdScene({ isApproved: false });
+
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0].directive).toMatch(WAITS_ON_HUMAN);
+    expect(listWriteCallList(ctx)).not.toContain('mergePull');
+  });
+
+  it('moves to merge without a model once every gate passes', async () => {
+    const { harness, ctx, concept } = createPrdScene();
+
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toEqual([]);
+    expect(listStatusMarkerList(ctx, concept).at(-1)).toMatchObject({ phase: 'merge' });
+  });
+
+  it.each(['gate', 'merge'])(
+    'gives a pull request without the label PRD to a human in the phase %s',
+    async (phase) => {
+      const { harness, ctx, concept, pr } = createPrdScene({ phase, labelList: [] });
+
+      await harness.run({ once: true });
+
+      expect(harness.logList()[0].directive).toBe(
+        `AFK-NEXT: human #${concept}: PR #${pr} has no label "PRD", so it cannot merge as a PRD`,
+      );
+      expect(ctx.gh.getLabelNameList(concept)).toContain('needs human');
+      expect(ctx.gh.getLabelNameList(concept)).not.toContain('in progress');
+      expect(listWriteCallList(ctx)).not.toContain('mergePull');
+    },
+  );
+
+  it('does not merge a PRD with a wrong format', async () => {
+    const { harness, ctx } = createPrdScene({
+      phase: 'merge',
+      fileMap: createPrdFileMap({ 'prd.md': '# Title' }),
+    });
+
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0].directive).toContain('needs the section "## Problem"');
+    expect(listWriteCallList(ctx)).not.toContain('mergePull');
+  });
+});
+
+describe('runLoop: the stories of a merged PRD (#363)', () => {
+  it('merges, creates the stories, then closes the concept and releases the claim', async () => {
+    const { harness, ctx, concept, pr } = createPrdScene({ phase: 'merge' });
+
+    await harness.run({ once: true });
+
+    const storyList = await listStoryIssueList(ctx);
+    const callList = listWriteCallList(ctx);
+
+    expect(storyList).toHaveLength(2);
+    expect(callList.indexOf('mergePull')).toBeLessThan(callList.indexOf('createIssue'));
+    expect(callList.lastIndexOf('createIssue')).toBeLessThan(callList.indexOf('closeIssue'));
+    expect(await getIssueState(ctx, concept)).toBe('closed');
+    expect(ctx.gh.getLabelNameList(concept)).not.toContain('in progress');
+    expect(harness.logList()[0]).toMatchObject({
+      costUsd: 0,
+      merge: { pr, mergedBy: 'runner', storyList: storyList.map(({ number }) => ({ number })) },
+    });
+  });
+
+  it('creates the stories after a human merged the PRD and GitHub closed the concept', async () => {
+    const { harness, ctx, concept, pr } = createPrdScene();
+
+    closePullWithStory(ctx, { story: concept, pr });
+    await harness.run({ once: true });
+
+    expect(await listStoryIssueList(ctx)).toHaveLength(2);
+    expect(harness.logList()[0].merge).toMatchObject({ pr, mergedBy: 'human' });
+  });
+
+  it('creates the missing stories in the next tick when GitHub fails between two of them', async () => {
+    const { harness, ctx, concept } = createPrdScene({ phase: 'merge' });
+
+    failSecondIssue(ctx.gh);
+
+    await harness.run({ once: true });
+
+    const stateAfterFailure = await getIssueState(ctx, concept);
+
+    await harness.run({ once: true });
+
+    expect(stateAfterFailure).toBe('open');
+    expect(await listStoryIssueList(ctx)).toHaveLength(2);
+    expect(await getIssueState(ctx, concept)).toBe('closed');
+  });
+
+  it('asks a human when a human merged a PRD that no story can be made from', async () => {
+    const { harness, ctx, concept, pr } = createPrdScene({
+      fileMap: createPrdFileMap({ 'prd.md': '# Title' }),
+    });
+
+    ctx.gh.closePull(pr);
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0].directive).toContain('no stories were created');
+    expect(ctx.gh.getLabelNameList(concept)).toContain('needs human');
+    expect(await listStoryIssueList(ctx)).toEqual([]);
   });
 });
