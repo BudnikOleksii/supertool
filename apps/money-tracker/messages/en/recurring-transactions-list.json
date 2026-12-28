@@ -1,0 +1,35 @@
+{
+  "type": {
+    "income": "Income",
+    "expense": "Expense"
+  },
+  "status": {
+    "active": "Active",
+    "paused": "Paused",
+    "finished": "Finished"
+  },
+  "interval": {
+    "day": "{step, plural, =1 {daily} other {every # days}}",
+    "week": "{step, plural, =1 {weekly} other {every # weeks}}",
+    "month": "{step, plural, =1 {monthly} other {every # months}}",
+    "year": "{step, plural, =1 {yearly} other {every # years}}"
+  },
+  "nextDate": "Next date: {date}",
+  "endDate": "Ends: {date}",
+  "filter": {
+    "label": "Filter by status",
+    "all": "All statuses"
+  },
+  "empty": {
+    "title": "No recurring transactions yet",
+    "description": "A recurring transaction describes a payment or an income that repeats, such as rent, a subscription or a salary. Its transactions are then created for you on each date."
+  },
+  "noMatches": {
+    "title": "No recurring transaction has this status",
+    "description": "Choose another status or show all statuses."
+  },
+  "error": {
+    "title": "Couldn’t load recurring transactions",
+    "description": "Something went wrong while loading the list. Please try again."
+  }
+}

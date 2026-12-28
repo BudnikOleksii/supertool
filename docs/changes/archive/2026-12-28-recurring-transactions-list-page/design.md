@@ -26,6 +26,8 @@
 
 No screen creates a rule before story 07, a spec may neither call the API nor write to the database, and the text of a phone row needs a browser test. So the setup of the suite, which already truncates and seeds the database, inserts rules of the operator after the seed. The operator is read-only, so the specs can rely on them.
 
+They are also the proof of the plural forms of the interval: the first page has each unit with each critical step, because no unit test can read the messages of the app with `next-intl`.
+
 The rules must create no transactions, or the baselines of the operator change. The active ones start in 2099, one is paused, and one is finished with `last_created_date` equal to `last_date`.
 
 Rejected: rules in the seed of the API. It would change the data of every local installation for the sake of a test.

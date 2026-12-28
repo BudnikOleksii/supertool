@@ -36,17 +36,18 @@ What a run does:
 
 1. Starts the compose project `supertool-e2e` (`docker-compose.yml`): Postgres 16 with the database `supertool_e2e` on `127.0.0.1:5433` (tmpfs, no volume) and the pinned Playwright browser server on `127.0.0.1:3200`.
 2. Playwright starts the API (`node dist/main.js`, port 3001) and the web app (`next start`, port 3000) from the build output, pointed at the e2e database. It never reuses a server that is already listening. The API runs with `NODE_ENV=development`, because the suite disables the auth rate limit and the API refuses that in production; not with `test`, because better-auth then skips its origin check. The web app runs with `NODE_ENV=production`.
-3. `src/setup/global-setup.ts` truncates every table and re-runs the seed, so each run starts from the same data.
+3. `src/setup/global-setup.ts` truncates every table, re-runs the seed and inserts the recurring transactions of the operator (`insert-operator-rules.ts`), so each run starts from the same data.
 4. The `setup` project signs in once as the seeded operator and stores the session in `.auth/operator.json`; the `desktop` and `mobile` projects reuse it.
 5. The stack is removed.
 
 ## Data rules
 
-- **The reset only ever touches the e2e database.** The host and the database name are constants (only the port comes from the runner), and `src/setup/reset-database.ts` refuses to truncate unless both the URL and the server's `current_database()` end in `_e2e`. Keep both checks if you change the setup.
-- **The seeded operator is read-only.** Specs that use the stored operator session (dashboard, export, theme, mobile drawer, visual) must not create, edit or delete anything, because they run in parallel and the visual baselines depend on that data.
+- **The reset only ever touches the e2e database.** The host and the database name are constants (only the port comes from the runner), and `src/setup/disposable-database.ts`, through which the setup makes every change, refuses to connect or to change anything unless both the URL and the server's `current_database()` end in `_e2e`. Keep both checks if you change the setup.
+- **The seeded operator is read-only.** Specs that use the stored operator session (dashboard, export, theme, mobile drawer, recurring transactions, visual) must not create, edit or delete anything, because they run in parallel and the visual baselines depend on that data.
 - **Specs that change data use their own account.** Import `accountTest` from `src/support/account-test.ts`: it signs up a fresh user through the UI, finishes onboarding and gives the test a clean, private data set. `importSampleTransactions` loads `src/files/sample-transactions.json` (six March 2024 rows) when a test needs transactions.
 - Arrange data through the UI only. Do not call `/api/*` from specs (hard rule 2) and do not write to the database.
 - Seed facts the specs rely on: operator `operator@supertool.local`, latest month `2025-02`, busiest month `2024-12` (120 transactions).
+- The recurring transactions of the operator are not in the seed: the setup inserts them, because no screen creates one yet. 51 active ones start in 2099, one is paused and one is finished, so none of them creates a transaction and the baselines stay. Their facts are in `src/support/operator-rules.ts`; `RHYTHM_LIST` there is the test of the plural forms of the interval in both languages.
 
 ## Visual baselines
 

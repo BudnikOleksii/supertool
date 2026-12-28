@@ -68,6 +68,12 @@ const DATA_REQUEST_CASE_LIST: RequestCase[] = [
     body: { idList: [ID] },
   },
   {
+    name: 'recurringTransactions.findAll',
+    call: (api) => api.recurringTransactions.findAll({ status: 'paused', page: 2, limit: 50 }),
+    method: 'GET',
+    url: '/api/v1/recurring-transactions?status=paused&page=2&limit=50',
+  },
+  {
     name: 'categories.findAll',
     call: (api) => api.categories.findAll(),
     method: 'GET',

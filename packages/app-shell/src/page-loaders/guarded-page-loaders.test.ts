@@ -8,6 +8,7 @@ import { loadCategoryEditPage } from './load-category-edit-page';
 import { loadCategoryNewPage } from './load-category-new-page';
 import { loadCategoryTransactionsPage } from './load-category-transactions-page';
 import { loadDashboardPage } from './load-dashboard-page';
+import { loadRecurringTransactionsPage } from './load-recurring-transactions-page';
 import { loadTransactionEditPage } from './load-transaction-edit-page';
 import { loadTransactionNewPage } from './load-transaction-new-page';
 import { loadTransactionsByCategoryPage } from './load-transactions-by-category-page';
@@ -38,12 +39,13 @@ const read = vi.fn<() => Promise<never>>();
 const BACKEND_API_OVERRIDES = {
   categories: { findAll: read },
   transactions: { findAll: read, findOne: read },
+  recurringTransactions: { findAll: read },
   users: { me },
 } satisfies { [Tag in keyof BackendApi]?: Partial<BackendApi[Tag]> };
 
 const LIST_PARAMS = { locale: LOCALE, searchParams: {} };
 
-const GUARDED_LOADER_LIST = [
+const READING_LOADER_LIST = [
   ['loadCategoryNewPage', async () => loadCategoryNewPage({ locale: LOCALE })],
   ['loadCategoryEditPage', async () => loadCategoryEditPage({ locale: LOCALE, id: CATEGORY.id })],
   ['loadDashboardPage', async () => loadDashboardPage(LIST_PARAMS)],
@@ -55,6 +57,11 @@ const GUARDED_LOADER_LIST = [
     'loadTransactionEditPage',
     async () => loadTransactionEditPage({ ...LIST_PARAMS, id: TRANSACTION.id }),
   ],
+] satisfies [string, () => Promise<unknown>][];
+
+const GUARDED_LOADER_LIST = [
+  ...READING_LOADER_LIST,
+  ['loadRecurringTransactionsPage', async () => loadRecurringTransactionsPage(LIST_PARAMS)],
 ] satisfies [string, () => Promise<unknown>][];
 
 describe('page loaders behind the guard', () => {
@@ -91,7 +98,7 @@ describe('page loaders behind the guard', () => {
     },
   );
 
-  it.each(GUARDED_LOADER_LIST)(
+  it.each(READING_LOADER_LIST)(
     '%s opens the sign-in when the session ends before a read',
     async (_name, loadPage) => {
       me.mockResolvedValue(PROFILE);

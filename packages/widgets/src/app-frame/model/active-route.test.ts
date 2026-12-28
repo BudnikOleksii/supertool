@@ -7,7 +7,8 @@ const TRANSACTIONS_ITEM = {
   children: [
     { href: '/transactions' },
     { href: '/transactions/by-category' },
-    { href: '/transactions/recurring', disabled: true },
+    { href: '/transactions/recurring' },
+    { href: '/transactions/planned', disabled: true },
   ],
 };
 
@@ -21,6 +22,7 @@ describe('getActiveHref', () => {
     { pathname: '/transactions/42/edit', expected: '/transactions' },
     { pathname: '/transactions/by-category', expected: '/transactions/by-category' },
     { pathname: '/transactions/by-category/7', expected: '/transactions/by-category' },
+    { pathname: '/transactions/recurring', expected: '/transactions/recurring' },
   ])('finds $expected for $pathname', ({ pathname, expected }) => {
     expect(getActiveHref(pathname, ITEM_LIST)).toBe(expected);
   });
@@ -31,7 +33,7 @@ describe('getActiveHref', () => {
   });
 
   it('never picks a disabled item', () => {
-    expect(getActiveHref('/transactions/recurring', ITEM_LIST)).toBe('/transactions');
+    expect(getActiveHref('/transactions/planned', ITEM_LIST)).toBe('/transactions');
   });
 
   it('matches the home page only on the home page', () => {

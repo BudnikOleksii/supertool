@@ -21,7 +21,6 @@ export const TOOL_CONFIG: ToolConfig = {
           href: ROUTES.transactionsRecurring,
           labelKey: 'recurringTransactions',
           icon: 'repeat',
-          disabled: true,
         },
         { href: ROUTES.transactionsImport, labelKey: 'transactionsImport', icon: 'import' },
       ],
