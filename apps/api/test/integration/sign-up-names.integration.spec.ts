@@ -107,7 +107,7 @@ const buildEmail = (): string => `names-${generateId()}@example.com`;
 const signUpWith = async (email: string, fields: object): Promise<Response> =>
   postJson(SIGN_UP_PATH, { ...buildTestUser('names'), ...VALID_NAMES, email, ...fields });
 
-const loadStoredNames = async (email: string): Promise<StoredNames[]> => {
+const loadStoredNamesList = async (email: string): Promise<StoredNames[]> => {
   const { rows } = await getPool().query<StoredNames>(
     'SELECT first_name AS "firstName", last_name AS "lastName", name FROM users WHERE email = $1',
     [email],
@@ -144,7 +144,7 @@ describe('the names of a sign-up (Testcontainers Postgres)', () => {
     const response = await signUpWith(email, { firstName: '  Ann ', lastName: ' Smith  ' });
 
     expect(response.status).toBe(Ok);
-    expect(await loadStoredNames(email)).toEqual([{ ...VALID_NAMES, name: 'Ann Smith' }]);
+    expect(await loadStoredNamesList(email)).toEqual([{ ...VALID_NAMES, name: 'Ann Smith' }]);
   });
 
   it('hold no last name when it is only spaces', async () => {
@@ -153,7 +153,7 @@ describe('the names of a sign-up (Testcontainers Postgres)', () => {
     const response = await signUpWith(email, { lastName: '  ' });
 
     expect(response.status).toBe(Ok);
-    expect(await loadStoredNames(email)).toEqual([
+    expect(await loadStoredNamesList(email)).toEqual([
       { firstName: 'Ann', lastName: null, name: 'Ann' },
     ]);
   });
@@ -167,7 +167,7 @@ describe('the names of a sign-up (Testcontainers Postgres)', () => {
     const response = await signUpWith(email, { name });
 
     expect(response.status).toBe(Ok);
-    expect(await loadStoredNames(email)).toEqual([{ ...VALID_NAMES, name: 'Ann Smith' }]);
+    expect(await loadStoredNamesList(email)).toEqual([{ ...VALID_NAMES, name: 'Ann Smith' }]);
   });
 
   it.each(REFUSED_NAME_LIST)(
@@ -181,7 +181,7 @@ describe('the names of a sign-up (Testcontainers Postgres)', () => {
       expect(response.status).toBe(BadRequest);
       expect(await readJson(response)).toEqual({ code, message: expect.stringContaining(field) });
       expect(response.headers.getSetCookie()).toEqual([]);
-      expect(await loadStoredNames(email)).toEqual([]);
+      expect(await loadStoredNamesList(email)).toEqual([]);
       expect(await countRows()).toEqual(rowCounts);
     },
   );
@@ -203,9 +203,9 @@ describe('sign-up and PATCH /users/me (Testcontainers Postgres)', () => {
         signUp: status,
       });
 
-      const patchedNames = await loadStoredNames(profileEmail);
+      const patchedNamesList = await loadStoredNamesList(profileEmail);
 
-      expect(await loadStoredNames(signUpEmail)).toEqual(status === Ok ? patchedNames : []);
+      expect(await loadStoredNamesList(signUpEmail)).toEqual(status === Ok ? patchedNamesList : []);
     },
   );
 });
@@ -223,6 +223,6 @@ describe('the operator that the API creates (Testcontainers Postgres)', () => {
       env: { ...parseEnv(), SEED_OPERATOR_EMAIL: email, SEED_OPERATOR_NAME: operatorName },
     });
 
-    expect(await loadStoredNames(email)).toMatchObject([{ name: operatorName }]);
+    expect(await loadStoredNamesList(email)).toMatchObject([{ name: operatorName }]);
   });
 });
