@@ -119,7 +119,7 @@ This table is an index. The status of an open card is its GitHub issue (T-21): t
 | [DEBT-01](tasks/DEBT-01-auth-fetch-resilience.md) | Auth and fetch-edge resilience (frontend) (every item moved to its ARCH card or closed; #14 waits for its trigger) | — | M | done |
 | [DEBT-02](tasks/DEBT-02-import-seed-engine.md) | Import and seed engine correctness (engine items: stories #340 to #345; UI items: ARCH-08) | ARCH-10 | L | done |
 | [DEBT-03](tasks/DEBT-03-concurrency-multi-instance.md) | Concurrency, multi-instance readiness, security posture (API) | — | M | [#240](https://github.com/BudnikOleksii/supertool/issues/240) |
-| [DEBT-04](tasks/DEBT-04-api-robustness-tests.md) | API robustness and test hardening | — | M | [#241](https://github.com/BudnikOleksii/supertool/issues/241) |
+| [DEBT-04](tasks/DEBT-04-api-robustness-tests.md) | API robustness and test hardening | — | M | done |
 | [DEBT-05](tasks/DEBT-05-frontend-ux-edges.md) | Transactions, dashboard, navigation and landing UX edges (every item of the triage moved to its ARCH card; #29 to #38 wait for their trigger) | ARCH-03 | L | done |
 | [DEBT-06](tasks/DEBT-06-design-system-a11y.md) | Design-system primitives and accessibility | DEP-09 | M | [#242](https://github.com/BudnikOleksii/supertool/issues/242) |
 | [DEBT-07](tasks/DEBT-07-tooling-gates-config.md) | Tooling, gates and runtime config | — | S | [#243](https://github.com/BudnikOleksii/supertool/issues/243) |
