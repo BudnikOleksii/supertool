@@ -199,7 +199,7 @@ describe('evaluateCiGate', () => {
     ).toBe(GATE_STATUS.FAIL);
   });
 
-  it('ignores checks that are not required, such as a failing e2e job or CodeRabbit', () => {
+  it('ignores checks that are not required, such as a failing e2e job or another app', () => {
     expect(
       evaluateCiGate({
         requiredCheckList: REQUIRED_CHECK_LIST,
@@ -207,7 +207,7 @@ describe('evaluateCiGate', () => {
           ...createGreenRunList(),
           { name: 'e2e', status: 'completed', conclusion: 'failure' },
         ],
-        commitStatusList: [{ context: 'CodeRabbit', state: 'failure' }],
+        commitStatusList: [{ context: 'another-app', state: 'failure' }],
       }).status,
     ).toBe(GATE_STATUS.PASS);
   });
@@ -226,7 +226,7 @@ describe('evaluateCiGate', () => {
     const allGreen = evaluateCiGate({
       requiredCheckList: [],
       checkRunList: createGreenRunList(),
-      commitStatusList: [{ context: 'CodeRabbit', state: 'failure' }],
+      commitStatusList: [{ context: 'another-app', state: 'failure' }],
     });
     const oneRed = evaluateCiGate({
       requiredCheckList: [],

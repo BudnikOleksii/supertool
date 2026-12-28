@@ -36,4 +36,4 @@ ARGUMENTS: optional card or issue ID (e.g. `AI-03` or `TOOLS-AI-03`). If omitted
 
 - Branch names always follow `TOOLS-<id>/<brief description>`.
 - Every commit must trace to a modernization card or a GitHub issue and be conventional-commit formatted.
-- Do not merge the PR — merging happens after CodeRabbit review and CI pass (NFR2).
+- Do not merge the PR — merging happens after CI and the verdict of the afk code reviewer.
