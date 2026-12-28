@@ -20,9 +20,11 @@ interface MockRepository {
   update: ReturnType<typeof vi.fn>;
   isDescendantOf: ReturnType<typeof vi.fn>;
   hasTransactions: ReturnType<typeof vi.fn>;
+  hasRecurringTransactions: ReturnType<typeof vi.fn>;
   hasChildren: ReturnType<typeof vi.fn>;
   hasGrandchildren: ReturnType<typeof vi.fn>;
   reassignTransactions: ReturnType<typeof vi.fn>;
+  reassignRecurringTransactions: ReturnType<typeof vi.fn>;
   reassignChildren: ReturnType<typeof vi.fn>;
   deleteScoped: ReturnType<typeof vi.fn>;
 }
@@ -36,9 +38,11 @@ const buildRepository = (overrides: Partial<MockRepository> = {}): MockRepositor
   update: vi.fn(),
   isDescendantOf: vi.fn().mockResolvedValue(false),
   hasTransactions: vi.fn().mockResolvedValue(false),
+  hasRecurringTransactions: vi.fn().mockResolvedValue(false),
   hasChildren: vi.fn().mockResolvedValue(false),
   hasGrandchildren: vi.fn().mockResolvedValue(false),
   reassignTransactions: vi.fn().mockResolvedValue(undefined),
+  reassignRecurringTransactions: vi.fn().mockResolvedValue(undefined),
   reassignChildren: vi.fn().mockResolvedValue(undefined),
   deleteScoped: vi.fn().mockResolvedValue(undefined),
   ...overrides,
@@ -331,6 +335,47 @@ describe('TransactionCategoriesService.delete', () => {
     await expect(
       service.delete('user-id', 'c1', { reassignChildrenToParentId: 'target' }),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
+  });
+});
+
+describe('TransactionCategoriesService.delete with recurring transactions', () => {
+  it('requires a target with 422 when only recurring transactions use the category', async () => {
+    const repository = buildRepository({
+      findByIdScoped: vi.fn().mockResolvedValue(buildCategory()),
+      hasRecurringTransactions: vi.fn().mockResolvedValue(true),
+    });
+    const service = buildService(repository);
+
+    await expect(service.delete('user-id', 'c1', {})).rejects.toBeInstanceOf(
+      UnprocessableEntityException,
+    );
+    expect(repository.hasRecurringTransactions).toHaveBeenCalledWith('c1', 'user-id');
+    expect(repository.reassignTransactions).not.toHaveBeenCalled();
+    expect(repository.reassignRecurringTransactions).not.toHaveBeenCalled();
+    expect(repository.deleteScoped).not.toHaveBeenCalled();
+  });
+
+  it('moves the recurring transactions to the target, then deletes the category', async () => {
+    const repository = buildRepository({
+      findByIdScoped: vi
+        .fn()
+        .mockResolvedValueOnce(buildCategory({ id: 'c1', type: 'expense' }))
+        .mockResolvedValueOnce(buildCategory({ id: 'target', type: 'expense' })),
+      hasRecurringTransactions: vi.fn().mockResolvedValue(true),
+    });
+    const service = buildService(repository);
+
+    await service.delete('user-id', 'c1', { reassignTransactionsToCategoryId: 'target' });
+
+    expect(repository.reassignRecurringTransactions).toHaveBeenCalledExactlyOnceWith({
+      fromCategoryId: 'c1',
+      toCategoryId: 'target',
+      userId: 'user-id',
+    });
+    expect(repository.deleteScoped).toHaveBeenCalledExactlyOnceWith('c1', 'user-id');
+    expect(repository.reassignRecurringTransactions).toHaveBeenCalledBefore(
+      repository.deleteScoped,
+    );
   });
 });
 

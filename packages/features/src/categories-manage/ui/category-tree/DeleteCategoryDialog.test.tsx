@@ -127,7 +127,7 @@ const holdPopupMounted = () => {
 
 const expectConfirmMode = (categoryName: string) => {
   screen.getByText(`Delete “${categoryName}”? This action cannot be undone.`);
-  expect(screen.queryByText('Move transactions to')).toBeNull();
+  expect(screen.queryByText('Move transactions and recurring transactions to')).toBeNull();
   expect(screen.queryByText('Move subcategories to')).toBeNull();
   expect(screen.queryByText('Choose where to move the subcategories.')).toBeNull();
 };
@@ -154,7 +154,7 @@ describe('DeleteCategoryDialog', () => {
 
     clickConfirm();
 
-    screen.getByText('Move transactions to');
+    screen.getByText('Move transactions and recurring transactions to');
     screen.getByText('Move subcategories to');
     expect(deleteAction).not.toHaveBeenCalled();
   });
@@ -191,9 +191,31 @@ describe('DeleteCategoryDialog', () => {
 
     await waitFor(() => {
       clickConfirm();
-      screen.getByText('Choose where to move the transactions.');
+      screen.getByText('Choose where to move the transactions and recurring transactions.');
     });
     expect(deleteAction).toHaveBeenCalledOnce();
+  });
+
+  it('asks where to move the linked items after a 422 and sends the chosen target', async () => {
+    deleteAction
+      .mockResolvedValueOnce({ status: 'error', code: 'UNPROCESSABLE_ENTITY' })
+      .mockResolvedValueOnce({ status: 'success' });
+    const { onClose } = renderDialog({ category: LEAF });
+    clickConfirm();
+    await waitForOnlyMessage('This category has linked items.');
+    screen.getByText('Move transactions and recurring transactions to');
+    expect(screen.queryByText('Move subcategories to')).toBeNull();
+
+    chooseTarget(TRANSACTION_TARGET_INDEX, 'Travel');
+    clickConfirm();
+
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+    expect(deleteAction).toHaveBeenLastCalledWith({
+      id: 'l1',
+      reassignment: { reassignTransactionsToCategoryId: 'p2' },
+    });
   });
 
   it('says that the chosen targets were rejected and keeps them after a 422', async () => {
@@ -258,7 +280,7 @@ describe('DeleteCategoryDialog reset', () => {
     showDialog({ category: null, categoryList: [LEAF, OTHER_PARENT, OTHER_CHILD] });
 
     screen.getByText('“Bills” still has linked items.');
-    screen.getByText('Move transactions to');
+    screen.getByText('Move transactions and recurring transactions to');
     screen.getByText('Move subcategories to');
     screen.getByText('Choose where to move the subcategories.');
   });

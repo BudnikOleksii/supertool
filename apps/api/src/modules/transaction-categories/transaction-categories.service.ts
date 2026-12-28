@@ -142,16 +142,9 @@ export class TransactionCategoriesService {
   async delete(userId: string, id: string, dto: DeleteCategoryDto): Promise<void> {
     await this.repository.runInTransaction(async (repository) => {
       const category = await this.loadScopedOrThrow(id, userId, repository);
-      const hasTransactions = await repository.hasTransactions(id, userId);
       const hasChildren = await repository.hasChildren(id, userId);
 
-      if (hasTransactions) {
-        const toCategoryId = await this.resolveTransactionTarget(
-          { dto, id, userId, type: category.type },
-          repository,
-        );
-        await repository.reassignTransactions({ fromCategoryId: id, toCategoryId, userId });
-      }
+      await this.moveLinkedTransactions({ dto, id, userId, type: category.type }, repository);
 
       if (hasChildren) {
         const toParentId = await this.resolveChildrenTarget(
@@ -165,6 +158,26 @@ export class TransactionCategoriesService {
     });
 
     this.analyticsCache.invalidateUser(userId);
+  }
+
+  private async moveLinkedTransactions(
+    params: TransactionTargetParams,
+    repository: TransactionCategoriesRepository,
+  ): Promise<void> {
+    const { id, userId } = params;
+    const hasLinkedTransactions =
+      (await repository.hasTransactions(id, userId)) ||
+      (await repository.hasRecurringTransactions(id, userId));
+
+    if (!hasLinkedTransactions) {
+      return;
+    }
+
+    const toCategoryId = await this.resolveTransactionTarget(params, repository);
+    const move = { fromCategoryId: id, toCategoryId, userId };
+
+    await repository.reassignTransactions(move);
+    await repository.reassignRecurringTransactions(move);
   }
 
   private async loadScopedOrThrow(
@@ -314,14 +327,15 @@ export class TransactionCategoriesService {
       throw new UnprocessableEntityException({
         code: ErrorCode.UnprocessableEntity,
         message:
-          'reassignTransactionsToCategoryId is required to delete a category with transactions',
+          'reassignTransactionsToCategoryId is required to delete a category with transactions or recurring transactions',
       });
     }
 
     if (targetId === params.id) {
       throw new UnprocessableEntityException({
         code: ErrorCode.UnprocessableEntity,
-        message: 'Cannot reassign transactions to the category being deleted',
+        message:
+          'Cannot reassign transactions or recurring transactions to the category being deleted',
       });
     }
 
