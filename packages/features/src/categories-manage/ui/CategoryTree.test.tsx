@@ -3,11 +3,11 @@ import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
+import type { DeleteCategoryAction } from '../api/create-delete-category-action';
 
-import { buildCategory } from '../test-support/build-category';
-import { TestMessages } from '../test-support/TestMessages';
 import { CategoryTree } from './CategoryTree';
+import { buildCategory } from './test-support/build-category';
+import { TestMessages } from './test-support/TestMessages';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,

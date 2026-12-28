@@ -20,10 +20,10 @@ import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
+import type { DeleteCategoryAction } from '../api/create-delete-category-action';
 
+import { DeleteCategoryDialog } from './category-tree/DeleteCategoryDialog';
 import styles from './CategoryTree.module.scss';
-import { DeleteCategoryDialog } from './DeleteCategoryDialog';
 
 interface Props {
   categoryList: CategoryResponseDto[];
@@ -99,7 +99,9 @@ export const CategoryTree: FC<Props> = ({ categoryList, deleteAction }) => {
                   <ul className={styles.childList}>
                     {childList.map((child) => (
                       <li key={child.id} className={styles.childRow}>
-                        <Typography variant="body-m">{child.name}</Typography>
+                        <Typography variant="body-m" className={styles.childName}>
+                          {child.name}
+                        </Typography>
                         {renderActions(child)}
                       </li>
                     ))}

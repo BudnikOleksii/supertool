@@ -9,7 +9,7 @@ import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 
 import type { DeleteCategoryAction } from '../api/create-delete-category-action';
 
-import { CategoryTree } from './category-list/CategoryTree';
+import { CategoryTree } from './CategoryTree';
 
 interface Props {
   categoriesApi: CategoriesApi;
