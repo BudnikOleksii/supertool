@@ -24,7 +24,7 @@ The loop starts at `F`, never at the start date: a start date in the year 0100 c
 
 Each rule has a database transaction of its own:
 
-1. read the rule by id with `FOR UPDATE`; nothing to do when it is gone;
+1. read the rule by id with `FOR UPDATE`, from `recurring_transactions` alone; nothing to do when it is gone;
 2. calculate its dates from the row that was just read, not from the row of the first list;
 3. insert the transactions in one statement;
 4. set `last_created_date` to the last of them.
@@ -33,7 +33,7 @@ A stop or an error before the commit leaves nothing. That the process survives a
 
 One `INSERT` for all missed dates is enough: 9 values per row against the limit of 65535 is more than 7000 rows, about 20 years of a daily rule.
 
-`POST /recurring-transactions` uses the same steps in the database transaction that stores the rule. It stores the moment that decided "today" as `created_at`, so that a request around midnight has one day, not two. When today's transaction cannot be created, the request fails and no rule is stored.
+`POST /recurring-transactions` uses the same steps in the database transaction that stores the rule. It stores the moment that decided "today" as `created_at`, so that a request around midnight has one day, not two. When today's transaction cannot be created, the request fails and no rule is stored. After the commit it drops the cached numbers of the user (§7).
 
 The repository of the rules inserts into `transactions` itself, bound with `runInTransaction`, as `TransactionCategoriesRepository` does for its moves: the insert and the update share a database transaction, and no executor leaves a repository.
 
@@ -61,13 +61,19 @@ The service gets the moment as a parameter (`now: Date`). Only two places read t
 
 The service catches the error of each rule and goes on with the next. The failed rule keeps its `last_created_date`, so the next check tries it again. An error of the first list (the database is away) is logged without a rule id and ends only that check.
 
-**The log line must not hold the amount or the note, and the error itself holds both.** The message and the stack of `DrizzleQueryError` contain the parameters of the query, and `detail` of a Postgres error contains the refused row. So never pass the error to the logger. Take the cause of a `DrizzleQueryError`, and log `ruleId` with only the name, the message, the `code` and the `constraint` of that cause.
+**The log line must not hold the amount or the note, and the error itself holds both.** The message and the stack of `DrizzleQueryError` contain the parameters of the query, and `detail` of a Postgres error contains the refused row. So never pass the error to the logger. Log `ruleId` with only the name, the message, the `code` and the `constraint` of its cause.
+
+The service must not import `drizzle-orm` or `src/database/` for this (`api-boundaries/layer-direction`), so it does not ask for the class `DrizzleQueryError`. It reads the shape: when `error.cause` is an `Error`, it logs the fields of the cause; when there is no cause and the error has `params`, it logs the name only; any other error is logged with the same four fields of its own. The failed read of the first list uses the same code.
 
 When the connection is lost, the `rollback` of drizzle fails too and its error replaces the first one. The line then says that the connection was terminated or is not usable, without the `code` of Postgres. That is enough to find the cause, so no code keeps the first error.
 
 ## 7. The analytics cache
 
-After each attempt, a failed one included, the service calls `invalidateUser` for the user of the rule, outside the database transaction. A process that found the work already done by another one drops its old numbers this way too.
+Two places create transactions, and both call `invalidateUser` outside the database transaction, after it has ended.
+
+**The request.** `RecurringTransactionsService.create` calls it for the signed-in user after the commit, when it created today's transaction. A rule whose next date is later changes no number, so it drops nothing.
+
+**The job.** After each attempt, a failed one included, the service calls `invalidateUser` for the user of the rule, outside the database transaction. A process that found the work already done by another one drops its old numbers this way too.
 
 A read that began before the commit can today write its old result after `invalidateUser`, and the dashboard shows it for five minutes. `getOrCompute` therefore takes the map of the user before it computes, and writes into that map: `invalidateUser` removes the map, so the late result is lost.
 

@@ -32,7 +32,8 @@ All paths are under `apps/api/`. `due` is `test/integration/due-transactions.int
 | B5, a stop in the middle | `due` | 4.4 |
 | B5, a restart | `due` | 4.2 |
 | B5, two processes | `due` | 4.5 |
-| B6 | `due`; `cache` | 1.3, 4.6 |
+| B6, created by the job | `due`; `job`; `cache` | 1.3, 2.2, 4.6 |
+| B6, created by the request that stores the rule | `due`; `service` | 2.4, 4.6 |
 | B7 | `due` | 4.7 |
 | B8 | `due`; `job`; `scheduler`; `pool` for a lost connection | 1.4, 2.2, 3.1, 4.4, 4.8 |
 
@@ -53,21 +54,23 @@ Acceptance criteria with a proof of their own: A2 is `design.md` §5 and the fix
 
 ## 2. The services
 
-- [ ] 2.1 Repository: bound to a `DatabaseExecutor` with `runInTransaction`, like `TransactionCategoriesRepository`; a read of the schedules of all rules; a read of one rule by id with `FOR UPDATE`; the insert of its transactions; the update of `last_created_date`. `create` takes `createdAt`.
+- [ ] 2.1 Repository: bound to a `DatabaseExecutor` with `runInTransaction`, like `TransactionCategoriesRepository`; a read of the schedules of all rules; a read of one rule by id with `FOR UPDATE`, without the joins of `findJoined` (Postgres refuses the lock on the nullable side of an outer join); the insert of its transactions; the update of `last_created_date`. `create` takes `createdAt`.
 - [ ] 2.2 `job` with a mocked repository and given moments:
   - a daily rule in `Europe/Kyiv` that already created 2026-12-31: at 2026-12-31T21:59:59Z nothing, at 22:00:00Z the transaction of 2027-01-01;
   - the dates come from the rule that was read with the lock, not from the first list;
   - a rule that fails between two others: both others are done, the error is logged once with the id of the rule, and the next check tries it again. The error is a `DrizzleQueryError` whose parameters and whose cause's `detail` hold an amount and a note; the arguments of the logger hold neither of them;
+  - an error with `params` and without a cause is logged with its name only (`design.md` §6);
+  - the read of the first list fails: the check resolves, the error is logged once without a rule id, and the next check does the work;
   - the cache of the user is dropped after a success and after a failure;
   - when its `AbortSignal` is aborted, it finishes the current rule and starts no other.
 - [ ] 2.3 `service`, reads: a monthly rule on a day that is its date has this day as the next date without `last_created_date`, and the following date with it; the last date before the end date, already created, gives `null`; an older `last_created_date` changes nothing. The answer does not hold `lastCreatedDate`.
-- [ ] 2.4 `service`, create: a rule whose next date is today creates that one transaction and answers with the following date, or `null` when the end date is today. A rule from 2020 whose next date is later creates nothing. `createdAt` is the moment that decided today. Then write the code; the existing test of `create` changes its expected next date.
+- [ ] 2.4 `service`, create: a rule whose next date is today creates that one transaction and answers with the following date, or `null` when the end date is today. A rule from 2020 whose next date is later creates nothing. `createdAt` is the moment that decided today. `invalidateUser` is called for the user after the database transaction has ended when a transaction was created, and not when none was. Then write the code and add `AnalyticsCacheModule` to the imports of the module; the existing test of `create` changes its expected next date.
 
 ## 3. The scheduler
 
 - [ ] 3.1 `scheduler` with fake timers and a mocked service: a check runs in `onApplicationBootstrap` with the current moment; the next one 60 seconds after the end of the last; none starts while one is running; a check that throws is logged, fails neither the start nor the next check; `beforeApplicationShutdown` waits for a running check and then `vi.getTimerCount()` is 0, also when the check ends after the shutdown began; when `beforeApplicationShutdown` runs before `onApplicationBootstrap` (a SIGTERM during the start), no check runs and no timer is set; a second call of `beforeApplicationShutdown` does nothing; an application that is created and closed without `init()` runs no check (this is what `emit-openapi.ts` does).
 - [ ] 3.2 `health.client.spec.ts` starts the whole `AppModule` with the default `DATABASE_URL`, which is the local database of the developer. Before the scheduler is in the module, override it there: `.overrideProvider(DueTransactionsScheduler).useValue({})`. `openapi.spec.ts` needs nothing: it never initialises the application.
-- [ ] 3.3 Add both providers and `AnalyticsCacheModule` to the module.
+- [ ] 3.3 Add both providers to the module.
 
 ## 4. Against Postgres
 
@@ -82,7 +85,9 @@ Acceptance criteria with a proof of their own: A2 is `design.md` §5 and the fix
 - [ ] 4.3 B3 and A4: a monthly rule stored on 2026-12-28 with the start date 2020-01-05 has no transaction then, none after a start on 2027-01-04, and exactly the one of 2027-01-05 after a start on 2027-01-06. A row inserted by the test with `last_created_date` `null` and `created_at` 2026-12-28T10:00:00Z, daily, as story 01 stored it: a start on 2026-12-30 creates 28, 29 and 30 December. The same with `created_at` 2026-12-28T22:30:00Z starts on 29 December, the day in Kyiv.
 - [ ] 4.4 B5, a stop in the middle: a trigger of the test makes the update of `last_created_date` wait for an advisory lock that the test holds, so the transactions are already inserted. `pg_terminate_backend` ends that connection (its pid comes from `waitForBlockedConnections`). The check still resolves, the error line holds the id of the rule, `GET /api/v1/health` answers 200, and no transaction of the rule is stored. The test adds no error listener of its own to the pool of the app: without step 1.4 the lost connection is an uncaught exception, which fails the run of vitest. Without the trigger, the next check creates each date once.
 - [ ] 4.5 B5, two processes: two instances of the job service, each with a pool of its own. The test holds the row of a rule with three missed dates, waits with `waitForBlockedConnections` until both wait for it, and releases it. Three transactions exist, one for each date.
-- [ ] 4.6 B6: read the dashboard summary of the month first, so that it is cached. Run the check for a due date with `app.get(…)` and a given moment. The next read of the summary holds the new amount. The list and the CSV export show the transaction; a `PATCH` and a `DELETE` of it succeed.
+- [ ] 4.6 B6, in two cases. In both, read the dashboard summary of the month first, so that it is cached.
+  - The request: `POST` a rule whose date is today. The next read of the summary holds its amount.
+  - The job: run the check for a due date with `app.get(…)` and a given moment. The next read of the summary holds the new amount. The list and the CSV export show the transaction; a `PATCH` and a `DELETE` of it succeed.
 - [ ] 4.7 B7: change the amount and the date of one created transaction and delete another. The answer of `GET /:id` for the rule is the same before and after. After a check on the same day and a new start, neither is created again and the changed one keeps its values.
 - [ ] 4.8 B8: three rules are due, and a trigger of the test refuses the transaction of the second. The first and the third have theirs, the API still answers, the error line names the id of the second and holds neither its amount nor its note. Without the trigger, the next check creates the missing transaction.
 - [ ] 4.9 The delete of a category at the moment when the job works on a rule in it: hold the job with the trigger of 4.4, send the delete with a target, wait until both are blocked, release. The answer is 204, and the created transaction and the rule are in the target. It fails with 500 before the next line. Then move the rules before the transactions in `moveLinkedTransactions`.

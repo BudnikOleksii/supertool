@@ -88,6 +88,12 @@ A transaction that a rule created SHALL be in the lists, in the numbers of the d
 - WHEN a rule creates an expense in this month and the user reads the summary again
 - THEN the summary includes the new expense
 
+#### Scenario: The dashboard was read before a rule is stored whose date is today
+
+- GIVEN a user who has just read the summary of the current month
+- WHEN the user stores an expense rule whose next date is today and reads the summary again
+- THEN the summary includes the expense of today
+
 #### Scenario: The dashboard is read during the creation
 
 - GIVEN a read of the summary that began before the creation and ends after it
