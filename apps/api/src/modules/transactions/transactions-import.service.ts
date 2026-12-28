@@ -25,6 +25,7 @@ import { parseImportRows } from '../../shared/transaction-import/parse-import-ro
 import { planImport } from '../../shared/transaction-import/plan-import';
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';
 import { buildPreviewToken } from './build-preview-token';
+import { removeFormulaGuard } from './csv-formula-guard';
 import { TransactionsRepository } from './transactions.repository';
 
 const IMPORT_MAX_REPORTED_ROW_ERRORS = 50;
@@ -32,6 +33,7 @@ const NO_ROWS = 0;
 const JSON_EXTENSION = '.json';
 const CSV_EXTENSION = '.csv';
 const REQUIRED_CSV_HEADER_LIST = ['Date', 'Category', 'Type', 'Amount', 'Currency'];
+const GUARDED_CSV_HEADER_SET = new Set(['Category', 'Subcategory']);
 const LEADING_BOM_PATTERN = /^\uFEFF/u;
 
 const throwValidationError = (message: string, details?: Record<string, unknown>): never => {
@@ -69,6 +71,18 @@ const assertRequiredCsvHeaders = (firstRow: unknown): void => {
   }
 };
 
+const removeRowFormulaGuards = (row: unknown): unknown =>
+  checkIsRecord(row)
+    ? Object.fromEntries(
+        Object.entries(row).map(([header, value]) => [
+          header,
+          typeof value === 'string' && GUARDED_CSV_HEADER_SET.has(header)
+            ? removeFormulaGuard(value)
+            : value,
+        ]),
+      )
+    : row;
+
 const parseCsvRowList = (buffer: Buffer): unknown[] => {
   let rowList: unknown[] = [];
   try {
@@ -79,7 +93,7 @@ const parseCsvRowList = (buffer: Buffer): unknown[] => {
 
   assertRequiredCsvHeaders(rowList[0]);
 
-  return rowList;
+  return rowList.map(removeRowFormulaGuards);
 };
 
 const parseRawRowList = (file: Express.Multer.File): unknown[] => {

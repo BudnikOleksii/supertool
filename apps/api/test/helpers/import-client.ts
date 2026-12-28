@@ -61,6 +61,11 @@ export type Ingest = (
   recordList: SeedSourceRecord[],
 ) => Promise<IngestCounts>;
 
+export interface TransactionFile {
+  name: string;
+  content: string;
+}
+
 interface CreateImportClientOptions {
   getBaseUrl: () => string;
   getPool: () => Pool;
@@ -141,38 +146,28 @@ export const buildImportRecord = (overrides: Partial<SeedSourceRecord>): SeedSou
   ...overrides,
 });
 
-const buildImportRequests = ({ getBaseUrl, getPool }: CreateImportClientOptions) => {
+const buildRecordFile = (recordList: SeedSourceRecord[]): TransactionFile => ({
+  name: 'import.json',
+  content: JSON.stringify(recordList),
+});
+
+const buildFileRequests = ({ getBaseUrl }: Pick<CreateImportClientOptions, 'getBaseUrl'>) => {
   const httpClient = createHttpClient(getBaseUrl);
-  const { registerAndSignIn } = createAuthClient(httpClient);
 
-  const signInNewUser = async (suffix: string): Promise<ImportAccount> => {
-    const testUser = buildTestUser(suffix);
-    const cookie = await registerAndSignIn(testUser);
-    const result = await getPool().query<{ id: string }>('SELECT id FROM users WHERE email = $1', [
-      testUser.email,
-    ]);
-    const [row] = result.rows;
-    if (!row) {
-      throw new Error(`user ${testUser.email} was not created`);
-    }
-
-    return { cookie, userId: row.id };
-  };
-
-  const postRecordList = async ({
+  const postFile = async ({
     path,
     account: { cookie },
-    recordList,
+    file: { name, content },
     previewTokenList = [],
   }: {
     path: string;
     account: ImportAccount;
-    recordList: SeedSourceRecord[];
+    file: TransactionFile;
     previewTokenList?: string[];
   }): Promise<Response> => {
     const formData = new FormData();
     previewTokenList.forEach((previewToken) => formData.append('previewToken', previewToken));
-    formData.append('file', new Blob([JSON.stringify(recordList)]), 'import.json');
+    formData.append('file', new Blob([content]), name);
 
     return fetch(`${getBaseUrl()}${TRANSACTIONS_PATH}${path}`, {
       method: 'POST',
@@ -181,25 +176,37 @@ const buildImportRequests = ({ getBaseUrl, getPool }: CreateImportClientOptions)
     });
   };
 
-  const previewOverHttp = async (
+  const exportFile = async (
+    { cookie }: ImportAccount,
+    format: 'csv' | 'json',
+  ): Promise<TransactionFile> => {
+    const response = await httpClient.getJson(
+      `${TRANSACTIONS_PATH}/export?format=${format}`,
+      cookie,
+    );
+    expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+
+    return {
+      name: `export.${format}`,
+      content: Buffer.from(await response.arrayBuffer()).toString('utf8'),
+    };
+  };
+
+  const previewFile = async (
     account: ImportAccount,
-    recordList: SeedSourceRecord[],
+    file: TransactionFile,
   ): Promise<PreviewBody> => {
-    const response = await postRecordList({ path: '/import/preview', account, recordList });
+    const response = await postFile({ path: '/import/preview', account, file });
     expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
 
     return httpClient.readJson<PreviewBody>(response);
   };
 
-  const requestImport = async (
+  const importFile = async (
     account: ImportAccount,
-    recordList: SeedSourceRecord[],
-    previewTokenList: string[],
-  ): Promise<Response> =>
-    postRecordList({ path: '/import', account, recordList, previewTokenList });
-
-  const importOverHttp: Ingest = async (account, recordList) => {
-    const response = await postRecordList({ path: '/import', account, recordList });
+    file: TransactionFile,
+  ): Promise<IngestCounts> => {
+    const response = await postFile({ path: '/import', account, file });
     expect(response.status).toBe(HTTP_STATUS_CODE.Created);
     const body = await httpClient.readJson<{
       inserted: number;
@@ -216,6 +223,43 @@ const buildImportRequests = ({ getBaseUrl, getPool }: CreateImportClientOptions)
     };
   };
 
+  return { postFile, exportFile, previewFile, importFile };
+};
+
+const buildImportRequests = ({ getBaseUrl, getPool }: CreateImportClientOptions) => {
+  const httpClient = createHttpClient(getBaseUrl);
+  const { registerAndSignIn } = createAuthClient(httpClient);
+  const { postFile, exportFile, previewFile, importFile } = buildFileRequests({ getBaseUrl });
+
+  const signInNewUser = async (suffix: string): Promise<ImportAccount> => {
+    const testUser = buildTestUser(suffix);
+    const cookie = await registerAndSignIn(testUser);
+    const result = await getPool().query<{ id: string }>('SELECT id FROM users WHERE email = $1', [
+      testUser.email,
+    ]);
+    const [row] = result.rows;
+    if (!row) {
+      throw new Error(`user ${testUser.email} was not created`);
+    }
+
+    return { cookie, userId: row.id };
+  };
+
+  const previewOverHttp = async (
+    account: ImportAccount,
+    recordList: SeedSourceRecord[],
+  ): Promise<PreviewBody> => previewFile(account, buildRecordFile(recordList));
+
+  const requestImport = async (
+    account: ImportAccount,
+    recordList: SeedSourceRecord[],
+    previewTokenList: string[],
+  ): Promise<Response> =>
+    postFile({ path: '/import', account, file: buildRecordFile(recordList), previewTokenList });
+
+  const importOverHttp: Ingest = async (account, recordList) =>
+    importFile(account, buildRecordFile(recordList));
+
   const seedDirectly: Ingest = async (account, recordList) =>
     seedTransactions({
       db: drizzle(getPool()),
@@ -224,7 +268,16 @@ const buildImportRequests = ({ getBaseUrl, getPool }: CreateImportClientOptions)
       logger: pino({ level: 'silent' }),
     });
 
-  return { signInNewUser, previewOverHttp, requestImport, importOverHttp, seedDirectly };
+  return {
+    signInNewUser,
+    exportFile,
+    previewFile,
+    importFile,
+    previewOverHttp,
+    requestImport,
+    importOverHttp,
+    seedDirectly,
+  };
 };
 
 const buildAccountReads = ({ getPool }: Pick<CreateImportClientOptions, 'getPool'>) => {

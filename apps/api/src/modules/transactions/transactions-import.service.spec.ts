@@ -211,6 +211,38 @@ describe('TransactionsImportService', () => {
       expect(input.recordList).toEqual([{ ...VALID_IMPORT_ROW, Amount: '1588.29' }]);
     });
 
+    it.each([
+      { category: "'=Food", subcategory: "'-Bar", expected: ['=Food', '-Bar'] },
+      { category: "'90s", subcategory: "'Food", expected: ["'90s", "'Food"] },
+    ])(
+      'reads the CSV names $category and $subcategory as $expected',
+      async ({ category, subcategory, expected }) => {
+        const repositoryDouble = buildRepositoryDouble();
+        const service = buildService(repositoryDouble);
+
+        await service.importTransactions(
+          'user-id',
+          buildCsvFile([`02/03/2025,${category},Expense,1.00,UAH,${subcategory}`]),
+        );
+
+        const [input] = repositoryDouble.runImport.mock.calls[0] ?? [];
+        expect([input.recordList[0].Category, input.recordList[0].Subcategory]).toEqual(expected);
+      },
+    );
+
+    it('keeps the apostrophe of a name in a JSON file', async () => {
+      const repositoryDouble = buildRepositoryDouble();
+      const service = buildService(repositoryDouble);
+
+      await service.importTransactions(
+        'user-id',
+        buildJsonFile([{ ...VALID_IMPORT_ROW, Category: "'=Food", Subcategory: "'-Bar" }]),
+      );
+
+      const [input] = repositoryDouble.runImport.mock.calls[0] ?? [];
+      expect(input.recordList[0]).toMatchObject({ Category: "'=Food", Subcategory: "'-Bar" });
+    });
+
     it('maps the seed report onto the execute response', async () => {
       const repositoryDouble = buildRepositoryDouble();
       const expectedCluster = {
@@ -294,6 +326,16 @@ describe('TransactionsImportService', () => {
         expect(getRowErrorList(body)).toEqual([`Row 1: ${AMOUNT_ERROR}`]);
       },
     );
+
+    it('refuses a CSV amount that starts with an apostrophe', async () => {
+      const service = buildService(buildRepositoryDouble());
+
+      const body = await getBadRequestBody(
+        service.importTransactions('user-id', buildCsvFile(["02/03/2025,Food,Expense,'+5,UAH,"])),
+      );
+
+      expect(getRowErrorList(body)).toEqual([`Row 1: ${AMOUNT_ERROR}`]);
+    });
 
     it('reports row numbers 1-based for a bad row after valid rows', async () => {
       const service = buildService(buildRepositoryDouble());
