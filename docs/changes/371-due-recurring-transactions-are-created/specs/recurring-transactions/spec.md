@@ -80,7 +80,7 @@ The system SHALL create each date of a rule once, also when the API stops in the
 
 ### Requirement: A created transaction is an ordinary one
 
-A transaction that a rule created SHALL be in the lists, in the numbers of the dashboard and in the export, and the user SHALL be able to change and delete it, like any other. The next read of the dashboard after the creation SHALL include it.
+A transaction that a rule created SHALL be in the lists, in the numbers of the dashboard and in the export, and the user SHALL be able to change and delete it, like any other. The next read of the dashboard after the creation SHALL include it. Only when several API processes run, a process that did not take part in the creation MAY show its earlier numbers for at most five minutes.
 
 #### Scenario: The dashboard was read before
 

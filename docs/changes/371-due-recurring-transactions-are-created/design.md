@@ -29,7 +29,7 @@ Each rule has a database transaction of its own:
 3. insert the transactions in one statement;
 4. set `last_created_date` to the last of them.
 
-A stop or an error before the commit leaves nothing. A second process waits at step 1, then reads the new `last_created_date` and finds nothing to do. A transaction that the user changes or deletes does not matter, because the column, not the list of transactions, says what was created.
+A stop or an error before the commit leaves nothing. That the process survives a connection lost at this point needs §8. A second process waits at step 1, then reads the new `last_created_date` and finds nothing to do. A transaction that the user changes or deletes does not matter, because the column, not the list of transactions, says what was created.
 
 One `INSERT` for all missed dates is enough: 9 values per row against the limit of 65535 is more than 7000 rows, about 20 years of a daily rule.
 
@@ -45,7 +45,7 @@ A provider `DueTransactionsScheduler` in the module:
 
 - `onApplicationBootstrap` runs the first check and waits for it. After `app.listen` the missed transactions exist, before the first request. An error in the check never fails the start.
 - After each check it sets one `setTimeout` of 60 seconds. The next check starts after the last one has ended, so checks never overlap, and a date is created about one minute after midnight, well inside five minutes.
-- `beforeApplicationShutdown` clears the timer, lets the check stop after the rule it is working on, and waits for it. The pool ends later, in `onApplicationShutdown`.
+- `beforeApplicationShutdown` clears the timer, aborts the `AbortSignal` that the check got, and waits for the check, which ends after the rule it is working on. When it runs before `onApplicationBootstrap`, no check starts. The signal is a parameter of the service, not a state of it, so a test can stop the scheduler and still run a check. The pool ends later, in `onApplicationShutdown`.
 
 `emit-openapi.ts` creates the application and never initialises it, so `onApplicationBootstrap` does not run there and no database is asked. Do not start the work in a constructor or in a provider factory.
 
@@ -63,10 +63,20 @@ The service catches the error of each rule and goes on with the next. The failed
 
 **The log line must not hold the amount or the note, and the error itself holds both.** The message and the stack of `DrizzleQueryError` contain the parameters of the query, and `detail` of a Postgres error contains the refused row. So never pass the error to the logger. Take the cause of a `DrizzleQueryError`, and log `ruleId` with only the name, the message, the `code` and the `constraint` of that cause.
 
+When the connection is lost, the `rollback` of drizzle fails too and its error replaces the first one. The line then says that the connection was terminated or is not usable, without the `code` of Postgres. That is enough to find the cause, so no code keeps the first error.
+
 ## 7. The analytics cache
 
 After each attempt, a failed one included, the service calls `invalidateUser` for the user of the rule, outside the database transaction. A process that found the work already done by another one drops its old numbers this way too.
 
 A read that began before the commit can today write its old result after `invalidateUser`, and the dashboard shows it for five minutes. `getOrCompute` therefore takes the map of the user before it computes, and writes into that map: `invalidateUser` removes the map, so the late result is lost.
 
-Limit, unchanged by this story: the cache is per process. With two API processes, one that did not see the date as due keeps its numbers until they expire (five minutes), as it does today for every change made through the other one. The local runtime has one process.
+Limit, unchanged by this story: the cache is per process. With two API processes, one that did not see the date as due keeps its numbers until they expire (five minutes), as it does today for every change made through the other one. The local runtime has one process. The delta and `apps/api/AGENTS.md` name this limit.
+
+## 8. A connection lost while it is in use
+
+`pg-pool` keeps an `error` listener on a client only while the client is idle. drizzle's `transaction` checks a client out and adds none, so a connection that Postgres ends during a transaction emits `error` without a listener, and Node ends the process. No `catch` sees it, and `pool.on('error')` covers idle clients only.
+
+`logPoolErrors` therefore also registers `pool.on('connect', …)` and gives each new client an `error` listener that stays for its whole life and does nothing. It must not log: for an idle client it runs next to the listener of the pool, and `docs/specs/operations/spec.md` asks for exactly one line there. Nothing is lost for a client in use, because its running or next query fails, and the caller handles that error. On release the pool removes the dead client.
+
+It belongs in `logPoolErrors`, because each pool that lives as long as the process needs both listeners, the one of better-auth too.
