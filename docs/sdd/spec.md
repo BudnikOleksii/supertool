@@ -517,7 +517,7 @@ The pilot runs one team-lead instance (T-35). A second instance is allowed after
 ## 14. Notifications, inbox, papercuts and the retro (T-34, T-160)
 
 - The runner calls `notify.command` on `human` and `stop`. The v1 command sends a macOS notification. The command is a config hook, so another channel can be added without touching the runner.
-- `pnpm afk:inbox` lists everything that waits on the human, the longest wait first: issues with an unanswered `needs input`, with `needs human` or with `initial concept`, and every pull request whose gates wait on the human only. It reads and writes nothing; `--json` is for scripts.
+- `pnpm afk:inbox` lists everything that waits on the human, the longest wait first: issues with an unanswered `needs input`, with `needs human` or with `initial concept`, and every pull request whose gates wait on the human only. It only reads; `--json` is for scripts.
 - **Papercuts** are what cost a story time in the harness itself. They are comments (`kind=papercut`) in one shared open issue with the label `papercut`; `pnpm afk:comment post papercuts --kind papercut` finds it. Only the team lead writes them, once per story, with at most three bullets. A failed post is a side step.
 - **The retro** is the skill `afk-retro`. A person or the orchestrator session starts it about every 25 stories. It reads `pnpm afk:stats`, the papercuts, the fix rounds and the stops for a human, writes a record in `docs/sdd/retros/` and opens one pull request with at most three proposals. Nothing changes without the approval of the owner.
 

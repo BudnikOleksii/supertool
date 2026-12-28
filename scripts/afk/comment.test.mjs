@@ -238,6 +238,7 @@ describe('comment.mjs command line', () => {
     const ctx = createTestContext();
 
     ctx.gh.seedIssue({ labelList: ['papercut'], state: 'closed' });
+    ctx.gh.seedPull({ labelList: ['papercut'] });
 
     const number = ctx.gh.seedIssue({ labelList: ['papercut'] });
 
@@ -269,6 +270,19 @@ describe('comment.mjs command line', () => {
 
     expect(exitCode).toBe(EXIT_CODE.USAGE);
     expect(ctx.gh.listStoredComments(number)).toEqual([]);
+  });
+
+  it('does not turn another comment into a papercut', async () => {
+    const ctx = createTestContext();
+    const number = ctx.gh.seedIssue();
+    const comment = ctx.gh.seedComment({ number, body: withMarker(STATUS_MARKER, 'old') });
+    const { exitCode } = await runComment(ctx, [
+      'edit',
+      ...createPapercutArgList({ target: String(comment.id) }).slice(1),
+    ]);
+
+    expect(exitCode).toBe(EXIT_CODE.USAGE);
+    expect(ctx.gh.listStoredComments(number)).toEqual([comment]);
   });
 
   it('exits with the usage code when the agent is missing or unknown', async () => {

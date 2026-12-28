@@ -144,6 +144,10 @@ const parseCommand = (argList) => {
 };
 
 const assertPapercutTarget = ({ command, target, marker }) => {
+  if (marker.kind === PAPERCUT_KIND && command === 'edit') {
+    throw createUsageError(`a kind=${PAPERCUT_KIND} comment is not edited: post a new one`);
+  }
+
   if (command === 'post' && (marker.kind === PAPERCUT_KIND) !== (target === PAPERCUT_TARGET)) {
     throw createUsageError(
       `--kind ${PAPERCUT_KIND} goes to the target "${PAPERCUT_TARGET}", and nothing else does`,
@@ -157,7 +161,9 @@ const readPostTarget = async ({ gh, config }, target) => {
     return parseItemNumber(target, 'issue-or-pr');
   }
 
-  const [issue] = await gh.listIssues({ labelList: [config.labels.papercut] });
+  const itemList = await gh.listIssues({ labelList: [config.labels.papercut] });
+  // GitHub lists pull requests among the issues.
+  const issue = itemList.find((item) => item.pull_request === undefined);
 
   if (issue === undefined) {
     throw createRefusal(

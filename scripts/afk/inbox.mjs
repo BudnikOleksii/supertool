@@ -3,9 +3,18 @@ import { parseArgs } from 'node:util';
 import { createUsageError, runCli } from './cli.mjs';
 import { FIRST_INDEX, ISO_DATE_LENGTH, LAST_INDEX } from './constants.mjs';
 import { createContext } from './context.mjs';
-import { evaluateGates, WAITING_ON } from './gates.mjs';
-import { checkHasLabelKey, checkIsInputAnswered, findLastLabelEvent } from './labels.mjs';
+import {
+  BLOCKING_LABELS_REASON,
+  evaluateGates,
+  LABEL_CARRIER,
+  REVIEWER_ROLE_BY_TYPE,
+  VERDICT_REASON,
+  WAITING_ON,
+} from './gates.mjs';
+import { checkIsInputAnswered, findLastLabelEvent } from './labels.mjs';
 import { listAgentCommentList, stripMarker } from './markers.mjs';
+import { REQUIREMENT_REASON } from './requirements.mjs';
+import { findLatestReview } from './review.mjs';
 
 const EMPTY_LIST_LENGTH = 0;
 const REASON_LENGTH_LIMIT = 160;
@@ -16,11 +25,16 @@ const ISSUE_ACTION_MAP = {
   needsHuman: 'decide, then remove "needs human"',
   initialConcept: 'accept or close the concept',
 };
+const VERDICT_ACTION_MAP = {
+  [VERDICT_REASON.WAITS_ON_OWNER]: () => 'accept or reject the deviation',
+  [REQUIREMENT_REASON.NO_CRITERIA]: ({ story }) => `add acceptance criteria to #${story}`,
+};
 const GATE_ACTION_MAP = {
-  approved: 'set "approved"',
-  verdict: 'accept or reject the deviation',
-  'human-threads': 'resolve the review threads',
-  [BLOCKING_LABELS_GATE]: 'remove the blocking label',
+  approved: () => 'set "approved"',
+  verdict: ({ reason, ...detail }) => VERDICT_ACTION_MAP[reason](detail),
+  // Waits together with the verdict, for the same reason.
+  mustfix: () => null,
+  'human-threads': () => 'answer the review threads',
 };
 // The runner updates a pull request behind `main` by itself, so the owner need not wait for it.
 const OWNER_CAN_ACT_SET = new Set([WAITING_ON.HUMAN, WAITING_ON.MAIN]);
@@ -68,32 +82,62 @@ const listIssueEntries = async (ctx, labelKey) => {
   );
 };
 
+/*
+ * "needs human" of a risky path goes away with the approval, and a label of the story has the line
+ * of the story. So the label is an action only when nothing else is, and only on the pull request.
+ */
+const getLabelAction = ({ detail }) => {
+  if (detail.reason === BLOCKING_LABELS_REASON.STORY_NOT_FOUND) {
+    return `the story #${detail.story} of the branch does not exist: correct the branch or close it`;
+  }
+
+  const labelList = detail.carrierList
+    .filter(({ on }) => on === LABEL_CARRIER.PULL)
+    .map(({ label }) => `"${label}"`);
+
+  return labelList.length === EMPTY_LIST_LENGTH
+    ? null
+    : `decide, then remove ${labelList.join(' and ')}`;
+};
+
 const listOwnerActions = ({ gateList, waitingOnList }) => {
   if (!waitingOnList.every((name) => OWNER_CAN_ACT_SET.has(name))) {
     return [];
   }
 
-  const nameList = gateList
-    .filter((gate) => gate.waitingOn === WAITING_ON.HUMAN)
-    .map((gate) => gate.gate);
-  // "needs human" of a risky path goes away with the approval, so it is no action of its own.
-  const ownList = nameList.filter((name) => name !== BLOCKING_LABELS_GATE);
+  const humanGateList = gateList.filter((gate) => gate.waitingOn === WAITING_ON.HUMAN);
+  const actionList = humanGateList
+    .filter((gate) => gate.gate !== BLOCKING_LABELS_GATE)
+    .map(({ gate, detail }) => GATE_ACTION_MAP[gate](detail));
+  const labelGate = humanGateList.find((gate) => gate.gate === BLOCKING_LABELS_GATE);
 
-  return (ownList.length === EMPTY_LIST_LENGTH ? nameList : ownList).map(
-    (name) => GATE_ACTION_MAP[name] ?? name,
-  );
+  return (
+    actionList.length === EMPTY_LIST_LENGTH && labelGate !== undefined
+      ? [getLabelAction(labelGate)]
+      : actionList
+  ).filter((action) => action !== null);
+};
+
+// The owner can act since the verdict; without one, since the pull request exists.
+const readPullWaitStart = async ({ gh, config }, { pull, type }) => {
+  const latest = findLatestReview({
+    commentList: await gh.listComments(pull.number),
+    config,
+    role: REVIEWER_ROLE_BY_TYPE[type],
+  });
+
+  return latest?.comment.created_at ?? pull.created_at;
 };
 
 const readPullEntry = async (ctx, pull) => {
-  const actionList = listOwnerActions(await evaluateGates(ctx, { number: pull.number }));
+  const gates = await evaluateGates(ctx, { number: pull.number });
+  const actionList = listOwnerActions(gates);
 
   return actionList.length === EMPTY_LIST_LENGTH
     ? null
     : toEntry(pull, {
         action: actionList.join(', '),
-        since: checkHasLabelKey(pull, ctx.config, 'needsHuman')
-          ? await getLabelTime(ctx, { item: pull, labelKey: 'needsHuman' })
-          : pull.created_at,
+        since: await readPullWaitStart(ctx, { pull, type: gates.type }),
         reason: null,
       });
 };

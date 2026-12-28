@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { runMain } from './cli.mjs';
 import { listInbox, main } from './inbox.mjs';
-import { createTestContext, withMarker } from './testing/fixtures.mjs';
+import { buildRequirements } from './requirements.mjs';
+import { createTestContext, STORY_BODY, withMarker } from './testing/fixtures.mjs';
 
 const HEAD_SHA = 'e'.repeat(40);
 const RISKY_FILE = 'scripts/afk/queue.mjs';
@@ -18,7 +19,10 @@ const seedLabeledIssue = (ctx, { labelName, title }) => {
   return number;
 };
 
-const seedRiskyPull = (ctx, { verdict = 'pass', ...fieldMap } = {}) => {
+const seedRiskyPull = (
+  ctx,
+  { verdict = 'pass', markerFieldMap = {}, checkStatus = 'completed', ...fieldMap } = {},
+) => {
   const number = ctx.gh.seedPull({
     headSha: HEAD_SHA,
     headPushedAt: ctx.clock.isoAfterMinutes(0),
@@ -28,7 +32,7 @@ const seedRiskyPull = (ctx, { verdict = 'pass', ...fieldMap } = {}) => {
 
   ctx.gh.store.requiredCheckList = ['test'];
   ctx.gh.store.checkRunMap.set(HEAD_SHA, [
-    { name: 'test', status: 'completed', conclusion: 'success' },
+    { name: 'test', status: checkStatus, conclusion: 'success' },
   ]);
   ctx.clock.advanceMinutes(1);
   ctx.gh.seedComment({
@@ -40,11 +44,27 @@ const seedRiskyPull = (ctx, { verdict = 'pass', ...fieldMap } = {}) => {
       sha: HEAD_SHA,
       verdict,
       mustfix: verdict === 'pass' ? 0 : 1,
+      ...markerFieldMap,
     }),
   });
 
   return number;
 };
+
+// The verdict counts for the version of the requirements that the reviewer read.
+const seedStoryPull = (ctx, story) =>
+  seedRiskyPull(ctx, {
+    fileNameList: ['docs/notes.md'],
+    headRef: `TOOLS-${story}/x`,
+    markerFieldMap: {
+      story,
+      req: buildRequirements({
+        issue: ctx.gh.store.issueMap.get(story),
+        commentList: [],
+        humanList: ctx.config.humans,
+      }).version,
+    },
+  });
 
 const listActions = async (ctx) => {
   const itemList = await listInbox(ctx);
@@ -111,6 +131,8 @@ describe('listInbox: pull requests', () => {
 
   it.each([
     ['a draft', { draft: true }],
+    ['one with a running check', { checkStatus: 'in_progress' }],
+    ['one with a verdict for another head', { markerFieldMap: { sha: 'f'.repeat(40) } }],
     ['one with findings', { verdict: 'changes' }],
     ['one without a risky path', { fileNameList: ['docs/notes.md'] }],
   ])('leaves out %s', async (name, fieldMap) => {
@@ -121,12 +143,52 @@ describe('listInbox: pull requests', () => {
     expect(await listInbox(ctx)).toEqual([]);
   });
 
-  it('leaves out one that the reviewer has not read', async () => {
+  it('counts the wait from the verdict', async () => {
     const ctx = createTestContext();
 
-    ctx.gh.seedPull({ fileNameList: [RISKY_FILE] });
+    seedRiskyPull(ctx);
 
-    expect(await listInbox(ctx)).toEqual([]);
+    expect(await listInbox(ctx)).toEqual([
+      expect.objectContaining({ since: '2026-12-20T10:01:00.000Z' }),
+    ]);
+  });
+
+  it('names the deviation that waits for an answer', async () => {
+    const ctx = createTestContext();
+    const number = seedRiskyPull(ctx, {
+      fileNameList: ['docs/notes.md'],
+      verdict: 'changes',
+      markerFieldMap: { wait: 'human' },
+    });
+
+    expect(await listActions(ctx)).toEqual([[number, 'accept or reject the deviation']]);
+  });
+
+  it('asks for the criteria that the story does not have', async () => {
+    const ctx = createTestContext();
+    const story = ctx.gh.seedIssue({ labelList: ['story'], body: 'No lists.' });
+    const number = seedRiskyPull(ctx, {
+      fileNameList: ['docs/notes.md'],
+      headRef: `TOOLS-${story}/x`,
+    });
+
+    expect(await listActions(ctx)).toEqual([[number, `add acceptance criteria to #${story}`]]);
+  });
+
+  it('names a label of the pull request, but leaves a label of the story to the story', async () => {
+    const ctx = createTestContext();
+    const story = ctx.gh.seedIssue({ labelList: ['needs human'], body: STORY_BODY });
+    const own = seedRiskyPull(ctx, {
+      fileNameList: ['docs/notes.md'],
+      labelList: ['needs human'],
+    });
+
+    seedStoryPull(ctx, story);
+
+    expect(await listActions(ctx)).toEqual([
+      [story, 'decide, then remove "needs human"'],
+      [own, 'decide, then remove "needs human"'],
+    ]);
   });
 });
 
