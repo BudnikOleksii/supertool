@@ -85,9 +85,11 @@ export const LOCK_WAIT_SECONDS = 60;
 export const TICK_TIMEOUT_MS = 7_200_000;
 export const STOP_POLL_MS = 60_000;
 export const DEVSERVER_LOCK_TIMEOUT_MS = 60_000;
+// The hunter has no item, so its tick has no phase.
+const NO_PHASE = null;
 export const DEVSERVER_PHASE_MAP = {
   'team-lead': [PHASE.REVIEW],
-  'bug-fixer': [PHASE.REVIEW],
+  'bug-hunter': [NO_PHASE],
 };
 
 const WORKTREE_DIR_PARTS = ['.claude', 'worktrees'];
@@ -246,7 +248,7 @@ const checkIsUiReview = async ({ gh }, item) => {
 
   const status = await gh.getComment(item.statusCommentId);
 
-  // A status without a UI line (the bug fixer writes none today) falls back to taking the lock.
+  // A status without a UI line falls back to taking the lock.
 
   return parseUiFlag(status.body) !== UI_FLAG.NO;
 };
@@ -1160,7 +1162,10 @@ const runModelTick = async (deps, { role, agent, item, phase }) => {
   }
 
   const lock = devServerLock
-    ? await tryAcquireDevServerLock(deps, `afk ${agent} ${phase} visual QA`)
+    ? await tryAcquireDevServerLock(
+        deps,
+        ['afk', agent, phase, 'visual QA'].filter((part) => part !== NO_PHASE).join(' '),
+      )
     : undefined;
 
   return lock === null

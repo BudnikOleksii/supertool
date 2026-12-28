@@ -1,8 +1,8 @@
 ---
 id: SDD-09
-title: Bug hunter + bug fixer roles
+title: Bug hunter; a bug is a story
 workstream: WS4
-status: issue
+status: done
 issue: 248
 depends_on: [SDD-05, ARCH-03]
 touches: [.claude/skills/afk-{bug-hunter,bug-fixer}/, .claude/commands/fix-issue.md (delete at the end)]
@@ -33,3 +33,8 @@ The app is explored for bugs regularly, and every confirmed bug is fixed togethe
 
 ## Acceptance criteria
 - One seeded or real bug goes through hunt → issue → fix PR → merge with no human in the loop.
+
+## Outcome (2026-12-28)
+The owner settled the open points (T-161). The hunter exists: the skill `afk-bug-hunter`, `pnpm afk:bugs` and the role in the runner. The fixer role is not built, because a bug is a story and the team lead fixes it. The hunt is started by hand, not every 12 hours. `fix-issue.md` is deleted.
+
+**Not proven yet.** No bug has gone from a hunt to a merged fix. The first hunt runs after #377, on the new screens of recurring transactions. With `ready` in the hands of the owner, one human step stays in that way on purpose.

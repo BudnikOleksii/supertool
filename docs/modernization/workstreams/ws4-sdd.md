@@ -20,8 +20,8 @@ There are two stages:
 | PRD reviewer | open `PRD` PRs | verdict comment | PM fixes; human approves (`approved`) |
 | Team lead (orchestrator) | `story`+`ready` | worktree → spec → spec review → implement (TDD) → code review + visual QA → PR → gates → squash merge → unblock dependents | story closed |
 | Code reviewer (own, background, possibly Codex) | every non-PRD PR | verdict **for the head SHA** | fix rounds (≤ 3) |
-| Bug hunter | the running app, 1–2×/day (playwright-cli) | `bug` issues with repro (dedup, backpressure) | `bug` |
-| Bug fixer | `bug` | deterministic repro → regression test → fix PR | closed |
+| Bug hunter | the running app, started by hand (playwright-cli) | `bug` issues with repro (dedup, backpressure) | `bug` |
+| Bug fixer | not built: a bug is a story, and the team lead fixes it (T-161) | – | – |
 
 ### Mechanics
 
@@ -40,7 +40,7 @@ There are two stages:
   - Before each tick it checks the kill switch `.afk/STOP`, then runs `claude -p "/afk-<role> <agent-id>"` with `--permission-mode auto` and a `--max-budget-usd` cap.
   - Backoff on idle: 5 → 10 → 20 → 30 min. Three broken ticks in a row stop the runner.
   - `human` sends a macOS notification.
-  - The bug hunter runs every 12 h.
+  - The bug hunter is started by hand (T-161).
 - **Labels** (names live in config, not hard-coded): `idea`, `propose`, `initial concept`, `approved concept`, `in discovery`, `needs input`, `PRD`, `approved`, `story`, `ready`, `blocked`, `in progress`, `bug`, `needs human`.
 - **Stories.** Story files live in the PRD PR (`docs/product/prds/<NNN>-<slug>/stories/*.md`), and issues are created after the merge (T-21, refined by T-39).
 
@@ -76,7 +76,7 @@ SDD-01 design ─┬─> SDD-02 core scripts ─┬─> SDD-03 runner ─┐
                │                        └─> SDD-06 code reviewer
                └─> SDD-04 GitHub bootstrap ────────────────┴─> SDD-05 team lead (pilot on small stories)
 SDD-05 ─┬─> SDD-07 PM + PRD reviewer ─> SDD-08 researcher + concept reviewer
-        ├─> SDD-09 bug hunter + fixer (needs ARCH-03 e2e)
+        ├─> SDD-09 bug hunter (needs ARCH-03 e2e)
         └─> SDD-10 inbox, notifications, papercuts, retro
 ```
 
@@ -105,7 +105,7 @@ Packaging as a plugin (`plugins/afk/` + local marketplace) is a later, optional 
 
 - `story-cycle` is the seed of the team-lead role. SDD-05 deleted it on 2026-12-24.
 - `review-comments` and `create-pr` are absorbed into the team lead / code reviewer, or kept as shared skills.
-- `fix-issue` / `review-pr` are absorbed into the bug fixer / code reviewer.
+- `fix-issue` / `review-pr` are absorbed into the team lead / code reviewer.
 - The cards of `docs/modernization/tasks/` that were still open have GitHub issues since 2026-12-24 (#235 to #249).
 
 ## Pilot backlog (owner-approved 2026-12-21)

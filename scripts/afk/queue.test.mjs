@@ -790,14 +790,14 @@ describe('queue.mjs command line', () => {
     const ctx = createQueueContext();
     const { output, exitCode } = await runMain(
       (argList) => main(argList, () => ctx),
-      ['bug-fixer'],
+      ['product-manager'],
     );
 
     expect(exitCode).toBe(EXIT_CODE.OK);
     expect(output).toEqual({
       ok: true,
-      role: 'bug-fixer',
-      agent: 'bug-fixer-1',
+      role: 'product-manager',
+      agent: 'product-manager-1',
       item: null,
       skippedList: [],
     });
@@ -833,6 +833,6 @@ describe('queue.mjs command line', () => {
 
     expect(await getExitCode([])).toBe(EXIT_CODE.USAGE);
     expect(await getExitCode(['janitor'])).toBe(EXIT_CODE.USAGE);
-    expect(await getExitCode(['team-lead', '--agent', 'bug-fixer-1'])).toBe(EXIT_CODE.USAGE);
+    expect(await getExitCode(['team-lead', '--agent', 'bug-hunter-1'])).toBe(EXIT_CODE.USAGE);
   });
 });

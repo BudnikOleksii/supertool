@@ -1887,10 +1887,10 @@ describe('runLoop: a story without acceptance criteria', () => {
     expect(harness.claudeCallList()).toEqual([]);
   });
 
-  it('does not ask for criteria on a bug', async () => {
-    const harness = createHarness({ role: 'bug-fixer' });
+  it('does not ask for criteria on a concept', async () => {
+    const harness = createHarness({ role: 'product-manager' });
 
-    harness.ctx.gh.seedIssue({ labelList: ['bug'] });
+    harness.ctx.gh.seedIssue({ labelList: ['approved concept'] });
     await harness.run({ once: true });
 
     expect(harness.claudeCallList()).toHaveLength(1);
@@ -1972,6 +1972,31 @@ describe('runLoop: dev-server lock', () => {
     await harness.run({ once: true });
 
     expect(harness.lockEventList.at(-1)).toBe('release');
+  });
+});
+
+describe('runLoop: the bug hunter (SDD-09)', () => {
+  it('holds the dev server for the whole hunt', async () => {
+    const harness = createHarness({ role: 'bug-hunter' });
+
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toHaveLength(1);
+    expect(harness.lockEventList).toEqual(['acquire afk bug-hunter-1 visual QA', 'release']);
+  });
+
+  it('starts no model while the limit of open bugs is reached', async () => {
+    const config = createTestConfig();
+    const harness = createHarness({ role: 'bug-hunter', config });
+
+    for (let index = 0; index < config.backpressure.bugs; index += 1) {
+      harness.ctx.gh.seedIssue({ labelList: ['bug', 'story'] });
+    }
+
+    await harness.run({ once: true });
+
+    expect(harness.claudeCallList()).toEqual([]);
+    expect(harness.lockEventList).toEqual([]);
   });
 });
 
@@ -2794,24 +2819,14 @@ describe('runLoop: auto-merge merges only what passed every gate', () => {
 });
 
 describe('runLoop: auto-merge applies to story issues only', () => {
-  it('keeps a bug-fixer PR for the human even when autoMerge is on', async () => {
-    const config = createTestConfig({ autoMerge: true });
-    const harness = createHarness({
-      role: 'bug-fixer',
-      config: {
-        ...config,
-        roles: {
-          ...config.roles,
-          'bug-fixer': { ...config.roles['bug-fixer'], tickBudgetUsd: 30 },
-        },
-      },
-    });
+  it('keeps the PR of an item without the label "story" for the human', async () => {
+    const harness = createHarness({ config: createTestConfig({ autoMerge: true }) });
     const bug = harness.ctx.gh.seedIssue({ labelList: ['bug'] });
 
-    seedClaim(harness.ctx, { number: bug, role: 'bug-fixer' });
+    seedClaim(harness.ctx, { number: bug });
     harness.ctx.gh.seedComment({
       number: bug,
-      body: withMarker({ role: 'bug-fixer', agent: 'bug-fixer-1', kind: 'status', phase: 'merge' }),
+      body: withMarker({ role: 'team-lead', agent: 'team-lead-1', kind: 'status', phase: 'merge' }),
     });
     harness.ctx.clock.advanceMinutes(1);
     seedStoryPull(harness.ctx, bug);

@@ -1,6 +1,10 @@
 {
   "version": 1,
   "skills": {
+    "afk-bug-hunter": {
+      "source": "homegrown (afk bug-hunter role, SDD-09)",
+      "sourceType": "local"
+    },
     "afk-code-reviewer": {
       "source": "homegrown (afk code-reviewer role, stub until SDD-06)",
       "sourceType": "local"

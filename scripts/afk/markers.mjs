@@ -13,6 +13,7 @@ export const MARKER_KIND_LIST = [
   'body',
   'deviation',
   'papercut',
+  'bug',
 ];
 
 export const COMMENT_ORIGIN = {

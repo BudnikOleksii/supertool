@@ -112,8 +112,7 @@
       "tickBudgetUsd": 5,
       "idleMinutes": 3
     },
-    "bug-hunter": { "instances": 1, "model": "claude-sonnet-5-6" },
-    "bug-fixer": { "instances": 1, "model": "claude-opus-5-6" }
+    "bug-hunter": { "instances": 1, "model": "claude-sonnet-5-6", "tickBudgetUsd": 5 }
   },
   "autoMerge": true,
   "prdStories": { "autoReady": false },
@@ -140,6 +139,5 @@
     "scripts/check-fixtures.mjs"
   ],
   "evals": "docs/sdd/evals",
-  "notify": { "command": "scripts/afk/notify-macos.mjs" },
-  "bugHunter": { "intervalHours": 12 }
+  "notify": { "command": "scripts/afk/notify-macos.mjs" }
 }
