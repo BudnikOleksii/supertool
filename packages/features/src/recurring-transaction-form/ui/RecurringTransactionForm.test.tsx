@@ -244,6 +244,18 @@ describe('the type and the way back', () => {
     expect(screen.queryByRole('option', { name: 'Rent' })).toBeNull();
   });
 
+  it('does not bring the cleared category back with the old type, and sends nothing', async () => {
+    renderEditForm();
+
+    clickButton('Income');
+    clickButton('Expense');
+    clickButton('Save changes');
+
+    await getFieldMessage('Category', 'Choose a category.');
+    expect(getCategoryText()).toContain('Select a category');
+    expect(updateAction).not.toHaveBeenCalled();
+  });
+
   it('keeps the category when the chosen type is chosen again', () => {
     renderEditForm();
 
