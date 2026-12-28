@@ -6,6 +6,8 @@ import { AfkError, EXIT_CODE } from './cli.mjs';
 
 export const DRY_RUN_COMMENT_ID = Number.MAX_SAFE_INTEGER;
 
+// A dry run creates no issue, so a `Blocked by` line in its plan names this number.
+const DRY_RUN_ISSUE_NUMBER = 0;
 const REPO_PATH = 'repos/{owner}/{repo}';
 const PAGE_SIZE = 100;
 const ACTIVITY_PAGE_SIZE = 30;
@@ -226,6 +228,14 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
         return setState('open');
       }
     },
+
+    createIssue: ({ title, body, labelList }) =>
+      write({
+        method: 'POST',
+        path: `${REPO_PATH}/issues`,
+        body: { title, body, labels: labelList },
+        dryRunResult: { number: DRY_RUN_ISSUE_NUMBER, title, body, dryRun: true },
+      }),
 
     closeIssue: (number) =>
       write({

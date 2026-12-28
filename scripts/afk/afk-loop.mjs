@@ -35,10 +35,12 @@ import {
   GATE_STATUS,
   listStoryHoldLabelList,
   MERGEABLE_GATE,
+  PULL_TYPE,
   WAITING_ON,
 } from './gates.mjs';
 import { checkHasLabelKey, moveLabel, NO_LABEL } from './labels.mjs';
 import { assertAgentId, listAgentCommentList } from './markers.mjs';
+import { createPrdStories, INVALID_PRD_CODE, readPullPrd } from './prds.mjs';
 import { getQueue, ROLE_QUEUE_MAP } from './queue.mjs';
 import { getStoryBranchPrefix, readStoryRequirements } from './requirements.mjs';
 import {
@@ -97,6 +99,7 @@ const TICK_EFFORT = 'medium';
 const STATUS_KIND = 'status';
 const REPORT_KIND = 'report';
 const STORY_ROLE = 'team-lead';
+const CONCEPT_ROLE = 'product-manager';
 const OPEN_STATE = 'open';
 const NO_ROUND = 0;
 const NO_BROKEN_TICKS = 0;
@@ -546,16 +549,86 @@ const checkItemHasLabel = (config, item, labelKey) =>
     (labelName) => labelName.toLowerCase() === config.labels[labelKey].toLowerCase(),
   );
 
-export const checkMayAutoMerge = (config, item) =>
-  config.autoMerge === true && checkItemHasLabel(config, item, AUTO_MERGE_LABEL_KEY);
+const checkIsConceptAgent = (config, agent) => assertAgentId(agent, config).role === CONCEPT_ROLE;
+
+// A concept has no `story` label; its pull request merges only as a PRD (`findConceptProblem`).
+export const checkMayAutoMerge = (config, { item, agent }) =>
+  config.autoMerge === true &&
+  (checkIsConceptAgent(config, agent) || checkItemHasLabel(config, item, AUTO_MERGE_LABEL_KEY));
+
+const readPrdOrProblem = async (ctx, { pull, headSha }) => {
+  try {
+    return { prd: await readPullPrd(ctx, { number: pull.number, headSha }) };
+  } catch (error) {
+    if (!(error instanceof AfkError) || error.code !== INVALID_PRD_CODE) {
+      throw error;
+    }
+
+    return { problem: error.message };
+  }
+};
+
+/*
+ * Without the label `PRD` the gates would treat the pull request as code, and code needs no
+ * `approved` outside the risky paths. The files are read only when the gates pass: before that a
+ * wrong format is a red CI, which the product manager fixes.
+ */
+const findConceptProblem = async (ctx, { agent, pull, gates }) => {
+  if (!checkIsConceptAgent(ctx.config, agent)) {
+    return null;
+  }
+
+  if (gates.type !== PULL_TYPE.PRD) {
+    return `PR #${pull.number} has no label "${ctx.config.labels.prd}", so it cannot merge as a PRD`;
+  }
+
+  if (gates.result !== GATE_STATUS.PASS) {
+    return null;
+  }
+
+  const { problem = null } = await readPrdOrProblem(ctx, { pull, headSha: gates.headSha });
+
+  return problem;
+};
+
+// `null` for a story: only the pull request of a concept brings new issues.
+const createStoriesOfConcept = async (deps, { agent, item, pull, headSha }) => {
+  const { ctx } = deps;
+
+  if (!checkIsConceptAgent(ctx.config, agent)) {
+    return null;
+  }
+
+  const { prd, problem } = await readPrdOrProblem(ctx, { pull, headSha });
+
+  return problem === undefined
+    ? createPrdStories(ctx, { prd, pullNumber: pull.number })
+    : {
+        stop: await escalateToHuman(deps, {
+          item: { ...item, held: true },
+          agent,
+          reason: `#${pull.number} is merged, but no stories were created: ${problem}`,
+        }),
+      };
+};
+
+const closeOpenIssue = async ({ gh }, number) => {
+  const issue = await gh.getIssue(number);
+
+  if (issue.state === OPEN_STATE) {
+    await gh.closeIssue(number);
+  }
+};
 
 const finishMergedStory = async (deps, { agent, item, pull, headSha, mergedBy }) => {
   const { ctx } = deps;
-  const issue = await ctx.gh.getIssue(item.number);
+  const stories = await createStoriesOfConcept(deps, { agent, item, pull, headSha });
 
-  if (issue.state === OPEN_STATE) {
-    await ctx.gh.closeIssue(item.number);
+  if (stories?.stop !== undefined) {
+    return stories.stop;
   }
+
+  await closeOpenIssue(ctx, item.number);
 
   const unblock = await unblockStories(ctx);
   const release = await releaseClaim(ctx, {
@@ -577,6 +650,7 @@ const finishMergedStory = async (deps, { agent, item, pull, headSha, mergedBy })
       unblockedList: unblock.unblockedList,
       released: release.ok,
       worktree,
+      ...(stories === null ? {} : { storyList: stories.storyList }),
     },
   };
 };
@@ -755,7 +829,7 @@ const startFixRound = async (deps, { role, agent, item, pull, gates }) => {
 };
 
 const handlePassedGates = async (deps, { role, agent, item, pull, summary }) => {
-  const mayAutoMerge = checkMayAutoMerge(deps.ctx.config, item);
+  const mayAutoMerge = checkMayAutoMerge(deps.ctx.config, { item, agent });
 
   if (item.phase !== PHASE.MERGE) {
     await postStatus(deps.ctx, {
@@ -836,6 +910,11 @@ const handleUnmetGates = async (deps, { role, agent, item, pull, gates, summary 
   });
 };
 
+const stopConcept = async (deps, { item, agent, reason, gates }) => ({
+  ...(await escalateToHuman(deps, { item: { ...item, held: true }, agent, reason })),
+  gates,
+});
+
 const readStoryGates = async (deps, { role, agent, item }) => {
   const { pull, result } = await resolveStoryPull(deps, { agent, item });
 
@@ -845,6 +924,11 @@ const readStoryGates = async (deps, { role, agent, item }) => {
 
   const gates = await evaluateGates(deps.ctx, { number: pull.number });
   const summary = { pr: pull.number, headSha: gates.headSha, result: gates.result };
+  const conceptProblem = await findConceptProblem(deps.ctx, { agent, pull, gates });
+
+  if (conceptProblem !== null) {
+    return stopConcept(deps, { item, agent, reason: conceptProblem, gates: summary });
+  }
 
   return gates.result === GATE_STATUS.PASS
     ? handlePassedGates(deps, { role, agent, item, pull, summary })
@@ -897,30 +981,31 @@ const resumeAtGate = async (deps, { role, agent, item }) => {
   });
 };
 
-const runMergePhase = async (deps, { role, agent, item }) => {
-  const { ctx } = deps;
-  const { pull, result } = await resolveStoryPull(deps, { agent, item });
+const returnToGatePhase = async (deps, { role, agent, item, summary }) => {
+  await postStatus(deps.ctx, {
+    number: item.number,
+    role,
+    agent,
+    phase: PHASE.GATE,
+    round: item.round ?? NO_ROUND,
+    body: `Gates on #${summary.pr} are ${summary.result} at ${summary.headSha}; back to the gate phase.`,
+  });
 
-  if (result !== undefined) {
-    return result;
+  return { directive: { kind: DIRECTIVE.CONTINUE }, gates: summary };
+};
+
+const mergeIfGatesPass = async (deps, { role, agent, item, pull }) => {
+  const { ctx } = deps;
+  const gates = await evaluateGates(ctx, { number: pull.number });
+  const summary = { pr: pull.number, headSha: gates.headSha, result: gates.result };
+  const conceptProblem = await findConceptProblem(ctx, { agent, pull, gates });
+
+  if (conceptProblem !== null) {
+    return stopConcept(deps, { item, agent, reason: conceptProblem, gates: summary });
   }
 
-  const gates = await evaluateGates(ctx, { number: pull.number });
-
   if (gates.result !== GATE_STATUS.PASS) {
-    await postStatus(ctx, {
-      number: item.number,
-      role,
-      agent,
-      phase: PHASE.GATE,
-      round: item.round ?? NO_ROUND,
-      body: `Gates on #${pull.number} are ${gates.result} at ${gates.headSha}; back to the gate phase.`,
-    });
-
-    return {
-      directive: { kind: DIRECTIVE.CONTINUE },
-      gates: { pr: pull.number, headSha: gates.headSha, result: gates.result },
-    };
+    return returnToGatePhase(deps, { role, agent, item, summary });
   }
 
   await ctx.gh.mergePull({ number: pull.number, headSha: gates.headSha });
@@ -932,6 +1017,12 @@ const runMergePhase = async (deps, { role, agent, item }) => {
     headSha: gates.headSha,
     mergedBy: MERGED_BY.RUNNER,
   });
+};
+
+const runMergePhase = async (deps, { role, agent, item }) => {
+  const { pull, result } = await resolveStoryPull(deps, { agent, item });
+
+  return result ?? mergeIfGatesPass(deps, { role, agent, item, pull });
 };
 
 const buildBrokenResult = (reason, fieldMap = {}) => ({
@@ -1128,7 +1219,7 @@ const runHeldItem = async (deps, { role, agent, item, phase }) => {
     return runClosedItem(deps, { agent, item });
   }
 
-  if (phase === PHASE.MERGE && checkMayAutoMerge(deps.ctx.config, item)) {
+  if (phase === PHASE.MERGE && checkMayAutoMerge(deps.ctx.config, { item, agent })) {
     return runMergePhase(deps, { role, agent, item });
   }
 

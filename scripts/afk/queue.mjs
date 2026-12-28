@@ -39,8 +39,11 @@ export const ROLE_QUEUE_MAP = {
   'concept-reviewer': { type: ITEM_TYPE.ISSUE, labelKeyList: ['propose'] },
   'product-manager': {
     type: ITEM_TYPE.ISSUE,
-    labelKeyList: ['approvedConcept'],
+    // The role moves a concept from the first label to the second one when it starts.
+    labelKeyList: [],
+    anyLabelKeyList: ['approvedConcept', 'inDiscovery'],
     humanOnlyLabelKey: 'approvedConcept',
+    holdsClosedItems: true,
   },
   'team-lead': {
     type: ITEM_TYPE.ISSUE,
@@ -314,6 +317,8 @@ const listCandidateList = async ({ gh, config }, queue) => {
     itemList.filter(
       (item) =>
         getItemType(item) === queue.type &&
+        (queue.anyLabelKeyList === undefined ||
+          queue.anyLabelKeyList.some((labelKey) => checkHasLabelKey(item, config, labelKey))) &&
         (queue.excludedLabelKeyList ?? []).every(
           (labelKey) => !checkHasLabelKey(item, config, labelKey),
         ),
