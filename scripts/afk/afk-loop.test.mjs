@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -43,6 +43,7 @@ import {
   listPrdFileNames,
   seedPrdFiles,
 } from './testing/prd-fixtures.mjs';
+import { readRecordList } from './usage-store.mjs';
 
 const MS_PER_MINUTE = 60_000;
 const CODE_REVIEWER_IDLE_MINUTES = 3;
@@ -174,6 +175,7 @@ const createHarness = ({
     ctx: dryRun ? { ...ctx, gh: ctx.gh.asDryRun() } : ctx,
     dryRun,
     paths,
+    projectsDir: join(root, 'projects'),
     runProcess: createRunProcess({ processCallList, claudeList, installFailureList }),
     notify: vi.fn(async () => {}),
     acquireInstanceLock: async () => ({ release: () => {} }),
@@ -564,6 +566,8 @@ describe('parseClaudeResult', () => {
       subtype: 'success',
       sessionId: 'session-1',
       numTurns: 3,
+      modelUsage: null,
+      permissionDenialList: [],
     });
   });
 
@@ -1451,6 +1455,62 @@ describe('runLoop: AFK-NEXT', () => {
     const result = await harness.run();
 
     expect(result.output).toMatchObject({ reason: STOP_REASON.STOP_DIRECTIVE, tickCount: 6 });
+  });
+});
+
+describe('runLoop: usage records (AI-10)', () => {
+  const RESULT_FIELD_MAP = {
+    modelUsage: { 'claude-opus-5-6': { inputTokens: 5, costUSD: 1.25 } },
+    permission_denials: [{ tool_name: 'Bash', tool_input: { command: 'rm -r /tmp/private' } }],
+  };
+
+  it('stores one record of a tick that ran a model', async () => {
+    const harness = createHarness({
+      claudeList: [{ stdout: createClaudeOutput({ fieldMap: RESULT_FIELD_MAP }) }],
+    });
+
+    seedStory(harness.ctx);
+    await harness.run({ once: true });
+
+    const recordList = readRecordList(harness.paths.statsDir);
+
+    expect(recordList).toEqual([
+      expect.objectContaining({
+        kind: 'tick',
+        id: 'session-1',
+        role: 'team-lead',
+        costUsd: 1.25,
+        usage: 'result',
+        modelList: [
+          expect.objectContaining({
+            model: 'claude-opus-5-6',
+            inputTokens: 5,
+          }),
+        ],
+        deniedList: [
+          {
+            tool: 'Bash',
+            program: 'rm',
+            count: 1,
+          },
+        ],
+      }),
+    ]);
+    expect(JSON.stringify(recordList)).not.toContain('private');
+    expect(JSON.stringify(harness.logList())).not.toContain('private');
+  });
+
+  it('goes on when the record cannot be written', async () => {
+    const harness = createHarness({ claudeList: [{ stdout: createClaudeOutput() }] });
+
+    seedStory(harness.ctx);
+    mkdirSync(dirname(harness.paths.statsDir), { recursive: true });
+    writeFileSync(harness.paths.statsDir, 'a file in the place of the directory');
+
+    const { output } = await harness.run({ once: true });
+
+    expect(output).toMatchObject({ ok: true, reason: STOP_REASON.ONCE });
+    expect(harness.logList()).toHaveLength(1);
   });
 });
 

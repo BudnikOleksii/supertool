@@ -2,10 +2,10 @@
 id: AI-10
 title: Local analytics of AI usage — cost, time, model, skill and phase per tick and per session
 workstream: WS1
-status: issue
+status: done
 issue: 238
 depends_on: [SDD-05]
-touches: [.claude/settings.json (hooks), .claude/hooks/, scripts/afk/, scripts/ops/, docs/sdd/, docs/ai/knowledge/]
+touches: [scripts/afk/, docs/sdd/]
 size: M
 human_gate: true
 ---
@@ -38,3 +38,10 @@ Know what the AI setup costs and where the time goes, per operation, so the setu
 - No record leaves the machine; no secret or prompt text is stored (a test pins the redaction).
 - A committed snapshot replaces the hand-made `tick-analytics-2026-12-21.md` method.
 - The report compares the model map of T-89 and T-92 against the 2026-12-21 baseline per phase.
+
+## Outcome (2026-12-28)
+The owner answered the five questions (T-159). There is no hook: a hook does not see the cost, and the transcripts of Claude Code do. The runner stores the usage of each paid tick, `pnpm afk:stats` prints it, and the first snapshot is `docs/sdd/tick-analytics-2026-12-28.md`.
+
+- `total_cost_usd` is right for Sonnet 5.6 now: no session has a model without a known price. The report marks one if it comes back.
+- Skills are not measured apart. In a tick the role is the skill, and the subagents have their own table.
+- The first trial of a cheaper model is not part of this card. The observations of the snapshot name the candidate.

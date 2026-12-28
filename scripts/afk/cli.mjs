@@ -77,6 +77,8 @@ export const runMain = async (main, argList) => {
 export const runCli = async (main) => {
   const { output, exitCode } = await runMain(main, argv.slice(FIRST_ARGUMENT_INDEX));
 
-  stdout.write(`${JSON.stringify(output, null, JSON_INDENT)}\n`);
+  const text = typeof output === 'string' ? output : JSON.stringify(output, null, JSON_INDENT);
+
+  stdout.write(`${text}\n`);
   process.exitCode = exitCode;
 };
