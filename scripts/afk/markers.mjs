@@ -14,6 +14,8 @@ export const MARKER_KIND_LIST = [
   'deviation',
   'papercut',
   'bug',
+  'idea',
+  'concept-review',
 ];
 
 export const COMMENT_ORIGIN = {

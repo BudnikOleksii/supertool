@@ -399,9 +399,9 @@ const createClient = ({
         },
       ),
 
-    closeIssue: (number) =>
+    closeIssue: (number, { reason = 'completed' } = {}) =>
       write({ call: 'closeIssue', argList: [number] }, () => {
-        getStoredIssue(number).state = 'closed';
+        Object.assign(getStoredIssue(number), { state: 'closed', state_reason: reason });
 
         return null;
       }),

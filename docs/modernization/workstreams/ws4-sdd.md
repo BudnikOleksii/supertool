@@ -50,7 +50,7 @@ There are two stages:
 |---|---|
 | BMAD | Discovery phases |
 | `story-cycle` | State machine, NEXT directive, Autonomy Preamble, visual QA, retry limits |
-| `/find-improvements`, `/fix-issue`, `/review-pr` | Starting points for the researcher, bug fixer and reviewer |
+| `/find-improvements`, `/fix-issue`, `/review-pr` | Starting points for the researcher, the team lead and the reviewer |
 | superpowers | Implementer → spec reviewer → quality reviewer |
 | Matt Pocock skills | grill-me, to-tickets (vertical slices, blocking edges), TDD, diagnosing-bugs |
 | OpenSpec / Spec Kit | Specs as living artifacts |

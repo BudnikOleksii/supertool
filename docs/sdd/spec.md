@@ -2,7 +2,7 @@
 
 `afk` is supertool's own spec-driven delivery framework. Independent role agents run in loops on the owner's machine and coordinate only through GitHub issues, pull requests and labels. This document is the contract that cards SDD-02 to SDD-10 implement. Decisions behind it are T-01 to T-05, T-17, T-18, T-21, T-22, T-25, T-26, T-30 to T-39 and T-63 to T-65 in [decisions.md](../modernization/decisions.md).
 
-Depth is uneven on purpose (T-35). The delivery half (team lead, code reviewer, runner, claim, merge) is specified in full. The bug hunter is in §3.2, the product manager and the PRD reviewer are in §3.5 and §3.6. The researcher and the concept reviewer are specified as contracts only; their internals are written in SDD-08.
+Depth is uneven on purpose (T-35). The delivery half (team lead, code reviewer, runner, claim, merge) is specified in full. The bug hunter is in §3.2, the product manager and the PRD reviewer are in §3.5 and §3.6, the researcher and the concept reviewer in §3.7.
 
 ## 1. Principles
 
@@ -38,7 +38,7 @@ Every role is a loop over its own queue. "Labels before" is what makes an item e
 
 | Role | Queue (labels before) | Output | Labels after |
 |---|---|---|---|
-| Researcher | focus areas from config; reads every `idea` issue, open and closed | issue with hypothesis, argument, references, "differs from #…" | `idea` + `propose` |
+| Researcher | focus areas from config; reads every `idea` issue, open and closed; the owner starts each run | one issue with problem, hypothesis, evidence, "differs from #…" | `idea` + `propose` |
 | Concept reviewer | `propose` | devil's-advocate comment with a verdict; may close as duplicate | `initial concept` |
 | Human | `initial concept` | closes the issue, or approves it | `approved concept` |
 | Product manager | `approved concept`, or `in discovery` without a claim | research, async grilling, PRD and story files as a PR; the runner merges it and creates one issue per story | issue: `in discovery`, `needs input`; PR: `PRD`; stories: `story` + `ready` or `blocked` |
@@ -47,7 +47,7 @@ Every role is a loop over its own queue. "Labels before" is what makes an item e
 | Code reviewer | open non-`PRD` PRs whose head SHA has no verdict | one review comment (must-fix and nits) with a verdict for the head SHA; never pushes code | unchanged |
 | Bug hunter | the running app; the owner starts each hunt | at most three issues with reproduction steps, deduplicated | `bug` + `story`, no `ready` |
 
-Backpressure limits come from config: the researcher waits while `propose` + `initial concept` holds N or more ideas; the bug hunter waits while N or more `bug` issues are open.
+Backpressure limits come from config: the researcher waits while `propose` + `initial concept` holds N or more ideas that the owner has not approved; the bug hunter waits while N or more `bug` issues are open.
 
 ### 3.1 Team lead: phases
 
@@ -157,6 +157,18 @@ One concept moves through these phases. The skill is `.claude/skills/afk-product
 
 One tick gives one pull request with the label `PRD` a verdict for its head SHA; the skill is `.claude/skills/afk-prd-reviewer/SKILL.md`. It has no story items (section 3.4): the reviewer states the verdict, and `pass` means no must-fix. It checks the files of the pull request, the answers of the owner, the scope, each story on its own, testable behaviours, edge cases, size and order, consistency with the rules, specs and earlier PRDs, and the architecture impact. A must-fix is a text from which a team lead would build the wrong thing, could not build it, or could not tell when it is done. Its comment starts with a short summary for the owner, who decides with `approved`. No eval suite measures this role yet: the first real PRDs are its first cases.
 
+### 3.7 Researcher and concept reviewer (T-162)
+
+**When.** The owner starts them by hand when few stories are left: `pnpm afk:loop researcher --once`, one idea per run and usually three runs, then `pnpm afk:loop concept-reviewer --once` for each idea. Neither takes a claim, and neither changes code.
+
+**The researcher.** `pnpm afk:ideas list` prints every idea, open and closed, and `nextArea`: the area of `focusAreas` with the fewest fresh ideas (open, or younger than 90 days; the first area of the config wins a tie). `pnpm afk:ideas file` creates one issue and writes the area into its marker. It refuses an idea without its six sections, or whose evidence names neither a link nor a file (`incomplete-report`), a title that an idea already has (`known-idea`), and an idea at the limit (`too-many-open-ideas`). A security problem is never an idea: section 3.2 says where it goes.
+
+**The concept reviewer** argues against the idea: value, scope, alternatives, risks. `pnpm afk:ideas review` posts the comment and moves the label in one command. `worth` and `doubtful` hand the idea to the owner with `initial concept`: a weak idea is the owner's to reject. Only `duplicate` closes an issue, as not planned, and only an older idea can be the original. A second run after a comment without its label finishes what the comment says and posts nothing.
+
+**After it.** The owner closes the idea or sets `approved concept`, and the product manager takes over (§3.5). An approved concept keeps `initial concept`; it counts neither for the limit nor for the inbox.
+
+**The web.** Only the researcher needs it. The repository is public and so is a search: a query names nothing about the owner, their data or this project.
+
 ## 4. Labels
 
 Label names live in `afk.config.json`; scripts and skills refer to them by key, never by literal string.
@@ -226,6 +238,7 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
   "retries": { "specReviewRounds": 2, "implementAttempts": 2, "fixRounds": 3 },
   "backoffMinutes": [5, 10, 20, 30],
   "backpressure": { "ideas": 5, "bugs": 10 },
+  "focusAreas": ["ux", "accessibility", "performance", "features", "competitors"],
   "riskyPaths": [
     "apps/api/src/database/migrations/**",
     "apps/api/src/auth/**",
@@ -258,7 +271,7 @@ The numbers are starting values, recalibrated from the prototype checks and the 
   - `envExamplePaths`: the files, relative to the root, whose variable names the redaction of comments reads (section 11). `[]` says that the repository has none; then only the known secret shapes are redacted. A file that is named here and cannot be read stops the script (T-135).
 - **The tests do not read this config.** They take `scripts/afk/testing/afk.config.json`. Only `scripts/afk/repository.test.mjs` checks the values of this repository: this file, the Storybook glob, the scripts of `ci.yml` and the names in the env examples. A second repository writes its own version of that one test file and takes the others as they are.
 - **`labelDetails`** holds the colour and description of each label, keyed like `labels`, so `labels` keeps its `key: name` shape. `pnpm afk:bootstrap-labels` creates or updates the labels from both maps.
-- **`tickBudgetUsd` is optional in the schema, required to run.** `team-lead` (15) and `code-reviewer` (5) have a decided value (T-37); `product-manager` (8) and `prd-reviewer` (5) keep their starting values after the first PRD: its most expensive ticks cost 1.71 and 1.36 USD, and one PRD is too few to lower them (SDD-07); `bug-hunter` (5) has a decided value (T-161); the other roles are in the config with their T-33 / T-89 / T-92 model and no budget. The runner refuses to start a role without `tickBudgetUsd`. Their card (SDD-08) decides the number.
+- **`tickBudgetUsd` is optional in the schema, required to run.** `team-lead` (15) and `code-reviewer` (5) have a decided value (T-37); `product-manager` (8) and `prd-reviewer` (5) keep their starting values after the first PRD: its most expensive ticks cost 1.71 and 1.36 USD, and one PRD is too few to lower them (SDD-07); `bug-hunter` (5) has a decided value (T-161); `researcher` (6) and `concept-reviewer` (4) are starting values (T-162). The runner refuses to start a role without `tickBudgetUsd`.
 - **`evals`** (optional) is the directory of the eval cases and records (section 3.4). Without it `pnpm afk:evals check` says so and passes, so a repository without reviewed pull requests needs no cases.
 - **`riskyPaths`** includes `**/openapi.json` for "the OpenAPI output" of T-22. `apps/api/openapi.json` is git-ignored today, so the entry matters only if that changes.
 
@@ -282,7 +295,7 @@ Every comment an agent posts starts with one hidden marker line:
 
 - `role`: a role key from config, or one of the two names that are not roles, `orchestrator` and `review-comments` (below).
 - `agent`: `<role>-<instance>`, for example `team-lead-1`.
-- `kind`: one of `claim`, `takeover`, `status`, `proposal`, `review`, `grill`, `report`, `deviation`, `papercut`, `bug` (the first line of an issue the bug hunter filed), `body` (the first line of a PR body written by `pr-body.mjs`, below).
+- `kind`: one of `claim`, `takeover`, `status`, `proposal`, `review`, `grill`, `report`, `deviation`, `papercut`, `bug` and `idea` (the first line of an issue that the bug hunter or the researcher filed), `concept-review`, `body` (the first line of a PR body written by `pr-body.mjs`, below).
 - Keys by kind:
   - `claim`, `takeover`: `at=<ISO 8601 UTC>` (the last heartbeat), `prev=<comment id>` on a takeover;
   - `status`: `phase=<next phase>`, `round=<n>` where a retry limit applies, `attempt=<n>` on `implement`, `conflict=<n>` on a `fix` that only resolves a merge conflict (section 3.1);
@@ -527,6 +540,5 @@ The pilot runs one team-lead instance (T-35). A second instance is allowed after
 
 ## 15. What is deliberately not decided here
 
-- Whether the researcher and the concept reviewer need their own change folders (SDD-08). The product manager needs none (T-156).
 - Codex as the code reviewer (a follow-up of SDD-06, T-65).
 - A second team-lead instance and Orca as an executor (after the pilot report).

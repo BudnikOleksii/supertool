@@ -102,6 +102,12 @@ describe('afk:bugs file', () => {
     expect(output.error.details.problemList).toHaveLength(2);
   });
 
+  it('refuses a report whose open code fence would swallow the criteria', async () => {
+    const { output } = await runFile(createTestContext(), { report: `${REPORT}\n\`\`\`\nlog` });
+
+    expect(output.error.details.problemList).toEqual(['a code fence is not closed']);
+  });
+
   it('refuses criteria under any heading that a story reads', async () => {
     const { output } = await runFile(createTestContext(), {
       report: `${REPORT}\n## acceptance criteria (draft)\n\n1. Mine.\n`,

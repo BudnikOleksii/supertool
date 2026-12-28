@@ -14,6 +14,7 @@
     "retries",
     "backoffMinutes",
     "backpressure",
+    "focusAreas",
     "riskyPaths",
     "notify"
   ],
@@ -159,6 +160,12 @@
         "ideas": { "type": "integer", "minimum": 1 },
         "bugs": { "type": "integer", "minimum": 1 }
       }
+    },
+    "focusAreas": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
     },
     "riskyPaths": {
       "type": "array",

@@ -141,8 +141,8 @@ describe('afk.config.json', () => {
     const { roles, claim, retries, backoffMinutes, backpressure } = loadConfig();
 
     expect(roles).toEqual({
-      researcher: { instances: 1, model: 'claude-sonnet-5-6' },
-      'concept-reviewer': { instances: 1, model: 'claude-opus-5-6' },
+      researcher: { instances: 1, model: 'claude-sonnet-5-6', tickBudgetUsd: 6 },
+      'concept-reviewer': { instances: 1, model: 'claude-opus-5-6', tickBudgetUsd: 4 },
       'product-manager': { instances: 1, model: 'claude-opus-5-6', tickBudgetUsd: 8 },
       'prd-reviewer': {
         instances: 1,

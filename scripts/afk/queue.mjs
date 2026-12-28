@@ -64,6 +64,8 @@ export const ROLE_QUEUE_MAP = {
   'bug-hunter': { backpressure: { limitKey: 'bugs', labelKeyList: ['bug'] } },
 };
 
+// An approved concept keeps the label "initial concept", but it waits for nobody's opinion.
+const DECIDED_CONCEPT_LABEL_KEY_LIST = ['approvedConcept', 'inDiscovery'];
 const CLOSED_STATE = 'closed';
 const GATE_PHASE = 'gate';
 const GATE_FIRST_PHASE_SET = new Set(['fix', GATE_PHASE, 'merge']);
@@ -325,13 +327,19 @@ const listCandidateList = async ({ gh, config }, queue) => {
   );
 };
 
-const getBackpressure = async ({ gh, config }, { limitKey, labelKeyList }) => {
+export const checkIsDecidedConcept = (item, config) =>
+  DECIDED_CONCEPT_LABEL_KEY_LIST.some((labelKey) => checkHasLabelKey(item, config, labelKey));
+
+export const getBackpressure = async ({ gh, config }, { limitKey, labelKeyList }) => {
   const numberSet = new Set();
 
   for (const labelKey of labelKeyList) {
     const itemList = await gh.listIssues({ labelList: [config.labels[labelKey]] });
 
-    for (const item of itemList.filter((candidate) => candidate.pull_request === undefined)) {
+    for (const item of itemList.filter(
+      (candidate) =>
+        candidate.pull_request === undefined && !checkIsDecidedConcept(candidate, config),
+    )) {
       numberSet.add(item.number);
     }
   }

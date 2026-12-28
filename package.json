@@ -44,6 +44,7 @@
     "afk:prds": "node scripts/afk/prds.mjs",
     "afk:evals": "node scripts/afk/evals.mjs",
     "afk:bugs": "node scripts/afk/bugs.mjs",
+    "afk:ideas": "node scripts/afk/ideas.mjs",
     "afk:inbox": "node scripts/afk/inbox.mjs",
     "afk:stats": "node scripts/afk/stats.mjs",
     "afk:loop": "node scripts/afk/afk-loop.mjs",
