@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   CreateRecurringTransactionInput,
   LockedRule,
+  RecurringTransactionValues,
   StoredRecurringTransaction,
 } from './recurring-transactions.repository';
 
@@ -19,6 +20,8 @@ const RULE_ID = 'rule-1';
 const NOW = new Date('2027-01-05T10:00:00Z');
 const TODAY = '2027-01-05';
 const TOMORROW = '2027-01-06';
+const YESTERDAY = '2027-01-04';
+const DATE_INDEX = 1;
 
 const buildRule = (change: Partial<LockedRule> = {}): LockedRule => ({
   id: RULE_ID,
@@ -72,8 +75,26 @@ const repository = {
   findOneForUpdate: vi.fn(),
   insertTransactions: vi.fn(),
   updateLastCreatedDate: vi.fn(),
+  findManyForUpdate: vi.fn(),
+  update: vi.fn(),
+  deleteMany: vi.fn(),
 };
 const analyticsCache = { invalidateUser: vi.fn() };
+
+const buildValues = (
+  change: Partial<RecurringTransactionValues> = {},
+): RecurringTransactionValues => ({
+  categoryId: 'category-2',
+  type: 'income',
+  amount: '1.00',
+  currency: 'USD',
+  note: 'changed',
+  startDate: '2027-01-01',
+  interval: 'day',
+  step: 1,
+  endDate: null,
+  ...change,
+});
 
 const createService = async (timeZone = KYIV): Promise<RecurringTransactionDatesService> => {
   const moduleRef = await Test.createTestingModule({
@@ -107,6 +128,31 @@ const recordEvents = (): string[] => {
   analyticsCache.invalidateUser.mockImplementation((userId: string) => eventList.push(userId));
 
   return eventList;
+};
+
+const storeOnUpdate = (lockedRule: LockedRule): StoredRecurringTransaction => {
+  const storedRule = buildStoredRule(buildInput(TODAY));
+  repository.findManyForUpdate.mockResolvedValue([lockedRule]);
+  repository.update.mockResolvedValue(storedRule);
+
+  return storedRule;
+};
+
+const recordWrites = (): string[] => {
+  const writeList: string[] = [];
+  repository.insertTransactions.mockImplementation(async ({ id }: LockedRule) => {
+    writeList.push(`insert ${id}`);
+  });
+  repository.update.mockImplementation(async () => {
+    writeList.push('update');
+
+    return buildStoredRule(buildInput(TODAY));
+  });
+  repository.deleteMany.mockImplementation(async (_userId: string, idList: string[]) => {
+    writeList.push(`delete ${idList.join(',')}`);
+  });
+
+  return writeList;
 };
 
 beforeEach(() => {
@@ -251,6 +297,193 @@ describe('RecurringTransactionDatesService.createRule', () => {
 
     expect(await service.createRule(input)).toEqual(storedRule);
     expect(repository.insertTransactions).not.toHaveBeenCalled();
+    expect(analyticsCache.invalidateUser).not.toHaveBeenCalled();
+  });
+});
+
+describe('RecurringTransactionDatesService.changeRule', () => {
+  const change = { userId: USER_ID, ruleId: RULE_ID, values: buildValues(), now: NOW };
+
+  it('creates the due dates with the locked values, then stores the new ones', async () => {
+    const service = await createService();
+    const lockedRule = buildRule({ lastCreatedDate: '2027-01-03' });
+    storeOnUpdate(lockedRule);
+    const writeList = recordWrites();
+
+    expect(await service.changeRule(change)).toMatchObject({ lastCreatedDate: TODAY });
+
+    expect(repository.findManyForUpdate.mock.calls).toEqual([[USER_ID, [RULE_ID]]]);
+    expect(repository.insertTransactions.mock.calls).toEqual([[lockedRule, [YESTERDAY, TODAY]]]);
+    expect(repository.update.mock.calls).toEqual([
+      [
+        {
+          id: RULE_ID,
+          userId: USER_ID,
+          values: change.values,
+          lastCreatedDate: TODAY,
+          updatedAt: NOW,
+        },
+      ],
+    ]);
+    expect(writeList).toEqual([`insert ${RULE_ID}`, 'update']);
+  });
+
+  it('drops the numbers of the user when only the old values had a due date', async () => {
+    const service = await createService();
+    const eventList = recordEvents();
+    const lockedRule = buildRule();
+    storeOnUpdate(lockedRule);
+
+    await service.changeRule(change);
+
+    expect(repository.insertTransactions.mock.calls).toEqual([[lockedRule, [TODAY]]]);
+    expect(eventList).toEqual(['end of the database transaction', USER_ID]);
+  });
+
+  it.each([
+    ['none', null, YESTERDAY],
+    ['an older one', '2026-12-28', YESTERDAY],
+    ['today', TODAY, TODAY],
+    ['a later one', TOMORROW, TOMORROW],
+  ])(
+    'closes the dates before today when the last one is %s',
+    async (_name, lastCreatedDate, expectedDate) => {
+      const service = await createService();
+      storeOnUpdate(buildRule({ startDate: '2028-01-01', lastCreatedDate }));
+      const values = buildValues({ startDate: '2028-01-01' });
+
+      expect(await service.changeRule({ ...change, values })).toMatchObject({
+        lastCreatedDate: expectedDate,
+      });
+      expect(repository.update).toHaveBeenCalledWith(
+        expect.objectContaining({ lastCreatedDate: expectedDate }),
+      );
+      expect(repository.insertTransactions).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [KYIV, '2026-12-31'],
+    [NEW_YORK, '2026-12-30'],
+  ])('takes yesterday from the time zone %s', async (timeZone, yesterday) => {
+    const service = await createService(timeZone);
+    storeOnUpdate(buildRule({ startDate: '2028-01-01', lastCreatedDate: null }));
+
+    await service.changeRule({
+      ...change,
+      values: buildValues({ startDate: '2028-01-01' }),
+      now: new Date('2026-12-31T22:30:00Z'),
+    });
+
+    expect(repository.update).toHaveBeenCalledWith(
+      expect.objectContaining({ lastCreatedDate: yesterday }),
+    );
+  });
+
+  it('creates only today with the new values', async () => {
+    const service = await createService();
+    const eventList = recordEvents();
+    const storedRule = storeOnUpdate(buildRule({ startDate: '2028-01-01', lastCreatedDate: null }));
+
+    expect(await service.changeRule(change)).toEqual({ ...storedRule, lastCreatedDate: TODAY });
+
+    expect(repository.insertTransactions.mock.calls).toEqual([
+      [expect.objectContaining({ ...change.values, id: RULE_ID, userId: USER_ID }), [TODAY]],
+    ]);
+    expect(repository.updateLastCreatedDate.mock.calls).toEqual([[RULE_ID, TODAY]]);
+    expect(eventList).toEqual(['end of the database transaction', USER_ID]);
+  });
+
+  it('does not create today again, and keeps the numbers of the user', async () => {
+    const service = await createService();
+    storeOnUpdate(buildRule({ lastCreatedDate: TODAY }));
+
+    await service.changeRule(change);
+
+    expect(repository.insertTransactions).not.toHaveBeenCalled();
+    expect(analyticsCache.invalidateUser).not.toHaveBeenCalled();
+  });
+
+  it('gives null and writes nothing when the rule is not found', async () => {
+    const service = await createService();
+    repository.findManyForUpdate.mockResolvedValue([]);
+
+    expect(await service.changeRule(change)).toBeNull();
+    expect(repository.insertTransactions).not.toHaveBeenCalled();
+    expect(repository.update).not.toHaveBeenCalled();
+    expect(analyticsCache.invalidateUser).not.toHaveBeenCalled();
+  });
+});
+
+describe('RecurringTransactionDatesService.deleteRules', () => {
+  const deletion = { userId: USER_ID, idList: ['b', 'unknown', 'a'], now: NOW };
+
+  it('creates the due dates of every found rule before the delete', async () => {
+    const service = await createService();
+    const eventList = recordEvents();
+    const writeList = recordWrites();
+    repository.findManyForUpdate.mockResolvedValue([
+      buildRule({ id: 'a' }),
+      buildRule({ id: 'b', lastCreatedDate: '2027-01-03' }),
+    ]);
+
+    expect(await service.deleteRules(deletion)).toEqual(['a', 'b']);
+
+    expect(repository.findManyForUpdate.mock.calls).toEqual([[USER_ID, deletion.idList]]);
+    expect(repository.insertTransactions.mock.calls.map((call) => call[DATE_INDEX])).toEqual([
+      [TODAY],
+      [YESTERDAY, TODAY],
+    ]);
+    expect(writeList).toEqual(['insert a', 'insert b', 'delete a,b']);
+    expect(repository.deleteMany.mock.calls).toEqual([[USER_ID, ['a', 'b']]]);
+    expect(eventList).toEqual(['end of the database transaction', USER_ID]);
+  });
+
+  it.each([
+    ['first', YESTERDAY, TODAY],
+    ['last', TODAY, YESTERDAY],
+  ])(
+    'drops the numbers of the user when only the %s rule has a due date',
+    async (_name, firstDate, lastDate) => {
+      const service = await createService();
+      const eventList = recordEvents();
+      repository.findManyForUpdate.mockResolvedValue([
+        buildRule({ id: 'a', lastCreatedDate: firstDate }),
+        buildRule({ id: 'b', lastCreatedDate: lastDate }),
+      ]);
+
+      await service.deleteRules(deletion);
+
+      expect(repository.insertTransactions).toHaveBeenCalledOnce();
+      expect(eventList).toEqual(['end of the database transaction', USER_ID]);
+    },
+  );
+
+  it('keeps the numbers of the user when no date was due', async () => {
+    const service = await createService();
+    repository.findManyForUpdate.mockResolvedValue([buildRule({ lastCreatedDate: TODAY })]);
+
+    expect(await service.deleteRules(deletion)).toEqual([RULE_ID]);
+    expect(analyticsCache.invalidateUser).not.toHaveBeenCalled();
+  });
+
+  it('deletes nothing when no rule is found', async () => {
+    const service = await createService();
+    repository.findManyForUpdate.mockResolvedValue([]);
+
+    expect(await service.deleteRules(deletion)).toEqual([]);
+    expect(repository.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('passes a failure on and deletes nothing', async () => {
+    const service = await createService();
+    const refusal = new Error('refused');
+    repository.findManyForUpdate.mockResolvedValue([buildRule()]);
+    repository.insertTransactions.mockRejectedValue(refusal);
+
+    await expect(service.deleteRules(deletion)).rejects.toBe(refusal);
+
+    expect(repository.deleteMany).not.toHaveBeenCalled();
     expect(analyticsCache.invalidateUser).not.toHaveBeenCalled();
   });
 });

@@ -42,10 +42,10 @@ import { EXPORT_TRUNCATED_HEADER } from '@supertool/core/src/primitives/http-hea
 
 import type { auth } from '../../auth/auth';
 
+import { BulkDeleteResponseDto } from '../../shared/dtos/bulk-delete-response.dto';
 import { ErrorResponseDto } from '../../shared/dtos/error-response.dto';
 import { AuthGuard } from '../../shared/guards/auth.guard';
 import { NulFreePipe } from '../../shared/pipes/nul-free.pipe';
-import { BulkDeleteResponseDto } from './dtos/bulk-delete-response.dto';
 import { BulkDeleteTransactionsDto } from './dtos/bulk-delete-transactions.dto';
 import { CreateTransactionDto } from './dtos/create-transaction.dto';
 // oxlint-disable-next-line typescript/consistent-type-imports -- runtime import: ValidationPipe needs the @Query paramtype metadata, which SWC erases from type-only imports
