@@ -16,6 +16,8 @@
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/pnpm-workspace.yaml",
         "$TURBO_ROOT$/apps/e2e/.playwright/cli.config.json",
+        "$TURBO_ROOT$/apps/e2e/docker-compose.yml",
+        "$TURBO_ROOT$/apps/e2e/src/constants/environment.ts",
         "$TURBO_ROOT$/scripts/check-ai-setup.mjs",
         "$TURBO_ROOT$/scripts/check-ai-setup.test.mjs",
         "$TURBO_ROOT$/scripts/check-i18n-parity.mjs",

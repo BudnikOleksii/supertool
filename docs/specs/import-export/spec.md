@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Importing transactions from a CSV or JSON file and exporting them to one. The baseline of the export and of the import page is complete. Of the rules that the import engine applies to a row, the check of its fields, the formula guard of a CSV file, the ones for its categories and the ones that recognise a known row are described; the other rules are not described here yet: DEBT-02 changes them.
+Importing transactions from a CSV or JSON file and exporting them to one. The baseline of the export, of the import page and of the rules that the import engine applies to a row is complete.
 
 ## Requirements
 

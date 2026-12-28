@@ -7,11 +7,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LockTimeoutError } from '../ops/machine-lock.mjs';
 import {
   BROKEN_TICK_LIMIT,
+  CHECK_RESTART_LIMIT,
   buildClaudeArgList,
   buildClaudeEnv,
   buildNotifyCommand,
   GATE_WAIT_SECONDS,
   getRuntimePaths,
+  parseUiFlag,
   LOCK_WAIT_SECONDS,
   main,
   MERGEABILITY_WAIT_LIMIT,
@@ -53,6 +55,7 @@ const WAITS_ON_HUMAN = /^AFK-NEXT: human PR #\d+ waits on a human$/;
 const HOLDS_STORY =
   /^AFK-NEXT: human #\d+ carries "needs human": it stays as it is until the label is removed$/;
 const IS_HELD_DIRECTIVE = expect.stringMatching(HOLDS_STORY);
+const HUMAN_PAUSE_MS = GATE_WAIT_SECONDS * 1000;
 const WAITS = new RegExp(`^AFK-NEXT: wait ${GATE_WAIT_SECONDS}$`);
 const RAN_FIX = /^AFK-NEXT: idle$/;
 
@@ -388,6 +391,35 @@ const seedGateStatus = (ctx, story) =>
       phase: 'gate',
     }),
   });
+
+const moveMainAfterChecks = ({ ctx }) => {
+  ctx.gh.store.workflowRunMap.set(HEAD_SHA, [
+    { workflow_id: 1, status: 'completed', created_at: ctx.clock.isoAfterMinutes(-2) },
+  ]);
+  ctx.gh.store.mainCommitList.push({
+    sha: 'new',
+    committedAt: ctx.clock.isoAfterMinutes(-1),
+    pathList: ['apps/api/src/main.ts'],
+  });
+};
+
+const listRestartList = ({ ctx }) =>
+  ctx.gh.store.writeList.filter(({ call }) => call === 'restartPullChecks');
+
+const loseFirstWorktreeEntry = (deps) => {
+  const { runProcess } = deps;
+  const failureList = [
+    {
+      exitCode: 128,
+      stdout: '',
+      stderr:
+        "fatal: could not open '.git/worktrees/tick/locked' for writing: No such file or directory",
+    },
+  ];
+
+  deps.runProcess = async (call) =>
+    (isWorktreeCall(call, 'add') && failureList.shift()) || runProcess(call);
+};
 
 const touchRiskyPath = (ctx, pr) => {
   ctx.gh.store.pullMap.get(pr).fileList = [{ filename: RISKY_FILE }];
@@ -731,6 +763,19 @@ describe('main', () => {
     );
 
     expect(output.modelCommand.command.slice(-2)).toEqual(['--mcp-config', MCP_CONFIG]);
+  });
+});
+
+describe('runLoop: a lost worktree entry (#306)', () => {
+  it('adds the instance worktree again when a parallel prune took its entry away', async () => {
+    const harness = createHarness();
+
+    seedStory(harness.ctx);
+    loseFirstWorktreeEntry(harness.deps);
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0].broken).toBeUndefined();
+    expect(harness.claudeCallList()).toHaveLength(1);
   });
 });
 
@@ -1786,6 +1831,19 @@ describe('runLoop: a story without acceptance criteria', () => {
   });
 });
 
+describe('parseUiFlag', () => {
+  it.each([
+    ['Implemented.\nUI: no', 'no'],
+    ['UI: YES\nKNOWLEDGE-DELTA: none', 'yes'],
+    ['UI: yes\nRe-checked after the fix.\nUI: no', 'no'],
+    ['UI: no\nUI: yes', 'yes'],
+    ['No UI line here (UI: no inline).', null],
+    ['', null],
+  ])('reads the last UI line of %j as %s', (body, expected) => {
+    expect(parseUiFlag(body)).toBe(expected);
+  });
+});
+
 describe('runLoop: dev-server lock', () => {
   it('holds the devserver machine lock around a review-phase tick', async () => {
     const harness = createHarness();
@@ -1806,7 +1864,7 @@ describe('runLoop: dev-server lock', () => {
     expect(harness.lockEventList).toEqual(['acquire afk team-lead-1 review visual QA', 'release']);
   });
 
-  it('opens the pull request of a UI: no story instead of a review, without the lock (T-144)', async () => {
+  it('runs the review of a UI: no story without the lock', async () => {
     const harness = createHarness();
 
     seedHeldStory(harness.ctx, {
@@ -1816,8 +1874,7 @@ describe('runLoop: dev-server lock', () => {
     await harness.run({ once: true });
 
     expect(harness.lockEventList).toEqual([]);
-    expect(harness.claudeCallList()[0].argList).not.toContain(REVIEW_MODEL);
-    expect(harness.logList()[0].phase).toBe('pr');
+    expect(harness.claudeCallList()[0].argList).toContain(REVIEW_MODEL);
   });
 
   it('does not take the lock for other phases', async () => {
@@ -2137,7 +2194,7 @@ describe('runLoop: merge conflicts', () => {
   });
 
   it('does not repeat the ready notice after a tick that waited only on GitHub', async () => {
-    const harness = createHarness({ stopAfterPauseMs: 13 * MS_PER_MINUTE });
+    const harness = createHarness({ stopAfterPauseMs: 3 * HUMAN_PAUSE_MS });
     const story = seedHeldStory(harness.ctx, { phase: 'gate' });
 
     seedStoryPull(harness.ctx, story, { mergeableList: [true, null, null, null, null, true] });
@@ -2192,10 +2249,79 @@ describe('runLoop: merge conflicts', () => {
   });
 });
 
+describe('runLoop: main moved after CI (T-153)', () => {
+  it('runs CI again and does not merge when main moved after it', async () => {
+    const { harness, pr } = createPullScene(createHarness(), { phase: 'gate' });
+
+    moveMainAfterChecks(harness);
+    await harness.run({ once: true });
+
+    expect(listRestartList(harness)).toEqual([expect.objectContaining({ argList: [pr] })]);
+    expect(harness.logList()[0]).toMatchObject({
+      costUsd: 0,
+      directive: `AFK-NEXT: wait ${GATE_WAIT_SECONDS}`,
+      gates: { waitingOnList: ['main'] },
+    });
+  });
+
+  it('does not run CI again while the reviewer still has to answer', async () => {
+    const { harness } = createPullScene(createHarness(), {
+      phase: 'gate',
+      pull: { verdict: null },
+    });
+
+    moveMainAfterChecks(harness);
+    await harness.run({ once: true });
+
+    expect(listRestartList(harness)).toEqual([]);
+    expect(harness.logList()[0].gates.waitingOnList).toEqual(['main', 'reviewer']);
+  });
+
+  it('does not count the ticks that waited on the human as restarts', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+
+    seedStoryPull(harness.ctx, story);
+
+    for (let tick = 0; tick < CHECK_RESTART_LIMIT; tick += 1) {
+      appendLogEntry(harness.paths.logDir, 'team-lead-1', {
+        item: story,
+        gates: { waitingOnList: ['main', 'human'] },
+      });
+    }
+
+    moveMainAfterChecks(harness);
+    await harness.run({ once: true });
+
+    expect(listRestartList(harness)).toHaveLength(1);
+  });
+
+  it('tells the human when CI does not start again', async () => {
+    const harness = createHarness();
+    const story = seedHeldStory(harness.ctx, { phase: 'gate' });
+    const pr = seedStoryPull(harness.ctx, story);
+
+    for (let tick = 0; tick < CHECK_RESTART_LIMIT; tick += 1) {
+      appendLogEntry(harness.paths.logDir, 'team-lead-1', {
+        item: story,
+        gates: { waitingOnList: ['main'] },
+      });
+    }
+
+    moveMainAfterChecks(harness);
+    await harness.run({ once: true });
+
+    expect(listRestartList(harness)).toEqual([]);
+    expect(harness.logList().at(-1).directive).toBe(
+      `AFK-NEXT: human PR #${pr}: CI did not start again with the new main after ${CHECK_RESTART_LIMIT} tries`,
+    );
+  });
+});
+
 describe('runLoop: human-merge stage (autoMerge off)', () => {
   it('stops at a passed gate: no merge call, the claim is kept, the human is notified once', async () => {
     const { harness, story, pr } = createPullScene(
-      createHarness({ stopAfterPauseMs: 15 * MS_PER_MINUTE }),
+      createHarness({ stopAfterPauseMs: 2 * HUMAN_PAUSE_MS }),
       { phase: 'gate', round: 1 },
     );
 
@@ -2213,7 +2339,7 @@ describe('runLoop: human-merge stage (autoMerge off)', () => {
       expect.objectContaining({ phase: 'merge', round: '1' }),
     ]);
     expectNotifiedOnce(harness, /ready for a human merge/);
-    expect(harness.pauseByTickList[0]).toBe(5 * MS_PER_MINUTE);
+    expect(harness.pauseByTickList[0]).toBe(HUMAN_PAUSE_MS);
     expect(harness.claudeCallList()).toEqual([]);
   });
 
@@ -2518,7 +2644,7 @@ describe('runLoop: auto-merge merges only what passed every gate', () => {
 
   it('leaves a held story alone after one notice, and merges once the label is removed', async () => {
     const { harness, story } = createPullScene(
-      createAutoMergeHarness({ stopAfterPauseMs: 40 * MS_PER_MINUTE }),
+      createAutoMergeHarness({ stopAfterPauseMs: 4 * HUMAN_PAUSE_MS }),
       { phase: 'gate' },
     );
 

@@ -77,6 +77,7 @@ export const STOP_REASON = {
 export const BROKEN_TICK_LIMIT = 3;
 export const GATE_WAIT_SECONDS = 180;
 export const MERGEABILITY_WAIT_LIMIT = 5;
+export const CHECK_RESTART_LIMIT = 3;
 export const LOCK_WAIT_SECONDS = 60;
 export const TICK_TIMEOUT_MS = 7_200_000;
 export const STOP_POLL_MS = 60_000;
@@ -114,6 +115,8 @@ const FATAL_GATE_SET = new Set(['open', 'author']);
 const AUTO_MERGE_LABEL_KEY = 'story';
 const SHORT_SHA_LENGTH = 7;
 const MERGED_BY = { RUNNER: 'runner', HUMAN: 'human' };
+const UI_FLAG = { YES: 'yes', NO: 'no' };
+const UI_LINE_PATTERN = /^[ \t]*UI:[ \t]*(?<flag>yes|no)\b/gim;
 
 const writeError = (text) => stderr.write(text);
 
@@ -218,6 +221,24 @@ export const parseClaudeResult = (output) => {
 
 export const checkNeedsDevServer = (role, phase) =>
   (DEVSERVER_PHASE_MAP[role] ?? []).includes(phase);
+
+export const parseUiFlag = (body) => {
+  const match = [...(body ?? '').matchAll(UI_LINE_PATTERN)].at(LAST_INDEX);
+
+  return match === undefined ? null : match.groups.flag.toLowerCase();
+};
+
+const checkIsUiReview = async ({ gh }, item) => {
+  if (item?.statusCommentId === null || item?.statusCommentId === undefined) {
+    return true;
+  }
+
+  const status = await gh.getComment(item.statusCommentId);
+
+  // A status without a UI line (the bug fixer writes none today) falls back to taking the lock.
+
+  return parseUiFlag(status.body) !== UI_FLAG.NO;
+};
 
 export const getPhaseModel = (roleConfig, phase) =>
   roleConfig.phaseModels?.[phase] ?? roleConfig.model;
@@ -599,10 +620,13 @@ const resolveStoryPull = async (deps, { agent, item }) => {
   };
 };
 
-const countMergeabilityWaits = (logDir, number) => {
+const checkWaitsOnlyOn = (waitingOnList, waitingOn) =>
+  waitingOnList?.length === SINGLE_ITEM_COUNT && waitingOnList.includes(waitingOn);
+
+const countLastTicks = (logDir, { number, checkIsWait }) => {
   const entryList = readLogEntryList(logDir).filter((entry) => entry.item === number);
   const lastOtherIndex = entryList.findLastIndex(
-    (entry) => entry.gates?.waitingOnList?.includes(WAITING_ON.GITHUB) !== true,
+    (entry) => !checkIsWait(entry.gates?.waitingOnList ?? []),
   );
 
   return entryList.length - NEXT_INDEX_OFFSET - lastOtherIndex;
@@ -615,7 +639,12 @@ const getPendingDirective = (deps, { item, pull, waitingOnList }) => {
 
   const isStuckOnGithub =
     waitingOnList.includes(WAITING_ON.GITHUB) &&
-    countMergeabilityWaits(deps.paths.logDir, item.number) + COUNT_STEP >= MERGEABILITY_WAIT_LIMIT;
+    countLastTicks(deps.paths.logDir, {
+      number: item.number,
+      checkIsWait: (list) => list.includes(WAITING_ON.GITHUB),
+    }) +
+      COUNT_STEP >=
+      MERGEABILITY_WAIT_LIMIT;
 
   return isStuckOnGithub
     ? {
@@ -623,6 +652,28 @@ const getPendingDirective = (deps, { item, pull, waitingOnList }) => {
         reason: `PR #${pull.number}: GitHub has not said for ${MERGEABILITY_WAIT_LIMIT} ticks or more whether it can be merged`,
       }
     : { kind: DIRECTIVE.WAIT, seconds: GATE_WAIT_SECONDS };
+};
+
+/*
+ * CI was green with an older `main`. It runs again on the same head, so the verdict and `approved`
+ * stay valid. When a restart shows no new run, another one would not help, so a human looks at it.
+ */
+const restartChecks = async (deps, { item, pull }) => {
+  const restartCount = countLastTicks(deps.paths.logDir, {
+    number: item.number,
+    checkIsWait: (list) => checkWaitsOnlyOn(list, WAITING_ON.MAIN),
+  });
+
+  if (restartCount >= CHECK_RESTART_LIMIT) {
+    return {
+      kind: DIRECTIVE.HUMAN,
+      reason: `PR #${pull.number}: CI did not start again with the new ${BASE_BRANCH} after ${CHECK_RESTART_LIMIT} tries`,
+    };
+  }
+
+  await deps.ctx.gh.restartPullChecks(pull.number);
+
+  return { kind: DIRECTIVE.WAIT, seconds: GATE_WAIT_SECONDS };
 };
 
 const getNextConflictRound = async ({ gh, config }, item) => {
@@ -768,7 +819,9 @@ const handleUnmetGates = async (deps, { role, agent, item, pull, gates, summary 
 
   if (gates.result === GATE_STATUS.PENDING) {
     return {
-      directive: getPendingDirective(deps, { item, pull, waitingOnList }),
+      directive: checkWaitsOnlyOn(waitingOnList, WAITING_ON.MAIN)
+        ? await restartChecks(deps, { item, pull })
+        : getPendingDirective(deps, { item, pull, waitingOnList }),
       gates: { ...summary, waitingOnList },
     };
   }
@@ -985,7 +1038,7 @@ const runModelTick = async (deps, { role, agent, item, phase }) => {
     hasMcpConfig: checkHasMcpConfig(deps.paths),
   });
   const itemNumber = item?.number ?? null;
-  const devServerLock = checkNeedsDevServer(role, phase);
+  const devServerLock = checkNeedsDevServer(role, phase) && (await checkIsUiReview(deps.ctx, item));
 
   if (deps.dryRun) {
     const command = ['claude', ...argList];
@@ -1120,9 +1173,7 @@ const notifySafely = async (deps, message) => {
 };
 
 const checkWaitsOnlyOnGithub = ({ directive, gates }) =>
-  directive?.kind === DIRECTIVE.WAIT &&
-  gates?.waitingOnList?.length === SINGLE_ITEM_COUNT &&
-  gates.waitingOnList.includes(WAITING_ON.GITHUB);
+  directive?.kind === DIRECTIVE.WAIT && checkWaitsOnlyOn(gates?.waitingOnList, WAITING_ON.GITHUB);
 
 const pauseUnlessStopped = async (deps, milliseconds) => {
   let remainingMs = milliseconds;
@@ -1345,6 +1396,11 @@ const getFixedPauseMs = ({ config }, { role }, { tick, directive }) => {
 
   if (directive.kind === DIRECTIVE.WAIT) {
     return directive.seconds * MS_PER_SECOND;
+  }
+
+  // Such a tick costs nothing, and the human has just done what the pull request waits for.
+  if (directive.kind === DIRECTIVE.HUMAN && tick.gates !== undefined) {
+    return GATE_WAIT_SECONDS * MS_PER_SECOND;
   }
 
   const idleMinutes = getIdleMinutes({ config }, { role, tick });
