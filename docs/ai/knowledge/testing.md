@@ -98,6 +98,14 @@ afterAll(async () => {
 - There is no `@testing-library/jest-dom`: use core Vitest matchers on DOM values (`getAttribute`, `hasAttribute`, `classList`, `toBeNull`).
 - Open-state tests of popups in jsdom: stub `HTMLElement.prototype.scrollIntoView`, `hasPointerCapture` and `releasePointerCapture` in `beforeAll`, then open with `fireEvent.click` or an `Enter` keydown; the content renders into the portal.
 
+## Every guard has a test that fails without it
+
+A guard is a condition or a line that only matters when something goes wrong: a refused input, a limit, a redaction, a rollback, a lock, an early return, a cache that is cleared, an input of a CI action. The happy path stays green without it, so the usual tests do not see its loss.
+
+- List the guards of the diff, and name for each the test that turns red when the guard is gone. A condition with two halves (`a || b`) has two guards.
+- Not sure: take the guard out in a copy and run the test (in an afk tick the scratch worktree of `phase-rules.md`, "Old or broken code"). A green run means that the test is missing, or that it checks a helper and not the place that calls it.
+- Two calls of one helper are two guards: the title and the body of an issue are redacted by separate calls.
+
 ## Before you call it done
 
 `pnpm lint`, `pnpm fmt:check`, `pnpm type-check`, `pnpm stylelint`, `pnpm test`, `pnpm build`, `pnpm ai:check`, `pnpm afk:evals check`, and `pnpm i18n:parity` when messages or a switcher constant (`THEME_OPTION_LIST`, `LOCALE_CODE_LIST`) changed. `pnpm gates` (`scripts/ops/run-gates.mjs`) runs all of them, `lint:arch` and `afk:specs check` in two parallel streams, with `--force` and with the placeholder environment of `ci.yml`, so it works in a worktree without `.env`; `pnpm gates test --filter=@supertool/<name>` runs one gate for one package. CI runs the same gates plus `client-drift` and the e2e suite (`.github/workflows/ci.yml`). There the API tests have a job of their own, `test-api`, which runs when the API or a workspace package it depends on changes, and the stories do not run for a change of the API only (T-139). The job `test` runs every other package, a new one included, for any code change. An API spec reads no file outside `apps/api`: `scripts/ops/job-inputs.test.mjs` fails when one does.

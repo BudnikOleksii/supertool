@@ -19,6 +19,7 @@ Issue number `<n>`, branch `TOOLS-<n>/<slug>`, `round`, `UI: yes|no` from the im
 2. Check, in this order:
    - the diff does what the story (as amended by the owner comments) and the change folder say, and nothing else;
    - every scenario of the delta has a test that really exercises it, and the living spec matches the code;
+   - every guard of the diff has a test that fails without it (`docs/ai/knowledge/testing.md`); one without such a test is a must-fix;
    - the hard rules and conventions of the root `AGENTS.md`, the nested `AGENTS.md` and the `.claude/rules/*.md` of the touched paths, including the rules tagged `[review]` and the conventions no linter enforces;
    - correctness: error paths, edge cases, races, security (authorization, input validation, secrets), data loss;
    - no weakened gate: no new suppression, skipped test, loosened assertion or lint override;
