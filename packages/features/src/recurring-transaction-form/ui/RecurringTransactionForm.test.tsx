@@ -245,6 +245,7 @@ describe('the type and the way back', () => {
     await waitFor(() => {
       expect(getCategoryText()).toContain('Select a category');
     });
+    expect(getAlertTextList()).toEqual([]);
     clickButton('Category');
     screen.getByRole('option', { name: 'Salary' });
     expect(screen.queryByRole('option', { name: 'Rent' })).toBeNull();
@@ -331,6 +332,18 @@ describe('a value that is not valid', () => {
 
     changeInput('Start date', '2025-04-01');
     await getFieldMessage('End date', 'The end is before the start.');
+  });
+
+  it('shows the message of a category that a change of the type clears after a save', async () => {
+    renderEditForm();
+    changeInput('Amount', '');
+    clickButton('Save changes');
+    await getFieldMessage('Amount', 'Enter a positive amount.');
+
+    clickButton('Income');
+
+    await getFieldMessage('Category', 'Choose a category.');
+    expect(updateAction).not.toHaveBeenCalled();
   });
 
   it('gets no message when the user leaves the field, so the buttons stay in place', async () => {

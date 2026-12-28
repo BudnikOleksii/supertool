@@ -92,11 +92,10 @@ export const useRecurringTransactionForm = ({
     control,
     getValues,
     setValue,
-    formState: { errors },
+    formState: { errors, isSubmitted },
   } = useForm<RecurringTransactionFormValues>({
     resolver: recurringTransactionFormResolver,
     defaultValues: getDefaultValues(target),
-    // With 'onBlur' a message that comes or goes moves the button during the press: no click.
     mode: 'onSubmit',
     reValidateMode: 'onChange',
   });
@@ -111,7 +110,7 @@ export const useRecurringTransactionForm = ({
     );
 
     if (!isCategoryOfType) {
-      setValue('categoryId', '');
+      setValue('categoryId', '', { shouldValidate: isSubmitted });
     }
   };
 
