@@ -1,0 +1,65 @@
+import type { UserSession } from '@thallesp/nestjs-better-auth';
+
+import { Test } from '@nestjs/testing';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { auth } from '../../auth/auth';
+import type { CreateRecurringTransactionDto } from './dtos/create-recurring-transaction.dto';
+
+import { RecurringTransactionsController } from './recurring-transactions.controller';
+import { RecurringTransactionsService } from './recurring-transactions.service';
+
+const SESSION = { user: { id: 'user-id' } } as unknown as UserSession<typeof auth>;
+
+const service = { findAll: vi.fn(), findOne: vi.fn(), create: vi.fn() };
+
+const createController = async (): Promise<RecurringTransactionsController> => {
+  const moduleRef = await Test.createTestingModule({
+    controllers: [RecurringTransactionsController],
+    providers: [{ provide: RecurringTransactionsService, useValue: service }],
+  }).compile();
+
+  return moduleRef.get(RecurringTransactionsController);
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
+});
+
+describe('RecurringTransactionsController', () => {
+  it('forwards the session user id and the page to the service', async () => {
+    const controller = await createController();
+    const expectedResult = { data: [], meta: { page: 1, limit: 50, total: 0 } };
+    service.findAll.mockResolvedValue(expectedResult);
+
+    await expect(controller.findAll(SESSION, { page: 1 })).resolves.toBe(expectedResult);
+    expect(service.findAll).toHaveBeenCalledWith('user-id', { page: 1 });
+  });
+
+  it('forwards the session user id and the rule id to the service', async () => {
+    const controller = await createController();
+    const expectedResult = { id: 'rule-id' };
+    service.findOne.mockResolvedValue(expectedResult);
+
+    await expect(controller.findOne(SESSION, 'rule-id')).resolves.toBe(expectedResult);
+    expect(service.findOne).toHaveBeenCalledWith('user-id', 'rule-id');
+  });
+
+  it('forwards the session user id and the body to the service on create', async () => {
+    const controller = await createController();
+    const inputDto: CreateRecurringTransactionDto = {
+      type: 'expense',
+      amount: '15000.00',
+      currency: 'UAH',
+      categoryId: 'category-id',
+      startDate: '2027-01-05',
+      interval: 'month',
+      step: 1,
+    };
+    const expectedResult = { id: 'rule-id' };
+    service.create.mockResolvedValue(expectedResult);
+
+    await expect(controller.create(SESSION, inputDto)).resolves.toBe(expectedResult);
+    expect(service.create).toHaveBeenCalledWith('user-id', inputDto);
+  });
+});

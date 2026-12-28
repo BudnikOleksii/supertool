@@ -13,3 +13,14 @@ export const transactionTypeEnum = pgEnum('transaction_type', ['income', 'expens
 export type TransactionType = (typeof transactionTypeEnum.enumValues)[number];
 
 export const TRANSACTION_TYPE_LIST = [...transactionTypeEnum.enumValues];
+
+export const recurrenceIntervalEnum = pgEnum('recurrence_interval', [
+  'day',
+  'week',
+  'month',
+  'year',
+]);
+
+export type RecurrenceInterval = (typeof recurrenceIntervalEnum.enumValues)[number];
+
+export const RECURRENCE_INTERVAL_LIST = [...recurrenceIntervalEnum.enumValues];

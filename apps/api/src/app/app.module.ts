@@ -10,6 +10,7 @@ import { AuthDatabaseLifecycle } from '../auth/auth-database.lifecycle';
 import { DatabaseModule } from '../database/database.module';
 import { AnalyticsModule } from '../modules/analytics/analytics.module';
 import { HealthModule } from '../modules/health/health.module';
+import { RecurringTransactionsModule } from '../modules/recurring-transactions/recurring-transactions.module';
 import { TransactionCategoriesModule } from '../modules/transaction-categories/transaction-categories.module';
 import { TransactionsModule } from '../modules/transactions/transactions.module';
 import { UsersModule } from '../modules/users/users.module';
@@ -40,6 +41,7 @@ const BODY_PARSER_LIMIT = '2mb';
     UsersModule,
     TransactionCategoriesModule,
     TransactionsModule,
+    RecurringTransactionsModule,
     AnalyticsModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: GlobalExceptionFilter }, AuthDatabaseLifecycle],

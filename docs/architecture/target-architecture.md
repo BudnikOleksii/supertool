@@ -773,7 +773,8 @@ The current behaviour of the product is written down per **capability** in `docs
 | `categories` | `categories-manage` | `categories`: `CategoriesScreen`, `CategoryNewScreen`, `CategoryEditScreen` |
 | `settings` | `profile`, `delete-account`, `auth` (the change-password entry only) | `settings`: `SettingsScreen` |
 | `navigation` | — (widget `app-frame`: sidebar and mobile drawer navigation, theme switch, locale switch, user menu) | every authenticated screen, through the frame |
-| `operations` | — (code in `apps/api`: the health endpoint) | — |
+| `recurring-transactions` | — (no slice yet; code in `apps/api`: the module `recurring-transactions`) | — (no surface yet) |
+| `operations` | — (code in `apps/api`: the health endpoint, the checks of the configuration at start-up) | — |
 | — (no spec while it is a static page) | — | `landing`: `LandingScreen` |
 
 Notes on the mapping:
@@ -782,7 +783,7 @@ Notes on the mapping:
 - `period-select` (the month navigator) is listed under `transactions` because the three transaction list screens are its only consumers; the dashboard's own period selection is part of `analytics`. First-run auto-fit (`entities/period`) is specified where the user observes it.
 - Entities have no spec of their own: their rules show up as scenarios of the capabilities that use them.
 - `navigation` (T-57) covers the widget `app-frame`, which is not a feature slice: the frame is present on every authenticated screen, so its behaviour does not belong to `settings` or to any single screen's capability. Its baseline spec was written by ARCH-09 `09a`.
-- `operations` (T-100) is not a user-facing area: it covers the behaviour of the API that starting and monitoring it depends on, which no screen shows and which therefore fits no other capability. It holds the health endpoint now, and the checks of the configuration at start-up later. The stories that change this behaviour add its requirements.
+- `operations` (T-100) is not a user-facing area: it covers the behaviour of the API that starting and monitoring it depends on, which no screen shows and which therefore fits no other capability. It holds the health endpoint and the checks of the configuration at start-up (the auth rate limit, the time zone). The stories that change this behaviour add its requirements.
 
 **Where the baselines came from.** Each slice PR of ARCH-07 and ARCH-08 wrote the baseline spec of the behaviour it moved: behaviour unchanged, only documented, each scenario pointing at a test. New behaviour is added by the change folder of its story.
 

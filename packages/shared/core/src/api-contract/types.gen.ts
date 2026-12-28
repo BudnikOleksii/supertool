@@ -168,6 +168,55 @@ export type UpdateTransactionDto = {
     note?: string;
 };
 
+export type RecurrenceInterval = 'day' | 'week' | 'month' | 'year';
+
+export type RecurringTransactionResponseDto = {
+    id: string;
+    type: TransactionType;
+    amount: string;
+    currency: string;
+    note: string;
+    categoryId: string;
+    categoryName: string;
+    categoryParentName: string | null;
+    startDate: string;
+    interval: RecurrenceInterval;
+    step: number;
+    endDate: string | null;
+    /**
+     * The nearest date from today on, today included; null when no date is left
+     */
+    nextDate: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type RecurringTransactionListResponseDto = {
+    data: Array<RecurringTransactionResponseDto>;
+    meta: PaginationMetaDto;
+};
+
+export type CreateRecurringTransactionDto = {
+    type: TransactionType;
+    amount: string;
+    currency: CurrencyCode;
+    categoryId: string;
+    note?: string;
+    /**
+     * The day from which the dates are counted; a day in the past sets the rhythm only
+     */
+    startDate: string;
+    interval: RecurrenceInterval;
+    /**
+     * Every how many intervals the transaction repeats
+     */
+    step: number;
+    /**
+     * The last day on which a date can fall; without it the rule has no end
+     */
+    endDate?: string;
+};
+
 export type MonthlySummaryResponseDto = {
     income: string;
     expense: string;
@@ -646,6 +695,74 @@ export type TransactionsUpdateResponses = {
 };
 
 export type TransactionsUpdateResponse = TransactionsUpdateResponses[keyof TransactionsUpdateResponses];
+
+export type RecurringTransactionsFindAllData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        limit?: number;
+    };
+    url: '/api/v1/recurring-transactions';
+};
+
+export type RecurringTransactionsFindAllErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+};
+
+export type RecurringTransactionsFindAllError = RecurringTransactionsFindAllErrors[keyof RecurringTransactionsFindAllErrors];
+
+export type RecurringTransactionsFindAllResponses = {
+    200: RecurringTransactionListResponseDto;
+};
+
+export type RecurringTransactionsFindAllResponse = RecurringTransactionsFindAllResponses[keyof RecurringTransactionsFindAllResponses];
+
+export type RecurringTransactionsCreateData = {
+    body: CreateRecurringTransactionDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/recurring-transactions';
+};
+
+export type RecurringTransactionsCreateErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+    422: ErrorResponseDto;
+};
+
+export type RecurringTransactionsCreateError = RecurringTransactionsCreateErrors[keyof RecurringTransactionsCreateErrors];
+
+export type RecurringTransactionsCreateResponses = {
+    201: RecurringTransactionResponseDto;
+};
+
+export type RecurringTransactionsCreateResponse = RecurringTransactionsCreateResponses[keyof RecurringTransactionsCreateResponses];
+
+export type RecurringTransactionsFindOneData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/recurring-transactions/{id}';
+};
+
+export type RecurringTransactionsFindOneErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+};
+
+export type RecurringTransactionsFindOneError = RecurringTransactionsFindOneErrors[keyof RecurringTransactionsFindOneErrors];
+
+export type RecurringTransactionsFindOneResponses = {
+    200: RecurringTransactionResponseDto;
+};
+
+export type RecurringTransactionsFindOneResponse = RecurringTransactionsFindOneResponses[keyof RecurringTransactionsFindOneResponses];
 
 export type AnalyticsGetMonthlySummaryData = {
     body?: never;

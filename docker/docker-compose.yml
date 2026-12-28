@@ -35,6 +35,7 @@ services:
       SEED_OPERATOR_EMAIL: ${SEED_OPERATOR_EMAIL:-operator@supertool.local}
       SEED_OPERATOR_PASSWORD: ${SEED_OPERATOR_PASSWORD:-operator-local-password}
       SEED_OPERATOR_NAME: ${SEED_OPERATOR_NAME:-Operator}
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-Europe/Kyiv}
     ports:
       - '${API_PORT:-3001}:3001'
     depends_on:

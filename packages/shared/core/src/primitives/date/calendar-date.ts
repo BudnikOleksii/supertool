@@ -24,10 +24,10 @@ export const checkIsCalendarDate = (value: string): boolean => {
 export const checkIsOrderedDateRange = (dateFrom: string, dateTo: string): boolean =>
   dateFrom <= dateTo;
 
-const MILLISECONDS_PER_DAY = 86_400_000;
+export const MILLISECONDS_PER_DAY = 86_400_000;
 const INCLUSIVE_DAY_OFFSET = 1;
 
-const parseCalendarDateToUtcMs = (value: string): number => {
+export const parseCalendarDateToUtcMs = (value: string): number => {
   const [yearPart = '', monthPart = '', dayPart = ''] = value.split('-');
 
   return Date.UTC(
@@ -36,6 +36,12 @@ const parseCalendarDateToUtcMs = (value: string): number => {
     Number.parseInt(dayPart, DATE_PART_RADIX),
   );
 };
+
+const DATE_START_INDEX = 0;
+const CALENDAR_DATE_LENGTH = 10;
+
+export const formatUtcMsAsCalendarDate = (utcMs: number): string =>
+  new Date(utcMs).toISOString().slice(DATE_START_INDEX, CALENDAR_DATE_LENGTH);
 
 export const getInclusiveDaySpan = (dateFrom: string, dateTo: string): number =>
   (parseCalendarDateToUtcMs(dateTo) - parseCalendarDateToUtcMs(dateFrom)) / MILLISECONDS_PER_DAY +

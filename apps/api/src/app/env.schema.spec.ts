@@ -117,3 +117,20 @@ describe('parseEnv with AUTH_RATE_LIMIT_DISABLED', () => {
     expect(explicitEnv.AUTH_RATE_LIMIT_DISABLED).toBe('false');
   });
 });
+
+describe('parseEnv with APP_TIME_ZONE', () => {
+  it('uses Europe/Kyiv without a value', () => {
+    expect(parseEnv(VALID_ENV).APP_TIME_ZONE).toBe('Europe/Kyiv');
+  });
+
+  it.each(['America/New_York', 'UTC'])('keeps the time zone %s as given', (timeZone) => {
+    expect(parseEnv({ ...VALID_ENV, APP_TIME_ZONE: timeZone }).APP_TIME_ZONE).toBe(timeZone);
+  });
+
+  it.each(['Mars/Base', ''])(
+    'refuses the unknown time zone "%s" and names the variable',
+    (value) => {
+      expect(() => parseEnv({ ...VALID_ENV, APP_TIME_ZONE: value })).toThrowError(/APP_TIME_ZONE/);
+    },
+  );
+});

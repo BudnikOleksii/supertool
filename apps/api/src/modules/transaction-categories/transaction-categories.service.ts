@@ -60,6 +60,10 @@ export class TransactionCategoriesService {
     return this.repository.findAllByUserId(userId);
   }
 
+  async findOne(userId: string, id: string): Promise<CategoryResponseDto> {
+    return this.loadScopedOrThrow(id, userId, this.repository);
+  }
+
   async createDefaults(userId: string): Promise<DefaultCategoriesResponseDto> {
     const created = await this.repository.createDefaults(userId);
 

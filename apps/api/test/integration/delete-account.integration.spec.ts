@@ -31,6 +31,7 @@ interface CategoryBody {
 }
 
 interface OwnedDataCounts {
+  recurringTransactions: number;
   transactions: number;
   categories: number;
   sessions: number;
@@ -89,6 +90,19 @@ const seedUserWithHierarchy = async (user: TestUser): Promise<string> => {
     { categoryId: parentId, type: 'expense', amount: '50.00', currency: 'USD', date: '2025-01-02' },
     cookie,
   );
+  await postJson(
+    '/api/v1/recurring-transactions',
+    {
+      categoryId: childId,
+      type: 'expense',
+      amount: '100.00',
+      currency: 'USD',
+      startDate: '2099-01-05',
+      interval: 'month',
+      step: 1,
+    },
+    cookie,
+  );
 
   return userId;
 };
@@ -103,6 +117,7 @@ const countRows = async (table: string, userColumn: string, userId: string): Pro
 };
 
 const readOwnedDataCounts = async (userId: string): Promise<OwnedDataCounts> => ({
+  recurringTransactions: await countRows('recurring_transactions', 'user_id', userId),
   transactions: await countRows('transactions', 'user_id', userId),
   categories: await countRows('transaction_categories', 'user_id', userId),
   sessions: await countRows('sessions', 'user_id', userId),
@@ -111,7 +126,12 @@ const readOwnedDataCounts = async (userId: string): Promise<OwnedDataCounts> => 
 });
 
 const expectFullyPresent = (counts: OwnedDataCounts): void => {
-  expect(counts).toMatchObject({ transactions: 2, categories: 2, users: 1 });
+  expect(counts).toMatchObject({
+    recurringTransactions: 1,
+    transactions: 2,
+    categories: 2,
+    users: 1,
+  });
   expect(counts.sessions).toBeGreaterThan(0);
   expect(counts.accounts).toBeGreaterThan(0);
 };
@@ -149,6 +169,7 @@ describe('delete account cascade (Testcontainers Postgres)', () => {
     expect(deleteResponse.status).toBe(HTTP_STATUS_CODE.NoContent);
 
     expect(await readOwnedDataCounts(userAId)).toEqual({
+      recurringTransactions: 0,
       transactions: 0,
       categories: 0,
       sessions: 0,

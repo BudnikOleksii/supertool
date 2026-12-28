@@ -5,6 +5,7 @@ import type { Database } from '../../database/database.types';
 import type { UserResponseDto } from './dtos/user-response.dto';
 
 import { DRIZZLE } from '../../database/database.constants';
+import { recurringTransactions } from '../../database/schemas/recurring-transactions';
 import { transactionCategories } from '../../database/schemas/transaction-categories';
 import { transactions } from '../../database/schemas/transactions';
 import { users } from '../../database/schemas/users';
@@ -56,6 +57,8 @@ export class UsersRepository {
 
   async deleteAccountScoped(userId: string): Promise<void> {
     await this.db.transaction(async (tx) => {
+      await tx.delete(recurringTransactions).where(eq(recurringTransactions.userId, userId));
+
       await tx.delete(transactions).where(eq(transactions.userId, userId));
 
       await tx
