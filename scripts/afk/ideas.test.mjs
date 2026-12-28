@@ -99,6 +99,17 @@ const getNextArea = async (ctx) => {
   return output.nextArea;
 };
 
+const readIdea = async (ctx, number) => {
+  const { state } = await ctx.gh.getIssue(number);
+  const commentList = await ctx.gh.listComments(number);
+
+  return {
+    state,
+    commentCount: commentList.length,
+    labelNameList: ctx.gh.getLabelNameList(number),
+  };
+};
+
 const seedIdea = (ctx, { area, labelList = ['idea', 'propose'], ...fieldMap } = {}) =>
   ctx.gh.seedIssue({
     labelList,
@@ -297,6 +308,50 @@ describe('afk:ideas review', () => {
     expect(output.verdict).toBe('doubtful');
     expect(await ctx.gh.listComments(number)).toHaveLength(1);
     expect(ctx.gh.getLabelNameList(number)).toEqual(['idea', 'initial concept']);
+  });
+
+  it('closes a duplicate whose comment is there, without a second comment', async () => {
+    const ctx = createTestContext();
+    const number = seedIdea(ctx);
+
+    ctx.gh.seedComment({
+      number,
+      body: '<!-- afk:role=concept-reviewer agent=concept-reviewer-1 kind=concept-review verdict=duplicate duplicateOf=1 -->\nSame.',
+    });
+    await runReview(ctx, { number, verdict: 'worth' });
+
+    expect(await readIdea(ctx, number)).toMatchObject({ state: 'closed', commentCount: 1 });
+  });
+
+  it('reviews a duplicate anew after the owner opened it again', async () => {
+    const ctx = createTestContext();
+    const original = seedIdea(ctx);
+    const number = seedIdea(ctx);
+    const extraList = ['--duplicate-of', String(original)];
+
+    await runReview(ctx, { number, verdict: 'duplicate', extraList });
+    ctx.clock.advanceMinutes(1);
+    ctx.gh.seedReopened({ number });
+    await runReview(ctx, { number, verdict: 'worth' });
+
+    expect(await readIdea(ctx, number)).toEqual({
+      state: 'open',
+      commentCount: 2,
+      labelNameList: ['idea', 'initial concept'],
+    });
+  });
+
+  it('reviews an idea anew after the owner put "propose" back', async () => {
+    const ctx = createTestContext();
+    const number = seedIdea(ctx);
+
+    await runReview(ctx, { number, verdict: 'doubtful' });
+    ctx.clock.advanceMinutes(1);
+    ctx.gh.seedLabel({ number, labelName: 'propose' });
+    const { output } = await runReview(ctx, { number, verdict: 'worth' });
+
+    expect(output.verdict).toBe('worth');
+    expect(await ctx.gh.listComments(number)).toHaveLength(2);
   });
 
   it.each([

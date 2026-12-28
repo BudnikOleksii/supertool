@@ -163,7 +163,7 @@ One tick gives one pull request with the label `PRD` a verdict for its head SHA;
 
 **The researcher.** `pnpm afk:ideas list` prints every idea, open and closed, and `nextArea`: the area of `focusAreas` with the fewest fresh ideas (open, or younger than 90 days; the first area of the config wins a tie). `pnpm afk:ideas file` creates one issue and writes the area into its marker. It refuses an idea without its six sections, or whose evidence names neither a link nor a file (`incomplete-report`), a title that an idea already has (`known-idea`), and an idea at the limit (`too-many-open-ideas`). A security problem is never an idea: section 3.2 says where it goes.
 
-**The concept reviewer** argues against the idea: value, scope, alternatives, risks. `pnpm afk:ideas review` posts the comment and moves the label in one command. `worth` and `doubtful` hand the idea to the owner with `initial concept`: a weak idea is the owner's to reject. Only `duplicate` closes an issue, as not planned, and only an older idea can be the original. A second run after a comment without its label finishes what the comment says and posts nothing.
+**The concept reviewer** argues against the idea: value, scope, alternatives, risks. `pnpm afk:ideas review` posts the comment and moves the label in one command. `worth` and `doubtful` hand the idea to the owner with `initial concept`: a weak idea is the owner's to reject. Only `duplicate` closes an issue, as not planned, and only an older idea can be the original. A second run after a comment without its label finishes what the comment says and posts nothing. When the owner opens a duplicate again or puts `propose` back, the idea gets a new review.
 
 **After it.** The owner closes the idea or sets `approved concept`, and the product manager takes over (§3.5). An approved concept keeps `initial concept`; it counts neither for the limit nor for the inbox.
 
@@ -534,7 +534,7 @@ The pilot runs one team-lead instance (T-35). A second instance is allowed after
 ## 14. Notifications, inbox, papercuts and the retro (T-34, T-160)
 
 - The runner calls `notify.command` on `human` and `stop`. The v1 command sends a macOS notification. The command is a config hook, so another channel can be added without touching the runner.
-- `pnpm afk:inbox` lists everything that waits on the human, the longest wait first: issues with an unanswered `needs input`, with `needs human` or with `initial concept`, and every pull request whose gates wait on the human only. It only reads; `--json` is for scripts.
+- `pnpm afk:inbox` lists everything that waits on the human, the longest wait first: issues with an unanswered `needs input`, with `needs human` or with `initial concept` (until the owner approves the concept), and every pull request whose gates wait on the human only. It only reads; `--json` is for scripts.
 - **Papercuts** are what cost a story time in the harness itself. They are comments (`kind=papercut`) in one shared open issue with the label `papercut`; `pnpm afk:comment post papercuts --kind papercut` finds it. Only the team lead writes them, once per story, with at most three bullets. A failed post is a side step.
 - **The retro** is the skill `afk-retro`. A person or the orchestrator session starts it about every 25 stories. It reads `pnpm afk:stats`, the papercuts, the fix rounds and the stops for a human, writes a record in `docs/sdd/retros/` and opens one pull request with at most three proposals. Nothing changes without the approval of the owner.
 

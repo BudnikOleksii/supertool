@@ -31,6 +31,8 @@ const IDEA_KIND = 'idea';
 const REVIEW_KIND = 'concept-review';
 const IDEA_LABEL_KEY_LIST = ['idea', 'propose'];
 const OPEN_STATE = 'open';
+const REOPENED_EVENT = 'reopened';
+const LABELED_EVENT = 'labeled';
 const FRESH_DAYS = 90;
 const MS_PER_DAY = 86_400_000;
 const EVIDENCE_SECTION = 'Evidence';
@@ -161,10 +163,34 @@ const assertIsOriginal = async (ctx, { number, duplicateOf }) => {
   }
 };
 
-const findPostedReview = async ({ gh, config }, number) => {
+/*
+ * The review of this round only: when the owner opens a duplicate again, or puts "propose" back, the
+ * idea needs a new opinion, and an older comment must not decide.
+ */
+const getRoundStart = async ({ gh, config }, number) => {
+  const eventList = await gh.listEvents(number);
+  const startList = eventList
+    .filter(
+      ({ event, label }) =>
+        event === REOPENED_EVENT ||
+        (event === LABELED_EVENT && label.name === config.labels.propose),
+    )
+    .map(({ created_at: createdAt }) => Date.parse(createdAt));
+
+  return Math.max(...startList);
+};
+
+const findPostedReview = async (ctx, number) => {
+  const { gh, config } = ctx;
+  const roundStart = await getRoundStart(ctx, number);
   const commentList = listAgentCommentList(await gh.listComments(number), config.humans);
 
-  return commentList.findLast(({ marker }) => marker.kind === REVIEW_KIND)?.marker ?? null;
+  return (
+    commentList.findLast(
+      ({ marker, comment }) =>
+        marker.kind === REVIEW_KIND && Date.parse(comment.created_at) >= roundStart,
+    )?.marker ?? null
+  );
 };
 
 const postReview = async (ctx, { number, agent, verdict, duplicateOf, body }) => {

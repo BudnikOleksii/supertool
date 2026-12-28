@@ -32,7 +32,7 @@ The first argument is the agent id. `--dry-run` after it: review as usual, and c
    - **Risks.** Hard rules in `AGENTS.md`, `docs/architecture/target-architecture.md`, decisions, private data.
    - **Metric.** Can the owner see the success at all?
 7. The verdict:
-   - `duplicate`: an older idea has the same problem and the same result for the user. The same area is not enough. A closed idea counts, unless this one answers the reason it was closed for.
+   - `duplicate`: an older idea has the same problem and the same result for the user. The same area is not enough. A closed idea counts, unless this one answers the reason it was closed for. An idea that the owner opened again is never a `duplicate`.
    - `worth`: the evidence holds, and the smallest version is worth its size.
    - `doubtful`: everything else. Say what would change your mind.
    - Close to a story, not to an idea: `doubtful`, and name the story.

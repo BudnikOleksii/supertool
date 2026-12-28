@@ -137,6 +137,16 @@ describe('afk.config.json', () => {
     expect(listRiskyFileList([fileName], loadConfig().riskyPaths).length > 0).toBe(expected);
   });
 
+  it('names the areas of the researcher', () => {
+    expect(loadConfig().focusAreas).toEqual([
+      'ux',
+      'accessibility',
+      'performance',
+      'features',
+      'competitors',
+    ]);
+  });
+
   it('names the models, the tick budgets and the limits of the runner', () => {
     const { roles, claim, retries, backoffMinutes, backpressure } = loadConfig();
 

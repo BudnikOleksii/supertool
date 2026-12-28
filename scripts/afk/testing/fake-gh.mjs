@@ -477,7 +477,7 @@ const createClient = ({
 };
 
 const createSeeder = ({ store, operations, now, login, repo }) => {
-  const { applyLabel, insertComment } = operations;
+  const { applyLabel, getStoredIssue, insertComment, recordEvent } = operations;
 
   const seedIssue = ({
     number = store.nextNumber,
@@ -555,6 +555,11 @@ const createSeeder = ({ store, operations, now, login, repo }) => {
   const seedLabel = ({ number, labelName, actorLogin = login, at }) =>
     applyLabel({ number, labelName, actorLogin, at });
 
+  const seedReopened = ({ number, actorLogin = login, at }) => {
+    getStoredIssue(number).state = OPEN_STATE;
+    recordEvent({ number, event: 'reopened', actorLogin, at });
+  };
+
   const seedReviewThread = ({
     number,
     path = 'apps/money-tracker/src/app/page.tsx',
@@ -610,7 +615,16 @@ const createSeeder = ({ store, operations, now, login, repo }) => {
     return structuredClone(review);
   };
 
-  return { seedIssue, setHead, seedPull, seedComment, seedLabel, seedReviewThread, seedReview };
+  return {
+    seedIssue,
+    setHead,
+    seedPull,
+    seedComment,
+    seedLabel,
+    seedReopened,
+    seedReviewThread,
+    seedReview,
+  };
 };
 
 export const createFakeGh = ({
