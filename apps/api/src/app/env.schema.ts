@@ -6,9 +6,21 @@ const DEFAULT_PORT = 3001;
 const MIN_OPERATOR_PASSWORD_LENGTH = 8;
 const DEFAULT_OPERATOR_EMAIL = 'operator@supertool.local';
 const DEFAULT_OPERATOR_NAME = 'Operator';
+const DEFAULT_TIME_ZONE = 'Europe/Kyiv';
 
 const RATE_LIMIT_DISABLED_IN_PRODUCTION_MESSAGE =
   'must not be "true" with NODE_ENV=production: the rate limit protects sign-in, sign-up and change-password in production';
+
+const UNKNOWN_TIME_ZONE_MESSAGE =
+  'must be the name of an existing time zone, such as "Europe/Kyiv"';
+
+const checkIsTimeZone = (timeZone: string): boolean => {
+  try {
+    return new Intl.DateTimeFormat('en', { timeZone }) instanceof Intl.DateTimeFormat;
+  } catch {
+    return false;
+  }
+};
 
 export const ENV = Symbol('ENV');
 
@@ -24,6 +36,10 @@ export const envSchema = z
     SEED_OPERATOR_EMAIL: z.email().default(DEFAULT_OPERATOR_EMAIL),
     SEED_OPERATOR_PASSWORD: z.string().min(MIN_OPERATOR_PASSWORD_LENGTH),
     SEED_OPERATOR_NAME: z.string().min(1).default(DEFAULT_OPERATOR_NAME),
+    APP_TIME_ZONE: z
+      .string()
+      .refine(checkIsTimeZone, { message: UNKNOWN_TIME_ZONE_MESSAGE })
+      .default(DEFAULT_TIME_ZONE),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.AUTH_RATE_LIMIT_DISABLED === 'false', {
     path: ['AUTH_RATE_LIMIT_DISABLED'],

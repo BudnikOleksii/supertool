@@ -9,5 +9,6 @@ import { TransactionCategoriesService } from './transaction-categories.service';
   imports: [AnalyticsCacheModule],
   controllers: [TransactionCategoriesController],
   providers: [TransactionCategoriesService, TransactionCategoriesRepository],
+  exports: [TransactionCategoriesService],
 })
 export class TransactionCategoriesModule {}

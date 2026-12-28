@@ -47,6 +47,7 @@ const buildRepository = (overrides: Partial<MockRepository> = {}): MockRepositor
 const buildRepositoryOutsideTransaction = (transactionRepository: MockRepository) => ({
   createDefaults: transactionRepository.createDefaults,
   findAllByUserId: transactionRepository.findAllByUserId,
+  findByIdScoped: transactionRepository.findByIdScoped,
   runInTransaction: async <T>(callback: (repository: MockRepository) => Promise<T>): Promise<T> =>
     callback(transactionRepository),
 });
@@ -461,5 +462,23 @@ describe('TransactionCategoriesService: no third level on delete', () => {
       userId: 'user-id',
     });
     expect(repository.deleteScoped).toHaveBeenCalledWith('c1', 'user-id');
+  });
+});
+
+describe('TransactionCategoriesService.findOne', () => {
+  it('returns the category of the user', async () => {
+    const category = buildCategory();
+    const repository = buildRepository({ findByIdScoped: vi.fn().mockResolvedValue(category) });
+
+    await expect(buildService(repository).findOne('user-1', 'cat-1')).resolves.toBe(category);
+    expect(repository.findByIdScoped).toHaveBeenCalledWith('cat-1', 'user-1');
+  });
+
+  it('answers 404 for a category that the user does not have', async () => {
+    const repository = buildRepository({ findByIdScoped: vi.fn().mockResolvedValue(undefined) });
+
+    await expect(buildService(repository).findOne('user-1', 'unknown')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 });

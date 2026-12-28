@@ -7,15 +7,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { ApiBuild } from '../helpers/build-api.js';
 
+import { parseEnv } from '../../src/app/env.schema.js';
 import { buildApi } from '../helpers/build-api.js';
 import { BOOT_TIMEOUT_MS, MIGRATIONS_FOLDER } from '../helpers/postgres-container.js';
 
 const JOURNAL_PATH = 'meta/_journal.json';
 const SEED_DATA_FOLDER = resolve(process.cwd(), 'src/database/data');
 const START_TIMEOUT_MS = 20_000;
-const REFUSED_ENVIRONMENT = {
+const VALID_ENVIRONMENT = {
   NODE_ENV: 'production',
-  AUTH_RATE_LIMIT_DISABLED: 'true',
   PORT: '3001',
   DATABASE_URL: 'postgres://nobody:nobody@127.0.0.1:1/unreachable',
   BETTER_AUTH_SECRET: 'build-output-spec-secret',
@@ -23,6 +23,10 @@ const REFUSED_ENVIRONMENT = {
   AUTH_TRUSTED_ORIGINS: 'http://localhost:3000',
   SEED_OPERATOR_PASSWORD: 'operator-password',
 };
+const REFUSED_VARIABLE_LIST: [name: string, value: string][] = [
+  ['AUTH_RATE_LIMIT_DISABLED', 'true'],
+  ['APP_TIME_ZONE', 'Mars/Base'],
+];
 
 const execFileAsync = promisify(execFile);
 
@@ -90,17 +94,21 @@ describe('API build output', () => {
     await expect(access(join(outputDirectory, 'main.js'))).resolves.toBeUndefined();
   });
 
-  it(
-    'does not start in production with the auth rate limit disabled',
-    async () => {
+  it('is started below with an environment that is valid without the refused value', () => {
+    expect(() => parseEnv(VALID_ENVIRONMENT)).not.toThrow();
+  });
+
+  it.each(REFUSED_VARIABLE_LIST)(
+    'does not start in production with %s=%s',
+    async (name, value) => {
       const startPromise = execFileAsync(process.execPath, [join(outputDirectory, 'main.js')], {
-        env: REFUSED_ENVIRONMENT,
+        env: { ...VALID_ENVIRONMENT, [name]: value },
         timeout: START_TIMEOUT_MS,
       });
 
       await expect(startPromise).rejects.toMatchObject({
         code: expect.any(Number),
-        stderr: expect.stringContaining('AUTH_RATE_LIMIT_DISABLED'),
+        stderr: expect.stringContaining(name),
       });
     },
     BOOT_TIMEOUT_MS,

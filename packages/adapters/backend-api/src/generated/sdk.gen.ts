@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AnalyticsGetByCategoryData, AnalyticsGetByCategoryErrors, AnalyticsGetByCategoryResponses, AnalyticsGetCategoryBreakdownData, AnalyticsGetCategoryBreakdownErrors, AnalyticsGetCategoryBreakdownResponses, AnalyticsGetDailySpendingData, AnalyticsGetDailySpendingErrors, AnalyticsGetDailySpendingResponses, AnalyticsGetMonthlySummaryData, AnalyticsGetMonthlySummaryErrors, AnalyticsGetMonthlySummaryResponses, AnalyticsGetMonthlyTrendData, AnalyticsGetMonthlyTrendErrors, AnalyticsGetMonthlyTrendResponses, AnalyticsGetTopCategoriesData, AnalyticsGetTopCategoriesErrors, AnalyticsGetTopCategoriesResponses, HealthCheckData, HealthCheckErrors, HealthCheckResponses, TransactionCategoriesCreateData, TransactionCategoriesCreateDefaultsData, TransactionCategoriesCreateDefaultsErrors, TransactionCategoriesCreateDefaultsResponses, TransactionCategoriesCreateErrors, TransactionCategoriesCreateResponses, TransactionCategoriesFindAllData, TransactionCategoriesFindAllErrors, TransactionCategoriesFindAllResponses, TransactionCategoriesRemoveData, TransactionCategoriesRemoveErrors, TransactionCategoriesRemoveResponses, TransactionCategoriesUpdateData, TransactionCategoriesUpdateErrors, TransactionCategoriesUpdateResponses, TransactionsBulkDeleteData, TransactionsBulkDeleteErrors, TransactionsBulkDeleteResponses, TransactionsCreateData, TransactionsCreateErrors, TransactionsCreateResponses, TransactionsExportData, TransactionsExportErrors, TransactionsExportResponses, TransactionsFindAllData, TransactionsFindAllErrors, TransactionsFindAllResponses, TransactionsFindOneData, TransactionsFindOneErrors, TransactionsFindOneResponses, TransactionsImportData, TransactionsImportErrors, TransactionsImportPreviewData, TransactionsImportPreviewErrors, TransactionsImportPreviewResponses, TransactionsImportResponses, TransactionsRemoveData, TransactionsRemoveErrors, TransactionsRemoveResponses, TransactionsUpdateData, TransactionsUpdateErrors, TransactionsUpdateResponses, UsersDeleteMeData, UsersDeleteMeErrors, UsersDeleteMeResponses, UsersMeData, UsersMeErrors, UsersMeResponses, UsersUpdateMeData, UsersUpdateMeErrors, UsersUpdateMeResponses } from '@supertool/core/src/api-contract/types.gen';
+import type { AnalyticsGetByCategoryData, AnalyticsGetByCategoryErrors, AnalyticsGetByCategoryResponses, AnalyticsGetCategoryBreakdownData, AnalyticsGetCategoryBreakdownErrors, AnalyticsGetCategoryBreakdownResponses, AnalyticsGetDailySpendingData, AnalyticsGetDailySpendingErrors, AnalyticsGetDailySpendingResponses, AnalyticsGetMonthlySummaryData, AnalyticsGetMonthlySummaryErrors, AnalyticsGetMonthlySummaryResponses, AnalyticsGetMonthlyTrendData, AnalyticsGetMonthlyTrendErrors, AnalyticsGetMonthlyTrendResponses, AnalyticsGetTopCategoriesData, AnalyticsGetTopCategoriesErrors, AnalyticsGetTopCategoriesResponses, HealthCheckData, HealthCheckErrors, HealthCheckResponses, RecurringTransactionsCreateData, RecurringTransactionsCreateErrors, RecurringTransactionsCreateResponses, RecurringTransactionsFindAllData, RecurringTransactionsFindAllErrors, RecurringTransactionsFindAllResponses, RecurringTransactionsFindOneData, RecurringTransactionsFindOneErrors, RecurringTransactionsFindOneResponses, TransactionCategoriesCreateData, TransactionCategoriesCreateDefaultsData, TransactionCategoriesCreateDefaultsErrors, TransactionCategoriesCreateDefaultsResponses, TransactionCategoriesCreateErrors, TransactionCategoriesCreateResponses, TransactionCategoriesFindAllData, TransactionCategoriesFindAllErrors, TransactionCategoriesFindAllResponses, TransactionCategoriesRemoveData, TransactionCategoriesRemoveErrors, TransactionCategoriesRemoveResponses, TransactionCategoriesUpdateData, TransactionCategoriesUpdateErrors, TransactionCategoriesUpdateResponses, TransactionsBulkDeleteData, TransactionsBulkDeleteErrors, TransactionsBulkDeleteResponses, TransactionsCreateData, TransactionsCreateErrors, TransactionsCreateResponses, TransactionsExportData, TransactionsExportErrors, TransactionsExportResponses, TransactionsFindAllData, TransactionsFindAllErrors, TransactionsFindAllResponses, TransactionsFindOneData, TransactionsFindOneErrors, TransactionsFindOneResponses, TransactionsImportData, TransactionsImportErrors, TransactionsImportPreviewData, TransactionsImportPreviewErrors, TransactionsImportPreviewResponses, TransactionsImportResponses, TransactionsRemoveData, TransactionsRemoveErrors, TransactionsRemoveResponses, TransactionsUpdateData, TransactionsUpdateErrors, TransactionsUpdateResponses, UsersDeleteMeData, UsersDeleteMeErrors, UsersDeleteMeResponses, UsersMeData, UsersMeErrors, UsersMeResponses, UsersUpdateMeData, UsersUpdateMeErrors, UsersUpdateMeResponses } from '@supertool/core/src/api-contract/types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -160,6 +160,27 @@ export class TransactionsApiService {
                 ...options.headers
             }
         });
+    }
+}
+
+export class RecurringTransactionsApiService {
+    public static recurringTransactionsFindAll<ThrowOnError extends boolean = false>(options?: Options<RecurringTransactionsFindAllData, ThrowOnError>): RequestResult<RecurringTransactionsFindAllResponses, RecurringTransactionsFindAllErrors, ThrowOnError> {
+        return (options?.client ?? client).get<RecurringTransactionsFindAllResponses, RecurringTransactionsFindAllErrors, ThrowOnError>({ url: '/api/v1/recurring-transactions', ...options });
+    }
+    
+    public static recurringTransactionsCreate<ThrowOnError extends boolean = false>(options: Options<RecurringTransactionsCreateData, ThrowOnError>): RequestResult<RecurringTransactionsCreateResponses, RecurringTransactionsCreateErrors, ThrowOnError> {
+        return (options.client ?? client).post<RecurringTransactionsCreateResponses, RecurringTransactionsCreateErrors, ThrowOnError>({
+            url: '/api/v1/recurring-transactions',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    public static recurringTransactionsFindOne<ThrowOnError extends boolean = false>(options: Options<RecurringTransactionsFindOneData, ThrowOnError>): RequestResult<RecurringTransactionsFindOneResponses, RecurringTransactionsFindOneErrors, ThrowOnError> {
+        return (options.client ?? client).get<RecurringTransactionsFindOneResponses, RecurringTransactionsFindOneErrors, ThrowOnError>({ url: '/api/v1/recurring-transactions/{id}', ...options });
     }
 }
 
