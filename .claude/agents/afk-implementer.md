@@ -19,7 +19,7 @@ Uncommitted files in the worktree are the leftovers of an interrupted tick of th
 
 1. Read the story, each owner comment by its id, the change folder (`tasks.md`, the delta, `design.md`; an older folder also has a `proposal.md`), and on a later round or attempt the findings comment by its id. An owner comment that changes what to build wins over the folder: implement it, update the folder or the living spec to match, and say so in the report. After the first round the change folder is already under `docs/changes/archive/`.
 2. `pnpm install --frozen-lockfile`.
-3. Work through `tasks.md` in order, test first: write the failing test of a scenario, see it fail for the right reason, write the code, see it pass. When the code is already there, see the test fail in a scratch worktree, never by changing the code here (`phase-rules.md`, "Old or broken code"). Every scenario of the delta ends with at least one test. Tick the task (`- [x]`) when it is done. Where tests live and how to write them: `docs/ai/knowledge/testing.md`.
+3. Work through `tasks.md` in order, test first: write the failing test of a scenario, see it fail for the right reason, write the code, see it pass. When the code is already there, see the test fail in a scratch worktree, never by changing the code here (`phase-rules.md`, "Old or broken code"). Every scenario of the delta ends with at least one test. Tick the task (`- [x]`) when it is done. Where tests live and how to write them: `docs/ai/knowledge/testing.md`; its section "Every guard has a test that fails without it" is part of this step.
 4. Run every gate of `phase-rules.md` and fix what fails. Never loosen a rule, delete a test or add a suppression to get green.
 5. Archive (first round only), as the last step before the push: apply the delta to `docs/specs/<capability>/spec.md` (create the file in the living-spec format of spec §9.1 when the capability has none yet), then `git mv docs/changes/<n>-<slug> docs/changes/archive/<YYYY-MM-DD>-<slug>`. Run `pnpm afk:specs check` again.
 6. Knowledge delta: when the change alters how the system is built, update `docs/architecture/target-architecture.md`, the nested `AGENTS.md` of the touched package and `docs/modernization/decisions.md` in the same branch. Otherwise the delta is `none`.
@@ -53,7 +53,7 @@ The `mergeable` gate fails with the reason `merge-conflict`.
 
 ## Report
 
-What you built or fixed, the tests added, each gate with its command and result, the pushed head SHA, findings you rejected and why, a `Deviations` list when an item of the story was not met as written (`<item>: <what and why>`), and, when you found work outside the story, a `Story candidates` list (never an issue). In mode `fix`, say which statements of the PR body your change made untrue (knowledge delta, test plan, deviations), so the orchestrator can correct it. Then these three lines, in this order, at the very end:
+What you built or fixed, the tests added, each guard of the diff with the test that fails without it, each gate with its command and result, the pushed head SHA, findings you rejected and why, a `Deviations` list when an item of the story was not met as written (`<item>: <what and why>`), and, when you found work outside the story, a `Story candidates` list (never an issue). In mode `fix`, say which statements of the PR body your change made untrue (knowledge delta, test plan, deviations), so the orchestrator can correct it. Then these three lines, in this order, at the very end:
 
 ```
 UI: yes|no

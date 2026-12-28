@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { checkIsBareTypedComponent, checkIsComponentName } from './component-fc-type.mjs';
 import { getBadDirectoryList } from './directory-case.mjs';
+import { checkIsExplanatory } from './no-explanatory-comment.mjs';
 import { checkIsMisnamedPascalCaseFile } from './pascal-case-file.mjs';
 import { getTestSuffixProblem } from './test-file-suffix.mjs';
 import { getLiteralNamespaceNode } from './translations-namespace.mjs';
@@ -27,6 +28,29 @@ const prepareCall = (calleeName, argumentList) => ({
 
 const STRING_LITERAL = { type: 'Literal', value: 'navigation' };
 const CONSTANT_MEMBER = { type: 'MemberExpression' };
+
+describe('checkIsExplanatory', () => {
+  it.each([
+    ['Line', ' The server answers in cents.'],
+    ['Block', ' The server answers in cents. '],
+    ['Line', ' see oxlint-disable'],
+    ['Line', '* looks like JSDoc'],
+    ['Line', '/ three slashes without a tag'],
+  ])('reports the %s comment "%s"', (type, value) => {
+    expect(checkIsExplanatory({ type, value })).toBe(true);
+  });
+
+  it.each([
+    ['Block', '* The number of cents. '],
+    ['Line', ' oxlint-disable-next-line no-console -- reason'],
+    ['Block', ' eslint-disable no-console '],
+    ['Line', ' @ts-expect-error -- the wrong type is the test'],
+    ['Line', ' @vitest-environment node'],
+    ['Line', '/ <reference types="vite/client" />'],
+  ])('keeps the %s comment "%s"', (type, value) => {
+    expect(checkIsExplanatory({ type, value })).toBe(false);
+  });
+});
 
 describe('checkIsComponentName', () => {
   it('accepts PascalCase and rejects camelCase and UPPER_SNAKE_CASE', () => {
