@@ -1,8 +1,9 @@
 import type { FC } from 'react';
 
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { setRequestLocale } from 'next-intl/server';
 
-import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { preparePageMetadata } from '@supertool/app-shell/src/document/prepare-page-metadata';
+import { loadOnboardingPage } from '@supertool/app-shell/src/page-loaders/load-onboarding-page';
 import {
   assignDefaultCategories,
   completeOnboarding,
@@ -13,94 +14,34 @@ import {
   previewTransactionImport,
 } from '@supertool/app-shell/src/server-actions/transactions-import';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import { ROUTES } from '@supertool/config/src/routes/routes';
-import { fetchProfile } from '@supertool/entities/src/session/api/fetch-profile';
-import type { OnboardingStep } from '@supertool/features/src/onboarding/model/onboarding-step';
-import {
-  ONBOARDING_STEP,
-  ONBOARDING_STEP_SEARCH_PARAM,
-  resolveOnboardingStep,
-} from '@supertool/features/src/onboarding/model/onboarding-step';
-import { CurrencyStep } from '@supertool/features/src/onboarding/ui/CurrencyStep';
-import { StepIndicator } from '@supertool/features/src/onboarding/ui/StepIndicator';
-import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@supertool/ui/src/card/Card';
-
-import { CategoriesStepWithImport } from './CategoriesStepWithImport';
-import styles from './page.module.scss';
+import { OnboardingScreen } from '@supertool/surfaces/src/onboarding/ui/OnboardingScreen';
 
 interface Props {
   params: Promise<{ locale: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const STEP_TITLE_KEY: Record<OnboardingStep, string> = {
-  [ONBOARDING_STEP.currency]: 'currencyTitle',
-  [ONBOARDING_STEP.categories]: 'categoriesTitle',
-};
-
-const STEP_DESCRIPTION_KEY: Record<OnboardingStep, string> = {
-  [ONBOARDING_STEP.currency]: 'currencyDescription',
-  [ONBOARDING_STEP.categories]: 'categoriesDescription',
-};
+export const generateMetadata = preparePageMetadata(
+  `${I18N_NAMESPACE.onboardingSurface}.pageTitle`,
+);
 
 const OnboardingPage: FC<Props> = async (props) => {
-  const [{ locale }, searchParams, { backendApi }] = await Promise.all([
-    props.params,
-    props.searchParams,
-    getServerPorts(),
-  ]);
+  const [{ locale }, searchParams] = await Promise.all([props.params, props.searchParams]);
 
   setRequestLocale(locale);
 
-  const profile = await fetchProfile(backendApi.users);
-
-  if (!profile) {
-    return redirect({ href: ROUTES.signIn, locale });
-  }
-
-  if (profile.onboardingCompleted) {
-    return redirect({ href: ROUTES.dashboard, locale });
-  }
-
-  const currentStep = resolveOnboardingStep({
-    requestedStep: searchParams[ONBOARDING_STEP_SEARCH_PARAM],
-    defaultCurrency: profile.defaultCurrency,
-  });
-
-  const translate = await getTranslations(I18N_NAMESPACE.onboardingPage);
+  const { currentStep, defaultCurrency } = await loadOnboardingPage({ locale, searchParams });
 
   return (
-    <div className={styles.container}>
-      <Card className={styles.card}>
-        <CardHeader className={styles.header}>
-          <StepIndicator currentStep={currentStep} />
-          <CardTitle>{translate(STEP_TITLE_KEY[currentStep])}</CardTitle>
-          <CardDescription>{translate(STEP_DESCRIPTION_KEY[currentStep])}</CardDescription>
-        </CardHeader>
-        <CardContent className={styles.content}>
-          {currentStep === ONBOARDING_STEP.currency ? (
-            <CurrencyStep
-              updateCurrencyAction={updateDefaultCurrency}
-              defaultCurrency={profile.defaultCurrency ?? undefined}
-            />
-          ) : (
-            <CategoriesStepWithImport
-              assignDefaultsAction={assignDefaultCategories}
-              completeAction={completeOnboarding}
-              previewImportAction={previewTransactionImport}
-              executeImportAction={executeTransactionImport}
-            />
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <OnboardingScreen
+      currentStep={currentStep}
+      defaultCurrency={defaultCurrency}
+      updateCurrencyAction={updateDefaultCurrency}
+      assignDefaultsAction={assignDefaultCategories}
+      completeOnboardingAction={completeOnboarding}
+      previewImportAction={previewTransactionImport}
+      executeImportAction={executeTransactionImport}
+    />
   );
 };
 

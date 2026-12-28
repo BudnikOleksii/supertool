@@ -18,6 +18,9 @@ Three questions have to be answered by running code before the team-lead pilot (
 | 2026-12-23 | 9 (#187, the first UI story) | all but fix; visual QA in `implement` and `review` | 3 | 0 | 0 | not passed: both ticks with visual QA ended with a denied side command |
 | 2026-12-24 | 32 in a row (#223, #225, #227, #230, #232) | all but fix; visual QA in two stories, Testcontainers runs and long subagents | 0 | 0 | 0 | open: no `fix` phase in the series |
 | 2026-12-24 | 3 (#230, after the owner's decision) | claim, fix | 1 | 0 | 0 | not passed: `fix` finished its work but could not push it, because a `git checkout` of paths was denied. The series starts again |
+| 2026-12-28 | 133 in a row (from the resume of #230 on 2026-12-24 at 13:42 UTC to the end of #350: #230 and 21 more stories) | all: claim, spec, spec-review, implement, review, pr, fix (#342, #343, #345); visual QA in the UI stories, Testcontainers runs, and ticks of up to 29 minutes with a subagent | 0 | 0 | 0 | pass |
+
+The last row was counted from the log and from the transcripts of the ticks. In 15 of the 133 ticks a side command was denied, and the tick finished its phase another way. One tick (`spec` of #296) stopped for a product decision of the owner, which is not a permission stop.
 
 ## Check 2 — claim reliability
 

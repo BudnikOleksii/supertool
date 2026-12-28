@@ -6,6 +6,7 @@ import { exit, stderr, stdout } from 'node:process';
 
 const BUDGET_PATH = 'scripts/ai-setup-budget.json';
 const LOCK_PATH = 'skills-lock.json';
+const WORKFLOW_PATH = '.github/workflows/ci.yml';
 const SKILLS_DIRECTORY = '.claude/skills';
 const ROOT_DIRECTORY = '.';
 const AGENTS_FILE_NAME = 'AGENTS.md';
@@ -20,26 +21,35 @@ const EXCEPTION_LIST = [
   { path: 'apps/api/node_modules/.tmp/', reason: 'git-ignored directory of an API test' },
   { path: 'docs/product/prds/', reason: 'SDD-07 creates it; the spec writer already names it' },
   { path: '.afk/', reason: 'git-ignored working directory of the afk roles' },
+  { path: '.afk/gates/', reason: 'git-ignored logs of pnpm gates' },
   { path: '.afk/scratch/', reason: 'git-ignored working directory of the afk roles' },
   { path: '.afk/tick/pr-body.md', reason: 'git-ignored file of an afk tick' },
   { path: '.auth/operator.json', reason: 'git-ignored session of the e2e suite' },
   { path: '.playwright-cli/', reason: 'git-ignored output of playwright-cli' },
   { path: 'node_modules/next/dist/docs/', reason: 'part of the installed Next.js package' },
   { path: 'types/', reason: 'a directory name that the slice rules forbid' },
+  {
+    path: '.claude/skills/vercel-composition-patterns/rules/area-description.md',
+    reason: 'example file name in the README of a third-party skill, vendored byte for byte',
+  },
 ];
 
 const SKILL_FILE_PATTERN = /^\.claude\/skills\/[^/]+\/SKILL\.md$/u;
 const SKILL_DIRECTORY_PATTERN = /^\.claude\/skills\/(?<name>[^/]+)\//u;
+const SKILL_MARKDOWN_PATTERN = /^\.claude\/skills\/[^/]+\/.+\.md$/u;
+const COMMAND_FILE_PATTERN = /^\.claude\/commands\/[^/]+\.md$/u;
 const AGENT_FILE_PATTERN = /^\.claude\/agents\/[^/]+\.md$/u;
 const DESCRIPTION_FILE_PATTERN_LIST = [
   SKILL_FILE_PATTERN,
-  /^\.claude\/commands\/[^/]+\.md$/u,
+  COMMAND_FILE_PATTERN,
   AGENT_FILE_PATTERN,
 ];
+const AGENTS_FILE_PATTERN = /(?:^|\/)AGENTS\.md$/u;
 const INSTRUCTION_FILE_PATTERN_LIST = [
   /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/u,
   /^\.claude\/rules\/[^/]+\.md$/u,
-  SKILL_FILE_PATTERN,
+  SKILL_MARKDOWN_PATTERN,
+  COMMAND_FILE_PATTERN,
   AGENT_FILE_PATTERN,
   /^docs\/ai\/knowledge\/[^/]+\.md$/u,
 ];
@@ -60,16 +70,25 @@ const ANGLE_BRACKET_PATTERN = /^<|>$/gu;
 const IMPORT_PATTERN = /(?:^|\s)@(?<target>[^\s`]+)/gu;
 const TRAILING_PUNCTUATION_PATTERN = /[.,;:!?)]+$/u;
 const URL_SCHEME_PATTERN = /^(?:[a-z][a-z\d+-]*:|\/\/)/iu;
-const NOT_A_PATH_PATTERN = /[\s<>*…{}$=]|\.\.\./u;
+// The last alternative is a template placeholder such as `__slice__`.
+const NOT_A_PATH_PATTERN = /[\s<>*…{}$=]|\.\.\.|__[a-z][a-z\d-]*__/iu;
 const IMPORT_EXTENSION_PATTERN = /\.[a-z][a-z\d]*$/iu;
 const EXTENSION_PATTERN = /\.[a-z\d]+$/iu;
 const LINE_SUFFIX_PATTERN = /:\d+$/u;
 const TRAILING_SLASH_PATTERN = /\/+$/u;
 
+const CI_TAG_PATTERN = /\[ci:(?<name>[^\]]*)\]/gu;
+const CI_TAG_PLACEHOLDER = '[ci: <job>]';
+const TOP_LEVEL_KEY_PATTERN = /^[^\s#]/u;
+const JOBS_KEY_PATTERN = /^jobs:/u;
+const JOB_KEY_PATTERN = /^ {2}(?<name>[\w-]+):(?:\s|$)/u;
+
 const LARGEST_PART_LIMIT = 5;
 const EMPTY_LENGTH = 0;
 const FIRST_INDEX = 0;
 const LAST_INDEX = -1;
+const NOT_FOUND_INDEX = -1;
+const NEXT_OFFSET = 1;
 const FIRST_LINE_NUMBER = 1;
 const FAILURE_EXIT_CODE = 1;
 
@@ -119,6 +138,8 @@ const filterFileList = (patternList) =>
 
 const readText = (path) => readFileSync(path, 'utf8');
 
+const formatErrorMessage = (error) => error.message.replaceAll(/\s+/gu, ' ').trim();
+
 const readJson = (path) => {
   if (!existsSync(path)) {
     return { problemList: [`${path}: file is missing`] };
@@ -127,7 +148,7 @@ const readJson = (path) => {
   try {
     return { value: JSON.parse(readText(path)), problemList: [] };
   } catch (error) {
-    return { problemList: [`${path}: ${error.message.replaceAll(/\s+/gu, ' ').trim()}`] };
+    return { problemList: [`${path}: ${formatErrorMessage(error)}`] };
   }
 };
 
@@ -340,6 +361,62 @@ const checkReferenceList = (filePath) => {
   );
 };
 
+// The CI job installs no dependencies, so there is no YAML parser here.
+const collectJobNameList = (source) => {
+  const lineList = source.split(/\r?\n/u);
+  const jobsIndex = lineList.findIndex((line) => JOBS_KEY_PATTERN.test(line));
+
+  if (jobsIndex === NOT_FOUND_INDEX) {
+    throw new Error('no top-level "jobs:"');
+  }
+
+  const followingLineList = lineList.slice(jobsIndex + NEXT_OFFSET);
+  const endIndex = followingLineList.findIndex((line) => TOP_LEVEL_KEY_PATTERN.test(line));
+  const jobNameList = followingLineList
+    .slice(FIRST_INDEX, endIndex === NOT_FOUND_INDEX ? undefined : endIndex)
+    .map((line) => JOB_KEY_PATTERN.exec(line)?.groups.name)
+    .filter((name) => name !== undefined);
+
+  if (jobNameList.length === EMPTY_LENGTH) {
+    throw new Error('no job under "jobs:"');
+  }
+
+  return jobNameList;
+};
+
+const readJobNameList = () => {
+  if (!existsSync(WORKFLOW_PATH)) {
+    return { problemList: [`${WORKFLOW_PATH}: file is missing`] };
+  }
+
+  try {
+    return { jobNameList: collectJobNameList(readText(WORKFLOW_PATH)), problemList: [] };
+  } catch (error) {
+    return { problemList: [`${WORKFLOW_PATH}: ${formatErrorMessage(error)}`] };
+  }
+};
+
+const collectCiTagNameList = (line) =>
+  [...line.matchAll(CI_TAG_PATTERN)]
+    .filter(([tag]) => tag !== CI_TAG_PLACEHOLDER)
+    .map((match) => match.groups.name.trim());
+
+const checkCiTagList = () => {
+  const { jobNameList, problemList } = readJobNameList();
+
+  if (jobNameList === undefined) {
+    return problemList;
+  }
+
+  return filterFileList([AGENTS_FILE_PATTERN]).flatMap((filePath) =>
+    collectProseLineList(readText(filePath)).flatMap(({ line, lineNumber }) =>
+      collectCiTagNameList(line)
+        .filter((name) => !jobNameList.includes(name))
+        .map((name) => `${filePath}:${lineNumber}: no job ${name} in ${WORKFLOW_PATH}`),
+    ),
+  );
+};
+
 const checkPair = (agentsPath) => {
   const claudePath = posix.join(posix.dirname(agentsPath), CLAUDE_FILE_NAME);
 
@@ -409,6 +486,7 @@ const budget = readBudget();
 const problemList = [
   ...checkBudget({ budget, partList, total }),
   ...filterFileList(INSTRUCTION_FILE_PATTERN_LIST).flatMap((path) => checkReferenceList(path)),
+  ...checkCiTagList(),
   ...checkPairList(),
   ...skillNameList.flatMap((name) => checkSkillFrontmatter(name)),
   ...checkSkillsLock(),

@@ -57,4 +57,36 @@ describe('Field', () => {
     screen.getByText('Account');
     screen.getByText('Email');
   });
+
+  it('shows each different message once, in the order of the errors', () => {
+    render(
+      <FieldError
+        errors={[{ message: 'Required' }, { message: 'Required' }, { message: 'Too short' }]}
+      />,
+    );
+
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Required',
+      'Too short',
+    ]);
+  });
+
+  it('skips an error without a message next to one with a message', () => {
+    render(<FieldError errors={[{ message: 'Required' }, {}]} />);
+
+    expect(screen.getByRole('alert').textContent).toBe('Required');
+    expect(screen.queryByRole('list')).toBeNull();
+  });
+
+  it('renders nothing when no error has a message', () => {
+    const { container } = render(<FieldError errors={[{}, undefined, { message: '' }]} />);
+
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('prefers its children over the errors', () => {
+    render(<FieldError errors={[{ message: 'Required' }]}>Own text</FieldError>);
+
+    expect(screen.getByRole('alert').textContent).toBe('Own text');
+  });
 });

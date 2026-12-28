@@ -9,6 +9,7 @@ import type { TransactionType } from '../../../database/schemas/enums';
 import { TRANSACTION_TYPE_LIST, transactionTypeEnum } from '../../../database/schemas/enums';
 import { OPENAPI_ENUM_NAME } from '../../../shared/constants/openapi-enum-name';
 import { trimValue } from '../../../shared/transforms/trim-value';
+import { IsNulFree } from '../../../shared/validators/is-nul-free.decorator';
 
 export class CreateCategoryDto {
   @ApiProperty({ type: String, minLength: NAME_MIN_LENGTH, maxLength: NAME_MAX_LENGTH })
@@ -16,6 +17,7 @@ export class CreateCategoryDto {
   @IsString()
   @MinLength(NAME_MIN_LENGTH)
   @MaxLength(NAME_MAX_LENGTH)
+  @IsNulFree()
   name!: string;
 
   @ApiProperty({
@@ -28,5 +30,6 @@ export class CreateCategoryDto {
   @ApiPropertyOptional({ type: String })
   @ValidateIf((_dto, value) => value !== undefined)
   @IsString()
+  @IsNulFree()
   parentId?: string;
 }

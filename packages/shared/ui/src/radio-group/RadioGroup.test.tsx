@@ -116,4 +116,54 @@ describe('RadioGroup', () => {
     expect(radio.classList.contains('outer')).toBe(true);
     expect(radio.classList.contains('inner')).toBe(true);
   });
+
+  it('starts without a choice and reports the first one', () => {
+    const handleValueChange = vi.fn();
+    render(
+      <RadioGroup onValueChange={handleValueChange}>
+        <RadioGroupItem value="income">Income</RadioGroupItem>
+        <RadioGroupItem value="expense">Expense</RadioGroupItem>
+      </RadioGroup>,
+    );
+    const income = screen.getByRole('radio', { name: 'Income' });
+    const expense = screen.getByRole('radio', { name: 'Expense' });
+
+    expect(income.getAttribute('aria-checked')).toBe('false');
+    expect(expense.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(expense);
+
+    expect(expense.getAttribute('aria-checked')).toBe('true');
+    expect(income.getAttribute('aria-checked')).toBe('false');
+    expect(handleValueChange.mock.calls).toEqual([['expense']]);
+  });
+
+  it('ignores clicks when the whole group is disabled', () => {
+    const handleValueChange = vi.fn();
+    render(
+      <RadioGroup
+        defaultValue="income"
+        disabled
+        aria-label="Type"
+        onValueChange={handleValueChange}
+      >
+        <RadioGroupItem value="income">Income</RadioGroupItem>
+        <RadioGroupItem value="expense">Expense</RadioGroupItem>
+      </RadioGroup>,
+    );
+    const expense = screen.getByRole('radio', { name: 'Expense' });
+
+    expect(screen.getByRole('radiogroup', { name: 'Type' }).getAttribute('aria-disabled')).toBe(
+      'true',
+    );
+
+    for (const radio of screen.getAllByRole('radio')) {
+      expect(radio.hasAttribute('disabled')).toBe(true);
+    }
+
+    fireEvent.click(expense);
+
+    expect(expense.getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('radio', { name: 'Income' }).getAttribute('aria-checked')).toBe('true');
+    expect(handleValueChange).not.toHaveBeenCalled();
+  });
 });

@@ -16,9 +16,14 @@ Every directory in `.claude/skills/` has exactly one entry in `skills-lock.json`
 | `review-comments` | local (carried config from the former reference repo, ED3) | Works through CodeRabbit and reviewer comments on a PR. | If an afk role (SDD) takes over review replies. |
 | `afk-preamble` | local | Shared rules loaded by every `afk-<role>` skill (T-17, T-26). | With the afk framework. |
 | `afk-code-reviewer` | local | The afk code-reviewer role: one tick reviews one pull request and posts a verdict for its head SHA (SDD-06). | With the afk framework. |
+| `afk-product-manager` | local | The afk product-manager role: one tick moves one approved concept towards a merged PRD (SDD-07). Only the runner starts it (`disable-model-invocation: true`). | With the afk framework. |
+| `afk-prd-reviewer` | local | The afk PRD-reviewer role: one tick gives one PRD a verdict for its head SHA (SDD-07). Only the runner starts it. | With the afk framework. |
 | `afk-team-lead` | local | The afk team-lead role: one tick moves one story through one phase (SDD-05). | With the afk framework. |
 | `feature-slice` | local | Decisions and scaffold of a new slice in `packages/features`, with templates that lint clean (ARCH-07). | When the shape of a slice changes: the templates change in the same PR. |
-| `slice-migration` | local | The order of work for moving a scenario into a slice; every slice of ARCH-08 uses it (T-118). | After ARCH-09, when nothing is left to migrate. |
+
+## Removed on 2026-12-26
+
+- `slice-migration` (local): nothing is left to migrate since ARCH-10. What stays useful (slots, server actions, message keys, traps) is in `docs/ai/knowledge/feature-slices.md`.
 
 ## Removed on 2026-12-20
 

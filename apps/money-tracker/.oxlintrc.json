@@ -19,7 +19,7 @@
           {
             "name": "next/navigation",
             "importNames": ["redirect", "usePathname", "useRouter"],
-            "message": "Use the locale-aware redirect, usePathname and useRouter from @supertool/lib/src/i18n-navigation/navigation."
+            "message": "Redirect in a page loader of @supertool/app-shell/src/page-loaders, which keeps the locale. usePathname and useRouter belong to a component of a lower layer."
           }
         ]
       }

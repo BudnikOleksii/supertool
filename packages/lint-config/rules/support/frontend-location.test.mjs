@@ -49,7 +49,7 @@ describe('getFrontendLocation', () => {
   });
 
   it('tells the shared segment packages apart, and any other directory of packages/shared', () => {
-    expect(getFrontendLocation('packages/shared/other/src/pagination.ts').unit).toBe(UNIT.LEGACY);
+    expect(getFrontendLocation('packages/shared/other/src/pagination.ts').unit).toBe(UNIT.OTHER);
     expect(getFrontendLocation('packages/shared/core/src/ports/backend-api.ts').unit).toBe(
       UNIT.CORE,
     );

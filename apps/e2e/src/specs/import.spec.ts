@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 import { expect } from '@playwright/test';
 import { join } from 'node:path';
 
@@ -7,6 +9,8 @@ import { accountTest as test } from '../support/account-test';
 import { checkHasSideOverflow, checkIsInside, getBox } from '../support/element-box';
 import {
   importSampleTransactions,
+  openSampleTransactionList,
+  readSampleRowList,
   SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING,
   SAMPLE_PERIOD,
   SAMPLE_TRANSACTION_COUNT,
@@ -65,6 +69,52 @@ const SIMILAR_NAMES_FILE = {
   ),
 };
 
+const INVALID_ROW_COUNT = 30;
+const LISTED_ERROR_COUNT = 50;
+
+const MANY_ERRORS_FILE = {
+  name: 'many-errors.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from(
+    JSON.stringify(
+      Array.from({ length: INVALID_ROW_COUNT }, () => ({
+        Date: '03/01/2024 09:00:00',
+        Category: 'Salary',
+        Type: 'Gift',
+        Amount: 'ten',
+        Currency: 'UAH',
+      })),
+    ),
+  ),
+};
+
+const FIRST_ROW_INDEX = 0;
+const OTHER_TAB_ROW_COUNT = 2;
+const OTHER_TAB_AMOUNT_LIST = ['UAH 80.00', 'UAH 120.50'];
+
+const importTwoSampleRows = async (page: Page): Promise<void> => {
+  const rowList = readSampleRowList().slice(FIRST_ROW_INDEX, OTHER_TAB_ROW_COUNT);
+
+  await page.goto('/transactions/import');
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'two-rows.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(rowList)),
+  });
+  await page.getByRole('button', { name: 'Preview import' }).click();
+  await page.getByRole('button', { name: 'Import 2 transactions' }).click();
+  await expect(page.getByText('Transactions imported: 2')).toBeVisible();
+};
+
+const expectAmountList = async (page: Page, amountList: string[]): Promise<void> => {
+  await expect(
+    page
+      .getByRole('main')
+      .getByRole('listitem')
+      .getByText(/^UAH\s[\d,.]+$/),
+  ).toHaveText(amountList);
+};
+
 test.describe('import', () => {
   test('previews a file, imports it and shows the imported transactions', async ({ page }) => {
     await page.goto('/transactions/import');
@@ -90,12 +140,7 @@ test.describe('import', () => {
 
     await expect(page).toHaveURL(/\/transactions/);
     await page.goto(`/transactions?period=${SAMPLE_PERIOD}`);
-    await expect(
-      page
-        .getByRole('main')
-        .getByRole('listitem')
-        .getByText(/^UAH\s[\d,.]+$/),
-    ).toHaveText(SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING);
+    await expectAmountList(page, SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING);
   });
 
   test('reports every row as a duplicate when the same file is uploaded again', async ({
@@ -121,6 +166,19 @@ test.describe('import', () => {
       ),
     ).toBeVisible();
     await expect(page.getByText('"Type" must be "Expense" or "Income"')).toBeVisible();
+  });
+
+  test('says how many errors a file has when the list does not hold all of them', async ({
+    page,
+  }) => {
+    await page.goto('/transactions/import');
+    await page.locator('input[type="file"]').setInputFiles(MANY_ERRORS_FILE);
+    await page.getByRole('button', { name: 'Preview import' }).click();
+
+    await expect(page.getByText('Showing the first 50 of 60 errors.')).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Row errors' }).getByRole('listitem'),
+    ).toHaveCount(LISTED_ERROR_COUNT);
   });
 
   test('rejects an unsupported file type', async ({ page }) => {
@@ -153,6 +211,57 @@ test.describe('import', () => {
       await page.keyboard.press('Tab');
       await expect(fileField).toBeFocused({ timeout: FOCUS_CHECK_TIMEOUT_MS });
     }).toPass({ intervals: [NO_WAIT_MS], timeout: TAB_THROUGH_TIMEOUT_MS });
+  });
+});
+
+test.describe('import: an out-of-date preview', () => {
+  test('imports nothing after a change in another tab until the user confirms the new preview', async ({
+    page,
+  }) => {
+    await page.goto('/transactions/import');
+    await uploadSampleFile(page);
+
+    const otherPage = await page.context().newPage();
+    await importTwoSampleRows(otherPage);
+
+    await page
+      .getByRole('button', { name: `Import ${SAMPLE_TRANSACTION_COUNT} transactions` })
+      .click();
+
+    await expect(
+      page.getByText('The data changed after the preview, so nothing was imported.'),
+    ).toBeVisible();
+    await expect(page.getByText('New rows: 4')).toBeVisible();
+    await expect(page.getByText('Duplicate rows: 2')).toBeVisible();
+
+    await openSampleTransactionList(otherPage);
+    await expectAmountList(otherPage, OTHER_TAB_AMOUNT_LIST);
+
+    await page.getByRole('button', { name: 'Import 4 transactions' }).click();
+
+    await expect(page.getByText('Transactions imported: 4')).toBeVisible();
+  });
+});
+
+const getHeadingTagList = async (page: Page): Promise<string[]> =>
+  page
+    .getByRole('main')
+    .getByRole('heading')
+    .evaluateAll((headingList) => headingList.map(({ tagName }) => tagName));
+
+test.describe('import: the headings', () => {
+  test('skips no level in the preview and in the result', async ({ page }) => {
+    await page.goto('/transactions/import');
+    await page.locator('input[type="file"]').setInputFiles(SIMILAR_NAMES_FILE);
+    await page.getByRole('button', { name: 'Preview import' }).click();
+    await expect(page.getByRole('heading', { name: 'Import preview' })).toBeVisible();
+
+    expect(await getHeadingTagList(page)).toEqual(['H1', 'H2', 'H3']);
+
+    await page.getByRole('button', { name: 'Import 2 transactions' }).click();
+    await expect(page.getByRole('heading', { name: 'Import complete' })).toBeVisible();
+
+    expect(await getHeadingTagList(page)).toEqual(['H1', 'H2', 'H3']);
   });
 });
 

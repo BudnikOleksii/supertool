@@ -3,8 +3,9 @@
 import type { FC } from 'react';
 
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo } from 'react';
 
+import { getChoice } from '../lib/get-choice';
 import { cn } from '../lib/utils';
 import styles from './Combobox.module.scss';
 import { FIRST_INDEX, useComboboxHighlight } from './use-combobox-highlight';
@@ -15,7 +16,6 @@ import { useComboboxSearch } from './use-combobox-search';
 const EMPTY_LIST_LENGTH = 0;
 const SIDE_OFFSET = 4;
 const COLLISION_PADDING = 0;
-const OUTSIDE_PRESS_REASON = 'outside-press';
 
 export interface ComboboxOption {
   value: string;
@@ -27,6 +27,7 @@ export interface ComboboxProps {
   value?: string;
   onValueChange?: (value: string) => void;
   placeholder?: string;
+  unknownValueLabel?: string;
   emptyMessage?: string;
   searchLabel?: string;
   className?: string;
@@ -40,25 +41,25 @@ export const Combobox: FC<ComboboxProps> = ({
   value,
   onValueChange,
   placeholder = 'Search...',
+  unknownValueLabel = 'Unknown value',
   emptyMessage = 'No results',
   searchLabel = 'Search options',
   className,
   error,
-  disabled,
+  disabled = false,
   container,
 }) => {
   const { listboxId, getOptionId } = useComboboxIds();
-  const isClosedByOutsidePressRef = useRef(false);
   const highlight = useComboboxHighlight();
   const comboboxSearch = useComboboxSearch({
     onClose: highlight.resetHighlight,
     onSearchChange: highlight.resetHighlight,
   });
 
-  const selectedLabel = useMemo(
-    () => optionList.find((option) => option.value === value)?.label,
-    [optionList, value],
-  );
+  const choice = useMemo(() => getChoice(optionList, value), [optionList, value]);
+  const triggerLabelByStatus = { empty: placeholder, unknown: unknownValueLabel };
+  const triggerLabel =
+    choice.status === 'known' ? choice.label : triggerLabelByStatus[choice.status];
 
   const filteredOptionList = useMemo(() => {
     if (!comboboxSearch.search) {
@@ -73,30 +74,33 @@ export const Combobox: FC<ComboboxProps> = ({
   const handleSelect = useCallback(
     (optionValue: string) => {
       onValueChange?.(optionValue === value ? '' : optionValue);
-      comboboxSearch.setSearch('');
-      comboboxSearch.setIsOpen(false);
+      comboboxSearch.changeOpen(false);
     },
     [onValueChange, value, comboboxSearch],
   );
 
-  const handleKeyDown = useComboboxKeyboard({
+  const { handleKeyDown, handleTriggerKeyDown } = useComboboxKeyboard({
+    optionList,
     filteredOptionList,
+    value,
+    isDisabled: disabled,
+    isOpen: comboboxSearch.isOpen,
     highlightedIndex: highlight.highlightedIndex,
     setHighlightedIndex: highlight.setHighlightedIndex,
     handleSelect,
-    setIsOpen: comboboxSearch.setIsOpen,
+    changeOpen: comboboxSearch.changeOpen,
   });
 
   return (
     <PopoverPrimitive.Root
       open={comboboxSearch.isOpen}
       onOpenChange={(open, eventDetails) => {
-        isClosedByOutsidePressRef.current = !open && eventDetails.reason === OUTSIDE_PRESS_REASON;
-        comboboxSearch.handleOpenChange(open);
+        comboboxSearch.changeOpen(open, eventDetails.reason);
       }}
     >
       <PopoverPrimitive.Trigger
         disabled={disabled}
+        onKeyDown={handleTriggerKeyDown}
         render={(renderProps) => (
           <button
             {...renderProps}
@@ -104,15 +108,22 @@ export const Combobox: FC<ComboboxProps> = ({
             role="combobox"
             aria-expanded={comboboxSearch.isOpen}
             aria-controls={listboxId}
-            aria-label={selectedLabel ?? placeholder}
+            aria-label={triggerLabel}
+            data-unknown={choice.status === 'unknown' || undefined}
             data-slot="combobox-trigger"
             className={cn(styles.trigger, error && styles.error, className)}
             disabled={disabled}
           />
         )}
       >
-        <span className={cn(styles.triggerText, !selectedLabel && styles.placeholder)}>
-          {selectedLabel ?? placeholder}
+        <span
+          className={cn(
+            styles.triggerText,
+            choice.status === 'empty' && styles.placeholder,
+            choice.status === 'unknown' && styles.unknown,
+          )}
+        >
+          {triggerLabel}
         </span>
         <span className={styles.icon} aria-hidden>
           ▼
@@ -130,14 +141,13 @@ export const Combobox: FC<ComboboxProps> = ({
             aria-label={searchLabel}
             className={styles.content}
             initialFocus={comboboxSearch.inputRef}
-            finalFocus={() => !isClosedByOutsidePressRef.current}
+            finalFocus={comboboxSearch.checkShouldReturnFocus}
           >
             <div className={styles.searchWrapper}>
               <input
                 ref={comboboxSearch.inputRef}
                 data-slot="combobox-input"
-                role="combobox"
-                aria-expanded={comboboxSearch.isOpen}
+                role="searchbox"
                 aria-controls={listboxId}
                 aria-activedescendant={
                   highlight.highlightedIndex >= FIRST_INDEX
@@ -155,7 +165,12 @@ export const Combobox: FC<ComboboxProps> = ({
                 onKeyDown={handleKeyDown}
               />
             </div>
-            <div ref={highlight.listRef} id={listboxId} role="listbox" className={styles.list}>
+            <div
+              ref={highlight.setListElement}
+              id={listboxId}
+              role="listbox"
+              className={styles.list}
+            >
               {filteredOptionList.length === EMPTY_LIST_LENGTH ? (
                 <div className={styles.empty}>{emptyMessage}</div>
               ) : (

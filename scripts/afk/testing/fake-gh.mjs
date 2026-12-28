@@ -17,6 +17,7 @@ const NO_READ_LAG_MS = 0;
 const SINGLE_ITEM_COUNT = 1;
 const OPEN_STATE = 'open';
 const CLOSED_STATE = 'closed';
+const ALL_STATES = 'all';
 
 const createNotFoundError = (description) =>
   new GhError({
@@ -37,6 +38,8 @@ const createStore = () => ({
   eventMap: new Map(),
   repoLabelList: [],
   checkRunMap: new Map(),
+  workflowRunMap: new Map(),
+  mainCommitList: [],
   statusMap: new Map(),
   reviewThreadMap: new Map(),
   reviewMap: new Map(),
@@ -135,7 +138,15 @@ const createStoreOperations = ({ store, now }) => {
   };
 };
 
-const createClient = ({ store, operations, latency, readLagMs, actorLogin, dryRun = false }) => {
+const createClient = ({
+  store,
+  operations,
+  seedIssue,
+  latency,
+  readLagMs,
+  actorLogin,
+  dryRun = false,
+}) => {
   const { getStoredIssue, recordEvent, applyLabel, insertComment, findComment, closeStoredPull } =
     operations;
   const plannedCallList = [];
@@ -176,7 +187,7 @@ const createClient = ({ store, operations, latency, readLagMs, actorLogin, dryRu
         [...store.issueMap.values()]
           .filter(
             (issue) =>
-              issue.state === state &&
+              (state === ALL_STATES || issue.state === state) &&
               labelList.every((labelName) =>
                 issue.labels.some((label) => checkIsSameName(label.name, labelName)),
               ),
@@ -312,6 +323,7 @@ const createClient = ({ store, operations, latency, readLagMs, actorLogin, dryRu
           fileList: undefined,
           pushedAtBySha: undefined,
           closesList: undefined,
+          merged_at: pull.mergedAt ?? null,
           mergedAt: undefined,
           mergeableList: undefined,
           mergeable,
@@ -366,6 +378,23 @@ const createClient = ({ store, operations, latency, readLagMs, actorLogin, dryRu
         return 'merged';
       }),
 
+    restartPullChecks: (number) =>
+      write({ call: 'restartPullChecks', argList: [number] }, () => null),
+
+    createIssue: ({ title, body, labelList }) =>
+      write(
+        {
+          call: 'createIssue',
+          argList: [{ title, body, labelList }],
+          dryRunResult: { number: 0, title, body, dryRun: true },
+        },
+        () => {
+          const number = seedIssue({ title, body, labelList });
+
+          return structuredClone(getStoredIssue(number));
+        },
+      ),
+
     closeIssue: (number) =>
       write({ call: 'closeIssue', argList: [number] }, () => {
         getStoredIssue(number).state = 'closed';
@@ -389,6 +418,18 @@ const createClient = ({ store, operations, latency, readLagMs, actorLogin, dryRu
       }),
 
     listCheckRuns: (sha) => read(() => store.checkRunMap.get(sha) ?? []),
+
+    listPullRequestRuns: (sha) => read(() => store.workflowRunMap.get(sha) ?? []),
+
+    listCommitShasSince: ({ since }) =>
+      read(() =>
+        store.mainCommitList
+          .filter(({ committedAt }) => Date.parse(committedAt) >= Date.parse(since))
+          .map(({ sha }) => sha),
+      ),
+
+    listCommitPaths: (sha) =>
+      read(() => store.mainCommitList.find((commit) => commit.sha === sha).pathList),
 
     listStatuses: (sha) => read(() => store.statusMap.get(sha) ?? []),
 
@@ -576,12 +617,14 @@ export const createFakeGh = ({
 } = {}) => {
   const store = createStore();
   const operations = createStoreOperations({ store, now });
+  const seeder = createSeeder({ store, operations, now, login, repo });
+  const { seedIssue } = seeder;
   const createClientOf = (actorLogin, { dryRun = false } = {}) =>
-    createClient({ store, operations, latency, readLagMs, actorLogin, dryRun });
+    createClient({ store, operations, seedIssue, latency, readLagMs, actorLogin, dryRun });
 
   return {
     ...createClientOf(login),
-    ...createSeeder({ store, operations, now, login, repo }),
+    ...seeder,
     store,
     closePull: (number, { merged = true } = {}) => operations.closeStoredPull(number, { merged }),
     as: (actorLogin) => createClientOf(actorLogin),

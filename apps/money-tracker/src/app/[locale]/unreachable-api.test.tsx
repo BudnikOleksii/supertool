@@ -14,7 +14,7 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({ toString: () => 'better-auth.session_token=abc' }),
 }));
 
-vi.mock('next/font/google', () => ({ Poppins: () => ({ variable: 'poppins' }) }));
+vi.mock('next/font/google', () => ({ Montserrat: () => ({ variable: 'montserrat' }) }));
 
 vi.mock('next-intl', () => ({
   NextIntlClientProvider: ({ children }: PropsWithChildren) => children,
@@ -22,20 +22,20 @@ vi.mock('next-intl', () => ({
 
 vi.mock('next-intl/server', () => ({ setRequestLocale: vi.fn(), getTranslations: vi.fn() }));
 
-vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
+vi.mock('next-intl/navigation', () => ({ createNavigation: () => ({ redirect }) }));
 
 vi.mock('@supertool/app-shell/src/composition/create-error-reporter', () => ({
   createErrorReporter: () => ({ report }),
 }));
 
-vi.mock('./AppShellSection', () => ({
+vi.mock('@supertool/app-shell/src/frame/AppShellSection', () => ({
   AppShellSection: ({ children, userName }: PropsWithChildren<{ userName?: string }>) => (
     <main data-user={userName ?? 'nobody'}>{children}</main>
   ),
 }));
 
-vi.mock('./components/landing/landing-page/LandingPage', () => ({
-  LandingPage: () => <h1>landing</h1>,
+vi.mock('@supertool/surfaces/src/landing/ui/LandingScreen', () => ({
+  LandingScreen: () => <h1>landing</h1>,
 }));
 
 const CLOSED_PORT_URL = 'http://127.0.0.1:1';

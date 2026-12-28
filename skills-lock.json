@@ -5,8 +5,16 @@
       "source": "homegrown (afk code-reviewer role, stub until SDD-06)",
       "sourceType": "local"
     },
+    "afk-prd-reviewer": {
+      "source": "homegrown (afk PRD reviewer role, SDD-07)",
+      "sourceType": "local"
+    },
     "afk-preamble": {
       "source": "homegrown (shared rules of every afk role, SDD-02)",
+      "sourceType": "local"
+    },
+    "afk-product-manager": {
+      "source": "homegrown (afk product manager role, SDD-07)",
       "sourceType": "local"
     },
     "afk-team-lead": {
@@ -47,10 +55,6 @@
     },
     "review-comments": {
       "source": "example/track-my-life (carried config, ED3)",
-      "sourceType": "local"
-    },
-    "slice-migration": {
-      "source": "homegrown (migration of a scenario into a feature slice, ARCH-07)",
       "sourceType": "local"
     },
     "vercel-composition-patterns": {

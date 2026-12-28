@@ -13,6 +13,7 @@ export interface ServerPorts {
 
 export interface ClientPorts {
   auth: AuthGateway;
+  errorReporter: ErrorReporter;
 }
 
 export interface ProxyPorts {

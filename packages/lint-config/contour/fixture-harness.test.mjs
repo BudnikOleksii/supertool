@@ -250,10 +250,10 @@ describe('the committed fixtures of one check, linted by oxlint', () => {
       'good',
       'miniature-repo',
       'packages',
-      'shell',
+      'legacy',
     );
     const optionsPath = join(fixtureRoot, CHECK_ID, 'options.json');
-    const entry = { rule: OTHER_ID, file: 'packages/shell/a.ts', reason: 'relative to the case' };
+    const entry = { rule: OTHER_ID, file: 'packages/legacy/a.ts', reason: 'relative to the case' };
 
     mkdirSync(caseDirectory, { recursive: true });
     writeFileSync(

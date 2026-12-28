@@ -1,0 +1,67 @@
+'use client';
+
+import type { FC, PropsWithChildren, ReactNode } from 'react';
+
+import type { LocaleCode } from '@supertool/config/src/i18n/locales';
+import { ROUTES } from '@supertool/config/src/routes/routes';
+import { TOOL_LIST } from '@supertool/config/src/tools-registry/tools';
+import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
+import { usePorts } from '@supertool/lib/src/ports-context/ports-context';
+import { AppShell } from '@supertool/widgets/src/app-frame/ui/AppShell';
+import type { NavItem } from '@supertool/widgets/src/app-frame/ui/nav-item';
+
+import { updateLocale } from '../server-actions/profile';
+
+interface Props extends PropsWithChildren {
+  isSignedIn: boolean;
+  userName?: string | undefined;
+  navItemList: NavItem[];
+  landingFooter?: ReactNode;
+}
+
+export const AppShellSection: FC<Props> = ({
+  isSignedIn,
+  userName,
+  navItemList,
+  landingFooter,
+  children,
+}) => {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { auth } = usePorts();
+
+  const handleSignOut = async () => {
+    try {
+      await auth.signOut();
+    } finally {
+      router.replace(ROUTES.signIn);
+      router.refresh();
+    }
+  };
+
+  const handleOpenSettings = () => {
+    router.push(ROUTES.settings);
+  };
+
+  const handleLocaleChange = async (locale: LocaleCode) => {
+    if (!isSignedIn) {
+      return;
+    }
+
+    await updateLocale(locale);
+  };
+
+  return (
+    <AppShell
+      tools={TOOL_LIST}
+      navItemList={navItemList}
+      userName={userName}
+      footer={pathname === ROUTES.home ? landingFooter : undefined}
+      onLocaleChange={handleLocaleChange}
+      onOpenSettings={handleOpenSettings}
+      onSignOut={handleSignOut}
+    >
+      {children}
+    </AppShell>
+  );
+};

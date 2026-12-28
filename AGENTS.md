@@ -23,11 +23,12 @@ packages/
     backend-api/   @supertool/adapter-backend-api: the BackendApi port, the generated API client and its config → packages/adapters/backend-api/AGENTS.md
     env/           @supertool/adapter-env: the EnvConfig port, the only reader of process.env → packages/adapters/env/AGENTS.md
     error-reporter/  @supertool/adapter-error-reporter: the ErrorReporter port, the only user of console → packages/adapters/error-reporter/AGENTS.md
-  app-shell/       @supertool/app-shell: composition roots that build the port containers, PortsProvider → packages/app-shell/AGENTS.md
-  port-fakes/      @supertool/port-fakes: typed fakes of every port, for tests and stories → packages/port-fakes/AGENTS.md
+  app-shell/       @supertool/app-shell: port containers, providers, document, proxy, guards, page loaders → packages/app-shell/AGENTS.md
+  port-fakes/      @supertool/port-fakes: typed fakes of every port and the `prepareDeferred` helper, for tests and stories → packages/port-fakes/AGENTS.md
   entities/        @supertool/entities: domain types, rules, shared reads and UI atoms used by two or more slices → packages/entities/AGENTS.md
-  features/        @supertool/features: user scenarios, one slice each, moved here from the app one by one → packages/features/AGENTS.md
-  shell/           platform shell: tool nav, sidebar, user menu, locale switcher
+  features/        @supertool/features: user scenarios, one slice each → packages/features/AGENTS.md
+  surfaces/        @supertool/surfaces: the screens → packages/surfaces/AGENTS.md
+  widgets/         @supertool/widgets: the frame → packages/widgets/AGENTS.md
   lint-config/     oxlint configs + the architecture contour             → packages/lint-config/AGENTS.md
   stylelint-config/  typescript-config/                  config packages
 docs/              architecture, modernization cards, SDD spec, AI knowledge, BMAD archive (read-only)
@@ -35,7 +36,7 @@ scripts/           ops (pre-push, e2e runner, machine lock, docker clean), afk, 
 docker/            compose file and Dockerfiles of the local runtime
 ```
 
-Dependency direction: `core` → `config` → `lib` → `ui` → `entities` → `features` → `shell` → apps; `ui` imports only `lib/src/strict-context` from `lib`. `adapters/*` import only `core`; `app-shell` imports `core`, `config`, `lib`, `entities` and `features` and is the only package that imports adapters; the app gets every port container from it. `port-fakes` imports only `core` and is a `devDependency` of its users. `core`, `config` and `ui` never import Next.js; `lib` does it only in `src/i18n-navigation/` (T-45). The directories under `packages/shared/` are workspace packages of their own. The shell never imports from a tool app. `apps/api` imports `core` and `config` only.
+Dependency direction: `core` → `config` → `lib` → `ui` → `entities` → `features` → `widgets` → `surfaces` → apps; `ui` imports only `lib/src/strict-context` from `lib`. `adapters/*` import only `core`; `app-shell` imports `widgets` and below, never `surfaces`, and is the only package that imports adapters; the app gets every port container from it. `port-fakes` imports only `core` and is a `devDependency` of its users. `core`, `config` and `ui` never import Next.js; `lib` does it only in `src/i18n-navigation/` (T-45). The directories under `packages/shared/` are workspace packages of their own. `surfaces` may import `widgets` and below, never `app-shell`; nothing imports a tool app. `apps/api` imports `core` and `config` only.
 
 ## Commands
 
@@ -77,7 +78,7 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 
 ## Conventions that apply everywhere
 
-- **Files and directories** are kebab-case. The exception is a component file and its co-located `.module.scss`, `.test.tsx` and `.stories.tsx`, which are PascalCase after the component (`components/app-shell/AppShell.tsx` exports `AppShell`); directories stay kebab-case. Linted by `unicorn/filename-case` and `code-conventions/{directory-case,pascal-case-file}`.
+- **Files and directories** are kebab-case. The exception is a component file and its co-located `.module.scss`, `.test.tsx` and `.stories.tsx`, which are PascalCase after the component (`ui/AppShell.tsx` exports `AppShell`); directories stay kebab-case. Linted by `unicorn/filename-case` and `code-conventions/{directory-case,pascal-case-file}`.
 - **Dates.** Transaction dates are `date` columns and `"YYYY-MM-DD"` strings, with no timezone math. Timestamps are `timestamptz` and ISO 8601 UTC.
 - **Tests are co-located**: `*.spec.ts` in the API, `*.test.ts(x)` in the frontend packages and apps (`code-conventions/test-file-suffix`).
 - **Shared values have one home.** A constant used by more than one app or package lives once in `@supertool/config` (`packages/shared/config/src/`). A constant that an adapter reads lives in `packages/shared/core/src/primitives/` instead, because an adapter imports `core` only.
@@ -89,9 +90,9 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 
 ## Pattern authority
 
-- `docs/architecture/target-architecture.md` is the pattern authority for the frontend. Read it before you introduce a dependency or a pattern. It describes the **target**: a package named there exists only once its migration wave has landed.
-- `docs/history/bmad/planning-artifacts/architecture.md` is the reference for the system as it is built today, until the migration lands. `docs/history/bmad/` is a read-only archive.
-- `docs/modernization/decisions.md` holds the decisions (T-xx) both documents rest on.
+- `docs/architecture/target-architecture.md` is the pattern authority for the frontend. Read it before you introduce a dependency or a pattern.
+- `docs/history/` is a read-only archive, never a reference for the code.
+- `docs/modernization/decisions.md` holds the decisions (T-xx) it rests on.
 
 **Knowledge delta.** A code PR that changes how the system is built updates the living docs in the same PR: the target-architecture document, the nested `AGENTS.md` of every app or package it touches, and `docs/modernization/decisions.md` when it takes or changes a decision. A PR with nothing to update says `Knowledge delta: none` in its body.
 
@@ -103,12 +104,12 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Pick up, claim or finish a modernization card            | `docs/modernization/README.md` (board + "Protocol for agents"), then the card in `docs/modernization/tasks/` |
 | Change the NestJS API, a DTO, the database or an env var | `apps/api/AGENTS.md`                                                                                         |
-| Change a page, a server action, routing or data fetching | `apps/money-tracker/AGENTS.md`                                                                               |
+| Change a page, a server action, routing or data fetching | `apps/money-tracker/AGENTS.md`, `packages/app-shell/AGENTS.md`                                               |
 | Add or change a story                                    | `apps/storybook/AGENTS.md`                                                                                   |
 | Write or debug an e2e spec, or update visual baselines   | `apps/e2e/AGENTS.md`                                                                                         |
 | Add an architecture lint rule, a fixture or a limit      | `packages/lint-config/AGENTS.md`                                                                             |
 | Read an environment variable, or add or use a port       | `docs/ai/knowledge/ports.md`                                                                                 |
-| Add a feature slice, or move a scenario into one         | the `feature-slice` or `slice-migration` skill; `docs/ai/knowledge/slice-migration.md`                       |
+| Add a feature slice, or move a scenario into one         | the `feature-slice` skill; `docs/ai/knowledge/feature-slices.md`                                             |
 | Write TypeScript or React anywhere                       | `.claude/rules/javascript.md`, `.claude/rules/typescript.md`, `.claude/rules/react.md`                       |
 | Add or change a user-facing string                       | `.claude/rules/i18n.md`                                                                                      |
 | Write SCSS                                               | `.claude/rules/styles.md`                                                                                    |

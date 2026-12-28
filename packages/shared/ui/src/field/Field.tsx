@@ -9,9 +9,6 @@ import { cn } from '../lib/utils';
 import { Separator } from '../separator/Separator';
 import styles from './Field.module.scss';
 
-const FIELD_ERROR_MIN_LENGTH = 1;
-const FIRST_ARRAY_ELEMENT = 0;
-
 type FieldOrientation = 'vertical' | 'horizontal' | 'responsive';
 
 export const FieldSet: FC<ComponentProps<'fieldset'>> = ({ className, ...props }) => (
@@ -97,21 +94,20 @@ export const FieldError: FC<
       return children;
     }
 
-    if (!errors?.length) {
-      return null;
-    }
+    const uniqueMessageList = [
+      ...new Set(errors?.flatMap((error) => (error?.message ? [error.message] : []))),
+    ];
+    const [firstMessage, secondMessage] = uniqueMessageList;
 
-    const uniqueErrorList = [...new Map(errors.map((error) => [error?.message, error])).values()];
-
-    if (uniqueErrorList.length === FIELD_ERROR_MIN_LENGTH) {
-      return uniqueErrorList[FIRST_ARRAY_ELEMENT]?.message;
+    if (secondMessage === undefined) {
+      return firstMessage;
     }
 
     return (
       <ul className={styles.fieldErrorList}>
-        {uniqueErrorList.map(
-          (error) => error?.message && <li key={error.message}>{error.message}</li>,
-        )}
+        {uniqueMessageList.map((message) => (
+          <li key={message}>{message}</li>
+        ))}
       </ul>
     );
   }, [children, errors]);

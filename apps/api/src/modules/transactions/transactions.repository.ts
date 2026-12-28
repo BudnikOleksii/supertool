@@ -11,8 +11,6 @@ import {
   gte,
   ilike,
   inArray,
-  isNotNull,
-  isNull,
   lte,
   sql,
 } from 'drizzle-orm';
@@ -26,7 +24,11 @@ import type {
 
 import type { Database } from '../../database/database.types';
 import type { TransactionType } from '../../database/schemas/enums';
-import type { SeedReport, SeedSourceRecord } from '../../database/seeds/seed.types';
+import type {
+  CheckImportResult,
+  SeedReport,
+  SeedSourceRecord,
+} from '../../shared/transaction-import/seed.types';
 import type { TransactionResponseDto } from './dtos/transaction-response.dto';
 
 import { DRIZZLE } from '../../database/database.constants';
@@ -34,20 +36,11 @@ import { generateId } from '../../database/generate-id';
 import { transactionCategories } from '../../database/schemas/transaction-categories';
 import { transactions } from '../../database/schemas/transactions';
 import { seedTransactions } from '../../database/seeds/seed-transactions';
+import { selectImportKeySet } from '../../database/select-import-key-set';
 
 const SINGLE_ROW_LIMIT = 1;
 
 const SUBTREE_MAX_DEPTH = 100;
-
-const IMPORT_KEY_BATCH_SIZE = 100;
-
-const splitIntoChunks = (valueList: string[], chunkSize: number): string[][] => {
-  const chunkList: string[][] = [];
-  for (let start = 0; start < valueList.length; start += chunkSize) {
-    chunkList.push(valueList.slice(start, start + chunkSize));
-  }
-  return chunkList;
-};
 
 interface TransactionFilterQuery {
   dateFrom?: string | undefined;
@@ -123,11 +116,14 @@ interface ScopedCategory {
 interface RunImportInput {
   userId: string;
   recordList: SeedSourceRecord[];
+  checkResult?: CheckImportResult | undefined;
 }
 
-interface CategoryNameSets {
-  topLevelNameSet: Set<string>;
-  childNameSet: Set<string>;
+export interface ExistingCategory {
+  id: string;
+  name: string;
+  type: TransactionType;
+  parentId: string | null;
 }
 
 const NO_ROWS_AFFECTED = 0;
@@ -213,52 +209,29 @@ export class TransactionsRepository {
   ) {}
 
   async runImport(input: RunImportInput): Promise<SeedReport> {
-    return this.db.transaction((tx) =>
-      seedTransactions({
-        db: tx,
-        userId: input.userId,
-        recordList: input.recordList,
-        logger: this.pinoLogger.logger,
-      }),
-    );
+    return seedTransactions({
+      db: this.db,
+      userId: input.userId,
+      recordList: input.recordList,
+      checkResult: input.checkResult,
+      logger: this.pinoLogger.logger,
+    });
   }
 
-  async findExistingImportKeys(userId: string, importKeyList: string[]): Promise<Set<string>> {
-    const chunkResultList = await Promise.all(
-      splitIntoChunks(importKeyList, IMPORT_KEY_BATCH_SIZE).map((importKeyChunk) =>
-        this.db
-          .select({ importKey: transactions.importKey })
-          .from(transactions)
-          .where(
-            and(eq(transactions.userId, userId), inArray(transactions.importKey, importKeyChunk)),
-          ),
-      ),
-    );
-
-    return new Set(
-      chunkResultList.flat().flatMap((row) => (row.importKey === null ? [] : [row.importKey])),
-    );
+  async findImportKeySetByUserId(userId: string): Promise<Set<string>> {
+    return selectImportKeySet({ db: this.db, userId });
   }
 
-  async findCategoryNameSetsByUserId(userId: string): Promise<CategoryNameSets> {
-    const ownedByUser = eq(transactionCategories.userId, userId);
-    const isTopLevel = and(ownedByUser, isNull(transactionCategories.parentId));
-    const isChild = and(ownedByUser, isNotNull(transactionCategories.parentId));
-    const [topLevelRowList, childRowList] = await Promise.all([
-      this.db
-        .select({ name: transactionCategories.name })
-        .from(transactionCategories)
-        .where(isTopLevel),
-      this.db
-        .select({ name: transactionCategories.name })
-        .from(transactionCategories)
-        .where(isChild),
-    ]);
-
-    return {
-      topLevelNameSet: new Set(topLevelRowList.map((row) => row.name)),
-      childNameSet: new Set(childRowList.map((row) => row.name)),
-    };
+  async findCategoryListByUserId(userId: string): Promise<ExistingCategory[]> {
+    return this.db
+      .select({
+        id: transactionCategories.id,
+        name: transactionCategories.name,
+        type: transactionCategories.type,
+        parentId: transactionCategories.parentId,
+      })
+      .from(transactionCategories)
+      .where(eq(transactionCategories.userId, userId));
   }
 
   async findAllByUserId(

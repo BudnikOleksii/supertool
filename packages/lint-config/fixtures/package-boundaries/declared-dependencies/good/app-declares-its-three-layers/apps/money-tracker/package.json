@@ -1,0 +1,12 @@
+{
+  "name": "@supertool/money-tracker",
+  "private": true,
+  "dependencies": {
+    "@supertool/app-shell": "workspace:*",
+    "@supertool/config": "workspace:*",
+    "@supertool/surfaces": "workspace:*"
+  },
+  "devDependencies": {
+    "@supertool/typescript-config": "workspace:*"
+  }
+}

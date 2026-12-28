@@ -9,7 +9,7 @@ export const UNIT = {
   CONFIG: 'config',
   CORE: 'core',
   ADAPTER: 'adapter',
-  LEGACY: 'legacy',
+  OTHER: 'other',
 };
 
 export const LAYER = {
@@ -140,7 +140,7 @@ const preparePackageLocation = (partList) => {
     return { location: prepareLayerLocation(name, innerList), innerList };
   }
 
-  return { location: { unit: UNIT.LEGACY, name }, innerList };
+  return { location: { unit: UNIT.OTHER, name }, innerList };
 };
 
 const prepareScopedLocation = (partList) => {

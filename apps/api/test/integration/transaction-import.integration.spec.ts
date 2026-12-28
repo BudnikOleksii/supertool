@@ -7,12 +7,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
-import type { SeedSourceRecord } from '../../src/database/seeds/seed.types.js';
 import type { TestUser } from '../helpers/auth-client.js';
 
 import { buildTestUser, createAuthClient } from '../helpers/auth-client.js';
 import { getActualSumByCurrency, getExpectedSumByCurrency } from '../helpers/decimal-safe-sums.js';
 import { createHttpClient } from '../helpers/http-client.js';
+import { AMOUNT_ERROR, TYPE_ERROR } from '../helpers/import-rows.js';
 import {
   bootIntegrationApp,
   configureTestEnvironment,
@@ -28,7 +28,7 @@ import {
 const IMPORT_PATH = '/api/v1/transactions/import';
 const PREVIEW_PATH = '/api/v1/transactions/import/preview';
 
-const JSON_ROW_LIST: SeedSourceRecord[] = [
+const JSON_ROW_LIST = [
   {
     Date: '02/03/2025 15:41:17',
     Category: 'Їжа',
@@ -68,7 +68,7 @@ const CSV_CONTENT = [
 
 const CSV_ROW_COUNT = 2;
 
-const SECOND_BATCH_ROW_LIST: SeedSourceRecord[] = [
+const SECOND_BATCH_ROW_LIST = [
   {
     Date: '03/01/2025',
     Category: 'Їжа',
@@ -100,7 +100,7 @@ interface ErrorBody {
   statusCode: number;
   code: string;
   message: string;
-  details?: { rowErrorList?: string[] };
+  details?: { rowErrorList?: string[]; rowErrorCount?: number };
 }
 
 let container: StartedTestContainer | undefined = undefined;
@@ -263,7 +263,9 @@ describe('transaction import (Testcontainers Postgres)', () => {
     });
 
     const actualSumByCurrency = await getActualSumByCurrency(getPool(), userId);
-    const expectedSumByCurrency = getExpectedSumByCurrency(JSON_ROW_LIST);
+    const expectedSumByCurrency = getExpectedSumByCurrency(
+      JSON_ROW_LIST.map((row) => ({ ...row, Amount: String(row.Amount) })),
+    );
 
     expect(actualSumByCurrency.size).toBe(expectedSumByCurrency.size);
     expectedSumByCurrency.forEach((expectedTotal, currency) => {
@@ -426,32 +428,6 @@ describe('transaction import (Testcontainers Postgres)', () => {
     expect(await countCategories(userB.userId)).toBe(JSON_TOP_LEVEL_COUNT + JSON_CHILD_COUNT);
   });
 
-  it('rejects a file with any invalid row using the shared envelope and writes nothing', async () => {
-    const { cookie, userId } = await signInNewUser('import-invalid');
-    const mixedRowList = [
-      ...JSON_ROW_LIST,
-      { ...JSON_ROW_LIST[0], Amount: 'abc' },
-      { ...JSON_ROW_LIST[0], Type: 'Transfer' },
-    ];
-
-    const response = await postImportFile({
-      path: IMPORT_PATH,
-      filename: 'import.json',
-      content: JSON.stringify(mixedRowList),
-      cookie,
-    });
-    const body = await readBody<ErrorBody>(response);
-
-    expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
-    expect(body.code).toBe(ErrorCode.ValidationError);
-    expect(body.details?.rowErrorList).toEqual([
-      expect.stringContaining('Row 5'),
-      expect.stringContaining('Row 6'),
-    ]);
-    expect(await countTransactions(userId)).toBe(NO_ROWS);
-    expect(await countCategories(userId)).toBe(NO_ROWS);
-  });
-
   it('rejects an unsupported extension with the shared envelope', async () => {
     const { cookie } = await signInNewUser('import-ext');
 
@@ -467,4 +443,80 @@ describe('transaction import (Testcontainers Postgres)', () => {
     expect(body.code).toBe(ErrorCode.ValidationError);
     expect(body.message).toContain('Unsupported file format');
   });
+});
+
+describe('the row check of the import (Testcontainers Postgres)', () => {
+  it('stores an amount with three decimal places rounded to two', async () => {
+    const { cookie, userId } = await signInNewUser('import-rounding');
+
+    const response = await postImportFile({
+      path: IMPORT_PATH,
+      filename: 'import.json',
+      content: JSON.stringify([{ ...JSON_ROW_LIST[0], Amount: 10.005 }]),
+      cookie,
+    });
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.Created);
+    expect(await loadTransactionRows(userId)).toEqual([
+      { amount: '10.01', currency: 'UAH', date: '2025-02-03', type: 'expense' },
+    ]);
+  });
+
+  it('rejects a file with any invalid row using the shared envelope and writes nothing', async () => {
+    const { cookie, userId } = await signInNewUser('import-invalid');
+    const mixedRowList = [
+      ...JSON_ROW_LIST,
+      { ...JSON_ROW_LIST[0], Amount: 'abc' },
+      { ...JSON_ROW_LIST[0], Type: 'Transfer' },
+      { ...JSON_ROW_LIST[0], Type: 'constructor' },
+    ];
+
+    const response = await postImportFile({
+      path: IMPORT_PATH,
+      filename: 'import.json',
+      content: JSON.stringify(mixedRowList),
+      cookie,
+    });
+    const body = await readBody<ErrorBody>(response);
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
+    expect(body.code).toBe(ErrorCode.ValidationError);
+    expect(body.details?.rowErrorList).toEqual([
+      `Row 5: ${AMOUNT_ERROR}`,
+      `Row 6: ${TYPE_ERROR}`,
+      `Row 7: ${TYPE_ERROR}`,
+    ]);
+    expect(await countTransactions(userId)).toBe(NO_ROWS);
+    expect(await countCategories(userId)).toBe(NO_ROWS);
+  });
+
+  it.each([
+    { label: 'more errors than the list holds', badRowCount: 30, errorCount: 60, listedCount: 50 },
+    { label: 'fewer errors than the limit', badRowCount: 1, errorCount: 2, listedCount: 2 },
+  ])(
+    'counts all errors of a file with $label, for the preview and the import',
+    async ({ badRowCount, errorCount, listedCount }) => {
+      const { cookie } = await signInNewUser(`import-error-count-${badRowCount}`);
+      const content = JSON.stringify(
+        Array.from({ length: badRowCount }, () => ({
+          ...JSON_ROW_LIST[0],
+          Amount: 'abc',
+          Type: 'Transfer',
+        })),
+      );
+
+      const responseList = await Promise.all(
+        [PREVIEW_PATH, IMPORT_PATH].map((path) =>
+          postImportFile({ path, filename: 'import.json', content, cookie }),
+        ),
+      );
+      const bodyList = await Promise.all(responseList.map(readBody<ErrorBody>));
+
+      bodyList.forEach((body) => {
+        expect(body.statusCode).toBe(HTTP_STATUS_CODE.BadRequest);
+        expect(body.details?.rowErrorList).toHaveLength(listedCount);
+        expect(body.details?.rowErrorCount).toBe(errorCount);
+      });
+    },
+  );
 });

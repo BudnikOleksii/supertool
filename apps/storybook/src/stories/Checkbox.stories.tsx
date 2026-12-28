@@ -33,3 +33,7 @@ export const Disabled: Story = {
 export const Error: Story = {
   args: { error: true },
 };
+
+export const DisabledIndeterminate: Story = {
+  args: { checked: 'indeterminate', disabled: true },
+};

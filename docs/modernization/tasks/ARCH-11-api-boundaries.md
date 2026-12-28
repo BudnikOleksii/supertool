@@ -53,3 +53,5 @@ Five lint rules in the namespace `api-boundaries` (`packages/lint-config/rules/a
 - **`analytics.service.ts` → `UsersRepository` (2).** Inject `UsersService` (exported by `UsersModule`) instead, or move the read into the analytics repository.
 - **`src/auth/auth.ts` → `drizzle-orm/node-postgres` (1). Owner question.** better-auth's Drizzle adapter needs its own client. Either move the client construction into `src/database/` (the limit falls to zero), or sanction `src/auth/` as infrastructure in §14; until then the limit holds it.
 - **Weakness of the name heuristic.** A money field whose name has no money word (`value`, `delta`) is not seen. Review still owns hard rule 1.
+
+**Cleared by ARCH-10 (2026-12-26).** The follow-ups for the seed helpers, `DatabaseExecutor`, `UsersRepository` and `src/auth/auth.ts` are done and every limit is zero. For `auth.ts` the first of the two options was taken: `createDatabase(pool)` in `src/database/` builds the client.

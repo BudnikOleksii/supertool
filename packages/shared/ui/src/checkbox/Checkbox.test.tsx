@@ -101,4 +101,22 @@ describe('Checkbox', () => {
     expect(checkbox.classList.contains('outer')).toBe(true);
     expect(checkbox.classList.contains('inner')).toBe(true);
   });
+
+  it.each([
+    { name: 'controlled', props: { checked: 'indeterminate' as const } },
+    { name: 'uncontrolled', props: { defaultChecked: 'indeterminate' as const } },
+  ])('stays indeterminate when disabled and $name', ({ props }) => {
+    const handleCheckedChange = vi.fn();
+    render(
+      <Checkbox aria-label="Accept" disabled onCheckedChange={handleCheckedChange} {...props} />,
+    );
+    const checkbox = screen.getByRole('checkbox', { name: 'Accept' });
+
+    expect(checkbox.getAttribute('aria-checked')).toBe('mixed');
+    expect(checkbox.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(checkbox);
+
+    expect(checkbox.getAttribute('aria-checked')).toBe('mixed');
+    expect(handleCheckedChange).not.toHaveBeenCalled();
+  });
 });

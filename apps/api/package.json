@@ -12,6 +12,7 @@
     "type-check": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "db:count-wrong-links": "nest build && node --env-file-if-exists=.env dist/count-wrong-links.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env ./node_modules/drizzle-kit/bin.cjs migrate",
     "db:seed": "nest build && node --env-file-if-exists=.env dist/seed.js",

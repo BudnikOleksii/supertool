@@ -27,7 +27,7 @@ export const NearDuplicateAlert: FC<Props> = ({ description, clusterList }) => {
 
   return (
     <Alert>
-      <AlertTitle>{translate('nearDuplicateWarningTitle')}</AlertTitle>
+      <AlertTitle tag="h3">{translate('nearDuplicateWarningTitle')}</AlertTitle>
       <AlertDescription>{description}</AlertDescription>
       <ul className={styles.clusterList}>
         {clusterList.map((cluster) => (

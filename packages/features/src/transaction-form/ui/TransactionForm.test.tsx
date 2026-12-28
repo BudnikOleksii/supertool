@@ -10,11 +10,11 @@ import type {
 } from '@supertool/core/src/api-contract/types.gen';
 import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { CreateTransactionAction } from '../api/create-create-transaction-action';
 import type { UpdateTransactionAction } from '../api/create-update-transaction-action';
 
-import { prepareDeferred } from './test-support/prepare-deferred';
 import { TransactionForm } from './TransactionForm';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
@@ -381,6 +381,21 @@ describe('a new transaction', () => {
     expect(screen.getByRole('button', { name: 'Category' }).textContent).toContain(
       'Select a category',
     );
+  });
+
+  it('opens the currencies with ArrowDown and highlights the chosen one', () => {
+    renderCreateForm();
+    const field = screen.getByRole('combobox', { name: 'USD' });
+    expect(field.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+
+    expect(field.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      screen
+        .getByRole('searchbox', { name: 'Search currencies' })
+        .getAttribute('aria-activedescendant'),
+    ).toBe(screen.getByRole('option', { name: 'USD' }).id);
   });
 });
 

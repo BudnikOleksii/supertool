@@ -14,6 +14,24 @@ const buildService = (
   analyticsCache = createAnalyticsCache(),
 ) => new UsersService(repository as unknown as UsersRepository, analyticsCache);
 
+describe('UsersService.findDefaultCurrency', () => {
+  it('returns the default currency of the scoped user', async () => {
+    const repository = { findByIdScoped: vi.fn().mockResolvedValue({ defaultCurrency: 'UAH' }) };
+
+    await expect(buildService(repository).findDefaultCurrency('user-id')).resolves.toBe('UAH');
+    expect(repository.findByIdScoped).toHaveBeenCalledWith('user-id');
+  });
+
+  it.each([
+    ['has no default currency', { defaultCurrency: null }],
+    ['cannot be found', undefined],
+  ])('returns null when the user %s', async (_case, user) => {
+    const repository = { findByIdScoped: vi.fn().mockResolvedValue(user) };
+
+    await expect(buildService(repository).findDefaultCurrency('user-id')).resolves.toBeNull();
+  });
+});
+
 describe('UsersService', () => {
   it('returns the scoped user when the repository finds one', async () => {
     const expectedUser = {

@@ -15,6 +15,7 @@
     "parentPlaceholder": "Select a parent category",
     "parentSearchLabel": "Search categories",
     "parentEmptyMessage": "No matching categories",
+    "unknownCategoryLabel": "Unknown category",
     "parentLockedMessage": "A category that has subcategories cannot move under a parent.",
     "submitCreate": "Create category",
     "submitSave": "Save changes",

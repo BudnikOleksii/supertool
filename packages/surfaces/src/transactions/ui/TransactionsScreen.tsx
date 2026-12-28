@@ -1,0 +1,138 @@
+import type { FC } from 'react';
+
+import { useTranslations } from 'next-intl';
+import { Suspense } from 'react';
+
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { ROUTES } from '@supertool/config/src/routes/routes';
+import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
+import type { FetchCategoryListResult } from '@supertool/entities/src/category/api/fetch-category-list';
+import {
+  getMaxPeriod,
+  getMonthDateRange,
+  parsePeriod,
+} from '@supertool/entities/src/period/model/period';
+import type { BulkDeleteTransactionsAction } from '@supertool/features/src/bulk-delete/api/create-bulk-delete-transactions-action';
+import { BulkDeleteProvider } from '@supertool/features/src/bulk-delete/ui/BulkDeleteProvider';
+import { TransactionSelectCheckbox } from '@supertool/features/src/bulk-delete/ui/TransactionSelectCheckbox';
+import { MonthNavigator } from '@supertool/features/src/period-select/ui/MonthNavigator';
+import type { DeleteTransactionAction } from '@supertool/features/src/transaction-delete/api/create-delete-transaction-action';
+import { TransactionRowActions } from '@supertool/features/src/transaction-delete/ui/TransactionRowActions';
+import type { ExportTransactionsAction } from '@supertool/features/src/transactions-export/api/create-export-transactions-action';
+import { ExportMenu } from '@supertool/features/src/transactions-export/ui/ExportMenu';
+import { buildListQuery } from '@supertool/features/src/transactions-list/model/build-list-query';
+import { buildTransactionsSuspenseKey } from '@supertool/features/src/transactions-list/model/build-transactions-suspense-key';
+import type { TransactionsSearchParams } from '@supertool/features/src/transactions-list/model/parse-transactions-search-params';
+import type {
+  RenderRowActions,
+  RenderSelect,
+  RenderSelectionArea,
+} from '@supertool/features/src/transactions-list/ui/transaction-list-slots';
+import { TransactionFilters } from '@supertool/features/src/transactions-list/ui/TransactionFilters';
+import { TransactionListServer } from '@supertool/features/src/transactions-list/ui/TransactionListServer';
+import { TransactionListSkeleton } from '@supertool/features/src/transactions-list/ui/TransactionListSkeleton';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
+import { Button } from '@supertool/ui/src/button/Button';
+import { Typography } from '@supertool/ui/src/typography/Typography';
+
+import styles from './TransactionsScreen.module.scss';
+
+interface Props {
+  transactionsApi: TransactionsApi;
+  categoryListResult: FetchCategoryListResult;
+  params: TransactionsSearchParams;
+  locale: string;
+  bulkDeleteTransactionsAction: BulkDeleteTransactionsAction;
+  deleteTransactionAction: DeleteTransactionAction;
+  exportTransactionsAction: ExportTransactionsAction;
+}
+
+const transactionListFallback = <TransactionListSkeleton />;
+
+const prepareRenderSelectionArea =
+  (bulkDeleteAction: BulkDeleteTransactionsAction): RenderSelectionArea =>
+  ({ visibleIdList, children }) => (
+    <BulkDeleteProvider
+      bulkDeleteAction={bulkDeleteAction}
+      visibleIdList={visibleIdList}
+      view={{ kind: 'byDate' }}
+    >
+      {children}
+    </BulkDeleteProvider>
+  );
+
+const renderSelect: RenderSelect = ({ id }) => <TransactionSelectCheckbox id={id} />;
+
+const prepareRenderRowActions =
+  (
+    deleteAction: DeleteTransactionAction,
+    { period, page, ...view }: TransactionsSearchParams,
+  ): RenderRowActions =>
+  (rowActionsParams) => (
+    <TransactionRowActions
+      {...rowActionsParams}
+      deleteAction={deleteAction}
+      period={period}
+      page={page}
+      view={view}
+    />
+  );
+
+export const TransactionsScreen: FC<Props> = ({
+  transactionsApi,
+  categoryListResult,
+  params,
+  locale,
+  bulkDeleteTransactionsAction,
+  deleteTransactionAction,
+  exportTransactionsAction,
+}) => {
+  const translate = useTranslations(`${I18N_NAMESPACE.transactionsSurface}.list`);
+  const { dateFrom, dateTo } = getMonthDateRange(parsePeriod(params.period));
+  const categoryList =
+    categoryListResult.status === 'success' ? categoryListResult.categoryList : [];
+
+  return (
+    <section className={styles.container}>
+      <header className={styles.header}>
+        <Typography variant="title-l" tag="h1">
+          {translate('title')}
+        </Typography>
+        <div className={styles.controls}>
+          <MonthNavigator period={params.period} maxPeriod={getMaxPeriod()} />
+          <ExportMenu
+            exportAction={exportTransactionsAction}
+            filters={{
+              dateFrom,
+              dateTo,
+              sortBy: params.sortBy,
+              sortOrder: params.sortOrder,
+              ...(params.type === undefined ? {} : { type: params.type }),
+              ...(params.categoryId === undefined ? {} : { categoryId: params.categoryId }),
+            }}
+          />
+          <Button
+            component={Link}
+            href={{
+              pathname: ROUTES.transactionsNew,
+              query: buildListQuery(params),
+            }}
+          >
+            {translate('addTransaction')}
+          </Button>
+        </div>
+      </header>
+      <TransactionFilters categoryList={categoryList} params={params} />
+      <Suspense key={buildTransactionsSuspenseKey(params)} fallback={transactionListFallback}>
+        <TransactionListServer
+          transactionsApi={transactionsApi}
+          params={params}
+          locale={locale}
+          renderSelectionArea={prepareRenderSelectionArea(bulkDeleteTransactionsAction)}
+          renderSelect={renderSelect}
+          renderRowActions={prepareRenderRowActions(deleteTransactionAction, params)}
+        />
+      </Suspense>
+    </section>
+  );
+};

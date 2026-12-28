@@ -10,8 +10,6 @@ describe('checkIsFactoryFile', () => {
     expect(checkIsFactoryFile('packages/shared/lib/src/ports-context/ports-context.ts')).toBe(
       false,
     );
-    expect(
-      checkIsFactoryFile('packages/shell/src/components/sidebar-provider/SidebarProvider.tsx'),
-    ).toBe(false);
+    expect(checkIsFactoryFile('packages/widgets/src/app-frame/ui/AppShell.tsx')).toBe(false);
   });
 });

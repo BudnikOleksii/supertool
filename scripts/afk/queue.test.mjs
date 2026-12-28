@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { claimItem, releaseClaim } from './claim.mjs';
 import { EXIT_CODE, runMain } from './cli.mjs';
+import { moveLabel } from './labels.mjs';
 import { createRaceConfig } from './prototype/claim-race.mjs';
 import { getQueue, main, SKIP_REASON } from './queue.mjs';
 import {
@@ -642,6 +643,26 @@ describe('the item of a tick (T-131)', () => {
   });
 });
 
+// The writes of one tick that ends with questions to the owner.
+const askQuestions = async (ctx) => {
+  const number = ctx.gh.seedIssue({ labelList: ['idea', 'approved concept'] });
+  const marker = { role: 'product-manager', agent: 'product-manager-1' };
+  const claim = { number, agent: marker.agent };
+
+  await claimItem(ctx, claim);
+  await moveLabel(ctx, { number, from: 'approvedConcept', to: 'inDiscovery' });
+
+  const { id } = ctx.gh.seedComment({
+    number,
+    body: withMarker({ ...marker, kind: 'status', phase: 'answers', round: 1 }),
+  });
+
+  await moveLabel(ctx, { number, from: 'none', to: 'needsInput' });
+  await releaseClaim(ctx, claim);
+
+  return { number, statusCommentId: id };
+};
+
 describe('product-manager queue', () => {
   it('takes a concept that the human approved', async () => {
     const ctx = createQueueContext();
@@ -662,6 +683,67 @@ describe('product-manager queue', () => {
 
     expect(queue.item).toBeNull();
     expect(queue.skippedList).toEqual([{ number, reason: SKIP_REASON.NOT_HUMAN_LABELED }]);
+  });
+
+  it('takes a concept in discovery that a human approved before', async () => {
+    const ctx = createQueueContext();
+    const number = ctx.gh.seedIssue({ labelList: ['idea', 'approved concept'] });
+
+    await moveLabel(ctx, { number, from: 'approvedConcept', to: 'inDiscovery' });
+
+    const { item } = await getPmQueue(ctx);
+
+    expect(item.number).toBe(number);
+  });
+
+  it('skips a concept in discovery that no human ever approved', async () => {
+    const ctx = createQueueContext();
+    const number = ctx.gh.seedIssue({ labelList: ['idea', 'in discovery'] });
+    const queue = await getPmQueue(ctx);
+
+    expect(queue.skippedList).toEqual([{ number, reason: SKIP_REASON.NOT_HUMAN_LABELED }]);
+  });
+
+  it('skips a concept that waits for an answer, and offers it after the answer', async () => {
+    const ctx = createQueueContext();
+    const number = ctx.gh.seedIssue({ labelList: ['idea', 'approved concept', 'needs input'] });
+    const waiting = await getPmQueue(ctx);
+
+    ctx.clock.advanceMinutes(1);
+    ctx.gh.seedComment({ number, body: 'ok' });
+
+    const answered = await getPmQueue(ctx);
+
+    expect(waiting.skippedList).toEqual([{ number, reason: SKIP_REASON.NEEDS_INPUT }]);
+    expect(answered.item).toMatchObject({ number, inputAnswered: true });
+  });
+
+  it('keeps the phase of a concept that comes back with an answer', async () => {
+    const ctx = createQueueContext();
+    const { number, statusCommentId } = await askQuestions(ctx);
+    const waiting = await getPmQueue(ctx);
+
+    ctx.clock.advanceMinutes(1);
+    ctx.gh.seedComment({ number, body: '1A, 2B' });
+
+    const { item } = await getPmQueue(ctx);
+
+    expect(waiting.skippedList).toEqual([{ number, reason: SKIP_REASON.NEEDS_INPUT }]);
+    expect(item).toMatchObject({
+      number,
+      held: false,
+      inputAnswered: true,
+      resume: { phase: 'answers', statusCommentId },
+    });
+  });
+
+  it('does not offer a new proposal or a story', async () => {
+    const ctx = createQueueContext();
+
+    ctx.gh.seedIssue({ labelList: ['idea', 'initial concept'] });
+    ctx.gh.seedIssue({ labelList: ['story', 'ready'] });
+
+    expect(await getPmQueue(ctx)).toMatchObject({ item: null, skippedList: [] });
   });
 });
 

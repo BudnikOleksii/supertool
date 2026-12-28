@@ -1,6 +1,6 @@
 ---
 name: afk-team-lead
-description: 'One afk team-lead tick: moves one story issue through exactly one phase (claim, spec, spec-review, implement, review, pr, fix), writes the status marker and ends with AFK-NEXT. Invoked as /afk-team-lead <agent-id> by pnpm afk:loop; never merges.'
+description: 'One afk team-lead tick: moves one story issue through exactly one phase. Invoked as /afk-team-lead <agent-id> by pnpm afk:loop.'
 ---
 
 # afk team lead
@@ -119,7 +119,7 @@ Runs in your own context.
    <what changed and why, a few bullets>
 
    ## Test plan
-   <gates run with --force and their result; specs added; the visual QA done in the review phase>
+   <gates run with --force and their result; specs added; the visual QA done in the review phase: what was captured, that this worktree served `:3000`, that the captures ran on the clean seed, and that the seed was restored after captures that changed data>
 
    Knowledge delta: <what was updated, or `none`>
 

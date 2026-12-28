@@ -25,7 +25,7 @@ On the list of transactions, every row SHALL offer three actions without a hover
 
 ### Requirement: A transaction is deleted only after a confirmation
 
-Before it deletes a transaction, the system SHALL ask for a confirmation in a dialog that names the amount and the date of the transaction. The system SHALL delete nothing when the user cancels. When the delete fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended; the message SHALL be gone when the dialog is opened again. The message SHALL also go away as soon as the user confirms again, before the new request ends. When the new request fails as well, its message SHALL be shown.
+Before it deletes a transaction, the system SHALL ask for a confirmation in a dialog that names the amount and the date of the transaction. The system SHALL delete nothing when the user cancels. The dialog SHALL NOT close while the delete runs. When the delete fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended; the message SHALL be gone when the dialog is opened again. The message SHALL also go away as soon as the user confirms again, before the new request ends. When the new request fails as well, its message SHALL be shown.
 
 #### Scenario: The user confirms
 
@@ -68,6 +68,13 @@ Before it deletes a transaction, the system SHALL ask for a confirmation in a di
 - GIVEN a confirmation that shows the message of a failed request
 - WHEN the user confirms again and the new request fails
 - THEN the dialog stays open and shows only the message of the new failure
+
+#### Scenario: Escape or "Cancel" while the delete runs
+
+- GIVEN a confirmed delete that has not been answered
+- WHEN the user presses Escape or "Cancel"
+- THEN the dialog stays open until the answer comes
+- AND it closes when the delete succeeds, and stays open with a message when it fails
 
 ### Requirement: After a delete the user stays in the same view of the list
 
@@ -299,7 +306,7 @@ On the lists of transactions, by date and inside one category, the user SHALL be
 
 ### Requirement: A bulk delete says what it could not delete
 
-A transaction that no longer exists cannot be deleted. When only a part of the selection was deleted, the system SHALL close the dialog and show how many were deleted and how many were not. When none was deleted, the dialog SHALL stay open and say so. In both cases nothing SHALL stay selected, because a second try cannot succeed. When the request itself fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended, and the rows SHALL stay selected.
+A transaction that no longer exists cannot be deleted. When only a part of the selection was deleted, the system SHALL close the dialog and show how many were deleted and how many were not. When none was deleted, the dialog SHALL stay open and say so. In both cases nothing SHALL stay selected, because a second try cannot succeed. When the request itself fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended, and the rows SHALL stay selected. A message in the dialog SHALL go away as soon as the user confirms again, before the new request ends; when the new request fails as well, its message SHALL be shown, also when it is the same as before. The message SHALL be gone when the dialog is opened again.
 
 #### Scenario: A part was deleted
 
@@ -321,6 +328,24 @@ A transaction that no longer exists cannot be deleted. When only a part of the s
 - WHEN the user confirms the delete and the request fails, or the session has ended
 - THEN the dialog stays open with a message, or with a link to sign-in
 - AND both rows stay selected
+
+#### Scenario: The user confirms again after a failure
+
+- GIVEN the dialog of a bulk delete that shows the message of the last request
+- WHEN the user confirms again and the new request still runs
+- THEN the dialog stays open and shows no message
+
+#### Scenario: The next bulk delete fails as well
+
+- GIVEN the dialog of a bulk delete that shows the message of the last request
+- WHEN the user confirms again and the new request fails, for the same or for another reason
+- THEN the dialog stays open and shows only the message of the new failure
+
+#### Scenario: The dialog of a bulk delete is opened again after a failure
+
+- GIVEN the dialog of a bulk delete that shows the message of a failed request
+- WHEN the user closes it and chooses "Delete" in the bar again
+- THEN the dialog shows no message
 
 ### Requirement: The list shows the transactions of one month
 
@@ -438,7 +463,7 @@ When no transaction can be shown, the system SHALL tell an empty month, filters 
 
 ### Requirement: The selection holds only rows of the list
 
-The selection for a bulk delete SHALL hold only rows that the list shows. A selected row that leaves the list SHALL leave the selection and its count. After a bulk delete that deleted nothing, the system SHALL read the list again when the user closes the dialog.
+The selection for a bulk delete SHALL hold only rows that the list shows. A selected row that leaves the list SHALL leave the selection and its count. After a bulk delete that deleted nothing, the system SHALL read the list again when the user closes the dialog, also when a later request of the same dialog failed for another reason.
 
 #### Scenario: A selected row is deleted with its own button
 
@@ -452,6 +477,12 @@ The selection for a bulk delete SHALL hold only rows that the list shows. A sele
 - GIVEN a selected row that was deleted elsewhere
 - WHEN the user confirms the bulk delete and closes the dialog that says so
 - THEN the list no longer shows the row
+
+#### Scenario: The rows were already gone and the next request fails
+
+- GIVEN the dialog that says that none of the rows could be deleted
+- WHEN the user confirms again, the request itself fails, and the user closes the dialog
+- THEN the list is read again and no longer shows the rows
 
 ### Requirement: The transaction form leads back to the same place in the list
 
@@ -471,7 +502,7 @@ The selection for a bulk delete SHALL hold only rows that the list shows. A sele
 
 ### Requirement: The view by category shows what every category adds up to
 
-For the chosen month the system SHALL show every top-level category with its type, the number of its transactions and their total in the default currency of the user, subcategories included. A category with subcategories SHALL open to show the same for each of them; a category without subcategories SHALL offer nothing to open. Every category SHALL link to its transactions. The view SHALL tell a user without categories, a user without a default currency and a failed read apart.
+For the chosen month the system SHALL show every top-level category with its type, the number of its transactions and their total in the default currency of the user, subcategories included. A category with subcategories SHALL open to show the same for each of them; a category without subcategories SHALL offer nothing to open. Every category SHALL link to its transactions. The totals of the top-level categories SHALL end on the same vertical line on every screen width. The view SHALL tell a user without categories, a user without a default currency and a failed read apart.
 
 #### Scenario: Totals of a month
 
@@ -479,6 +510,12 @@ For the chosen month the system SHALL show every top-level category with its typ
 - WHEN the view is opened
 - THEN both show their type, number of transactions and total
 - AND only the first one can be opened, and shows its subcategory with its own total
+
+#### Scenario: The totals stand in a column
+
+- GIVEN categories with and without subcategories, with names of different length
+- WHEN the view is opened on a desktop or on a phone
+- THEN the totals of all top-level categories end on the same vertical line
 
 #### Scenario: No categories
 
@@ -553,3 +590,107 @@ The system SHALL store an empty note when a request that creates or changes a tr
 - GIVEN a transaction with the note "Lunch"
 - WHEN the user sends `PATCH /api/v1/transactions/:id` with valid values and without `note`
 - THEN the response is 200 with `note: ""`
+
+### Requirement: The API names the transaction field that holds no calendar date
+
+The system SHALL reject a request to create, change, list or export transactions whose date is not a calendar date with status 400, the code `VALIDATION_ERROR` and a validation message that names the field and says that it must be a calendar date.
+
+#### Scenario: A new transaction with a date that does not exist
+
+- GIVEN a signed-in user
+- WHEN the client sends `POST /api/v1/transactions` with `date` `0000-01-01` and otherwise well-formed fields
+- THEN the response is 400 with the error code `VALIDATION_ERROR`
+- AND its only validation message is `date must be a calendar date`
+
+#### Scenario: A list from a date that does not exist
+
+- GIVEN a signed-in user
+- WHEN the client sends `GET /api/v1/transactions?dateFrom=2025-02-30&dateTo=2025-03-10`
+- THEN the response is 400 with the error code `VALIDATION_ERROR`
+- AND its only validation message is `dateFrom must be a calendar date`
+
+### Requirement: A transaction request with the character U+0000 is rejected
+
+The system SHALL reject a request to the transaction endpoints with status 400, the code `VALIDATION_ERROR` and a validation message that names the field, when a string field of the JSON body, an element of a list in it, a query parameter of the endpoint or the `:id` holds the character U+0000. Such a request SHALL store, change and delete nothing. Other control characters and line breaks SHALL NOT be a reason to reject a note. The content of an imported file is not covered.
+
+#### Scenario: A note or a category id with U+0000
+
+- GIVEN a signed-in user with an expense category and a stored transaction
+- WHEN the user creates or changes a transaction with U+0000 in `note` or in `categoryId`
+- THEN the response is 400 with the error code `VALIDATION_ERROR` and a message that names the field
+- AND no transaction is created and the stored one is unchanged
+
+#### Scenario: A bulk delete with U+0000 in one id
+
+- GIVEN a signed-in user with a stored transaction
+- WHEN the user sends `POST /api/v1/transactions/bulk-delete` with the id of that transaction and an id that holds U+0000
+- THEN the response is 400 with the error code `VALIDATION_ERROR` and a message that names `idList`
+- AND the stored transaction is not deleted
+
+#### Scenario: A query parameter with U+0000
+
+- GIVEN a signed-in user
+- WHEN the client lists transactions with `%00` in `search` or `categoryId`, or exports them with `%00` in `categoryId`
+- THEN the response is 400 with the error code `VALIDATION_ERROR` and a message that names the parameter
+
+#### Scenario: A transaction id with U+0000
+
+- GIVEN a signed-in user with a stored transaction
+- WHEN the client sends `GET`, `PATCH` or `DELETE /api/v1/transactions/a%00b`
+- THEN the response is 400 with the error code `VALIDATION_ERROR` and a message that names `id`
+- AND the stored transaction is unchanged
+
+#### Scenario: A note with other control characters
+
+- GIVEN a signed-in user with an expense category
+- WHEN the user creates a transaction whose note holds a tab, line breaks, U+0001 and U+007F
+- THEN the response is 201 and the note is stored unchanged
+
+#### Scenario: An unknown transaction id without U+0000
+
+- GIVEN a signed-in user
+- WHEN the client reads, changes or deletes a transaction with an unknown id that does not hold U+0000
+- THEN the response is 404 with the error code `NOT_FOUND`
+
+#### Scenario: A search without U+0000
+
+- GIVEN a signed-in user with a transaction whose note is "Lunch"
+- WHEN the client lists transactions with `search=Lunch`
+- THEN the response is 200 and holds that transaction
+
+### Requirement: The API contract documents the validation answer of a single transaction
+
+The OpenAPI document of the API SHALL list the status 400 with the error body of the API, `ErrorResponseDto`, for reading and for deleting a transaction by its id.
+
+#### Scenario: The validation answer of a single transaction is in the contract
+
+- GIVEN the OpenAPI document built from the API
+- WHEN the responses of `GET` and `DELETE /api/v1/transactions/{id}` are read
+- THEN each lists 400, and its JSON body refers to `ErrorResponseDto`
+
+### Requirement: The currency field of the transaction form opens from the keyboard
+
+ArrowDown, Enter and Space on the closed currency field of the transaction form SHALL open its list and highlight the chosen currency, or the first one when none is chosen. A click SHALL open the list without a highlight. The field SHALL say whether its list is open.
+
+#### Scenario: The chosen currency is highlighted
+
+- GIVEN the form of a new transaction in USD
+- WHEN the user presses ArrowDown on the currency field
+- THEN the list is open and USD is highlighted
+- AND the field says that its list is open
+
+### Requirement: The placeholders of the transaction lists respect reduced motion
+
+While the rows of the transaction list, of the view by category or of one category load, their placeholders SHALL NOT move for a user whose device asks for reduced motion, and SHALL still be visible. For every other user the placeholders SHALL pulse.
+
+#### Scenario: The device asks for reduced motion
+
+- GIVEN a device that asks for reduced motion
+- WHEN one of these views shows the placeholders of its rows
+- THEN the placeholders are visible at full opacity and are not animated
+
+#### Scenario: The device does not ask for reduced motion
+
+- GIVEN a device without that setting
+- WHEN one of these views shows the placeholders of its rows
+- THEN the placeholders pulse

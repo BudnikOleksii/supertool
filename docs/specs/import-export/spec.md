@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Importing transactions from a CSV or JSON file and exporting them to one. The baseline of the export and of the import page is complete. The rules that the import engine applies to a row are not described here yet: the engine is frozen until ARCH-10.
+Importing transactions from a CSV or JSON file and exporting them to one. The baseline of the export, of the import page and of the rules that the import engine applies to a row is complete.
 
 ## Requirements
 
@@ -66,7 +66,7 @@ The API exports at most 10,000 transactions. When it cuts an export at this limi
 
 ### Requirement: Text fields of the CSV export cannot start a spreadsheet formula
 
-In the CSV export, the system SHALL prefix the value of every column except `Amount` with a single quote (`'`) when its first non-whitespace character is `=`, `+`, `-` or `@`, or when its first character is a tab or a carriage return. The system SHALL keep the original value, including its leading whitespace, after the prefix, and SHALL add no prefix to any other value. CSV quoting applies to the prefixed value.
+In the CSV export, the system SHALL prefix the value of every column except `Amount` with a single quote (`'`) when its first non-whitespace character is `=`, `+`, `-` or `@`, or when its first character is a tab or a carriage return. Apostrophes at the start of the value SHALL NOT count for this rule, so a value that already starts with `'` before such a text gets one more. The system SHALL keep the original value, including its leading whitespace, after the prefix, and SHALL add no prefix to any other value. CSV quoting applies to the prefixed value.
 
 #### Scenario: A formula after leading whitespace is guarded
 
@@ -95,6 +95,18 @@ In the CSV export, the system SHALL prefix the value of every column except `Amo
 #### Scenario: A field without a leading trigger is unchanged
 
 - GIVEN the values `  Lunch`, `a = b`, a single space and an empty string
+- WHEN they are written as text fields of the CSV export
+- THEN each is written exactly as it is, without a prefix
+
+#### Scenario: A name that starts with an apostrophe and a sign gets one more
+
+- GIVEN the values `'=Food` and `''=Food`
+- WHEN they are written as text fields of the CSV export
+- THEN they are written as `''=Food` and `'''=Food`
+
+#### Scenario: An apostrophe before a plain text is unchanged
+
+- GIVEN the values `'90s` and `'Food`
 - WHEN they are written as text fields of the CSV export
 - THEN each is written exactly as it is, without a prefix
 
@@ -261,9 +273,38 @@ Before an import the system SHALL show what the file would change: the number of
 - WHEN the user starts it
 - THEN a general message is shown and the preview can be started again
 
+### Requirement: The screen says when it does not list every error of a file
+
+Under the errors of the rows, the system SHALL list the errors that the API returns, at most 50. When the file has more errors than the list, the system SHALL say how many errors the list shows and how many the file has. When the list holds every error, it SHALL show no total. The keyboard SHALL reach the list, so that it can be scrolled.
+
+#### Scenario: The file has more errors than the list
+
+- GIVEN a file with 60 errors
+- WHEN the user starts the preview
+- THEN 50 errors are listed
+- AND the screen says "Showing the first 50 of 60 errors."
+
+#### Scenario: The list holds every error
+
+- GIVEN a file with 2 errors
+- WHEN the user starts the preview
+- THEN both are listed and no total is shown
+
+#### Scenario: The errors appear with the import
+
+- GIVEN the preview of a file
+- WHEN the import is refused with more errors than the list holds
+- THEN the screen says how many errors there are, as it does for the preview
+
+#### Scenario: The keyboard reaches the list of errors
+
+- GIVEN a list of errors that is longer than its box
+- WHEN the user moves through the page with the keyboard
+- THEN the list takes the focus
+
 ### Requirement: The import says what it did
 
-After an import the system SHALL replace the form with a report: the transactions imported, the duplicates skipped, the categories and subcategories created, and the names of categories that look alike. The report SHALL link to the transactions and to the dashboard, and both SHALL show the new data. A failed import SHALL keep the preview, so that the user can try again.
+After an import the system SHALL replace the form with a report: the transactions imported, the duplicates skipped, the categories and subcategories created, and the names of categories that look alike. The report SHALL link to the transactions and to the dashboard, and both SHALL show the new data. A failed import SHALL keep the preview, so that the user can try again, unless it failed because the preview is out of date.
 
 #### Scenario: The import succeeds
 
@@ -295,3 +336,474 @@ After an import the system SHALL replace the form with a report: the transaction
 - GIVEN a chosen file
 - WHEN the user clicks the button of the preview or of the import twice at once
 - THEN one request is sent
+
+### Requirement: The screen imports only what its preview says
+
+The system SHALL send the token of the preview that the user sees with the import. When the API answers that this preview is out of date, the system SHALL import nothing, SHALL say so, and SHALL replace the preview with a new one of the same file. It SHALL import only after the user starts the import again. The controls SHALL stay locked until the new preview is shown. The message SHALL go away when the user starts the import or a preview again, or replaces or removes the file.
+
+#### Scenario: The data did not change
+
+- GIVEN the preview of a file
+- WHEN the user starts the import
+- THEN the import is sent with the token of this preview
+- AND the report is shown
+
+#### Scenario: The data changed after the preview
+
+- GIVEN the preview of a file with six new rows
+- WHEN two of these rows are imported in another tab, and the user then starts the import
+- THEN nothing is imported
+- AND the screen says that the data changed after the preview and that nothing was imported
+- AND the preview says four new rows and two duplicates
+
+#### Scenario: The user confirms the new preview
+
+- GIVEN the new preview after the message that nothing was imported
+- WHEN the user starts the import
+- THEN the import is sent with the token of the new preview
+- AND the report says that four transactions were imported
+
+#### Scenario: No new row is left
+
+- GIVEN the preview of a file with new rows
+- WHEN all of them are imported in another tab, and the user then starts the import
+- THEN the message and a preview without new rows are shown
+- AND the import cannot be started
+
+#### Scenario: The new preview fails
+
+- GIVEN an import that was refused because its preview is out of date
+- WHEN the new preview fails
+- THEN the screen says that nothing was imported and shows the error of the preview
+- AND the old preview is gone and the preview can be started again
+
+#### Scenario: The data changes again
+
+- GIVEN the new preview after the message that nothing was imported
+- WHEN the data changes once more and the user starts the import
+- THEN the message goes away while the request runs and is shown again after it
+- AND nothing is imported and another new preview is shown
+
+### Requirement: The import and the boot seed use one check of a row
+
+The import of a file, its preview and the boot seed SHALL accept and refuse the same rows. A row SHALL be an object with these fields:
+
+- `Date`: a day that exists, as `MM/DD/YYYY` or `YYYY-MM-DD`, with or without a time after a space
+- `Category`: a text that is not empty
+- `Type`: `Expense` or `Income`, in any letter case
+- `Amount`: a number that is greater than 0 after it is rounded to two decimal places, with at most 12 digits before the decimal point
+- `Currency`: a known ISO 4217 code
+- `Subcategory`: a text, or nothing
+
+The system SHALL NOT read an unknown type as an expense. For every wrong field the error SHALL name the number of the row, counted from 1, and the field. An import and its preview SHALL report the first 50 errors and, next to them, the total number of errors of the file; the seed SHALL report all of them. When a row is wrong, nothing of the file SHALL be stored.
+
+#### Scenario: A wrong field in an import
+
+- GIVEN a file with a wrong value in one of the six fields of a row
+- WHEN the user imports it
+- THEN the import is refused, and the error names the row and the field
+- AND no row of the file is stored
+
+#### Scenario: The same wrong field in the seed
+
+- GIVEN a seed file with the same wrong row
+- WHEN the seed file is loaded
+- THEN it is refused with the same error text for the row
+
+#### Scenario: A row that is not an object
+
+- GIVEN a file or a seed file with a text in the place of a row
+- WHEN it is imported or loaded
+- THEN it is refused, and the error names the row
+
+#### Scenario: The type is written in lower case
+
+- GIVEN a file or a seed file with a row of the type `income`
+- WHEN it is imported or loaded
+- THEN the row is an income
+
+#### Scenario: More errors than the list holds
+
+- GIVEN a file with 30 rows that have two wrong fields each
+- WHEN the user previews or imports it
+- THEN the answer lists the first 50 errors
+- AND it says that there are 60 errors
+
+#### Scenario: Fewer errors than the limit
+
+- GIVEN a file with one row that has two wrong fields
+- WHEN the user previews or imports it
+- THEN the answer lists two errors and says that there are 2
+
+### Requirement: The CSV import takes the formula guard of the export away
+
+When the import or its preview reads a CSV file, the system SHALL remove exactly one single quote (`'`) from the start of `Category` and of `Subcategory`, and only when the text after it is one that the CSV export prefixes. It SHALL remove it before it checks the row, compares it with the known rows and looks for its categories. Every other text SHALL stay as it is. A CSV file of the export SHALL therefore give the names that the account had when it was exported. A CSV that was written by hand is read by the same rule. In a JSON file the system SHALL remove no single quote.
+
+#### Scenario: An exported file is imported into the same account
+
+- GIVEN an account with imported transactions whose category and subcategory names start with `=`, `+`, `-` or `@`
+- WHEN the user exports them as CSV and imports the file again
+- THEN the preview says that every row is a duplicate and names no category to create
+- AND the import adds no transaction and no category
+
+#### Scenario: An exported file is imported into another account
+
+- GIVEN the CSV export of such an account
+- WHEN a user without categories imports it
+- THEN the categories of that user have the same names as the ones of the first account
+
+#### Scenario: Names that differ only in the apostrophe
+
+- GIVEN an account with imported transactions in the categories `=Food`, `'=Food` and `''=Food`
+- WHEN the user exports them as CSV and imports the file again
+- THEN no transaction and no category is added
+- AND a user without categories who imports the file gets the same three names
+
+#### Scenario: Every guarded text loses one apostrophe
+
+- GIVEN texts that the export prefixes: with `=`, `+`, `-`, `@`, a tab or a carriage return at the start, or with whitespace before one of the four signs
+- WHEN the guard is removed from what the export wrote
+- THEN each is the original text again
+
+#### Scenario: An apostrophe that is no guard stays
+
+- GIVEN a CSV file with the categories `'90s` and `'Food`
+- WHEN the user imports it
+- THEN the names are `'90s` and `'Food`
+
+#### Scenario: A JSON file is read as it is
+
+- GIVEN a JSON file with the categories `=Food` and `'=Food`
+- WHEN the user imports it
+- THEN the names are `=Food` and `'=Food`
+
+### Requirement: The error about an amount says that the import rounds
+
+The import SHALL round an amount to two decimal places, half up. The error text about an amount SHALL say that the amount has to be greater than 0 after this rounding, and SHALL NOT say that an amount with more decimal places is refused.
+
+#### Scenario: An amount with three decimal places
+
+- GIVEN a file with the amount `10.005`
+- WHEN the user imports it
+- THEN the transaction is stored with the amount `10.01`
+
+#### Scenario: An amount that is not positive after the rounding
+
+- GIVEN a file with the amount `0`, `-5`, `0.004` or `abc`
+- WHEN the user imports it
+- THEN the error of the row is `"Amount" must be a number greater than 0 after rounding to two decimal places`
+
+### Requirement: An import adds only the rows that the account does not know
+
+The import of a file, its preview and the boot seed SHALL recognise a row by its content (date without the time, category, subcategory, type, amount and currency) and by its ordinal among the identical rows of the file. The position of the row in the file SHALL NOT matter. A known row SHALL add no transaction and no category, and SHALL change no existing transaction. A row SHALL stay known when the user edits its transaction or renames, moves or replaces its category. A transaction that the user entered by hand SHALL NOT make a row known.
+
+#### Scenario: A row is added at the start
+
+- GIVEN a file that was imported
+- WHEN the user adds a row before the first one and imports the file again
+- THEN one transaction is added, the one of the new row
+- AND the preview says one new row, and that every other row is a duplicate
+
+#### Scenario: A row is removed
+
+- GIVEN a file that was imported
+- WHEN the user removes its first row and imports the file again
+- THEN no transaction is added and none is deleted
+
+#### Scenario: The rows have another order
+
+- GIVEN a file that was imported
+- WHEN the user imports it again with its rows in another order
+- THEN no transaction is added
+
+#### Scenario: Identical rows
+
+- GIVEN a file with two identical rows
+- WHEN the user imports it twice
+- THEN the account has two transactions with this content
+
+#### Scenario: One more identical row
+
+- GIVEN a file with two identical rows that was imported
+- WHEN the user adds a third one at any place and imports the file again
+- THEN one transaction is added
+
+#### Scenario: The content of a row is changed in the file
+
+- GIVEN a file that was imported
+- WHEN the user changes the amount of one row in the file and imports it again
+- THEN one transaction with the new amount is added
+- AND the transaction with the old amount is unchanged
+
+#### Scenario: A transaction was edited after the import
+
+- GIVEN a file that was imported, and a transaction of it whose amount, date and category the user then changed
+- WHEN the user imports the file again, with a new row at the start
+- THEN only the new row is added
+- AND the edited transaction keeps its changes
+
+#### Scenario: A category was renamed after the import
+
+- GIVEN a file with rows in "Food" that was imported, and the category "Food" that the user then renamed to "Groceries"
+- WHEN the user imports the file again, unchanged or with a new row of another category
+- THEN no row of "Food" is added
+- AND neither the preview nor the import names or creates a category "Food"
+
+#### Scenario: A transaction that was entered by hand
+
+- GIVEN a transaction that the user entered by hand
+- WHEN the user imports a file with a row of the same content
+- THEN the row is added
+
+### Requirement: Transactions that were imported with an old key stay known
+
+Transactions that were imported while the key held the position of the row SHALL get the new key once, when the API first starts with this version. The conversion SHALL change nothing but the key, and SHALL give no key to a transaction without one. When the old key does not prove the content of a transaction, because the transaction was edited or its category was renamed, moved or replaced, the transaction SHALL keep its old key, and its row SHALL still be known, at any position in the file. The system SHALL look for an old key at the positions 0 to 2999, the ones an import accepted when the old keys were made, also when the row limit of an import changes.
+
+#### Scenario: The keys are converted
+
+- GIVEN transactions with an old key, some of them edited, and transactions without a key
+- WHEN the conversion runs
+- THEN every transaction whose old key proves its content has the new key of its row
+- AND an edited transaction keeps its old key, and a transaction without a key still has none
+- AND no other value of any transaction or category has changed
+
+#### Scenario: The same file after the conversion
+
+- GIVEN a file that was imported with old keys, an edited transaction of it and a renamed category
+- WHEN the conversion has run and the user imports the same file again
+- THEN no transaction and no category is added
+
+#### Scenario: An edited file after the conversion
+
+- GIVEN a file that was imported with old keys, an edited transaction of it and a renamed category
+- WHEN the conversion has run and the user imports the file with a new row at the start
+- THEN only the new row is added
+
+#### Scenario: Identical rows after the conversion
+
+- GIVEN a file with three identical rows that was imported with old keys, and one of the three transactions edited
+- WHEN the conversion has run and the user imports the same file, and then a file with a fourth identical row
+- THEN the first import adds nothing and the second one adds one transaction
+
+#### Scenario: The row limit of an import changes
+
+- GIVEN a transaction that keeps the old key of position 2999, and a row limit of an import that is lower than 3000
+- WHEN the user imports a file with the row of this transaction at another position
+- THEN the row is known and no transaction is added
+
+### Requirement: An imported transaction gets the category of its own row
+
+The import of a file and the boot seed SHALL find a main category by its name and type, and a subcategory by its parent, name and type. The type SHALL be the type of the row. When there is no such category, the system SHALL create it. It SHALL NOT link a transaction to a category of another type, nor to a subcategory of another parent.
+
+#### Scenario: One subcategory name under two parents
+
+- GIVEN a file with an expense in "Food / Other" and an expense in "Transport / Other"
+- WHEN it is imported, or seeded at the start
+- THEN there are two subcategories "Other", one under "Food" and one under "Transport"
+- AND each transaction is linked to the one under its own parent
+
+#### Scenario: One name as income and as expense
+
+- GIVEN a file with an expense and an income in the category "Gifts"
+- WHEN it is imported, or seeded at the start, with either row first
+- THEN there are two main categories "Gifts", one for expenses and one for income
+- AND each transaction is linked to the one of its own type
+
+#### Scenario: One subcategory name with both types under one parent name
+
+- GIVEN a file with an expense and an income in "Gifts / Family"
+- WHEN it is imported, or seeded at the start
+- THEN each main category "Gifts" has a subcategory "Family" of its own type
+- AND each transaction is linked to the subcategory of its own type
+
+#### Scenario: The name exists already with the other type
+
+- GIVEN an account with the expense category "Gifts"
+- WHEN a file with an income in "Gifts" is imported
+- THEN an income category "Gifts" is created and the transaction is linked to it
+- AND the expense category is unchanged
+
+#### Scenario: The subcategory exists already under another parent
+
+- GIVEN an account with the subcategory "Food / Other"
+- WHEN a file with an expense in "Transport / Other" is imported
+- THEN a subcategory "Other" is created under "Transport" and the transaction is linked to it
+
+#### Scenario: The categories exist already
+
+- GIVEN an account with the expense categories "Food" and "Food / Other"
+- WHEN a file with an expense in "Food / Other" is imported
+- THEN no category is created and the transaction is linked to the existing subcategory
+
+### Requirement: The preview names every category that the import creates
+
+The preview SHALL list one name for each main category and one for each subcategory that an import of the same file would create while the account does not change. A name SHALL be in a list as many times as categories with that name would be created.
+
+#### Scenario: The file repeats a name
+
+- GIVEN an empty account and a file with expenses in "Food / Other" and "Transport / Other" and an income in "Food"
+- WHEN the user previews the file and then imports it
+- THEN the preview lists the main categories "Food", "Food" and "Transport" and the subcategories "Other" and "Other"
+- AND the import creates exactly these
+
+#### Scenario: A name exists under another parent
+
+- GIVEN an account with the subcategory "Food / Other"
+- WHEN the user previews a file with an expense in "Transport / Other"
+- THEN the preview lists the main category "Transport" and the subcategory "Other"
+- AND the import creates exactly these
+
+#### Scenario: A name exists with the other type
+
+- GIVEN an account with the expense categories "Gifts" and "Gifts / Family"
+- WHEN the user previews a file with an income in "Gifts / Family"
+- THEN the preview lists the main category "Gifts" and the subcategory "Family"
+- AND the import creates exactly these
+
+#### Scenario: The boot seed creates what the preview names
+
+- GIVEN an account and the rows of a file with repeated names
+- WHEN the rows are previewed and then seeded for this account
+- THEN the seed creates exactly the categories of the preview
+
+### Requirement: A command counts the transactions with a wrong link
+
+The API SHALL have a command that counts, over all accounts, the transactions whose type differs from the type of their category, and the transactions whose import key proves another parent than the one of their subcategory. The key proves a main category by its name and type, so a parent with the same name and the other type is another parent. A transaction that is wrong in both ways SHALL be in both counts. The command SHALL print one count for each kind, and one for the imported transactions in a subcategory whose key proves no parent. It SHALL print no name, amount or id, and SHALL change no data.
+
+#### Scenario: Every link is right
+
+- GIVEN a database with transactions that are linked to the category of their row
+- WHEN the command runs
+- THEN it prints 0 for each kind of wrong link and for the links that cannot be proved
+- AND no row of the database has changed
+
+#### Scenario: A wrong link of each kind
+
+- GIVEN a database with right links, one income that is linked to an expense category, and one expense of "Food / Other" that is linked to "Transport / Other"
+- WHEN the command runs
+- THEN it prints 1 for the other type and 1 for the other parent
+- AND no row of the database has changed
+
+#### Scenario: The parent has the right name and the other type
+
+- GIVEN an account with the main category "Gifts" as income and as expense, and an imported income of "Gifts / Family" in an income subcategory "Family" under the expense category "Gifts"
+- WHEN the command runs
+- THEN it prints 0 for the other type and 1 for the other parent
+
+#### Scenario: The subcategory and its parent have the other type
+
+- GIVEN the same two main categories, and an imported income of "Gifts / Family" in an expense subcategory "Family" under the expense category "Gifts"
+- WHEN the command runs
+- THEN it prints 1 for the other type and 1 for the other parent
+
+#### Scenario: The key proves nothing
+
+- GIVEN an imported transaction in a subcategory whose amount was edited after the import
+- WHEN the command runs
+- THEN the transaction is not counted as a wrong link
+- AND it is counted as one that cannot be proved
+
+### Requirement: Imports of one user at the same moment run one after the other
+
+The system SHALL run the imports of one user one after the other, and an import that waits SHALL NOT fail because of the wait. An import SHALL see the rows and categories of the imports that ended before it. Imports of different users SHALL NOT wait for each other.
+
+#### Scenario: Two files with the same new categories in another order
+
+- GIVEN two files of one user that name the same new categories in opposite order
+- WHEN the user imports both at the same moment
+- THEN both imports succeed
+- AND the account has the rows of both files, and each category once
+
+#### Scenario: The same file twice at the same moment
+
+- GIVEN a file with new rows
+- WHEN the user imports it twice at the same moment
+- THEN both imports succeed, one adds all rows and the other reports all of them as duplicates
+- AND the account has each row once
+
+#### Scenario: The first import takes longer than the limit of a statement
+
+- GIVEN an import that waits for another import of the same user
+- WHEN the other import ends only after the time limit that the API sets for one database statement
+- THEN the import that waited succeeds
+
+#### Scenario: Another user imports
+
+- GIVEN an import of one user that has not ended
+- WHEN another user imports a file
+- THEN the second import ends while the first one is still running
+
+### Requirement: An import with an out-of-date preview is rejected
+
+The preview SHALL return a token for the user, the content of the file and the values that the preview shows. When an import has a token, the system SHALL store its rows only if the preview of the token describes what the import does: the number of new rows and of duplicates, and the categories and subcategories it creates. Otherwise it SHALL answer 409 and change no data. This SHALL also hold for a change that happens while the import waits or runs. A token SHALL NOT be accepted for a file with another content or for another user. An import without a token SHALL NOT be compared with a preview.
+
+#### Scenario: Nothing changed
+
+- GIVEN the preview of a file with new and known rows
+- WHEN the user imports the file with the token of the preview
+- THEN the import adds the rows and categories that the preview named
+
+#### Scenario: A row of the file became known
+
+- GIVEN the preview of a file with new rows
+- WHEN one of these rows is imported from another file, and the user then imports the first file with the token
+- THEN the answer is 409
+- AND the import has added no transaction and no category
+
+#### Scenario: A known row is new again
+
+- GIVEN the preview of a file with a known row
+- WHEN the user deletes the transaction of this row and then imports the file with the token
+- THEN the answer is 409
+- AND the import has added no transaction and no category
+
+#### Scenario: A category changed
+
+- GIVEN the preview of a file, which names a category to create
+- WHEN the user creates this category by hand and then imports the file with the token
+- THEN the answer is 409
+- AND the import has added no transaction and no category
+
+#### Scenario: The data changes while the import waits
+
+- GIVEN an import with a token that waits for another import of the same user
+- WHEN the other import adds a row of the same file and ends
+- THEN the answer of the import that waited is 409
+- AND it has added no transaction and no category
+
+#### Scenario: A category appears while the import runs
+
+- GIVEN an import with a token that has started to write
+- WHEN a category that the preview named as one to create is created by another request before the import creates it
+- THEN the answer of the import is 409
+- AND it has added no transaction and no category
+
+#### Scenario: A change that does not touch the result
+
+- GIVEN the preview of a file
+- WHEN the user adds a transaction by hand in a category that is not in the file, and then imports the file with the token
+- THEN the import adds the rows that the preview named
+
+#### Scenario: An import without a token
+
+- GIVEN the preview of a file, and a change of the data after it
+- WHEN the user imports the file without a token
+- THEN the import adds the rows that are new at this moment
+
+#### Scenario: The token of another file
+
+- GIVEN two files with different amounts whose previews show the same values
+- WHEN the user imports the second file with the token of the first one
+- THEN the answer is 409 and no data has changed
+
+#### Scenario: The token of another user
+
+- GIVEN two users whose previews of the same file show the same values
+- WHEN the second user imports the file with the token of the first one
+- THEN the answer is 409 and no data has changed
+
+#### Scenario: The token is not a text
+
+- GIVEN a request with two values for the token
+- WHEN the import is started
+- THEN the answer is 400 and no data has changed

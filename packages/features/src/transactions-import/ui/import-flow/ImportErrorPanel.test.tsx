@@ -10,6 +10,22 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 
+const LISTED_ERROR_COUNT = 50;
+const TOTAL_ERROR_COUNT = 60;
+const FEW_ERROR_COUNT = 2;
+
+const prepareRowErrorList = (length: number): string[] =>
+  Array.from({ length }, (_item, index) => `Row ${index}: amount is invalid`);
+
+const renderRowErrors = (rowErrorList: string[], rowErrorCount?: number): void => {
+  render(
+    <ImportErrorPanel
+      error={{ status: 'error', code: 'VALIDATION_ERROR', rowErrorList, rowErrorCount }}
+    />,
+    { wrapper: TestMessages },
+  );
+};
+
 describe('ImportErrorPanel', () => {
   it.each([
     ['VALIDATION_ERROR', 'The file could not be imported.'],
@@ -39,5 +55,32 @@ describe('ImportErrorPanel', () => {
       'Row 1: amount is invalid',
       'Row 7: unknown category',
     ]);
+  });
+
+  it('says how many errors there are when the list does not hold all of them', () => {
+    renderRowErrors(prepareRowErrorList(LISTED_ERROR_COUNT), TOTAL_ERROR_COUNT);
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(LISTED_ERROR_COUNT);
+    screen.getByText('Showing the first 50 of 60 errors.');
+  });
+
+  it.each([
+    ['equals the length of the list', FEW_ERROR_COUNT],
+    ['is missing', undefined],
+  ])('shows no total when the count %s', (_name, rowErrorCount) => {
+    renderRowErrors(prepareRowErrorList(FEW_ERROR_COUNT), rowErrorCount);
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(FEW_ERROR_COUNT);
+    expect(screen.queryByText(/^Showing the first/u)).toBeNull();
+  });
+
+  it('puts the list into a named region that takes the focus', () => {
+    renderRowErrors(prepareRowErrorList(LISTED_ERROR_COUNT), TOTAL_ERROR_COUNT);
+
+    const region = screen.getByRole('region', { name: 'Row errors' });
+    region.focus();
+
+    expect(document.activeElement).toBe(region);
+    expect(region.contains(screen.getByRole('list'))).toBe(true);
   });
 });

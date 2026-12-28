@@ -1,0 +1,76 @@
+@use "@supertool/ui/src/styles/breakpoints";
+
+.shell {
+  display: flex;
+
+  flex-direction: column;
+
+  min-height: 100vh;
+
+  background-color: var(--background);
+}
+
+.plainHeader {
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+
+  padding: var(--spacing-3) var(--spacing-4);
+
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--outline-variant);
+
+  @include breakpoints.media-m {
+    gap: var(--spacing-4);
+
+    padding: var(--spacing-3) var(--spacing-6);
+  }
+}
+
+.plainActions {
+  display: flex;
+
+  align-items: center;
+  gap: var(--spacing-2);
+
+  min-width: 0;
+
+  [data-slot="select-trigger"] {
+    width: auto;
+    min-width: 0;
+    max-width: 8rem;
+  }
+}
+
+.appLayout {
+  display: flex;
+
+  min-height: 100vh;
+
+  background-color: var(--background);
+}
+
+.content {
+  display: flex;
+
+  flex: 1;
+  flex-direction: column;
+
+  min-width: 0;
+}
+
+.main,
+.footer {
+  width: 100%;
+  max-width: 1200px;
+
+  margin: 0 auto;
+}
+
+.main {
+  flex: 1;
+
+  padding: var(--page-padding-block) var(--page-padding-inline);
+}

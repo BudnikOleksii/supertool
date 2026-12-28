@@ -1,3 +1,5 @@
+@use "../styles/mixins";
+
 .root {
   margin: 0;
 }
@@ -61,6 +63,8 @@
 }
 
 .ellipsis {
+  position: relative;
+
   display: flex;
 
   align-items: center;
@@ -70,4 +74,8 @@
   height: 24px;
 
   color: var(--on-surface-variant);
+}
+
+.ellipsisLabel {
+  @include mixins.visually-hidden;
 }

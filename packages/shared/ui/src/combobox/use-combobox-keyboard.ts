@@ -1,31 +1,88 @@
 import type { Dispatch, KeyboardEvent, SetStateAction } from 'react';
 
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 
 import type { ComboboxOption } from './Combobox';
 
 const FIRST_INDEX = 0;
 const INDEX_OFFSET = 1;
 const EMPTY_OPTION_COUNT = 0;
+const OPENING_KEY_SET = new Set(['ArrowDown', 'Enter', ' ']);
+const KEY_SET_IGNORED_WHILE_HELD = new Set(['Enter', ' ']);
 const KEPT_ON_EMPTY_LIST_KEY_SET = new Set(['Escape', 'Tab']);
 
+const getOpeningIndex = (optionList: ComboboxOption[], value: string | undefined): number => {
+  const chosenIndex = optionList.findIndex((option) => option.value === value);
+
+  return Math.max(chosenIndex, FIRST_INDEX);
+};
+
 interface UseComboboxKeyboardConfig {
+  optionList: ComboboxOption[];
   filteredOptionList: ComboboxOption[];
+  value: string | undefined;
+  isDisabled: boolean;
+  isOpen: boolean;
   highlightedIndex: number;
   setHighlightedIndex: Dispatch<SetStateAction<number>>;
   handleSelect: (value: string) => void;
-  setIsOpen: Dispatch<SetStateAction<boolean>>;
+  changeOpen: (isOpen: boolean) => void;
 }
 
+const useHeldOpeningKey = () => {
+  const heldKeyRef = useRef<string | null>(null);
+
+  const holdKey = useCallback((key: string) => {
+    heldKeyRef.current = KEY_SET_IGNORED_WHILE_HELD.has(key) ? key : null;
+  }, []);
+
+  const checkIsStillHeld = useCallback((event: KeyboardEvent<HTMLInputElement>): boolean => {
+    if (!event.repeat || event.key !== heldKeyRef.current) {
+      heldKeyRef.current = null;
+    }
+
+    return heldKeyRef.current !== null;
+  }, []);
+
+  return { holdKey, checkIsStillHeld };
+};
+
 export const useComboboxKeyboard = ({
+  optionList,
   filteredOptionList,
+  value,
+  isDisabled,
+  isOpen,
   highlightedIndex,
   setHighlightedIndex,
   handleSelect,
-  setIsOpen,
+  changeOpen,
 }: UseComboboxKeyboardConfig) => {
+  const { holdKey, checkIsStillHeld } = useHeldOpeningKey();
+
+  const handleTriggerKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (isDisabled || isOpen || !OPENING_KEY_SET.has(event.key)) {
+        return;
+      }
+
+      event.preventDefault();
+      holdKey(event.key);
+      if (optionList.length > EMPTY_OPTION_COUNT) {
+        setHighlightedIndex(getOpeningIndex(optionList, value));
+      }
+      changeOpen(true);
+    },
+    [optionList, value, isDisabled, isOpen, setHighlightedIndex, holdKey, changeOpen],
+  );
+
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
+      if (checkIsStillHeld(event)) {
+        event.preventDefault();
+        return;
+      }
+
       const optionCount = filteredOptionList.length;
 
       const keyActionMap: Record<string, () => void> = {
@@ -42,7 +99,7 @@ export const useComboboxKeyboard = ({
             handleSelect(option.value);
           }
         },
-        Escape: () => setIsOpen(false),
+        Escape: () => changeOpen(false),
         Tab: () => {},
       };
 
@@ -54,8 +111,15 @@ export const useComboboxKeyboard = ({
         action();
       }
     },
-    [filteredOptionList, highlightedIndex, setHighlightedIndex, handleSelect, setIsOpen],
+    [
+      filteredOptionList,
+      highlightedIndex,
+      setHighlightedIndex,
+      handleSelect,
+      checkIsStillHeld,
+      changeOpen,
+    ],
   );
 
-  return handleKeyDown;
+  return { handleKeyDown, handleTriggerKeyDown };
 };

@@ -112,3 +112,23 @@ export const MARKED_COMMENT_CASE_LIST = [
   ],
   ['a marker with a typo', '<!-- afk:orchestrator -->\nAccepted as it is.'],
 ];
+
+/*
+ * GitHub lists an issue under a label for some seconds after the label is gone: the list of
+ * `blocked` stories starts with a copy of this issue that still has the label.
+ */
+export const stubStaleBlockedList = (ctx, number) => {
+  const { listIssues } = ctx.gh;
+
+  ctx.gh.listIssues = async (options) => {
+    const issueList = await listIssues(options);
+
+    if (!options.labelList.includes(ctx.config.labels.blocked)) {
+      return issueList;
+    }
+
+    const issue = await ctx.gh.getIssue(number);
+
+    return [{ ...issue, labels: [{ name: ctx.config.labels.blocked }] }, ...issueList];
+  };
+};

@@ -9,7 +9,6 @@ import {
 
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
-import type { DatabaseExecutor } from '../../database/database.types';
 import type { TransactionType } from '../../database/schemas/enums';
 import type { CategoryResponseDto } from './dtos/category-response.dto';
 import type { CreateCategoryDto } from './dtos/create-category.dto';
@@ -72,16 +71,19 @@ export class TransactionCategoriesService {
   async create(userId: string, dto: CreateCategoryDto): Promise<CategoryResponseDto> {
     const parentId = dto.parentId ?? null;
 
-    const created = await this.repository.runInTransaction(async (tx) => {
+    const created = await this.repository.runInTransaction(async (repository) => {
       if (parentId !== null) {
-        const parent = await this.loadParentOrThrow(parentId, userId, tx);
+        const parent = await this.loadParentOrThrow(parentId, userId, repository);
         this.assertSameType(parent.type, dto.type);
         this.assertTopLevel(parent);
       }
 
-      await this.assertNotDuplicate({ userId, name: dto.name, type: dto.type, parentId }, tx);
+      await this.assertNotDuplicate(
+        { userId, name: dto.name, type: dto.type, parentId },
+        repository,
+      );
 
-      return this.repository.create({ userId, name: dto.name, type: dto.type, parentId }, tx);
+      return repository.create({ userId, name: dto.name, type: dto.type, parentId });
     });
 
     this.analyticsCache.invalidateUser(userId);
@@ -97,14 +99,14 @@ export class TransactionCategoriesService {
       });
     }
 
-    const updated = await this.repository.runInTransaction(async (tx) => {
-      const existing = await this.loadScopedOrThrow(id, userId, tx);
+    const updated = await this.repository.runInTransaction(async (repository) => {
+      const existing = await this.loadScopedOrThrow(id, userId, repository);
       const resolvedParentId = dto.parentId !== undefined ? dto.parentId : existing.parentId;
 
       if (resolvedParentId !== null && resolvedParentId !== existing.parentId) {
         await this.assertValidNewParent(
           { parentId: resolvedParentId, id, type: existing.type, userId },
-          tx,
+          repository,
         );
       }
 
@@ -116,10 +118,10 @@ export class TransactionCategoriesService {
           parentId: resolvedParentId,
           excludeId: id,
         },
-        tx,
+        repository,
       );
 
-      const updatedCategory = await this.repository.update({ id, userId, data: dto }, tx);
+      const updatedCategory = await repository.update({ id, userId, data: dto });
 
       if (!updatedCategory) {
         throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Category not found' });
@@ -134,31 +136,28 @@ export class TransactionCategoriesService {
   }
 
   async delete(userId: string, id: string, dto: DeleteCategoryDto): Promise<void> {
-    await this.repository.runInTransaction(async (tx) => {
-      const category = await this.loadScopedOrThrow(id, userId, tx);
-      const hasTransactions = await this.repository.hasTransactions(id, userId, tx);
-      const hasChildren = await this.repository.hasChildren(id, userId, tx);
+    await this.repository.runInTransaction(async (repository) => {
+      const category = await this.loadScopedOrThrow(id, userId, repository);
+      const hasTransactions = await repository.hasTransactions(id, userId);
+      const hasChildren = await repository.hasChildren(id, userId);
 
       if (hasTransactions) {
         const toCategoryId = await this.resolveTransactionTarget(
           { dto, id, userId, type: category.type },
-          tx,
+          repository,
         );
-        await this.repository.reassignTransactions(
-          { fromCategoryId: id, toCategoryId, userId },
-          tx,
-        );
+        await repository.reassignTransactions({ fromCategoryId: id, toCategoryId, userId });
       }
 
       if (hasChildren) {
         const toParentId = await this.resolveChildrenTarget(
           { dto, id, userId, type: category.type },
-          tx,
+          repository,
         );
-        await this.repository.reassignChildren({ fromParentId: id, toParentId, userId }, tx);
+        await repository.reassignChildren({ fromParentId: id, toParentId, userId });
       }
 
-      await this.repository.deleteScoped(id, userId, tx);
+      await repository.deleteScoped(id, userId);
     });
 
     this.analyticsCache.invalidateUser(userId);
@@ -167,9 +166,9 @@ export class TransactionCategoriesService {
   private async loadScopedOrThrow(
     id: string,
     userId: string,
-    tx: DatabaseExecutor,
+    repository: TransactionCategoriesRepository,
   ): Promise<CategoryResponseDto> {
-    const category = await this.repository.findByIdScoped(id, userId, tx);
+    const category = await repository.findByIdScoped(id, userId);
 
     if (!category) {
       throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Category not found' });
@@ -181,9 +180,9 @@ export class TransactionCategoriesService {
   private async loadReassignTargetOrThrow(
     targetId: string,
     userId: string,
-    tx: DatabaseExecutor,
+    repository: TransactionCategoriesRepository,
   ): Promise<CategoryResponseDto> {
-    const target = await this.repository.findByIdScoped(targetId, userId, tx);
+    const target = await repository.findByIdScoped(targetId, userId);
 
     if (!target) {
       throw new UnprocessableEntityException({
@@ -198,9 +197,9 @@ export class TransactionCategoriesService {
   private async loadParentOrThrow(
     parentId: string,
     userId: string,
-    tx: DatabaseExecutor,
+    repository: TransactionCategoriesRepository,
   ): Promise<CategoryResponseDto> {
-    const parent = await this.repository.findByIdScoped(parentId, userId, tx);
+    const parent = await repository.findByIdScoped(parentId, userId);
 
     if (!parent) {
       throw new NotFoundException({
@@ -221,8 +220,11 @@ export class TransactionCategoriesService {
     }
   }
 
-  private async assertValidNewParent(params: NewParentParams, tx: DatabaseExecutor): Promise<void> {
-    const parent = await this.loadParentOrThrow(params.parentId, params.userId, tx);
+  private async assertValidNewParent(
+    params: NewParentParams,
+    repository: TransactionCategoriesRepository,
+  ): Promise<void> {
+    const parent = await this.loadParentOrThrow(params.parentId, params.userId, repository);
     this.assertSameType(parent.type, params.type);
 
     if (params.parentId === params.id) {
@@ -232,10 +234,11 @@ export class TransactionCategoriesService {
       });
     }
 
-    const wouldCycle = await this.repository.isDescendantOf(
-      { categoryId: params.parentId, potentialAncestorId: params.id, userId: params.userId },
-      tx,
-    );
+    const wouldCycle = await repository.isDescendantOf({
+      categoryId: params.parentId,
+      potentialAncestorId: params.id,
+      userId: params.userId,
+    });
 
     if (wouldCycle) {
       throw new ConflictException({
@@ -245,7 +248,7 @@ export class TransactionCategoriesService {
     }
 
     this.assertTopLevel(parent);
-    await this.assertHasNoChildren(params.id, params.userId, tx);
+    await this.assertHasNoChildren(params.id, params.userId, repository);
   }
 
   private assertTopLevel(parent: CategoryResponseDto): void {
@@ -260,9 +263,9 @@ export class TransactionCategoriesService {
   private async assertHasNoChildren(
     id: string,
     userId: string,
-    tx: DatabaseExecutor,
+    repository: TransactionCategoriesRepository,
   ): Promise<void> {
-    if (await this.repository.hasChildren(id, userId, tx)) {
+    if (await repository.hasChildren(id, userId)) {
       throw new UnprocessableEntityException({
         code: ErrorCode.UnprocessableEntity,
         message: 'A category with subcategories cannot have a parent category',
@@ -273,9 +276,9 @@ export class TransactionCategoriesService {
   private async assertHasNoGrandchildren(
     id: string,
     userId: string,
-    tx: DatabaseExecutor,
+    repository: TransactionCategoriesRepository,
   ): Promise<void> {
-    if (await this.repository.hasGrandchildren(id, userId, tx)) {
+    if (await repository.hasGrandchildren(id, userId)) {
       throw new UnprocessableEntityException({
         code: ErrorCode.UnprocessableEntity,
         message: 'Subcategories that have subcategories can only move to the top level',
@@ -283,8 +286,11 @@ export class TransactionCategoriesService {
     }
   }
 
-  private async assertNotDuplicate(params: DuplicateParams, tx: DatabaseExecutor): Promise<void> {
-    const exists = await this.repository.existsByNameTypeAndParent(params, tx);
+  private async assertNotDuplicate(
+    params: DuplicateParams,
+    repository: TransactionCategoriesRepository,
+  ): Promise<void> {
+    const exists = await repository.existsByNameTypeAndParent(params);
 
     if (exists) {
       throw new ConflictException({
@@ -296,7 +302,7 @@ export class TransactionCategoriesService {
 
   private async resolveTransactionTarget(
     params: TransactionTargetParams,
-    tx: DatabaseExecutor,
+    repository: TransactionCategoriesRepository,
   ): Promise<string> {
     const targetId = params.dto.reassignTransactionsToCategoryId;
 
@@ -315,7 +321,7 @@ export class TransactionCategoriesService {
       });
     }
 
-    const target = await this.loadReassignTargetOrThrow(targetId, params.userId, tx);
+    const target = await this.loadReassignTargetOrThrow(targetId, params.userId, repository);
     this.assertSameType(target.type, params.type);
 
     return targetId;
@@ -323,7 +329,7 @@ export class TransactionCategoriesService {
 
   private async resolveChildrenTarget(
     params: ChildrenTargetParams,
-    tx: DatabaseExecutor,
+    repository: TransactionCategoriesRepository,
   ): Promise<string | null> {
     const targetId = this.requireChildrenTargetField(params.dto);
 
@@ -331,7 +337,7 @@ export class TransactionCategoriesService {
       return null;
     }
 
-    await this.assertValidChildTarget(targetId, params, tx);
+    await this.assertValidChildTarget(targetId, params, repository);
 
     return targetId;
   }
@@ -350,7 +356,7 @@ export class TransactionCategoriesService {
   private async assertValidChildTarget(
     targetId: string,
     params: ChildrenTargetParams,
-    tx: DatabaseExecutor,
+    repository: TransactionCategoriesRepository,
   ): Promise<void> {
     if (targetId === params.id) {
       throw new UnprocessableEntityException({
@@ -359,22 +365,23 @@ export class TransactionCategoriesService {
       });
     }
 
-    const target = await this.loadReassignTargetOrThrow(targetId, params.userId, tx);
+    const target = await this.loadReassignTargetOrThrow(targetId, params.userId, repository);
     this.assertSameType(target.type, params.type);
-    await this.assertChildTargetNotDescendant(targetId, params, tx);
+    await this.assertChildTargetNotDescendant(targetId, params, repository);
     this.assertTopLevel(target);
-    await this.assertHasNoGrandchildren(params.id, params.userId, tx);
+    await this.assertHasNoGrandchildren(params.id, params.userId, repository);
   }
 
   private async assertChildTargetNotDescendant(
     targetId: string,
     params: ChildrenTargetParams,
-    tx: DatabaseExecutor,
+    repository: TransactionCategoriesRepository,
   ): Promise<void> {
-    const wouldCycle = await this.repository.isDescendantOf(
-      { categoryId: targetId, potentialAncestorId: params.id, userId: params.userId },
-      tx,
-    );
+    const wouldCycle = await repository.isDescendantOf({
+      categoryId: targetId,
+      potentialAncestorId: params.id,
+      userId: params.userId,
+    });
 
     if (wouldCycle) {
       throw new UnprocessableEntityException({

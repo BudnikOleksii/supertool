@@ -2,6 +2,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execPath } from 'node:process';
 
+import { addWorktree } from './add-worktree.mjs';
 import { runStep } from './child-process.mjs';
 
 export const BASE_BRANCH = 'main';
@@ -46,14 +47,22 @@ const assertOwnWorktree = (topLevelPath, runnerPath) => {
  */
 export const updateRunnerCheckout = async (deps) => {
   const { mainRoot, runnerPath } = deps.paths;
-  const runGit = async (argList, cwd = runnerPath) => {
-    const output = await runStep(deps, ['git', ...argList], { cwd, timeoutMs: GIT_TIMEOUT_MS });
+  const runGit = async (argList) => {
+    const output = await runStep(deps, ['git', ...argList], {
+      cwd: runnerPath,
+      timeoutMs: GIT_TIMEOUT_MS,
+    });
 
     return output.trim();
   };
 
   if (!existsSync(runnerPath)) {
-    await runGit(['worktree', 'add', '--detach', runnerPath, BASE_REF], mainRoot);
+    await addWorktree(deps, {
+      path: runnerPath,
+      ref: BASE_REF,
+      cwd: mainRoot,
+      timeoutMs: GIT_TIMEOUT_MS,
+    });
   }
 
   assertOwnWorktree(await runGit(['rev-parse', '--show-toplevel']), runnerPath);

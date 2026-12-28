@@ -8,6 +8,7 @@
     "labelDetails",
     "roles",
     "autoMerge",
+    "prdStories",
     "budgets",
     "claim",
     "retries",
@@ -111,6 +112,12 @@
       }
     },
     "autoMerge": { "type": "boolean" },
+    "prdStories": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["autoReady"],
+      "properties": { "autoReady": { "type": "boolean" } }
+    },
     "budgets": {
       "type": "object",
       "additionalProperties": false,

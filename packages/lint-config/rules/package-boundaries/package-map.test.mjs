@@ -20,10 +20,9 @@ describe('getPackageType', () => {
     expect(getPackageType('@supertool/storybook')).toBe(PACKAGE_TYPE.TOOLING_APP);
   });
 
-  it('keeps apps/money-tracker a legacy app until ARCH-10', () => {
-    expect(getPackageType('@supertool/money-tracker', 'apps/money-tracker')).toBe(
-      PACKAGE_TYPE.LEGACY_APP,
-    );
+  it('classifies apps/money-tracker as a tool app, also by its name alone', () => {
+    expect(getPackageType('@supertool/money-tracker', 'apps/money-tracker')).toBe(PACKAGE_TYPE.APP);
+    expect(getPackageType('@supertool/money-tracker')).toBe(PACKAGE_TYPE.APP);
   });
 
   it('classifies every @supertool/adapter-* as an adapter', () => {
@@ -37,7 +36,7 @@ describe('getPackageType', () => {
   });
 
   it('leaves a package that is not in the map unclassified', () => {
-    ['@supertool/shell', '@supertool/unknown', undefined].forEach((name) => {
+    ['@supertool/unmapped', '@supertool/unknown', undefined].forEach((name) => {
       expect(getPackageType(name, 'packages/x')).toBeUndefined();
     });
   });
@@ -67,7 +66,14 @@ describe('getImportVerdict', () => {
     expect(decide(PACKAGE_TYPE.CONFIG, PACKAGE_TYPE.CORE)).toBe(ALLOWED);
     expect(decide(PACKAGE_TYPE.CORE, PACKAGE_TYPE.CONFIG)).toBe(FORBIDDEN);
     expect(decide(PACKAGE_TYPE.APP, PACKAGE_TYPE.FEATURES)).toBe(FORBIDDEN);
-    expect(decide(PACKAGE_TYPE.LEGACY_APP, PACKAGE_TYPE.FEATURES)).toBe(ALLOWED);
+  });
+
+  it('lets a tool app import surfaces, app-shell, config and tooling, and nothing else', () => {
+    const allowedTypeList = Object.values(PACKAGE_TYPE).filter(
+      (targetType) => decide(PACKAGE_TYPE.APP, targetType, true) !== FORBIDDEN,
+    );
+
+    expect(allowedTypeList.toSorted()).toEqual(['app-shell', 'config', 'surfaces', 'tooling']);
   });
 
   it('allows tooling packages from anywhere', () => {

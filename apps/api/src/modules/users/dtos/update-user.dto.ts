@@ -16,6 +16,7 @@ import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 
 import { OPENAPI_ENUM_NAME } from '../../../shared/constants/openapi-enum-name';
 import { trimValue } from '../../../shared/transforms/trim-value';
+import { IsNulFree } from '../../../shared/validators/is-nul-free.decorator';
 
 export class UpdateUserDto {
   @ApiPropertyOptional({ type: String, minLength: NAME_MIN_LENGTH, maxLength: NAME_MAX_LENGTH })
@@ -24,6 +25,7 @@ export class UpdateUserDto {
   @IsString()
   @MinLength(NAME_MIN_LENGTH)
   @MaxLength(NAME_MAX_LENGTH)
+  @IsNulFree()
   firstName?: string;
 
   @ApiPropertyOptional({ type: String, nullable: true, maxLength: NAME_MAX_LENGTH })
@@ -31,6 +33,7 @@ export class UpdateUserDto {
   @IsOptional()
   @IsString()
   @MaxLength(NAME_MAX_LENGTH)
+  @IsNulFree()
   lastName?: string | null;
 
   @ApiPropertyOptional({ enum: LOCALE_CODE_LIST, enumName: OPENAPI_ENUM_NAME.localeCode })

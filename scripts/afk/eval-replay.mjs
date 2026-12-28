@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { env as processEnv } from 'node:process';
 
 import { EMPTY_LENGTH } from '../ops/changed-areas.mjs';
+import { addWorktree } from './add-worktree.mjs';
 import { buildClaudeArgList, buildClaudeEnv, parseClaudeResult } from './afk-loop.mjs';
 import { runStep } from './child-process.mjs';
 import { AfkError, EXIT_CODE } from './cli.mjs';
@@ -120,7 +121,7 @@ const hideAnswers = async (deps, worktreePath) => {
 };
 
 const prepareWorktree = async (deps, { worktreePath, skillSha }) => {
-  await runGit(deps, ['worktree', 'add', '--detach', worktreePath, BASE_REF]);
+  await addWorktree(deps, { path: worktreePath, ref: BASE_REF, cwd: deps.mainRoot });
   await hideAnswers(deps, worktreePath);
   await runGit(deps, ['restore', `--source=${skillSha}`, '--worktree', '--', ...SKILL_DIR_LIST], {
     cwd: worktreePath,

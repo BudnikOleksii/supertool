@@ -3,12 +3,15 @@ import { describe, expect, it } from 'vitest';
 
 import {
   Breadcrumb,
+  BreadcrumbEllipsis,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from './Breadcrumb';
+
+const HIDDEN_SELECTOR = '[aria-hidden], [role="presentation"]';
 
 describe('Breadcrumb', () => {
   it('renders a labelled navigation trail with links and a current page', () => {
@@ -54,5 +57,17 @@ describe('Breadcrumb', () => {
     expect(link.getAttribute('data-slot')).toBe('breadcrumb-link');
     expect(link.classList.contains('extra')).toBe(true);
     expect(link.classList.contains('own')).toBe(true);
+  });
+
+  it.each([
+    { name: 'the default text', props: {}, text: 'More' },
+    { name: 'the text of the caller', props: { label: 'Skipped levels' }, text: 'Skipped levels' },
+  ])('reads the ellipsis as $name and hides only its icon', ({ props, text }) => {
+    const { container } = render(<BreadcrumbEllipsis {...props} />);
+    const label = screen.getByText(text);
+
+    expect(container.textContent).toBe(text);
+    expect(label.closest(HIDDEN_SELECTOR)).toBeNull();
+    expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
   });
 });

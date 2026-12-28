@@ -8,15 +8,16 @@ import {
   BROWSER_SERVER_WS_ENDPOINT,
   OPERATOR_STORAGE_STATE_PATH,
   WEB_PACKAGE_DIR,
+  WEB_PORT,
   WEB_URL,
 } from './src/constants/environment';
+import { DESKTOP_VIEWPORT } from './src/constants/viewport';
 
 const IS_CI = Boolean(process.env.CI);
 const WORKER_COUNT = 4;
 const SERVER_START_TIMEOUT_MS = 120_000;
 const TEST_TIMEOUT_MS = 45_000;
 const EXPECT_TIMEOUT_MS = 10_000;
-const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 const MOBILE_ONLY_SPEC_PATTERN = /mobile-drawer\.spec\.ts/;
 const MOBILE_SPEC_PATTERN = /(?:mobile-drawer|visual)\.spec\.ts/;
 const SETUP_PATTERN = /auth\.setup\.ts/;
@@ -94,7 +95,7 @@ export default defineConfig({
     },
     {
       name: 'web',
-      command: 'pnpm exec next start --port 3000',
+      command: `pnpm exec next start --port ${WEB_PORT}`,
       cwd: WEB_PACKAGE_DIR,
       env: { NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', API_URL },
       url: `${WEB_URL}/sign-in`,

@@ -14,6 +14,7 @@ import type { PreviewTransactionImportAction } from '../api/create-preview-trans
 import { ImportDropzone } from './import-flow/ImportDropzone';
 import { ImportErrorPanel } from './import-flow/ImportErrorPanel';
 import { ImportPreviewPanel } from './import-flow/ImportPreviewPanel';
+import { OutdatedPreviewAlert } from './import-flow/OutdatedPreviewAlert';
 import { useImportFlow } from './import-flow/use-import-flow';
 import styles from './ImportFlow.module.scss';
 
@@ -41,6 +42,7 @@ export const ImportFlow: FC<Props> = ({
     preview,
     previewError,
     executeError,
+    isPreviewOutdated,
     isPending,
     handleFileSelect,
     handleClear,
@@ -65,7 +67,6 @@ export const ImportFlow: FC<Props> = ({
           </Button>
         </div>
       )}
-      {previewError && <ImportErrorPanel error={previewError} />}
       {preview && (
         <ImportPreviewPanel
           preview={preview}
@@ -74,6 +75,8 @@ export const ImportFlow: FC<Props> = ({
           onExecute={handleExecute}
         />
       )}
+      {isPreviewOutdated && <OutdatedPreviewAlert hasNewPreview={preview !== null} />}
+      {previewError && <ImportErrorPanel error={previewError} />}
       {executeError && <ImportErrorPanel error={executeError} />}
     </div>
   );

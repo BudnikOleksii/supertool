@@ -71,7 +71,7 @@ Onboarding SHALL have two steps, the currency and the categories, and SHALL show
 
 ### Requirement: The categories step is optional
 
-The categories step SHALL offer the default categories and the import of a file, and SHALL let the user skip both. The default categories can be added once in this step. After either of them the step SHALL say what was created and offer to continue.
+The categories step SHALL offer the default categories and the import of a file, and SHALL let the user skip both. The default categories can be added once in this step. After either of them the step SHALL say what was created and offer to continue. An import whose preview is out of date SHALL behave as on the import page: nothing is imported, the step says so and shows a new preview, and the user confirms again ([import-export](../import-export/spec.md)).
 
 #### Scenario: The default categories are added
 
@@ -93,6 +93,14 @@ The categories step SHALL offer the default categories and the import of a file,
 - WHEN the user imports a file
 - THEN the numbers of transactions, duplicates, categories and subcategories are shown in place of the import
 - AND the user can continue, and the list of transactions shows the imported ones
+
+#### Scenario: The default categories are added after the preview
+
+- GIVEN the categories step with the preview of a file, which names a category to create that is also a default one
+- WHEN the user adds the default categories and then starts the import
+- THEN nothing is imported and the step says so
+- AND the new preview no longer names this category
+- AND the file is imported when the user starts the import again
 
 #### Scenario: The step is skipped
 
@@ -141,7 +149,7 @@ Adding the default categories, importing a file (its preview included) and finis
 
 ### Requirement: A message goes away with the next try
 
-The message of a failed request in the currency step or in the categories step SHALL go away as soon as the user submits the currency again, or starts adding the default categories or finishing onboarding again, before the new request ends. When the new request fails as well, its message SHALL be shown. The button that sends a request SHALL be disabled while the request runs.
+The message of a failed request to save the currency SHALL go away as soon as the user submits the currency again. The message of a failed request to add the default categories or to finish onboarding SHALL go away as soon as the user starts adding the default categories, checking or importing a file, or finishing onboarding. Both SHALL go away before the new request ends. The message of an earlier request SHALL NOT be shown next to the result of an import. When the new request fails as well, its message SHALL be shown. The button that sends a request SHALL be disabled while the request runs.
 
 #### Scenario: The currency is submitted again
 
@@ -164,9 +172,27 @@ The message of a failed request in the currency step or in the categories step S
 - THEN no message is shown
 - AND the default categories and "Skip for now" are disabled
 
+#### Scenario: A file is imported after a failed request
+
+- GIVEN the categories step with the message of a failed request to add the default categories or to finish onboarding
+- WHEN the user starts the preview or the import of a file
+- THEN no message of that request is shown
+- AND none is shown next to "Import complete"
+
 #### Scenario: An action of the categories step fails again
 
 - GIVEN the categories step with the message of a failed request
 - WHEN the user starts the same action again and the new request fails
 - THEN the message of the new failure is shown
 - AND the action is enabled
+
+### Requirement: The currency field of the currency step opens from the keyboard
+
+ArrowDown, Enter and Space on the closed currency field of the currency step SHALL open its list and highlight the chosen currency, or the first one when none is chosen. A click SHALL open the list without a highlight. The field SHALL say whether its list is open.
+
+#### Scenario: A currency is chosen with the keyboard alone
+
+- GIVEN the currency step without a chosen currency
+- WHEN the user presses ArrowDown on the currency field
+- THEN the list is open and the first currency is highlighted
+- AND the user can find a currency by typing, choose it with ArrowDown and Enter, and continue
