@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { useState } from 'react';
-import { screen, userEvent, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
 
@@ -12,6 +12,15 @@ const OPTION_LIST = [
   { value: 'utilities', label: 'Utilities' },
   { value: 'entertainment', label: 'Entertainment' },
 ];
+
+const LONG_LIST_LENGTH = 40;
+
+const LONG_OPTION_LIST = Array.from({ length: LONG_LIST_LENGTH }, (_item, index) => ({
+  value: `category-${index}`,
+  label: `Category ${index}`,
+}));
+
+const CHOSEN_OPTION = { value: 'category-37', label: 'Category 37' };
 
 const meta = {
   title: 'Primitives/Combobox',
@@ -24,6 +33,14 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+const expectOptionInView = async (option: HTMLElement): Promise<void> => {
+  const optionBox = option.getBoundingClientRect();
+  const listBox = screen.getByRole('listbox').getBoundingClientRect();
+
+  await expect(optionBox.top).toBeGreaterThanOrEqual(listBox.top);
+  await expect(optionBox.bottom).toBeLessThanOrEqual(listBox.bottom);
+};
 
 const ComboboxDemo = () => {
   const [value, setValue] = useState('');
@@ -53,9 +70,58 @@ export const Open: Story = {
 
     await userEvent.click(canvas.getByRole('combobox', { name: 'Select a category' }));
     await userEvent.type(
-      await screen.findByRole('combobox', { name: 'Search categories' }),
+      await screen.findByRole('searchbox', { name: 'Search categories' }),
       'Trans',
     );
     await screen.findByRole('option', { name: 'Transport' });
+  },
+};
+
+export const UnknownValue: Story = {
+  render: () => (
+    <div style={{ display: 'grid', gap: 16, width: 280 }}>
+      <Combobox
+        optionList={OPTION_LIST}
+        value="removed"
+        placeholder="Select a category"
+        unknownValueLabel="Unknown category"
+      />
+      <Combobox optionList={OPTION_LIST} value="" placeholder="Select a category" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const unknownStyle = getComputedStyle(canvas.getByText('Unknown category'));
+    const placeholderStyle = getComputedStyle(canvas.getByText('Select a category'));
+
+    await expect(unknownStyle.fontStyle).toBe('italic');
+    await expect(placeholderStyle.fontStyle).toBe('normal');
+    await expect(unknownStyle.color).not.toBe(placeholderStyle.color);
+  },
+};
+
+export const OpenedWithKeyboard: Story = {
+  render: () => (
+    <div style={{ width: 280 }}>
+      <Combobox
+        optionList={LONG_OPTION_LIST}
+        value={CHOSEN_OPTION.value}
+        searchLabel="Search categories"
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('combobox', { name: CHOSEN_OPTION.label });
+
+    trigger.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    const input = await screen.findByRole('searchbox', { name: 'Search categories' });
+    const option = screen.getByRole('option', { name: CHOSEN_OPTION.label });
+    await waitFor(async () => {
+      await expect(input).toHaveFocus();
+    });
+    await expect(input).toHaveAttribute('aria-activedescendant', option.id);
+
+    await expectOptionInView(option);
   },
 };

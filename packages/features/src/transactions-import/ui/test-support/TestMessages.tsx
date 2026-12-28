@@ -25,10 +25,14 @@ const MESSAGES = {
     nearDuplicateWarningDescription:
       'These names look alike and will be created as separate categories:',
     nearDuplicateResultDescription: 'These names look alike, but they are separate categories:',
-    previewHint: 'Duplicate detection applies to unmodified re-uploads of the same file.',
+    previewHint: 'Rows that were imported before are recognized by their content.',
     executeButton: 'Import {count, plural, one {# transaction} other {# transactions}}',
     importing: 'Importing…',
     rowErrorsTitle: 'Row errors',
+    rowErrorsShown: 'Showing the first {shownCount, number} of {totalCount, number} errors.',
+    outdatedPreviewTitle: 'The data changed after the preview, so nothing was imported.',
+    outdatedPreviewDescription:
+      'The preview now shows the current numbers. Check them before you import.',
     resultTitle: 'Import complete',
     resultInserted: 'Transactions imported: {count}',
     resultSkippedDuplicates: 'Duplicates skipped: {count}',

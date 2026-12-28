@@ -1,6 +1,6 @@
-import type { ComponentProps, FC, ReactNode } from 'react';
+import type { ComponentProps, FC, PropsWithChildren, ReactNode } from 'react';
 
-import { Children, isValidElement } from 'react';
+import { Children, Fragment, isValidElement } from 'react';
 
 import { cn } from '../lib/utils';
 import { Typography } from '../typography/Typography';
@@ -15,7 +15,12 @@ export const CardAction: FC<ComponentProps<'div'>> = ({ className, ...props }) =
 );
 
 const checkHasCardAction = (children: ReactNode): boolean =>
-  Children.toArray(children).some((child) => isValidElement(child) && child.type === CardAction);
+  Children.toArray(children).some(
+    (child) =>
+      isValidElement<PropsWithChildren>(child) &&
+      (child.type === CardAction ||
+        (child.type === Fragment && checkHasCardAction(child.props.children))),
+  );
 
 export const CardHeader: FC<ComponentProps<'div'>> = ({ className, children, ...props }) => (
   <div

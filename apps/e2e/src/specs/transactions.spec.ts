@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
+import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
 import { accountTest as test } from '../support/account-test';
 import {
   importSampleTransactions,
@@ -14,6 +15,9 @@ import {
   SAMPLE_TRANSPORT_AMOUNT_LIST,
 } from '../support/sample-transactions';
 
+const VIEWPORT_BY_NAME = { desktop: DESKTOP_VIEWPORT, phone: PHONE_VIEWPORT };
+const SAMPLE_TOP_LEVEL_CATEGORY_COUNT = 4;
+const ONE_LINE = 1;
 const YEAR_STEP = 1;
 const LAST_YEAR = new Date().getFullYear() + YEAR_STEP;
 const PERIOD_OUT_OF_BOUNDS_LIST = ['1999-12', `${LAST_YEAR + YEAR_STEP}-01`];
@@ -256,12 +260,15 @@ test.describe('transactions: delete inside a view of the list', () => {
   });
 
   test('drops the rows that are already gone after a bulk delete', async ({ page }) => {
+    const remainingAmountList = SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING.filter(
+      (amount) => amount !== 'UAH 80.00',
+    );
     await openSampleTransactionList(page);
     await getRowByAmount(page, 'UAH 80.00').getByRole('checkbox').check();
     const otherPage = await page.context().newPage();
     await openSampleTransactionList(otherPage);
     await confirmDelete(otherPage, getRowByAmount(otherPage, 'UAH 80.00'));
-    await expect(getRowByAmount(otherPage, 'UAH 80.00')).toBeHidden();
+    await expect(getAmountList(otherPage)).toHaveText(remainingAmountList);
     await otherPage.close();
 
     await page
@@ -273,9 +280,7 @@ test.describe('transactions: delete inside a view of the list', () => {
     await expect(dialog.getByRole('alert')).toBeVisible();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
 
-    await expect(getAmountList(page)).toHaveText(
-      SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING.filter((amount) => amount !== 'UAH 80.00'),
-    );
+    await expect(getAmountList(page)).toHaveText(remainingAmountList);
   });
 });
 
@@ -522,4 +527,30 @@ test.describe('transactions: by-category drill-down', () => {
 
     await expect(page.getByRole('heading', { name: 'By category' })).toBeVisible();
   });
+
+  for (const [name, viewport] of Object.entries(VIEWPORT_BY_NAME)) {
+    test(`lines up the totals and closes the frame of every category on a ${name}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(`/transactions/by-category?period=${SAMPLE_PERIOD}`);
+      const categoryList = page.locator('[data-slot="accordion-item"]');
+      await expect(categoryList.filter({ hasText: 'Transport' })).toBeVisible();
+
+      const totalEndList = await page
+        .getByLabel('Category total')
+        .evaluateAll((elementList) =>
+          elementList.map((element) => Math.round(element.getBoundingClientRect().right)),
+        );
+      const bottomBorderList = await categoryList.evaluateAll((elementList) =>
+        elementList.map((element) => getComputedStyle(element).borderBottomWidth),
+      );
+
+      expect(totalEndList).toHaveLength(SAMPLE_TOP_LEVEL_CATEGORY_COUNT);
+      expect([...new Set(totalEndList)]).toHaveLength(ONE_LINE);
+      expect(bottomBorderList).toEqual(
+        Array.from({ length: SAMPLE_TOP_LEVEL_CATEGORY_COUNT }).fill('1px'),
+      );
+    });
+  }
 });

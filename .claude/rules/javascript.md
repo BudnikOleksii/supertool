@@ -29,6 +29,7 @@ Use these prefixes consistently:
 | ----------- | ---------------------------------------- | -------------------------------------- |
 | `get`       | Retrieve data from objects, calculations | `getConfig`, `getCorrelationId`        |
 | `fetch`     | External API calls, async data retrieval | `fetchFileAsBlob`, `fetchDocumentList` |
+| `load`      | A page loader (T-152)                    | `loadDashboardPage`                    |
 | `check`     | Boolean returns, validation, typeguards  | `checkIsObject`, `checkIsValid`        |
 | `format`    | Transform data appearance                | `formatCardNumber`, `formatDate`       |
 | `convert`   | Type/structure conversion                | `convertDateToTimestamp`               |

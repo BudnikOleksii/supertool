@@ -14,27 +14,17 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@hookform/resolvers": "catalog:",
     "@supertool/app-shell": "workspace:*",
     "@supertool/config": "workspace:*",
-    "@supertool/core": "workspace:*",
-    "@supertool/entities": "workspace:*",
-    "@supertool/features": "workspace:*",
-    "@supertool/lib": "workspace:*",
-    "@supertool/shell": "workspace:*",
-    "@supertool/ui": "workspace:*",
+    "@supertool/surfaces": "workspace:*",
     "deepmerge": "4.3.1",
-    "lucide-react": "catalog:",
     "next": "catalog:",
     "next-intl": "catalog:",
-    "next-themes": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-hook-form": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@supertool/port-fakes": "workspace:*",
     "@supertool/typescript-config": "workspace:*",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",

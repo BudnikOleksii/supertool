@@ -13,6 +13,7 @@ export interface ImportActionError {
   status: 'error';
   code: ImportErrorKey;
   rowErrorList?: string[] | undefined;
+  rowErrorCount?: number | undefined;
 }
 
 export type PreviewTransactionImportState =

@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import type { ComboboxProps } from './Combobox';
+
 import { Combobox } from './Combobox';
 
 const OPTION_LIST = [
@@ -15,12 +17,72 @@ beforeAll(() => {
   globalThis.HTMLElement.prototype.releasePointerCapture = () => {};
 });
 
+const getSearchInput = (): HTMLElement =>
+  screen.getByLabelText('Search options', { selector: 'input' });
+
+const getHighlightedLabel = (): string | null => {
+  const optionId = getSearchInput().getAttribute('aria-activedescendant');
+
+  return optionId === null
+    ? null
+    : (screen.getAllByRole('option').find(({ id }) => id === optionId)?.textContent ?? null);
+};
+
+const openList = (): HTMLElement => {
+  render(
+    <Combobox optionList={OPTION_LIST} searchLabel="Search options" onValueChange={vi.fn()} />,
+  );
+  fireEvent.click(screen.getByRole('combobox'));
+
+  return getSearchInput();
+};
+
 const pressOutside = () => {
   fireEvent.pointerDown(document.body);
   fireEvent.mouseDown(document.body);
   fireEvent.pointerUp(document.body);
   fireEvent.mouseUp(document.body);
   fireEvent.click(document.body);
+};
+
+const renderCombobox = (props: Partial<ComboboxProps> = {}) => {
+  const onValueChange = vi.fn();
+  render(
+    <Combobox
+      optionList={OPTION_LIST}
+      searchLabel="Search options"
+      onValueChange={onValueChange}
+      {...props}
+    />,
+  );
+  const trigger = screen.getByRole('combobox');
+  act(() => {
+    trigger.focus();
+  });
+
+  return { onValueChange, trigger };
+};
+
+const waitForClosedList = async (): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+};
+
+const waitForFocus = async (getElement: () => HTMLElement): Promise<void> => {
+  await waitFor(() => {
+    expect(document.activeElement).toBe(getElement());
+  });
+};
+
+const closeByOutsidePress = async (trigger: HTMLElement): Promise<void> => {
+  fireEvent.click(trigger);
+  await waitForFocus(getSearchInput);
+  pressOutside();
+  await waitForClosedList();
+  act(() => {
+    trigger.focus();
+  });
 };
 
 describe('Combobox', () => {
@@ -41,7 +103,7 @@ describe('Combobox', () => {
     );
 
     fireEvent.click(screen.getByRole('combobox'));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Search options' }), {
+    fireEvent.change(getSearchInput(), {
       target: { value: 'Eng' },
     });
 
@@ -76,7 +138,7 @@ describe('Combobox', () => {
     );
 
     fireEvent.click(screen.getByRole('combobox'));
-    const input = screen.getByRole('combobox', { name: 'Search options' });
+    const input = getSearchInput();
     fireEvent.change(input, { target: { value: 'zzz' } });
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -96,7 +158,7 @@ describe('Combobox', () => {
     );
 
     fireEvent.click(screen.getByRole('combobox'));
-    const input = screen.getByRole('combobox', { name: 'Search options' });
+    const input = getSearchInput();
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.keyDown(input, { key: 'Enter' });
 
@@ -110,7 +172,7 @@ describe('Combobox', () => {
 
     fireEvent.click(screen.getByRole('combobox'));
 
-    const input = screen.getByRole('combobox', { name: 'Search options' });
+    const input = getSearchInput();
     const listbox = screen.getByRole('listbox');
     expect(input.getAttribute('aria-controls')).toBe(listbox.id);
     expect(screen.getByRole('combobox', { name: 'Search...' }).getAttribute('aria-controls')).toBe(
@@ -132,7 +194,7 @@ describe('Combobox', () => {
       trigger.focus();
     });
     fireEvent.click(trigger);
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Search options' }), {
+    fireEvent.keyDown(getSearchInput(), {
       key: 'Escape',
     });
 
@@ -159,10 +221,7 @@ describe('Combobox', () => {
     );
 
     fireEvent.click(screen.getByRole('combobox'));
-    const isNotPrevented = fireEvent.keyDown(
-      screen.getByRole('combobox', { name: 'Search options' }),
-      { key: 'Tab' },
-    );
+    const isNotPrevented = fireEvent.keyDown(getSearchInput(), { key: 'Tab' });
 
     expect(isNotPrevented).toBe(false);
     screen.getByRole('listbox');
@@ -196,5 +255,257 @@ describe('Combobox popup', () => {
     fireEvent.click(screen.getByRole('combobox'));
 
     screen.getByRole('dialog', { name: 'Search options' });
+  });
+});
+
+describe('Combobox keys in the open list', () => {
+  it.each([
+    ['ArrowUp goes from the first option to the last one', ['Home', 'ArrowUp'], 'German'],
+    ['ArrowDown goes from the last option to the first one', ['End', 'ArrowDown'], 'English'],
+    ['Home goes to the first option', ['End', 'Home'], 'English'],
+    ['End goes to the last option', ['End'], 'German'],
+  ])('%s', (_name, keyList, expectedLabel) => {
+    const input = openList();
+
+    for (const key of keyList) {
+      fireEvent.keyDown(input, { key });
+    }
+
+    expect(getHighlightedLabel()).toBe(expectedLabel);
+  });
+
+  it('removes the highlight when the user types', () => {
+    const input = openList();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(getHighlightedLabel()).toBe('English');
+
+    fireEvent.change(input, { target: { value: 'n' } });
+
+    expect(getHighlightedLabel()).toBeNull();
+  });
+
+  it('returns the focus to the trigger after Enter has picked an option', async () => {
+    const input = openList();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(input);
+    });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('combobox'));
+    });
+  });
+});
+
+describe('Combobox with a value outside the options', () => {
+  it('shows the unknown text and not the placeholder', () => {
+    render(
+      <Combobox
+        optionList={OPTION_LIST}
+        value="fr"
+        placeholder="Pick a language"
+        unknownValueLabel="Unknown language"
+        onValueChange={vi.fn()}
+      />,
+    );
+
+    const trigger = screen.getByRole('combobox', { name: 'Unknown language' });
+
+    expect(trigger.textContent).toContain('Unknown language');
+    expect(trigger.textContent).not.toContain('Pick a language');
+    expect(trigger.hasAttribute('data-unknown')).toBe(true);
+  });
+
+  it.each([
+    ['an empty value', { value: '' }],
+    ['no value', {}],
+  ])('shows the placeholder for %s', (_name, props) => {
+    render(
+      <Combobox
+        optionList={OPTION_LIST}
+        placeholder="Pick a language"
+        unknownValueLabel="Unknown language"
+        {...props}
+      />,
+    );
+
+    const trigger = screen.getByRole('combobox', { name: 'Pick a language' });
+
+    expect(trigger.textContent).not.toContain('Unknown language');
+    expect(trigger.hasAttribute('data-unknown')).toBe(false);
+  });
+
+  it('does not mark an option as chosen', () => {
+    const { trigger } = renderCombobox({ value: 'fr' });
+
+    fireEvent.click(trigger);
+
+    expect(
+      screen.getAllByRole('option').map((option) => option.getAttribute('aria-selected')),
+    ).toEqual(['false', 'false', 'false']);
+  });
+
+  it('keeps the value when the list is opened and closed', async () => {
+    const { onValueChange, trigger } = renderCombobox({ value: 'fr' });
+
+    fireEvent.click(trigger);
+    fireEvent.keyDown(getSearchInput(), { key: 'Escape' });
+    await waitForClosedList();
+
+    expect(onValueChange).not.toHaveBeenCalled();
+    screen.getByRole('combobox', { name: 'Unknown value' });
+  });
+
+  it('reports the option that the user picks', () => {
+    const { onValueChange, trigger } = renderCombobox({ value: 'fr' });
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('option', { name: 'German' }));
+
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('de');
+  });
+});
+
+describe('Combobox roles', () => {
+  it('has one combobox, the trigger, while it is closed and while it is open', () => {
+    render(
+      <Combobox
+        optionList={OPTION_LIST}
+        value="uk"
+        searchLabel="Search options"
+        onValueChange={vi.fn()}
+      />,
+    );
+    const trigger = screen.getByRole('combobox', { name: 'Ukrainian' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(trigger);
+
+    expect(screen.getAllByRole('combobox')).toEqual([trigger]);
+    expect(trigger.getAttribute('aria-label')).toBe('Ukrainian');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('gives the search input the role searchbox and the link to the highlighted option', () => {
+    render(
+      <Combobox optionList={OPTION_LIST} searchLabel="Search options" onValueChange={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByRole('combobox'));
+
+    const input = screen.getByRole('searchbox', { name: 'Search options' });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+
+    expect(input.getAttribute('aria-controls')).toBe(screen.getByRole('listbox').id);
+    expect(input.getAttribute('aria-autocomplete')).toBe('list');
+    expect(input.getAttribute('aria-activedescendant')).toBe(
+      screen.getByRole('option', { name: 'English' }).id,
+    );
+    expect(input.hasAttribute('aria-expanded')).toBe(false);
+  });
+});
+
+describe('Combobox opened from the keyboard', () => {
+  const OPENING_KEY_LIST = ['ArrowDown', 'Enter', ' '];
+
+  describe.each(OPENING_KEY_LIST)('with the key "%s"', (key) => {
+    it.each([
+      ['the chosen option', 'uk', 'Ukrainian'],
+      ['the first option when nothing is chosen', '', 'English'],
+      ['the first option when the value is unknown', 'fr', 'English'],
+    ])('highlights %s', (_name, value, expectedLabel) => {
+      const { onValueChange, trigger } = renderCombobox({ value });
+
+      const isNotPrevented = fireEvent.keyDown(trigger, { key });
+
+      expect(isNotPrevented).toBe(false);
+      expect(getHighlightedLabel()).toBe(expectedLabel);
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it('highlights nothing in an empty list', () => {
+      const { trigger } = renderCombobox({ optionList: [] });
+
+      fireEvent.keyDown(trigger, { key });
+
+      expect(getSearchInput().hasAttribute('aria-activedescendant')).toBe(false);
+    });
+
+    it('does not open a disabled control', () => {
+      const { trigger } = renderCombobox({ disabled: true });
+
+      fireEvent.keyDown(trigger, { key });
+
+      expect(screen.queryByRole('listbox')).toBeNull();
+    });
+  });
+
+  it('highlights nothing after a click', () => {
+    const { trigger } = renderCombobox({ value: 'uk' });
+
+    fireEvent.click(trigger);
+
+    expect(getHighlightedLabel()).toBeNull();
+  });
+
+  it('forgets the highlight and the search when it closes on Escape', async () => {
+    const { trigger } = renderCombobox({ value: 'uk' });
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    fireEvent.change(getSearchInput(), { target: { value: 'n' } });
+    fireEvent.keyDown(getSearchInput(), { key: 'ArrowDown' });
+    expect(getHighlightedLabel()).toBe('English');
+    fireEvent.keyDown(getSearchInput(), { key: 'Escape' });
+    await waitForClosedList();
+
+    fireEvent.click(trigger);
+
+    expect(getHighlightedLabel()).toBeNull();
+    expect(getSearchInput()).toHaveProperty('value', '');
+  });
+
+  it.each(['Enter', 'Escape'])(
+    'returns the focus to the trigger on %s, also after an earlier outside press',
+    async (closingKey) => {
+      const { trigger } = renderCombobox();
+      await closeByOutsidePress(trigger);
+
+      fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+      await waitForFocus(getSearchInput);
+      fireEvent.keyDown(getSearchInput(), { key: closingKey });
+
+      await waitForClosedList();
+      await waitForFocus(() => trigger);
+    },
+  );
+
+  it('ignores the repeats of the Enter that opened it', () => {
+    const { onValueChange, trigger } = renderCombobox({ value: 'uk' });
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+
+    const isNotPrevented = fireEvent.keyDown(getSearchInput(), { key: 'Enter', repeat: true });
+
+    expect(isNotPrevented).toBe(false);
+    screen.getByRole('listbox');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('picks with a new Enter after the one that opened it', () => {
+    const { onValueChange, trigger } = renderCombobox({ value: 'uk' });
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    fireEvent.keyDown(getSearchInput(), { key: 'Enter', repeat: true });
+
+    fireEvent.keyDown(getSearchInput(), { key: 'ArrowDown' });
+    fireEvent.keyDown(getSearchInput(), { key: 'Enter' });
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('de');
+  });
+
+  it('ignores the repeats of the Space that opened it, and lets the next Space be typed', () => {
+    const { trigger } = renderCombobox();
+    fireEvent.keyDown(trigger, { key: ' ' });
+    const input = getSearchInput();
+
+    expect(fireEvent.keyDown(input, { key: ' ', repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(input, { key: ' ' })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: ' ', repeat: true })).toBe(true);
   });
 });

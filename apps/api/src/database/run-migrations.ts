@@ -2,12 +2,14 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 
+import { runWithStartLock } from './run-with-start-lock';
+
 interface RunMigrationsOptions {
   databaseUrl: string;
   migrationsFolder: string;
 }
 
-export const runMigrations = async ({
+const applyMigrations = async ({
   databaseUrl,
   migrationsFolder,
 }: RunMigrationsOptions): Promise<void> => {
@@ -18,3 +20,9 @@ export const runMigrations = async ({
     await pool.end();
   }
 };
+
+export const runMigrations = async (options: RunMigrationsOptions): Promise<void> =>
+  runWithStartLock({
+    databaseUrl: options.databaseUrl,
+    run: () => applyMigrations(options),
+  });

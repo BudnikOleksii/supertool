@@ -8,8 +8,8 @@ Long-form companion of the root `AGENTS.md` (hard rule 5: tests ship in the same
 |---|---|---|---|
 | API unit specs | `apps/api/src/**/*.spec.ts`, next to the code | Vitest + SWC, `node` environment | `pnpm --filter @supertool/api test` |
 | API integration specs | `apps/api/test/integration/<feature>.integration.spec.ts` | Vitest + Testcontainers (Postgres 16) | same command; needs Docker |
-| Frontend unit and component tests | `src/**/*.test.ts(x)` in `apps/money-tracker` and `packages/{entities,features,shell,app-shell,port-fakes}`, `packages/shared/{ui,lib,config,core}`, `packages/adapters/{auth,backend-api,env,error-reporter}` | Vitest + jsdom + Testing Library; `node` environment in the packages without React components, except `adapters/auth`, whose client runs in the browser | `pnpm --filter @supertool/<name> test` |
-| Story tests and the a11y gate | every story in `apps/storybook/src/stories/` | Vitest browser mode (headless Chromium) via `@storybook/addon-vitest`; axe violations fail | `pnpm turbo run test --filter=@supertool/storybook --force`; see `apps/storybook/AGENTS.md` |
+| Frontend unit and component tests | `src/**/*.test.ts(x)` in `apps/money-tracker` and `packages/{entities,features,surfaces,widgets,app-shell,port-fakes}`, `packages/shared/{ui,lib,config,core}`, `packages/adapters/{auth,backend-api,env,error-reporter}` | Vitest + jsdom + Testing Library; `node` environment in the packages without React components, except `adapters/auth`, whose client runs in the browser | `pnpm --filter @supertool/<name> test` |
+| Story tests and the a11y gate | every story in `apps/storybook/src/stories/`, in both themes | Vitest browser mode (headless Chromium) via `@storybook/addon-vitest`; axe violations fail | `pnpm turbo run test --filter=@supertool/storybook --force`; see `apps/storybook/AGENTS.md` |
 | Ops script tests | `scripts/ops/*.test.mjs`, `scripts/check-ai-setup.test.mjs`, `scripts/check-i18n-parity.test.mjs` | Vitest | `pnpm --filter @supertool/ops-scripts test` |
 | Browser flows and visual baselines | `apps/e2e/src/specs/` | Playwright in a pinned container | the job `e2e` of the pull request; by hand one spec, see `apps/e2e/AGENTS.md` |
 
@@ -46,6 +46,10 @@ Each spec file, except `build-output.integration.spec.ts`, `database-outage.inte
 | `http-client.ts` | `createHttpClient(() => baseUrl)` with JSON request helpers |
 | `raw-http-client.ts` | `createRawHttpClient(() => baseUrl)` with `rawGet`: the raw, still compressed body and the headers; rejects after a deadline |
 | `auth-client.ts` | `buildTestUser(suffix)`, `createAuthClient(httpClient)` with `registerAndSignIn` returning the session cookie |
+| `import-client.ts` | `createImportClient({ getBaseUrl, getPool })`: import, preview, seed, edit and rename for one account, `exportFile`, `previewFile` and `importFile`, which download the CSV or JSON export and send a file with a given name and text, `requestImport`, which sends preview tokens and returns the raw answer, and `expectIngestAddsOnly`, which compares the preview, the counts and the stored rows of an import |
+| `import-rows.ts` | `VALID_IMPORT_ROW`, and `WRONG_FIELD_ROW_LIST` and `WRONG_ROW_LIST`: wrong rows of a file, each with the full error text that the row check gives |
+| `seed-data-dir.ts` | `createSeedDataDir(content)`: writes a seed file into a temporary directory and returns `dataDir` (for `runSeed` and `loadSeedData`) and `remove` |
+| `wait-for-blocked-connections.ts` | `waitForBlockedConnections(pool, count)`: waits until exactly that many connections of the database wait for a lock and returns their pids; `waitUntilFound` polls any other state until a deadline. Use them instead of a fixed sleep in a test of a race: a connection of the test holds the lock, and releases it when the others are blocked |
 | `decimal-safe-sums.ts` | sums of money per currency computed with `decimal.js`, for assertions that must not use floats |
 
 Skeleton (the full example is `apps/api/test/integration/users-profile.integration.spec.ts`):
@@ -84,7 +88,7 @@ afterAll(async () => {
 - `apps/money-tracker/vitest.config.mts` sets `oxc: { jsx: 'react-jsx' }`: the app's tsconfig keeps JSX as `preserve` for Next.js, and Vitest needs it transformed.
 - Tests are co-located and named after the unit: `Button.test.tsx` next to `Button.tsx`, `format-amount.test.ts` next to `format-amount.ts`.
 - Server reads (`api/` segment of `packages/features` and `packages/entities`), action factories (`api/` segment of a slice) and their bindings (`packages/app-shell/src/server-actions/`) are tested as plain functions next to the file.
-- React Testing Library cannot render an async server component nested inside another one. Keep the inner component synchronous and pass it what it needs as props (`TransactionCard` inside the async `TransactionList`).
+- An async server component nested inside another one renders only with `await act(async () => render(…))`, and React warns about it. The tests of a screen do it ([packages/surfaces/AGENTS.md](../../../packages/surfaces/AGENTS.md)). Inside a slice keep the inner component synchronous and pass it what it needs as props (`TransactionCard` inside the async `TransactionList`).
 - There is no `@testing-library/jest-dom`: use core Vitest matchers on DOM values (`getAttribute`, `hasAttribute`, `classList`, `toBeNull`).
 - Open-state tests of popups in jsdom: stub `HTMLElement.prototype.scrollIntoView`, `hasPointerCapture` and `releasePointerCapture` in `beforeAll`, then open with `fireEvent.click` or an `Enter` keydown; the content renders into the portal.
 

@@ -39,6 +39,7 @@ describe('the actions of the import', () => {
       topLevelCategoriesToCreateList: [],
       childCategoriesToCreateList: [],
       nearDuplicateClusterList: [],
+      previewToken: 'preview-token',
     };
     const importPreview = vi.fn().mockResolvedValue(preview);
     createServerPorts.mockResolvedValue(
@@ -52,7 +53,7 @@ describe('the actions of the import', () => {
     expect(importPreview).toHaveBeenCalledExactlyOnceWith(THE_FILE);
   });
 
-  it('imports the file with the ports of the request', async () => {
+  it('imports the file and its token with the ports of the request', async () => {
     const report = {
       inserted: 1,
       skippedDuplicates: 0,
@@ -65,10 +66,13 @@ describe('the actions of the import', () => {
       createFakeServerPorts({ backendApi: { transactions: { importExecute } } }),
     );
 
-    expect(await executeTransactionImport(prepareFormData())).toEqual({
+    const formData = prepareFormData();
+    formData.append('previewToken', 'preview-token');
+
+    expect(await executeTransactionImport(formData)).toEqual({
       status: 'success',
       report,
     });
-    expect(importExecute).toHaveBeenCalledExactlyOnceWith(THE_FILE);
+    expect(importExecute).toHaveBeenCalledExactlyOnceWith(THE_FILE, 'preview-token');
   });
 });

@@ -313,6 +313,25 @@ describe('transaction categories (Testcontainers Postgres)', () => {
     expect(await countTransactionsForCategory(scenario.withTransactions.id)).toBe(ONE_TRANSACTION);
   });
 
+  it('keeps the transactions in their category when the delete fails after moving them (422)', async () => {
+    const user = buildTestUser('rollback');
+    const cookie = await registerAndSignIn(user);
+    const userId = await resolveUserId(user.email);
+    const { parent } = await seedParentAndChild(cookie);
+    const target = await createCategory(cookie, { name: 'Leisure', type: 'expense' });
+    await insertTransaction({ userId, categoryId: parent.id, type: 'expense' });
+
+    const response = await deleteJson(
+      `${CATEGORIES_PATH}/${parent.id}`,
+      { reassignTransactionsToCategoryId: target.id },
+      cookie,
+    );
+
+    await verifyTargetRequired(response);
+    expect(await countTransactionsForCategory(parent.id)).toBe(ONE_TRANSACTION);
+    expect(await countTransactionsForCategory(target.id)).toBe(NO_ROWS);
+  });
+
   it('prevents moving a category under one of its descendants (409)', async () => {
     const cookie = await registerAndSignIn(buildTestUser('cycle'));
     const parent = await createCategory(cookie, { name: 'Travel', type: 'expense' });

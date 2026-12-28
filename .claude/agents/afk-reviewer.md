@@ -41,4 +41,4 @@ If the stack cannot be started, end with `VERDICT: blocked` and the exact reason
 
 ## Report
 
-Numbered must-fix findings (file, line, what is wrong, why), then nits, then a `Story candidates` list when you found work outside the story (never a finding, never an issue), then the gate results, the visual-QA evidence (the screens and states captured) and the risky paths. Last line: `VERDICT: pass` when there is no must-fix, `VERDICT: changes` otherwise, or `VERDICT: blocked` when you could not finish the review (the QA stack, a denied command you needed).
+Numbered must-fix findings (file, line, what is wrong, why), then nits, then a `Story candidates` list when you found work outside the story (never a finding, never an issue), then the gate results, the visual-QA evidence (the screens and states captured, the checkout that served `:3000`, the clean seed, and the restored seed after captures that changed data) and the risky paths. Last line: `VERDICT: pass` when there is no must-fix, `VERDICT: changes` otherwise, or `VERDICT: blocked` when you could not finish the review (the QA stack, a denied command you needed).

@@ -80,17 +80,17 @@ export const BreadcrumbSeparator: FC<HTMLAttributes<HTMLSpanElement>> = ({
   </span>
 );
 
-export const BreadcrumbEllipsis: FC<HTMLAttributes<HTMLSpanElement>> = ({
+interface BreadcrumbEllipsisProps extends HTMLAttributes<HTMLSpanElement> {
+  label?: string;
+}
+
+export const BreadcrumbEllipsis: FC<BreadcrumbEllipsisProps> = ({
   className,
+  label = 'More',
   ...props
 }) => (
-  <span
-    data-slot="breadcrumb-ellipsis"
-    role="presentation"
-    aria-hidden
-    className={cn(styles.ellipsis, className)}
-    {...props}
-  >
+  <span data-slot="breadcrumb-ellipsis" className={cn(styles.ellipsis, className)} {...props}>
     <MoreHorizontal size={ICON_SIZE} aria-hidden />
+    <span className={styles.ellipsisLabel}>{label}</span>
   </span>
 );

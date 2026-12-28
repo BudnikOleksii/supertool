@@ -1,0 +1,41 @@
+'use client';
+
+import type { FC } from 'react';
+
+import { useLocale, useTranslations } from 'next-intl';
+
+import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import type { LocaleCode } from '@supertool/config/src/i18n/locales';
+import { checkIsLocaleCode, LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
+import { Select } from '@supertool/ui/src/select/Select';
+
+interface Props {
+  onLocaleChange: (locale: LocaleCode) => void;
+}
+
+export const LocaleSwitcher: FC<Props> = ({ onLocaleChange }) => {
+  const translate = useTranslations(`${I18N_NAMESPACE.appFrame}.localeSwitcher`);
+  const locale = useLocale();
+
+  const handleLocaleChange = (value: string) => {
+    if (!checkIsLocaleCode(value)) {
+      return;
+    }
+
+    onLocaleChange(value);
+  };
+
+  const optionList = LOCALE_CODE_LIST.map((localeCode) => ({
+    value: localeCode,
+    label: translate(localeCode),
+  }));
+
+  return (
+    <Select
+      value={locale}
+      onValueChange={handleLocaleChange}
+      optionList={optionList}
+      ariaLabel={translate('label')}
+    />
+  );
+};

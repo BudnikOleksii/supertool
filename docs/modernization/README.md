@@ -97,8 +97,8 @@ This table is an index. The status of an open card is its GitHub issue (T-21): t
 | [ARCH-06](tasks/ARCH-06-entities.md) | Entities: period, category, transaction, session | ARCH-04, ARCH-05 | M | done |
 | [ARCH-07](tasks/ARCH-07-feature-slice-skill.md) | Feature-slice skill + two reference slices (`transactions-export`, `transaction-delete`) with baseline specs | ARCH-05, ARCH-06 | M | done |
 | [ARCH-08](tasks/ARCH-08-feature-slices.md) | Migrate the 12 remaining feature slices (seven PRs, up to three in parallel), each with its baseline spec | ARCH-07, ARCH-03 | XL | done |
-| [ARCH-09](tasks/ARCH-09-widgets-surfaces-shell.md) | Widgets (`app-frame`), 7 surfaces, app-shell; thin `apps/money-tracker` | ARCH-08 | L | [#235](https://github.com/BudnikOleksii/supertool/issues/235) |
-| [ARCH-10](tasks/ARCH-10-close-contour.md) | Close the contour: delete legacy packages, suppressions, legacy rules | ARCH-09 | M | [#236](https://github.com/BudnikOleksii/supertool/issues/236) |
+| [ARCH-09](tasks/ARCH-09-widgets-surfaces-shell.md) | Widgets (`app-frame`), 7 surfaces, app-shell; thin `apps/money-tracker` | ARCH-08 | L | done |
+| [ARCH-10](tasks/ARCH-10-close-contour.md) | Close the contour: delete legacy packages, suppressions, legacy rules | ARCH-09 | M | done |
 | [ARCH-11](tasks/ARCH-11-api-boundaries.md) | API (NestJS) layer boundaries as lint rules | ARCH-02 | S | done |
 | **WS4 — Custom SDD** |||||
 | [SDD-01](tasks/SDD-01-finalize-design.md) | Close open questions; write the framework spec | — | M | done |
@@ -117,7 +117,7 @@ This table is an index. The status of an open card is its GitHub issue (T-21): t
 | [SDD-12](tasks/SDD-12-fewer-team-lead-stops.md) | Fewer stops of the team lead: a denied side step does not stop a finished phase; tighter budgets; one gate script | SDD-11 | M | done |
 | **Carried-over debt (open items of the BMAD ledger, saved by AI-03; triaged on 2026-12-21, T-66; the verdict of every item is in its card)** |||||
 | [DEBT-01](tasks/DEBT-01-auth-fetch-resilience.md) | Auth and fetch-edge resilience (frontend) (every item moved to its ARCH card or closed; #14 waits for its trigger) | — | M | done |
-| [DEBT-02](tasks/DEBT-02-import-seed-engine.md) | Import and seed engine correctness (engine frozen until ARCH-10; UI items moved to ARCH-08) | ARCH-10 | L | [#239](https://github.com/BudnikOleksii/supertool/issues/239) |
+| [DEBT-02](tasks/DEBT-02-import-seed-engine.md) | Import and seed engine correctness (engine items: stories #340 to #345; UI items: ARCH-08) | ARCH-10 | L | done |
 | [DEBT-03](tasks/DEBT-03-concurrency-multi-instance.md) | Concurrency, multi-instance readiness, security posture (API) | — | M | [#240](https://github.com/BudnikOleksii/supertool/issues/240) |
 | [DEBT-04](tasks/DEBT-04-api-robustness-tests.md) | API robustness and test hardening | — | M | [#241](https://github.com/BudnikOleksii/supertool/issues/241) |
 | [DEBT-05](tasks/DEBT-05-frontend-ux-edges.md) | Transactions, dashboard, navigation and landing UX edges (every item of the triage moved to its ARCH card; #29 to #38 wait for their trigger) | ARCH-03 | L | done |

@@ -4,6 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { AspectRatio } from './AspectRatio';
 
 const SLOT_SELECTOR = '[data-slot="aspect-ratio"]';
+const WIDESCREEN_WIDTH = 16;
+const WIDESCREEN_HEIGHT = 9;
+const DEFAULT_RATIO = String(WIDESCREEN_WIDTH / WIDESCREEN_HEIGHT);
+const ZERO_RATIO = 0;
+const NEGATIVE_RATIO = -1;
 
 describe('AspectRatio', () => {
   it('renders its children', () => {
@@ -51,5 +56,22 @@ describe('AspectRatio', () => {
     expect(node?.tagName).toBe('FIGURE');
     expect(node?.style.getPropertyValue('--aspect-ratio')).toBe('1');
     screen.getByText('content');
+  });
+
+  it.each([
+    ZERO_RATIO,
+    NEGATIVE_RATIO,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+  ])('uses the default ratio for the ratio %s', (ratio) => {
+    const { container } = render(
+      <AspectRatio ratio={ratio}>
+        <span>content</span>
+      </AspectRatio>,
+    );
+    const node = container.querySelector<HTMLElement>(SLOT_SELECTOR);
+
+    expect(node?.style.getPropertyValue('--aspect-ratio')).toBe(DEFAULT_RATIO);
   });
 });

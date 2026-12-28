@@ -12,7 +12,7 @@ const SCRIPT_PATH = fileURLToPath(new URL('check-i18n-parity.mjs', import.meta.u
 const MESSAGES_DIR = join('apps', 'demo', 'messages');
 const MULTILINE_MALFORMED_SOURCE = '{\n  "a": x\n}';
 
-const THEME_CONSTANT_PATH = 'packages/shell/src/components/theme-switcher/constants.ts';
+const THEME_CONSTANT_PATH = 'packages/widgets/src/app-frame/model/theme-option.ts';
 const LOCALE_CONSTANT_PATH = 'packages/shared/config/src/i18n/locales.ts';
 const SCRIPT_FILE_LIST = ['check-i18n-parity.mjs', 'ops/constant-list.mjs'];
 
@@ -44,24 +44,24 @@ const SWITCHER_CASE_LIST = [
 const prepareLabelMap = (valueList) =>
   Object.fromEntries(['label', ...valueList].map((value) => [value, `Label of ${value}`]));
 
-const prepareNavigation = () => ({
+const prepareAppFrame = () => ({
   themeSwitcher: prepareLabelMap(THEME_OPTION_LIST),
   localeSwitcher: prepareLabelMap(LOCALE_CODE_LIST),
 });
 
-const prepareNavigationWithout = ({ switcher, value }) => {
-  const navigation = prepareNavigation();
+const prepareAppFrameWithout = ({ switcher, value }) => {
+  const appFrame = prepareAppFrame();
 
-  delete navigation[switcher][value];
+  delete appFrame[switcher][value];
 
-  return navigation;
+  return appFrame;
 };
 
 const prepareFileMap = () => ({
-  'en/navigation.json': prepareNavigation(),
+  'en/app-frame.json': prepareAppFrame(),
   'en/home-page.json': { title: 'Home', subtitle: 'Welcome' },
   'en/sign-in-page.json': { title: 'Sign in', submit: 'Go' },
-  'uk/navigation.json': prepareNavigation(),
+  'uk/app-frame.json': prepareAppFrame(),
   'uk/home-page.json': { title: 'Home', subtitle: 'Welcome' },
   'uk/sign-in-page.json': { title: 'Sign in', submit: 'Go' },
 });
@@ -197,7 +197,7 @@ describe('unreadable content', () => {
     const actual = runParity({
       ...prepareFileMap(),
       'en/home-page.json': MULTILINE_MALFORMED_SOURCE,
-      'fr/navigation.json': prepareNavigation(),
+      'fr/app-frame.json': prepareAppFrame(),
       'fr/home-page.json': { title: 'Accueil' },
       'fr/sign-in-page.json': { title: 'Connexion', submit: 'Go' },
     });
@@ -251,7 +251,7 @@ describe('empty namespace files', () => {
       ...prepareFileMap(),
       'en/home-page.json': {},
       'uk/home-page.json': {},
-      'fr/navigation.json': prepareNavigation(),
+      'fr/app-frame.json': prepareAppFrame(),
       'fr/home-page.json': { title: 'Accueil' },
       'fr/sign-in-page.json': { title: 'Connexion', submit: 'Go' },
     });
@@ -416,7 +416,7 @@ describe('empty sections', () => {
       ...prepareFileMap(),
       'en/home-page.json': { ...HOME_PAGE, section: {} },
       'uk/home-page.json': { ...HOME_PAGE, section: {} },
-      'fr/navigation.json': prepareNavigation(),
+      'fr/app-frame.json': prepareAppFrame(),
       'fr/home-page.json': { ...HOME_PAGE, section: { title: 'Section' } },
       'fr/sign-in-page.json': { title: 'Connexion', submit: 'Go' },
     });
@@ -438,14 +438,90 @@ describe('empty sections', () => {
 
     expect(actual.status).toBe(0);
   });
+});
 
-  it('does not treat an empty array as a section', () => {
+describe('arrays', () => {
+  const HOME_PAGE = { title: 'Home', subtitle: 'Welcome' };
+
+  it.each(['en', 'uk'])('reports an array that is empty in %s and absent elsewhere', (locale) => {
     const actual = runParity({
       ...prepareFileMap(),
-      'en/home-page.json': { ...HOME_PAGE, list: [] },
+      [`${locale}/home-page.json`]: { ...HOME_PAGE, steps: [] },
     });
 
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      `${join(MESSAGES_DIR, locale, 'home-page.json')}: array "steps" is empty (another locale does not have the same empty array)`,
+    ]);
+  });
+
+  it('reports the empty array next to the extra key of the other locale', () => {
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': { ...HOME_PAGE, steps: [] },
+      'uk/home-page.json': { ...HOME_PAGE, steps: ['One'] },
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringMatching(/en\/home-page\.json: array "steps" is empty/u),
+      expect.stringMatching(/uk\/home-page\.json: extra key "steps\.0"/u),
+    ]);
+  });
+
+  it('reports a nested empty array with its full key path', () => {
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': { outer: { title: 'Outer', steps: [] } },
+      'uk/home-page.json': { outer: { title: 'Outer' } },
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringMatching(/en\/home-page\.json: array "outer\.steps" is empty/u),
+    ]);
+  });
+
+  it('does not take an empty section for the same empty array', () => {
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': { ...HOME_PAGE, steps: [] },
+      'uk/home-page.json': { ...HOME_PAGE, steps: {} },
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringMatching(/en\/home-page\.json: array "steps" is empty/u),
+      expect.stringMatching(/uk\/home-page\.json: section "steps" is empty/u),
+    ]);
+  });
+
+  it.each([
+    { state: 'empty', steps: [] },
+    { state: 'filled', steps: ['One', 'Two'] },
+  ])('passes when the same $state array is in every locale', ({ steps }) => {
+    const homePage = { ...HOME_PAGE, steps };
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': homePage,
+      'uk/home-page.json': homePage,
+    });
+
+    expect(actual.problemList).toEqual([]);
     expect(actual.status).toBe(0);
+  });
+
+  it('reports only the missing item of a shorter array', () => {
+    const actual = runParity({
+      ...prepareFileMap(),
+      'en/home-page.json': { ...HOME_PAGE, steps: ['One', 'Two'] },
+      'uk/home-page.json': { ...HOME_PAGE, steps: ['One'] },
+    });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringMatching(/uk\/home-page\.json: missing key "steps\.1"/u),
+    ]);
   });
 });
 
@@ -460,7 +536,7 @@ describe('required locales', () => {
   });
 
   it('requires the flat file of a locale that is only in the constant', () => {
-    const messages = { navigation: prepareNavigation() };
+    const messages = { appFrame: prepareAppFrame() };
     const actual = runCopiedParity(prepareConstantSourceMapWithFrench(), {
       'en.json': messages,
       'uk.json': messages,
@@ -510,11 +586,11 @@ describe('switcher constants', () => {
   it.each(SWITCHER_CASE_LIST)(
     'reports $constantName value "$value" without a message key',
     ({ constantName, switcher, value }) => {
-      const navigation = prepareNavigationWithout({ switcher, value });
+      const appFrame = prepareAppFrameWithout({ switcher, value });
       const actual = runParity({
         ...prepareFileMap(),
-        'en/navigation.json': navigation,
-        'uk/navigation.json': navigation,
+        'en/app-frame.json': appFrame,
+        'uk/app-frame.json': appFrame,
       });
 
       expect(actual.status).toBe(1);
@@ -523,36 +599,36 @@ describe('switcher constants', () => {
       for (const [index, locale] of ['en', 'uk'].entries()) {
         const problem = actual.problemList[index];
 
-        expect(problem).toContain(join(MESSAGES_DIR, locale, 'navigation.json'));
+        expect(problem).toContain(join(MESSAGES_DIR, locale, 'app-frame.json'));
         expect(problem).toContain(constantName);
         expect(problem).toContain(`"${value}"`);
-        expect(problem).toContain(`"navigation.${switcher}.${value}"`);
+        expect(problem).toContain(`"appFrame.${switcher}.${value}"`);
       }
     },
   );
 
-  it('reports every expected key when no locale has the navigation file', () => {
+  it('reports every expected key when no locale has the app-frame file', () => {
     const actual = runParity(
-      omitFileList(prepareFileMap(), ['en/navigation.json', 'uk/navigation.json']),
+      omitFileList(prepareFileMap(), ['en/app-frame.json', 'uk/app-frame.json']),
     );
 
     expect(actual.status).toBe(1);
     expect(actual.problemList).toHaveLength(SWITCHER_CASE_LIST.length * 2);
 
     for (const { switcher, value } of SWITCHER_CASE_LIST) {
-      expect(getProblemListOf(actual, `"navigation.${switcher}.${value}"`)).toHaveLength(2);
+      expect(getProblemListOf(actual, `"appFrame.${switcher}.${value}"`)).toHaveLength(2);
     }
   });
 
-  it('reports only the parse error for a malformed navigation file', () => {
+  it('reports only the parse error for a malformed app-frame file', () => {
     const actual = runParity({
       ...prepareFileMap(),
-      'uk/navigation.json': MULTILINE_MALFORMED_SOURCE,
+      'uk/app-frame.json': MULTILINE_MALFORMED_SOURCE,
     });
 
     expect(actual.status).toBe(1);
     expect(actual.problemList).toEqual([
-      expect.stringMatching(/uk\/navigation\.json: .*is not valid JSON/u),
+      expect.stringMatching(/uk\/app-frame\.json: .*is not valid JSON/u),
     ]);
   });
 });
@@ -592,26 +668,26 @@ describe('unreadable switcher constants', () => {
 
 describe('flat layout', () => {
   it('passes when every locale file has the same keys', () => {
-    const messages = { navigation: prepareNavigation() };
+    const messages = { appFrame: prepareAppFrame() };
 
     expect(runParity({ 'en.json': messages, 'uk.json': messages }).status).toBe(0);
   });
 
   it('reports a switcher key missing from every locale file', () => {
     const [{ switcher, value }] = SWITCHER_CASE_LIST;
-    const messages = { navigation: prepareNavigationWithout({ switcher, value }) };
+    const messages = { appFrame: prepareAppFrameWithout({ switcher, value }) };
     const actual = runParity({ 'en.json': messages, 'uk.json': messages });
 
     expect(actual.status).toBe(1);
     expect(actual.problemList).toEqual([
-      expect.stringMatching(/en\.json: .*"navigation\.themeSwitcher\./u),
-      expect.stringMatching(/uk\.json: .*"navigation\.themeSwitcher\./u),
+      expect.stringMatching(/en\.json: .*"appFrame\.themeSwitcher\./u),
+      expect.stringMatching(/uk\.json: .*"appFrame\.themeSwitcher\./u),
     ]);
   });
 
   it('reports an empty locale file and a malformed one, each on one line', () => {
     const actual = runParity({
-      'en.json': { navigation: prepareNavigation() },
+      'en.json': { appFrame: prepareAppFrame() },
       'uk.json': MULTILINE_MALFORMED_SOURCE,
       'fr.json': {},
     });
@@ -645,12 +721,22 @@ describe('flat layout', () => {
   });
 
   it('reports a section that is empty in one locale file and absent in the other', () => {
-    const messages = { navigation: prepareNavigation() };
+    const messages = { appFrame: prepareAppFrame() };
     const actual = runParity({ 'en.json': { ...messages, section: {} }, 'uk.json': messages });
 
     expect(actual.status).toBe(1);
     expect(actual.problemList).toEqual([
       expect.stringMatching(/en\.json: section "section" is empty/u),
+    ]);
+  });
+
+  it('reports an array that is empty in one locale file and absent in the other', () => {
+    const messages = { appFrame: prepareAppFrame() };
+    const actual = runParity({ 'en.json': { ...messages, steps: [] }, 'uk.json': messages });
+
+    expect(actual.status).toBe(1);
+    expect(actual.problemList).toEqual([
+      expect.stringMatching(/en\.json: array "steps" is empty/u),
     ]);
   });
 });

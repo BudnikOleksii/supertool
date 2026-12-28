@@ -18,7 +18,10 @@ Every directory in `.claude/skills/` has exactly one entry in `skills-lock.json`
 | `afk-code-reviewer` | local | The afk code-reviewer role: one tick reviews one pull request and posts a verdict for its head SHA (SDD-06). | With the afk framework. |
 | `afk-team-lead` | local | The afk team-lead role: one tick moves one story through one phase (SDD-05). | With the afk framework. |
 | `feature-slice` | local | Decisions and scaffold of a new slice in `packages/features`, with templates that lint clean (ARCH-07). | When the shape of a slice changes: the templates change in the same PR. |
-| `slice-migration` | local | The order of work for moving a scenario into a slice; every slice of ARCH-08 uses it (T-118). | After ARCH-09, when nothing is left to migrate. |
+
+## Removed on 2026-12-26
+
+- `slice-migration` (local): nothing is left to migrate since ARCH-10. What stays useful (slots, server actions, message keys, traps) is in `docs/ai/knowledge/feature-slices.md`.
 
 ## Removed on 2026-12-20
 

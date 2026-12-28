@@ -2,7 +2,6 @@ import deepmerge from 'deepmerge';
 
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import { DEFAULT_LOCALE } from '@supertool/config/src/i18n/locales';
-import { withCache } from '@supertool/core/src/primitives/with-cache/with-cache';
 
 import { LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE } from '../constants/localization-messages-file-name-by-namespace';
 
@@ -42,7 +41,7 @@ const getMessagesByLocaleInternal = async (
   return messages;
 };
 
-const getBundledMessagesByLocale = async (locale: LocaleCode): Promise<LocalizationMessages> => {
+export const getMessagesByLocale = async (locale: LocaleCode): Promise<LocalizationMessages> => {
   const currentLocaleMessages = await getMessagesByLocaleInternal(
     locale,
     LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE,
@@ -55,5 +54,3 @@ const getBundledMessagesByLocale = async (locale: LocaleCode): Promise<Localizat
 
   return deepmerge(defaultLocaleMessages, currentLocaleMessages);
 };
-
-export const getMessagesByLocale = withCache(getBundledMessagesByLocale);

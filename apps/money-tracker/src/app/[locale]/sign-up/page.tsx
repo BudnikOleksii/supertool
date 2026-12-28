@@ -1,53 +1,23 @@
 import type { FC } from 'react';
 
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { setRequestLocale } from 'next-intl/server';
 
+import { preparePageMetadata } from '@supertool/app-shell/src/document/prepare-page-metadata';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import { ROUTES } from '@supertool/config/src/routes/routes';
-import { NavigationLink } from '@supertool/lib/src/i18n-navigation/NavigationLink';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@supertool/ui/src/card/Card';
-import { Typography } from '@supertool/ui/src/typography/Typography';
-import { UnderlineLink } from '@supertool/ui/src/underline-link/UnderlineLink';
-
-import styles from './page.module.scss';
-import { SignUpFormSection } from './SignUpFormSection';
+import { SignUpScreen } from '@supertool/surfaces/src/auth/ui/SignUpScreen';
 
 interface Props {
   params: Promise<{ locale: string }>;
 }
+
+export const generateMetadata = preparePageMetadata(`${I18N_NAMESPACE.authSurface}.signUp.title`);
 
 const SignUpPage: FC<Props> = async (props) => {
   const { locale } = await props.params;
 
   setRequestLocale(locale);
 
-  const translate = await getTranslations(I18N_NAMESPACE.signUpPage);
-
-  return (
-    <div className={styles.container}>
-      <Card className={styles.card}>
-        <CardHeader>
-          <CardTitle>{translate('title')}</CardTitle>
-          <CardDescription>{translate('description')}</CardDescription>
-        </CardHeader>
-        <CardContent className={styles.content}>
-          <SignUpFormSection submitLabel={translate('submit')} />
-          <Typography>
-            {translate('haveAccount')}{' '}
-            <UnderlineLink component={NavigationLink} href={ROUTES.signIn}>
-              {translate('signInLink')}
-            </UnderlineLink>
-          </Typography>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  return <SignUpScreen />;
 };
 
 export default SignUpPage;

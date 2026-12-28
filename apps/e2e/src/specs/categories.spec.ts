@@ -1,8 +1,37 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
+import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
 import { accountTest as test } from '../support/account-test';
+import {
+  checkHasSideOverflow,
+  checkIsInside,
+  checkReceivesTapAt,
+  getBox,
+  getMiddleY,
+  getSpaceBetween,
+} from '../support/element-box';
+
+const LONG_CATEGORY_NAME = 'Дохід (програмування)';
+const SHORT_CATEGORY_NAME = 'Їжа';
+const SHORT_SUBCATEGORY_NAME = 'Чай';
+const NAME_MAX_LENGTH = 100;
+const LONGEST_CATEGORY_NAME = 'щ'.repeat(NAME_MAX_LENGTH);
+const LONGEST_SUBCATEGORY_NAME = 'ж'.repeat(NAME_MAX_LENGTH);
+const UKRAINIAN_DELETE_LABEL = 'Видалити';
+const CATEGORY_LIST_PATH_LIST = ['/categories', '/uk/categories'];
+const ONE_LINE_ROW_HEIGHT = 56;
+const BUTTON_HEIGHT = 32;
+const TOLERANCE = 1;
+const EDGE_OFFSET = 2;
+
+interface CategoryRow {
+  row: Locator;
+  name: Locator;
+  editLink: Locator;
+  deleteButton: Locator;
+}
 
 const chooseParent = async (page: Page, parentName: string): Promise<void> => {
   await page.getByRole('combobox', { name: 'Select a parent category' }).click();
@@ -19,6 +48,115 @@ const createCategory = async (page: Page, name: string, parentName?: string): Pr
 
   await page.getByRole('button', { name: 'Create category' }).click();
   await expect(page).toHaveURL(/\/categories$/);
+};
+
+const prepareCategoryRow = (row: Locator, name: string): CategoryRow => ({
+  row,
+  name: row.getByText(name),
+  editLink: row.getByRole('link'),
+  deleteButton: row.getByRole('button').last(),
+});
+
+const getMainCategoryRow = (page: Page, name: string): CategoryRow =>
+  prepareCategoryRow(
+    page
+      .getByRole('main')
+      .locator('div')
+      .filter({ has: page.getByRole('heading', { name }) })
+      .filter({ has: page.getByRole('link') })
+      .last(),
+    name,
+  );
+
+const getSubcategoryRow = (page: Page, name: string): CategoryRow =>
+  prepareCategoryRow(page.getByRole('main').getByRole('listitem').filter({ hasText: name }), name);
+
+const openCategoryList = async (
+  page: Page,
+  path: string,
+  viewport: typeof PHONE_VIEWPORT,
+): Promise<void> => {
+  await page.setViewportSize(viewport);
+  await page.goto(path);
+  await expect(page.getByRole('main').getByRole('heading', { level: 3 }).first()).toBeVisible();
+  await page.evaluate(async () => document.fonts.ready);
+};
+
+const openCategory = async ({ row }: CategoryRow): Promise<void> => {
+  const trigger = row.getByRole('button').first();
+
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+};
+
+const expectButtonsNextToName = async ({
+  name,
+  editLink,
+  deleteButton,
+}: CategoryRow): Promise<void> => {
+  const nameMiddle = await getMiddleY(name);
+
+  expect(Math.abs((await getMiddleY(editLink)) - nameMiddle)).toBeLessThanOrEqual(TOLERANCE);
+  expect(Math.abs((await getMiddleY(deleteButton)) - nameMiddle)).toBeLessThanOrEqual(TOLERANCE);
+};
+
+const expectOneLineHeight = async ({ row }: CategoryRow): Promise<void> => {
+  const { height } = await getBox(row);
+
+  expect(Math.abs(height - ONE_LINE_ROW_HEIGHT)).toBeLessThanOrEqual(TOLERANCE);
+};
+
+const expectButtonsDirectlyUnderName = async (
+  { name, editLink, deleteButton }: CategoryRow,
+  oneLineRow: CategoryRow,
+): Promise<void> => {
+  const [oneLineRowBox, oneLineEditBox, ...spaceList] = await Promise.all([
+    getBox(oneLineRow.row),
+    getBox(oneLineRow.editLink),
+    getSpaceBetween(name, editLink),
+    getSpaceBetween(name, deleteButton),
+  ]);
+  const spaceAboveButtons = oneLineEditBox.y - oneLineRowBox.y;
+
+  expect(Math.min(...spaceList)).toBeGreaterThanOrEqual(-TOLERANCE);
+  expect(Math.max(...spaceList)).toBeLessThanOrEqual(spaceAboveButtons + TOLERANCE);
+};
+
+const expectContentInsideRow = async ({
+  row,
+  name,
+  editLink,
+  deleteButton,
+}: CategoryRow): Promise<void> => {
+  expect(await checkIsInside(name, row)).toBe(true);
+  expect(await checkIsInside(editLink, row)).toBe(true);
+  expect(await checkIsInside(deleteButton, row)).toBe(true);
+};
+
+const expectWholeRowTakesTap = async ({ row, name }: CategoryRow): Promise<void> => {
+  const trigger = row.getByRole('button').first();
+  const [rowBox, nameBox] = await Promise.all([getBox(row), getBox(name)]);
+  const left = nameBox.x + EDGE_OFFSET;
+  const lowerEdge = rowBox.y + ONE_LINE_ROW_HEIGHT;
+
+  expect(await checkReceivesTapAt(trigger, left, rowBox.y + EDGE_OFFSET)).toBe(true);
+  expect(await checkReceivesTapAt(trigger, left, lowerEdge - EDGE_OFFSET)).toBe(true);
+};
+
+const expectWholeButtonTakesTap = async (button: Locator): Promise<void> => {
+  const box = await getBox(button);
+  const left = box.x + EDGE_OFFSET;
+  const lowerEdge = box.y + box.height;
+
+  expect(box.height).toBeGreaterThanOrEqual(BUTTON_HEIGHT);
+  expect(await checkReceivesTapAt(button, left, box.y + EDGE_OFFSET)).toBe(true);
+  expect(await checkReceivesTapAt(button, left, lowerEdge - EDGE_OFFSET)).toBe(true);
+};
+
+const expectTapAreas = async (categoryRow: CategoryRow): Promise<void> => {
+  await expectWholeRowTakesTap(categoryRow);
+  await expectWholeButtonTakesTap(categoryRow.editLink);
+  await expectWholeButtonTakesTap(categoryRow.deleteButton);
 };
 
 test.describe('categories', () => {
@@ -41,6 +179,107 @@ test.describe('categories', () => {
     await expect(page).toHaveURL(/\/categories$/);
     await expect(page.getByRole('heading', { name: 'Animals Expense' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Pets Expense' })).toBeHidden();
+  });
+
+  test('keeps the actions of a long name inside its row on a phone in Ukrainian', async ({
+    page,
+  }) => {
+    await createCategory(page, LONG_CATEGORY_NAME);
+    await page.setViewportSize(PHONE_VIEWPORT);
+    await page.goto('/uk/categories');
+
+    const deleteButton = page.getByRole('button', { name: UKRAINIAN_DELETE_LABEL });
+    const row = page
+      .getByRole('main')
+      .locator('div')
+      .filter({ has: page.getByRole('heading', { name: LONG_CATEGORY_NAME }) })
+      .filter({ has: deleteButton })
+      .last();
+
+    await expect(deleteButton).toBeVisible();
+    await page.evaluate(async () => document.fonts.ready);
+
+    expect(await checkIsInside(deleteButton, row)).toBe(true);
+    expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
+  });
+
+  for (const path of CATEGORY_LIST_PATH_LIST) {
+    test(`shows the buttons of a long name directly under it on a phone, on ${path}`, async ({
+      page,
+    }) => {
+      await createCategory(page, SHORT_CATEGORY_NAME);
+      await createCategory(page, LONG_CATEGORY_NAME);
+      await openCategoryList(page, path, PHONE_VIEWPORT);
+
+      const shortRow = getMainCategoryRow(page, SHORT_CATEGORY_NAME);
+
+      await expectButtonsNextToName(shortRow);
+      await expectOneLineHeight(shortRow);
+      await expectButtonsDirectlyUnderName(getMainCategoryRow(page, LONG_CATEGORY_NAME), shortRow);
+    });
+  }
+
+  test('keeps the longest names inside their rows on a phone', async ({ page }) => {
+    await createCategory(page, LONGEST_CATEGORY_NAME);
+    await createCategory(page, LONGEST_SUBCATEGORY_NAME, LONGEST_CATEGORY_NAME);
+    await openCategoryList(page, '/categories', PHONE_VIEWPORT);
+
+    const mainRow = getMainCategoryRow(page, LONGEST_CATEGORY_NAME);
+    await openCategory(mainRow);
+
+    await expectContentInsideRow(mainRow);
+    await expectContentInsideRow(getSubcategoryRow(page, LONGEST_SUBCATEGORY_NAME));
+    expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
+  });
+
+  test('takes a tap anywhere in a row on a phone', async ({ page }) => {
+    await createCategory(page, SHORT_CATEGORY_NAME);
+    await createCategory(page, LONG_CATEGORY_NAME);
+    await openCategoryList(page, '/categories', PHONE_VIEWPORT);
+
+    const longRow = getMainCategoryRow(page, LONG_CATEGORY_NAME);
+
+    await expectTapAreas(getMainCategoryRow(page, SHORT_CATEGORY_NAME));
+    await expectTapAreas(longRow);
+
+    const trigger = longRow.row.getByRole('button').first();
+    const nameBox = await getBox(longRow.name);
+    const left = nameBox.x + EDGE_OFFSET;
+    const top = await getMiddleY(longRow.editLink);
+
+    expect(await checkReceivesTapAt(trigger, left, top)).toBe(true);
+    await page.mouse.click(left, top);
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('shows the buttons of a long subcategory directly under its name on a phone', async ({
+    page,
+  }) => {
+    await createCategory(page, SHORT_CATEGORY_NAME);
+    await createCategory(page, SHORT_SUBCATEGORY_NAME, SHORT_CATEGORY_NAME);
+    await createCategory(page, LONG_CATEGORY_NAME, SHORT_CATEGORY_NAME);
+    await openCategoryList(page, '/uk/categories', PHONE_VIEWPORT);
+
+    const mainRow = getMainCategoryRow(page, SHORT_CATEGORY_NAME);
+    await openCategory(mainRow);
+
+    await expectButtonsNextToName(getSubcategoryRow(page, SHORT_SUBCATEGORY_NAME));
+    await expectButtonsDirectlyUnderName(getSubcategoryRow(page, LONG_CATEGORY_NAME), mainRow);
+  });
+
+  test('keeps long names and their buttons on one line on a desktop', async ({ page }) => {
+    await createCategory(page, LONG_CATEGORY_NAME);
+    await createCategory(page, LONG_CATEGORY_NAME, LONG_CATEGORY_NAME);
+    await createCategory(page, SHORT_SUBCATEGORY_NAME, LONG_CATEGORY_NAME);
+    await openCategoryList(page, '/uk/categories', DESKTOP_VIEWPORT);
+
+    const mainRow = getMainCategoryRow(page, LONG_CATEGORY_NAME);
+    await expectOneLineHeight(mainRow);
+    await openCategory(mainRow);
+
+    await expectButtonsNextToName(mainRow);
+    await expectButtonsNextToName(getSubcategoryRow(page, LONG_CATEGORY_NAME));
+    await expectButtonsNextToName(getSubcategoryRow(page, SHORT_SUBCATEGORY_NAME));
   });
 
   test('deletes a category after confirmation', async ({ page }) => {

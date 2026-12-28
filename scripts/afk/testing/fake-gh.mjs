@@ -37,6 +37,8 @@ const createStore = () => ({
   eventMap: new Map(),
   repoLabelList: [],
   checkRunMap: new Map(),
+  workflowRunMap: new Map(),
+  mainCommitList: [],
   statusMap: new Map(),
   reviewThreadMap: new Map(),
   reviewMap: new Map(),
@@ -366,6 +368,9 @@ const createClient = ({ store, operations, latency, readLagMs, actorLogin, dryRu
         return 'merged';
       }),
 
+    restartPullChecks: (number) =>
+      write({ call: 'restartPullChecks', argList: [number] }, () => null),
+
     closeIssue: (number) =>
       write({ call: 'closeIssue', argList: [number] }, () => {
         getStoredIssue(number).state = 'closed';
@@ -389,6 +394,18 @@ const createClient = ({ store, operations, latency, readLagMs, actorLogin, dryRu
       }),
 
     listCheckRuns: (sha) => read(() => store.checkRunMap.get(sha) ?? []),
+
+    listPullRequestRuns: (sha) => read(() => store.workflowRunMap.get(sha) ?? []),
+
+    listCommitShasSince: ({ since }) =>
+      read(() =>
+        store.mainCommitList
+          .filter(({ committedAt }) => Date.parse(committedAt) >= Date.parse(since))
+          .map(({ sha }) => sha),
+      ),
+
+    listCommitPaths: (sha) =>
+      read(() => store.mainCommitList.find((commit) => commit.sha === sha).pathList),
 
     listStatuses: (sha) => read(() => store.statusMap.get(sha) ?? []),
 

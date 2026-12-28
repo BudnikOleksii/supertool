@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import process from 'node:process';
+import { clearTimeout, setTimeout } from 'node:timers';
 
 import { EXIT_CODE } from '../cli.mjs';
 import { REPO_ROOT } from '../config.mjs';
@@ -23,6 +24,8 @@ export const LOOP_AGENT = `${LOOP_ROLE}-1`;
 export const PNPM_SOURCE = "mkdirSync('node_modules', { recursive: true });";
 
 const TICK_BUDGET_USD = 3;
+// Below the limit of the tests that use it, so that the failure of the loop is the one they show.
+const LOOP_TIMEOUT_MS = 25_000;
 const EXECUTABLE_MODE = 0o755;
 const CONFIG_FILE_NAME = 'afk.config.json';
 const COPIED_PATH_LIST = [join('scripts', 'afk'), join('scripts', 'ops')];
@@ -120,26 +123,53 @@ const parseLoopOutput = (text) => {
   return JSON.parse(json);
 };
 
+const readProcessTable = () =>
+  spawnSync('ps', ['-A', '-o', 'pid,ppid,stat,args'], { encoding: 'utf8' }).stdout ?? '';
+
+// What the test limit alone would hide: a loop that waits after a failed step looks like a hang.
+const describeUnfinishedLoop = ({ child, stdoutList, stderrList, readLog }) => {
+  const processList = readProcessTable()
+    .split('\n')
+    .filter((line) => line.split(/\s+/).includes(String(child.pid)));
+
+  return [
+    `the loop did not end in ${LOOP_TIMEOUT_MS} ms`,
+    `log: ${JSON.stringify(readLog())}`,
+    `stdout: ${stdoutList.join('')}`,
+    `stderr: ${stderrList.join('')}`,
+    `processes: ${processList.join('\n')}`,
+  ].join('\n');
+};
+
 const createLoopStarter =
-  ({ mainDir, env, childList }) =>
+  ({ mainDir, env, childList, readLog }) =>
   (...argList) => {
     const scriptPath = join(mainDir, 'scripts', 'afk', 'afk-loop.mjs');
     const child = spawn(process.execPath, [scriptPath, LOOP_ROLE, ...argList], {
       cwd: mainDir,
       env,
-      stdio: ['ignore', 'pipe', 'inherit'],
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
-    const textList = [];
+    const stdoutList = [];
+    const stderrList = [];
 
     childList.push(child);
+    child.stdout.on('data', (chunk) => stdoutList.push(chunk));
+    child.stderr.on('data', (chunk) => stderrList.push(chunk));
 
-    child.stdout.on('data', (chunk) => textList.push(chunk));
+    const finished = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(new Error(describeUnfinishedLoop({ child, stdoutList, stderrList, readLog })));
+      }, LOOP_TIMEOUT_MS);
 
-    const finished = new Promise((resolve) => {
       child.on('close', (exitCode) => {
-        resolve({ exitCode, output: parseLoopOutput(textList.join('')) });
+        clearTimeout(timer);
+        resolve({ exitCode, output: parseLoopOutput(stdoutList.join('')) });
       });
     });
+
+    // A test may wait for something else first. Its `await finished` still gets the error.
+    finished.catch(() => {});
 
     return { child, finished };
   };
@@ -199,11 +229,14 @@ const removeRepository = ({ root, childList }) => {
   rmSync(root, { recursive: true, force: true });
 };
 
-const createLoopControls = ({ root, mainDir, env }) => {
+const createLoopControls = (dirMap, env) => {
   const childList = [];
+  const readers = createReaders(dirMap);
+  const { root, mainDir } = dirMap;
 
   return {
-    startLoop: createLoopStarter({ mainDir, env, childList }),
+    ...readers,
+    startLoop: createLoopStarter({ mainDir, env, childList, readLog: readers.readLog }),
     remove: () => removeRepository({ root, childList }),
   };
 };
@@ -225,7 +258,6 @@ export const createLoopRepository = ({ claudeSource = "result('AFK-NEXT: idle');
   writeFakeCommands({ writeCommand, claudeSource });
 
   return {
-    ...createReaders(dirMap),
     originDir,
     mainDir,
     env,
@@ -233,7 +265,7 @@ export const createLoopRepository = ({ claudeSource = "result('AFK-NEXT: idle');
     writeCommand,
     commitFile,
     commitConfig: (config) => commitFile(CONFIG_FILE_NAME, JSON.stringify(config)),
-    ...createLoopControls({ root, mainDir, env }),
+    ...createLoopControls(dirMap, env),
   };
 };
 

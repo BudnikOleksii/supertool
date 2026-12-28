@@ -25,8 +25,10 @@ const parseTimeString = (value: string): { hours: number; minutes: number } => {
   const parsedMinutes = Number(minutesPart);
 
   return {
-    hours: Number.isNaN(parsedHours) ? DEFAULT_VALUE : clampValue(parsedHours, MAX_HOURS),
-    minutes: Number.isNaN(parsedMinutes) ? DEFAULT_VALUE : clampValue(parsedMinutes, MAX_MINUTES),
+    hours: Number.isInteger(parsedHours) ? clampValue(parsedHours, MAX_HOURS) : DEFAULT_VALUE,
+    minutes: Number.isInteger(parsedMinutes)
+      ? clampValue(parsedMinutes, MAX_MINUTES)
+      : DEFAULT_VALUE,
   };
 };
 
@@ -70,7 +72,7 @@ export const TimePicker: FC<TimePickerProps> = ({
     (event: ChangeEvent<HTMLInputElement>) => {
       const raw = Number(event.target.value);
 
-      if (Number.isNaN(raw)) {
+      if (!Number.isInteger(raw)) {
         return;
       }
 
@@ -83,7 +85,7 @@ export const TimePicker: FC<TimePickerProps> = ({
     (event: ChangeEvent<HTMLInputElement>) => {
       const raw = Number(event.target.value);
 
-      if (Number.isNaN(raw)) {
+      if (!Number.isInteger(raw)) {
         return;
       }
 

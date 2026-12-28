@@ -211,6 +211,22 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
     mergePull: ({ number, headSha }) =>
       runCommand(['pr', 'merge', String(number), '--squash', '--match-head-commit', headSha]),
 
+    // The event `reopened` starts CI on the merge with the base of now; the head SHA stays the same.
+    restartPullChecks: async (number) => {
+      const setState = (state) =>
+        write({ method: 'PATCH', path: `${REPO_PATH}/pulls/${number}`, body: { state } });
+
+      // A pull request that stays closed would stop the loop. The answer to a close can be lost after
+      // GitHub applied it, so the pull request is opened again after any failure.
+      try {
+        await setState('closed');
+
+        return await setState('open');
+      } catch {
+        return setState('open');
+      }
+    },
+
     closeIssue: (number) =>
       write({
         method: 'PATCH',
@@ -238,6 +254,30 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
       );
 
       return pageList.flatMap((page) => page.check_runs);
+    },
+
+    listPullRequestRuns: async (sha) => {
+      const pageList = await readPageList(
+        `${REPO_PATH}/actions/runs?head_sha=${sha}&event=pull_request&per_page=${PAGE_SIZE}`,
+      );
+
+      return pageList.flatMap((page) => page.workflow_runs);
+    },
+
+    listCommitShasSince: async ({ branch, since }) => {
+      const commitList = await readAll(
+        `${REPO_PATH}/commits?sha=${encodeURIComponent(branch)}&since=${since}&per_page=${PAGE_SIZE}`,
+      );
+
+      return commitList.map(({ sha }) => sha);
+    },
+
+    // GitHub sends the files of a commit in pages, and every page repeats the commit.
+    listCommitPaths: async (sha) => {
+      const pageList = await readPageList(`${REPO_PATH}/commits/${sha}?per_page=${PAGE_SIZE}`);
+      const fileList = pageList.flatMap(({ files }) => files);
+
+      return fileList.flatMap((file) => [file.filename, file.previous_filename]).filter(Boolean);
     },
 
     listStatuses: async (sha) => {

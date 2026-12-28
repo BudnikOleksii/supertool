@@ -1,13 +1,13 @@
 import type { OnApplicationShutdown } from '@nestjs/common';
 
 import { Global, Inject, Module } from '@nestjs/common';
-import { drizzle } from 'drizzle-orm/node-postgres';
 import { Logger } from 'nestjs-pino';
 import { Pool } from 'pg';
 
 import type { Env } from '../app/env.schema';
 
 import { ENV } from '../app/env.schema';
+import { createDatabase } from './create-database';
 import { DRIZZLE, PG_POOL } from './database.constants';
 import { logPoolErrors } from './log-pool-errors';
 
@@ -37,7 +37,7 @@ const createPool = (env: Env, logger: Logger): Pool => {
     {
       provide: DRIZZLE,
       inject: [PG_POOL],
-      useFactory: (pool: Pool) => drizzle(pool),
+      useFactory: createDatabase,
     },
   ],
   exports: [DRIZZLE],

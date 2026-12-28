@@ -20,4 +20,10 @@ export class TransactionImportPreviewResponseDto {
 
   @ApiProperty({ type: [NearDuplicateClusterDto] })
   nearDuplicateClusterList!: NearDuplicateClusterDto[];
+
+  @ApiProperty({
+    description:
+      'Send it with the import of the same file: the import is refused with 409 when it would no longer do what this preview says',
+  })
+  previewToken!: string;
 }

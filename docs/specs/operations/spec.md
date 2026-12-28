@@ -183,3 +183,148 @@ When a connection pool reports an error, the log line SHALL NOT hold `req` or an
 - GIVEN a running API whose database refuses connections
 - WHEN a client sends `GET /api/v1/health`
 - THEN the line of the failed database check and the request line both hold a `req` with the URL `/api/v1/health`
+
+### Requirement: The code of an error answer tells a client error from a failure of the API
+
+In the error envelope of the API, an answer with a 4xx status that has no error code of its own SHALL carry the code `VALIDATION_ERROR`. The statuses 400, 401, 403, 404, 409, 422 and 429 SHALL keep their own codes. An answer with a 5xx status SHALL carry the code `INTERNAL_ERROR`, unless the error names a code itself.
+
+#### Scenario: An uploaded file is too large
+
+- GIVEN a signed-in user
+- WHEN the client sends `POST /api/v1/transactions/import` with a file above the size limit of the import
+- THEN the response is 413 with the error code `VALIDATION_ERROR`
+
+#### Scenario: A JSON body is too large
+
+- GIVEN a signed-in user
+- WHEN the client sends `POST /api/v1/transactions` with a JSON body above the size limit of a request body
+- THEN the response is 413 with the error code `VALIDATION_ERROR`
+
+#### Scenario: A JSON body has an unknown charset
+
+- GIVEN a signed-in user
+- WHEN the client sends `POST /api/v1/transactions` with a JSON body whose `Content-Type` names an unknown charset
+- THEN the response is 415 with the error code `VALIDATION_ERROR`
+
+#### Scenario: A client error has a code of its own
+
+- GIVEN an error with the status 400, 401, 403, 404, 409, 422 or 429 that names no code
+- WHEN the API answers with it
+- THEN the code is, in this order, `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `UNPROCESSABLE_ENTITY` or `TOO_MANY_REQUESTS`
+
+#### Scenario: The API fails
+
+- GIVEN an error with the status 500 or 503 that names no code
+- WHEN the API answers with it
+- THEN the code is `INTERNAL_ERROR`
+
+#### Scenario: A failure names its code
+
+- GIVEN an error with the status 503 that names one of the error codes of the API
+- WHEN the API answers with it
+- THEN the code is the one that the error names
+
+### Requirement: Two starts of the API at the same moment both succeed
+
+The API SHALL apply the migrations and seed the operator in one process at a time. A start that finds another one at work SHALL wait for it and then go on.
+
+#### Scenario: Two starts on an empty database
+
+- GIVEN an empty database
+- WHEN two processes prepare it at the same moment
+- THEN neither fails
+- AND there is one operator, with its role, currency and finished onboarding, and each row of the seed once
+
+#### Scenario: Two starts on a migrated database without an operator
+
+- GIVEN a database with all migrations and no operator
+- WHEN two processes prepare it at the same moment
+- THEN neither fails
+- AND there is one operator, with its role, currency and finished onboarding, and each row of the seed once
+
+### Requirement: A start repairs a seed that was interrupted
+
+A start SHALL complete an operator that an earlier start left without its credential account, role, currency or finished onboarding. It SHALL NOT change the password of an operator that has one. The transactions and categories of a seed SHALL be stored together or not at all.
+
+#### Scenario: The operator has no credential account
+
+- GIVEN an operator that was stored without its credential account
+- WHEN the API starts
+- THEN the operator can sign in with the configured password
+- AND it has its role, currency and finished onboarding
+
+#### Scenario: The operator has no role
+
+- GIVEN an operator with its credential account, and without its role, currency and finished onboarding
+- WHEN the API starts
+- THEN the operator has all three
+
+#### Scenario: The operator changed the password
+
+- GIVEN an operator that changed its password
+- WHEN the API starts
+- THEN the operator can sign in with the changed password, and not with the configured one
+
+#### Scenario: The seed is interrupted between its rows
+
+- GIVEN a seed that lost its database connection after it had written categories
+- WHEN the seed runs again
+- THEN the interrupted run left no category and no transaction
+- AND every row and category of the seed is stored once
+
+### Requirement: A bad seed file is refused before the first write of the seed
+
+The system SHALL check every row of the seed file before the seed writes anything, the operator included. When a row is wrong, the seed SHALL fail with an error that names the file and, for every wrong field, the row and the field.
+
+#### Scenario: A wrong field in the seed file
+
+- GIVEN a migrated database without an operator, and a seed file whose second row has an unknown type, an impossible date, an amount that is not positive, an empty category, an unknown currency or a subcategory that is not a text
+- WHEN the seed runs
+- THEN it fails with an error that names row 2 and the field
+- AND the database has no user, no category and no transaction
+
+#### Scenario: Several wrong rows
+
+- GIVEN a seed file with 51 wrong rows
+- WHEN it is loaded
+- THEN the error names all of them
+
+#### Scenario: The seed file of the repository
+
+- GIVEN the seed file of the repository
+- WHEN the seed runs on an empty database
+- THEN all 1880 rows are stored with the same content and the same import keys as before this check
+
+### Requirement: The report of an import or a seed counts what that run did
+
+The API SHALL log the report of an import or a seed only after its data is stored. The report SHALL count the transactions and categories that this run added.
+
+#### Scenario: A run after an interrupted one
+
+- GIVEN a seed that was interrupted after it had written categories
+- WHEN the seed runs again
+- THEN its report counts every transaction and category that is now stored
+
+#### Scenario: A part of the data exists already
+
+- GIVEN an account with some of the categories and rows of the seed
+- WHEN the seed runs
+- THEN its report counts only the categories and transactions that this run added, and the other rows as duplicates
+
+#### Scenario: The data cannot be stored
+
+- GIVEN a run whose commit fails
+- WHEN it ends
+- THEN no report is logged
+
+### Requirement: The error of a failed import is the first one
+
+An import SHALL send no further rows to the database after a statement failed, and the logged error SHALL be the one of that statement, not the `25P02` of a later one.
+
+#### Scenario: A batch in the middle fails
+
+- GIVEN a file with rows for three batches, whose second batch the database refuses
+- WHEN the user imports it
+- THEN the logged error has the code of that refusal
+- AND the third batch is not sent
+- AND no row of the file is stored

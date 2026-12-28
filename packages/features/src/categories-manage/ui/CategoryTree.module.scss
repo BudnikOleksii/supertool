@@ -1,0 +1,153 @@
+@use "@supertool/ui/src/styles/breakpoints";
+
+.tree {
+  display: flex;
+
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.item.item {
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+
+  &:last-child {
+    border-bottom: 1px solid var(--outline-variant);
+  }
+}
+
+.row {
+  position: relative;
+
+  display: flex;
+
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing) var(--spacing-2);
+
+  padding: var(--spacing-3);
+
+  @include breakpoints.media-m {
+    row-gap: var(--spacing-2);
+
+    padding-block: 0;
+  }
+}
+
+.trigger.trigger {
+  flex: 1;
+
+  padding-block: var(--spacing);
+
+  &::after {
+    position: absolute;
+    inset: 0;
+
+    content: "";
+  }
+
+  @include breakpoints.media-m {
+    padding-block: var(--spacing-4);
+
+    &::after {
+      content: none;
+    }
+  }
+}
+
+.name {
+  display: inline-flex;
+
+  align-items: center;
+  gap: var(--spacing-2);
+
+  text-align: start;
+  overflow-wrap: anywhere;
+
+  @include breakpoints.media-m {
+    text-align: inherit;
+    overflow-wrap: normal;
+  }
+}
+
+.actions {
+  position: relative;
+
+  display: flex;
+
+  align-items: center;
+  gap: var(--spacing-1);
+
+  margin-inline-start: auto;
+}
+
+.childList {
+  display: flex;
+
+  flex-direction: column;
+  gap: var(--spacing-1);
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.childRow {
+  display: flex;
+
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--spacing-2);
+
+  padding-block: var(--spacing);
+  padding-inline: var(--spacing-3);
+
+  border-radius: var(--radius-sm);
+
+  @include breakpoints.media-m {
+    flex-wrap: nowrap;
+
+    padding-block: 0;
+  }
+}
+
+.childName.childName {
+  overflow-wrap: anywhere;
+
+  @include breakpoints.media-m {
+    overflow-wrap: normal;
+  }
+}
+
+.childRow:hover {
+  background: var(--surface-container);
+}
+
+.noChildren.noChildren {
+  padding-inline: var(--spacing-3);
+
+  color: var(--on-surface-variant);
+}
+
+.empty {
+  display: flex;
+
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-2);
+
+  padding-block: var(--spacing-7);
+
+  text-align: center;
+
+  border: 1px dashed var(--outline-variant);
+  border-radius: var(--radius-sm);
+}
+
+.emptyDescription.emptyDescription {
+  color: var(--on-surface-variant);
+}

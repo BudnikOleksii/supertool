@@ -21,6 +21,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBadRequestResponse,
   ApiBody,
+  ApiConflictResponse,
   ApiConsumes,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -43,6 +44,7 @@ import type { auth } from '../../auth/auth';
 
 import { ErrorResponseDto } from '../../shared/dtos/error-response.dto';
 import { AuthGuard } from '../../shared/guards/auth.guard';
+import { NulFreePipe } from '../../shared/pipes/nul-free.pipe';
 import { BulkDeleteResponseDto } from './dtos/bulk-delete-response.dto';
 import { BulkDeleteTransactionsDto } from './dtos/bulk-delete-transactions.dto';
 import { CreateTransactionDto } from './dtos/create-transaction.dto';
@@ -50,6 +52,8 @@ import { CreateTransactionDto } from './dtos/create-transaction.dto';
 import { ExportTransactionsQueryDto } from './dtos/export-transactions-query.dto';
 // oxlint-disable-next-line typescript/consistent-type-imports -- runtime import: ValidationPipe needs the @Query paramtype metadata, which SWC erases from type-only imports
 import { FindTransactionsQueryDto } from './dtos/find-transactions-query.dto';
+// oxlint-disable-next-line typescript/consistent-type-imports -- runtime import: ValidationPipe needs the @Body paramtype metadata, which SWC erases from type-only imports
+import { ImportTransactionsDto } from './dtos/import-transactions.dto';
 import { TransactionImportPreviewResponseDto } from './dtos/transaction-import-preview-response.dto';
 import { TransactionImportResponseDto } from './dtos/transaction-import-response.dto';
 import { TransactionListResponseDto } from './dtos/transaction-list-response.dto';
@@ -62,10 +66,22 @@ interface ExportHttpResponse {
   setHeader: (name: string, value: string) => void;
 }
 
-const IMPORT_FILE_BODY_SCHEMA = {
+const IMPORT_FILE_PROPERTY = { file: { type: 'string', format: 'binary' } };
+
+const PREVIEW_BODY_SCHEMA = {
+  schema: { type: 'object', properties: IMPORT_FILE_PROPERTY, required: ['file'] },
+};
+
+const IMPORT_BODY_SCHEMA = {
   schema: {
     type: 'object',
-    properties: { file: { type: 'string', format: 'binary' } },
+    properties: {
+      ...IMPORT_FILE_PROPERTY,
+      previewToken: {
+        type: 'string',
+        description: 'The token of the preview of this file; without it nothing is compared',
+      },
+    },
     required: ['file'],
   },
 };
@@ -123,18 +139,21 @@ export class TransactionsController {
     FileInterceptor('file', { limits: { fileSize: TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES } }),
   )
   @ApiConsumes('multipart/form-data')
-  @ApiBody(IMPORT_FILE_BODY_SCHEMA)
+  @ApiBody(IMPORT_BODY_SCHEMA)
   @ApiCreatedResponse({ type: TransactionImportResponseDto })
   @ApiBadRequestResponse({ type: ErrorResponseDto })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto })
+  @ApiConflictResponse({ type: ErrorResponseDto })
   @ApiPayloadTooLargeResponse({ type: ErrorResponseDto })
   async import(
     @Session() session: UserSession<typeof auth>,
     @UploadedFile() file: Express.Multer.File | undefined,
+    @Body() { previewToken }: ImportTransactionsDto,
   ): Promise<TransactionImportResponseDto> {
     return this.transactionsImportService.importTransactions(
       session.user.id,
       requireImportFile(file),
+      previewToken,
     );
   }
 
@@ -145,7 +164,7 @@ export class TransactionsController {
     FileInterceptor('file', { limits: { fileSize: TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES } }),
   )
   @ApiConsumes('multipart/form-data')
-  @ApiBody(IMPORT_FILE_BODY_SCHEMA)
+  @ApiBody(PREVIEW_BODY_SCHEMA)
   @ApiOkResponse({ type: TransactionImportPreviewResponseDto })
   @ApiBadRequestResponse({ type: ErrorResponseDto })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto })
@@ -201,11 +220,12 @@ export class TransactionsController {
   @Get(':id')
   @UseGuards(AuthGuard)
   @ApiOkResponse({ type: TransactionResponseDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto })
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   async findOne(
     @Session() session: UserSession<typeof auth>,
-    @Param('id') id: string,
+    @Param('id', NulFreePipe) id: string,
   ): Promise<TransactionResponseDto> {
     return this.transactionsService.findOne(session.user.id, id);
   }
@@ -220,7 +240,7 @@ export class TransactionsController {
   @ApiUnprocessableEntityResponse({ type: ErrorResponseDto })
   async update(
     @Session() session: UserSession<typeof auth>,
-    @Param('id') id: string,
+    @Param('id', NulFreePipe) id: string,
     @Body() dto: UpdateTransactionDto,
   ): Promise<TransactionResponseDto> {
     return this.transactionsService.update(session.user.id, id, dto);
@@ -230,11 +250,12 @@ export class TransactionsController {
   @UseGuards(AuthGuard)
   @HttpCode(HTTP_STATUS_CODE.NoContent)
   @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto })
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   async remove(
     @Session() session: UserSession<typeof auth>,
-    @Param('id') id: string,
+    @Param('id', NulFreePipe) id: string,
   ): Promise<void> {
     await this.transactionsService.delete(session.user.id, id);
   }

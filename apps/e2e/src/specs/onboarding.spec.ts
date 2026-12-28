@@ -22,6 +22,27 @@ test.describe('onboarding', () => {
     await expect(page.getByText('Choose a currency to continue.')).toBeVisible();
   });
 
+  test('chooses a currency with the keyboard alone', async ({ page }) => {
+    await signUp(page, prepareAccount());
+    const field = page.getByRole('combobox', { name: 'Select a currency' });
+    await field.focus();
+    await page.keyboard.press('ArrowDown');
+
+    const search = page.getByRole('searchbox', { name: 'Search currencies' });
+    await expect(search).toBeFocused();
+    const firstOptionId = await page.getByRole('option').first().getAttribute('id');
+    expect(firstOptionId).not.toBeNull();
+    await expect(search).toHaveAttribute('aria-activedescendant', firstOptionId ?? '');
+
+    await page.keyboard.type('EUR');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('combobox', { name: 'EUR' })).toBeFocused();
+    await page.getByRole('button', { name: 'Continue' }).press('Enter');
+
+    await expect(page.getByRole('heading', { name: 'Set up your categories' })).toBeVisible();
+  });
+
   test('keeps a new account on onboarding until it is completed', async ({ page }) => {
     await signUp(page, prepareAccount());
     await page.goto('/dashboard');
@@ -88,5 +109,31 @@ test.describe('onboarding', () => {
     await expect(page).toHaveURL(/\/dashboard/);
     await openSampleTransactionList(page);
     await expect(page.getByText('UAH 120.50')).toBeVisible();
+  });
+
+  test('shows a new preview when the default categories are added after the preview', async ({
+    page,
+  }) => {
+    await signUp(page, prepareAccount());
+    await chooseOnboardingCurrency(page, 'UAH');
+    await uploadSampleFile(page);
+
+    const categoryList = page.getByRole('region', { name: 'Import preview' }).getByRole('listitem');
+    await expect(categoryList.filter({ hasText: 'Salary' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Use default categories' }).click();
+    await expect(page.getByText('Default categories added')).toBeVisible();
+    const importButton = page.getByRole('button', {
+      name: `Import ${SAMPLE_TRANSACTION_COUNT} transactions`,
+    });
+    await importButton.click();
+
+    await expect(
+      page.getByText('The data changed after the preview, so nothing was imported.'),
+    ).toBeVisible();
+    await expect(categoryList).toHaveText(['Groceries', 'Freelance', 'Market']);
+
+    await importButton.click();
+    await expect(page.getByText(`${SAMPLE_TRANSACTION_COUNT} transactions imported`)).toBeVisible();
   });
 });

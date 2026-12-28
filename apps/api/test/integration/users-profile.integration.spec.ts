@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { StartedTestContainer } from 'testcontainers';
 
+import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
@@ -39,12 +40,20 @@ interface ErrorBody {
 const STORED_PREFERENCES = { locale: 'uk', defaultCurrency: 'UAH', onboardingCompleted: true };
 
 let container: StartedTestContainer | undefined = undefined;
+let pool: Pool | undefined = undefined;
 let app: INestApplication | undefined = undefined;
 let baseUrl = '';
 
 const httpClient = createHttpClient(() => baseUrl);
 const { readJson, getJson, patchJson } = httpClient;
 const { registerAndSignIn } = createAuthClient(httpClient);
+
+const getPool = (): Pool => {
+  if (!pool) {
+    throw new Error('Postgres pool is not initialised');
+  }
+  return pool;
+};
 
 const readProfile = async (cookie: string): Promise<UserBody> =>
   readJson<UserBody>(await getJson('/api/v1/users/me', cookie));
@@ -54,11 +63,12 @@ beforeAll(async () => {
   const databaseUrl = buildDatabaseUrl(container);
   configureTestEnvironment(databaseUrl);
   await runMigrations(databaseUrl);
+  pool = new Pool({ connectionString: databaseUrl });
   ({ app, baseUrl } = await bootIntegrationApp());
 }, BOOT_TIMEOUT_MS);
 
 afterAll(async () => {
-  await stopIntegrationApp({ app, container });
+  await stopIntegrationApp({ app, container, poolList: [pool] });
 });
 
 describe('users profile update (Testcontainers Postgres)', () => {
@@ -266,10 +276,13 @@ describe('users profile name normalisation (Testcontainers Postgres)', () => {
   });
 
   it('composes a clean display name over a stored last name with whitespace around it', async () => {
-    const cookie = await registerAndSignIn({
-      ...buildTestUser('stored-padded-last-name'),
-      lastName: ' Smith',
-    });
+    const user = buildTestUser('stored-padded-last-name');
+    const cookie = await registerAndSignIn(user);
+
+    await getPool().query('UPDATE users SET last_name = $1 WHERE email = $2', [
+      ' Smith',
+      user.email,
+    ]);
 
     expect(await readProfile(cookie)).toMatchObject({ lastName: ' Smith' });
 

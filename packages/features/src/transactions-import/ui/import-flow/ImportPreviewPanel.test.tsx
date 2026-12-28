@@ -17,6 +17,7 @@ const PREVIEW: TransactionImportPreviewResponseDto = {
   nearDuplicateClusterList: [
     { normalizedKey: 'food', rawNameList: ['Food', 'food'], hasMixedScript: false },
   ],
+  previewToken: 'preview-token',
 };
 
 const onExecute = vi.fn<() => void>();
@@ -50,10 +51,31 @@ describe('ImportPreviewPanel', () => {
       'Similar category names found',
       'These names look alike and will be created as separate categories:',
       'Food, food',
-      'Duplicate detection applies to unmodified re-uploads of the same file.',
+      'Rows that were imported before are recognized by their content.',
     ].forEach((text) => {
       screen.getByText(text);
     });
+  });
+
+  it('shows a name once for each category that gets it', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const nameList = ['Other', 'Groceries', 'Other'];
+
+    renderPanel({ preview: { ...PREVIEW, childCategoriesToCreateList: nameList } });
+
+    screen.getByText('Groceries');
+    expect(screen.getAllByText('Other')).toHaveLength(
+      nameList.filter((name) => name === 'Other').length,
+    );
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  it('puts its headings right below the title of the page', () => {
+    renderPanel();
+
+    screen.getByRole('heading', { level: 2, name: 'Import preview' });
+    screen.getByRole('heading', { level: 3, name: 'Similar category names found' });
   });
 
   it('leaves the empty blocks out', () => {

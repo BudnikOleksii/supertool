@@ -393,3 +393,159 @@ The OpenAPI document of the API SHALL list the status 400 with the error body of
 - GIVEN the OpenAPI document built from the API
 - WHEN the responses of creating, updating and deleting a category are read
 - THEN each of the three lists 400, and its JSON body refers to `ErrorResponseDto`
+
+### Requirement: A category request with the character U+0000 is rejected
+
+The system SHALL reject a request to the category endpoints with status 400, the code `VALIDATION_ERROR` and a validation message that names the field, when a string field of the body, a query parameter of the endpoint or the `:id` holds the character U+0000. Such a request SHALL store, change, move and delete nothing. Other control characters SHALL NOT be a reason to reject a name.
+
+#### Scenario: A category name or a parent with U+0000
+
+- GIVEN a signed-in user with a stored category
+- WHEN the user creates or changes a category with U+0000 in `name` or in `parentId`
+- THEN the response is 400 with the error code `VALIDATION_ERROR` and a message that names the field
+- AND no category is created and the stored one is unchanged
+
+#### Scenario: A target of a deleted category with U+0000
+
+- GIVEN a category with a transaction and a subcategory
+- WHEN the user deletes it with U+0000 in `reassignTransactionsToCategoryId` or in `reassignChildrenToParentId`
+- THEN the response is 400 with the error code `VALIDATION_ERROR` and a message that names the field
+- AND nothing is moved or deleted
+
+#### Scenario: A category id with U+0000
+
+- GIVEN a signed-in user with a stored category
+- WHEN the client sends `PATCH` or `DELETE /api/v1/transaction-categories/a%00b`
+- THEN the response is 400 with the error code `VALIDATION_ERROR` and a message that names `id`
+- AND the stored category is unchanged
+
+#### Scenario: A category name with another control character
+
+- GIVEN a signed-in user
+- WHEN the user creates a category whose name holds U+0001 between two letters
+- THEN the response is 201 and the name is stored unchanged
+
+#### Scenario: An unknown category id without U+0000
+
+- GIVEN a signed-in user
+- WHEN the client changes or deletes a category with an unknown id that does not hold U+0000
+- THEN the response is 404 with the error code `NOT_FOUND`
+
+### Requirement: A chosen category that is no longer offered is shown as unknown
+
+The parent field of the category form and the two target fields of the delete dialog SHALL show "Unknown category" when the chosen category is not among the offered ones. This SHALL look and read different from a field where nothing is chosen, which shows its placeholder. The choice SHALL stay until the user picks another category, and the system SHALL send it with the form or the delete.
+
+#### Scenario: The type changes after a parent was chosen
+
+- GIVEN the form of a new expense category with the parent "Food" chosen
+- WHEN the user changes the type to income
+- THEN the parent field shows "Unknown category" and not its placeholder
+- AND a save sends "Food" as the parent
+
+#### Scenario: A chosen target leaves the list
+
+- GIVEN the delete dialog with a target chosen in both fields
+- WHEN the list of categories is read again and no longer has these targets
+- THEN both fields show "Unknown category"
+- AND the confirmation sends the chosen targets
+
+#### Scenario: Nothing is chosen
+
+- GIVEN the delete dialog with its target fields
+- WHEN the user has not chosen a target
+- THEN the field shows its placeholder
+
+#### Scenario: The list is opened and closed
+
+- GIVEN a field that shows "Unknown category"
+- WHEN the user opens its list and closes it without a pick
+- THEN the field still shows "Unknown category" and the choice has not changed
+
+### Requirement: The parent field and the target fields open from the keyboard
+
+ArrowDown, Enter and Space on the closed parent field of the category form, or on a closed target field of the delete dialog, SHALL open its list and highlight the chosen category, or the first option when no offered category is chosen. A click SHALL open the list without a highlight. Closed and open, the field SHALL be the only combobox of the control: its name SHALL be the chosen category, and it SHALL say whether the list is open.
+
+#### Scenario: A category is chosen
+
+- GIVEN a closed field with a chosen category
+- WHEN the user presses ArrowDown, Enter or Space on it
+- THEN the list is open and the chosen category is highlighted
+- AND the choice has not changed
+
+#### Scenario: No category is chosen
+
+- GIVEN a closed field without a choice, or with an unknown one
+- WHEN the user presses ArrowDown, Enter or Space on it
+- THEN the list is open and the first option is highlighted
+
+#### Scenario: The field is clicked
+
+- GIVEN a closed field
+- WHEN the user clicks it
+- THEN the list is open and no option is highlighted
+
+#### Scenario: A screen reader reads the field
+
+- GIVEN a field with a chosen category
+- WHEN its list is closed, and then open
+- THEN there is one combobox with the name of the chosen category both times
+- AND it says first that the list is closed and then that it is open
+
+### Requirement: The placeholders of the category list respect reduced motion
+
+While the rows of the category list load, their placeholders SHALL NOT move for a user whose device asks for reduced motion, and SHALL still be visible. For every other user the placeholders SHALL pulse.
+
+#### Scenario: The device asks for reduced motion
+
+- GIVEN a device that asks for reduced motion
+- WHEN the categories page shows the placeholders of its rows
+- THEN the placeholders are visible at full opacity and are not animated
+
+#### Scenario: The device does not ask for reduced motion
+
+- GIVEN a device without that setting
+- WHEN the categories page shows the placeholders of its rows
+- THEN the placeholders pulse
+
+### Requirement: The rows of the category list fit a phone
+
+On a phone, the row of a category whose buttons do not fit next to its name SHALL show the buttons directly under the name, without an empty band between them. A row whose buttons fit SHALL stay on one line. The whole name SHALL be readable, and the page SHALL NOT scroll sideways. The rows of subcategories SHALL follow the same rule. A tap on the row of a main category outside its buttons SHALL open or close the category.
+
+#### Scenario: The buttons do not fit next to the name
+
+- GIVEN a main category "Дохід (програмування)" and a main category "Їжа"
+- WHEN the user opens the category list on a phone, in English or in Ukrainian
+- THEN the buttons of "Дохід (програмування)" are under its name
+- AND the space between the name and the buttons is not larger than the space above the buttons in the row of "Їжа"
+
+#### Scenario: A short name on a phone
+
+- GIVEN a main category "Їжа"
+- WHEN the user opens the category list on a phone
+- THEN the name and the buttons are on one line
+
+#### Scenario: A long name on a desktop
+
+- GIVEN a main category "Дохід (програмування)" with a subcategory of the same name
+- WHEN the user opens the category list on a desktop and opens the main category
+- THEN in both rows the name and the buttons are on one line
+
+#### Scenario: The longest name without a space
+
+- GIVEN a main category and a subcategory of it, each with a name of 100 letters without a space
+- WHEN the user opens the category list on a phone and opens the main category
+- THEN both names and their buttons are inside their rows
+- AND the page has no sideways scroll
+
+#### Scenario: The area to tap of a row
+
+- GIVEN a main category "Дохід (програмування)" whose buttons are under its name
+- WHEN the user taps the free place next to the buttons on a phone
+- THEN the category opens
+
+#### Scenario: A subcategory with a long name
+
+- GIVEN a main category with the subcategories "Чай" and "Дохід (програмування)"
+- WHEN the user opens the main category on a phone, in Ukrainian
+- THEN the buttons of "Дохід (програмування)" are directly under its name
+- AND the name and the buttons of "Чай" are on one line

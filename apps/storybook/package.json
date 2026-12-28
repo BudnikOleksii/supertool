@@ -13,7 +13,7 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
-    "@fontsource/poppins": "5.3.1",
+    "@fontsource/montserrat": "5.3.1",
     "@storybook/addon-a11y": "11.0.7",
     "@storybook/addon-docs": "11.0.7",
     "@storybook/addon-themes": "11.0.7",

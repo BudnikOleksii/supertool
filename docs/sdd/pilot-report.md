@@ -94,7 +94,7 @@ The next stories of the backlog, all on 2026-12-23. The tables and medians above
 
 | Check | Result |
 |---|---|
-| 1. Tick stability | **Not passed in full.** The longest series without a stop by a denied command is 48 model ticks (from the last resume of #135 to the first claim of #162; the stop of #152 inside it was a decision of the owner), with every model phase, Testcontainers runs and long subagents. But the check also asks for a visual-QA pass inside the series. The only story with visual QA so far, #187, did it twice, and both ticks ended with a denied side command |
+| 1. Tick stability | **Not passed in full.** The longest series without a stop by a denied command is 48 model ticks (from the last resume of #135 to the first claim of #162; the stop of #152 inside it was a decision of the owner), with every model phase, Testcontainers runs and long subagents. But the check also asks for a visual-QA pass inside the series. The only story with visual QA so far, #187, did it twice, and both ticks ended with a denied side command. Passed later, on 2026-12-28, with another series ([prototype-checks.md](prototype-checks.md)) |
 | 2. Claim reliability | Passed on 2026-12-20 |
 | 3. Cost | **Passed.** Only two stories of size M existed, at 18.50 and 10.55 USD. The median of three cannot be higher than 18.50 USD, whatever a third one costs, so the threshold of 50 holds. The CI-wait tick costs 0 USD |
 

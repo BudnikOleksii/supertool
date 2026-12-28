@@ -113,6 +113,19 @@ describe('escapeCsvField injection safety after leading whitespace', () => {
   });
 });
 
+describe('escapeCsvField with an apostrophe at the start', () => {
+  it.each([
+    ["'=Food", "''=Food"],
+    ["''=Food", "'''=Food"],
+  ])('guards %j with one more apostrophe', (value, expected) => {
+    expect(escapeCsvField(value)).toBe(expected);
+  });
+
+  it.each(["'90s", "'Food"])('leaves %j unchanged', (value) => {
+    expect(escapeCsvField(value)).toBe(value);
+  });
+});
+
 describe('formatTransactionsAsCsv', () => {
   it('prepends a UTF-8 BOM and emits the stable header row', () => {
     const actual = formatTransactionsAsCsv([]);

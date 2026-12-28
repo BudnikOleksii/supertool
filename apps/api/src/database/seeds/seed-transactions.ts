@@ -1,19 +1,32 @@
 import type { Logger } from 'pino';
 
-import { and, eq, isNotNull, isNull } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
-import type { DatabaseExecutor } from '../database.types';
-import type { CategoryHierarchy, SeedReport, SeedSourceRecord } from './seed.types';
+import type { PlannedRow } from '../../shared/transaction-import/plan-import';
+import type {
+  CategoryHierarchy,
+  CheckImportResult,
+  ImportResult,
+  SeedReport,
+  SeedSourceRecord,
+} from '../../shared/transaction-import/seed.types';
+import type { Database, DatabaseExecutor } from '../database.types';
 
+import {
+  buildMainCategoryKey,
+  buildSubcategoryKey,
+} from '../../shared/transaction-import/category-key';
+import { convertAmountToString } from '../../shared/transaction-import/convert-amount';
+import { deriveCategoryHierarchy } from '../../shared/transaction-import/derive-category-hierarchy';
+import { findNearDuplicateCategories } from '../../shared/transaction-import/find-near-duplicate-categories';
+import { normalizeTransactionType } from '../../shared/transaction-import/normalize-transaction-type';
+import { parseSeedDate } from '../../shared/transaction-import/parse-seed-date';
+import { planImport } from '../../shared/transaction-import/plan-import';
 import { generateId } from '../generate-id';
+import { runWithUserImportLock } from '../run-with-user-import-lock';
 import { transactionCategories } from '../schemas/transaction-categories';
 import { transactions } from '../schemas/transactions';
-import { buildImportKey } from './build-import-key';
-import { convertAmountToString } from './convert-amount';
-import { deriveCategoryHierarchy } from './derive-category-hierarchy';
-import { findNearDuplicateCategories } from './find-near-duplicate-categories';
-import { normalizeTransactionType } from './normalize-transaction-type';
-import { parseSeedDate } from './parse-seed-date';
+import { selectImportKeySet } from '../select-import-key-set';
 
 const TRANSACTION_BATCH_SIZE = 100;
 
@@ -24,39 +37,66 @@ const CATEGORY_CONFLICT_TARGET = [
   transactionCategories.parentId,
 ];
 
-interface SeedTransactionsOptions {
+interface StoreRecordsOptions {
   db: DatabaseExecutor;
   userId: string;
   recordList: SeedSourceRecord[];
+}
+
+interface SeedTransactionsOptions extends StoreRecordsOptions {
+  db: Database;
   logger: Logger;
+  checkResult?: CheckImportResult | undefined;
 }
 
 interface CategoryIdMaps {
-  topIdByName: Map<string, string>;
-  childIdByName: Map<string, string>;
-  topLevelCreated: number;
-  childrenCreated: number;
+  mainCategoryIdByKey: Map<string, string>;
+  subcategoryIdByKey: Map<string, string>;
 }
 
-const selectCategoryIdByName = async ({
+interface SeededCategories extends CategoryIdMaps {
+  createdTopLevelNameList: string[];
+  createdChildNameList: string[];
+}
+
+const pickInsertedNames = (
+  rowList: { id: string; name: string }[],
+  insertedList: { id: string }[],
+): string[] => {
+  const insertedIdSet = new Set(insertedList.map(({ id }) => id));
+
+  return rowList.filter(({ id }) => insertedIdSet.has(id)).map(({ name }) => name);
+};
+
+const selectCategoryIdMaps = async ({
   db,
   userId,
-  isChild,
 }: {
   db: DatabaseExecutor;
   userId: string;
-  isChild: boolean;
-}): Promise<Map<string, string>> => {
-  const parentCondition = isChild
-    ? isNotNull(transactionCategories.parentId)
-    : isNull(transactionCategories.parentId);
-
+}): Promise<CategoryIdMaps> => {
   const rowList = await db
-    .select({ id: transactionCategories.id, name: transactionCategories.name })
+    .select({
+      id: transactionCategories.id,
+      name: transactionCategories.name,
+      type: transactionCategories.type,
+      parentId: transactionCategories.parentId,
+    })
     .from(transactionCategories)
-    .where(and(eq(transactionCategories.userId, userId), parentCondition));
+    .where(eq(transactionCategories.userId, userId));
 
-  return new Map(rowList.map((row) => [row.name, row.id]));
+  const mainCategoryIdByKey = new Map<string, string>();
+  const subcategoryIdByKey = new Map<string, string>();
+
+  rowList.forEach(({ id, name, type, parentId }) => {
+    if (parentId === null) {
+      mainCategoryIdByKey.set(buildMainCategoryKey({ name, type }), id);
+    } else {
+      subcategoryIdByKey.set(buildSubcategoryKey({ parent: parentId, name, type }), id);
+    }
+  });
+
+  return { mainCategoryIdByKey, subcategoryIdByKey };
 };
 
 const seedCategories = async ({
@@ -67,7 +107,7 @@ const seedCategories = async ({
   db: DatabaseExecutor;
   userId: string;
   hierarchy: CategoryHierarchy;
-}): Promise<CategoryIdMaps> => {
+}): Promise<SeededCategories> => {
   const topLevelRowList = hierarchy.topLevelList.map((category) => ({
     id: generateId(),
     userId,
@@ -84,10 +124,12 @@ const seedCategories = async ({
         .returning({ id: transactionCategories.id })
     : [];
 
-  const topIdByName = await selectCategoryIdByName({ db, userId, isChild: false });
+  const { mainCategoryIdByKey } = await selectCategoryIdMaps({ db, userId });
 
   const childRowList = hierarchy.childList.map((child) => {
-    const parentId = topIdByName.get(child.parentName);
+    const parentId = mainCategoryIdByKey.get(
+      buildMainCategoryKey({ name: child.parentName, type: child.type }),
+    );
     if (!parentId) {
       throw new Error(`Parent category not found for subcategory: ${child.name}`);
     }
@@ -102,31 +144,42 @@ const seedCategories = async ({
         .returning({ id: transactionCategories.id })
     : [];
 
-  const childIdByName = await selectCategoryIdByName({ db, userId, isChild: true });
-
   return {
-    topIdByName,
-    childIdByName,
-    topLevelCreated: insertedTopLevelList.length,
-    childrenCreated: insertedChildList.length,
+    ...(await selectCategoryIdMaps({ db, userId })),
+    createdTopLevelNameList: pickInsertedNames(topLevelRowList, insertedTopLevelList),
+    createdChildNameList: pickInsertedNames(childRowList, insertedChildList),
   };
+};
+
+const findRecordCategoryId = (
+  record: SeedSourceRecord,
+  { mainCategoryIdByKey, subcategoryIdByKey }: CategoryIdMaps,
+): string | undefined => {
+  const type = normalizeTransactionType(record.Type);
+  const mainCategoryId = mainCategoryIdByKey.get(
+    buildMainCategoryKey({ name: record.Category, type }),
+  );
+
+  if (!record.Subcategory || mainCategoryId === undefined) {
+    return mainCategoryId;
+  }
+
+  return subcategoryIdByKey.get(
+    buildSubcategoryKey({ parent: mainCategoryId, name: record.Subcategory, type }),
+  );
 };
 
 const buildTransactionRows = ({
   userId,
-  recordList,
-  topIdByName,
-  childIdByName,
+  newRowList,
+  categoryIdMaps,
 }: {
   userId: string;
-  recordList: SeedSourceRecord[];
-  topIdByName: Map<string, string>;
-  childIdByName: Map<string, string>;
+  newRowList: PlannedRow[];
+  categoryIdMaps: CategoryIdMaps;
 }): (typeof transactions.$inferInsert)[] =>
-  recordList.map((record, rowIndex) => {
-    const categoryId = record.Subcategory
-      ? childIdByName.get(record.Subcategory)
-      : topIdByName.get(record.Category);
+  newRowList.map(({ record, rowIndex, importKey }) => {
+    const categoryId = findRecordCategoryId(record, categoryIdMaps);
 
     if (!categoryId) {
       throw new Error(`Category not resolved for record at index ${rowIndex}`);
@@ -141,7 +194,7 @@ const buildTransactionRows = ({
       currency: record.Currency,
       date: parseSeedDate(record.Date),
       note: '',
-      importKey: buildImportKey({ record, rowIndex }),
+      importKey,
     };
   });
 
@@ -161,19 +214,46 @@ const insertTransactionRows = async ({
 }: {
   db: DatabaseExecutor;
   rowList: (typeof transactions.$inferInsert)[];
-}): Promise<number> => {
-  const insertedCountList = await Promise.all(
-    splitIntoBatches(rowList).map((batch) =>
-      db
-        .insert(transactions)
-        .values(batch)
-        .onConflictDoNothing({ target: [transactions.userId, transactions.importKey] })
-        .returning({ id: transactions.id })
-        .then((insertedBatch) => insertedBatch.length),
-    ),
+}): Promise<number> =>
+  splitIntoBatches(rowList).reduce(async (previousCount, batchRowList) => {
+    const insertedCount = await previousCount;
+    const insertedRowList = await db
+      .insert(transactions)
+      .values(batchRowList)
+      .onConflictDoNothing({ target: [transactions.userId, transactions.importKey] })
+      .returning({ id: transactions.id });
+
+    return insertedCount + insertedRowList.length;
+  }, Promise.resolve(0));
+
+const storeRecords = async ({
+  db,
+  userId,
+  recordList,
+}: StoreRecordsOptions): Promise<ImportResult> => {
+  const newRowList = planImport({
+    recordList,
+    existingImportKeySet: await selectImportKeySet({ db, userId }),
+  }).filter(({ isKnown }) => !isKnown);
+  const hierarchy = deriveCategoryHierarchy(newRowList.map(({ record }) => record));
+  const { createdTopLevelNameList, createdChildNameList, ...categoryIdMaps } = await seedCategories(
+    { db, userId, hierarchy },
   );
 
-  return insertedCountList.reduce((total, batchCount) => total + batchCount, 0);
+  const rowList = buildTransactionRows({ userId, newRowList, categoryIdMaps });
+  const inserted = await insertTransactionRows({ db, rowList });
+
+  return {
+    report: {
+      inserted,
+      skippedDuplicates: recordList.length - inserted,
+      topLevelCreated: createdTopLevelNameList.length,
+      childrenCreated: createdChildNameList.length,
+      nearDuplicateClusterList: findNearDuplicateCategories(recordList),
+    },
+    createdTopLevelNameList,
+    createdChildNameList,
+  };
 };
 
 export const seedTransactions = async ({
@@ -181,24 +261,18 @@ export const seedTransactions = async ({
   userId,
   recordList,
   logger,
+  checkResult,
 }: SeedTransactionsOptions): Promise<SeedReport> => {
-  const hierarchy = deriveCategoryHierarchy(recordList);
-  const { topIdByName, childIdByName, topLevelCreated, childrenCreated } = await seedCategories({
+  const { report } = await runWithUserImportLock({
     db,
     userId,
-    hierarchy,
+    run: async (tx) => {
+      const result = await storeRecords({ db: tx, userId, recordList });
+      checkResult?.(result);
+
+      return result;
+    },
   });
-
-  const rowList = buildTransactionRows({ userId, recordList, topIdByName, childIdByName });
-  const inserted = await insertTransactionRows({ db, rowList });
-
-  const report: SeedReport = {
-    inserted,
-    skippedDuplicates: recordList.length - inserted,
-    topLevelCreated,
-    childrenCreated,
-    nearDuplicateClusterList: findNearDuplicateCategories(recordList),
-  };
 
   logger.info({ seedReport: report }, 'Seed import complete');
 

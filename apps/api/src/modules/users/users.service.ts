@@ -26,6 +26,12 @@ export class UsersService {
     return user;
   }
 
+  async findDefaultCurrency(userId: string): Promise<string | null> {
+    const user = await this.usersRepository.findByIdScoped(userId);
+
+    return user?.defaultCurrency ?? null;
+  }
+
   async update(userId: string, dto: UpdateUserDto): Promise<UserResponseDto> {
     const patch = await this.buildUpdatePatch(userId, dto);
     const user = await this.usersRepository.updateScoped(userId, patch);

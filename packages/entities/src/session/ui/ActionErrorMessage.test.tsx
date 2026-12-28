@@ -23,7 +23,7 @@ const ERROR_MESSAGES = {
 type Props = Omit<ComponentProps<typeof ActionErrorMessage>, 'translateError'>;
 
 const Surface: FC<Props> = (props) => {
-  const translateError = useTranslations(`${I18N_NAMESPACE.settingsPage}.errors`);
+  const translateError = useTranslations(`${I18N_NAMESPACE.profile}.errors`);
 
   return (
     <p data-testid="message">
@@ -36,7 +36,7 @@ const renderMessage = (props: Props): string | null => {
   render(
     <NextIntlClientProvider
       locale="en"
-      messages={{ session: SESSION_MESSAGES, settingsPage: { errors: ERROR_MESSAGES } }}
+      messages={{ session: SESSION_MESSAGES, profile: { errors: ERROR_MESSAGES } }}
     >
       <Surface {...props} />
     </NextIntlClientProvider>,

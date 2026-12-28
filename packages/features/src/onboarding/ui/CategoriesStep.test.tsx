@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { AssignDefaultCategoriesAction } from '../api/create-assign-default-categories-action';
 import type { CompleteOnboardingAction } from '../api/create-complete-onboarding-action';
@@ -11,7 +12,6 @@ import type { DefaultCategoriesResult } from '../model/default-categories-result
 import type { ImportSlotParams } from './CategoriesStep';
 
 import { CategoriesStep } from './CategoriesStep';
-import { prepareDeferred } from './test-support/prepare-deferred';
 import { TestMessages } from './test-support/TestMessages';
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
@@ -297,6 +297,30 @@ describe('CategoriesStep: the next try after a failure', () => {
       expect(screen.queryByRole('alert')).toBeNull();
     },
   );
+
+  it.each([USE_DEFAULTS, SKIP] as const)(
+    'hides the message of "%s" while the import runs, and after it',
+    async (failedName) => {
+      await startFailedAction(failedName, 'UNKNOWN');
+
+      click('Start the import');
+      await expectDisabled({ [USE_DEFAULTS]: true, [SKIP]: true });
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      click('Finish the import');
+      await screen.findByText('Import complete');
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
+
+  it('hides the message when an import succeeds that did not report its start', async () => {
+    await startFailedAction(SKIP, 'UNKNOWN');
+
+    click('Finish the import');
+
+    await screen.findByText('Import complete');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 
   it.each([USE_DEFAULTS, SKIP] as const)(
     'shows the message of the new failure of "%s"',

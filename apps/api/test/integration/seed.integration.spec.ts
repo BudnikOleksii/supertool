@@ -4,11 +4,11 @@ import { resolve } from 'node:path';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import type { SeedSourceRecord } from '../../src/database/seeds/seed.types.js';
+import type { SeedSourceRecord } from '../../src/shared/transaction-import/seed.types.js';
 
 import { parseEnv } from '../../src/app/env.schema.js';
-import { deriveCategoryHierarchy } from '../../src/database/seeds/derive-category-hierarchy.js';
 import { loadSeedData } from '../../src/database/seeds/load-seed-data.js';
+import { deriveCategoryHierarchy } from '../../src/shared/transaction-import/derive-category-hierarchy.js';
 import { assertDecimalSafeSums } from '../helpers/decimal-safe-sums.js';
 import { stopIntegrationApp } from '../helpers/integration-app.js';
 import {

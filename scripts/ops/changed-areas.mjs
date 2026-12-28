@@ -133,7 +133,7 @@ const JOB_PATTERN_LIST_MAP = {
     '**/messages/**',
     'scripts/check-i18n-parity.mjs',
     'scripts/ops/constant-list.mjs',
-    'packages/shell/src/components/theme-switcher/constants.ts',
+    'packages/widgets/src/app-frame/model/theme-option.ts',
     'packages/shared/config/src/i18n/locales.ts',
   ],
   [JOB.CLIENT_DRIFT]: [

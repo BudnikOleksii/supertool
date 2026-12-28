@@ -44,7 +44,7 @@ export const signOut = async (page: Page, account: Account): Promise<void> => {
 
 export const chooseOnboardingCurrency = async (page: Page, currency: string): Promise<void> => {
   await page.getByRole('combobox', { name: 'Select a currency' }).click();
-  await page.getByRole('combobox', { name: 'Search currencies' }).fill(currency);
+  await page.getByRole('searchbox', { name: 'Search currencies' }).fill(currency);
   await page.getByRole('option', { name: currency, exact: true }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { name: 'Set up your categories' })).toBeVisible();

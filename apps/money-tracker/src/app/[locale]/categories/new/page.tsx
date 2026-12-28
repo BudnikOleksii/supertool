@@ -1,56 +1,33 @@
 import type { FC } from 'react';
 
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { setRequestLocale } from 'next-intl/server';
 
-import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
+import { preparePageMetadata } from '@supertool/app-shell/src/document/prepare-page-metadata';
+import { loadCategoryNewPage } from '@supertool/app-shell/src/page-loaders/load-category-new-page';
 import { createCategory } from '@supertool/app-shell/src/server-actions/categories-manage';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import { ROUTES } from '@supertool/config/src/routes/routes';
-import { fetchCategoryList } from '@supertool/entities/src/category/api/fetch-category-list';
-import { CategoryForm } from '@supertool/features/src/categories-manage/ui/CategoryForm';
-import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
-import { Typography } from '@supertool/ui/src/typography/Typography';
-
-import { ReadFailureAlert } from '../../../../components/read-failure-alert/ReadFailureAlert';
-import { resolveOnboardedProfile } from '../../../../utils/resolve-onboarded-profile';
-import styles from './page.module.scss';
+import { CategoryNewScreen } from '@supertool/surfaces/src/categories/ui/CategoryNewScreen';
 
 interface Props {
   params: Promise<{ locale: string }>;
 }
+
+export const generateMetadata = preparePageMetadata(
+  `${I18N_NAMESPACE.categoriesSurface}.new.title`,
+);
 
 const NewCategoryPage: FC<Props> = async (props) => {
   const { locale } = await props.params;
 
   setRequestLocale(locale);
 
-  await resolveOnboardedProfile(locale);
-
-  const { backendApi } = await getServerPorts();
-  const [translate, categoryListResult] = await Promise.all([
-    getTranslations(I18N_NAMESPACE.categoriesPage),
-    fetchCategoryList(backendApi.categories, locale),
-  ]);
+  const { categoryListResult } = await loadCategoryNewPage({ locale });
 
   return (
-    <div className={styles.container}>
-      <div className={styles.header}>
-        <Link href={ROUTES.categories} className={styles.back}>
-          {translate('form.backToCategories')}
-        </Link>
-        <Typography variant="title-l" tag="h1">
-          {translate('form.createTitle')}
-        </Typography>
-      </div>
-      {categoryListResult.status === 'success' ? (
-        <CategoryForm
-          createAction={createCategory}
-          categoryList={categoryListResult.categoryList}
-        />
-      ) : (
-        <ReadFailureAlert message={translate('errors.UNKNOWN')} />
-      )}
-    </div>
+    <CategoryNewScreen
+      categoryListResult={categoryListResult}
+      createCategoryAction={createCategory}
+    />
   );
 };
 
