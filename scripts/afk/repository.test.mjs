@@ -137,12 +137,22 @@ describe('afk.config.json', () => {
     expect(listRiskyFileList([fileName], loadConfig().riskyPaths).length > 0).toBe(expected);
   });
 
+  it('names the areas of the researcher', () => {
+    expect(loadConfig().focusAreas).toEqual([
+      'ux',
+      'accessibility',
+      'performance',
+      'features',
+      'competitors',
+    ]);
+  });
+
   it('names the models, the tick budgets and the limits of the runner', () => {
     const { roles, claim, retries, backoffMinutes, backpressure } = loadConfig();
 
     expect(roles).toEqual({
-      researcher: { instances: 1, model: 'claude-sonnet-5-6' },
-      'concept-reviewer': { instances: 1, model: 'claude-opus-5-6' },
+      researcher: { instances: 1, model: 'claude-sonnet-5-6', tickBudgetUsd: 6 },
+      'concept-reviewer': { instances: 1, model: 'claude-opus-5-6', tickBudgetUsd: 4 },
       'product-manager': { instances: 1, model: 'claude-opus-5-6', tickBudgetUsd: 8 },
       'prd-reviewer': {
         instances: 1,

@@ -237,11 +237,11 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
         dryRunResult: { number: DRY_RUN_ISSUE_NUMBER, title, body, dryRun: true },
       }),
 
-    closeIssue: (number) =>
+    closeIssue: (number, { reason = 'completed' } = {}) =>
       write({
         method: 'PATCH',
         path: `${REPO_PATH}/issues/${number}`,
-        body: { state: 'closed', state_reason: 'completed' },
+        body: { state: 'closed', state_reason: reason },
       }),
 
     listPullFiles: (number) => readAll(`${REPO_PATH}/pulls/${number}/files?per_page=${PAGE_SIZE}`),

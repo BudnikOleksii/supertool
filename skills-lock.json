@@ -9,6 +9,10 @@
       "source": "homegrown (afk code-reviewer role, stub until SDD-06)",
       "sourceType": "local"
     },
+    "afk-concept-reviewer": {
+      "source": "homegrown (afk concept-reviewer role, SDD-08)",
+      "sourceType": "local"
+    },
     "afk-prd-reviewer": {
       "source": "homegrown (afk PRD reviewer role, SDD-07)",
       "sourceType": "local"
@@ -19,6 +23,10 @@
     },
     "afk-product-manager": {
       "source": "homegrown (afk product manager role, SDD-07)",
+      "sourceType": "local"
+    },
+    "afk-researcher": {
+      "source": "homegrown (afk researcher role, SDD-08)",
       "sourceType": "local"
     },
     "afk-retro": {

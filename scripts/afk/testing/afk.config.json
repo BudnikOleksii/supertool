@@ -116,6 +116,7 @@
   "retries": { "specReviewRounds": 2, "implementAttempts": 2, "fixRounds": 3 },
   "backoffMinutes": [5, 10, 20, 30],
   "backpressure": { "ideas": 5, "bugs": 10 },
+  "focusAreas": ["ux", "accessibility", "performance", "features", "competitors"],
   "riskyPaths": [
     "apps/api/src/database/migrations/**",
     "apps/api/src/auth/**",

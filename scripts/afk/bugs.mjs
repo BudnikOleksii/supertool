@@ -2,11 +2,17 @@ import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 import { createRefusal, createUsageError, runCli } from './cli.mjs';
-import { prepareCommentBody } from './comment.mjs';
 import { MS_PER_MINUTE } from './constants.mjs';
 import { createContext, withDryRunReport } from './context.mjs';
 import { assertAgentId, parseMarker } from './markers.mjs';
-import { redactText } from './redact.mjs';
+import {
+  assertIsComplete,
+  assertIsNewTitle,
+  checkIsIssue,
+  createReportIssue,
+  listMissingSections,
+  normalizeTitle,
+} from './reports.mjs';
 import { getItemKind, ITEM_KIND, parseStoryItemList } from './requirements.mjs';
 
 export const HUNT_BUG_LIMIT = 3;
@@ -30,47 +36,28 @@ const CRITERIA_TEXT = `## ${CRITERIA_SECTION}
 1. A test reproduces the bug: it fails without the fix and passes with it. The pull request shows both runs.
 2. \`pnpm gates\` is green in the last commit of the branch.`;
 
-const checkIsIssue = (item) => item.pull_request === undefined;
-
 const listBugIssues = async ({ gh, config }) => {
   const itemList = await gh.listIssues({ labelList: [config.labels.bug], state: 'all' });
 
   return itemList.filter(checkIsIssue);
 };
 
-const normalizeTitle = (title) =>
-  title
-    .toLowerCase()
-    .replaceAll(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
-
-const checkHasSection = (body, name) =>
-  new RegExp(String.raw`^##[ \t]+${name}[ \t]*\r?\n\s*[^#\s]`, 'm').test(body);
-
 const checkHasItem = (body, kind) =>
   parseStoryItemList(body).some(({ id }) => getItemKind(id) === kind);
 
+const addCriteria = (body) => `${body.trim()}\n\n${CRITERIA_TEXT}\n`;
+
 const listReportProblems = (body) => [
-  ...REQUIRED_SECTION_LIST.filter((name) => !checkHasSection(body, name)).map(
-    (name) => `"## ${name}" is missing or empty`,
-  ),
+  ...listMissingSections(body, REQUIRED_SECTION_LIST),
   ...(checkHasItem(body, ITEM_KIND.BEHAVIOUR)
     ? []
     : ['"## Behaviour" has no numbered list of what the app must do']),
   ...(checkHasItem(body, ITEM_KIND.ACCEPTANCE)
     ? [`"## ${CRITERIA_SECTION}" is added by the script`]
     : []),
+  // An open code fence would swallow the criteria that the script adds.
+  ...(checkHasItem(addCriteria(body), ITEM_KIND.ACCEPTANCE) ? [] : ['a code fence is not closed']),
 ];
-
-const assertIsNew = (issueList, title) => {
-  const known = issueList.find((issue) => normalizeTitle(issue.title) === normalizeTitle(title));
-
-  if (known !== undefined) {
-    throw createRefusal('known-bug', `#${known.number} already has this title`, {
-      number: known.number,
-    });
-  }
-};
 
 const assertHasRoom = ({ config, now }, { issueList, agent }) => {
   const openCount = issueList.filter((issue) => issue.state === OPEN_STATE).length;
@@ -95,37 +82,22 @@ const assertHasRoom = ({ config, now }, { issueList, agent }) => {
 const assertMayFile = async (ctx, { agent, title }) => {
   const issueList = await listBugIssues(ctx);
 
-  assertIsNew(issueList, title);
+  assertIsNewTitle(issueList, { title, reason: 'known-bug' });
   assertHasRoom(ctx, { issueList, agent });
 };
 
 export const fileBug = async (ctx, { agent, title, body }) => {
-  const { gh, config, redaction } = ctx;
-  const problemList = listReportProblems(body);
-
-  if (problemList.length > EMPTY_LIST_LENGTH) {
-    throw createRefusal('incomplete-report', problemList.join('; '), { problemList });
-  }
-
+  assertIsComplete(listReportProblems(body));
   await assertMayFile(ctx, { agent, title });
 
-  const prepared = prepareCommentBody({
+  const created = await createReportIssue(ctx, {
     marker: { role: HUNTER_ROLE, agent, kind: BUG_KIND },
-    body: `${body.trim()}\n\n${CRITERIA_TEXT}\n`,
-    redaction,
-  });
-  const safeTitle = redactText({ text: title, ...redaction });
-  const { number } = await gh.createIssue({
-    title: safeTitle.text,
-    body: prepared.body,
-    labelList: BUG_LABEL_KEY_LIST.map((labelKey) => config.labels[labelKey]),
+    title,
+    body: addCriteria(body),
+    labelKeyList: BUG_LABEL_KEY_LIST,
   });
 
-  return {
-    ok: true,
-    number,
-    redactionCount: safeTitle.redactionCount + prepared.redactionCount,
-  };
+  return { ok: true, ...created };
 };
 
 const parseFileOptions = ({ agent, title, 'body-file': bodyFile }, config) => {

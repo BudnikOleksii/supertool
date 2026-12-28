@@ -524,3 +524,16 @@ describe('createIssue', () => {
     expect(JSON.parse(callList[0].input)).toEqual({ title: 'T', body: 'B', labels: ['story'] });
   });
 });
+
+describe('closeIssue', () => {
+  it('closes an issue for the reason it is given', async () => {
+    const { run, callList } = createRunner([{ stdout: { number: 4 } }]);
+
+    await createGh({ run }).closeIssue(4, { reason: 'not_planned' });
+
+    expect(JSON.parse(callList[0].input)).toEqual({
+      state: 'closed',
+      state_reason: 'not_planned',
+    });
+  });
+});

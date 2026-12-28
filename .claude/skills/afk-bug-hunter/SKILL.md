@@ -33,7 +33,7 @@ The first argument is the agent id. `--dry-run` after it: hunt as usual, and cal
    - **A security problem, or a doubt whether it is one**: data of another user, a way around sign-in, a secret in a response or a log, script injection. Go to step 8.
    - Reproduce the others a second time from a clean start: remove the database container and start it and the API again, open a new browser session, follow only your written steps. It does not come back: write it in `.afk/hunt-<date>.md`, file nothing.
 8. **Security.** The repository is public. Write the problem to `.afk/security/<date>.md`: steps, impact, the code you suspect. No issue, no comment, no hint of it in another bug. The last line of the tick carries the path and nothing about the problem.
-9. File the worst three at most, one call each: `pnpm afk:bugs file --agent <agent-id> --title "<what goes wrong, where>" --body-file .afk/bug-<n>.md`. A refusal (exit 3) names its reason: complete the report for `incomplete-report`, and for any other reason stop filing. The body, in simple English:
+9. File the worst three at most, one call each: `pnpm afk:bugs file --agent <agent-id> --title "<what goes wrong, where>" --body-file .afk/bug-<n>.md`. A refusal (exit 3) names its reason: complete the report for `incomplete-report`, drop this bug and go on with the next for `known-bug`, and stop filing for `hunt-limit` and `too-many-open-bugs`. The body, in simple English:
 
    ```markdown
    <One sentence: what goes wrong and for whom.>

@@ -13,6 +13,7 @@ import {
 } from './gates.mjs';
 import { checkIsInputAnswered, findLastLabelEvent } from './labels.mjs';
 import { listAgentCommentList, stripMarker } from './markers.mjs';
+import { checkIsDecidedConcept } from './queue.mjs';
 import { REQUIREMENT_REASON } from './requirements.mjs';
 import { findLatestReview } from './review.mjs';
 
@@ -66,13 +67,18 @@ const toEntry = (item, fieldMap) => ({
 
 const checkIsIssue = (item) => item.pull_request === undefined;
 
+// An approved concept keeps the label "initial concept", and the owner has answered it.
+const checkIsAnswered = async (ctx, { item, labelKey }) =>
+  (labelKey === 'needsInput' && (await checkIsInputAnswered(ctx, { number: item.number }))) ||
+  (labelKey === 'initialConcept' && checkIsDecidedConcept(item, ctx.config));
+
 const listIssueEntries = async (ctx, labelKey) => {
   const { gh, config } = ctx;
   const itemList = await gh.listIssues({ labelList: [config.labels[labelKey]] });
 
   return Promise.all(
     itemList.filter(checkIsIssue).map(async (item) =>
-      labelKey === 'needsInput' && (await checkIsInputAnswered(ctx, { number: item.number }))
+      (await checkIsAnswered(ctx, { item, labelKey }))
         ? null
         : toEntry(item, {
             action: ISSUE_ACTION_MAP[labelKey],

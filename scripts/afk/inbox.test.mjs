@@ -79,6 +79,17 @@ const run = (ctx, argList = []) =>
   );
 
 describe('listInbox: issues', () => {
+  it.each(['approved concept', 'in discovery'])(
+    'leaves out a concept that is already "%s"',
+    async (labelName) => {
+      const ctx = createTestContext();
+
+      ctx.gh.seedIssue({ labelList: ['idea', 'initial concept', labelName] });
+
+      expect(await listActions(ctx)).toEqual([]);
+    },
+  );
+
   it('lists each waiting label, the longest wait first', async () => {
     const ctx = createTestContext();
     const late = ctx.gh.seedIssue({ title: 'Older issue, newer label' });

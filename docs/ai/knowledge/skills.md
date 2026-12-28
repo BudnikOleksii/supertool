@@ -20,6 +20,8 @@ Every directory in `.claude/skills/` has exactly one entry in `skills-lock.json`
 | `afk-prd-reviewer` | local | The afk PRD-reviewer role: one tick gives one PRD a verdict for its head SHA (SDD-07). Only the runner starts it. | With the afk framework. |
 | `afk-retro` | local | One retro of the harness about every 25 stories: evidence, at most three proposals, one pull request (SDD-10). A person or the orchestrator session starts it (`disable-model-invocation: true`). | If two retros in a row propose nothing. |
 | `afk-bug-hunter` | local | The afk bug-hunter role: one tick is one hunt in the running app and files at most three bugs (SDD-09). The owner starts it through the runner (`disable-model-invocation: true`). | If three hunts in a row find nothing. |
+| `afk-researcher` | local | The afk researcher role: one tick files one idea with evidence (SDD-08). The owner starts it through the runner (`disable-model-invocation: true`). | If the owner rejects ten ideas in a row. |
+| `afk-concept-reviewer` | local | The afk concept-reviewer role: one tick argues against one idea and hands it to the owner (SDD-08). Only the runner starts it. | Together with `afk-researcher`. |
 | `afk-team-lead` | local | The afk team-lead role: one tick moves one story through one phase (SDD-05). | With the afk framework. |
 | `feature-slice` | local | Decisions and scaffold of a new slice in `packages/features`, with templates that lint clean (ARCH-07). | When the shape of a slice changes: the templates change in the same PR. |
 
