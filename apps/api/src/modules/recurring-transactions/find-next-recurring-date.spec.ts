@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { RecurrenceInterval } from '../../database/schemas/enums';
 
+import { RECURRENCE_INTERVAL_LIST } from '../../database/schemas/enums';
 import { findNextRecurringDate } from './find-next-recurring-date';
 
 interface RhythmCase {
@@ -239,8 +240,6 @@ const RHYTHM_CASE_LIST: RhythmCase[] = [
   },
 ];
 
-const INTERVAL_LIST: RecurrenceInterval[] = ['day', 'week', 'month', 'year'];
-
 describe('findNextRecurringDate', () => {
   it.each(RHYTHM_CASE_LIST)(
     'every $step $interval from $startDate, read on $today, is next on $expectedDate',
@@ -249,7 +248,7 @@ describe('findNextRecurringDate', () => {
     },
   );
 
-  it.each(INTERVAL_LIST)(
+  it.each(RECURRENCE_INTERVAL_LIST)(
     'starts on a start date today or later with the interval %s',
     (interval) => {
       const rule = { interval, step: 2, endDate: null, today: '2027-01-31' };
