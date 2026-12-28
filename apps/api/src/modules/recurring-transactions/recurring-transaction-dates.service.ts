@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import { RECURRING_TRANSACTION_STATUS } from '@supertool/config/src/api-limits/recurring-transaction';
+import type { RecurringTransactionStatus } from '@supertool/config/src/api-limits/recurring-transaction';
 import { addCalendarDays } from '@supertool/core/src/primitives/date/add-calendar-days';
 
 import type { Env } from '../../app/env.schema';
@@ -21,6 +23,7 @@ import { RecurringTransactionsRepository } from './recurring-transactions.reposi
 
 interface RuleProgress extends RecurrenceRule {
   lastCreatedDate: string | null;
+  isPaused: boolean;
 }
 
 interface StoreDueTransactionsInput {
@@ -48,6 +51,22 @@ interface DeleteRulesInput {
   now: Date;
 }
 
+interface RuleAtMoment {
+  userId: string;
+  ruleId: string;
+  now: Date;
+}
+
+interface SwitchRuleOptions extends RuleAtMoment {
+  fromStatus: RecurringTransactionStatus;
+  storeSwitch: (input: StoreDueTransactionsInput) => Promise<boolean>;
+}
+
+export type SwitchRuleResult =
+  | { outcome: 'done'; rule: StoredRecurringTransaction }
+  | { outcome: 'finished' }
+  | { outcome: 'not-found' };
+
 const LAST_INDEX = -1;
 const PREVIOUS_DAY = -1;
 
@@ -60,7 +79,11 @@ export class RecurringTransactionDatesService {
     @Inject(ENV) private readonly env: Env,
   ) {}
 
-  findNextDate({ lastCreatedDate, ...rule }: RuleProgress, now: Date): string | null {
+  findNextDate({ lastCreatedDate, isPaused, ...rule }: RuleProgress, now: Date): string | null {
+    if (isPaused) {
+      return null;
+    }
+
     const today = this.getDate(now);
     const firstOpenDate = lastCreatedDate === null ? today : addCalendarDays(lastCreatedDate, 1);
 
@@ -87,22 +110,27 @@ export class RecurringTransactionDatesService {
   }
 
   async createRule(input: CreateRecurringTransactionInput): Promise<StoredRecurringTransaction> {
-    const created = await this.repository.runInTransaction(async (repository) => {
-      const rule = await repository.create(input);
-      const lastCreatedDate = await this.storeDueTransactionsOfId(
-        repository,
-        rule.id,
-        input.createdAt,
-      );
+    const { createdRule, hasNewTransaction } = await this.repository.runInTransaction(
+      async (repository) => {
+        const ruleId = await repository.create(input);
+        const newDate = await this.storeDueTransactionsOfId(repository, ruleId, input.createdAt);
 
-      return { ...rule, lastCreatedDate };
-    });
+        return {
+          createdRule: await this.readRule(repository, {
+            userId: input.userId,
+            ruleId,
+            now: input.createdAt,
+          }),
+          hasNewTransaction: newDate !== null,
+        };
+      },
+    );
 
-    if (created.lastCreatedDate !== null) {
+    if (hasNewTransaction) {
       this.analyticsCache.invalidateUser(input.userId);
     }
 
-    return created;
+    return createdRule;
   }
 
   async changeRule({
@@ -113,7 +141,7 @@ export class RecurringTransactionDatesService {
   }: ChangeRuleInput): Promise<StoredRecurringTransaction | null> {
     const { changedRule, hasNewTransaction } = await this.repository.runInTransaction(
       async (repository) => {
-        const [rule] = await repository.findManyForUpdate(userId, [ruleId]);
+        const [rule] = await repository.findManyForUpdate(userId, [ruleId], this.getDate(now));
 
         if (!rule) {
           return { changedRule: null, hasNewTransaction: false };
@@ -121,7 +149,7 @@ export class RecurringTransactionDatesService {
 
         const dueDate = await this.storeDueTransactions({ repository, rule, now });
         const closedDate = this.getClosedDate(dueDate ?? rule.lastCreatedDate, now);
-        const updatedRule = await repository.update({
+        await repository.update({
           id: ruleId,
           userId,
           values,
@@ -135,7 +163,7 @@ export class RecurringTransactionDatesService {
         });
 
         return {
-          changedRule: { ...updatedRule, lastCreatedDate: newDate ?? closedDate },
+          changedRule: await this.readRule(repository, { userId, ruleId, now }),
           hasNewTransaction: dueDate !== null || newDate !== null,
         };
       },
@@ -148,10 +176,26 @@ export class RecurringTransactionDatesService {
     return changedRule;
   }
 
+  async pauseRule(input: RuleAtMoment): Promise<SwitchRuleResult> {
+    return this.switchRule({
+      ...input,
+      fromStatus: RECURRING_TRANSACTION_STATUS.active,
+      storeSwitch: async (switchInput) => this.storePause(switchInput),
+    });
+  }
+
+  async resumeRule(input: RuleAtMoment): Promise<SwitchRuleResult> {
+    return this.switchRule({
+      ...input,
+      fromStatus: RECURRING_TRANSACTION_STATUS.paused,
+      storeSwitch: async (switchInput) => this.storeResume(switchInput),
+    });
+  }
+
   async deleteRules({ userId, idList, now }: DeleteRulesInput): Promise<string[]> {
     const { deletedIdList, hasNewTransaction } = await this.repository.runInTransaction(
       async (repository) => {
-        const ruleList = await repository.findManyForUpdate(userId, idList);
+        const ruleList = await repository.findManyForUpdate(userId, idList, this.getDate(now));
         const foundIdList = ruleList.map(({ id }) => id);
 
         if (foundIdList.length === 0) {
@@ -176,12 +220,95 @@ export class RecurringTransactionDatesService {
     return deletedIdList;
   }
 
+  getDate(moment: Date): string {
+    return getDateInTimeZone({ now: moment, timeZone: this.env.APP_TIME_ZONE });
+  }
+
+  private async switchRule({
+    fromStatus,
+    storeSwitch,
+    ...input
+  }: SwitchRuleOptions): Promise<SwitchRuleResult> {
+    const { userId, ruleId, now } = input;
+    const { result, hasNewTransaction } = await this.repository.runInTransaction(
+      async (repository): Promise<{ result: SwitchRuleResult; hasNewTransaction: boolean }> => {
+        const [rule] = await repository.findManyForUpdate(userId, [ruleId], this.getDate(now));
+
+        if (!rule) {
+          return { result: { outcome: 'not-found' }, hasNewTransaction: false };
+        }
+
+        if (rule.status === RECURRING_TRANSACTION_STATUS.finished) {
+          return { result: { outcome: 'finished' }, hasNewTransaction: false };
+        }
+
+        const hasCreatedTransaction =
+          rule.status === fromStatus && (await storeSwitch({ repository, rule, now }));
+
+        return {
+          result: { outcome: 'done', rule: await this.readRule(repository, input) },
+          hasNewTransaction: hasCreatedTransaction,
+        };
+      },
+    );
+
+    if (hasNewTransaction) {
+      this.analyticsCache.invalidateUser(userId);
+    }
+
+    return result;
+  }
+
+  private async storePause({ repository, rule, now }: StoreDueTransactionsInput): Promise<boolean> {
+    const dueDate = await this.storeDueTransactions({ repository, rule, now });
+    const { status } = await this.readRule(repository, {
+      userId: rule.userId,
+      ruleId: rule.id,
+      now,
+    });
+
+    if (status !== RECURRING_TRANSACTION_STATUS.finished) {
+      await repository.pause(rule.id, now);
+    }
+
+    return dueDate !== null;
+  }
+
+  private async storeResume({
+    repository,
+    rule,
+    now,
+  }: StoreDueTransactionsInput): Promise<boolean> {
+    const lastCreatedDate = this.getClosedDate(rule.lastCreatedDate, now);
+    await repository.resume({ id: rule.id, lastCreatedDate, updatedAt: now });
+    const newDate = await this.storeDueTransactions({
+      repository,
+      rule: { ...rule, isPaused: false, lastCreatedDate },
+      now,
+    });
+
+    return newDate !== null;
+  }
+
+  private async readRule(
+    repository: RecurringTransactionsRepository,
+    { userId, ruleId, now }: RuleAtMoment,
+  ): Promise<StoredRecurringTransaction> {
+    const rule = await repository.findOneByUserIdAndId(userId, ruleId, this.getDate(now));
+
+    if (!rule) {
+      throw new Error('Stored recurring transaction could not be loaded');
+    }
+
+    return rule;
+  }
+
   private async storeDueTransactionsOfId(
     repository: RecurringTransactionsRepository,
     ruleId: string,
     now: Date,
   ): Promise<string | null> {
-    const rule = await repository.findOneForUpdate(ruleId);
+    const rule = await repository.findOneForUpdate(ruleId, this.getDate(now));
 
     return rule ? this.storeDueTransactions({ repository, rule, now }) : null;
   }
@@ -224,6 +351,10 @@ export class RecurringTransactionDatesService {
   }
 
   private findDueDateListOfRule(rule: RuleSchedule, now: Date): string[] {
+    if (rule.isPaused) {
+      return [];
+    }
+
     return findDueDateList({
       startDate: rule.startDate,
       interval: rule.interval,
@@ -235,9 +366,5 @@ export class RecurringTransactionDatesService {
           : addCalendarDays(rule.lastCreatedDate, 1),
       today: this.getDate(now),
     });
-  }
-
-  private getDate(moment: Date): string {
-    return getDateInTimeZone({ now: moment, timeZone: this.env.APP_TIME_ZONE });
   }
 }

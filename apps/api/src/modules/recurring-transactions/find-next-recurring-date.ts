@@ -21,6 +21,12 @@ interface RhythmInput {
   length: number;
 }
 
+interface LastDateInput {
+  startDate: string;
+  endDate: string;
+  length: number;
+}
+
 const DAYS_PER_WEEK = 7;
 const MONTHS_PER_YEAR = 12;
 
@@ -30,15 +36,20 @@ const getMonthNumber = (date: string): number => {
   return year * MONTHS_PER_YEAR + month;
 };
 
-const findDateByDays = ({ startDate, fromDate, length }: RhythmInput): string => {
-  const passedDayCount = getInclusiveDaySpan(startDate, fromDate) - 1;
+const getPassedDayCount = (startDate: string, date: string): number =>
+  getInclusiveDaySpan(startDate, date) - 1;
 
-  return addCalendarDays(startDate, Math.ceil(passedDayCount / length) * length);
-};
+const getWholeStepMonthCount = (startDate: string, date: string, length: number): number =>
+  Math.floor((getMonthNumber(date) - getMonthNumber(startDate)) / length) * length;
+
+const findDateByDays = ({ startDate, fromDate, length }: RhythmInput): string =>
+  addCalendarDays(startDate, Math.ceil(getPassedDayCount(startDate, fromDate) / length) * length);
+
+const findLastDateByDays = ({ startDate, endDate, length }: LastDateInput): string =>
+  addCalendarDays(startDate, Math.floor(getPassedDayCount(startDate, endDate) / length) * length);
 
 const findDateByMonths = ({ startDate, fromDate, length }: RhythmInput): string => {
-  const passedMonthCount = getMonthNumber(fromDate) - getMonthNumber(startDate);
-  const wholeStepMonthCount = Math.floor(passedMonthCount / length) * length;
+  const wholeStepMonthCount = getWholeStepMonthCount(startDate, fromDate, length);
   const candidate = addCalendarMonths(startDate, wholeStepMonthCount);
 
   return candidate < fromDate
@@ -46,14 +57,30 @@ const findDateByMonths = ({ startDate, fromDate, length }: RhythmInput): string 
     : candidate;
 };
 
+const findLastDateByMonths = ({ startDate, endDate, length }: LastDateInput): string => {
+  const wholeStepMonthCount = getWholeStepMonthCount(startDate, endDate, length);
+  const candidate = addCalendarMonths(startDate, wholeStepMonthCount);
+
+  return candidate > endDate
+    ? addCalendarMonths(startDate, wholeStepMonthCount - length)
+    : candidate;
+};
+
+const DAY_RHYTHM = { findDate: findDateByDays, findLastDate: findLastDateByDays };
+const MONTH_RHYTHM = { findDate: findDateByMonths, findLastDate: findLastDateByMonths };
+
 const RHYTHM_BY_INTERVAL: Record<
   RecurrenceInterval,
-  { findDate: (input: RhythmInput) => string; unitLength: number }
+  {
+    findDate: (input: RhythmInput) => string;
+    findLastDate: (input: LastDateInput) => string;
+    unitLength: number;
+  }
 > = {
-  day: { findDate: findDateByDays, unitLength: 1 },
-  week: { findDate: findDateByDays, unitLength: DAYS_PER_WEEK },
-  month: { findDate: findDateByMonths, unitLength: 1 },
-  year: { findDate: findDateByMonths, unitLength: MONTHS_PER_YEAR },
+  day: { ...DAY_RHYTHM, unitLength: 1 },
+  week: { ...DAY_RHYTHM, unitLength: DAYS_PER_WEEK },
+  month: { ...MONTH_RHYTHM, unitLength: 1 },
+  year: { ...MONTH_RHYTHM, unitLength: MONTHS_PER_YEAR },
 };
 
 export const findNextRecurringDate = ({
@@ -70,4 +97,15 @@ export const findNextRecurringDate = ({
       : findDate({ startDate, fromDate, length: unitLength * step });
 
   return endDate !== null && nextDate > endDate ? null : nextDate;
+};
+
+export const findLastRecurringDate = ({
+  startDate,
+  interval,
+  step,
+  endDate,
+}: RecurrenceRule): string | null => {
+  const { findLastDate, unitLength } = RHYTHM_BY_INTERVAL[interval];
+
+  return endDate === null ? null : findLastDate({ startDate, endDate, length: unitLength * step });
 };

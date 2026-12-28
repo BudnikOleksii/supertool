@@ -1,12 +1,14 @@
 import type { INestApplication } from '@nestjs/common';
 import type { StartedTestContainer } from 'testcontainers';
 
+import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
   RECURRING_TRANSACTION_MAX_STEP,
   RECURRING_TRANSACTION_REFUSAL_REASON,
+  RECURRING_TRANSACTION_STATUS,
 } from '@supertool/config/src/api-limits/recurring-transaction';
 import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transaction-bulk';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
@@ -30,6 +32,7 @@ interface RuleBody {
   id: string;
   createdAt: string;
   nextDate: string | null;
+  status: string;
 }
 
 interface ListBody {
@@ -133,8 +136,10 @@ const createRule = async (
 const insertEndedRule = async ({ userId, categoryId }: Account, id: string): Promise<void> => {
   await requirePool().query(
     `INSERT INTO recurring_transactions
-       (id, user_id, category_id, type, amount, currency, start_date, interval, step, end_date)
-     VALUES ($1, $2, $3, 'expense', '10.00', 'UAH', '2020-01-05', 'month', 1, '2020-12-05')`,
+       (id, user_id, category_id, type, amount, currency, start_date, interval, step, end_date,
+        last_date, last_created_date)
+     VALUES ($1, $2, $3, 'expense', '10.00', 'UAH', '2020-01-05', 'month', 1, '2020-12-05',
+        '2020-12-05', '2020-12-05')`,
     [id, userId, categoryId],
   );
 };
@@ -158,11 +163,52 @@ const storeRulesInMixedOrder = async (account: Account): Promise<string[]> => {
   return [...equalIdList, latest.id, 'rule-list-ended-a', 'rule-list-ended-b'];
 };
 
-const readPage = async (cookie: string, page: number): Promise<ListBody> => {
-  const response = await getJson(`${RULES_PATH}?page=${page}&limit=${PAGE_LIMIT}`, cookie);
+const readPage = async (cookie: string, page: number, filter = ''): Promise<ListBody> => {
+  const response = await getJson(`${RULES_PATH}?page=${page}&limit=${PAGE_LIMIT}${filter}`, cookie);
   expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
 
   return readJson<ListBody>(response);
+};
+
+const readAllPages = async (
+  cookie: string,
+  filter: string,
+): Promise<{ idList: string[]; statusList: string[]; totalList: number[] }> => {
+  const pageList = await Promise.all(PAGE_LIST.map(async (page) => readPage(cookie, page, filter)));
+  const ruleList = pageList.flatMap(({ data }) => data);
+
+  return {
+    idList: ruleList.map(({ id }) => id),
+    statusList: ruleList.map(({ status }) => status),
+    totalList: pageList.map(({ meta }) => meta.total),
+  };
+};
+
+const storeActiveRules = async (account: Account): Promise<string[]> => {
+  const latest = await createRule(account, { startDate: '2099-03-05' });
+  const nearest = await createRule(account, { startDate: '2099-01-05' });
+  const middle = await createRule(account, { startDate: '2099-02-05' });
+
+  return [nearest.id, middle.id, latest.id];
+};
+
+const storeRulesOfEveryStatus = async (): Promise<{
+  account: Account;
+  activeIdList: string[];
+  pausedId: string;
+  finishedId: string;
+}> => {
+  const suffix = randomUUID();
+  const account = await createAccount(`rule-status-${suffix}`);
+  await createRule(await createAccount(`rule-status-other-${suffix}`));
+  const activeIdList = await storeActiveRules(account);
+  const { id: pausedId } = await createRule(account);
+  const response = await postJson(`${RULES_PATH}/${pausedId}/pause`, {}, account.cookie);
+  expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+  const finishedId = `rule-finished-${suffix}`;
+  await insertEndedRule(account, finishedId);
+
+  return { account, activeIdList, pausedId, finishedId };
 };
 
 const readRule = async (cookie: string, id: string): Promise<RuleBody> => {
@@ -245,6 +291,7 @@ describe('storing a recurring transaction (Testcontainers Postgres)', () => {
       step: 1,
       endDate: '2099-12-05',
       nextDate: '2099-01-05',
+      status: RECURRING_TRANSACTION_STATUS.active,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     });
@@ -386,15 +433,20 @@ describe('reading recurring transactions (Testcontainers Postgres)', () => {
     expect(bodyList.map(({ code }) => code)).toEqual([ErrorCode.NotFound, ErrorCode.NotFound]);
   });
 
-  it.each(['/a%00b', '?page=0', '?limit=101'])('answers 400 for the read %s', async (suffix) => {
-    const cookie = await registerAndSignIn(
-      buildTestUser(`rule-read-${suffix.replace(/\W/gu, '')}`),
-    );
-    const response = await getJson(`${RULES_PATH}${suffix}`, cookie);
+  it.each(['/a%00b', '?page=0', '?limit=101', '?status=unknown'])(
+    'answers 400 for the read %s',
+    async (suffix) => {
+      const cookie = await registerAndSignIn(
+        buildTestUser(`rule-read-${suffix.replace(/\W/gu, '')}`),
+      );
+      const response = await getJson(`${RULES_PATH}${suffix}`, cookie);
 
-    expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
-    expect(await readJson<ErrorBody>(response)).toMatchObject({ code: ErrorCode.ValidationError });
-  });
+      expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
+      expect(await readJson<ErrorBody>(response)).toMatchObject({
+        code: ErrorCode.ValidationError,
+      });
+    },
+  );
 
   it('answers 401 on every endpoint without a session', async () => {
     const responseList = await Promise.all([
@@ -404,6 +456,8 @@ describe('reading recurring transactions (Testcontainers Postgres)', () => {
       patchJson(`${RULES_PATH}/rule-id`, buildRule('category-id')),
       deleteJson(`${RULES_PATH}/rule-id`, {}),
       postJson(BULK_DELETE_PATH, { idList: ['rule-id'] }),
+      postJson(`${RULES_PATH}/rule-id/pause`, {}),
+      postJson(`${RULES_PATH}/rule-id/resume`, {}),
     ]);
 
     expect(responseList.map(({ status }) => status)).toEqual(
@@ -445,6 +499,7 @@ describe('changing a recurring transaction (Testcontainers Postgres)', () => {
       categoryName: 'Salary',
       categoryParentName: 'Work',
       nextDate: '2098-02-01',
+      status: RECURRING_TRANSACTION_STATUS.active,
       createdAt: rule.createdAt,
       updatedAt: expect.any(String),
     });
@@ -515,19 +570,20 @@ describe('changing a recurring transaction (Testcontainers Postgres)', () => {
     expect(await readRule(account.cookie, rule.id)).toEqual(rule);
   });
 
-  it('answers 400 for U+0000 in the id of a change and of a delete', async () => {
+  it('answers 400 for U+0000 in the id of a change, a delete, a pause and a resume', async () => {
     const account = await createAccount('rule-change-nul');
     const path = `${RULES_PATH}/a%00b`;
 
     const responseList = await Promise.all([
       patchJson(path, buildRule(account.categoryId), account.cookie),
       deleteJson(path, {}, account.cookie),
+      postJson(`${path}/pause`, {}, account.cookie),
+      postJson(`${path}/resume`, {}, account.cookie),
     ]);
 
-    expect(await Promise.all(responseList.map(readRefusal))).toEqual([
-      BAD_REQUEST_ANSWER,
-      BAD_REQUEST_ANSWER,
-    ]);
+    expect(await Promise.all(responseList.map(readRefusal))).toEqual(
+      responseList.map(() => BAD_REQUEST_ANSWER),
+    );
   });
 });
 
@@ -541,6 +597,8 @@ describe('deleting recurring transactions (Testcontainers Postgres)', () => {
       ['unknown', otherRule.id].flatMap((id) => [
         patchJson(`${RULES_PATH}/${id}`, buildRule(account.categoryId), account.cookie),
         deleteJson(`${RULES_PATH}/${id}`, {}, account.cookie),
+        postJson(`${RULES_PATH}/${id}/pause`, {}, account.cookie),
+        postJson(`${RULES_PATH}/${id}/resume`, {}, account.cookie),
       ]),
     );
 
@@ -608,5 +666,48 @@ describe('deleting recurring transactions (Testcontainers Postgres)', () => {
       responseList.map(() => BAD_REQUEST_ANSWER),
     );
     expect(await countRows('recurring_transactions', account.userId)).toBe(1);
+  });
+});
+
+describe('the list of recurring transactions with a status (Testcontainers Postgres)', () => {
+  it('holds exactly the rules with the status, over all pages, with their number', async () => {
+    const { account, activeIdList, pausedId, finishedId } = await storeRulesOfEveryStatus();
+    const { active, paused, finished } = RECURRING_TRANSACTION_STATUS;
+
+    expect(await readAllPages(account.cookie, `&status=${active}`)).toEqual({
+      idList: activeIdList,
+      statusList: [active, active, active],
+      totalList: PAGE_LIST.map(() => activeIdList.length),
+    });
+    expect(await readAllPages(account.cookie, `&status=${paused}`)).toEqual({
+      idList: [pausedId],
+      statusList: [paused],
+      totalList: PAGE_LIST.map(() => 1),
+    });
+    expect(await readAllPages(account.cookie, `&status=${finished}`)).toEqual({
+      idList: [finishedId],
+      statusList: [finished],
+      totalList: PAGE_LIST.map(() => 1),
+    });
+  });
+
+  it('holds every rule without a status, the ones without a next date last', async () => {
+    const { account, activeIdList, pausedId, finishedId } = await storeRulesOfEveryStatus();
+    const expectedIdList = [...activeIdList, ...[pausedId, finishedId].toSorted()];
+
+    expect(await readAllPages(account.cookie, '')).toMatchObject({
+      idList: expectedIdList,
+      totalList: PAGE_LIST.map(() => expectedIdList.length),
+    });
+  });
+
+  it('is empty when no rule has the status', async () => {
+    const account = await createAccount('rule-status-none');
+    await createRule(account);
+
+    expect(await readPage(account.cookie, 1, '&status=paused')).toEqual({
+      data: [],
+      meta: { page: 1, limit: PAGE_LIMIT, total: 0 },
+    });
   });
 });
