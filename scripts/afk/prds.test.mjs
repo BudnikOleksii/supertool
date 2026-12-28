@@ -143,6 +143,21 @@ describe('listPrdProblems', () => {
   });
 });
 
+describe('listPrdProblems: lines that only look like a dependency', () => {
+  it.each([
+    `- Depends on: ${FIRST_STORY_ID}`,
+    `**Depends on:** ${FIRST_STORY_ID}`,
+    `depends on: ${FIRST_STORY_ID}`,
+    `Depends on ${FIRST_STORY_ID}`,
+  ])('names %s', (line) => {
+    const text = createStoryText().replace('## Behaviour', `${line}\n\n## Behaviour`);
+
+    expect(listPrdProblems(createPrd({ [SECOND_PATH]: text }))).toEqual([
+      `${PRD_NAME}: ${SECOND_PATH}: "${line}" is not read as a dependency; write "Depends on: <NN>-<slug>"`,
+    ]);
+  });
+});
+
 describe('prds.mjs check', () => {
   it('passes while there is no PRD', () => {
     expect(checkPrdTree(createTree({}))).toEqual({ ok: true, prdCount: 0, problemList: [] });
@@ -194,6 +209,18 @@ describe('readPullPrd', () => {
       code: INVALID_PRD_CODE,
       message: expect.stringContaining(text),
     });
+  });
+
+  it('leaves out a story file that the pull request removes', async () => {
+    const ctx = createTestContext();
+    const number = seedPrdPull(ctx);
+    const removedPath = `${PRDS_DIR}/${PRD_NAME}/stories/03-old.md`;
+
+    ctx.gh.store.pullMap.get(number).fileList.push({ filename: removedPath, status: 'removed' });
+
+    const prd = await readPullPrd(ctx, { number, headSha: HEAD_SHA });
+
+    expect(prd.storyList.map(({ id }) => id)).toEqual([FIRST_STORY_ID, SECOND_STORY_ID]);
   });
 
   it('refuses a PRD with a wrong format', async () => {

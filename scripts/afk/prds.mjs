@@ -23,6 +23,8 @@ const STORY_PATH_PATTERN = /^stories\/(?<id>\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*)\.md$
 const TITLE_PATTERN = /^# (?<title>\S.*)$/;
 const SECTION_PATTERN = /^## (?<name>\S.*?)\s*$/gm;
 const DEPENDENCY_LINE_PATTERN = /^Depends on: *(?<ids>\S.*)$/gm;
+// What a person would read as a dependency: a list item, bold text, another case, no colon.
+const DEPENDENCY_LIKE_LINE_PATTERN = /^[ \t>*_-]*depends on\b.*$/gim;
 const STORY_MARKER_PATTERN = /<!-- prd-story: (?<key>\S+) -->/;
 const REQUIRED_SECTION_LIST = ['Problem', 'Goals', 'Non-goals', 'Architecture impact'];
 const REQUIRED_ITEM_KIND_MAP = {
@@ -40,6 +42,11 @@ const splitTitle = (text) => {
 const parseDependencyList = (body) =>
   [...body.matchAll(DEPENDENCY_LINE_PATTERN)].flatMap(({ groups }) =>
     groups.ids.split(',').map((id) => id.trim()),
+  );
+
+const listUnreadDependencyLineList = (body) =>
+  (body.replace(DEPENDENCY_LINE_PATTERN, '').match(DEPENDENCY_LIKE_LINE_PATTERN) ?? []).map(
+    (line) => line.trim(),
   );
 
 const parseStory = ({ id, text }) => {
@@ -102,6 +109,9 @@ const listStoryProblems = (story, earlierIdList) => {
     ...story.dependencyList
       .filter((id) => !earlierIdList.includes(id))
       .map((id) => `depends on "${id}", which is not an earlier story of this PRD`),
+    ...listUnreadDependencyLineList(story.body).map(
+      (line) => `"${line}" is not read as a dependency; write "Depends on: <NN>-<slug>"`,
+    ),
     ...(parseBlockerNumberList(story.body).length === EMPTY_LENGTH
       ? []
       : ['must name its blockers with "Depends on:", not with "Blocked by"']),

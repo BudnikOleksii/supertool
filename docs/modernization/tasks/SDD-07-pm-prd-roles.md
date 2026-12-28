@@ -24,13 +24,13 @@ Take an approved concept to a merged PRD and `story` issues that the team lead c
   2. Research.
   3. Grill the human asynchronously: numbered questions with recommended answers, `needs input`, release the claim. At most 2 rounds.
   4. Write the PRD and stories in `docs/product/prds/<NNN>-<slug>/` as a PR labelled `PRD`.
-  5. After the merge, create the story issues (`story` + `ready`/`blocked`, `Blocked by #…`).
+  5. After the merge the runner, not the product manager, creates the story issues (T-155, part 1: #363).
 - **PRD-reviewer tick.** Checks completeness, testable acceptance criteria, story size (one agent context each), ordering, and consistency with the architecture doc and earlier PRDs.
 - **No architecture phase (T-31).** Every PRD has a mandatory "Architecture impact" section; a real impact edits `docs/architecture/target-architecture.md` in the same PRD PR.
 - **Approval and merge (T-30).** Reviewer `pass` for the head SHA plus the human's `approved` label; the runner merges and creates the stories (T-155, part 1: #363).
 - **Open for this card.** Whether the PM writes spec deltas (`docs/changes/…`) in the PRD PR or only story files (spec §15).
 
-- **The issue is the one source of a story's requirements (T-120).** The issue the PM creates holds the lists `## Behaviour` and `## Acceptance criteria` in full, not a link to the story file; `pnpm afk:criteria list --issue <n>` must print them. Until this role exists, a story without criteria stops at `needs human`; then sending it back to the PM replaces that stop.
+- **The issue is the one source of a story's requirements (T-120).** The issue the runner creates holds the lists `## Behaviour` and `## Acceptance criteria` in full, not a link to the story file; `pnpm afk:criteria list --issue <n>` must print them. Until this role exists, a story without criteria stops at `needs human`; then sending it back to the PM replaces that stop.
 
 ## Human gate
 The first PRD goes through end to end with the human.
