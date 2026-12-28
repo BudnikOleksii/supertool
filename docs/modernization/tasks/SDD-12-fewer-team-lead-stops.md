@@ -55,7 +55,7 @@ Proposals 6 (`dailyUsd` stays at 150) and 7 (one team-lead instance) keep what i
 
 - The criterion holds: 32 ticks in a row, three denied side steps, and every story went on to its next phase. Before 12a each of the three would have stopped its story. The one stop, in the `fix` round of #230 after those 32 ticks, was not a side step: the command it needed was denied (the last point).
 - Two of the three denied commands listed `.next/BUILD_ID` (`ls` with a path in `.next`). The rule `Read(**/.next)` of 12c denies that on purpose. The third ended a process that the agent had started itself.
-- Prototype check 1 has its row in [prototype-checks.md](../../sdd/prototype-checks.md). It is not passed: the 32 ticks held no `fix` phase, and the first `fix` after them stopped.
+- Prototype check 1 has its row in [prototype-checks.md](../../sdd/prototype-checks.md). It was not passed by the stories of this card: the 32 ticks held no `fix` phase, and the first `fix` after them stopped. It passed on 2026-12-28 with a later series.
 - #230 first waited for the owner because of a requirement and not because of a tool: the kind of stop this card wants to keep.
 - The `fix` round of #230 (1.73 USD) then stopped with `needs human`. The agent had overwritten two committed style files with those of `main`, to see its new tests fail, and the guard denied the `git checkout` of paths that was to bring them back. The work was finished and committed; the orchestrator session compared the two files with `main`, set them aside and pushed. The cause is row 23 of [DEBT-07](DEBT-07-tooling-gates-config.md).
 
