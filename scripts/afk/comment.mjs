@@ -136,7 +136,7 @@ const parseCommand = (argList) => {
 
   if (!COMMAND_SET.has(command) || target === undefined || values.agent === undefined) {
     throw createUsageError(
-      'usage: comment.mjs post <issue-or-pr | papercuts> | edit <comment-id> --agent <role>-<n> --kind <kind> [--set key=value] (--body <text> | --body-file <path>) [--dry-run]; kind=review is post only and needs --set sha=<head sha>, then --review-file <json> on the pull request of a story, or --set verdict=pass|changes --set mustfix=<count> on any other; kind=deviation needs --set item=<story item>; kind=papercut goes to the target "papercuts" and nowhere else; the orchestrator session posts with --agent orchestrator-1 --kind report',
+      'usage: comment.mjs post <issue-or-pr | papercuts> | edit <comment-id> --agent <role>-<n> --kind <kind> [--set key=value] (--body <text> | --body-file <path>) [--dry-run]; kind=review is post only and needs --set sha=<head sha>, then --review-file <json> on the pull request of a story, or --set verdict=pass|changes --set mustfix=<count> on any other; kind=deviation needs --set item=<story item>; kind=papercut goes to the target "papercuts", the shared issue, and nowhere else (the number of that issue takes any other kind, for example a report that closes it); the orchestrator session posts with --agent orchestrator-1 --kind report',
     );
   }
 

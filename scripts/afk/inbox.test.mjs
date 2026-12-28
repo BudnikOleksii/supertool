@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { runMain } from './cli.mjs';
-import { listInbox, main } from './inbox.mjs';
+import { listInbox, listOwnerActions, main } from './inbox.mjs';
 import { buildRequirements } from './requirements.mjs';
 import { createTestContext, STORY_BODY, withMarker } from './testing/fixtures.mjs';
 
@@ -173,6 +173,44 @@ describe('listInbox: pull requests', () => {
     });
 
     expect(await listActions(ctx)).toEqual([[number, `add acceptance criteria to #${story}`]]);
+  });
+
+  it('lists the pull request of a fork next to the rest of the list', async () => {
+    const ctx = createTestContext();
+    const story = ctx.gh.seedIssue({ labelList: ['story'], body: 'No lists.' });
+    const number = seedRiskyPull(ctx, {
+      fileNameList: ['docs/notes.md'],
+      headRef: `TOOLS-${story}/x`,
+      isFork: true,
+    });
+
+    expect(await listActions(ctx)).toEqual([
+      [
+        number,
+        `read it yourself: the author or the fork is not trusted; add acceptance criteria to #${story}`,
+      ],
+    ]);
+  });
+
+  it('shows a question next to the approval that does not answer it', async () => {
+    const ctx = createTestContext();
+    const number = seedRiskyPull(ctx, { labelList: ['needs human', 'needs input'] });
+
+    expect(await listActions(ctx)).toEqual([
+      [number, 'set "approved"; decide, then remove "needs input"'],
+    ]);
+  });
+
+  it.each([
+    ['a new gate', { gate: 'new-gate', detail: {} }],
+    ['a new reason of the verdict', { gate: 'verdict', detail: { reason: 'new-reason' } }],
+    ['a gate without a detail', { gate: 'new-gate' }],
+  ])('shows %s without advice', (name, gate) => {
+    const gates = { gateList: [{ ...gate, waitingOn: 'human' }], waitingOnList: ['human'] };
+
+    expect(listOwnerActions(gates, { needsHumanLabel: 'needs human' })).toEqual([
+      `look at the gate "${gate.gate}"`,
+    ]);
   });
 
   it('names a label of the pull request, but leaves a label of the story to the story', async () => {

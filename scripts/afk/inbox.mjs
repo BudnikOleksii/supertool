@@ -30,8 +30,9 @@ const VERDICT_ACTION_MAP = {
   [REQUIREMENT_REASON.NO_CRITERIA]: ({ story }) => `add acceptance criteria to #${story}`,
 };
 const GATE_ACTION_MAP = {
+  author: () => 'read it yourself: the author or the fork is not trusted',
   approved: () => 'set "approved"',
-  verdict: ({ reason, ...detail }) => VERDICT_ACTION_MAP[reason](detail),
+  verdict: (detail) => VERDICT_ACTION_MAP[detail.reason]?.(detail),
   // Waits together with the verdict, for the same reason.
   mustfix: () => null,
   'human-threads': () => 'answer the review threads',
@@ -82,25 +83,32 @@ const listIssueEntries = async (ctx, labelKey) => {
   );
 };
 
-/*
- * "needs human" of a risky path goes away with the approval, and a label of the story has the line
- * of the story. So the label is an action only when nothing else is, and only on the pull request.
- */
-const getLabelAction = ({ detail }) => {
-  if (detail.reason === BLOCKING_LABELS_REASON.STORY_NOT_FOUND) {
-    return `the story #${detail.story} of the branch does not exist: correct the branch or close it`;
-  }
+// A gate or a reason that is new here still shows up, only without advice.
+const getGateAction = ({ gate, detail }) => {
+  const action = GATE_ACTION_MAP[gate]?.(detail);
 
-  const labelList = detail.carrierList
-    .filter(({ on }) => on === LABEL_CARRIER.PULL)
-    .map(({ label }) => `"${label}"`);
-
-  return labelList.length === EMPTY_LIST_LENGTH
-    ? null
-    : `decide, then remove ${labelList.join(' and ')}`;
+  return action === undefined ? `look at the gate "${gate}"` : action;
 };
 
-const listOwnerActions = ({ gateList, waitingOnList }) => {
+/*
+ * A label of the story has the line of the story, so only the labels of the pull request count.
+ * "needs human" goes away with what else the owner has to do, and "needs input" does not.
+ */
+const listLabelActions = ({ detail }, { needsHumanLabel, hasOtherAction }) => {
+  if (detail.reason === BLOCKING_LABELS_REASON.STORY_NOT_FOUND) {
+    return [`correct the branch: there is no story #${detail.story}`];
+  }
+
+  return detail.carrierList
+    .filter(({ on, label }) => {
+      const isCovered = hasOtherAction && label === needsHumanLabel;
+
+      return on === LABEL_CARRIER.PULL && !isCovered;
+    })
+    .map(({ label }) => `decide, then remove "${label}"`);
+};
+
+export const listOwnerActions = ({ gateList, waitingOnList }, { needsHumanLabel }) => {
   if (!waitingOnList.every((name) => OWNER_CAN_ACT_SET.has(name))) {
     return [];
   }
@@ -108,14 +116,18 @@ const listOwnerActions = ({ gateList, waitingOnList }) => {
   const humanGateList = gateList.filter((gate) => gate.waitingOn === WAITING_ON.HUMAN);
   const actionList = humanGateList
     .filter((gate) => gate.gate !== BLOCKING_LABELS_GATE)
-    .map(({ gate, detail }) => GATE_ACTION_MAP[gate](detail));
-  const labelGate = humanGateList.find((gate) => gate.gate === BLOCKING_LABELS_GATE);
+    .map(getGateAction)
+    .filter((action) => action !== null);
+  const labelActionList = humanGateList
+    .filter((gate) => gate.gate === BLOCKING_LABELS_GATE)
+    .flatMap((gate) =>
+      listLabelActions(gate, {
+        needsHumanLabel,
+        hasOtherAction: actionList.length > EMPTY_LIST_LENGTH,
+      }),
+    );
 
-  return (
-    actionList.length === EMPTY_LIST_LENGTH && labelGate !== undefined
-      ? [getLabelAction(labelGate)]
-      : actionList
-  ).filter((action) => action !== null);
+  return [...actionList, ...labelActionList];
 };
 
 // The owner can act since the verdict; without one, since the pull request exists.
@@ -131,12 +143,14 @@ const readPullWaitStart = async ({ gh, config }, { pull, type }) => {
 
 const readPullEntry = async (ctx, pull) => {
   const gates = await evaluateGates(ctx, { number: pull.number });
-  const actionList = listOwnerActions(gates);
+  const actionList = listOwnerActions(gates, {
+    needsHumanLabel: ctx.config.labels.needsHuman,
+  });
 
   return actionList.length === EMPTY_LIST_LENGTH
     ? null
     : toEntry(pull, {
-        action: actionList.join(', '),
+        action: actionList.join('; '),
         since: await readPullWaitStart(ctx, { pull, type: gates.type }),
         reason: null,
       });
