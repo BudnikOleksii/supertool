@@ -106,8 +106,8 @@ This table is an index. The status of an open card is its GitHub issue (T-21): t
 | [SDD-03](tasks/SDD-03-runner.md) | `afk-loop` runner: `claude -p` per tick, AFK-NEXT, backoff, kill switch, budget | SDD-02 | M | done |
 | [SDD-04](tasks/SDD-04-github-bootstrap.md) | GitHub bootstrap: labels, branch protection, merge policy, identity | SDD-01 | S | done |
 | [SDD-05](tasks/SDD-05-team-lead-role.md) | Team-lead role (story-cycle → issue-driven), piloted on small real stories | SDD-03, SDD-04 | L | done |
-| [SDD-06](tasks/SDD-06-code-reviewer-role.md) | Own background code reviewer (verdict per head SHA, possibly Codex); replaces CodeRabbit | SDD-02 | M | done |
-| [AI-09](tasks/AI-09-remove-coderabbit.md) | Remove CodeRabbit (config, mentions, process) | SDD-06 | S | [#237](https://github.com/BudnikOleksii/supertool/issues/237) |
+| [SDD-06](tasks/SDD-06-code-reviewer-role.md) | Own background code reviewer (verdict per head SHA, possibly Codex) | SDD-02 | M | done |
+| [AI-09](tasks/AI-09-remove-coderabbit.md) | Remove CodeRabbit (config, mentions, process) | SDD-06 | S | done |
 | [AI-10](tasks/AI-10-ai-usage-analytics.md) | Local analytics of AI usage: cost, time, model, skill, phase (hooks + report); cost per phase of the Opus 5.6 map (T-89) | SDD-05 | M | [#238](https://github.com/BudnikOleksii/supertool/issues/238) |
 | [SDD-07](tasks/SDD-07-pm-prd-roles.md) | PM + PRD reviewer roles (async grilling, PRD PR, story materialization) | SDD-05 | L | done |
 | [SDD-08](tasks/SDD-08-research-concept-roles.md) | Researcher + concept reviewer roles (idea index, backpressure) | SDD-07 | M | [#247](https://github.com/BudnikOleksii/supertool/issues/247) |

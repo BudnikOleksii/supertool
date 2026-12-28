@@ -1,5 +1,3 @@
-![CodeRabbit Pull Request Reviews](https://img.shields.io/coderabbit/prs/github/BudnikOleksii/supertool?utm_source=oss&utm_medium=github&utm_campaign=BudnikOleksii%2Fsupertool&labelColor=171717&color=FF570A&link=https%3A%2F%2Fcoderabbit.ai&label=CodeRabbit+Reviews)
-
 # supertool
 
 Personal tool platform: independent tool apps (first: **Money Tracker**) sharing one account store, one shell, and one API — built as a pnpm + Turborepo monorepo. Runs entirely locally; no deployment, no telemetry.
@@ -95,6 +93,6 @@ Work is planned in `docs/modernization/` (every commit traces to a modernization
 
 - **Local:** husky pre-commit (lint-staged → oxfmt + oxlint + stylelint) and commit-msg (commitlint, conventional commits).
 - **CI (every PR):** lint, fmt-check, type-check, stylelint, build, test — see `.github/workflows/ci.yml`. i18n key-parity and generated-client drift gates arrive with Stories 1.4 / 1.3.
-- **Review:** CodeRabbit via the merged `.coderabbit.yaml`.
+- **Review:** the afk code reviewer gives every pull request a verdict for its head SHA (`docs/sdd/spec.md` §10).
 
 No eslint. No prettier. Exact dependency versions only.

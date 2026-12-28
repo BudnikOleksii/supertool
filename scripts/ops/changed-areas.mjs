@@ -70,7 +70,6 @@ const DOCS_PATTERN_LIST = [
   'docs/**',
   '.claude/**',
   '.agents/**',
-  '.coderabbit.yaml',
   '.mcp.json',
   'skills-lock.json',
 ];

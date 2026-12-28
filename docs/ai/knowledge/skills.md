@@ -13,7 +13,7 @@ Every directory in `.claude/skills/` has exactly one entry in `skills-lock.json`
 | `grill-me` | `mattpocock/skills` @ `6634aff3416b6cd9cc6ac825ab68349096ff35eb`, `skills/productivity/grill-me` (MIT) | The `/grill-me` shortcut. A one-line alias that calls `grilling`, so it depends on `grilling` and must be removed with it. It has `disable-model-invocation: true`, so its description costs no model context. | Together with `grilling`. |
 | `handoff` | `mattpocock/skills` @ `6634aff3416b6cd9cc6ac825ab68349096ff35eb`, `skills/productivity/handoff` (MIT) | Compacts a session into a handoff document for the next agent. | If unused for three months. |
 | `create-pr` | local | The only sanctioned way to open a PR (CLAUDE.md). | If an afk role (SDD) takes over opening PRs. |
-| `review-comments` | local (carried config from the former reference repo, ED3) | Works through CodeRabbit and reviewer comments on a PR. | If an afk role (SDD) takes over review replies. |
+| `review-comments` | local (carried config from the former reference repo, ED3) | Works through the review comments on a PR. | If an afk role (SDD) takes over review replies. |
 | `afk-preamble` | local | Shared rules loaded by every `afk-<role>` skill (T-17, T-26). | With the afk framework. |
 | `afk-code-reviewer` | local | The afk code-reviewer role: one tick reviews one pull request and posts a verdict for its head SHA (SDD-06). | With the afk framework. |
 | `afk-product-manager` | local | The afk product-manager role: one tick moves one approved concept towards a merged PRD (SDD-07). Only the runner starts it (`disable-model-invocation: true`). | With the afk framework. |

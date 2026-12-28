@@ -1,4 +1,4 @@
-<!-- Story/feature PRs only. main receives PR merges after local code review + CI + CodeRabbit (NFR2). -->
+<!-- Story/feature PRs only. main receives PR merges after local code review, CI and the verdict of the afk code reviewer. -->
 
 ## What & why
 
