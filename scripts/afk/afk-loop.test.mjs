@@ -55,6 +55,7 @@ const WAITS_ON_HUMAN = /^AFK-NEXT: human PR #\d+ waits on a human$/;
 const HOLDS_STORY =
   /^AFK-NEXT: human #\d+ carries "needs human": it stays as it is until the label is removed$/;
 const IS_HELD_DIRECTIVE = expect.stringMatching(HOLDS_STORY);
+const HUMAN_PAUSE_MS = GATE_WAIT_SECONDS * 1000;
 const WAITS = new RegExp(`^AFK-NEXT: wait ${GATE_WAIT_SECONDS}$`);
 const RAN_FIX = /^AFK-NEXT: idle$/;
 
@@ -393,7 +394,7 @@ const seedGateStatus = (ctx, story) =>
 
 const moveMainAfterChecks = ({ ctx }) => {
   ctx.gh.store.workflowRunMap.set(HEAD_SHA, [
-    { workflow_id: 1, created_at: ctx.clock.isoAfterMinutes(-2) },
+    { workflow_id: 1, status: 'completed', created_at: ctx.clock.isoAfterMinutes(-2) },
   ]);
   ctx.gh.store.mainCommitList.push({
     sha: 'new',
@@ -2193,7 +2194,7 @@ describe('runLoop: merge conflicts', () => {
   });
 
   it('does not repeat the ready notice after a tick that waited only on GitHub', async () => {
-    const harness = createHarness({ stopAfterPauseMs: 13 * MS_PER_MINUTE });
+    const harness = createHarness({ stopAfterPauseMs: 3 * HUMAN_PAUSE_MS });
     const story = seedHeldStory(harness.ctx, { phase: 'gate' });
 
     seedStoryPull(harness.ctx, story, { mergeableList: [true, null, null, null, null, true] });
@@ -2320,7 +2321,7 @@ describe('runLoop: main moved after CI (T-153)', () => {
 describe('runLoop: human-merge stage (autoMerge off)', () => {
   it('stops at a passed gate: no merge call, the claim is kept, the human is notified once', async () => {
     const { harness, story, pr } = createPullScene(
-      createHarness({ stopAfterPauseMs: 15 * MS_PER_MINUTE }),
+      createHarness({ stopAfterPauseMs: 2 * HUMAN_PAUSE_MS }),
       { phase: 'gate', round: 1 },
     );
 
@@ -2338,7 +2339,7 @@ describe('runLoop: human-merge stage (autoMerge off)', () => {
       expect.objectContaining({ phase: 'merge', round: '1' }),
     ]);
     expectNotifiedOnce(harness, /ready for a human merge/);
-    expect(harness.pauseByTickList[0]).toBe(5 * MS_PER_MINUTE);
+    expect(harness.pauseByTickList[0]).toBe(HUMAN_PAUSE_MS);
     expect(harness.claudeCallList()).toEqual([]);
   });
 
@@ -2643,7 +2644,7 @@ describe('runLoop: auto-merge merges only what passed every gate', () => {
 
   it('leaves a held story alone after one notice, and merges once the label is removed', async () => {
     const { harness, story } = createPullScene(
-      createAutoMergeHarness({ stopAfterPauseMs: 40 * MS_PER_MINUTE }),
+      createAutoMergeHarness({ stopAfterPauseMs: 4 * HUMAN_PAUSE_MS }),
       { phase: 'gate' },
     );
 

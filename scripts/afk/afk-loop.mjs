@@ -1398,6 +1398,11 @@ const getFixedPauseMs = ({ config }, { role }, { tick, directive }) => {
     return directive.seconds * MS_PER_SECOND;
   }
 
+  // Such a tick costs nothing, and the human has just done what the pull request waits for.
+  if (directive.kind === DIRECTIVE.HUMAN && tick.gates !== undefined) {
+    return GATE_WAIT_SECONDS * MS_PER_SECOND;
+  }
+
   const idleMinutes = getIdleMinutes({ config }, { role, tick });
 
   return idleMinutes === null ? null : idleMinutes * MS_PER_MINUTE;

@@ -320,6 +320,16 @@ const readMainTestedGate = async (ctx, { pull, ciGate }) => {
 
   const freshness = await readMainFreshness(ctx, { pull });
 
+  // While CI runs again on the same head, the aggregate check still shows the green of the old run.
+  if (freshness.isRunning) {
+    return {
+      gate: MAIN_TESTED_GATE,
+      status: GATE_STATUS.PENDING,
+      waitingOn: WAITING_ON.CI,
+      detail: { ...freshness, reason: MAIN_FRESHNESS_REASON.RUNNING },
+    };
+  }
+
   return checkIsMainFresh(freshness)
     ? { gate: MAIN_TESTED_GATE, status: GATE_STATUS.PASS, detail: freshness }
     : {

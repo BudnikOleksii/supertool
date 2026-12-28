@@ -2,8 +2,11 @@ import { EMPTY_LENGTH, getJobDecision, JOB } from '../ops/changed-areas.mjs';
 import { FIRST_INDEX } from './constants.mjs';
 
 export const MAIN_FRESHNESS_REASON = {
+  RUNNING: 'ci-runs-again',
   MOVED: 'main-moved-after-ci',
 };
+
+const COMPLETED_STATUS = 'completed';
 
 const checkIsCode = (pathList) => getJobDecision(pathList).jobs[JOB.TEST].run;
 
@@ -11,30 +14,30 @@ const checkIsCode = (pathList) => getJobDecision(pathList).jobs[JOB.TEST].run;
  * CI of a pull request tests the merge of its head with the base of that moment, and a rerun keeps
  * that merge. So the creation time of a run says which base it knew, also after a rerun.
  */
-const getTestedAt = (workflowRunList) => {
+const listLatestRunList = (workflowRunList) => {
   const latestByWorkflow = new Map();
 
-  for (const { workflow_id: workflowId, created_at: createdAt } of workflowRunList) {
-    const latest = latestByWorkflow.get(workflowId);
+  for (const run of workflowRunList) {
+    const latest = latestByWorkflow.get(run.workflow_id);
 
-    if (latest === undefined || Date.parse(createdAt) > Date.parse(latest)) {
-      latestByWorkflow.set(workflowId, createdAt);
+    if (latest === undefined || Date.parse(run.created_at) > Date.parse(latest.created_at)) {
+      latestByWorkflow.set(run.workflow_id, run);
     }
   }
 
-  return (
-    [...latestByWorkflow.values()]
-      .toSorted((left, right) => Date.parse(left) - Date.parse(right))
-      .at(FIRST_INDEX) ?? null
+  return [...latestByWorkflow.values()].toSorted(
+    (left, right) => Date.parse(left.created_at) - Date.parse(right.created_at),
   );
 };
 
 // `testedAt: null` means that no workflow tests the pull request, so there is nothing to repeat.
 export const readMainFreshness = async ({ gh }, { pull }) => {
-  const testedAt = getTestedAt(await gh.listPullRequestRuns(pull.head.sha));
+  const latestRunList = listLatestRunList(await gh.listPullRequestRuns(pull.head.sha));
+  const testedAt = latestRunList.at(FIRST_INDEX)?.created_at ?? null;
+  const isRunning = latestRunList.some(({ status }) => status !== COMPLETED_STATUS);
 
-  if (testedAt === null) {
-    return { testedAt, newCodeCommitList: [] };
+  if (testedAt === null || isRunning) {
+    return { testedAt, isRunning, newCodeCommitList: [] };
   }
 
   const shaList = await gh.listCommitShasSince({ branch: pull.base.ref, since: testedAt });
@@ -44,6 +47,7 @@ export const readMainFreshness = async ({ gh }, { pull }) => {
 
   return {
     testedAt,
+    isRunning,
     newCodeCommitList: commitList.filter(({ isCode }) => isCode).map(({ sha }) => sha),
   };
 };

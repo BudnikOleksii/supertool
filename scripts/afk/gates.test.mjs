@@ -476,35 +476,35 @@ describe('evaluateGates: blocking labels of the story', () => {
   });
 });
 
+const CODE_PATH_LIST = ['packages/widgets/src/app-frame/ui/AppShell.tsx'];
+const CI_WORKFLOW_ID = 1;
+
+const seedRun = (ctx, minutes, { workflowId = CI_WORKFLOW_ID, status = 'completed' } = {}) => {
+  const runList = ctx.gh.store.workflowRunMap.get(HEAD_SHA) ?? [];
+
+  ctx.gh.store.workflowRunMap.set(HEAD_SHA, [
+    ...runList,
+    { workflow_id: workflowId, status, created_at: ctx.clock.isoAfterMinutes(minutes) },
+  ]);
+};
+
+const seedMainCommit = (ctx, { sha, minutes, pathList = CODE_PATH_LIST }) =>
+  ctx.gh.store.mainCommitList.push({
+    sha,
+    committedAt: ctx.clock.isoAfterMinutes(minutes),
+    pathList,
+  });
+
+const seedReviewedPull = (ctx) => {
+  const number = seedGreenPull(ctx);
+
+  seedPassingReview(ctx, number);
+  seedRun(ctx, -5);
+
+  return number;
+};
+
 describe('evaluateGates when main moved after CI (T-153)', () => {
-  const CODE_PATH_LIST = ['packages/widgets/src/app-frame/ui/AppShell.tsx'];
-  const CI_WORKFLOW_ID = 1;
-
-  const seedRun = (ctx, minutes, workflowId = CI_WORKFLOW_ID) => {
-    const runList = ctx.gh.store.workflowRunMap.get(HEAD_SHA) ?? [];
-
-    ctx.gh.store.workflowRunMap.set(HEAD_SHA, [
-      ...runList,
-      { workflow_id: workflowId, created_at: ctx.clock.isoAfterMinutes(minutes) },
-    ]);
-  };
-
-  const seedMainCommit = (ctx, { sha, minutes, pathList = CODE_PATH_LIST }) =>
-    ctx.gh.store.mainCommitList.push({
-      sha,
-      committedAt: ctx.clock.isoAfterMinutes(minutes),
-      pathList,
-    });
-
-  const seedReviewedPull = (ctx) => {
-    const number = seedGreenPull(ctx);
-
-    seedPassingReview(ctx, number);
-    seedRun(ctx, -5);
-
-    return number;
-  };
-
   it('waits on main when code arrived after the run was created', async () => {
     const ctx = createTestContext();
     const number = seedReviewedPull(ctx);
@@ -552,9 +552,27 @@ describe('evaluateGates when main moved after CI (T-153)', () => {
     const number = seedReviewedPull(ctx);
 
     seedMainCommit(ctx, { sha: 'new', minutes: -4 });
-    seedRun(ctx, -3, CI_WORKFLOW_ID + 1);
+    seedRun(ctx, -3, { workflowId: CI_WORKFLOW_ID + 1 });
 
     expect(await getGateResult(ctx, number)).toBe(GATE_STATUS.PENDING);
+  });
+});
+
+describe('evaluateGates while CI runs on a moved main (T-153)', () => {
+  it('waits for the new run while the green check of the old one is still there', async () => {
+    const ctx = createTestContext();
+    const number = seedReviewedPull(ctx);
+
+    seedMainCommit(ctx, { sha: 'new', minutes: -4 });
+    seedRun(ctx, -3, { status: 'in_progress' });
+
+    const result = await evaluateGates(ctx, { number });
+
+    expect(getGate(result, 'ci').status).toBe(GATE_STATUS.PASS);
+    expect(result).toMatchObject({
+      result: GATE_STATUS.PENDING,
+      waitingOnList: [WAITING_ON.CI],
+    });
   });
 
   it('leaves a pull request with running checks to the ci gate', async () => {
