@@ -171,7 +171,7 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
 | `inProgress` | `in progress` | issue, PR | claimed by an agent | agent, through `claim.mjs` |
 | `bug` | `bug` | issue | a bug | agent |
 | `needsHuman` | `needs human` | issue, PR | retries exhausted, or a risky path | agent |
-| `papercut` | `papercut` | issue | "what got in my way" report | agent |
+| `papercut` | `papercut` | issue | the one issue that collects "what got in my way" (section 14) | orchestrator session |
 
 `labels.mjs` validates every move against the allowed transition graph and refuses to add a human-only label. It removes `approved` from a PR whose head SHA changed after the label was applied.
 
@@ -278,7 +278,7 @@ Every comment an agent posts starts with one hidden marker line:
 
 - `role`: a role key from config, or one of the two names that are not roles, `orchestrator` and `review-comments` (below).
 - `agent`: `<role>-<instance>`, for example `team-lead-1`.
-- `kind`: one of `claim`, `takeover`, `status`, `proposal`, `review`, `grill`, `report`, `deviation`, `body` (the first line of a PR body written by `pr-body.mjs`, below).
+- `kind`: one of `claim`, `takeover`, `status`, `proposal`, `review`, `grill`, `report`, `deviation`, `papercut`, `body` (the first line of a PR body written by `pr-body.mjs`, below).
 - Keys by kind:
   - `claim`, `takeover`: `at=<ISO 8601 UTC>` (the last heartbeat), `prev=<comment id>` on a takeover;
   - `status`: `phase=<next phase>`, `round=<n>` where a retry limit applies, `attempt=<n>` on `implement`, `conflict=<n>` on a `fix` that only resolves a merge conflict (section 3.1);
@@ -514,10 +514,12 @@ The pilot runs one team-lead instance (T-35). A second instance is allowed after
 - Cost: per-tick cap, per-story cap (the sum of logged ticks for the item; reaching it sets `needs human`, and when the human removes that label the sum starts at that stop, so the story gets the cap once more, T-130), daily cap across all runners. A tick whose cost the CLI did not report (a hang, output that is not JSON, a result without `total_cost_usd`) is logged at its `tickBudgetUsd` with `costUnknown: true`, never as 0, and so is a run that a signal ended (T-131); a start-up failure with no output is flagged and charged 0 (T-94).
 - Kill switch: `.afk/STOP` stops every runner before its next tick, also while its updates fail.
 
-## 14. Notifications and inbox (T-34)
+## 14. Notifications, inbox, papercuts and the retro (T-34, T-160)
 
 - The runner calls `notify.command` on `human` and `stop`. The v1 command sends a macOS notification. The command is a config hook, so another channel can be added without touching the runner.
-- `pnpm afk:inbox` lists everything that waits on the human, oldest first: `needs input`, `needs human`, `initial concept`, and `PRD` PRs without `approved`.
+- `pnpm afk:inbox` lists everything that waits on the human, the longest wait first: issues with an unanswered `needs input`, with `needs human` or with `initial concept`, and every pull request whose gates wait on the human only. It reads and writes nothing; `--json` is for scripts.
+- **Papercuts** are what cost a story time in the harness itself. They are comments (`kind=papercut`) in one shared open issue with the label `papercut`; `pnpm afk:comment post papercuts --kind papercut` finds it. Only the team lead writes them, once per story, with at most three bullets. A failed post is a side step.
+- **The retro** is the skill `afk-retro`. A person or the orchestrator session starts it about every 25 stories. It reads `pnpm afk:stats`, the papercuts, the fix rounds and the stops for a human, writes a record in `docs/sdd/retros/` and opens one pull request with at most three proposals. Nothing changes without the approval of the owner.
 
 ## 15. What is deliberately not decided here
 

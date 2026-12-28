@@ -115,6 +115,20 @@ describe('usage store', () => {
     ]);
   });
 
+  it('keeps the denials of the result when the transcript shows none', () => {
+    const store = createStore();
+
+    seedTranscript(store.getProjectDir(store.worktreePath));
+    recordTick(store, { entry: createEntry(), resultUsage: RESULT_USAGE });
+
+    expect(readRecordList(store.statsDir)).toEqual([
+      expect.objectContaining({
+        usage: 'full',
+        deniedList: [{ tool: 'Bash', program: 'rm', count: 1 }],
+      }),
+    ]);
+  });
+
   it('says that the usage of a tick that gave no result is unknown', () => {
     const store = createStore();
 

@@ -336,6 +336,10 @@ const createClient = ({
           .filter(([number]) => getStoredIssue(number).state === OPEN_STATE)
           .map(([number, pull]) => ({
             number,
+            title: getStoredIssue(number).title,
+            labels: getStoredIssue(number).labels,
+            created_at: getStoredIssue(number).created_at,
+            html_url: getStoredIssue(number).html_url,
             user: getStoredIssue(number).user,
             head: pull.head,
             base: pull.base,
@@ -494,6 +498,7 @@ const createSeeder = ({ store, operations, now, login, repo }) => {
       user: { login: authorLogin },
       labels: [],
       created_at: createdAt,
+      html_url: `https://github.com/${repo}/${isPull ? 'pull' : 'issues'}/${number}`,
       ...(isPull ? { pull_request: {} } : {}),
     });
     store.nextNumber = Math.max(store.nextNumber, number) + NEXT_INDEX_OFFSET;

@@ -18,6 +18,8 @@ import { checkIsReviewMarker, createImmutableVerdictRefusal, prepareReview } fro
 const STDIN_FILE_DESCRIPTOR = 0;
 const STDIN_ALIAS = '-';
 const KEY_START_INDEX = 0;
+const PAPERCUT_KIND = 'papercut';
+const PAPERCUT_TARGET = 'papercuts';
 const COMMAND_SET = new Set(['post', 'edit']);
 
 export const prepareCommentBody = ({ marker, body, redaction }) => {
@@ -134,15 +136,43 @@ const parseCommand = (argList) => {
 
   if (!COMMAND_SET.has(command) || target === undefined || values.agent === undefined) {
     throw createUsageError(
-      'usage: comment.mjs post <issue-or-pr> | edit <comment-id> --agent <role>-<n> --kind <kind> [--set key=value] (--body <text> | --body-file <path>) [--dry-run]; kind=review is post only and needs --set sha=<head sha>, then --review-file <json> on the pull request of a story, or --set verdict=pass|changes --set mustfix=<count> on any other; kind=deviation needs --set item=<story item>; the orchestrator session posts with --agent orchestrator-1 --kind report',
+      'usage: comment.mjs post <issue-or-pr | papercuts> | edit <comment-id> --agent <role>-<n> --kind <kind> [--set key=value] (--body <text> | --body-file <path>) [--dry-run]; kind=review is post only and needs --set sha=<head sha>, then --review-file <json> on the pull request of a story, or --set verdict=pass|changes --set mustfix=<count> on any other; kind=deviation needs --set item=<story item>; kind=papercut goes to the target "papercuts" and nowhere else; the orchestrator session posts with --agent orchestrator-1 --kind report',
     );
   }
 
   return { command, target, values };
 };
 
-const assertMarkerFitsCommand = ({ command, marker, reviewFile }) => {
+const assertPapercutTarget = ({ command, target, marker }) => {
+  if (command === 'post' && (marker.kind === PAPERCUT_KIND) !== (target === PAPERCUT_TARGET)) {
+    throw createUsageError(
+      `--kind ${PAPERCUT_KIND} goes to the target "${PAPERCUT_TARGET}", and nothing else does`,
+    );
+  }
+};
+
+// One shared issue holds the papercuts, so nobody has to know its number.
+const readPostTarget = async ({ gh, config }, target) => {
+  if (target !== PAPERCUT_TARGET) {
+    return parseItemNumber(target, 'issue-or-pr');
+  }
+
+  const [issue] = await gh.listIssues({ labelList: [config.labels.papercut] });
+
+  if (issue === undefined) {
+    throw createRefusal(
+      'no-papercut-issue',
+      `no open issue has the label "${config.labels.papercut}"`,
+    );
+  }
+
+  return issue.number;
+};
+
+const assertMarkerFitsCommand = ({ command, target, marker, reviewFile }) => {
   const isReview = checkIsReviewMarker(marker);
+
+  assertPapercutTarget({ command, target, marker });
 
   if (isReview && command === 'edit') {
     throw createImmutableVerdictRefusal();
@@ -181,14 +211,14 @@ export const main = async (argList, createCtx = createContext) => {
   const body = readBody(values);
   const reviewFile = values['review-file'];
 
-  assertMarkerFitsCommand({ command, marker, reviewFile });
+  assertMarkerFitsCommand({ command, target, marker, reviewFile });
 
   const deviationMarker = await prepareDeviationMarker(ctx, { target, marker });
   const review = await prepareReviewComment(ctx, { target, marker, body, reviewFile });
   const comment =
     command === 'post'
       ? await postComment(ctx, {
-          number: parseItemNumber(target, 'issue-or-pr'),
+          number: await readPostTarget(ctx, target),
           marker: review?.marker ?? deviationMarker ?? marker,
           body: review?.body ?? body,
         })

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { countDenials, readSessionUsage } from './session-usage.mjs';
+import { countDenials, readSessionUsage, toModelUsageList } from './session-usage.mjs';
 import {
   createAnswerRow,
   createCostRow,
@@ -149,6 +149,17 @@ describe('session usage', () => {
       subagentList: [],
       deniedList: [],
     });
+  });
+});
+
+describe('the names of the store', () => {
+  it.each([
+    ['claude-opus-5-6[1m]', 'claude-opus-5-6[1m]'],
+    ['a name with spaces', 'unknown'],
+  ])('stores the model %s as %s', (name, model) => {
+    expect(toModelUsageList({ [name]: { costUSD: 1 } })).toEqual([
+      expect.objectContaining({ model }),
+    ]);
   });
 
   it.each([

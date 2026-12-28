@@ -139,9 +139,16 @@ describe('afk:stats report', () => {
   });
 
   it.each([
-    ['?', { costUnknown: true }, {}],
-    ['~', {}, { hasUnknownModelCost: true }],
-  ])('marks such a cost with %s in every table', async (mark, entryFieldMap, costFieldMap) => {
+    // The models of a tick have their own cost, also when the tick gave no result.
+    { mark: '?', modelCost: '3.00', entryFieldMap: { costUnknown: true }, costFieldMap: {} },
+    {
+      mark: '~',
+      modelCost: '~ 3.00',
+      entryFieldMap: {},
+      costFieldMap: { hasUnknownModelCost: true },
+    },
+  ])('marks such a cost with $mark in every table', async (caseMap) => {
+    const { mark, modelCost, entryFieldMap, costFieldMap } = caseMap;
     const ctx = createCtx();
     const leadDir = getProjectDir(ctx.projectsDir, ctx.getWorktreePath('team-lead-1'));
 
@@ -150,11 +157,16 @@ describe('afk:stats report', () => {
     await main(['collect'], () => ctx);
 
     const text = await writeSnapshot(ctx);
+    // The header, then the tables by phase, model and story, and the baseline.
+    const cellList = [
+      `: 1, ${mark} 3.00 USD.`,
+      `| 1 | ${mark} 3.00 | 100 % | ${mark} 3.00 |`,
+      `| claude-opus-5-6 | ${modelCost} | 0.00 |`,
+      `| #7 | — | ${mark} 3.00 |`,
+      `| 1.92 | ${mark} 3.00 | +56 % |`,
+    ];
 
-    expect(text).toContain(`: 1, ${mark} 3.00 USD.`);
-    expect(text).toContain(`| 1 | ${mark} 3.00 | 100 % | ${mark} 3.00 |`);
-    expect(text).toContain(`| #7 | — | ${mark} 3.00 |`);
-    expect(text).toContain(`| 1.92 | ${mark} 3.00 | +56 % |`);
+    expect(cellList.filter((cell) => !text.includes(cell))).toEqual([]);
   });
 
   it('counts the review, the fix rounds, one stop per reason and the working time of a story', async () => {

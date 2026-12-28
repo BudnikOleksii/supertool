@@ -112,7 +112,7 @@ This table is an index. The status of an open card is its GitHub issue (T-21): t
 | [SDD-07](tasks/SDD-07-pm-prd-roles.md) | PM + PRD reviewer roles (async grilling, PRD PR, story materialization) | SDD-05 | L | done |
 | [SDD-08](tasks/SDD-08-research-concept-roles.md) | Researcher + concept reviewer roles (idea index, backpressure) | SDD-07 | M | [#247](https://github.com/BudnikOleksii/supertool/issues/247) |
 | [SDD-09](tasks/SDD-09-bug-roles.md) | Bug hunter + bug fixer roles | SDD-05, ARCH-03 | M | [#248](https://github.com/BudnikOleksii/supertool/issues/248) |
-| [SDD-10](tasks/SDD-10-inbox-retro.md) | Human inbox, notifications, papercuts, retro agent | SDD-05 | M | [#249](https://github.com/BudnikOleksii/supertool/issues/249) |
+| [SDD-10](tasks/SDD-10-inbox-retro.md) | Human inbox, notifications, papercuts, retro agent | SDD-05 | M | done |
 | [SDD-11](tasks/SDD-11-story-items-auto-merge.md) | Story items with a computed verdict; no `proposal.md`; merge conflicts seen by the runner; then `autoMerge: true` | SDD-06 | M | done |
 | [SDD-12](tasks/SDD-12-fewer-team-lead-stops.md) | Fewer stops of the team lead: a denied side step does not stop a finished phase; tighter budgets; one gate script | SDD-11 | M | done |
 | **Carried-over debt (open items of the BMAD ledger, saved by AI-03; triaged on 2026-12-21, T-66; the verdict of every item is in its card)** |||||

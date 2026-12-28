@@ -115,13 +115,16 @@ const readTickUsage = ({ projectDir, sessionId, resultUsage }) => {
     return readResultUsage(resultUsage);
   }
 
+  const { deniedList } = readResultUsage(resultUsage);
+
   return {
     usage: USAGE_SOURCE.FULL,
     turnCount: usage.turnCount,
     ...(usage.hasUnknownPrice === true ? { hasUnknownPrice: true } : {}),
     modelList: usage.modelList,
     subagentList: usage.subagentList,
-    deniedList: usage.deniedList,
+    // The result knows the denials too, for the day the transcript names them in another way.
+    deniedList: usage.deniedList.length === EMPTY_LIST_LENGTH ? deniedList : usage.deniedList,
   };
 };
 

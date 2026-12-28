@@ -43,6 +43,7 @@
     "afk:bootstrap-labels": "node scripts/afk/bootstrap-labels.mjs",
     "afk:prds": "node scripts/afk/prds.mjs",
     "afk:evals": "node scripts/afk/evals.mjs",
+    "afk:inbox": "node scripts/afk/inbox.mjs",
     "afk:stats": "node scripts/afk/stats.mjs",
     "afk:loop": "node scripts/afk/afk-loop.mjs",
     "commitlint": "commitlint --edit",

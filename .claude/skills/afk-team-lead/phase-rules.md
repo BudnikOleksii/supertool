@@ -52,4 +52,6 @@ You run one phase of one story for the afk team lead, in a fresh context, unatte
 
 ## Report
 
+When something in the harness cost you time (a wrong or missing instruction, a check that failed without a cause in the code, a command that is always denied), list it under `Papercuts`: what happened, where, what it cost. No such thing, no heading.
+
 End with a short report (what you did, the gate results with the exact commands, the decisions you took and why) and then the contract line the phase names, as the very last line: `RESULT: pass`, `RESULT: fail`, `VERDICT: pass`, `VERDICT: changes` or `VERDICT: blocked`.
