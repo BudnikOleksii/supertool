@@ -12,8 +12,8 @@ A signed-in user can store a rule for a repeating transaction, such as "rent, 15
 4. The end date is the last day on which a date can fall. Without an end date the rule has no end.
 5. "Today" is the current day in the time zone that the start-up configuration of the API names, by default `Europe/Kyiv`. With a time zone that does not exist the API does not start, and the error names the variable.
 6. A request with a value that is not valid is answered with 400 and `VALIDATION_ERROR`, and nothing is stored: an amount that is not a positive string with at most two decimals, an unknown type, currency or interval, a step that is not a whole number from 1 to 99, a date that is not a calendar date, an end date before the start date, or a text with U+0000.
-7. A category that is not one of the user's is answered with 404. A category of the other type, and a rule that has no date left from today on, are answered with 422 and `UNPROCESSABLE_ENTITY`. Nothing is stored.
-8. `GET /api/v1/recurring-transactions` answers with a page of the user's rules and the total, the nearest next date first and rules without a next date last. `GET /api/v1/recurring-transactions/:id` answers with one rule, or 404 for an unknown rule or one of another user.
+7. A category that is not one of the user's is answered with 404. A category of the other type, and a rule that has no date left from today on, are answered with 422 and `UNPROCESSABLE_ENTITY`; the `details` of the error name which of the two it is. Nothing is stored.
+8. `GET /api/v1/recurring-transactions` answers with a page of the user's rules and the total, the nearest next date first and rules without a next date last. Rules with the same next date, or without one, have a fixed order among themselves, so that no rule repeats or is missing between two pages. `GET /api/v1/recurring-transactions/:id` answers with one rule, or 404 for an unknown rule or one of another user.
 9. Deleting an account deletes its rules.
 
 ## Acceptance criteria
