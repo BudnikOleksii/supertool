@@ -71,6 +71,9 @@ const repository = {
   findOneForUpdate: vi.fn(),
   insertTransactions: vi.fn(),
   updateLastCreatedDate: vi.fn(),
+  findManyForUpdate: vi.fn(),
+  update: vi.fn(),
+  deleteMany: vi.fn(),
 };
 const analyticsCache = { invalidateUser: vi.fn() };
 const categoriesService = { findOne: vi.fn() };
@@ -94,14 +97,28 @@ const setNow = (moment: string): void => {
   vi.useFakeTimers({ now: new Date(moment), toFake: ['Date'] });
 };
 
-const storeOnCreate = (change: Partial<StoredRecurringTransaction> = {}): LockedRule => {
+const buildLockedRule = (change: Partial<StoredRecurringTransaction> = {}): LockedRule => {
   const { categoryName: _name, categoryParentName: _parentName, ...rule } = buildRule(change);
-  const lockedRule = { ...rule, userId: USER_ID, createdAt: new Date() };
+
+  return { ...rule, userId: USER_ID, createdAt: new Date() };
+};
+
+const storeOnCreate = (change: Partial<StoredRecurringTransaction> = {}): LockedRule => {
+  const lockedRule = buildLockedRule(change);
   categoriesService.findOne.mockResolvedValue({ type: 'expense' });
   repository.create.mockResolvedValue(buildRule(change));
   repository.findOneForUpdate.mockResolvedValue(lockedRule);
 
   return lockedRule;
+};
+
+const storeOnUpdate = (change: Partial<StoredRecurringTransaction> = {}): void => {
+  categoriesService.findOne.mockResolvedValue({ type: 'expense' });
+  repository.findOneByUserIdAndId.mockResolvedValue(buildRule());
+  repository.findManyForUpdate.mockResolvedValue([
+    buildLockedRule({ lastCreatedDate: '2027-03-05' }),
+  ]);
+  repository.update.mockResolvedValue(buildRule(change));
 };
 
 beforeEach(() => {
@@ -295,5 +312,126 @@ describe('RecurringTransactionsService.create', () => {
       response: { code: ErrorCode.UnprocessableEntity, details: { reason } },
     });
     expect(repository.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('RecurringTransactionsService.update', () => {
+  it('stores the values with the default ones and answers with the next date', async () => {
+    const service = await createService();
+    storeOnUpdate({ startDate: '2026-01-10' });
+
+    expect(await service.update(USER_ID, 'rule-1', buildDto({ startDate: '2026-01-10' }))).toEqual({
+      ...buildAnswer({ startDate: '2026-01-10' }),
+      nextDate: '2027-03-10',
+    });
+    expect(repository.findOneByUserIdAndId).toHaveBeenCalledWith(USER_ID, 'rule-1');
+    expect(repository.update).toHaveBeenCalledWith({
+      id: 'rule-1',
+      userId: USER_ID,
+      values: { ...buildDto({ startDate: '2026-01-10' }), note: '', endDate: null },
+      lastCreatedDate: '2027-03-05',
+      updatedAt: new Date('2027-03-05T10:00:00Z'),
+    });
+  });
+
+  it('accepts a change that leaves no date', async () => {
+    const service = await createService();
+    storeOnUpdate({ endDate: '2026-12-05' });
+
+    expect(
+      await service.update(USER_ID, 'rule-1', buildDto({ endDate: '2026-12-05' })),
+    ).toMatchObject({ nextDate: null });
+  });
+
+  it.each([
+    ['is unknown', async () => Promise.reject(new Error('the category was read'))],
+    ['has the other type', async () => ({ type: 'income' })],
+  ])('answers 404 for an unknown rule first when the category %s', async (_name, findCategory) => {
+    const service = await createService();
+    repository.findOneByUserIdAndId.mockResolvedValue(null);
+    categoriesService.findOne.mockImplementation(findCategory);
+
+    await expect(service.update(USER_ID, 'unknown', buildDto())).rejects.toMatchObject({
+      response: { code: ErrorCode.NotFound, message: 'Recurring transaction not found' },
+    });
+    expect(repository.runInTransaction).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 for an unknown category', async () => {
+    const service = await createService();
+    repository.findOneByUserIdAndId.mockResolvedValue(buildRule());
+    categoriesService.findOne.mockRejectedValue(
+      new NotFoundException({ code: ErrorCode.NotFound, message: 'Category not found' }),
+    );
+
+    await expect(service.update(USER_ID, 'rule-1', buildDto())).rejects.toMatchObject({
+      response: { code: ErrorCode.NotFound, message: 'Category not found' },
+    });
+    expect(repository.runInTransaction).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, '2026-12-05'])(
+    'refuses a category of the other type with the end date %s',
+    async (endDate) => {
+      const service = await createService();
+      repository.findOneByUserIdAndId.mockResolvedValue(buildRule());
+      categoriesService.findOne.mockResolvedValue({ type: 'income' });
+
+      await expect(
+        service.update(USER_ID, 'rule-1', { ...buildDto(), ...(endDate ? { endDate } : {}) }),
+      ).rejects.toMatchObject({
+        response: {
+          code: ErrorCode.UnprocessableEntity,
+          details: { reason: RECURRING_TRANSACTION_REFUSAL_REASON.categoryTypeMismatch },
+        },
+      });
+      expect(repository.runInTransaction).not.toHaveBeenCalled();
+    },
+  );
+
+  it('answers 404 when the rule is deleted after the checks', async () => {
+    const service = await createService();
+    storeOnUpdate();
+    repository.findManyForUpdate.mockResolvedValue([]);
+
+    await expect(service.update(USER_ID, 'rule-1', buildDto())).rejects.toMatchObject({
+      response: { code: ErrorCode.NotFound },
+    });
+  });
+});
+
+describe('RecurringTransactionsService deletes', () => {
+  it('deletes one rule', async () => {
+    const service = await createService();
+    repository.findManyForUpdate.mockResolvedValue([
+      buildLockedRule({ lastCreatedDate: '2027-03-05' }),
+    ]);
+
+    await service.delete(USER_ID, 'rule-1');
+
+    expect(repository.findManyForUpdate).toHaveBeenCalledWith(USER_ID, ['rule-1']);
+    expect(repository.deleteMany.mock.calls).toEqual([[USER_ID, ['rule-1']]]);
+  });
+
+  it('answers 404 when the rule is not found', async () => {
+    const service = await createService();
+    repository.findManyForUpdate.mockResolvedValue([]);
+
+    await expect(service.delete(USER_ID, 'unknown')).rejects.toMatchObject({
+      response: { code: ErrorCode.NotFound },
+    });
+  });
+
+  it('lists the ids that were not found in the order of the request', async () => {
+    const service = await createService();
+    repository.findManyForUpdate.mockResolvedValue([buildLockedRule()]);
+
+    expect(await service.bulkDelete(USER_ID, ['z', 'rule-1', 'a'])).toEqual({
+      deletedCount: 1,
+      failedList: [
+        { id: 'z', reason: ErrorCode.NotFound },
+        { id: 'a', reason: ErrorCode.NotFound },
+      ],
+    });
   });
 });

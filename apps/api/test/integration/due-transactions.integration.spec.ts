@@ -1,6 +1,3 @@
-import type { INestApplication } from '@nestjs/common';
-import type { StartedTestContainer } from 'testcontainers';
-
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Logger } from 'nestjs-pino';
 import { Pool } from 'pg';
@@ -19,205 +16,67 @@ import {
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
 import type { Env } from '../../src/app/env.schema.js';
-import type { TestUser } from '../helpers/auth-client.js';
+import type { Account, RuleBody } from '../helpers/recurring-rules.js';
 
 import { AnalyticsCacheService } from '../../src/modules/analytics/analytics-cache.service.js';
 import { DueTransactionsService } from '../../src/modules/recurring-transactions/due-transactions.service.js';
 import { RecurringTransactionDatesService } from '../../src/modules/recurring-transactions/recurring-transaction-dates.service.js';
 import { RecurringTransactionsRepository } from '../../src/modules/recurring-transactions/recurring-transactions.repository.js';
-import { buildTestUser, createAuthClient } from '../helpers/auth-client.js';
 import { endPool } from '../helpers/end-pool.js';
-import { createHttpClient } from '../helpers/http-client.js';
 import {
-  bootIntegrationApp,
-  configureTestEnvironment,
-  stopIntegrationApp,
-} from '../helpers/integration-app.js';
+  authClient,
+  fixDate,
+  getDatabaseUrl,
+  httpClient,
+  requireApp,
+  requirePool,
+  runCheck,
+  runCheckOf,
+  startApi,
+  startDatabase,
+  stopApi,
+  stopDatabase,
+  STORED_ON,
+  TEST_APPLICATION_NAME,
+  TIME_ZONE,
+} from '../helpers/fixed-date-api.js';
+import { BOOT_TIMEOUT_MS } from '../helpers/postgres-container.js';
 import {
-  BOOT_TIMEOUT_MS,
-  buildDatabaseUrl,
-  runMigrations,
-  startPostgresContainer,
-} from '../helpers/postgres-container.js';
+  CATEGORIES_PATH,
+  createAccount,
+  createCategory,
+  createRule,
+  DAILY_FROM_TOMORROW,
+  deleteTransaction,
+  holdRule,
+  loadAmountList,
+  loadDateList,
+  loadFirstTransaction,
+  loadLastTransaction,
+  loadTransactionList,
+  patchTransaction,
+  postRule,
+  readExpense,
+  readRule,
+  REFUSED_AMOUNT,
+  refuseAmount,
+  startWithRule,
+  SUMMARY_PATH,
+  TRANSACTIONS_PATH,
+} from '../helpers/recurring-rules.js';
 import {
   waitForBlockedConnections,
   waitUntilFound,
 } from '../helpers/wait-for-blocked-connections.js';
 
-interface RuleBody {
-  id: string;
-  nextDate: string | null;
-  categoryId: string;
-}
-
-interface Account {
-  user: TestUser;
-  cookie: string;
-  userId: string;
-  categoryId: string;
-}
-
-interface TransactionRow {
-  id: string;
-  date: string;
-  type: string;
-  amount: string;
-  currency: string;
-  categoryId: string;
-  note: string;
-}
-
 const TEST_TIMEOUT_MS = 60_000;
 const CLOSED_CONNECTION_DEADLINE_MS = 3000;
-const STORED_ON = '2026-12-28T10:00:00Z';
-const RULES_PATH = '/api/v1/recurring-transactions';
-const CATEGORIES_PATH = '/api/v1/transaction-categories';
-const TRANSACTIONS_PATH = '/api/v1/transactions';
-const SUMMARY_PATH = '/api/v1/analytics/summary?dateFrom=2026-12-01&dateTo=2026-12-31&currency=UAH';
-const TEST_APPLICATION_NAME = 'due-transactions-spec';
-const REFUSED_AMOUNT = '13.13';
 const SECRET_NOTE = 'secret note';
 const HELD_LOCK_ID = 371;
-const LAST_INDEX = -1;
 const BLOCKED_PAIR_COUNT = 2;
-const TIME_ZONE = 'Europe/Kyiv';
-const DAILY_FROM_TOMORROW = { interval: 'day', startDate: '2026-12-29' };
 
-let container: StartedTestContainer | undefined = undefined;
-let pool: Pool | undefined = undefined;
-let app: INestApplication | undefined = undefined;
-let databaseUrl = '';
-let baseUrl = '';
-
-const httpClient = createHttpClient(() => baseUrl);
-const { readJson, getJson, postJson, patchJson, deleteJson } = httpClient;
-const { registerAndSignIn, signInForCookie } = createAuthClient(httpClient);
-
-const fixDate = (): void => {
-  vi.useFakeTimers({ now: new Date(STORED_ON), toFake: ['Date'] });
-};
-
-const requirePool = (): Pool => {
-  if (!pool) {
-    throw new Error('Postgres pool is not initialised');
-  }
-
-  return pool;
-};
-
-const requireApp = (): INestApplication => {
-  if (!app) {
-    throw new Error('the app is not booted');
-  }
-
-  return app;
-};
-
-const stopApi = async (): Promise<void> => {
-  await app?.close();
-  app = undefined;
-};
-
-const startApi = async (moment: string): Promise<void> => {
-  await stopApi();
-  vi.resetModules();
-  vi.setSystemTime(new Date(moment));
-  ({ app, baseUrl } = await bootIntegrationApp());
-};
-
-const stopTimerOfApi = async (): Promise<void> => {
-  const { DueTransactionsScheduler } =
-    await import('../../src/modules/recurring-transactions/due-transactions.scheduler.js');
-
-  await requireApp().get(DueTransactionsScheduler).beforeApplicationShutdown();
-};
-
-const startApiWithoutTimer = async (moment: string): Promise<void> => {
-  await startApi(moment);
-  await stopTimerOfApi();
-};
-
-const runCheckOf = async (service: DueTransactionsService, moment: string): Promise<void> =>
-  service.createDueTransactions({ now: new Date(moment), signal: new AbortController().signal });
-
-const runCheck = async (moment: string): Promise<void> => {
-  const booted =
-    await import('../../src/modules/recurring-transactions/due-transactions.service.js');
-
-  await runCheckOf(requireApp().get(booted.DueTransactionsService), moment);
-};
-
-const createCategory = async (
-  cookie: string,
-  body: { name: string; type: string; parentId?: string },
-): Promise<string> => {
-  const category = await readJson<{ id: string }>(await postJson(CATEGORIES_PATH, body, cookie));
-
-  return category.id;
-};
-
-const createAccount = async (suffix: string): Promise<Account> => {
-  const user = buildTestUser(suffix);
-  const cookie = await registerAndSignIn(user);
-  const { id: userId } = await readJson<{ id: string }>(await getJson('/api/v1/users/me', cookie));
-  await requirePool().query(`UPDATE users SET default_currency = 'UAH' WHERE id = $1`, [userId]);
-  const parentId = await createCategory(cookie, { name: 'Housing', type: 'expense' });
-  const categoryId = await createCategory(cookie, { name: 'Rent', type: 'expense', parentId });
-
-  return { user, cookie, userId, categoryId };
-};
-
-const postRule = async (
-  { cookie, categoryId }: Account,
-  change: Record<string, unknown> = {},
-): Promise<Response> =>
-  postJson(
-    RULES_PATH,
-    {
-      type: 'expense',
-      amount: '15000',
-      currency: 'UAH',
-      categoryId,
-      startDate: '2026-12-28',
-      interval: 'month',
-      step: 1,
-      ...change,
-    },
-    cookie,
-  );
-
-const createRule = async (
-  account: Account,
-  change: Record<string, unknown> = {},
-): Promise<RuleBody> => {
-  const response = await postRule(account, change);
-  expect(response.status).toBe(HTTP_STATUS_CODE.Created);
-
-  return readJson<RuleBody>(response);
-};
-
-const readRule = async (cookie: string, id: string): Promise<RuleBody> => {
-  const response = await getJson(`${RULES_PATH}/${id}`, cookie);
-  expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
-
-  return readJson<RuleBody>(response);
-};
-
-const loadTransactionList = async ({ userId }: Account): Promise<TransactionRow[]> => {
-  const { rows } = await requirePool().query<TransactionRow>(
-    `SELECT id, date::text, type, amount, currency, category_id AS "categoryId", note
-     FROM transactions WHERE user_id = $1 ORDER BY date, id`,
-    [userId],
-  );
-
-  return rows;
-};
-
-const loadDateList = async (account: Account): Promise<string[]> => {
-  const transactionList = await loadTransactionList(account);
-
-  return transactionList.map(({ date }) => date);
-};
+const { readJson, getJson, deleteJson } = httpClient;
+const { signInForCookie } = authClient;
 
 const countRules = async ({ userId }: Account): Promise<number> => {
   const { rows } = await requirePool().query<{ count: number }>(
@@ -226,14 +85,6 @@ const countRules = async ({ userId }: Account): Promise<number> => {
   );
 
   return rows[0]?.count ?? 0;
-};
-
-const readExpense = async (path: string, cookie: string): Promise<string> => {
-  const response = await getJson(path, cookie);
-  expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
-  const { expense } = await readJson<{ expense: string }>(response);
-
-  return expense;
 };
 
 const insertRuleOfFirstStory = async (
@@ -246,59 +97,6 @@ const insertRuleOfFirstStory = async (
      VALUES ($1, $1, $2, 'expense', '10.00', 'UAH', '2026-01-01', 'day', 1, $3)`,
     [userId, categoryId, createdAt],
   );
-};
-
-const requireTransaction = (transaction: TransactionRow | undefined): TransactionRow => {
-  if (!transaction) {
-    throw new Error('no transaction was created');
-  }
-
-  return transaction;
-};
-
-const loadFirstTransaction = async (account: Account): Promise<TransactionRow> => {
-  const [first] = await loadTransactionList(account);
-
-  return requireTransaction(first);
-};
-
-const loadLastTransaction = async (account: Account): Promise<TransactionRow> => {
-  const transactionList = await loadTransactionList(account);
-
-  return requireTransaction(transactionList.at(LAST_INDEX));
-};
-
-const loadAmountList = async (account: Account): Promise<string[]> => {
-  const transactionList = await loadTransactionList(account);
-
-  return transactionList.map(({ amount }) => amount).toSorted();
-};
-
-const patchTransaction = async (
-  cookie: string,
-  { id, ...values }: TransactionRow,
-  change: Partial<TransactionRow>,
-): Promise<TransactionRow> => {
-  const response = await patchJson(`${TRANSACTIONS_PATH}/${id}`, { ...values, ...change }, cookie);
-  expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
-
-  return { id, ...values, ...change };
-};
-
-const deleteTransaction = async (cookie: string, { id }: TransactionRow): Promise<void> => {
-  const response = await deleteJson(`${TRANSACTIONS_PATH}/${id}`, {}, cookie);
-  expect(response.status).toBe(HTTP_STATUS_CODE.NoContent);
-};
-
-const startWithRule = async (
-  suffix: string,
-  change: Record<string, unknown>,
-): Promise<{ account: Account; rule: RuleBody }> => {
-  await startApiWithoutTimer(STORED_ON);
-  const account = await createAccount(suffix);
-  const rule = await createRule(account, change);
-
-  return { account, rule };
 };
 
 const startWithFailingRule = async (
@@ -330,25 +128,6 @@ const deleteCategory = async (
 
 const spyOnErrorLog = () => vi.spyOn(requireApp().get(Logger), 'error');
 
-const refuseAmount = async (): Promise<{ stopRefusing: () => Promise<void> }> => {
-  await requirePool().query(`
-    CREATE FUNCTION refuse_row() RETURNS trigger LANGUAGE plpgsql AS $$
-    BEGIN
-      RAISE EXCEPTION 'refused by the test' USING DETAIL = NEW.amount || NEW.note;
-    END $$;
-    CREATE TRIGGER refuse_row BEFORE INSERT ON transactions
-    FOR EACH ROW WHEN (NEW.amount = ${REFUSED_AMOUNT}) EXECUTE FUNCTION refuse_row();`);
-
-  const stopRefusing = async (): Promise<void> => {
-    await requirePool().query(
-      'DROP TRIGGER IF EXISTS refuse_row ON transactions; DROP FUNCTION IF EXISTS refuse_row()',
-    );
-  };
-  onTestFinished(stopRefusing);
-
-  return { stopRefusing };
-};
-
 const holdJobAfterInsert = async (): Promise<{ release: () => Promise<void> }> => {
   await requirePool().query(`
     CREATE FUNCTION hold_job() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -379,21 +158,8 @@ const terminateBlockedConnection = async (): Promise<void> => {
   await requirePool().query('SELECT pg_terminate_backend($1)', [pid]);
 };
 
-const holdRule = async (id: string): Promise<{ release: () => Promise<void> }> => {
-  const client = await requirePool().connect();
-  await client.query('BEGIN');
-  await client.query('SELECT id FROM recurring_transactions WHERE id = $1 FOR UPDATE', [id]);
-
-  return {
-    release: async () => {
-      await client.query('ROLLBACK');
-      client.release();
-    },
-  };
-};
-
 const createProcessService = (): DueTransactionsService => {
-  const processPool = new Pool({ connectionString: databaseUrl });
+  const processPool = new Pool({ connectionString: getDatabaseUrl() });
   onTestFinished(async () => endPool(processPool));
   const datesService = new RecurringTransactionDatesService(
     new RecurringTransactionsRepository(drizzle(processPool)),
@@ -414,15 +180,7 @@ const countConnectionsOfApi = async (): Promise<number> => {
   return rows[0]?.count ?? 0;
 };
 
-beforeAll(async () => {
-  container = await startPostgresContainer();
-  databaseUrl = buildDatabaseUrl(container);
-  configureTestEnvironment(databaseUrl);
-  process.env.APP_TIME_ZONE = TIME_ZONE;
-  await runMigrations(databaseUrl);
-  pool = new Pool({ connectionString: databaseUrl, application_name: TEST_APPLICATION_NAME });
-  fixDate();
-}, BOOT_TIMEOUT_MS);
+beforeAll(startDatabase, BOOT_TIMEOUT_MS);
 
 beforeEach(async () => {
   await requirePool().query('DELETE FROM recurring_transactions');
@@ -432,10 +190,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-afterAll(async () => {
-  vi.useRealTimers();
-  await stopIntegrationApp({ app, container, poolList: [pool] });
-});
+afterAll(stopDatabase);
 
 describe('storing a rule whose date is today', { timeout: TEST_TIMEOUT_MS }, () => {
   beforeEach(async () => startApi(STORED_ON));

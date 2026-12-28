@@ -217,6 +217,31 @@ export type CreateRecurringTransactionDto = {
     endDate?: string;
 };
 
+export type BulkDeleteRecurringTransactionsDto = {
+    idList: Array<string>;
+};
+
+export type UpdateRecurringTransactionDto = {
+    type: TransactionType;
+    amount: string;
+    currency: CurrencyCode;
+    categoryId: string;
+    note?: string;
+    /**
+     * The day from which the dates are counted; a day in the past sets the rhythm only
+     */
+    startDate: string;
+    interval: RecurrenceInterval;
+    /**
+     * Every how many intervals the transaction repeats
+     */
+    step: number;
+    /**
+     * The last day on which a date can fall; without it the rule has no end
+     */
+    endDate?: string;
+};
+
 export type MonthlySummaryResponseDto = {
     income: string;
     expense: string;
@@ -741,6 +766,49 @@ export type RecurringTransactionsCreateResponses = {
 
 export type RecurringTransactionsCreateResponse = RecurringTransactionsCreateResponses[keyof RecurringTransactionsCreateResponses];
 
+export type RecurringTransactionsBulkDeleteData = {
+    body: BulkDeleteRecurringTransactionsDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/recurring-transactions/bulk-delete';
+};
+
+export type RecurringTransactionsBulkDeleteErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+};
+
+export type RecurringTransactionsBulkDeleteError = RecurringTransactionsBulkDeleteErrors[keyof RecurringTransactionsBulkDeleteErrors];
+
+export type RecurringTransactionsBulkDeleteResponses = {
+    200: BulkDeleteResponseDto;
+};
+
+export type RecurringTransactionsBulkDeleteResponse = RecurringTransactionsBulkDeleteResponses[keyof RecurringTransactionsBulkDeleteResponses];
+
+export type RecurringTransactionsRemoveData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/recurring-transactions/{id}';
+};
+
+export type RecurringTransactionsRemoveErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+};
+
+export type RecurringTransactionsRemoveError = RecurringTransactionsRemoveErrors[keyof RecurringTransactionsRemoveErrors];
+
+export type RecurringTransactionsRemoveResponses = {
+    204: void;
+};
+
+export type RecurringTransactionsRemoveResponse = RecurringTransactionsRemoveResponses[keyof RecurringTransactionsRemoveResponses];
+
 export type RecurringTransactionsFindOneData = {
     body?: never;
     path: {
@@ -763,6 +831,30 @@ export type RecurringTransactionsFindOneResponses = {
 };
 
 export type RecurringTransactionsFindOneResponse = RecurringTransactionsFindOneResponses[keyof RecurringTransactionsFindOneResponses];
+
+export type RecurringTransactionsUpdateData = {
+    body: UpdateRecurringTransactionDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/recurring-transactions/{id}';
+};
+
+export type RecurringTransactionsUpdateErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+    422: ErrorResponseDto;
+};
+
+export type RecurringTransactionsUpdateError = RecurringTransactionsUpdateErrors[keyof RecurringTransactionsUpdateErrors];
+
+export type RecurringTransactionsUpdateResponses = {
+    200: RecurringTransactionResponseDto;
+};
+
+export type RecurringTransactionsUpdateResponse = RecurringTransactionsUpdateResponses[keyof RecurringTransactionsUpdateResponses];
 
 export type AnalyticsGetMonthlySummaryData = {
     body?: never;

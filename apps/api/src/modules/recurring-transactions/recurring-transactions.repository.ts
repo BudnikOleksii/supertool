@@ -1,7 +1,7 @@
 import type { SQL } from 'drizzle-orm';
 
 import { Inject, Injectable } from '@nestjs/common';
-import { aliasedTable, and, eq } from 'drizzle-orm';
+import { aliasedTable, and, eq, inArray } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '../../database/database.types';
 import type { RecurrenceInterval, TransactionType } from '../../database/schemas/enums';
@@ -45,8 +45,7 @@ interface RecurringTransactionRow extends Omit<
   updatedAt: Date;
 }
 
-export interface CreateRecurringTransactionInput {
-  userId: string;
+export interface RecurringTransactionValues {
   categoryId: string;
   type: TransactionType;
   amount: string;
@@ -56,7 +55,19 @@ export interface CreateRecurringTransactionInput {
   interval: RecurrenceInterval;
   step: number;
   endDate: string | null;
+}
+
+export interface CreateRecurringTransactionInput extends RecurringTransactionValues {
+  userId: string;
   createdAt: Date;
+}
+
+interface UpdateRecurringTransactionInput {
+  id: string;
+  userId: string;
+  values: RecurringTransactionValues;
+  lastCreatedDate: string;
+  updatedAt: Date;
 }
 
 const parentCategory = aliasedTable(transactionCategories, 'parent_category');
@@ -133,6 +144,17 @@ export class RecurringTransactionsRepository {
     return rule ?? null;
   }
 
+  async findManyForUpdate(userId: string, idList: string[]): Promise<LockedRule[]> {
+    return this.db
+      .select(LOCKED_RULE_COLUMNS)
+      .from(recurringTransactions)
+      .where(
+        and(eq(recurringTransactions.userId, userId), inArray(recurringTransactions.id, idList)),
+      )
+      .orderBy(recurringTransactions.id)
+      .for('update');
+  }
+
   async insertTransactions(rule: LockedRule, dateList: string[]): Promise<void> {
     await this.db.insert(transactions).values(
       dateList.map((date) => ({
@@ -184,6 +206,35 @@ export class RecurringTransactionsRepository {
     }
 
     return created;
+  }
+
+  async update({
+    id,
+    userId,
+    values,
+    lastCreatedDate,
+    updatedAt,
+  }: UpdateRecurringTransactionInput): Promise<StoredRecurringTransaction> {
+    await this.db
+      .update(recurringTransactions)
+      .set({ ...values, lastCreatedDate, updatedAt })
+      .where(and(eq(recurringTransactions.userId, userId), eq(recurringTransactions.id, id)));
+
+    const updated = await this.findOneByUserIdAndId(userId, id);
+
+    if (!updated) {
+      throw new Error('Updated recurring transaction could not be loaded');
+    }
+
+    return updated;
+  }
+
+  async deleteMany(userId: string, idList: string[]): Promise<void> {
+    await this.db
+      .delete(recurringTransactions)
+      .where(
+        and(eq(recurringTransactions.userId, userId), inArray(recurringTransactions.id, idList)),
+      );
   }
 
   private async findJoined(condition: SQL | undefined): Promise<StoredRecurringTransaction[]> {

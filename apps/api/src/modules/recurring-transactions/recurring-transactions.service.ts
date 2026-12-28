@@ -10,11 +10,16 @@ import { RECURRING_TRANSACTION_REFUSAL_REASON } from '@supertool/config/src/api-
 import type { RecurringTransactionRefusalReason } from '@supertool/config/src/api-limits/recurring-transaction';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
+import type { BulkDeleteResponseDto } from '../../shared/dtos/bulk-delete-response.dto';
 import type { PaginationQueryDto } from '../../shared/dtos/pagination-query.dto';
 import type { CreateRecurringTransactionDto } from './dtos/create-recurring-transaction.dto';
 import type { RecurringTransactionListResponseDto } from './dtos/recurring-transaction-list-response.dto';
 import type { RecurringTransactionResponseDto } from './dtos/recurring-transaction-response.dto';
-import type { StoredRecurringTransaction } from './recurring-transactions.repository';
+import type { UpdateRecurringTransactionDto } from './dtos/update-recurring-transaction.dto';
+import type {
+  RecurringTransactionValues,
+  StoredRecurringTransaction,
+} from './recurring-transactions.repository';
 
 import { TransactionCategoriesService } from '../transaction-categories/transaction-categories.service';
 import { RecurringTransactionDatesService } from './recurring-transaction-dates.service';
@@ -56,6 +61,24 @@ const buildRefusal = (
     details: { reason },
   });
 
+const buildNotFound = (): NotFoundException =>
+  new NotFoundException({
+    code: ErrorCode.NotFound,
+    message: 'Recurring transaction not found',
+  });
+
+const prepareValues = (dto: CreateRecurringTransactionDto): RecurringTransactionValues => ({
+  categoryId: dto.categoryId,
+  type: dto.type,
+  amount: dto.amount,
+  currency: dto.currency,
+  note: dto.note ?? '',
+  startDate: dto.startDate,
+  interval: dto.interval,
+  step: dto.step,
+  endDate: dto.endDate ?? null,
+});
+
 @Injectable()
 export class RecurringTransactionsService {
   constructor(
@@ -90,10 +113,7 @@ export class RecurringTransactionsService {
     const rule = await this.repository.findOneByUserIdAndId(userId, id);
 
     if (!rule) {
-      throw new NotFoundException({
-        code: ErrorCode.NotFound,
-        message: 'Recurring transaction not found',
-      });
+      throw buildNotFound();
     }
 
     return this.buildResponse(rule, new Date());
@@ -104,38 +124,84 @@ export class RecurringTransactionsService {
     dto: CreateRecurringTransactionDto,
   ): Promise<RecurringTransactionResponseDto> {
     const now = new Date();
-    const endDate = dto.endDate ?? null;
-    const category = await this.categoriesService.findOne(userId, dto.categoryId);
+    const values = prepareValues(dto);
+    await this.requireMatchingCategory(userId, dto);
 
-    if (category.type !== dto.type) {
-      throw buildRefusal(
-        RECURRING_TRANSACTION_REFUSAL_REASON.categoryTypeMismatch,
-        'Category type does not match recurring transaction type',
-      );
-    }
-
-    if (this.datesService.findNextDate({ ...dto, endDate, lastCreatedDate: null }, now) === null) {
+    if (this.datesService.findNextDate({ ...values, lastCreatedDate: null }, now) === null) {
       throw buildRefusal(
         RECURRING_TRANSACTION_REFUSAL_REASON.noDateLeft,
         'The recurring transaction has no date from today on',
       );
     }
 
-    const created = await this.datesService.createRule({
-      userId,
-      categoryId: dto.categoryId,
-      type: dto.type,
-      amount: dto.amount,
-      currency: dto.currency,
-      note: dto.note ?? '',
-      startDate: dto.startDate,
-      interval: dto.interval,
-      step: dto.step,
-      endDate,
-      createdAt: now,
-    });
+    const created = await this.datesService.createRule({ ...values, userId, createdAt: now });
 
     return this.buildResponse(created, now);
+  }
+
+  async update(
+    userId: string,
+    id: string,
+    dto: UpdateRecurringTransactionDto,
+  ): Promise<RecurringTransactionResponseDto> {
+    const now = new Date();
+    const rule = await this.repository.findOneByUserIdAndId(userId, id);
+
+    if (!rule) {
+      throw buildNotFound();
+    }
+
+    await this.requireMatchingCategory(userId, dto);
+    const changed = await this.datesService.changeRule({
+      userId,
+      ruleId: id,
+      values: prepareValues(dto),
+      now,
+    });
+
+    if (!changed) {
+      throw buildNotFound();
+    }
+
+    return this.buildResponse(changed, now);
+  }
+
+  async delete(userId: string, id: string): Promise<void> {
+    const deletedIdList = await this.datesService.deleteRules({
+      userId,
+      idList: [id],
+      now: new Date(),
+    });
+
+    if (deletedIdList.length === 0) {
+      throw buildNotFound();
+    }
+  }
+
+  async bulkDelete(userId: string, idList: string[]): Promise<BulkDeleteResponseDto> {
+    const deletedIdList = await this.datesService.deleteRules({ userId, idList, now: new Date() });
+    const deletedIdSet = new Set(deletedIdList);
+
+    return {
+      deletedCount: deletedIdList.length,
+      failedList: idList
+        .filter((id) => !deletedIdSet.has(id))
+        .map((id) => ({ id, reason: ErrorCode.NotFound })),
+    };
+  }
+
+  private async requireMatchingCategory(
+    userId: string,
+    { categoryId, type }: CreateRecurringTransactionDto,
+  ): Promise<void> {
+    const category = await this.categoriesService.findOne(userId, categoryId);
+
+    if (category.type !== type) {
+      throw buildRefusal(
+        RECURRING_TRANSACTION_REFUSAL_REASON.categoryTypeMismatch,
+        'Category type does not match recurring transaction type',
+      );
+    }
   }
 
   private buildResponse(

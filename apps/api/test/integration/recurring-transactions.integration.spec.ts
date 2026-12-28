@@ -8,6 +8,7 @@ import {
   RECURRING_TRANSACTION_MAX_STEP,
   RECURRING_TRANSACTION_REFUSAL_REASON,
 } from '@supertool/config/src/api-limits/recurring-transaction';
+import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transaction-bulk';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
@@ -27,6 +28,7 @@ import {
 
 interface RuleBody {
   id: string;
+  createdAt: string;
   nextDate: string | null;
 }
 
@@ -47,10 +49,29 @@ interface Account {
 }
 
 const RULES_PATH = '/api/v1/recurring-transactions';
+const BULK_DELETE_PATH = `${RULES_PATH}/bulk-delete`;
 const CATEGORIES_PATH = '/api/v1/transaction-categories';
+const WRONG_VALUE_LIST: [field: string, value: unknown][] = [
+  ['amount', '1.234'],
+  ['type', 'transfer'],
+  ['currency', 'XXX'],
+  ['interval', 'hour'],
+  ['step', 0],
+  ['step', '2'],
+  ['startDate', '2027-02-30'],
+  ['endDate', '2099-01-04'],
+  ['endDate', null],
+  ['note', 'a\u0000b'],
+  ['categoryId', 'a\u0000b'],
+];
 const PAGE_LIMIT = 2;
 const SECOND_PAGE = 2;
 const THIRD_PAGE = 3;
+const NOT_FOUND_ANSWER = { status: HTTP_STATUS_CODE.NotFound, code: ErrorCode.NotFound };
+const BAD_REQUEST_ANSWER = {
+  status: HTTP_STATUS_CODE.BadRequest,
+  code: ErrorCode.ValidationError,
+};
 const PAGE_LIST = [1, SECOND_PAGE, THIRD_PAGE];
 
 let container: StartedTestContainer | undefined = undefined;
@@ -59,7 +80,7 @@ let app: INestApplication | undefined = undefined;
 let baseUrl = '';
 
 const httpClient = createHttpClient(() => baseUrl);
-const { readJson, getJson, postJson } = httpClient;
+const { readJson, getJson, postJson, patchJson, deleteJson } = httpClient;
 const { registerAndSignIn } = createAuthClient(httpClient);
 
 const requirePool = (): Pool => {
@@ -142,6 +163,48 @@ const readPage = async (cookie: string, page: number): Promise<ListBody> => {
   expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
 
   return readJson<ListBody>(response);
+};
+
+const readRule = async (cookie: string, id: string): Promise<RuleBody> => {
+  const response = await getJson(`${RULES_PATH}/${id}`, cookie);
+  expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+
+  return readJson<RuleBody>(response);
+};
+
+const readRefusal = async (response: Response): Promise<{ status: number; code: string }> => {
+  const { code } = await readJson<ErrorBody>(response);
+
+  return { status: response.status, code };
+};
+
+const buildIdList = (size: number): string[] =>
+  Array.from({ length: size }, (_value, index) => `unknown-${index}`);
+
+const bulkDelete = async (idList: string[], cookie: string): Promise<Response> =>
+  postJson(BULK_DELETE_PATH, { idList }, cookie);
+
+const expectWrongValueAnswers = async (
+  send: (change: Record<string, unknown>) => Promise<Response>,
+): Promise<void> => {
+  const answerList = await Promise.all(
+    WRONG_VALUE_LIST.map(async ([field, value]) => {
+      const response = await send({ [field]: value });
+      const body = await readJson<ErrorBody>(response);
+      const isFieldNamed = body.details?.messages?.some((text) => text.startsWith(`${field} `));
+
+      return { field, status: response.status, code: body.code, isFieldNamed };
+    }),
+  );
+
+  expect(answerList).toEqual(
+    WRONG_VALUE_LIST.map(([field]) => ({
+      field,
+      status: HTTP_STATUS_CODE.BadRequest,
+      code: ErrorCode.ValidationError,
+      isFieldNamed: true,
+    })),
+  );
 };
 
 beforeAll(async () => {
@@ -228,38 +291,8 @@ describe('refusing a recurring transaction (Testcontainers Postgres)', () => {
   it('answers 400 for each kind of wrong value and stores nothing', async () => {
     const account = await createAccount('rule-wrong-values');
     await createRule(account);
-    const wrongValueList: [field: string, value: unknown][] = [
-      ['amount', '1.234'],
-      ['type', 'transfer'],
-      ['currency', 'XXX'],
-      ['interval', 'hour'],
-      ['step', 0],
-      ['step', '2'],
-      ['startDate', '2027-02-30'],
-      ['endDate', '2099-01-04'],
-      ['endDate', null],
-      ['note', 'a\u0000b'],
-      ['categoryId', 'a\u0000b'],
-    ];
-
-    const answerList = await Promise.all(
-      wrongValueList.map(async ([field, value]) => {
-        const rule = buildRule(account.categoryId, { [field]: value });
-        const response = await postJson(RULES_PATH, rule, account.cookie);
-        const body = await readJson<ErrorBody>(response);
-        const isFieldNamed = body.details?.messages?.some((text) => text.startsWith(`${field} `));
-
-        return { field, status: response.status, code: body.code, isFieldNamed };
-      }),
-    );
-
-    expect(answerList).toEqual(
-      wrongValueList.map(([field]) => ({
-        field,
-        status: HTTP_STATUS_CODE.BadRequest,
-        code: ErrorCode.ValidationError,
-        isFieldNamed: true,
-      })),
+    await expectWrongValueAnswers(async (change) =>
+      postJson(RULES_PATH, buildRule(account.categoryId, change), account.cookie),
     );
     expect(await countRows('recurring_transactions', account.userId)).toBe(1);
   });
@@ -368,10 +401,212 @@ describe('reading recurring transactions (Testcontainers Postgres)', () => {
       postJson(RULES_PATH, buildRule('category-id')),
       getJson(RULES_PATH),
       getJson(`${RULES_PATH}/rule-id`),
+      patchJson(`${RULES_PATH}/rule-id`, buildRule('category-id')),
+      deleteJson(`${RULES_PATH}/rule-id`, {}),
+      postJson(BULK_DELETE_PATH, { idList: ['rule-id'] }),
     ]);
 
     expect(responseList.map(({ status }) => status)).toEqual(
       responseList.map(() => HTTP_STATUS_CODE.Unauthorized),
     );
+  });
+});
+
+describe('changing a recurring transaction (Testcontainers Postgres)', () => {
+  it('stores every new value and reads the same rule back', async () => {
+    const account = await createAccount('rule-change-all');
+    const rule = await createRule(account, { note: 'Flat', endDate: '2099-12-05' });
+    const parentId = await createCategory(account.cookie, { name: 'Work', type: 'income' });
+    const categoryId = await createCategory(account.cookie, {
+      name: 'Salary',
+      type: 'income',
+      parentId,
+    });
+    const values = {
+      type: 'income',
+      amount: '20.5',
+      currency: 'USD',
+      categoryId,
+      note: 'Changed',
+      startDate: '2098-02-01',
+      interval: 'week',
+      step: 2,
+      endDate: '2098-06-01',
+    };
+
+    const response = await patchJson(`${RULES_PATH}/${rule.id}`, values, account.cookie);
+    const body = await readJson<RuleBody>(response);
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(body).toEqual({
+      ...values,
+      id: rule.id,
+      amount: '20.50',
+      categoryName: 'Salary',
+      categoryParentName: 'Work',
+      nextDate: '2098-02-01',
+      createdAt: rule.createdAt,
+      updatedAt: expect.any(String),
+    });
+    expect(await readRule(account.cookie, rule.id)).toEqual(body);
+  });
+
+  it('takes the note and the end date away when they are left out', async () => {
+    const account = await createAccount('rule-change-few');
+    const { id } = await createRule(account, { note: 'Flat', endDate: '2099-12-05' });
+
+    const response = await patchJson(
+      `${RULES_PATH}/${id}`,
+      buildRule(account.categoryId),
+      account.cookie,
+    );
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(await readJson(response)).toMatchObject({ note: '', endDate: null });
+  });
+
+  it('answers 400 for each kind of wrong value and keeps the rule', async () => {
+    const account = await createAccount('rule-change-wrong');
+    const rule = await createRule(account);
+
+    await expectWrongValueAnswers(async (change) =>
+      patchJson(
+        `${RULES_PATH}/${rule.id}`,
+        buildRule(account.categoryId, { amount: '1.00', ...change }),
+        account.cookie,
+      ),
+    );
+
+    expect(await readRule(account.cookie, rule.id)).toEqual(rule);
+  });
+
+  it('answers 404 for a category that the user does not have and keeps the rule', async () => {
+    const account = await createAccount('rule-change-category');
+    const otherAccount = await createAccount('rule-change-category-other');
+    const rule = await createRule(account);
+
+    const answerList = await Promise.all(
+      ['unknown', otherAccount.categoryId].map(async (categoryId) =>
+        readRefusal(
+          await patchJson(`${RULES_PATH}/${rule.id}`, buildRule(categoryId), account.cookie),
+        ),
+      ),
+    );
+
+    expect(answerList).toEqual([NOT_FOUND_ANSWER, NOT_FOUND_ANSWER]);
+    expect(await readRule(account.cookie, rule.id)).toEqual(rule);
+  });
+
+  it('answers 422 for a category of the other type and keeps the rule', async () => {
+    const account = await createAccount('rule-change-type');
+    const rule = await createRule(account);
+
+    const response = await patchJson(
+      `${RULES_PATH}/${rule.id}`,
+      buildRule(account.categoryId, { type: 'income' }),
+      account.cookie,
+    );
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.UnprocessableEntity);
+    expect(await readJson<ErrorBody>(response)).toMatchObject({
+      code: ErrorCode.UnprocessableEntity,
+      details: { reason: RECURRING_TRANSACTION_REFUSAL_REASON.categoryTypeMismatch },
+    });
+    expect(await readRule(account.cookie, rule.id)).toEqual(rule);
+  });
+
+  it('answers 400 for U+0000 in the id of a change and of a delete', async () => {
+    const account = await createAccount('rule-change-nul');
+    const path = `${RULES_PATH}/a%00b`;
+
+    const responseList = await Promise.all([
+      patchJson(path, buildRule(account.categoryId), account.cookie),
+      deleteJson(path, {}, account.cookie),
+    ]);
+
+    expect(await Promise.all(responseList.map(readRefusal))).toEqual([
+      BAD_REQUEST_ANSWER,
+      BAD_REQUEST_ANSWER,
+    ]);
+  });
+});
+
+describe('deleting recurring transactions (Testcontainers Postgres)', () => {
+  it('answers 404 for a rule that the user does not have and keeps it', async () => {
+    const account = await createAccount('rule-foreign-own');
+    const otherAccount = await createAccount('rule-foreign-other');
+    const otherRule = await createRule(otherAccount);
+
+    const responseList = await Promise.all(
+      ['unknown', otherRule.id].flatMap((id) => [
+        patchJson(`${RULES_PATH}/${id}`, buildRule(account.categoryId), account.cookie),
+        deleteJson(`${RULES_PATH}/${id}`, {}, account.cookie),
+      ]),
+    );
+
+    expect(await Promise.all(responseList.map(readRefusal))).toEqual(
+      responseList.map(() => NOT_FOUND_ANSWER),
+    );
+    expect(await readRule(otherAccount.cookie, otherRule.id)).toEqual(otherRule);
+  });
+
+  it('deletes the found rules of a bulk delete and lists the others', async () => {
+    const account = await createAccount('rule-bulk-own');
+    const otherAccount = await createAccount('rule-bulk-other');
+    const [first, second] = [await createRule(account), await createRule(account)];
+    const third = await createRule(account);
+    const otherRule = await createRule(otherAccount);
+
+    const response = await bulkDelete(
+      ['unknown', first.id, otherRule.id, second.id],
+      account.cookie,
+    );
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(await readJson(response)).toEqual({
+      deletedCount: 2,
+      failedList: [
+        { id: 'unknown', reason: ErrorCode.NotFound },
+        { id: otherRule.id, reason: ErrorCode.NotFound },
+      ],
+    });
+    expect(await readPage(account.cookie, 1)).toMatchObject({
+      data: [third],
+      meta: { total: 1 },
+    });
+    expect(await readRule(otherAccount.cookie, otherRule.id)).toEqual(otherRule);
+  });
+
+  it('accepts the highest number of ids', async () => {
+    const account = await createAccount('rule-bulk-limit');
+    const { id } = await createRule(account);
+    const unknownIdList = buildIdList(MAX_BULK_DELETE_IDS - 1);
+
+    const response = await bulkDelete([...unknownIdList, id], account.cookie);
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+    expect(await readJson(response)).toEqual({
+      deletedCount: 1,
+      failedList: unknownIdList.map((unknownId) => ({
+        id: unknownId,
+        reason: ErrorCode.NotFound,
+      })),
+    });
+  });
+
+  it('answers 400 for no id, too many ids and one id twice, and deletes nothing', async () => {
+    const account = await createAccount('rule-bulk-refused');
+    const { id } = await createRule(account);
+
+    const responseList = await Promise.all(
+      [[], [...buildIdList(MAX_BULK_DELETE_IDS), id], [id, id]].map(async (idList) =>
+        bulkDelete(idList, account.cookie),
+      ),
+    );
+
+    expect(await Promise.all(responseList.map(readRefusal))).toEqual(
+      responseList.map(() => BAD_REQUEST_ANSWER),
+    );
+    expect(await countRows('recurring_transactions', account.userId)).toBe(1);
   });
 });

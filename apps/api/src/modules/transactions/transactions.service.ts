@@ -15,7 +15,7 @@ import {
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 import type { TransactionType } from '../../database/schemas/enums';
-import type { BulkDeleteResponseDto } from './dtos/bulk-delete-response.dto';
+import type { BulkDeleteResponseDto } from '../../shared/dtos/bulk-delete-response.dto';
 import type { CreateTransactionDto } from './dtos/create-transaction.dto';
 import type { ExportTransactionsQueryDto } from './dtos/export-transactions-query.dto';
 import type { FindTransactionsQueryDto } from './dtos/find-transactions-query.dto';
