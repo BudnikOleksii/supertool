@@ -15,8 +15,7 @@
     "backoffMinutes",
     "backpressure",
     "riskyPaths",
-    "notify",
-    "bugHunter"
+    "notify"
   ],
   "properties": {
     "humans": {
@@ -174,14 +173,6 @@
       "required": ["command"],
       "properties": {
         "command": { "type": "string", "minLength": 1 }
-      }
-    },
-    "bugHunter": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["intervalHours"],
-      "properties": {
-        "intervalHours": { "type": "number", "minimum": 1 }
       }
     }
   },

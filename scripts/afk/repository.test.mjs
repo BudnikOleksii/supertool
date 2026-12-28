@@ -168,8 +168,7 @@ describe('afk.config.json', () => {
         tickBudgetUsd: 5,
         idleMinutes: 3,
       },
-      'bug-hunter': { instances: 1, model: 'claude-sonnet-5-6' },
-      'bug-fixer': { instances: 1, model: 'claude-opus-5-6' },
+      'bug-hunter': { instances: 1, model: 'claude-sonnet-5-6', tickBudgetUsd: 5 },
     });
     expect(claim).toEqual({ ttlMinutes: 90, heartbeatMinutes: 30, rereadSeconds: 5 });
     expect(retries).toEqual({ specReviewRounds: 2, implementAttempts: 2, fixRounds: 3 });

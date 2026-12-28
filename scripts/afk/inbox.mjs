@@ -92,7 +92,8 @@ const getGateAction = ({ gate, detail }) => {
 
 /*
  * A label of the story has the line of the story, so only the labels of the pull request count.
- * "needs human" goes away with what else the owner has to do, and "needs input" does not.
+ * "needs human" is hidden while the owner has another action: the approval of a risky path removes
+ * it. Without a risky path it shows up after that action. "needs input" is never hidden.
  */
 const listLabelActions = ({ detail }, { needsHumanLabel, hasOtherAction }) => {
   if (detail.reason === BLOCKING_LABELS_REASON.STORY_NOT_FOUND) {

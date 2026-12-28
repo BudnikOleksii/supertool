@@ -51,7 +51,6 @@ export const ROLE_QUEUE_MAP = {
     unblockFirst: true,
     holdsClosedItems: true,
   },
-  'bug-fixer': { type: ITEM_TYPE.ISSUE, labelKeyList: ['bug'], holdsClosedItems: true },
   'code-reviewer': {
     type: ITEM_TYPE.PULL,
     labelKeyList: [],
