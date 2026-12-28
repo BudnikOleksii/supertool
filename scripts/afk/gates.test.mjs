@@ -524,6 +524,21 @@ describe('evaluateGates when main moved after CI (T-153)', () => {
     });
   });
 
+  it('passes when no workflow tests the pull request, because there is nothing to repeat', async () => {
+    const ctx = createTestContext();
+    const number = seedGreenPull(ctx);
+
+    seedPassingReview(ctx, number);
+    seedMainCommit(ctx, { sha: 'new', minutes: -4 });
+
+    const result = await evaluateGates(ctx, { number });
+
+    expect(getGate(result, 'main-tested')).toMatchObject({
+      status: GATE_STATUS.PASS,
+      detail: { testedAt: null },
+    });
+  });
+
   it('passes when only documents arrived', async () => {
     const ctx = createTestContext();
     const number = seedReviewedPull(ctx);

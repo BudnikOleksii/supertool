@@ -216,12 +216,13 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
       const setState = (state) =>
         write({ method: 'PATCH', path: `${REPO_PATH}/pulls/${number}`, body: { state } });
 
-      await setState('closed');
-
+      // A pull request that stays closed would stop the loop. The answer to a close can be lost after
+      // GitHub applied it, so the pull request is opened again after any failure.
       try {
+        await setState('closed');
+
         return await setState('open');
       } catch {
-        // A pull request that stays closed would stop the loop, so one lost request is repeated.
         return setState('open');
       }
     },
@@ -271,10 +272,12 @@ export const createGh = ({ run = runGhProcess, dryRun = false } = {}) => {
       return commitList.map(({ sha }) => sha);
     },
 
+    // GitHub sends the files of a commit in pages, and every page repeats the commit.
     listCommitPaths: async (sha) => {
-      const { files } = await read(`${REPO_PATH}/commits/${sha}`);
+      const pageList = await readPageList(`${REPO_PATH}/commits/${sha}?per_page=${PAGE_SIZE}`);
+      const fileList = pageList.flatMap(({ files }) => files);
 
-      return files.flatMap((file) => [file.filename, file.previous_filename]).filter(Boolean);
+      return fileList.flatMap((file) => [file.filename, file.previous_filename]).filter(Boolean);
     },
 
     listStatuses: async (sha) => {

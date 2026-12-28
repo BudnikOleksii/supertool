@@ -399,11 +399,31 @@ describe('createGh pulls and merge', () => {
     expect(stateList).toEqual(['closed', 'open', 'open']);
   });
 
+  it('opens the pull request also when the answer to the close is lost', async () => {
+    const stateList = [];
+    const run = async ({ input }) => {
+      stateList.push(JSON.parse(input).state);
+
+      return stateList.length === 1
+        ? { exitCode: 1, stdout: '', stderr: 'HTTP 502' }
+        : { exitCode: 0, stdout: '{}', stderr: '' };
+    };
+
+    await createGh({ run }).restartPullChecks(7);
+
+    expect(stateList).toEqual(['closed', 'open']);
+  });
+
   it('reads the runs of a head, the commits since a time and their paths', async () => {
     const { run, callList } = createRunner([
       { stdout: [{ workflow_runs: [{ workflow_id: 1 }] }, { workflow_runs: [] }] },
       { stdout: [[{ sha: 'abc' }], [{ sha: 'def' }]] },
-      { stdout: { files: [{ filename: 'b.ts', previous_filename: 'a.ts' }, { filename: 'c' }] } },
+      {
+        stdout: [
+          { files: [{ filename: 'b.ts', previous_filename: 'a.ts' }] },
+          { files: [{ filename: 'c' }] },
+        ],
+      },
     ]);
     const gh = createGh({ run });
 
@@ -415,7 +435,7 @@ describe('createGh pulls and merge', () => {
     expect(callList.map(({ argList }) => argList.at(-1))).toEqual([
       'repos/{owner}/{repo}/actions/runs?head_sha=abc&event=pull_request&per_page=100',
       'repos/{owner}/{repo}/commits?sha=main&since=2026-12-28T05:00:00Z&per_page=100',
-      'repos/{owner}/{repo}/commits/abc',
+      'repos/{owner}/{repo}/commits/abc?per_page=100',
     ]);
   });
 
