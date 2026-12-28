@@ -143,8 +143,13 @@ describe('afk.config.json', () => {
     expect(roles).toEqual({
       researcher: { instances: 1, model: 'claude-sonnet-5-6' },
       'concept-reviewer': { instances: 1, model: 'claude-opus-5-6' },
-      'product-manager': { instances: 1, model: 'claude-opus-5-6' },
-      'prd-reviewer': { instances: 1, model: 'claude-opus-5-6' },
+      'product-manager': { instances: 1, model: 'claude-opus-5-6', tickBudgetUsd: 8 },
+      'prd-reviewer': {
+        instances: 1,
+        model: 'claude-opus-5-6',
+        tickBudgetUsd: 5,
+        idleMinutes: 3,
+      },
       'team-lead': {
         instances: 1,
         model: 'claude-sonnet-5-6',

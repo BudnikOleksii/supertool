@@ -149,12 +149,27 @@ describe('listPrdProblems: lines that only look like a dependency', () => {
     `**Depends on:** ${FIRST_STORY_ID}`,
     `depends on: ${FIRST_STORY_ID}`,
     `Depends on ${FIRST_STORY_ID}`,
+    `1. Depends on: ${FIRST_STORY_ID}`,
+    `Depends on the story ${FIRST_STORY_ID}`,
+    `2) **Depends on** \`${FIRST_STORY_ID}\``,
   ])('names %s', (line) => {
     const text = createStoryText().replace('## Behaviour', `${line}\n\n## Behaviour`);
 
     expect(listPrdProblems(createPrd({ [SECOND_PATH]: text }))).toEqual([
       `${PRD_NAME}: ${SECOND_PATH}: "${line}" is not read as a dependency; write "Depends on: <NN>-<slug>"`,
     ]);
+  });
+});
+
+describe('listPrdProblems: ordinary text with the words of a dependency', () => {
+  it.each([
+    '- Depends on the chosen period, the list shows other rows.',
+    'depends on the 12-hour clock of the browser.',
+    'What the total shows depends on 01-table.',
+  ])('takes "%s"', (line) => {
+    const text = createStoryText().replace('## Behaviour', `${line}\n\n## Behaviour`);
+
+    expect(listPrdProblems(createPrd({ [SECOND_PATH]: text }))).toEqual([]);
   });
 });
 

@@ -1,6 +1,6 @@
 ---
 name: afk-team-lead
-description: 'One afk team-lead tick: moves one story issue through exactly one phase (claim, spec, spec-review, implement, review, pr, fix), writes the status marker and ends with AFK-NEXT. Invoked as /afk-team-lead <agent-id> by pnpm afk:loop; never merges.'
+description: 'One afk team-lead tick: moves one story issue through exactly one phase. Invoked as /afk-team-lead <agent-id> by pnpm afk:loop.'
 ---
 
 # afk team lead
