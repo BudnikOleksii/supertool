@@ -1,6 +1,6 @@
 # Tick analytics — 2026-12-21
 
-Raw data of every afk tick run on 2026-12-21, copied from the git-ignored runner logs (`.afk/logs/*.jsonl`) so the numbers survive the machine. Source of truth for the per-tick costs quoted in SDD-05 ("Pilot, first two stories") and SDD-06 ("Live checks"). The future analytics of card [AI-10](../modernization/tasks/AI-10-ai-usage-analytics.md) replaces this hand-made copy.
+Raw data of every afk tick run on 2026-12-21, copied from the git-ignored runner logs (`.afk/logs/*.jsonl`) so the numbers survive the machine. Source of truth for the per-tick costs quoted in SDD-05 ("Pilot, first two stories") and SDD-06 ("Live checks"). The next ones are written by `pnpm afk:stats snapshot` (T-159); this one stays as the baseline.
 
 All ticks were started one at a time by the orchestrator with the owner's approval (`pnpm afk:loop <role> --once`); times are UTC; cost is `total_cost_usd` of `claude -p`; duration includes waiting for the `devserver` machine lock. One dry-run review tick (0.74 USD, PR #103) ran outside the runner and is not in the log.
 

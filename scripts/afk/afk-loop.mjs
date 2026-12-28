@@ -58,6 +58,7 @@ import {
   updateRunnerCode,
 } from './runner-checkout.mjs';
 import { unblockStories } from './unblock.mjs';
+import { getProjectsDir, recordTick } from './usage-store.mjs';
 
 export const PHASE = {
   REVIEW: 'review',
@@ -93,6 +94,7 @@ const WORKTREE_DIR_PARTS = ['.claude', 'worktrees'];
 const AFK_DIR_NAME = '.afk';
 const STOP_FILE_NAME = 'STOP';
 const LOG_DIR_NAME = 'logs';
+const STATS_DIR_NAME = 'stats';
 const NODE_MODULES_DIR_NAME = 'node_modules';
 const MCP_CONFIG_FILE_NAME = '.mcp.json';
 const TICK_EFFORT = 'medium';
@@ -133,6 +135,7 @@ export const getRuntimePaths = (mainRoot, agent) => {
     mainRoot,
     stopPath: join(afkDir, STOP_FILE_NAME),
     logDir: join(afkDir, LOG_DIR_NAME),
+    statsDir: join(afkDir, STATS_DIR_NAME),
     worktreePath: getWorktreePath(mainRoot, agent),
     runnerPath: getWorktreePath(mainRoot, `runner-${agent}`),
   };
@@ -202,6 +205,9 @@ const parseJsonObject = (text) => {
   }
 };
 
+const parseUsageMap = (value) =>
+  value !== null && typeof value === 'object' && !Array.isArray(value) ? value : null;
+
 export const parseClaudeResult = (output) => {
   const text = (output ?? '').trim();
   const lastLine = text.split('\n').at(LAST_INDEX) ?? '';
@@ -219,6 +225,8 @@ export const parseClaudeResult = (output) => {
     subtype: json.subtype ?? null,
     sessionId: json.session_id ?? null,
     numTurns: json.num_turns ?? null,
+    modelUsage: parseUsageMap(json.modelUsage),
+    permissionDenialList: Array.isArray(json.permission_denials) ? json.permission_denials : [],
   };
 };
 
@@ -381,6 +389,7 @@ export const createRunnerDeps = ({ agent, dryRun }) => {
     ctx,
     dryRun,
     paths,
+    projectsDir: getProjectsDir(),
     loadedSha: readLoadedSha(paths),
     loopState: takeLoopState(),
     runProcess: runChildProcess,
@@ -1076,6 +1085,10 @@ const readModelTickResult = ({ processResult, model, tickBudgetUsd }) => {
     exitCode: processResult.exitCode,
     subtype: parsed?.subtype ?? null,
     sessionId: parsed?.sessionId ?? null,
+    resultUsage: {
+      modelUsage: parsed?.modelUsage ?? null,
+      permissionDenialList: parsed?.permissionDenialList ?? [],
+    },
   };
 
   if (processResult.timedOut) {
@@ -1328,11 +1341,26 @@ const finishLoop = ({ role, agent, state }, { reason, exitCode, ...fieldMap }) =
   exitCode,
 });
 
+// The statistics never break a tick.
+const recordTickSafely = (deps, { entry, resultUsage }) => {
+  const { statsDir, worktreePath } = deps.paths;
+
+  try {
+    recordTick(
+      { statsDir, projectsDir: deps.projectsDir, worktreePath, now: deps.ctx.now() },
+      { entry, resultUsage },
+    );
+  } catch (error) {
+    writeError(`afk: the usage of the tick is not stored: ${error.message}\n`);
+  }
+};
+
 const logTick = (deps, { role, instance, agent }, { at, tick, durationMs }) => {
   const entry = toLogEntry({ at, role, instance, agent, tick, durationMs });
 
   appendLogEntry(deps.paths.logDir, agent, entry);
   deps.writeLine(entry);
+  recordTickSafely(deps, { entry, resultUsage: tick.resultUsage });
 
   return entry;
 };
