@@ -267,7 +267,7 @@ Limits added: the four `code-conventions/*` rows of the "Legacy" column (8 viola
 | Use `packages/ui` primitives, `cn` for class names, RSC first, Web Vitals (react.md) | judgement, not syntax |
 | `list` suffix for arrays (javascript.md) | needs type information, which oxlint JS plugins do not have |
 | `UPPER_SNAKE_CASE` named constants, constants at the top or in `constants.ts`, function prefixes (javascript.md) | which value is a "named constant" and which prefix fits is intent |
-| No comments (javascript.md) | disable comments with reasons are the sanctioned form, and fixtures need comments; a rule would be all exceptions |
+| No comments (javascript.md) | became row 40a of §14 on 2026-12-28 (retro, #397): three exceptions are enough (JSDoc, comments for a tool, fixtures are not linted) |
 | No re-exports at all (javascript.md) | barrel files are linted; a single re-export inside a file with own code has no built-in rule and no legacy hit, left to review (DEBT-07 item 14) |
 | One source of truth for a value set (typescript.md) | semantic |
 | `translate` as the translator name (i18n.md) | several translators per file need distinct names (`translateError`); only `t` is banned, by `id-length` |
