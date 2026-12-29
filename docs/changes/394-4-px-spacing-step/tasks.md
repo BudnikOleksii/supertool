@@ -26,7 +26,7 @@ A story with `play` runs in the Chromium of the CI job `storybook`. It is used o
 | B2, onboarding | `apps/e2e/src/specs/onboarding.spec.ts` | 2.5 |
 | B2, dropdown menu | `apps/e2e/src/specs/export.spec.ts` for the padding, `apps/storybook/src/stories/DropdownMenu.stories.tsx` for the separator | 2.6 |
 | B2, form field | `apps/storybook/src/stories/Field.stories.tsx` | 2.7 |
-| B2, sidebar | `apps/e2e/src/specs/mobile-drawer.spec.ts`; the desktop baselines show the same styles | 2.8 |
+| B2, sidebar | `apps/e2e/src/specs/mobile-drawer.spec.ts` | 2.8 |
 | B3 | `apps/e2e/src/specs/visual.spec.ts`: the ten baselines of 4.3 do not change | 4.3 |
 
 ## 1. The lint rule and the step (A1, B1)
@@ -39,7 +39,7 @@ A story with `play` runs in the Chromium of the CI job `storybook`. It is used o
 
 Write each test before 1.2 and see it fail with 0 px. Measure the space between two neighbours, not the value of the style. Add to `element-box.ts` a function that returns the spaces between the direct children of a container, for a column and for a row; `getSpaceBetween` stays. Every space is 4 px, within the rounding of half a pixel. Each container has at least two children, otherwise the test shows nothing: check that the list of spaces is not empty.
 
-- [ ] 2.1 `dashboard.spec.ts`, `/dashboard?dateFrom=2024-12-01&dateTo=2024-12-31`, five places: label and amount of a figure (`DashboardSummary`), label and field of a filter (`DashboardFilters`), the text line and the bar of a row in "Top categories" and in "Expenses by category", the two lines of a row in "Recent transactions".
+- [ ] 2.1 `dashboard.spec.ts`, `/dashboard?dateFrom=2024-12-01&dateTo=2024-12-31`, five places: label and amount of a figure (`DashboardSummary`), label and field of the two date filters (`DashboardFilters`; measure from the label to its control, because the "Type" filter is a `Select`, which may render a hidden input), the text line and the bar of a row in "Top categories" and in "Expenses by category", the two lines of a row in "Recent transactions".
 - [ ] 2.2 `categories.spec.ts`, three places: the title and the description of the page (`CategoriesScreen`), "Edit" and "Delete" of a row (`.actions` in `CategoryTree`), two subcategories of an open category (`.childList`). The existing test of a short name on a phone stays green: the row stays on one line although its buttons are 4 px wider.
 - [ ] 2.3 `transactions.spec.ts`, by category, three places: two subcategories of an open category (`ByCategoryAccordion`; the sample file has one per category, so the test needs data with two), the lines of a transaction of one category (`CategoryDetailList`), the icon and the text of "Back to categories" (`CategoryTransactionsScreen`; the text is a text node, so compare the right edge of the icon with the left edge of a `Range` around the text).
 - [ ] 2.4 `import.spec.ts`, three places: the name and the size of a chosen file (`ImportDropzone`), two row errors (`ImportErrorPanel`, with `MANY_ERRORS_FILE`), two groups of similar names (`NearDuplicateAlert`; `SIMILAR_NAMES_FILE` has one group, so the test needs a file with two).
@@ -61,7 +61,7 @@ Write each test before 1.2 and see it fail with 0 px. Measure the space between 
 
 ## 5. Docs and archive
 
-- [ ] 5.1 `.claude/rules/styles.md`: stylelint refuses a custom property that no token file declares; a property that code sets at run time goes into `runtime-properties.css`. `packages/shared/ui/AGENTS.md`: the steps in `metrics.scss` are written out because stylelint cannot read a Sass loop.
+- [ ] 5.1 `.claude/rules/styles.md`: stylelint refuses a custom property that no token file declares; a property that code sets at run time goes into `runtime-properties.css`. `packages/shared/ui/AGENTS.md`: the steps in `metrics.scss` are written out because stylelint cannot read a Sass loop. `apps/e2e/AGENTS.md`: `test:e2e:update` leaves a baseline whose difference is below the tolerance; after a small intended shift run `test:e2e` with `--update-snapshots=all` instead.
 - [ ] 5.2 Apply the delta to `docs/specs/navigation/spec.md`.
 - [ ] 5.3 Move this folder to `docs/changes/archive/<YYYY-MM-DD>-4-px-spacing-step/`.
 

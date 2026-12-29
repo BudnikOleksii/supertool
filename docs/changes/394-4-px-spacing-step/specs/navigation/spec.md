@@ -1,8 +1,8 @@
 ## ADDED Requirements
 
-### Requirement: Close parts of a group keep a small space
+### Requirement: The named parts of a screen keep a space of 4 px
 
-On every screen, parts that belong together but are separate, such as a label and its value, two rows of a short list or two buttons of a row, SHALL NOT touch. The parts named in the scenarios below SHALL keep a space of 4 px, on a desktop and on a phone.
+The parts named in the scenarios below SHALL keep a space of 4 px.
 
 #### Scenario: The sidebar
 
