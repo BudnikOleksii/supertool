@@ -10,3 +10,10 @@ export interface RowActionsParams {
 }
 
 export type RenderRowActions = (params: RowActionsParams) => ReactNode;
+
+export type RenderSelect = (params: { id: string }) => ReactNode;
+
+export type RenderSelectionArea = (params: {
+  visibleIdList: string[];
+  children: ReactNode;
+}) => ReactNode;

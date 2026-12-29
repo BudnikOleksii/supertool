@@ -26,13 +26,16 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {
     Link: TestLink,
     redirect: vi.fn(),
     usePathname: () => '/transactions/recurring',
-    useRouter: () => ({ replace: vi.fn() }),
+    useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
   };
 });
 
 type Props = ComponentProps<typeof RecurringTransactionsScreen>;
 
 const AMOUNT = 'UAH 1,234.56';
+const ROWS_OF_TWO_PAGES = 60;
+const ONE_RULE = 1;
+const EMPTY_COUNT = 0;
 
 const findAll = vi.fn<RecurringTransactionsApi['findAll']>();
 const API = createFakeBackendApi({ recurringTransactions: { findAll } }).recurringTransactions;
@@ -40,6 +43,8 @@ const API = createFakeBackendApi({ recurringTransactions: { findAll } }).recurri
 const pauseAction = vi.fn<Props['pauseRecurringTransactionAction']>();
 const resumeAction = vi.fn<Props['resumeRecurringTransactionAction']>();
 const deleteAction = vi.fn<Props['deleteRecurringTransactionAction']>();
+
+const bulkDeleteAction = vi.fn<Props['bulkDeleteRecurringTransactionsAction']>();
 
 const prepareScreen = (params: Props['params']): ReactElement => (
   <RecurringTransactionsScreen
@@ -49,6 +54,7 @@ const prepareScreen = (params: Props['params']): ReactElement => (
     pauseRecurringTransactionAction={pauseAction}
     resumeRecurringTransactionAction={resumeAction}
     deleteRecurringTransactionAction={deleteAction}
+    bulkDeleteRecurringTransactionsAction={bulkDeleteAction}
   />
 );
 
@@ -148,6 +154,86 @@ describe('the actions of a row', () => {
 
     expect(resumeAction).toHaveBeenCalledExactlyOnceWith(input);
     expect(deleteAction).toHaveBeenCalledExactlyOnceWith(input);
+  });
+});
+
+const RULE_LIST = [RULE, { ...RULE, id: 'rule-2' }];
+const PLACE: Props['params'] = { status: 'paused', page: 2 };
+const PARTIAL_TEXT = 'Deleted 1 rules, gone 1.';
+
+const showRuleList = (ruleList: (typeof RULE)[], total: number): void => {
+  findAll.mockResolvedValue({ data: ruleList, meta: { page: 1, limit: 50, total } });
+};
+
+const deleteBothRules = async () => {
+  showRuleList(RULE_LIST, ROWS_OF_TWO_PAGES);
+  const { rerender } = await renderScreen(PLACE);
+
+  screen.getAllByRole('checkbox', { name: 'Select rule' }).forEach((checkbox) => {
+    fireEvent.click(checkbox);
+  });
+  await press('Delete selected');
+  await press('Delete them');
+
+  return async (params: Props['params']): Promise<void> => {
+    await act(async () => {
+      startTransition(() => {
+        rerender(prepareScreen(params));
+      });
+    });
+  };
+};
+
+describe('the bulk delete of the screen', () => {
+  beforeEach(() => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    bulkDeleteAction.mockResolvedValue({
+      status: 'success',
+      deletedCount: 1,
+      failedList: [{ id: 'rule-2', reason: 'NOT_FOUND' }],
+      page: 2,
+    });
+  });
+
+  it('gets the selected rules with the filter, the page and the locale', async () => {
+    await deleteBothRules();
+
+    expect(bulkDeleteAction).toHaveBeenCalledExactlyOnceWith({
+      idList: ['rule-1', 'rule-2'],
+      view: { status: 'paused', page: 2, locale: 'en' },
+    });
+  });
+
+  it('keeps its message above a list that has become empty', async () => {
+    const showScreen = await deleteBothRules();
+    showRuleList([], EMPTY_COUNT);
+
+    await showScreen(PLACE);
+
+    const emptyText = screen.getByText('No rule has this status');
+    const message = screen.getByRole('alert');
+    expect(message.textContent).toBe(PARTIAL_TEXT);
+    expect(message.compareDocumentPosition(emptyText)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('keeps its message when another page is shown', async () => {
+    const showScreen = await deleteBothRules();
+    showRuleList([RULE], ONE_RULE);
+
+    await showScreen({ ...PLACE, page: 1 });
+
+    expect(screen.getAllByRole('checkbox')).toHaveLength(ONE_RULE);
+    expect(screen.getByRole('alert').textContent).toBe(PARTIAL_TEXT);
+  });
+
+  it('drops its message when another status is shown', async () => {
+    const showScreen = await deleteBothRules();
+    expect(screen.getByRole('alert').textContent).toBe(PARTIAL_TEXT);
+
+    await showScreen({ status: 'active', page: 2 });
+
+    expect(screen.getAllByRole('checkbox')).toHaveLength(RULE_LIST.length);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 

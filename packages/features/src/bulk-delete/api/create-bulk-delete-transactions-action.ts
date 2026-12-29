@@ -1,10 +1,6 @@
 import 'server-only';
 import { revalidatePath } from 'next/cache';
 
-import {
-  MAX_BULK_DELETE_IDS,
-  MIN_BULK_DELETE_IDS,
-} from '@supertool/config/src/api-limits/transaction-bulk';
 import { getTransactionsByCategoryDetailPath, ROUTES } from '@supertool/config/src/routes/routes';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
@@ -12,15 +8,14 @@ import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
 
 import type { BulkDeleteResult, BulkDeleteView } from '../model/bulk-delete-result';
 
+import { checkIsWithinCap } from '../model/check-is-within-cap';
+
 const NO_DELETIONS = 0;
 
 export interface BulkDeleteTransactionsInput {
   idList: string[];
   view: BulkDeleteView;
 }
-
-const checkIsWithinCap = (idList: string[]): boolean =>
-  idList.length >= MIN_BULK_DELETE_IDS && idList.length <= MAX_BULK_DELETE_IDS;
 
 const revalidateForView = (view: BulkDeleteView): void => {
   if (view.kind === 'byCategory') {

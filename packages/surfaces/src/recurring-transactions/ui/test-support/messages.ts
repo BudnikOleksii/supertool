@@ -17,7 +17,23 @@ export const MESSAGES = {
     edit: 'Edit',
     filter: { label: 'Filter by status', all: 'All statuses' },
     empty: { title: 'Nothing repeats yet', description: 'What they are for' },
+    noMatches: { title: 'No rule has this status', description: 'Choose another one' },
     error: { title: 'The list could not be loaded', description: 'Try again' },
+  },
+  bulkDelete: {
+    selectedCount: '{count} selected',
+    selectAllVisible: 'Select all',
+    deselectAllVisible: 'Deselect all',
+    clearSelection: 'Clear',
+    deleteSelected: 'Delete selected',
+    confirm: 'Delete them',
+    cancel: 'Keep them',
+    recurring: {
+      selectRow: 'Select rule',
+      confirmTitle: 'Delete rules?',
+      confirmBody: 'Delete {count} rules?',
+      partial: 'Deleted {deleted} rules, gone {failed}.',
+    },
   },
   recurringTransactionManage: {
     actions: { pause: 'Pause', resume: 'Resume', delete: 'Delete' },

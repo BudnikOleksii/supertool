@@ -119,6 +119,13 @@ const DATA_REQUEST_CASE_LIST: RequestCase[] = [
     url: `/api/v1/recurring-transactions/${ID}/resume`,
   },
   {
+    name: 'recurringTransactions.bulkDelete',
+    call: (api) => api.recurringTransactions.bulkDelete({ idList: [ID] }),
+    method: 'POST',
+    url: '/api/v1/recurring-transactions/bulk-delete',
+    body: { idList: [ID] },
+  },
+  {
     name: 'categories.findAll',
     call: (api) => api.categories.findAll(),
     method: 'GET',

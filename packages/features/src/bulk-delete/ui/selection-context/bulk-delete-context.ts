@@ -3,6 +3,7 @@ import { createStrictContext } from '@supertool/lib/src/strict-context/create-st
 interface BulkDeleteContextValue {
   selectedIdSet: ReadonlySet<string>;
   isSubmitting: boolean;
+  selectRowLabel: string;
   onToggleSelection: (id: string) => void;
 }
 

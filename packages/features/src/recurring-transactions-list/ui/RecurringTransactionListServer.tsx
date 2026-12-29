@@ -7,7 +7,11 @@ import { fetchRecurringTransactions } from '@supertool/entities/src/recurring-tr
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
 import type { RecurringTransactionsSearchParams } from '../model/parse-recurring-transactions-search-params';
-import type { RenderRowActions } from './recurring-transaction-list-slots';
+import type {
+  RenderRowActions,
+  RenderSelect,
+  RenderSelectionArea,
+} from './recurring-transaction-list-slots';
 
 import { buildRecurringListQuery } from '../model/build-recurring-list-query';
 import { RecurringTransactionCard } from './recurring-transaction-list-server/RecurringTransactionCard';
@@ -53,6 +57,8 @@ interface Props {
   params: RecurringTransactionsSearchParams;
   locale: string;
   renderPagination: RenderPagination;
+  renderSelectionArea: RenderSelectionArea;
+  renderSelect: RenderSelect;
   renderRowActions: RenderRowActions;
 }
 
@@ -61,6 +67,8 @@ export const RecurringTransactionListServer: FC<Props> = async ({
   params,
   locale,
   renderPagination,
+  renderSelectionArea,
+  renderSelect,
   renderRowActions,
 }) => {
   const result = await fetchRecurringTransactions(
@@ -83,20 +91,24 @@ export const RecurringTransactionListServer: FC<Props> = async ({
 
   redirectWhenPageOutOfRange({ params, total: meta.total, locale });
 
-  return (
-    <>
-      <ul className={styles.list}>
-        {recurringTransactionList.map((recurringTransaction) => (
-          <RecurringTransactionCard
-            key={recurringTransaction.id}
-            recurringTransaction={recurringTransaction}
-            listQuery={buildRecurringListQuery(params)}
-            locale={locale}
-            renderRowActions={renderRowActions}
-          />
-        ))}
-      </ul>
-      {renderPagination(meta)}
-    </>
-  );
+  return renderSelectionArea({
+    visibleIdList: recurringTransactionList.map(({ id }) => id),
+    children: (
+      <>
+        <ul className={styles.list}>
+          {recurringTransactionList.map((recurringTransaction) => (
+            <RecurringTransactionCard
+              key={recurringTransaction.id}
+              recurringTransaction={recurringTransaction}
+              listQuery={buildRecurringListQuery(params)}
+              locale={locale}
+              renderSelect={renderSelect}
+              renderRowActions={renderRowActions}
+            />
+          ))}
+        </ul>
+        {renderPagination(meta)}
+      </>
+    ),
+  });
 };

@@ -6,13 +6,21 @@ import { Suspense } from 'react';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { RecurringTransactionsApi } from '@supertool/core/src/ports/backend-api';
+import type { BulkDeleteRecurringTransactionsAction } from '@supertool/features/src/bulk-delete/api/create-bulk-delete-recurring-transactions-action';
+import { RecurringBulkDeleteNotice } from '@supertool/features/src/bulk-delete/ui/RecurringBulkDeleteNotice';
+import { RecurringBulkDeleteProvider } from '@supertool/features/src/bulk-delete/ui/RecurringBulkDeleteProvider';
+import { TransactionSelectCheckbox } from '@supertool/features/src/bulk-delete/ui/TransactionSelectCheckbox';
 import type { DeleteRecurringTransactionAction } from '@supertool/features/src/recurring-transaction-manage/api/create-delete-recurring-transaction-action';
 import type { PauseRecurringTransactionAction } from '@supertool/features/src/recurring-transaction-manage/api/create-pause-recurring-transaction-action';
 import type { ResumeRecurringTransactionAction } from '@supertool/features/src/recurring-transaction-manage/api/create-resume-recurring-transaction-action';
 import { RecurringTransactionRowActions } from '@supertool/features/src/recurring-transaction-manage/ui/RecurringTransactionRowActions';
 import { buildRecurringListQuery } from '@supertool/features/src/recurring-transactions-list/model/build-recurring-list-query';
 import type { RecurringTransactionsSearchParams } from '@supertool/features/src/recurring-transactions-list/model/parse-recurring-transactions-search-params';
-import type { RenderRowActions } from '@supertool/features/src/recurring-transactions-list/ui/recurring-transaction-list-slots';
+import type {
+  RenderRowActions,
+  RenderSelect,
+  RenderSelectionArea,
+} from '@supertool/features/src/recurring-transactions-list/ui/recurring-transaction-list-slots';
 import { RecurringStatusFilter } from '@supertool/features/src/recurring-transactions-list/ui/RecurringStatusFilter';
 import type { RenderPagination } from '@supertool/features/src/recurring-transactions-list/ui/RecurringTransactionListServer';
 import { RecurringTransactionListServer } from '@supertool/features/src/recurring-transactions-list/ui/RecurringTransactionListServer';
@@ -31,6 +39,7 @@ interface Props {
   pauseRecurringTransactionAction: PauseRecurringTransactionAction;
   resumeRecurringTransactionAction: ResumeRecurringTransactionAction;
   deleteRecurringTransactionAction: DeleteRecurringTransactionAction;
+  bulkDeleteRecurringTransactionsAction: BulkDeleteRecurringTransactionsAction;
 }
 
 const listFallback = <TransactionListSkeleton />;
@@ -39,6 +48,24 @@ const renderPagination: RenderPagination = ({ page, limit, total }) => (
   <TransactionPagination page={page} limit={limit} total={total} />
 );
 
+const renderSelect: RenderSelect = ({ id }) => <TransactionSelectCheckbox id={id} />;
+
+const prepareRenderSelectionArea =
+  (
+    bulkDeleteAction: BulkDeleteRecurringTransactionsAction,
+    { status, page }: RecurringTransactionsSearchParams,
+  ): RenderSelectionArea =>
+  ({ visibleIdList, children }) => (
+    <RecurringBulkDeleteProvider
+      bulkDeleteAction={bulkDeleteAction}
+      visibleIdList={visibleIdList}
+      status={status}
+      page={page}
+    >
+      {children}
+    </RecurringBulkDeleteProvider>
+  );
+
 export const RecurringTransactionsScreen: FC<Props> = ({
   recurringTransactionsApi,
   params,
@@ -46,6 +73,7 @@ export const RecurringTransactionsScreen: FC<Props> = ({
   pauseRecurringTransactionAction,
   resumeRecurringTransactionAction,
   deleteRecurringTransactionAction,
+  bulkDeleteRecurringTransactionsAction,
 }) => {
   const translate = useTranslations(`${I18N_NAMESPACE.recurringTransactionsSurface}.list`);
   const renderRowActions: RenderRowActions = (rowActionsParams) => (
@@ -76,15 +104,22 @@ export const RecurringTransactionsScreen: FC<Props> = ({
         </Button>
       </header>
       <RecurringStatusFilter status={params.status} />
-      <Suspense key={`${params.status ?? ''}-${params.page}`} fallback={listFallback}>
-        <RecurringTransactionListServer
-          recurringTransactionsApi={recurringTransactionsApi}
-          params={params}
-          locale={locale}
-          renderPagination={renderPagination}
-          renderRowActions={renderRowActions}
-        />
-      </Suspense>
+      <RecurringBulkDeleteNotice key={params.status ?? ''}>
+        <Suspense key={`${params.status ?? ''}-${params.page}`} fallback={listFallback}>
+          <RecurringTransactionListServer
+            recurringTransactionsApi={recurringTransactionsApi}
+            params={params}
+            locale={locale}
+            renderPagination={renderPagination}
+            renderSelectionArea={prepareRenderSelectionArea(
+              bulkDeleteRecurringTransactionsAction,
+              params,
+            )}
+            renderSelect={renderSelect}
+            renderRowActions={renderRowActions}
+          />
+        </Suspense>
+      </RecurringBulkDeleteNotice>
     </section>
   );
 };

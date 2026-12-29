@@ -1,6 +1,7 @@
 import type {
   AnalyticsGetMonthlySummaryData,
   AnalyticsGetTopCategoriesData,
+  BulkDeleteRecurringTransactionsDto,
   BulkDeleteResponseDto,
   BulkDeleteTransactionsDto,
   ByCategoryResponseDto,
@@ -66,6 +67,7 @@ export interface RecurringTransactionsApi {
   pause: (id: string) => Promise<RecurringTransactionResponseDto>;
   resume: (id: string) => Promise<RecurringTransactionResponseDto>;
   remove: (id: string) => Promise<void>;
+  bulkDelete: (body: BulkDeleteRecurringTransactionsDto) => Promise<BulkDeleteResponseDto>;
 }
 
 export interface CategoriesApi {
