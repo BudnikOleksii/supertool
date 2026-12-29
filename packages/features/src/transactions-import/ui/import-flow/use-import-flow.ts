@@ -103,12 +103,12 @@ export const useImportFlow = ({
     setCheckErrorKey(null);
   };
 
-  const hideOutdatedMessage = (): void => {
-    setResults((current) => ({ ...current, isPreviewOutdated: false }));
+  const hideMessages = (): void => {
+    setResults((current) => ({ ...NO_RESULTS, preview: current.preview }));
   };
 
   const handlePreview = (): void => {
-    hideOutdatedMessage();
+    hideMessages();
     runStep(async (previewedFile) => {
       setResults(await fetchPreviewResults(previewAction, previewedFile));
     });
@@ -121,7 +121,7 @@ export const useImportFlow = ({
 
     const { previewToken } = results.preview;
 
-    hideOutdatedMessage();
+    hideMessages();
     runStep(async (importedFile) => {
       const state = await executeAction(prepareExecuteFormData(importedFile, previewToken)).catch(
         prepareUnknownImportError,

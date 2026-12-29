@@ -149,7 +149,7 @@ Adding the default categories, importing a file (its preview included) and finis
 
 ### Requirement: A message goes away with the next try
 
-The message of a failed request to save the currency SHALL go away as soon as the user submits the currency again. The message of a failed request to add the default categories or to finish onboarding SHALL go away as soon as the user starts adding the default categories, checking or importing a file, or finishing onboarding. Both SHALL go away before the new request ends. The message of an earlier request SHALL NOT be shown next to the result of an import. When the new request fails as well, its message SHALL be shown. The button that sends a request SHALL be disabled while the request runs.
+The message of a failed request to save the currency SHALL go away as soon as the user submits the currency again. The message of a failed request to add the default categories or to finish onboarding SHALL go away as soon as the user starts adding the default categories, checking or importing a file, or finishing onboarding. Both SHALL go away before the new request ends. The message of a failed preview or import of a file SHALL go away with the next preview or import, as on the import page ([import-export](../import-export/spec.md)). The message of an earlier request SHALL NOT be shown next to the result of an import. When the new request fails as well, its message SHALL be shown. The button that sends a request SHALL be disabled while the request runs.
 
 #### Scenario: The currency is submitted again
 
@@ -185,6 +185,13 @@ The message of a failed request to save the currency SHALL go away as soon as th
 - WHEN the user starts the same action again and the new request fails
 - THEN the message of the new failure is shown
 - AND the action is enabled
+
+#### Scenario: The preview or the import of a file is started again
+
+- GIVEN the categories step with the message of a failed preview or import of a file
+- WHEN the user starts the same request again
+- THEN no message is shown while the request runs
+- AND when it fails as well, only the message of the new failure is shown
 
 ### Requirement: The currency field of the currency step opens from the keyboard
 

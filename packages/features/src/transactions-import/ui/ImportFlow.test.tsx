@@ -38,6 +38,9 @@ const OUTDATED_TITLE = 'The data changed after the preview, so nothing was impor
 const OUTDATED_DESCRIPTION =
   'The preview now shows the current numbers. Check them before you import.';
 
+const SESSION_TEXT = 'The session is over. Sign in again.';
+const UNKNOWN_TEXT = 'Something went wrong. Please try again.';
+
 const CALLS_WITH_NEW_PREVIEW = 2;
 
 type PreviewState = Awaited<ReturnType<PreviewTransactionImportAction>>;
@@ -116,10 +119,12 @@ const startOutdatedImport = async (): Promise<void> => {
   fireEvent.click(await findImportButton());
 };
 
-const startHeldImport = async (): Promise<ReturnType<typeof prepareDeferred<ExecuteState>>> => {
+const startHeldImport = async (
+  findButton = findNewImportButton,
+): Promise<ReturnType<typeof prepareDeferred<ExecuteState>>> => {
   const execution = prepareDeferred<ExecuteState>();
   executeAction.mockReturnValue(execution.promise);
-  fireEvent.click(await findNewImportButton());
+  fireEvent.click(await findButton());
   await screen.findByRole('button', { name: 'Importing…' });
 
   return execution;
@@ -140,6 +145,40 @@ const expectLocked = (controlList: HTMLElement[]): void => {
 const expectNoOutdatedMessage = (): void => {
   expect(screen.queryByText(OUTDATED_TITLE)).toBeNull();
   expect(screen.queryByText(OUTDATED_DESCRIPTION)).toBeNull();
+};
+
+const getAlertTextList = (): (string | null)[] =>
+  screen.queryAllByRole('alert').map((alert) => alert.textContent);
+
+const showFailedPreview = async (): Promise<void> => {
+  previewAction.mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' });
+  renderFlow();
+  runPreview();
+  await screen.findByRole('button', { name: 'Preview import' });
+  expect(getAlertTextList()).toEqual([SESSION_TEXT]);
+};
+
+const showFailedImport = async (): Promise<void> => {
+  previewAction.mockResolvedValueOnce({ status: 'success', preview: PREVIEW });
+  executeAction.mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' });
+  renderFlow();
+  runPreview();
+  fireEvent.click(await findImportButton());
+  await screen.findByRole('alert');
+  await findImportButton();
+  expect(getAlertTextList()).toEqual([SESSION_TEXT]);
+};
+
+const expectOnlyNewFailure = async (): Promise<void> => {
+  await screen.findByText(UNKNOWN_TEXT);
+  expect(getAlertTextList()).toEqual([UNKNOWN_TEXT]);
+};
+
+const holdNextPreview = (): ReturnType<typeof prepareDeferred<PreviewState>> => {
+  const nextPreview = prepareDeferred<PreviewState>();
+  previewAction.mockReturnValueOnce(nextPreview.promise);
+
+  return nextPreview;
 };
 
 afterEach(() => {
@@ -496,6 +535,62 @@ describe('ImportFlow: the message about an out-of-date preview', () => {
 
     expectNoOutdatedMessage();
     expect(screen.queryByText('Import preview')).toBeNull();
+  });
+});
+
+describe('ImportFlow: the message of a failed request', () => {
+  it('goes away while the next preview runs, and only a new failure is shown', async () => {
+    await showFailedPreview();
+    const nextPreview = holdNextPreview();
+
+    clickPreview();
+    await screen.findByRole('button', { name: 'Analyzing file…' });
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    nextPreview.resolve({ status: 'error', code: 'UNKNOWN' });
+    await expectOnlyNewFailure();
+  });
+
+  it('goes away while the next import runs, and the preview stays', async () => {
+    await showFailedImport();
+    const execution = await startHeldImport(findImportButton);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    screen.getByText('Import preview');
+    screen.getByText('New rows: 2');
+
+    execution.resolve({ status: 'error', code: 'UNKNOWN' });
+    await expectOnlyNewFailure();
+    screen.getByText('Import preview');
+  });
+
+  it('of an import is not shown while the preview of another file runs', async () => {
+    await showFailedImport();
+    const nextPreview = holdNextPreview();
+
+    selectFile(new File(['[]'], 'other.json'));
+    clickPreview();
+    await screen.findByRole('button', { name: 'Analyzing file…' });
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    nextPreview.resolve({ status: 'success', preview: NEW_PREVIEW });
+    await findNewImportButton();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('of an import does not come back when the next import is out of date', async () => {
+    await showFailedImport();
+    const nextPreview = holdNextPreview();
+    executeAction.mockResolvedValueOnce({ status: 'error', code: 'CONFLICT' });
+
+    fireEvent.click(await findImportButton());
+    await waitForNewPreviewRequest();
+    screen.getByRole('button', { name: 'Importing…' });
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    nextPreview.resolve({ status: 'error', code: 'UNKNOWN' });
+    await screen.findByText(UNKNOWN_TEXT);
+    expect(getAlertTextList()).toEqual([OUTDATED_TITLE, UNKNOWN_TEXT]);
   });
 });
 
