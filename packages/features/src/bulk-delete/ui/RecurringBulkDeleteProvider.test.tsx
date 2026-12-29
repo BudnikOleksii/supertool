@@ -372,6 +372,18 @@ describe('the dialog of a bulk delete that runs or fails', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it('stays open with a message and the selection when the request gets no answer', async () => {
+    bulkDeleteAction.mockRejectedValue(new TypeError('Failed to fetch'));
+    renderRows();
+    confirmDeleteOfBothRows();
+
+    expect(await findAlertText()).toBe(REQUEST_FAILURE_TEXT);
+    screen.getByRole('alertdialog');
+    expect(getCheckedList()).toEqual(['true', 'true']);
+    expect(replace).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it('forgets the error on the next confirm, before the answer', async () => {
     deleteBothRows(REQUEST_FAILURE);
     await findAlertText();
