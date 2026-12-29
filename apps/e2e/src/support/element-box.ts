@@ -1,6 +1,9 @@
 import type { Locator } from '@playwright/test';
 
 const HALF_DIVISOR = 2;
+const FIRST_NEXT_INDEX = 1;
+
+export type Direction = 'column' | 'row';
 
 export const getBox = async (locator: Locator) => {
   const box = await locator.boundingBox();
@@ -36,6 +39,41 @@ export const getSpaceBetween = async (upper: Locator, lower: Locator): Promise<n
   const [upperBox, lowerBox] = await Promise.all([getBox(upper), getBox(lower)]);
 
   return lowerBox.y - (upperBox.y + upperBox.height);
+};
+
+export const getInset = async (
+  inner: Locator,
+  outer: Locator,
+): Promise<{ top: number; left: number }> => {
+  const [innerBox, outerBox, border] = await Promise.all([
+    getBox(inner),
+    getBox(outer),
+    outer.evaluate(({ clientTop, clientLeft }) => ({ top: clientTop, left: clientLeft })),
+  ]);
+
+  return {
+    top: innerBox.y - outerBox.y - border.top,
+    left: innerBox.x - outerBox.x - border.left,
+  };
+};
+
+export const getChildSpaceList = async (
+  container: Locator,
+  direction: Direction,
+): Promise<number[]> => {
+  const sideList = await container.evaluate(
+    (element, isColumn) =>
+      [...element.children].map((child) => {
+        const { top, bottom, left, right } = child.getBoundingClientRect();
+
+        return isColumn ? { start: top, end: bottom } : { start: left, end: right };
+      }),
+    direction === 'column',
+  );
+
+  return sideList
+    .slice(FIRST_NEXT_INDEX)
+    .map(({ start }, index) => start - (sideList[index]?.end ?? Number.NaN));
 };
 
 export const checkReceivesTapAt = (locator: Locator, left: number, top: number): Promise<boolean> =>

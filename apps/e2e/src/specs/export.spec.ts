@@ -3,9 +3,13 @@ import type { Download, Page, TestInfo } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
+import { getInset } from '../support/element-box';
+import { expectSmallSpaces } from '../support/small-space';
+
 const DECEMBER_PERIOD = '2024-12';
 const DECEMBER_TRANSACTION_COUNT = 120;
 const CSV_HEADER_LINE_COUNT = 1;
+const OPAQUE = '1';
 const BYTE_ORDER_MARK = '\uFEFF';
 
 const exportAs = async (page: Page, optionName: string): Promise<Download> => {
@@ -49,6 +53,16 @@ test.describe('export', () => {
 
     expect(download.suggestedFilename()).toMatch(/\.json$/);
     expect(rowList).toHaveLength(DECEMBER_TRANSACTION_COUNT);
+  });
+
+  test('keeps 4 px between the border of the menu and its first item', async ({ page }) => {
+    await page.getByRole('button', { name: 'Export' }).click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toHaveCSS('opacity', OPAQUE);
+
+    const { top, left } = await getInset(menu.getByRole('menuitem').first(), menu);
+
+    expectSmallSpaces([top, left]);
   });
 
   test('exports only the rows that match the active filters', async ({ page }, testInfo) => {

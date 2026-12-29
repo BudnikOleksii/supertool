@@ -1,4 +1,9 @@
+const { join } = require('node:path');
+
 const groups = require('./groups');
+
+const TOKEN_FILE_GLOB = join(__dirname, '../shared/ui/src/styles/tokens/*.scss');
+const RUNTIME_PROPERTIES_FILE = join(__dirname, 'runtime-properties.scss');
 
 const STYLISTIC_RULES = {
   indentation: 2,
@@ -18,6 +23,10 @@ module.exports = {
     'stylelint-order',
     'stylelint-declaration-block-no-ignored-properties',
   ],
+  referenceFiles: {
+    files: [TOKEN_FILE_GLOB, RUNTIME_PROPERTIES_FILE],
+    customSyntax: 'postcss-scss',
+  },
   rules: {
     'color-named': 'never',
     'block-no-empty': true,
@@ -28,6 +37,7 @@ module.exports = {
     'media-feature-range-notation': 'prefix',
     'no-descending-specificity': null,
     'no-duplicate-selectors': null,
+    'no-unknown-custom-properties': true,
     'selector-pseudo-class-no-unknown': null,
     'declaration-property-value-no-unknown': null,
     'no-invalid-double-slash-comments': true,
