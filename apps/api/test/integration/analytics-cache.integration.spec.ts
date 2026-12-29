@@ -27,6 +27,11 @@ const IN_WINDOW_DATE = '2040-01-10';
 const SUMMARY_PATH = `/api/v1/analytics/summary?dateFrom=${WINDOW.dateFrom}&dateTo=${WINDOW.dateTo}`;
 const TOP_CATEGORIES_PATH = `/api/v1/analytics/top-categories?dateFrom=${WINDOW.dateFrom}&dateTo=${WINDOW.dateTo}`;
 const BY_CATEGORY_PATH = `/api/v1/analytics/by-category?dateFrom=${WINDOW.dateFrom}&dateTo=${WINDOW.dateTo}`;
+const BREAKDOWN_PATH = `/api/v1/analytics/breakdown?dateFrom=${WINDOW.dateFrom}&dateTo=${WINDOW.dateTo}`;
+const DAILY_SPENDING_PATH = `/api/v1/analytics/daily-spending?dateFrom=${WINDOW.dateFrom}&dateTo=${WINDOW.dateTo}`;
+const LARGEST_AMOUNT = '999999999999.99';
+const TWO_LARGEST_AMOUNTS = '1999999999999.98';
+const FOUR_LARGEST_AMOUNTS = '3999999999999.96';
 const OVER_RANGE_SUMMARY_PATH = '/api/v1/analytics/summary?dateFrom=2020-01-01&dateTo=2025-06-01';
 const TREND_PATH = '/api/v1/analytics/trend?dateFrom=2040-01-01&dateTo=2040-02-29';
 const MID_MONTH_END_TREND_PATH = '/api/v1/analytics/trend?dateFrom=2040-01-01&dateTo=2040-02-15';
@@ -109,9 +114,11 @@ const registerCurrencyUser = async (suffix: string): Promise<string> => {
 const createCategory = async (
   cookie: string,
   name: string,
-  type = 'expense',
+  input: { type?: string; parentId?: string } = {},
 ): Promise<CategoryBody> =>
-  readJson<CategoryBody>(await postJson(CATEGORIES_PATH, { name, type }, cookie));
+  readJson<CategoryBody>(
+    await postJson(CATEGORIES_PATH, { name, type: 'expense', ...input }, cookie),
+  );
 
 const createTransaction = async (
   cookie: string,
@@ -140,7 +147,7 @@ const seedIncomeAndExpense = async (
   cookie: string,
   dayList: { date: string; income: string; expense: string }[],
 ): Promise<void> => {
-  const incomeCategory = await createCategory(cookie, 'Salary', 'income');
+  const incomeCategory = await createCategory(cookie, 'Salary', { type: 'income' });
   const expenseCategory = await createCategory(cookie, 'Food');
 
   await Promise.all(
@@ -154,6 +161,26 @@ const seedIncomeAndExpense = async (
       createTransaction(cookie, { categoryId: expenseCategory.id, amount: expense, date }),
     ]),
   );
+};
+
+const createLargestTransactions = async (
+  cookie: string,
+  input: { categoryId: string; count: number; type?: string },
+): Promise<void> => {
+  const { count, ...transaction } = input;
+
+  await Promise.all(
+    Array.from({ length: count }, () =>
+      createTransaction(cookie, { ...transaction, amount: LARGEST_AMOUNT }),
+    ),
+  );
+};
+
+const expectAnswer = async (cookie: string, path: string, expected: object): Promise<void> => {
+  const response = await getJson(path, cookie);
+
+  expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
+  expect(await readJson<object>(response)).toMatchObject(expected);
 };
 
 const getTrend = async (cookie: string, path: string): Promise<TrendBody['trend']> => {
@@ -459,5 +486,128 @@ describe('trend window (Testcontainers Postgres, HTTP)', () => {
       { month: '2040-01', income: '0.00', expense: '0.00' },
       { month: '2040-02', income: '300.25', expense: '30.50' },
     ]);
+  });
+});
+
+describe('totals above the largest amount (Testcontainers Postgres, HTTP)', () => {
+  it.each([
+    {
+      name: 'summary',
+      path: SUMMARY_PATH,
+      expected: { income: '0.00', expense: TWO_LARGEST_AMOUNTS, net: `-${TWO_LARGEST_AMOUNTS}` },
+    },
+    {
+      name: 'top-categories',
+      path: TOP_CATEGORIES_PATH,
+      expected: {
+        categories: [{ categoryName: 'Food', total: TWO_LARGEST_AMOUNTS }],
+        totalExpense: TWO_LARGEST_AMOUNTS,
+      },
+    },
+    {
+      name: 'breakdown',
+      path: BREAKDOWN_PATH,
+      expected: {
+        breakdown: [{ categoryName: 'Food', total: TWO_LARGEST_AMOUNTS }],
+        totalExpense: TWO_LARGEST_AMOUNTS,
+      },
+    },
+    {
+      name: 'trend',
+      path: TREND_PATH,
+      expected: {
+        trend: [
+          { month: '2040-01', income: '0.00', expense: TWO_LARGEST_AMOUNTS },
+          { month: '2040-02', income: '0.00', expense: '0.00' },
+        ],
+      },
+    },
+    {
+      name: 'daily-spending',
+      path: DAILY_SPENDING_PATH,
+      expected: {
+        days: expect.arrayContaining([
+          { date: IN_WINDOW_DATE, total: TWO_LARGEST_AMOUNTS, transactionCount: 2 },
+        ]),
+        totalExpense: TWO_LARGEST_AMOUNTS,
+      },
+    },
+  ])('answers $name with the exact expense', async ({ name, path, expected }) => {
+    const cookie = await registerCurrencyUser(`large-expense-${name}`);
+    const category = await createCategory(cookie, 'Food');
+    await createLargestTransactions(cookie, { categoryId: category.id, count: 2 });
+
+    await expectAnswer(cookie, path, expected);
+  });
+
+  it.each([
+    {
+      name: 'summary',
+      path: SUMMARY_PATH,
+      expected: {
+        income: FOUR_LARGEST_AMOUNTS,
+        expense: TWO_LARGEST_AMOUNTS,
+        net: TWO_LARGEST_AMOUNTS,
+      },
+    },
+    {
+      name: 'trend',
+      path: TREND_PATH,
+      expected: {
+        trend: [
+          { month: '2040-01', income: FOUR_LARGEST_AMOUNTS, expense: TWO_LARGEST_AMOUNTS },
+          { month: '2040-02', income: '0.00', expense: '0.00' },
+        ],
+      },
+    },
+  ])('answers $name with the exact income and expense', async ({ name, path, expected }) => {
+    const cookie = await registerCurrencyUser(`large-income-${name}`);
+    const incomeCategory = await createCategory(cookie, 'Salary', { type: 'income' });
+    const expenseCategory = await createCategory(cookie, 'Food');
+    await createLargestTransactions(cookie, {
+      categoryId: incomeCategory.id,
+      count: 4,
+      type: 'income',
+    });
+    await createLargestTransactions(cookie, { categoryId: expenseCategory.id, count: 2 });
+
+    await expectAnswer(cookie, path, expected);
+  });
+
+  it.each([
+    { name: 'top-categories', path: TOP_CATEGORIES_PATH, listKey: 'categories' },
+    { name: 'breakdown', path: BREAKDOWN_PATH, listKey: 'breakdown' },
+  ])(
+    'answers $name when only the total of all categories is large',
+    async ({ name, path, listKey }) => {
+      const cookie = await registerCurrencyUser(`large-all-${name}`);
+      await seedExpense(cookie, 'Food', LARGEST_AMOUNT);
+      await seedExpense(cookie, 'Travel', LARGEST_AMOUNT);
+
+      await expectAnswer(cookie, path, {
+        [listKey]: [
+          { categoryName: 'Food', total: LARGEST_AMOUNT },
+          { categoryName: 'Travel', total: LARGEST_AMOUNT },
+        ],
+        totalExpense: TWO_LARGEST_AMOUNTS,
+      });
+    },
+  );
+
+  it('answers by-category with the exact total of a category and of its subcategories', async () => {
+    const cookie = await registerCurrencyUser('large-by-category');
+    const parent = await createCategory(cookie, 'Food');
+    const bakery = await createCategory(cookie, 'Bakery', { parentId: parent.id });
+    const market = await createCategory(cookie, 'Market', { parentId: parent.id });
+    await createTransaction(cookie, { categoryId: bakery.id, amount: LARGEST_AMOUNT });
+    await createTransaction(cookie, { categoryId: market.id, amount: LARGEST_AMOUNT });
+
+    await expectAnswer(cookie, BY_CATEGORY_PATH, {
+      categories: [
+        { categoryName: 'Bakery', parentId: parent.id, total: LARGEST_AMOUNT },
+        { categoryName: 'Food', parentId: null, total: TWO_LARGEST_AMOUNTS },
+        { categoryName: 'Market', parentId: parent.id, total: LARGEST_AMOUNT },
+      ],
+    });
   });
 });

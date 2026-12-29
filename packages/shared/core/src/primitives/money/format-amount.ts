@@ -14,12 +14,13 @@ const getCurrencyFormatter = (locale: string, currency: string): Intl.NumberForm
   return formatter;
 };
 
-export const formatAmount = (amount: string, currency: string, locale: string): string => {
-  const numericAmount = Number(amount);
+const checkIsNumericString = (amount: string): amount is `${number}` =>
+  Number.isFinite(Number(amount));
 
-  if (!Number.isFinite(numericAmount)) {
+export const formatAmount = (amount: string, currency: string, locale: string): string => {
+  if (!checkIsNumericString(amount)) {
     return amount;
   }
 
-  return getCurrencyFormatter(locale, currency).format(numericAmount);
+  return getCurrencyFormatter(locale, currency).format(amount);
 };

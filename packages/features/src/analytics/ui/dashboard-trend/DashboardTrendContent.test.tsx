@@ -22,10 +22,13 @@ class ResizeObserverStub implements ResizeObserver {
   disconnect = vi.fn();
 }
 
-const renderChart = (seriesName: { income: string; expense: string }): HTMLElement =>
+const renderChart = (
+  seriesName: { income: string; expense: string },
+  monthList = MONTH_LIST,
+): HTMLElement =>
   render(
     <DashboardTrendContent
-      chartData={prepareTrendChartData(MONTH_LIST, 'en')}
+      chartData={prepareTrendChartData(monthList, 'en')}
       incomeName={seriesName.income}
       expenseName={seriesName.expense}
       currency="USD"
@@ -85,6 +88,18 @@ describe('DashboardTrendContent', () => {
     expect(await readTooltip(container)).toEqual([
       `Expense : ${formatAmount('120.50', 'USD', 'en')}`,
       `Income : ${formatAmount('300.10', 'USD', 'en')}`,
+    ]);
+  });
+
+  it('shows every digit of an amount that a number cannot hold', async () => {
+    const container = renderChart({ income: 'Income', expense: 'Expense' }, [
+      { month: '2025-01', income: '99999999999999.99', expense: '99999999999999.97' },
+      { month: '2025-02', income: '0.00', expense: '0.00' },
+    ]);
+
+    expect(await readTooltip(container)).toEqual([
+      'Expense : $99,999,999,999,999.97',
+      'Income : $99,999,999,999,999.99',
     ]);
   });
 

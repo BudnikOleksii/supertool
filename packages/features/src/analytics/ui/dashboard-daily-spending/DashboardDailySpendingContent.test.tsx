@@ -21,15 +21,25 @@ class ResizeObserverStub implements ResizeObserver {
   disconnect = vi.fn();
 }
 
-const renderChart = (): HTMLElement =>
+const renderChart = (dayList = DAY_LIST): HTMLElement =>
   render(
     <DashboardDailySpendingContent
-      chartData={DAY_LIST}
+      chartData={dayList}
       expenseName="Expense"
       currency="USD"
       locale="en"
     />,
   ).container;
+
+const pointAtFirstDay = (container: HTMLElement): void => {
+  const chart = container.querySelector('.recharts-wrapper');
+
+  if (chart === null) {
+    throw new Error('The chart is not rendered');
+  }
+
+  fireEvent.mouseMove(chart, POINT_IN_FIRST_DAY);
+};
 
 describe('DashboardDailySpendingContent', () => {
   beforeEach(() => {
@@ -55,14 +65,21 @@ describe('DashboardDailySpendingContent', () => {
   });
 
   it('shows the amount of the API in the tooltip', async () => {
-    const chart = renderChart().querySelector('.recharts-wrapper');
-
-    if (chart === null) {
-      throw new Error('The chart is not rendered');
-    }
-
-    fireEvent.mouseMove(chart, POINT_IN_FIRST_DAY);
+    pointAtFirstDay(renderChart());
 
     await screen.findByText(formatAmount('42.10', 'USD', 'en'));
+  });
+
+  it('shows every digit of an amount that a number cannot hold', async () => {
+    const amount = '99999999999999.99';
+
+    pointAtFirstDay(
+      renderChart([
+        { label: 'Feb 1', value: Number(amount), amount },
+        { label: 'Feb 2', value: 0, amount: '0.00' },
+      ]),
+    );
+
+    await screen.findByText('$99,999,999,999,999.99');
   });
 });

@@ -22,6 +22,21 @@ describe('formatAmount', () => {
     expect(actual).toContain('₴');
   });
 
+  it.each([
+    { amount: '99999999999999.99', locale: 'en', expected: '$99,999,999,999,999.99' },
+    { amount: '-99999999999999.99', locale: 'en', expected: '-$99,999,999,999,999.99' },
+    {
+      amount: '99999999999999.99',
+      locale: 'uk',
+      expected: '99\u00A0999\u00A0999\u00A0999\u00A0999,99\u00A0USD',
+    },
+  ])(
+    'keeps every digit of $amount, which a number cannot hold, in $locale',
+    ({ amount, locale, expected }) => {
+      expect(formatAmount(amount, 'USD', locale)).toBe(expected);
+    },
+  );
+
   it('returns the raw amount when the value is not a finite number', () => {
     const actual = formatAmount('not-a-number', 'USD', 'en');
 
