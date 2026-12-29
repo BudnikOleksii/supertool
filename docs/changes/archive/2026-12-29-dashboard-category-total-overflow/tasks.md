@@ -60,5 +60,5 @@ Write 3.1 to 3.3 first and run them with `--build` before any style changes; the
 
 - [x] 4.1 Apply the two deltas to `docs/specs/dashboard/spec.md` (after "The cards show the figures of the range") and `docs/specs/transactions/spec.md` (after "The view by category shows what every category adds up to").
 - [x] 4.2 Move this folder to `docs/changes/archive/<YYYY-MM-DD>-dashboard-category-total-overflow/`.
-- [ ] 4.3 `pnpm gates` is green on the last commit of the branch.
+- [x] 4.3 `pnpm gates` is green on the last commit of the branch.
 - [ ] 4.4 PR body: the red and the green run of section 1 (A1), the last line of 4.3, the result of 3.1 to 3.5, and the knowledge delta (`apps/api/AGENTS.md`).

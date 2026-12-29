@@ -122,11 +122,13 @@ test.describe('totals above the largest amount: the dashboard', () => {
         }),
       );
       await Promise.all(
-        CATEGORY_CARD_TITLE_LIST.map((title) => {
+        CATEGORY_CARD_TITLE_LIST.flatMap((title) => {
           const card = getCard(page, title);
           const row = card.getByRole('listitem').filter({ hasText: 'Food' });
 
-          return expectShownInside(row.getByText(EXPENSE_TOTAL, { exact: true }), card);
+          return ['Food', EXPENSE_TOTAL].map((text) =>
+            expectShownInside(row.getByText(text, { exact: true }), card),
+          );
         }),
       );
       await Promise.all(
