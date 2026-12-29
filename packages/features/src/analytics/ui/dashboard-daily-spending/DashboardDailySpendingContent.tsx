@@ -10,8 +10,10 @@ import {
   AXIS_TICK,
   CHART_COLOR,
   CHART_HEIGHT,
+  CHART_MARGIN,
   GRID_OPACITY,
   TOOLTIP_STYLE,
+  Y_AXIS_WIDTH,
 } from '../bar-chart/bar-chart-style';
 
 interface DailyChartDatum {
@@ -36,10 +38,10 @@ export const DashboardDailySpendingContent: FC<Props> = ({
   locale,
 }) => (
   <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-    <BarChart data={chartData}>
+    <BarChart data={chartData} margin={CHART_MARGIN}>
       <CartesianGrid vertical={false} stroke={CHART_COLOR.outline} strokeOpacity={GRID_OPACITY} />
       <XAxis dataKey="label" tick={AXIS_TICK} stroke={CHART_COLOR.axis} />
-      <YAxis tick={AXIS_TICK} stroke={CHART_COLOR.axis} />
+      <YAxis width={Y_AXIS_WIDTH} tick={AXIS_TICK} stroke={CHART_COLOR.axis} />
       <Tooltip
         {...TOOLTIP_STYLE}
         formatter={(_value, _name, { payload }) =>

@@ -27,12 +27,17 @@
 .header {
   display: flex;
 
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--spacing-2);
 }
 
 .name {
+  flex: 1 1 0;
+
+  min-width: var(--spacing-16);
+
   overflow: hidden;
   text-overflow: ellipsis;
 
@@ -43,9 +48,12 @@
 .values {
   display: flex;
 
-  flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--spacing-2);
+  justify-content: flex-end;
+  column-gap: var(--spacing-2);
+
+  margin-inline-start: auto;
 }
 
 .share {

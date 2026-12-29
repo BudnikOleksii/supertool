@@ -16,12 +16,12 @@ import { transactions } from '../../database/schemas/transactions';
 
 const [INCOME_TYPE, EXPENSE_TYPE] = transactionTypeEnum.enumValues;
 
-const MONEY_PRECISION = 14;
-const MONEY_SCALE = 2;
+const TOTAL_PRECISION = 38;
+const TOTAL_SCALE = 2;
 const ZERO_AMOUNT = '0.00';
 
 const moneyCast = (): ReturnType<typeof sql.raw> =>
-  sql.raw(`::numeric(${MONEY_PRECISION}, ${MONEY_SCALE})::text`);
+  sql.raw(`::numeric(${TOTAL_PRECISION}, ${TOTAL_SCALE})::text`);
 
 interface MonthlySummaryQuery {
   userId: string;
@@ -73,12 +73,12 @@ export class AnalyticsRepository {
   async getMonthlySummary(query: MonthlySummaryQuery): Promise<MonthlySummaryResponseDto> {
     const result = await this.db.execute<{ income: string; expense: string; net: string }>(sql`
       SELECT
-        COALESCE(SUM(${transactions.amount}) FILTER (WHERE ${transactions.type}::text = ${INCOME_TYPE}), 0)::numeric(${sql.raw(String(MONEY_PRECISION))}, ${sql.raw(String(MONEY_SCALE))})::text AS income,
-        COALESCE(SUM(${transactions.amount}) FILTER (WHERE ${transactions.type}::text = ${EXPENSE_TYPE}), 0)::numeric(${sql.raw(String(MONEY_PRECISION))}, ${sql.raw(String(MONEY_SCALE))})::text AS expense,
+        COALESCE(SUM(${transactions.amount}) FILTER (WHERE ${transactions.type}::text = ${INCOME_TYPE}), 0)${moneyCast()} AS income,
+        COALESCE(SUM(${transactions.amount}) FILTER (WHERE ${transactions.type}::text = ${EXPENSE_TYPE}), 0)${moneyCast()} AS expense,
         (
           COALESCE(SUM(${transactions.amount}) FILTER (WHERE ${transactions.type}::text = ${INCOME_TYPE}), 0)
           - COALESCE(SUM(${transactions.amount}) FILTER (WHERE ${transactions.type}::text = ${EXPENSE_TYPE}), 0)
-        )::numeric(${sql.raw(String(MONEY_PRECISION))}, ${sql.raw(String(MONEY_SCALE))})::text AS net
+        )${moneyCast()} AS net
       FROM ${transactions}
       WHERE ${transactions.userId} = ${query.userId}
         AND ${transactions.currency} = ${query.currency}
