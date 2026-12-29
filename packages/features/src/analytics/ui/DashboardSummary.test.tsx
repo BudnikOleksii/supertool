@@ -49,6 +49,7 @@ describe('DashboardSummary', () => {
     expect(screen.getByText(formatAmount('300.00', 'USD', LOCALE))).toBeTruthy();
     expect(screen.getByText(formatAmount('120.50', 'USD', LOCALE))).toBeTruthy();
     expect(screen.getByText(formatAmount('179.50', 'USD', LOCALE))).toBeTruthy();
+    expect(screen.queryByRole('heading')).toBeNull();
   });
 
   it('renders a negative net with the deficit (expense) styling', async () => {
@@ -107,7 +108,7 @@ describe('DashboardSummary', () => {
 
     render(await renderDashboardSummary(RANGE));
 
-    expect(screen.getByText('empty.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'empty.title' });
   });
 
   it('renders the empty state when the month has no activity', async () => {
@@ -120,7 +121,7 @@ describe('DashboardSummary', () => {
 
     render(await renderDashboardSummary(RANGE));
 
-    expect(screen.getByText('empty.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'empty.title' });
   });
 
   it('renders the error state when the summary request fails', async () => {
@@ -128,6 +129,6 @@ describe('DashboardSummary', () => {
 
     render(await renderDashboardSummary(RANGE));
 
-    expect(screen.getByText('error.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'error.title' });
   });
 });

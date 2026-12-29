@@ -28,9 +28,7 @@ test.describe('dashboard', () => {
       LATEST_SEEDED_MONTH.dateFrom,
     );
     await expect(page.getByRole('textbox', { name: 'To' })).toHaveValue(LATEST_SEEDED_MONTH.dateTo);
-    await expect(
-      page.getByRole('heading', { name: LATEST_SEEDED_MONTH.expense, exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText(LATEST_SEEDED_MONTH.expense, { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Top categories' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Expenses by category' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Daily spending' })).toBeVisible();
@@ -40,9 +38,7 @@ test.describe('dashboard', () => {
 
   test('switches the period with the date range inputs', async ({ page }) => {
     await page.goto('/dashboard');
-    await expect(
-      page.getByRole('heading', { name: LATEST_SEEDED_MONTH.expense, exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText(LATEST_SEEDED_MONTH.expense, { exact: true })).toBeVisible();
 
     await page.getByRole('textbox', { name: 'From' }).fill('2025-01-01');
     await expect(page).toHaveURL(/dateFrom=2025-01-01/);
@@ -51,9 +47,7 @@ test.describe('dashboard', () => {
 
     await expect(page.getByRole('textbox', { name: 'From' })).toHaveValue('2025-01-01');
     await expect(page.getByRole('textbox', { name: 'To' })).toHaveValue('2025-01-31');
-    await expect(
-      page.getByRole('heading', { name: LATEST_SEEDED_MONTH.expense, exact: true }),
-    ).toBeHidden();
+    await expect(page.getByText(LATEST_SEEDED_MONTH.expense, { exact: true })).toBeHidden();
     await expect(page.getByText('Jan 31, 2025').first()).toBeVisible();
   });
 

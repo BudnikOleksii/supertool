@@ -79,6 +79,7 @@ describe('DashboardTrend', () => {
 
     const labelList = screen.getAllByTestId('chart-label').map((node) => node.textContent);
     expect(labelList).toHaveLength(MONTH_COUNT);
+    screen.getByRole('heading', { level: 2, name: 'title' });
     expect(labelList[FIRST_INDEX]).toBe(getMonthLabel(LOCALE));
   });
 
@@ -111,7 +112,7 @@ describe('DashboardTrend', () => {
 
     render(await renderDashboardTrend(RANGE));
 
-    expect(screen.getByText('empty.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'empty.title' });
     expect(screen.queryByTestId('chart')).toBeNull();
   });
 
@@ -120,7 +121,7 @@ describe('DashboardTrend', () => {
 
     render(await renderDashboardTrend(RANGE));
 
-    expect(screen.getByText('empty.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'empty.title' });
   });
 
   it('renders the error state when the trend request fails', async () => {
@@ -128,6 +129,6 @@ describe('DashboardTrend', () => {
 
     render(await renderDashboardTrend(RANGE));
 
-    expect(screen.getByText('error.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'error.title' });
   });
 });

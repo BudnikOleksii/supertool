@@ -12,7 +12,7 @@ describe('TransactionError', () => {
     const renderError = TransactionError;
     render(await renderError({}));
 
-    expect(screen.getByText('error.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'error.title' });
     expect(screen.getByText('error.description')).toBeTruthy();
   });
 });

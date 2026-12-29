@@ -33,7 +33,9 @@ export const DashboardTrend: FC<Props> = async ({ analyticsApi, dateTo, locale }
     return (
       <Card>
         <CardContent className={styles.message}>
-          <Typography variant="title-s">{translate('error.title')}</Typography>
+          <Typography variant="title-s" tag="h2">
+            {translate('error.title')}
+          </Typography>
           <Typography variant="body-m">{translate('error.description')}</Typography>
         </CardContent>
       </Card>
@@ -46,7 +48,9 @@ export const DashboardTrend: FC<Props> = async ({ analyticsApi, dateTo, locale }
     return (
       <Card>
         <CardContent className={styles.message}>
-          <Typography variant="title-s">{translate('empty.title')}</Typography>
+          <Typography variant="title-s" tag="h2">
+            {translate('empty.title')}
+          </Typography>
           <Typography variant="body-m">{translate('empty.description')}</Typography>
         </CardContent>
       </Card>
@@ -56,7 +60,9 @@ export const DashboardTrend: FC<Props> = async ({ analyticsApi, dateTo, locale }
   return (
     <Card>
       <CardContent className={styles.content}>
-        <Typography variant="title-s">{translate('title')}</Typography>
+        <Typography variant="title-s" tag="h2">
+          {translate('title')}
+        </Typography>
         <div className={styles.chart} data-testid="trend-chart">
           <DashboardTrendContent
             chartData={prepareTrendChartData(trend, locale)}

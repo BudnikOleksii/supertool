@@ -53,6 +53,14 @@ describe('CategoryTree', () => {
     expect(screen.queryByText('Water')).toBeNull();
   });
 
+  it('makes a heading of level two of every main category', () => {
+    renderTree();
+
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['BillsExpense', 'SalaryIncome']);
+  });
+
   it('shows the subcategories of an opened category', () => {
     renderTree();
     fireEvent.click(screen.getByRole('button', { name: /^Bills\s*Expense$/u }));

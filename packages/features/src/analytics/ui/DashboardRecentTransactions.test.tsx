@@ -102,6 +102,7 @@ describe('DashboardRecentTransactions', () => {
     expect(screen.getByText(formatAmount('42.00', 'USD', LOCALE))).toBeTruthy();
     expect(screen.getByText('Groceries')).toBeTruthy();
     expect(screen.getByText('Work / Salary')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'title' });
     expect(screen.getByText('typeIncome')).toBeTruthy();
     expect(screen.getByText('typeExpense')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'viewAll' }).getAttribute('href')).toBe(
@@ -126,7 +127,7 @@ describe('DashboardRecentTransactions', () => {
 
     render(await renderWidget(RANGE));
 
-    expect(screen.getByText('empty.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'empty.title' });
   });
 
   it('renders the error state when the request fails', async () => {
@@ -134,6 +135,6 @@ describe('DashboardRecentTransactions', () => {
 
     render(await renderWidget(RANGE));
 
-    expect(screen.getByText('error.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'error.title' });
   });
 });

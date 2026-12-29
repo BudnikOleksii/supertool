@@ -66,7 +66,9 @@ export const DashboardRecentTransactions: FC<Props> = async ({
     return (
       <Card>
         <CardContent className={styles.message}>
-          <Typography variant="title-s">{translate('error.title')}</Typography>
+          <Typography variant="title-s" tag="h2">
+            {translate('error.title')}
+          </Typography>
           <Typography variant="body-m">{translate('error.description')}</Typography>
         </CardContent>
       </Card>
@@ -79,7 +81,9 @@ export const DashboardRecentTransactions: FC<Props> = async ({
     return (
       <Card>
         <CardContent className={styles.message}>
-          <Typography variant="title-s">{translate('empty.title')}</Typography>
+          <Typography variant="title-s" tag="h2">
+            {translate('empty.title')}
+          </Typography>
           <Typography variant="body-m">{translate('empty.description')}</Typography>
         </CardContent>
       </Card>
@@ -90,7 +94,9 @@ export const DashboardRecentTransactions: FC<Props> = async ({
     <Card>
       <CardContent className={styles.content}>
         <div className={styles.header}>
-          <Typography variant="title-s">{translate('title')}</Typography>
+          <Typography variant="title-s" tag="h2">
+            {translate('title')}
+          </Typography>
           <Link href={ROUTES.transactions} className={styles.viewAll}>
             {translate('viewAll')}
           </Link>

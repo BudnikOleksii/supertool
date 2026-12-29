@@ -104,7 +104,7 @@ describe('CategoryDetailList', () => {
 
     render(await renderList(PROPS));
 
-    expect(screen.getByText('detail.empty.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'detail.empty.title' });
   });
 
   it('redirects to the last valid page when the requested page is out of range', async () => {
@@ -140,6 +140,6 @@ describe('CategoryDetailList', () => {
 
     render(await renderList(PROPS));
 
-    expect(screen.getByText('detail.error.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'detail.error.title' });
   });
 });

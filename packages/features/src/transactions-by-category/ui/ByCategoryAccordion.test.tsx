@@ -109,12 +109,24 @@ describe('ByCategoryAccordion', () => {
     expect(screen.getByText(formatAmount('120.00', 'USD', LOCALE))).toBeTruthy();
   });
 
+  it('makes no heading of a category or of its total', async () => {
+    getByCategory.mockResolvedValue({ categories: CATEGORY_LIST, currency: 'USD' });
+
+    render(await renderAccordion(PROPS));
+    fireEvent.click(screen.getByRole('button', { name: /Food/u }));
+
+    screen.getByText(formatAmount('420.00', 'USD', LOCALE));
+    screen.getByText(formatAmount('120.00', 'USD', LOCALE));
+    screen.getByText(formatAmount('3000.00', 'USD', LOCALE));
+    expect(screen.queryByRole('heading')).toBeNull();
+  });
+
   it('renders the empty state when there are no categories', async () => {
     getByCategory.mockResolvedValue({ categories: [], currency: 'USD' });
 
     render(await renderAccordion(PROPS));
 
-    expect(screen.getByText('empty.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'empty.title' });
   });
 
   it('marks every top-level category with its type', async () => {
@@ -141,7 +153,7 @@ describe('ByCategoryAccordion', () => {
 
     render(await renderAccordion(PROPS));
 
-    screen.getByText('noCurrency.title');
+    screen.getByRole('heading', { level: 2, name: 'noCurrency.title' });
     screen.getByText('noCurrency.description');
     expect(screen.queryByText('empty.title')).toBeNull();
   });
@@ -151,6 +163,6 @@ describe('ByCategoryAccordion', () => {
 
     render(await renderAccordion(PROPS));
 
-    expect(screen.getByText('error.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'error.title' });
   });
 });

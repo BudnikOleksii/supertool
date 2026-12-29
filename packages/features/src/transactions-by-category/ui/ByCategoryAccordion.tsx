@@ -72,7 +72,9 @@ export const ByCategoryAccordion: FC<Props> = async ({
     return (
       <Card>
         <CardContent className={styles.message}>
-          <Typography variant="title-s">{translate('error.title')}</Typography>
+          <Typography variant="title-s" tag="h2">
+            {translate('error.title')}
+          </Typography>
           <Typography variant="body-m">{translate('error.description')}</Typography>
         </CardContent>
       </Card>
@@ -85,7 +87,7 @@ export const ByCategoryAccordion: FC<Props> = async ({
     return (
       <Card>
         <CardContent className={styles.message}>
-          <Typography variant="title-s">
+          <Typography variant="title-s" tag="h2">
             {translate(currency === NO_CURRENCY ? 'noCurrency.title' : 'empty.title')}
           </Typography>
           <Typography variant="body-m">
@@ -137,7 +139,9 @@ export const ByCategoryAccordion: FC<Props> = async ({
             <div className={styles.row}>
               <div className={styles.rowContent}>
                 {hasChildren ? (
-                  <AccordionTrigger className={styles.trigger}>{summary}</AccordionTrigger>
+                  <AccordionTrigger headerTag="div" className={styles.trigger}>
+                    {summary}
+                  </AccordionTrigger>
                 ) : (
                   <div className={styles.plainRow}>{summary}</div>
                 )}

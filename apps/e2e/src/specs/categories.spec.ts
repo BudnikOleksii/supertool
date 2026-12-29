@@ -102,7 +102,7 @@ const openCategoryList = async (
 ): Promise<void> => {
   await page.setViewportSize(viewport);
   await page.goto(path);
-  await expect(page.getByRole('main').getByRole('heading', { level: 3 }).first()).toBeVisible();
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 }).first()).toBeVisible();
   await page.evaluate(async () => document.fonts.ready);
 };
 
@@ -467,7 +467,7 @@ test.describe('categories', () => {
     await page.getByRole('option', { name: 'Pets' }).click();
     await dialog.getByRole('button', { name: 'Delete' }).click();
 
-    await expect(page.getByRole('main').getByRole('heading', { level: 3 })).toHaveText([/Pets/]);
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([/Pets/]);
   });
 
   test('asks for the target of a deleted category in Ukrainian and keeps the texts inside the dialog on a phone', async ({

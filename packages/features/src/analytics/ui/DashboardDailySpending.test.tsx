@@ -90,6 +90,7 @@ describe('DashboardDailySpending', () => {
       getDayLabel('2025-02-02', LOCALE),
     ]);
     expect(labelNodeList.map((node) => node.getAttribute('data-value'))).toEqual(['42', '10.5']);
+    screen.getByRole('heading', { level: 2, name: 'title' });
   });
 
   it('localizes the day labels for the Ukrainian locale', async () => {
@@ -126,7 +127,7 @@ describe('DashboardDailySpending', () => {
 
     render(await renderWidget(RANGE));
 
-    expect(screen.getByText('empty.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'empty.title' });
     expect(screen.queryByTestId('chart')).toBeNull();
   });
 
@@ -135,7 +136,7 @@ describe('DashboardDailySpending', () => {
 
     render(await renderWidget(RANGE));
 
-    expect(screen.getByText('empty.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'empty.title' });
   });
 
   it('renders the error state when the request fails', async () => {
@@ -143,6 +144,6 @@ describe('DashboardDailySpending', () => {
 
     render(await renderWidget(RANGE));
 
-    expect(screen.getByText('error.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'error.title' });
   });
 });

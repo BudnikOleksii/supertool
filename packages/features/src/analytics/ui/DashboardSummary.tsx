@@ -29,7 +29,9 @@ export const DashboardSummary: FC<Props> = async ({ analyticsApi, dateFrom, date
     return (
       <Card>
         <CardContent className={styles.message}>
-          <Typography variant="title-s">{translate('error.title')}</Typography>
+          <Typography variant="title-s" tag="h2">
+            {translate('error.title')}
+          </Typography>
           <Typography variant="body-m">{translate('error.description')}</Typography>
         </CardContent>
       </Card>
@@ -42,7 +44,9 @@ export const DashboardSummary: FC<Props> = async ({ analyticsApi, dateFrom, date
     return (
       <Card>
         <CardContent className={styles.message}>
-          <Typography variant="title-s">{translate('empty.title')}</Typography>
+          <Typography variant="title-s" tag="h2">
+            {translate('empty.title')}
+          </Typography>
           <Typography variant="body-m">{translate('empty.description')}</Typography>
         </CardContent>
       </Card>
@@ -56,7 +60,7 @@ export const DashboardSummary: FC<Props> = async ({ analyticsApi, dateFrom, date
           <Typography variant="body-s" className={styles.label}>
             {translate('summary.income')}
           </Typography>
-          <Typography variant="title-m" className={styles.income}>
+          <Typography variant="title-m" tag="p" className={styles.income}>
             {formatAmount(income, currency, locale)}
           </Typography>
         </div>
@@ -64,7 +68,7 @@ export const DashboardSummary: FC<Props> = async ({ analyticsApi, dateFrom, date
           <Typography variant="body-s" className={styles.label}>
             {translate('summary.expense')}
           </Typography>
-          <Typography variant="title-m" className={styles.expense}>
+          <Typography variant="title-m" tag="p" className={styles.expense}>
             {formatAmount(expense, currency, locale)}
           </Typography>
         </div>
@@ -74,6 +78,7 @@ export const DashboardSummary: FC<Props> = async ({ analyticsApi, dateFrom, date
           </Typography>
           <Typography
             variant="title-m"
+            tag="p"
             className={checkIsNegativeAmount(net) ? styles.expense : styles.income}
           >
             {formatAmount(net, currency, locale)}

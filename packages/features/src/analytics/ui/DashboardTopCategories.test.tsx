@@ -67,6 +67,7 @@ describe('DashboardTopCategories', () => {
 
     expect(screen.getByText('Groceries')).toBeTruthy();
     expect(screen.getByText('Transport')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'title' });
     expect(screen.getByText(formatAmount('420.00', 'USD', LOCALE))).toBeTruthy();
     expect(screen.getByText(formatAmount('180.00', 'USD', LOCALE))).toBeTruthy();
 
@@ -123,7 +124,7 @@ describe('DashboardTopCategories', () => {
 
     render(await renderWidget(RANGE));
 
-    expect(screen.getByText('empty.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'empty.title' });
   });
 
   it('renders the empty state when the user has no default currency', async () => {
@@ -144,7 +145,7 @@ describe('DashboardTopCategories', () => {
 
     render(await renderWidget(RANGE));
 
-    expect(screen.getByText('empty.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'empty.title' });
   });
 
   it('renders the error state when the request fails', async () => {
@@ -152,6 +153,6 @@ describe('DashboardTopCategories', () => {
 
     render(await renderWidget(RANGE));
 
-    expect(screen.getByText('error.title')).toBeTruthy();
+    screen.getByRole('heading', { level: 2, name: 'error.title' });
   });
 });
