@@ -108,7 +108,7 @@ describe('CategoryTransactionsScreen', () => {
   });
 
   it('deletes the selected rows inside the category', async () => {
-    bulkDelete.mockResolvedValue({ status: 'success', deletedCount: 1, failedList: [] });
+    bulkDelete.mockResolvedValue({ status: 'success', deletedCount: 1, failedList: [], page: 1 });
     await renderScreen();
 
     fireEvent.click(getRow(SECOND_AMOUNT).getByRole('checkbox', { name: 'Select transaction' }));
@@ -117,7 +117,18 @@ describe('CategoryTransactionsScreen', () => {
 
     await waitFor(() => {
       expect(bulkDelete.mock.calls).toEqual([
-        [{ idList: ['b'], view: { kind: 'byCategory', categoryId: 'food' } }],
+        [
+          {
+            idList: ['b'],
+            view: {
+              kind: 'byCategory',
+              period: '2025-02',
+              categoryId: 'food',
+              page: 1,
+              locale: 'en',
+            },
+          },
+        ],
       ]);
     });
   });
@@ -151,5 +162,78 @@ describe('CategoryTransactionsScreen', () => {
 
     expect(screen.queryByText(FIRST_AMOUNT)).toBeNull();
     screen.getByRole('link', { name: 'Back to categories' });
+  });
+});
+
+const SECOND_PAGE: Partial<Props> = { page: 2 };
+const PARTIAL_TEXT = 'Deleted 1, failed 1.';
+
+const press = async (name: string): Promise<void> => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name }));
+  });
+};
+
+const deletePartOfBothRows = async () => {
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  bulkDelete.mockResolvedValue({
+    status: 'success',
+    deletedCount: 1,
+    failedList: [{ id: 'b', reason: 'NOT_FOUND' }],
+    page: 2,
+  });
+  const { rerender } = await renderScreen(SECOND_PAGE);
+  screen.getAllByRole('checkbox', { name: 'Select transaction' }).forEach((checkbox) => {
+    fireEvent.click(checkbox);
+  });
+  await press('Delete selected');
+  await press('Confirm');
+  expect(screen.getByRole('alert').textContent).toBe(PARTIAL_TEXT);
+
+  return async (override: Partial<Props>): Promise<void> => {
+    await act(async () => {
+      startTransition(() => {
+        rerender(prepareScreen(override));
+      });
+    });
+  };
+};
+
+describe('the message about a part that a bulk delete left', () => {
+  it('stays above a list that has become empty', async () => {
+    const showScreen = await deletePartOfBothRows();
+    findAll.mockResolvedValue({ data: [], meta: { page: 1, limit: 50, total: 0 } });
+
+    await showScreen(SECOND_PAGE);
+
+    const emptyText = screen.getByText('Nothing here');
+    const message = screen.getByRole('alert');
+    expect(message.textContent).toBe(PARTIAL_TEXT);
+    expect(message.compareDocumentPosition(emptyText)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('stays when another page is shown', async () => {
+    const showScreen = await deletePartOfBothRows();
+    findAll.mockResolvedValue({
+      data: [buildTransaction({ id: 'c', amount: '7.00' })],
+      meta: { page: 1, limit: 50, total: 1 },
+    });
+
+    await showScreen({ page: 1 });
+
+    screen.getByText('UAH 7.00');
+    expect(screen.getByRole('alert').textContent).toBe(PARTIAL_TEXT);
+  });
+
+  it.each([
+    ['month', { period: '2025-01', page: 2 }],
+    ['category', { categoryId: 'transport', page: 2 }],
+  ])('goes away with another %s', async (_name, override) => {
+    const showScreen = await deletePartOfBothRows();
+
+    await showScreen(override);
+
+    screen.getByText(FIRST_AMOUNT);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

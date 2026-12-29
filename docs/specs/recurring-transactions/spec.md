@@ -985,7 +985,7 @@ While a save runs, the button of the form SHALL be disabled. When the save fails
 
 ### Requirement: The row tells why a pause or a resume failed
 
-While a pause or a resume runs, its button SHALL be disabled. When it fails, the row SHALL keep its values and show a message, or a link to sign-in when the session has ended. A rule that no longer exists and a rule that is already finished SHALL each get a message that says so. The message SHALL go away as soon as the user presses the button again.
+While a pause or a resume runs, its button SHALL be disabled. When it fails, the row SHALL keep its values and show a message, or a link to sign-in when the session has ended. A request that gets no answer, for example because the connection is lost, SHALL count as failed, and the page SHALL stay. A rule that no longer exists and a rule that is already finished SHALL each get a message that says so. The message SHALL go away as soon as the user presses the button again.
 
 #### Scenario: The pause is running
 
@@ -998,6 +998,13 @@ While a pause or a resume runs, its button SHALL be disabled. When it fails, the
 - GIVEN the row of an active or a paused rule
 - WHEN its pause or resume fails
 - THEN the row shows a message and the same status and next date as before, and the button can be pressed again
+
+#### Scenario: The connection is lost during a pause or a resume
+
+- GIVEN the row of an active or a paused rule and a lost connection
+- WHEN the user chooses "Pause" or "Resume"
+- THEN the page stays, and the row keeps its status and shows a message
+- AND when the connection is back, the user can press the button again and the status changes
 
 #### Scenario: The session has ended before the pause
 
@@ -1054,7 +1061,7 @@ While a pause or a resume runs, its button SHALL be disabled. When it fails, the
 
 ### Requirement: The confirmation tells why a recurring transaction was not deleted
 
-The confirmation SHALL NOT close while the delete runs. When the delete fails, it SHALL stay open with a message, or with a link to sign-in when the session has ended. A rule that no longer exists SHALL get a message that says so. The message SHALL go away when the user confirms again and when the dialog is opened again.
+The confirmation SHALL NOT close while the delete runs. When the delete fails, it SHALL stay open with a message, or with a link to sign-in when the session has ended. A request that gets no answer, for example because the connection is lost, SHALL count as failed, and the page SHALL stay. A rule that no longer exists SHALL get a message that says so. The message SHALL go away when the user confirms again and when the dialog is opened again.
 
 #### Scenario: The delete is running
 
@@ -1067,6 +1074,13 @@ The confirmation SHALL NOT close while the delete runs. When the delete fails, i
 - GIVEN the open confirmation of a rule
 - WHEN the user confirms and the delete fails
 - THEN the dialog stays open with a message, and the rule is still in the list
+
+#### Scenario: The connection is lost during the delete
+
+- GIVEN the open confirmation of a rule and a lost connection
+- WHEN the user confirms
+- THEN the page stays, and the dialog stays open with a message
+- AND when the connection is back, the user can confirm again and the rule is deleted
 
 #### Scenario: The session has ended before the delete
 
@@ -1165,7 +1179,7 @@ Every row of the page "Recurring" SHALL have a checkbox. While at least one row 
 
 ### Requirement: The bulk delete of recurring transactions says what it did not delete
 
-When some of the selected rules no longer exist, the dialog SHALL close and a message SHALL say how many rules were deleted and how many were not. This message SHALL be visible also when the page has changed or the list has become empty through the delete, and SHALL go away when the user opens the confirmation again, clears the selection or changes the status filter; a change of the page by hand SHALL leave it. When none was deleted, the dialog SHALL stay open and say so, and the list SHALL be read again when the user closes it. In both cases nothing SHALL stay selected. The dialog SHALL NOT close while the delete runs. When the request fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended, and the rows SHALL stay selected. A message in the dialog SHALL go away when the user confirms again, before the answer comes, and when the dialog is opened again.
+When some of the selected rules no longer exist, the dialog SHALL close and a message SHALL say how many rules were deleted and how many were not. This message SHALL be visible also when the page has changed or the list has become empty through the delete, and SHALL go away when the user opens the confirmation again, clears the selection or changes the status filter; a change of the page by hand SHALL leave it. When none was deleted, the dialog SHALL stay open and say so, and the list SHALL be read again when the user closes it. In both cases nothing SHALL stay selected. The dialog SHALL NOT close while the delete runs. When the request fails, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended, and the rows SHALL stay selected. A message in the dialog SHALL go away when the user confirms again, before the answer comes, and when the dialog is opened again. When the dialog stays open after a bulk delete that failed, the focus SHALL be on its confirm button again, unless the user moved it in the meantime.
 
 #### Scenario: Some rules no longer exist
 
@@ -1211,3 +1225,15 @@ When some of the selected rules no longer exist, the dialog SHALL close and a me
 - GIVEN the dialog with the message of a failed bulk delete
 - WHEN the user confirms again, or closes the dialog and opens it again
 - THEN the old message is gone
+
+#### Scenario: The focus after a failed bulk delete
+
+- GIVEN a bulk delete that the user confirmed with the keyboard
+- WHEN it fails and the dialog stays open
+- THEN the focus is on the confirm button
+
+#### Scenario: The user moved the focus during the bulk delete
+
+- GIVEN a confirmed bulk delete that has not been answered
+- WHEN the user moves the focus to another element and the delete fails
+- THEN the focus stays on that element

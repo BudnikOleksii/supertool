@@ -1,4 +1,7 @@
+import { unstable_rethrow } from 'next/navigation';
 import { useCallback, useState, useTransition } from 'react';
+
+import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 
 import type { BulkDeleteResult } from '../../model/bulk-delete-result';
 
@@ -10,13 +13,16 @@ export type DialogMessage =
   | { kind: 'error'; code: string }
   | { kind: 'totalFailure'; failedCount: number };
 
+type RequestDelete = (idList: string[]) => Promise<BulkDeleteResult>;
+
 interface UseBulkDeleteParams {
-  requestDelete: (idList: string[]) => Promise<BulkDeleteResult>;
+  requestDelete: RequestDelete;
   selectedIdSet: ReadonlySet<string>;
   onClearSelection: () => void;
   onPartialFailure: (deletedCount: number, failedCount: number) => void;
   onBeforeOpen: () => void;
   onStaleRows: () => void;
+  onShownPage: (page: number) => void;
 }
 
 interface UseBulkDeleteResult {
@@ -28,6 +34,19 @@ interface UseBulkDeleteResult {
   handleConfirm: () => void;
 }
 
+const fetchDeleteResult = async (
+  requestDelete: RequestDelete,
+  idList: string[],
+): Promise<BulkDeleteResult> => {
+  try {
+    return await requestDelete(idList);
+  } catch (error) {
+    unstable_rethrow(error);
+
+    return { status: 'error', code: UNKNOWN_ERROR_CODE };
+  }
+};
+
 export const useBulkDelete = ({
   requestDelete,
   selectedIdSet,
@@ -35,6 +54,7 @@ export const useBulkDelete = ({
   onPartialFailure,
   onBeforeOpen,
   onStaleRows,
+  onShownPage,
 }: UseBulkDeleteParams): UseBulkDeleteResult => {
   const [dialogIdList, setDialogIdList] = useState<string[] | null>(null);
   const [dialogMessage, setDialogMessage] = useState<DialogMessage | null>(null);
@@ -87,9 +107,10 @@ export const useBulkDelete = ({
         return;
       }
 
+      onShownPage(result.page);
       applyAnswer(result.deletedCount, result.failedList.length);
     },
-    [applyAnswer],
+    [applyAnswer, onShownPage],
   );
 
   const handleConfirm = useCallback(() => {
@@ -99,7 +120,7 @@ export const useBulkDelete = ({
 
     setDialogMessage(null);
     startTransition(async () => {
-      handleResult(await requestDelete(dialogIdList));
+      handleResult(await fetchDeleteResult(requestDelete, dialogIdList));
     });
   }, [dialogIdList, handleResult, requestDelete]);
 

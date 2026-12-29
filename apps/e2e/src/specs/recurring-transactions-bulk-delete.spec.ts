@@ -5,6 +5,7 @@ import { expect } from '@playwright/test';
 import { PHONE_VIEWPORT } from '../constants/viewport';
 import { accountTest } from '../support/account-test';
 import { checkHasSideOverflow } from '../support/element-box';
+import { loseConnection } from '../support/lost-connection';
 import {
   addRuleOfToday,
   createRuleOfToday,
@@ -24,6 +25,7 @@ const KEPT_AMOUNT = '30.00';
 const EMPTY_LIST_TEXT = 'No recurring transactions yet';
 const CONFIRMATION_TEXT =
   'Delete 2 recurring transactions? The transactions already created stay. This action cannot be undone.';
+const CONNECTION_LOST_TEXT = 'Something went wrong. Please try again.';
 const PARTIAL_TEXT = 'Deleted 1 recurring transaction. Not deleted, because no longer there: 1.';
 
 const getCheckbox = (page: Page, amount: string): Locator =>
@@ -91,6 +93,21 @@ accountTest.describe('recurring transactions: the bulk delete', () => {
 
     await openTransactionsOf(page, today);
     await expect(getRowList(page)).toHaveCount(CREATED_TRANSACTION_COUNT);
+  });
+
+  accountTest('keeps the dialog and its focus when the connection is lost', async ({ page }) => {
+    await createRuleOfToday(page, FIRST_AMOUNT);
+    await addRuleOfToday(page, SECOND_AMOUNT);
+    await getCheckbox(page, FIRST_AMOUNT).press('Space');
+    await getCheckbox(page, SECOND_AMOUNT).press('Space');
+    await loseConnection(page);
+
+    const dialog = await openConfirmation(page);
+    const confirmButton = dialog.getByRole('button', { name: 'Delete' });
+    await confirmButton.press('Enter');
+
+    await expect(dialog.getByRole('alert')).toHaveText(CONNECTION_LOST_TEXT);
+    await expect(confirmButton).toBeFocused();
   });
 
   accountTest('says on a phone which rules were gone, above the empty list', async ({ page }) => {

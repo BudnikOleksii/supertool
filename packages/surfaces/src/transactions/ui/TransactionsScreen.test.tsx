@@ -123,7 +123,7 @@ describe('TransactionsScreen', () => {
   });
 
   it('deletes the selected rows with the action of its host', async () => {
-    bulkDelete.mockResolvedValue({ status: 'success', deletedCount: 1, failedList: [] });
+    bulkDelete.mockResolvedValue({ status: 'success', deletedCount: 1, failedList: [], page: 1 });
     await renderScreen();
 
     fireEvent.click(getRow(SECOND_AMOUNT).getByRole('checkbox', { name: 'Select transaction' }));
@@ -131,7 +131,22 @@ describe('TransactionsScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => {
-      expect(bulkDelete.mock.calls).toEqual([[{ idList: ['b'], view: { kind: 'byDate' } }]]);
+      expect(bulkDelete.mock.calls).toEqual([
+        [
+          {
+            idList: ['b'],
+            view: {
+              kind: 'byDate',
+              period: '2025-02',
+              page: 1,
+              locale: 'en',
+              type: 'expense',
+              categoryId: 'food',
+              search: 'coffee',
+            },
+          },
+        ],
+      ]);
     });
     expect(deleteTransaction).not.toHaveBeenCalled();
   });
@@ -194,5 +209,82 @@ describe('TransactionsScreen', () => {
 
     expect(screen.queryByText(FIRST_AMOUNT)).toBeNull();
     screen.getByText('My transactions');
+  });
+});
+
+const SECOND_PAGE: Partial<Props> = { params: { ...PARAMS, page: 2 } };
+const PARTIAL_TEXT = 'Deleted 1, failed 1.';
+
+const press = async (name: string): Promise<void> => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name }));
+  });
+};
+
+const deletePartOfBothRows = async () => {
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  bulkDelete.mockResolvedValue({
+    status: 'success',
+    deletedCount: 1,
+    failedList: [{ id: 'b', reason: 'NOT_FOUND' }],
+    page: 2,
+  });
+  const { rerender } = await renderScreen(SECOND_PAGE);
+  screen.getAllByRole('checkbox', { name: 'Select transaction' }).forEach((checkbox) => {
+    fireEvent.click(checkbox);
+  });
+  await press('Delete selected');
+  await press('Confirm');
+  expect(screen.getByRole('alert').textContent).toBe(PARTIAL_TEXT);
+
+  return async (override: Partial<Props>): Promise<void> => {
+    await act(async () => {
+      startTransition(() => {
+        rerender(prepareScreen(override));
+      });
+    });
+  };
+};
+
+describe('the message about a part that a bulk delete left', () => {
+  it('stays above a list that has become empty', async () => {
+    const showScreen = await deletePartOfBothRows();
+    findAll.mockResolvedValue({ data: [], meta: { page: 1, limit: 50, total: 0 } });
+
+    await showScreen(SECOND_PAGE);
+
+    const emptyText = screen.getByText('No match');
+    const message = screen.getByRole('alert');
+    expect(message.textContent).toBe(PARTIAL_TEXT);
+    expect(message.compareDocumentPosition(emptyText)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('stays when another page is shown', async () => {
+    const showScreen = await deletePartOfBothRows();
+    findAll.mockResolvedValue({
+      data: [buildTransaction({ id: 'c', amount: '7.00' })],
+      meta: { page: 1, limit: 50, total: 1 },
+    });
+
+    await showScreen({ params: PARAMS });
+
+    screen.getByText('UAH 7.00');
+    expect(screen.getByRole('alert').textContent).toBe(PARTIAL_TEXT);
+  });
+
+  it.each<[string, Partial<Props>]>([
+    ['month', { params: { ...PARAMS, page: 2, period: '2025-01' } }],
+    ['type', { params: { ...PARAMS, page: 2, type: 'income' } }],
+    ['category', { params: { ...PARAMS, page: 2, categoryId: 'transport' } }],
+    ['search', { params: { ...PARAMS, page: 2, search: 'tea' } }],
+    ['sort field', { params: { ...PARAMS, page: 2, sortBy: 'date' } }],
+    ['sort order', { params: { ...PARAMS, page: 2, sortOrder: 'desc' } }],
+  ])('goes away with another %s', async (_name, override) => {
+    const showScreen = await deletePartOfBothRows();
+
+    await showScreen(override);
+
+    screen.getByText(FIRST_AMOUNT);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

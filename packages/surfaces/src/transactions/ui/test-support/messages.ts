@@ -13,6 +13,11 @@ export const MESSAGES = {
     errors: { UNKNOWN: 'The data could not be read.' },
   },
   transactionsList: {
+    noSearchMatches: {
+      title: 'No match',
+      description: 'Try another word.',
+      clear: 'Clear the search',
+    },
     type: { income: 'Income', expense: 'Expense' },
     filters: {
       searchLabel: 'Search by note',
@@ -33,6 +38,7 @@ export const MESSAGES = {
     pagination: { previous: 'Previous page', next: 'Next page', info: 'Page {page} of {total}' },
   },
   transactionsByCategory: {
+    detail: { empty: { title: 'Nothing here', description: 'Choose another month.' } },
     transactionCount: '{count, plural, one {# transaction} other {# transactions}}',
     categoryTotal: 'Category total',
     viewCategory: 'View {category} transactions',
@@ -63,6 +69,7 @@ export const MESSAGES = {
     confirmBody: 'Delete {count} transactions?',
     confirm: 'Confirm',
     cancel: 'Cancel',
+    partial: 'Deleted {deleted}, failed {failed}.',
     totalFailure: 'None of the {failed} could be deleted.',
   },
   transactionDelete: {

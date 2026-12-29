@@ -7,7 +7,7 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { RecurringTransactionsApi } from '@supertool/core/src/ports/backend-api';
 import type { BulkDeleteRecurringTransactionsAction } from '@supertool/features/src/bulk-delete/api/create-bulk-delete-recurring-transactions-action';
-import { RecurringBulkDeleteNotice } from '@supertool/features/src/bulk-delete/ui/RecurringBulkDeleteNotice';
+import { BulkDeleteNotice } from '@supertool/features/src/bulk-delete/ui/BulkDeleteNotice';
 import { RecurringBulkDeleteProvider } from '@supertool/features/src/bulk-delete/ui/RecurringBulkDeleteProvider';
 import { TransactionSelectCheckbox } from '@supertool/features/src/bulk-delete/ui/TransactionSelectCheckbox';
 import type { DeleteRecurringTransactionAction } from '@supertool/features/src/recurring-transaction-manage/api/create-delete-recurring-transaction-action';
@@ -104,7 +104,7 @@ export const RecurringTransactionsScreen: FC<Props> = ({
         </Button>
       </header>
       <RecurringStatusFilter status={params.status} />
-      <RecurringBulkDeleteNotice key={params.status ?? ''}>
+      <BulkDeleteNotice key={params.status ?? ''} itemKind="recurringTransaction">
         <Suspense key={`${params.status ?? ''}-${params.page}`} fallback={listFallback}>
           <RecurringTransactionListServer
             recurringTransactionsApi={recurringTransactionsApi}
@@ -119,7 +119,7 @@ export const RecurringTransactionsScreen: FC<Props> = ({
             renderRowActions={renderRowActions}
           />
         </Suspense>
-      </RecurringBulkDeleteNotice>
+      </BulkDeleteNotice>
     </section>
   );
 };

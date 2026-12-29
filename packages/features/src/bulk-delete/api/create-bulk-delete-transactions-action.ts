@@ -1,49 +1,40 @@
 import 'server-only';
-import { revalidatePath } from 'next/cache';
-
 import { getTransactionsByCategoryDetailPath, ROUTES } from '@supertool/config/src/routes/routes';
-import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
-import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
+import { getMonthDateRange, parsePeriod } from '@supertool/entities/src/period/model/period';
+import { findNearestTransactionPage } from '@supertool/entities/src/transaction/api/find-nearest-transaction-page';
 
 import type { BulkDeleteResult, BulkDeleteView } from '../model/bulk-delete-result';
 
-import { checkIsWithinCap } from '../model/check-is-within-cap';
-
-const NO_DELETIONS = 0;
+import { runBulkDelete } from './run-bulk-delete/run-bulk-delete';
 
 export interface BulkDeleteTransactionsInput {
   idList: string[];
   view: BulkDeleteView;
 }
 
-const revalidateForView = (view: BulkDeleteView): void => {
-  if (view.kind === 'byCategory') {
-    revalidatePath(getTransactionsByCategoryDetailPath(view.categoryId));
-    return;
-  }
-
-  revalidatePath(ROUTES.transactions);
-};
+const getShownPath = (view: BulkDeleteView): string =>
+  view.kind === 'byCategory'
+    ? getTransactionsByCategoryDetailPath(view.categoryId)
+    : ROUTES.transactions;
 
 export const createBulkDeleteTransactionsAction =
-  ({ backendApi }: Pick<ServerPorts, 'backendApi'>) =>
+  ({ backendApi: { transactions } }: Pick<ServerPorts, 'backendApi'>) =>
   async ({ idList, view }: BulkDeleteTransactionsInput): Promise<BulkDeleteResult> => {
-    if (!checkIsWithinCap(idList)) {
-      return { status: 'error', code: ErrorCode.ValidationError };
-    }
+    const { kind: _kind, period, ...place } = view;
 
-    try {
-      const { deletedCount, failedList } = await backendApi.transactions.bulkDelete({ idList });
-
-      if (deletedCount > NO_DELETIONS) {
-        revalidateForView(view);
-      }
-
-      return { status: 'success', deletedCount, failedList };
-    } catch (error) {
-      return toActionState(error);
-    }
+    return runBulkDelete({
+      idList,
+      currentPage: view.page,
+      shownPathList: [getShownPath(view)],
+      requestDelete: transactions.bulkDelete,
+      findNearestPage: () =>
+        findNearestTransactionPage({
+          transactionsApi: transactions,
+          ...getMonthDateRange(parsePeriod(period)),
+          ...place,
+        }),
+    });
   };
 
 export type BulkDeleteTransactionsAction = ReturnType<typeof createBulkDeleteTransactionsAction>;

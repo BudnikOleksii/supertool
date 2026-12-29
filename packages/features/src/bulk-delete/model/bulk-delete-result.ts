@@ -1,21 +1,40 @@
 import type {
   BulkDeleteFailureDto,
   RecurringTransactionStatus,
+  TransactionType,
 } from '@supertool/core/src/api-contract/types.gen';
 import type { AppErrorCode } from '@supertool/core/src/app-error/app-error';
 
-export type BulkDeleteView = { kind: 'byDate' } | { kind: 'byCategory'; categoryId: string };
-
-export interface RecurringBulkDeleteView {
-  status?: RecurringTransactionStatus | undefined;
+interface ListPlace {
   page: number;
   locale: string;
+}
+
+interface ByDateView extends ListPlace {
+  kind: 'byDate';
+  period: string;
+  type?: TransactionType | undefined;
+  categoryId?: string | undefined;
+  search?: string | undefined;
+}
+
+interface ByCategoryView extends ListPlace {
+  kind: 'byCategory';
+  period: string;
+  categoryId: string;
+}
+
+export type BulkDeleteView = ByDateView | ByCategoryView;
+
+export interface RecurringBulkDeleteView extends ListPlace {
+  status?: RecurringTransactionStatus | undefined;
 }
 
 interface BulkDeleteSuccess {
   status: 'success';
   deletedCount: number;
   failedList: BulkDeleteFailureDto[];
+  page: number;
 }
 
 interface BulkDeleteFailure {
@@ -25,5 +44,3 @@ interface BulkDeleteFailure {
 }
 
 export type BulkDeleteResult = BulkDeleteSuccess | BulkDeleteFailure;
-
-export type RecurringBulkDeleteResult = (BulkDeleteSuccess & { page: number }) | BulkDeleteFailure;

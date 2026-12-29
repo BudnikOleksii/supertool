@@ -30,6 +30,7 @@ interface Props {
   onPartialFailure: (deletedCount: number, failedCount: number) => void;
   onClearMessage: () => void;
   onStaleRows: () => void;
+  onShownPage: (page: number) => void;
   children: ReactNode;
 }
 
@@ -42,6 +43,7 @@ export const BulkDeleteArea: FC<Props> = ({
   onPartialFailure,
   onClearMessage,
   onStaleRows,
+  onShownPage,
   children,
 }) => {
   const translate = useTranslations(I18N_NAMESPACE.bulkDelete);
@@ -58,6 +60,7 @@ export const BulkDeleteArea: FC<Props> = ({
       onPartialFailure,
       onBeforeOpen: onClearMessage,
       onStaleRows,
+      onShownPage,
     });
 
   const handleClear = useCallback(() => {

@@ -3,6 +3,7 @@ import type { FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { Suspense } from 'react';
 
+import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
@@ -13,6 +14,7 @@ import {
   parsePeriod,
 } from '@supertool/entities/src/period/model/period';
 import type { BulkDeleteTransactionsAction } from '@supertool/features/src/bulk-delete/api/create-bulk-delete-transactions-action';
+import { BulkDeleteNotice } from '@supertool/features/src/bulk-delete/ui/BulkDeleteNotice';
 import { BulkDeleteProvider } from '@supertool/features/src/bulk-delete/ui/BulkDeleteProvider';
 import { TransactionSelectCheckbox } from '@supertool/features/src/bulk-delete/ui/TransactionSelectCheckbox';
 import { MonthNavigator } from '@supertool/features/src/period-select/ui/MonthNavigator';
@@ -49,13 +51,23 @@ interface Props {
 
 const transactionListFallback = <TransactionListSkeleton />;
 
+interface PrepareRenderSelectionAreaParams {
+  bulkDeleteAction: BulkDeleteTransactionsAction;
+  params: TransactionsSearchParams;
+  locale: string;
+}
+
 const prepareRenderSelectionArea =
-  (bulkDeleteAction: BulkDeleteTransactionsAction): RenderSelectionArea =>
+  ({
+    bulkDeleteAction,
+    params: { period, page, type, categoryId, search },
+    locale,
+  }: PrepareRenderSelectionAreaParams): RenderSelectionArea =>
   ({ visibleIdList, children }) => (
     <BulkDeleteProvider
       bulkDeleteAction={bulkDeleteAction}
       visibleIdList={visibleIdList}
-      view={{ kind: 'byDate' }}
+      view={{ kind: 'byDate', period, page, locale, type, categoryId, search }}
     >
       {children}
     </BulkDeleteProvider>
@@ -123,16 +135,25 @@ export const TransactionsScreen: FC<Props> = ({
         </div>
       </header>
       <TransactionFilters categoryList={categoryList} params={params} />
-      <Suspense key={buildTransactionsSuspenseKey(params)} fallback={transactionListFallback}>
-        <TransactionListServer
-          transactionsApi={transactionsApi}
-          params={params}
-          locale={locale}
-          renderSelectionArea={prepareRenderSelectionArea(bulkDeleteTransactionsAction)}
-          renderSelect={renderSelect}
-          renderRowActions={prepareRenderRowActions(deleteTransactionAction, params)}
-        />
-      </Suspense>
+      <BulkDeleteNotice
+        key={buildTransactionsSuspenseKey({ ...params, page: FIRST_PAGE })}
+        itemKind="transaction"
+      >
+        <Suspense key={buildTransactionsSuspenseKey(params)} fallback={transactionListFallback}>
+          <TransactionListServer
+            transactionsApi={transactionsApi}
+            params={params}
+            locale={locale}
+            renderSelectionArea={prepareRenderSelectionArea({
+              bulkDeleteAction: bulkDeleteTransactionsAction,
+              params,
+              locale,
+            })}
+            renderSelect={renderSelect}
+            renderRowActions={prepareRenderRowActions(deleteTransactionAction, params)}
+          />
+        </Suspense>
+      </BulkDeleteNotice>
     </section>
   );
 };
