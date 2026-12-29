@@ -254,6 +254,8 @@ A **port** is a TypeScript interface in `@supertool/core/src/ports/`. An **adapt
 
 The rules for `localStorage`, `sessionStorage` and `document.cookie` are active from day one even though no adapter exists; the first real need creates the port and the adapter together. The browser storage is never used directly: row 17 of §14 allows it in `packages/adapters/key-value-store` only, and supertool has no such adapter yet. `document.cookie` has no exception.
 
+When the first need comes, `localStorage` and `sessionStorage` are two separate instances of the port `KeyValueStore`, never one store that mixes them. The adapter has one wrapper, `createKeyValueStore({ getStorage, errorReporter })`, and two factories on top of it, `createLocalKeyValueStore({ errorReporter })` and `createSessionKeyValueStore({ errorReporter })`. The composition root creates the instances and a consumer takes the one it needs from `usePorts()`. The wrapper gets the storage through a function, because reading `globalThis.localStorage` can itself throw when the browser blocks it; it reports every storage error, `get` then returns `null`, and `set` and `remove` do nothing.
+
 ### Interfaces (sketch)
 
 Sketches fix the shape, not the final signatures. All money amounts in every type are strings (hard rule 1); the port types come from `api-contract` and never widen them.

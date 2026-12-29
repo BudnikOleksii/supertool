@@ -14,4 +14,5 @@ No behaviour change of the app: a lint rule and the text about it.
 
 - [x] 1. The tests and the two fixtures, seen failing on the old rule.
 - [x] 2. The rule allows `packages/adapters/key-value-store` and says what to do.
-- [x] 3. The port table and the text of §5, and row 17 of §14 in `docs/architecture/target-architecture.md`.
+- [x] 3. The good fixture has the shape of the future adapter: one wrapper, one factory for each storage; §5 describes it.
+- [x] 4. The port table and the text of §5, and row 17 of §14 in `docs/architecture/target-architecture.md`.
