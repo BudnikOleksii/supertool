@@ -115,7 +115,9 @@ export const CategoryDetailList: FC<Props> = async ({
     return (
       <Card>
         <CardContent className={styles.message}>
-          <Typography variant="title-s">{translate('detail.error.title')}</Typography>
+          <Typography variant="title-s" tag="h2">
+            {translate('detail.error.title')}
+          </Typography>
           <Typography variant="body-m">{translate('detail.error.description')}</Typography>
         </CardContent>
       </Card>
@@ -128,7 +130,9 @@ export const CategoryDetailList: FC<Props> = async ({
     return (
       <Card>
         <CardContent className={styles.message}>
-          <Typography variant="title-s">{translate('detail.empty.title')}</Typography>
+          <Typography variant="title-s" tag="h2">
+            {translate('detail.empty.title')}
+          </Typography>
           <Typography variant="body-m">{translate('detail.empty.description')}</Typography>
         </CardContent>
       </Card>

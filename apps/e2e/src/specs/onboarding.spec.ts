@@ -6,11 +6,22 @@ import {
   signUp,
   skipOnboardingCategories,
 } from '../support/account';
+import { expectNoSkippedHeadingLevel } from '../support/heading-levels';
 import {
   openSampleTransactionList,
   SAMPLE_TRANSACTION_COUNT,
   uploadSampleFile,
 } from '../support/sample-transactions';
+
+const EMPTY_DASHBOARD_HEADING_LIST = [
+  'Dashboard',
+  'No activity this month',
+  'No expenses in this period',
+  'No expenses this month',
+  'No spending in this period',
+  'No activity in this period',
+  'No transactions in this period',
+];
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -20,6 +31,8 @@ test.describe('onboarding', () => {
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(page.getByText('Choose a currency to continue.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Choose your currency' })).toBeVisible();
+    await expectNoSkippedHeadingLevel(page);
   });
 
   test('chooses a currency with the keyboard alone', async ({ page }) => {
@@ -76,14 +89,15 @@ test.describe('onboarding', () => {
   test('completes with a currency and the default categories', async ({ page }) => {
     await signUp(page, prepareAccount());
     await chooseOnboardingCurrency(page, 'EUR');
+    await expectNoSkippedHeadingLevel(page);
 
     await page.getByRole('button', { name: 'Use default categories' }).click();
     await expect(page.getByText('Default categories added')).toBeVisible();
 
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(/\/dashboard/);
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'No activity this month' })).toBeVisible();
+    await expect(page.getByRole('heading')).toHaveText(EMPTY_DASHBOARD_HEADING_LIST);
+    await expectNoSkippedHeadingLevel(page);
 
     await page.goto('/categories');
     await expect(page.getByRole('link', { name: 'Edit' }).first()).toBeVisible();
@@ -100,6 +114,8 @@ test.describe('onboarding', () => {
     await chooseOnboardingCurrency(page, 'UAH');
 
     await uploadSampleFile(page);
+    await expect(page.getByRole('heading', { name: 'Import preview' })).toBeVisible();
+    await expectNoSkippedHeadingLevel(page);
     await page
       .getByRole('button', { name: `Import ${SAMPLE_TRANSACTION_COUNT} transactions` })
       .click();

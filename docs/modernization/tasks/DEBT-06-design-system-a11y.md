@@ -2,7 +2,7 @@
 id: DEBT-06
 title: Carried-over debt — design-system primitives and accessibility
 workstream: backlog
-status: issue
+status: done
 issue: 242
 depends_on: [DEP-09]
 touches: [packages/shared/ui/, packages/features/src/transactions-import/, packages/features/src/onboarding/, apps/storybook/, apps/money-tracker/, apps/e2e/]
@@ -57,7 +57,7 @@ Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md]
 | 26 | In the categories step of onboarding the message of a failed request can stand next to "Import complete". | story #225 | `packages/features/src/onboarding/ui/categories-step/use-categories-step.ts` | done in #235: the message goes away when an import or its preview starts, and when the import succeeds |
 | 27 | Only the home page sets a document title. Only the landing page and the category pages have a level-one heading: the other pages use `CardTitle` or a `title-l`, which render an `h2`. The import preview and the import result go from that `h2` to an `h4`. axe reports the first two on the import and onboarding pages, and the third on the preview. | visual QA of #230, review of #234 | `apps/money-tracker/src/app/[locale]/`, `packages/features/src/transactions-import/ui/` | done in #235: every page has a title of its own in both locales and one `h1`; the titles of the preview and of the result are an `h2`, and the alert inside them an `h3` |
 | 28 | The message of a failed preview or import stays until the next answer: `handlePreview` and `handleExecute` change the results only when the request ends, so the old message stands next to the running request. The other forms clear it when the next request starts (items 20–26). | review of ARCH-09 09b | `packages/features/src/transactions-import/ui/import-flow/use-import-flow.ts` | done in #388: the flow removes the message before the next request starts, on the import page and in the onboarding |
-| 29 | Some headings below the title still skip a level: the cards of the dashboard, the empty states of the lists and the amounts of the view by category are an `h3` or an `h4` right after the `h1`. | #235 | `packages/features/src/{analytics,transactions-list,transactions-by-category}/ui/` | added 2026-12-26: do in this card; only the tags change, not the look |
+| 29 | Some headings below the title still skip a level: the cards of the dashboard, the empty states of the lists and the amounts of the view by category are an `h3` or an `h4` right after the `h1`. | #235 | `packages/features/src/{analytics,transactions-list,transactions-by-category}/ui/` | done in #389: the titles of the cards, of the empty and error states and of the main categories are an `h2`, an amount is no heading, and an e2e check finds no skipped level on any page |
 
 ## Acceptance criteria
 - Every item is either fixed with a test (and both-theme screenshots for visible changes), or closed with a one-line reason in this card.

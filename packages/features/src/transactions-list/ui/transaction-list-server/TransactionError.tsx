@@ -12,7 +12,9 @@ export const TransactionError: FC = async () => {
 
   return (
     <div className={styles.container}>
-      <Typography variant="title-s">{translate('error.title')}</Typography>
+      <Typography variant="title-s" tag="h2">
+        {translate('error.title')}
+      </Typography>
       <Typography variant="body-m" className={styles.description}>
         {translate('error.description')}
       </Typography>

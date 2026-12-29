@@ -56,7 +56,9 @@ export const DashboardTopCategories: FC<Props> = async ({
     return (
       <Card>
         <CardContent className={styles.message}>
-          <Typography variant="title-s">{translate('error.title')}</Typography>
+          <Typography variant="title-s" tag="h2">
+            {translate('error.title')}
+          </Typography>
           <Typography variant="body-m">{translate('error.description')}</Typography>
         </CardContent>
       </Card>
@@ -69,7 +71,9 @@ export const DashboardTopCategories: FC<Props> = async ({
     return (
       <Card>
         <CardContent className={styles.message}>
-          <Typography variant="title-s">{translate('empty.title')}</Typography>
+          <Typography variant="title-s" tag="h2">
+            {translate('empty.title')}
+          </Typography>
           <Typography variant="body-m">{translate('empty.description')}</Typography>
         </CardContent>
       </Card>
@@ -79,7 +83,9 @@ export const DashboardTopCategories: FC<Props> = async ({
   return (
     <Card>
       <CardContent className={styles.content}>
-        <Typography variant="title-s">{translate('title')}</Typography>
+        <Typography variant="title-s" tag="h2">
+          {translate('title')}
+        </Typography>
         <ul className={styles.list}>
           {categories.map((category) => (
             <li key={category.categoryId} className={styles.item}>

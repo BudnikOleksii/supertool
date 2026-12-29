@@ -1,23 +1,34 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { AccordionProps } from './Accordion';
+import type { AccordionProps, AccordionTriggerProps } from './Accordion';
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './Accordion';
 
 const FIRST_QUESTION = 'Is it accessible?';
 const SECOND_QUESTION = 'Is it themeable?';
+const ANSWER = 'Yes, it follows WAI-ARIA patterns.';
 
 const renderAccordion = (props: AccordionProps) =>
   render(
     <Accordion {...props}>
       <AccordionItem value="item-1">
         <AccordionTrigger>{FIRST_QUESTION}</AccordionTrigger>
-        <AccordionContent>Yes, it follows WAI-ARIA patterns.</AccordionContent>
+        <AccordionContent>{ANSWER}</AccordionContent>
       </AccordionItem>
       <AccordionItem value="item-2">
         <AccordionTrigger>{SECOND_QUESTION}</AccordionTrigger>
         <AccordionContent>Yes, through the design tokens.</AccordionContent>
+      </AccordionItem>
+    </Accordion>,
+  );
+
+const renderAccordionWithHeaderTag = (headerTag: NonNullable<AccordionTriggerProps['headerTag']>) =>
+  render(
+    <Accordion type="single">
+      <AccordionItem value="item-1">
+        <AccordionTrigger headerTag={headerTag}>{FIRST_QUESTION}</AccordionTrigger>
+        <AccordionContent>{ANSWER}</AccordionContent>
       </AccordionItem>
     </Accordion>,
   );
@@ -32,7 +43,23 @@ describe('Accordion', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(trigger.getAttribute('data-slot')).toBe('accordion-trigger');
     expect(trigger.parentElement?.tagName).toBe('H3');
-    expect(screen.queryByText('Yes, it follows WAI-ARIA patterns.')).toBeNull();
+    expect(screen.queryByText(ANSWER)).toBeNull();
+  });
+
+  it('puts the trigger into a heading of the level that the caller picks', () => {
+    renderAccordionWithHeaderTag('h2');
+
+    const heading = screen.getByRole('heading', { level: 2, name: FIRST_QUESTION });
+    expect(heading.contains(getTrigger(FIRST_QUESTION))).toBe(true);
+  });
+
+  it('opens an item whose trigger is in no heading', () => {
+    renderAccordionWithHeaderTag('div');
+
+    fireEvent.click(getTrigger(FIRST_QUESTION));
+
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getByRole('region').textContent).toBe(ANSWER);
   });
 
   it('expands the content when the trigger is activated', () => {
@@ -46,7 +73,7 @@ describe('Accordion', () => {
     expect(trigger.hasAttribute('data-panel-open')).toBe(true);
     const region = screen.getByRole('region');
     expect(region.getAttribute('data-slot')).toBe('accordion-content');
-    expect(region.textContent).toBe('Yes, it follows WAI-ARIA patterns.');
+    expect(region.textContent).toBe(ANSWER);
     expect(onValueChange).toHaveBeenLastCalledWith('item-1');
   });
 

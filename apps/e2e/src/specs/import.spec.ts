@@ -7,6 +7,7 @@ import { UPLOAD_FILE_DIR } from '../constants/environment';
 import { PHONE_VIEWPORT } from '../constants/viewport';
 import { accountTest as test } from '../support/account-test';
 import { checkHasSideOverflow, checkIsInside, getBox } from '../support/element-box';
+import { expectHeadingLevels } from '../support/heading-levels';
 import {
   importSampleTransactions,
   openSampleTransactionList,
@@ -19,6 +20,8 @@ import {
 
 const INVALID_FILE_PATH = join(UPLOAD_FILE_DIR, 'invalid-transactions.json');
 const UNSUPPORTED_FILE_PATH = join(UPLOAD_FILE_DIR, 'unsupported-file.txt');
+
+const IMPORT_HEADING_LEVELS = '1 2 3';
 
 const FOCUS_CHECK_TIMEOUT_MS = 100;
 const NO_WAIT_MS = 0;
@@ -243,12 +246,6 @@ test.describe('import: an out-of-date preview', () => {
   });
 });
 
-const getHeadingTagList = async (page: Page): Promise<string[]> =>
-  page
-    .getByRole('main')
-    .getByRole('heading')
-    .evaluateAll((headingList) => headingList.map(({ tagName }) => tagName));
-
 test.describe('import: the headings', () => {
   test('skips no level in the preview and in the result', async ({ page }) => {
     await page.goto('/transactions/import');
@@ -256,12 +253,12 @@ test.describe('import: the headings', () => {
     await page.getByRole('button', { name: 'Preview import' }).click();
     await expect(page.getByRole('heading', { name: 'Import preview' })).toBeVisible();
 
-    expect(await getHeadingTagList(page)).toEqual(['H1', 'H2', 'H3']);
+    await expectHeadingLevels(page, IMPORT_HEADING_LEVELS);
 
     await page.getByRole('button', { name: 'Import 2 transactions' }).click();
     await expect(page.getByRole('heading', { name: 'Import complete' })).toBeVisible();
 
-    expect(await getHeadingTagList(page)).toEqual(['H1', 'H2', 'H3']);
+    await expectHeadingLevels(page, IMPORT_HEADING_LEVELS);
   });
 });
 

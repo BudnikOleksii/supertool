@@ -148,12 +148,24 @@ export const AccordionItem: FC<AccordionItemProps> = ({
   />
 );
 
+const HEADER_ELEMENT_MAP = {
+  h2: <h2 />,
+  h3: <h3 />,
+  div: <div />,
+};
+
 export interface AccordionTriggerProps extends ComponentPropsWithoutRef<'button'> {
+  headerTag?: keyof typeof HEADER_ELEMENT_MAP;
   ref?: Ref<HTMLButtonElement>;
 }
 
-export const AccordionTrigger: FC<AccordionTriggerProps> = ({ className, children, ...props }) => (
-  <AccordionPrimitive.Header className={styles.header}>
+export const AccordionTrigger: FC<AccordionTriggerProps> = ({
+  headerTag = 'h3',
+  className,
+  children,
+  ...props
+}) => (
+  <AccordionPrimitive.Header className={styles.header} render={HEADER_ELEMENT_MAP[headerTag]}>
     <AccordionPrimitive.Trigger
       data-slot="accordion-trigger"
       className={cn(styles.trigger, className)}

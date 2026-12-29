@@ -16,7 +16,9 @@ export const RecurringTransactionMessage: FC<Props> = ({ copyKey }) => {
 
   return (
     <div className={styles.container}>
-      <Typography variant="title-s">{translate(`${copyKey}.title`)}</Typography>
+      <Typography variant="title-s" tag="h2">
+        {translate(`${copyKey}.title`)}
+      </Typography>
       <Typography variant="body-m" className={styles.description}>
         {translate(`${copyKey}.description`)}
       </Typography>

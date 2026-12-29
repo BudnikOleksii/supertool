@@ -130,7 +130,7 @@ describe('RecurringTransactionListServer', () => {
 
     await renderList();
 
-    screen.getByText(EMPTY_TITLE);
+    screen.getByRole('heading', { level: 2, name: EMPTY_TITLE });
     screen.getByText('What they are for');
     expect(screen.queryByRole('region')).toBeNull();
     expect(screen.queryByText(NO_MATCHES_TITLE)).toBeNull();
@@ -142,7 +142,7 @@ describe('RecurringTransactionListServer', () => {
 
     await renderList({ status: 'paused', page: 1 });
 
-    screen.getByText(NO_MATCHES_TITLE);
+    screen.getByRole('heading', { level: 2, name: NO_MATCHES_TITLE });
     expect(screen.queryByText(EMPTY_TITLE)).toBeNull();
   });
 
@@ -153,7 +153,7 @@ describe('RecurringTransactionListServer', () => {
 
       await renderList({ status, page: 1 });
 
-      screen.getByText(ERROR_TITLE);
+      screen.getByRole('heading', { level: 2, name: ERROR_TITLE });
       expect(screen.queryByText(EMPTY_TITLE)).toBeNull();
       expect(screen.queryByText(NO_MATCHES_TITLE)).toBeNull();
       expect(screen.queryByRole('listitem')).toBeNull();

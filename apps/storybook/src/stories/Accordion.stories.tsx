@@ -51,3 +51,14 @@ export const Open: Story = {
     await screen.findByText('A personal tool platform built on a shared shell.');
   },
 };
+
+export const HeadingLevelTwo: Story = {
+  render: () => (
+    <Accordion type="single" collapsible style={{ width: 360 }}>
+      <AccordionItem value="overview">
+        <AccordionTrigger headerTag="h2">What is supertool?</AccordionTrigger>
+        <AccordionContent>A personal tool platform built on a shared shell.</AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  ),
+};

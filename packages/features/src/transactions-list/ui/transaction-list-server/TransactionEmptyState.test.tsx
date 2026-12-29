@@ -36,7 +36,7 @@ describe('TransactionEmptyState', () => {
   it('says that the month is empty and offers nothing to clear', async () => {
     await renderEmptyState({});
 
-    screen.getByText('empty.title');
+    screen.getByRole('heading', { level: 2, name: 'empty.title' });
     screen.getByText('empty.description');
     expect(screen.queryByRole('link')).toBeNull();
   });
@@ -46,7 +46,7 @@ describe('TransactionEmptyState', () => {
     async (filters) => {
       await renderEmptyState(filters);
 
-      screen.getByText('noMatches.title');
+      screen.getByRole('heading', { level: 2, name: 'noMatches.title' });
       screen.getByText('noMatches.description');
       expect(screen.getByRole('link', { name: 'noMatches.clear' }).getAttribute('href')).toBe(
         '/transactions?period=2025-03',
@@ -57,7 +57,7 @@ describe('TransactionEmptyState', () => {
   it('says that nothing matches the search and links to the same view without it', async () => {
     await renderEmptyState({ search: 'coffee', type: 'expense', categoryId: 'food' });
 
-    screen.getByText('noSearchMatches.title');
+    screen.getByRole('heading', { level: 2, name: 'noSearchMatches.title' });
     screen.getByText('noSearchMatches.description');
     expect(screen.getByRole('link', { name: 'noSearchMatches.clear' }).getAttribute('href')).toBe(
       '/transactions?period=2025-03&sortBy=amount&sortOrder=asc&type=expense&categoryId=food',

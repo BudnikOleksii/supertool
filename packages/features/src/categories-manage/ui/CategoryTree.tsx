@@ -84,7 +84,7 @@ export const CategoryTree: FC<Props> = ({ categoryList, deleteAction }) => {
           return (
             <AccordionItem key={parent.id} value={parent.id} className={styles.item}>
               <div className={styles.row}>
-                <AccordionTrigger className={styles.trigger}>
+                <AccordionTrigger headerTag="h2" className={styles.trigger}>
                   <span className={styles.name}>
                     {parent.name}
                     <Badge variant={getTypeBadgeVariant(parent.type)}>
