@@ -1,14 +1,19 @@
 interface KeyValueStoreDeps {
-  getStorage: () => Storage;
-  reportError: (error: unknown) => void;
+  kind: 'local' | 'session';
+  errorReporter: { report: (error: unknown) => void };
 }
 
-export const createKeyValueStore = ({ getStorage, reportError }: KeyValueStoreDeps) => {
+const GET_STORAGE_MAP = {
+  local: () => globalThis.localStorage,
+  session: () => globalThis.sessionStorage,
+};
+
+export const createKeyValueStore = ({ kind, errorReporter }: KeyValueStoreDeps) => {
   const runSafely = <Result>(run: (storage: Storage) => Result) => {
     try {
-      return run(getStorage());
+      return run(GET_STORAGE_MAP[kind]());
     } catch (error) {
-      reportError(error);
+      errorReporter.report(error);
 
       return null;
     }
