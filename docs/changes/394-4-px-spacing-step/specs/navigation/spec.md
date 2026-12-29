@@ -10,7 +10,7 @@ The parts named in the scenarios below SHALL keep a space of 4 px.
 - WHEN the user opens the group "Transactions" in the navigation
 - THEN there are 4 px between two entries, between "Transactions" and its first page, and between two pages of the group
 
-#### Scenario: The cards of the dashboard
+#### Scenario: The parts of a dashboard card
 
 - GIVEN a range with transactions
 - WHEN the user opens the dashboard
@@ -35,11 +35,17 @@ The parts named in the scenarios below SHALL keep a space of 4 px.
 - WHEN the user opens the page of the category
 - THEN there are 4 px between the lines of the transaction, and between the icon and the text of "Back to categories"
 
-#### Scenario: The import
+#### Scenario: An imported file has several row errors
 
 - GIVEN a user on the import page
-- WHEN the user chooses a file, and its check finds several row errors or several groups of similar names
-- THEN there are 4 px between the name and the size of the file, between two errors, and between two groups of names
+- WHEN the user chooses a file, and its check finds several row errors
+- THEN there are 4 px between the name and the size of the file, and between two errors
+
+#### Scenario: An imported file has several groups of similar names
+
+- GIVEN a user on the import page
+- WHEN the user chooses a file, and its check finds several groups of similar names
+- THEN there are 4 px between two groups
 
 #### Scenario: The result in the onboarding
 
@@ -52,7 +58,12 @@ The parts named in the scenarios below SHALL keep a space of 4 px.
 - GIVEN a menu that opens from a button, such as "Export"
 - WHEN the user opens it
 - THEN there are 4 px between the border of the menu and its items
-- AND a separator in a menu has 4 px above and below it
+
+#### Scenario: The separators of the user menu
+
+- GIVEN a signed-in user who has finished the onboarding
+- WHEN the user opens the user menu
+- THEN there are 4 px above and below each separator
 
 #### Scenario: A field with several errors
 
