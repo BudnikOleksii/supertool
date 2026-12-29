@@ -37,4 +37,8 @@ export const createRecurringTransactionsApi = (
     reader.readNothing(
       RecurringTransactionsApiService.recurringTransactionsRemove({ client, path: { id } }),
     ),
+  bulkDelete: (body) =>
+    reader.readContent(
+      RecurringTransactionsApiService.recurringTransactionsBulkDelete({ client, body }),
+    ),
 });
