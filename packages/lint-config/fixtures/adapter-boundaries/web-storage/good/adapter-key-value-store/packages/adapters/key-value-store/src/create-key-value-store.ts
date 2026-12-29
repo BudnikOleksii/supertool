@@ -6,16 +6,16 @@ const runSafely = <Result>(run: () => Result) => {
   }
 };
 
-export const createKeyValueStore = (storage: Storage) => ({
-  get: (key: string) => runSafely(() => storage.getItem(key)),
+export const createKeyValueStore = (getStorage: () => Storage) => ({
+  get: (key: string) => runSafely(() => getStorage().getItem(key)),
   set: ({ key, value }: { key: string; value: string }) => {
     runSafely(() => {
-      storage.setItem(key, value);
+      getStorage().setItem(key, value);
     });
   },
   remove: (key: string) => {
     runSafely(() => {
-      storage.removeItem(key);
+      getStorage().removeItem(key);
     });
   },
 });
