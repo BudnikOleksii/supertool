@@ -18,7 +18,7 @@ Shape of `packages/features/src/bulk-delete/`:
 | `ui/bulk-delete-area/` | shared and private: what is in `ui/bulk-delete-provider/` today (`git mv`, with the tests), plus `BulkDeleteArea` (the context, the bar, the dialog) and `BulkDeleteMessage` (the alert) |
 | `api/create-bulk-delete-recurring-transactions-action` | the second action |
 
-`useBulkDelete` takes `requestDelete: (idList) => Promise<BulkDeleteResult>` instead of the action and the view, so it knows neither kind. A prop `itemKind` chooses the texts: the rules have a section `recurring` in the namespace `bulkDelete`, and share the keys that name no item (`selectedCount`, `selectAllVisible`, `deselectAllVisible`, `clearSelection`, `deleteSelected`, `confirm`, `cancel`, `errors`). The existing keys do not move, so the messages in the existing tests stay as they are.
+`useBulkDelete` takes `requestDelete: (idList) => Promise<BulkDeleteResult>` instead of the action and the view, so it knows neither kind. A prop `itemKind` chooses the texts: the rules have a section `recurring` in the namespace `bulkDelete`, and share the other keys (`selectedCount`, `selectAllVisible`, `deselectAllVisible`, `clearSelection`, `deleteSelected`, `confirm`, `cancel`, `errors`). Of these only `errors.NOT_FOUND` names a transaction, and the bulk delete never answers with it: an id that is not found is in the failed list. The existing keys do not move, so the messages in the existing tests stay as they are.
 
 ## 2. The message lives above the list
 

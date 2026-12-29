@@ -219,6 +219,9 @@ catalogs:
     clsx:
       specifier: 2.1.1
       version: 2.1.1
+    intl-messageformat:
+      specifier: 11.2.8
+      version: 11.2.8
     jsdom:
       specifier: 31.3.0
       version: 31.3.0
@@ -515,6 +518,9 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.4)
+      intl-messageformat:
+        specifier: 'catalog:'
+        version: 11.2.8
       jsdom:
         specifier: 'catalog:'
         version: 31.3.0(@noble/hashes@2.2.0)

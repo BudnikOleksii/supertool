@@ -33,6 +33,8 @@ catalog:
   '@vitest/browser-playwright': 5.1.2
   better-auth: 1.7.31
   clsx: 2.1.1
+  # moves with next-intl, which formats the messages with it
+  intl-messageformat: 11.2.8
   jsdom: 31.3.0
   lucide-react: 1.94.0
   next: 16.5.3

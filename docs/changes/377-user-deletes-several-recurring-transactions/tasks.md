@@ -16,7 +16,7 @@ Files that change:
 - `apps/e2e/src/`: `specs/recurring-transactions-bulk-delete.spec.ts` (new), `specs/recurring-transactions.spec.ts`, `support/recurring-transactions.ts`
 - docs: see section 7
 
-No change of the API or of the generated client, no new namespace, no new dependency.
+No change of the API or of the generated client, no new namespace. One new `devDependency`, `intl-messageformat` in the version that `next-intl` uses: `next-boundaries/allowed-modules` keeps `next-intl` out of a test in `apps/money-tracker/src/i18n/`.
 
 ## Proof of each behaviour
 
@@ -36,13 +36,13 @@ Acceptance criteria with a proof of their own: A1 is 6.1; A2 is 2.1 and the unch
 ## 1. The port and the texts
 
 - [ ] 1.1 `create-backend-api.test.ts`: `recurringTransactions.bulkDelete` sends `POST …/recurring-transactions/bulk-delete` with `{ idList }` and returns the number and the failed list. Then add the method to the port, the adapter and the fake, and rebuild `core`.
-- [ ] 1.2 `messages`: format the real texts of both locales (`createTranslator` of `next-intl`): `recurring.confirmBody`, `recurring.partial` and `recurring.totalFailure` for 1, 2 and 5, in Ukrainian for 21 too. Then add the section `recurring` to `bulk-delete.json` in both locales:
+- [ ] 1.2 `messages`: format the real texts of both locales (`intl-messageformat`, the formatter inside `next-intl`): `recurring.confirmBody`, `recurring.partial` and `recurring.totalFailure` for 1, 2 and 5, in Ukrainian for 21 too. Then add the section `recurring` to `bulk-delete.json` in both locales:
 
 | Key | en | uk |
 |---|---|---|
 | `selectRow` | Select recurring transaction | Вибрати регулярну транзакцію |
 | `confirmTitle` | Delete recurring transactions? | Видалити регулярні транзакції? |
-| `confirmBody` | Delete {count, plural, one {# recurring transaction} other {# recurring transactions}}? The transactions already created stay. This action cannot be undone. | Видалити {count, plural, one {# регулярну транзакцію} few {# регулярні транзакції} many {# регулярних транзакцій} other {# регулярної транзакції}}? Уже створені транзакції залишаться. Цю дію не можна скасувати. |
+| `confirmBody` | Delete {count, plural, one {# recurring transaction} other {# recurring transactions}}? The transactions already created stay. This action cannot be undone. | Видалити {count, plural, one {# регулярну транзакцію} few {# регулярні транзакції} many {# регулярних транзакцій} other {# регулярної транзакції}}? Уже створені транзакції залишаться. Цю дію неможливо скасувати. |
 | `partial` | Deleted {deleted, plural, one {# recurring transaction} other {# recurring transactions}}. Not deleted, because no longer there: {failed}. | Видалено {deleted, plural, one {# регулярну транзакцію} few {# регулярні транзакції} many {# регулярних транзакцій} other {# регулярної транзакції}}. Не видалено, бо більше не існує: {failed}. |
 | `totalFailure` | {failed, plural, =1 {The recurring transaction was not deleted, because it no longer exists.} other {None of the # recurring transactions was deleted, because they no longer exist.}} | {failed, plural, =1 {Регулярну транзакцію не видалено, бо її більше не існує.} one {Жодну з # регулярної транзакції не видалено, бо їх більше не існує.} few {Жодну з # регулярних транзакцій не видалено, бо їх більше не існує.} many {Жодну з # регулярних транзакцій не видалено, бо їх більше не існує.} other {Жодну з # регулярної транзакції не видалено, бо їх більше не існує.}} |
 | `overCap` | You can select up to {cap} recurring transactions at once. | Одночасно можна вибрати не більше ніж {cap} регулярних транзакцій. |
@@ -54,7 +54,7 @@ Acceptance criteria with a proof of their own: A1 is 6.1; A2 is 2.1 and the unch
 
 ## 3. The action
 
-It takes `{ idList, view: { status, page, locale } }`, where the view is the place in the list, and answers with `BulkDeleteResult`, in a success also with `page`.
+It takes `{ idList, view: { status, page, locale } }`, where the view is the place in the list, and answers with `RecurringBulkDeleteResult`: a `BulkDeleteResult` that in a success also has `page`.
 
 - [ ] 3.1 No id and 101 ids are answered with `VALIDATION_ERROR` without a request; 100 ids are sent.
 - [ ] 3.2 After a delete of at least one rule, with and without a filter, the table of `design.md` §3: the current page with both paths revalidated; another page without a revalidation; a failed read of the list. A partial result returns the failed list and follows the same table.
