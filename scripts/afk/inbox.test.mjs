@@ -272,3 +272,29 @@ describe('afk:inbox', () => {
     });
   });
 });
+
+const seedUnreviewedPull = (ctx, labelList = []) => {
+  ctx.gh.store.requiredCheckList = ['test'];
+  ctx.gh.store.checkRunMap.set(HEAD_SHA, [
+    { name: 'test', status: 'completed', conclusion: 'success' },
+  ]);
+
+  return ctx.gh.seedPull({ headSha: HEAD_SHA, labelList });
+};
+
+describe('a pull request without a verdict', () => {
+  it('shows a question on a pull request that no reviewer takes because of it', async () => {
+    const ctx = createTestContext();
+    const number = seedUnreviewedPull(ctx, ['needs input']);
+
+    expect(await listActions(ctx)).toEqual([[number, 'decide, then remove "needs input"']]);
+  });
+
+  it('leaves out a pull request that only waits for its first review', async () => {
+    const ctx = createTestContext();
+
+    seedUnreviewedPull(ctx);
+
+    expect(await listActions(ctx)).toEqual([]);
+  });
+});

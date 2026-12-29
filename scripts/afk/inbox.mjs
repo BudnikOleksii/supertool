@@ -115,8 +115,22 @@ const listLabelActions = ({ detail }, { needsHumanLabel, hasOtherAction }) => {
     .map(({ label }) => `decide, then remove "${label}"`);
 };
 
-export const listOwnerActions = ({ gateList, waitingOnList }, { needsHumanLabel }) => {
-  if (!waitingOnList.every((name) => OWNER_CAN_ACT_SET.has(name))) {
+// No reviewer takes a pull request with an open question, so its missing verdict waits on the owner.
+const checkHasOpenQuestion = (gateList, needsInputLabel) =>
+  gateList
+    .filter((gate) => gate.gate === BLOCKING_LABELS_GATE)
+    .flatMap(({ detail }) => detail?.carrierList ?? [])
+    .some(({ on, label }) => on === LABEL_CARRIER.PULL && label === needsInputLabel);
+
+export const listOwnerActions = (
+  { gateList, waitingOnList },
+  { needsHumanLabel, needsInputLabel },
+) => {
+  const hasOpenQuestion = checkHasOpenQuestion(gateList, needsInputLabel);
+  const checkOwnerCanAct = (name) =>
+    OWNER_CAN_ACT_SET.has(name) || (hasOpenQuestion && name === WAITING_ON.REVIEWER);
+
+  if (!waitingOnList.every(checkOwnerCanAct)) {
     return [];
   }
 
@@ -152,6 +166,7 @@ const readPullEntry = async (ctx, pull) => {
   const gates = await evaluateGates(ctx, { number: pull.number });
   const actionList = listOwnerActions(gates, {
     needsHumanLabel: ctx.config.labels.needsHuman,
+    needsInputLabel: ctx.config.labels.needsInput,
   });
 
   return actionList.length === EMPTY_LIST_LENGTH

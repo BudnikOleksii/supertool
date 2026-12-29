@@ -163,17 +163,27 @@ const assertIsOriginal = async (ctx, { number, duplicateOf }) => {
   }
 };
 
+// The owner has answered the verdict "duplicate" by opening the idea again.
+const assertIsNotReopened = async ({ gh }, number) => {
+  const eventList = await gh.listEvents(number);
+
+  if (eventList.some(({ event }) => event === REOPENED_EVENT)) {
+    throw createRefusal('opened-again', `the owner opened #${number} again: it is no duplicate`);
+  }
+};
+
 /*
  * The review of this round only: when the owner opens a duplicate again, or puts "propose" back, the
  * idea needs a new opinion, and an older comment must not decide.
  */
 const getRoundStart = async ({ gh, config }, number) => {
   const eventList = await gh.listEvents(number);
+  const proposeLabel = config.labels.propose.toLowerCase();
   const startList = eventList
     .filter(
       ({ event, label }) =>
         event === REOPENED_EVENT ||
-        (event === LABELED_EVENT && label.name === config.labels.propose),
+        (event === LABELED_EVENT && label.name.toLowerCase() === proposeLabel),
     )
     .map(({ created_at: createdAt }) => Date.parse(createdAt));
 
@@ -208,6 +218,7 @@ export const reviewIdea = async (ctx, { number, agent, verdict, duplicateOf, bod
 
   if (verdict === VERDICT.DUPLICATE) {
     await assertIsOriginal(ctx, { number, duplicateOf });
+    await assertIsNotReopened(ctx, number);
   }
 
   // A tick that stopped after its comment left the label: finish what that comment says.

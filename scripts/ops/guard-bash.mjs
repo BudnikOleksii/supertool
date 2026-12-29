@@ -75,8 +75,6 @@ const PUSH_VALUE_OPTION_SET = new Set([
   '--receive-pack',
   '--exec',
 ]);
-const XARGS_VALUE_OPTION_SET = new Set(['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a']);
-const TIMEOUT_VALUE_OPTION_SET = new Set(['-s', '-k', '--signal', '--kill-after']);
 // Each of these makes git work on another checkout than the one of the current directory.
 const GIT_LOCATION_ASSIGNMENT_PATTERN = /^GIT_(?:DIR|WORK_TREE|COMMON_DIR)=/;
 const GIT_LOCATION_OPTION_PATTERN = /^--(?:git-dir|work-tree)(?:=|$)/;
@@ -100,11 +98,40 @@ const ENV_VALUE_OPTION_SET = new Set([
   '-a',
   ...['--chdir', '--unset', '--argv0'].flatMap(listShortenedOptions),
 ]);
+const prepareValueOptionSet = (shortList, longList) =>
+  new Set([...shortList, ...longList.flatMap(listShortenedOptions)]);
+// GNU and BSD together: `-J`, `-R` and `-S` are options of BSD only.
+const XARGS_VALUE_OPTION_SET = prepareValueOptionSet(
+  ['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a', '-J', '-R', '-S'],
+  ['--arg-file', '--delimiter', '--max-args', '--max-chars', '--max-procs', '--process-slot-var'],
+);
+const TIMEOUT_VALUE_OPTION_SET = prepareValueOptionSet(['-s', '-k'], ['--signal', '--kill-after']);
+const NICE_VALUE_OPTION_SET = prepareValueOptionSet(['-n'], ['--adjustment']);
+const STDBUF_VALUE_OPTION_SET = prepareValueOptionSet(
+  ['-i', '-o', '-e'],
+  ['--input', '--output', '--error'],
+);
+const SUDO_VALUE_OPTION_SET = prepareValueOptionSet(
+  ['-u', '-g', '-h', '-p', '-C', '-D', '-R', '-T', '-U', '-r', '-t'],
+  [
+    '--user',
+    '--group',
+    '--host',
+    '--prompt',
+    '--close-from',
+    '--chdir',
+    '--chroot',
+    '--command-timeout',
+    '--other-user',
+    '--role',
+    '--type',
+  ],
+);
 const OPTION_WRAPPER_MAP = new Map([
   ['env', { valueOptionSet: ENV_VALUE_OPTION_SET }],
-  ['sudo', { valueOptionSet: new Set(['-u', '-g']) }],
-  ['stdbuf', { valueOptionSet: new Set(['-u', '-g']) }],
-  ['nice', { valueOptionSet: new Set(['-n']) }],
+  ['sudo', { valueOptionSet: SUDO_VALUE_OPTION_SET }],
+  ['stdbuf', { valueOptionSet: STDBUF_VALUE_OPTION_SET }],
+  ['nice', { valueOptionSet: NICE_VALUE_OPTION_SET }],
   ['timeout', { valueOptionSet: TIMEOUT_VALUE_OPTION_SET, hasOperand: true }],
   ['xargs', { valueOptionSet: XARGS_VALUE_OPTION_SET }],
 ]);

@@ -122,8 +122,8 @@ This table is an index. The status of an open card is its GitHub issue (T-21): t
 | [DEBT-04](tasks/DEBT-04-api-robustness-tests.md) | API robustness and test hardening | — | M | done |
 | [DEBT-05](tasks/DEBT-05-frontend-ux-edges.md) | Transactions, dashboard, navigation and landing UX edges (every item of the triage moved to its ARCH card; #29 to #38 wait for their trigger) | ARCH-03 | L | done |
 | [DEBT-06](tasks/DEBT-06-design-system-a11y.md) | Design-system primitives and accessibility | DEP-09 | M | done |
-| [DEBT-07](tasks/DEBT-07-tooling-gates-config.md) | Tooling, gates and runtime config | — | S | [#243](https://github.com/BudnikOleksii/supertool/issues/243) |
-| [DEBT-08](tasks/DEBT-08-deferred-product-scope.md) | Deferred product scope and process agreements | SDD-05 | S | [#244](https://github.com/BudnikOleksii/supertool/issues/244) |
+| [DEBT-07](tasks/DEBT-07-tooling-gates-config.md) | Tooling, gates and runtime config (#13 and #14 wait for their trigger) | — | S | done |
+| [DEBT-08](tasks/DEBT-08-deferred-product-scope.md) | Deferred product scope and process agreements | SDD-05 | S | done |
 | [DEBT-09](tasks/DEBT-09-storybook-a11y-gate.md) | Storybook a11y gate with `@storybook/addon-vitest` | DEP-09 | S | done |
 | [DEBT-10](tasks/DEBT-10-lint-afk-and-guard-scripts.md) | Lint `scripts/afk` and the bash guard (after the first pilot story) | — | M | done |
 | **Bugs (found by the e2e suite; become `bug` issues after SDD-05)** |||||

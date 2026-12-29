@@ -51,5 +51,5 @@ The first argument is the agent id. `--dry-run` after it: review as usual, and c
    ```
 
    A duplicate needs only what is the same, and that the owner may reopen it.
-9. `pnpm afk:ideas review <n> --agent <agent-id> --verdict <verdict> --body-file .afk/concept-review-<n>.md`, with `--duplicate-of <m>` for a duplicate. It posts the comment and moves the label or closes the issue. `not-proposed`: somebody decided meanwhile, so change nothing. `not-an-older-idea`: the verdict is not `duplicate`.
+9. `pnpm afk:ideas review <n> --agent <agent-id> --verdict <verdict> --body-file .afk/concept-review-<n>.md`, with `--duplicate-of <m>` for a duplicate. It posts the comment and moves the label or closes the issue. `not-proposed`: somebody decided meanwhile, so change nothing. `not-an-older-idea` and `opened-again`: the verdict is not `duplicate`.
 10. The last line is `AFK-NEXT: idle`.

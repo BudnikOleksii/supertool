@@ -316,6 +316,15 @@ describe('evaluateCommand: ask the owner', () => {
     ['git branch -D', 'git branch -D TOOLS-X/y'],
     ['kill through xargs', 'lsof -ti:3000 | xargs kill'],
     ['pkill', 'pkill -f next-server'],
+    ['kill behind a long option of xargs', 'echo 1 | xargs --max-args 1 kill'],
+    ['kill behind a shortened long option of xargs', 'echo 1 | xargs --max-a 1 kill'],
+    ['kill behind a long option of xargs with =', 'echo 1 | xargs --max-args=1 kill'],
+    ['kill behind the file option of xargs', 'xargs --arg-file list.txt kill'],
+    ['kill behind the string option of BSD xargs', 'echo 1 | xargs -J % kill %'],
+    ['kill behind a long option of nice', 'nice --adjustment 5 kill 1'],
+    ['kill behind a shortened long option of timeout', 'timeout --sig TERM 5 kill 1'],
+    ['kill behind an option of stdbuf', 'stdbuf -o L kill 1'],
+    ['kill behind a long option of stdbuf', 'stdbuf --output L kill 1'],
   ])('asks for %s', (_name, command) => {
     expect(getDecision(command)).toBe(DECISION.ASK);
   });
@@ -500,6 +509,8 @@ describe('evaluateCommand: git on another checkout (T-132)', () => {
     ['a push behind a shortened --unset', 'env --uns HOME git push --no-verify'],
     ['a bare push after env with grouped options', 'env -iC /other git push'],
     ['a push behind grouped options of sudo', 'sudo -iu dev git push --no-verify'],
+    ['a push behind a long option of sudo', 'sudo --user dev git push --no-verify'],
+    ['a push behind the directory option of sudo', 'sudo -D /repo git push --no-verify'],
     ['a bare push after an assignment and export', 'GIT_DIR=/o/.git; export GIT_DIR; git push'],
     ['a bare push after export GIT_DIR', 'export GIT_DIR=/other/.git && git push'],
     ['a bare push in a shell after GIT_DIR', "GIT_DIR=/other/.git bash -c 'git push'"],
