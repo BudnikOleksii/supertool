@@ -8,9 +8,9 @@ import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transactio
 import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { BulkDeleteRecurringTransactionsAction } from '../api/create-bulk-delete-recurring-transactions-action';
-import type { RecurringBulkDeleteResult } from '../model/bulk-delete-result';
+import type { BulkDeleteResult } from '../model/bulk-delete-result';
 
-import { RecurringBulkDeleteNotice } from './RecurringBulkDeleteNotice';
+import { BulkDeleteNotice } from './BulkDeleteNotice';
 import { RecurringBulkDeleteProvider } from './RecurringBulkDeleteProvider';
 import { TransactionSelectCheckbox } from './TransactionSelectCheckbox';
 
@@ -20,9 +20,16 @@ const { refresh, replace, searchParams } = vi.hoisted(() => ({
   searchParams: { value: '' },
 }));
 
-vi.mock('next/navigation', () => ({
-  useSearchParams: () => new URLSearchParams(searchParams.value),
-}));
+vi.mock('next/navigation', async (importOriginal) => {
+  const { unstable_rethrow } = await importOriginal<{
+    unstable_rethrow: (error: unknown) => void;
+  }>();
+
+  return {
+    unstable_rethrow,
+    useSearchParams: () => new URLSearchParams(searchParams.value),
+  };
+});
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
@@ -56,19 +63,19 @@ const CURRENT_PAGE = 4;
 const PARTIAL_TEXT = 'Deleted 1 rules, gone 1.';
 const TOTAL_FAILURE_TEXT = 'None of 2 rules was there.';
 const REQUEST_FAILURE_TEXT = 'Something went wrong.';
-const SUCCESS: RecurringBulkDeleteResult = {
+const SUCCESS: BulkDeleteResult = {
   status: 'success',
   deletedCount: 2,
   failedList: [],
   page: CURRENT_PAGE,
 };
-const PARTIAL: RecurringBulkDeleteResult = {
+const PARTIAL: BulkDeleteResult = {
   status: 'success',
   deletedCount: 1,
   failedList: [{ id: 'b', reason: 'NOT_FOUND' }],
   page: CURRENT_PAGE,
 };
-const TOTAL_FAILURE: RecurringBulkDeleteResult = {
+const TOTAL_FAILURE: BulkDeleteResult = {
   status: 'success',
   deletedCount: 0,
   failedList: [
@@ -77,7 +84,7 @@ const TOTAL_FAILURE: RecurringBulkDeleteResult = {
   ],
   page: CURRENT_PAGE,
 };
-const REQUEST_FAILURE: RecurringBulkDeleteResult = { status: 'error', code: 'UNKNOWN' };
+const REQUEST_FAILURE: BulkDeleteResult = { status: 'error', code: 'UNKNOWN' };
 
 const scrollIntoView = vi.fn();
 const bulkDeleteAction = vi.fn<BulkDeleteRecurringTransactionsAction>();
@@ -96,7 +103,7 @@ const prepareRows = (visibleIdList: string[]): ReactElement => (
 
 const prepareList = (content: ReactElement): ReactElement => (
   <NextIntlClientProvider locale="en" messages={MESSAGES}>
-    <RecurringBulkDeleteNotice>{content}</RecurringBulkDeleteNotice>
+    <BulkDeleteNotice itemKind="recurringTransaction">{content}</BulkDeleteNotice>
   </NextIntlClientProvider>
 );
 
@@ -123,7 +130,7 @@ const confirmDeleteOfBothRows = (): void => {
   clickButton('Yes, delete');
 };
 
-const deleteBothRows = (result: RecurringBulkDeleteResult) => {
+const deleteBothRows = (result: BulkDeleteResult) => {
   bulkDeleteAction.mockResolvedValue(result);
   const view = renderRows();
   confirmDeleteOfBothRows();
@@ -167,8 +174,8 @@ const closeDialog = async (): Promise<void> => {
 };
 
 const holdNextRequest = () => {
-  const { promise, resolve } = prepareDeferred<RecurringBulkDeleteResult>();
-  const answer = async (result: RecurringBulkDeleteResult): Promise<void> => {
+  const { promise, resolve } = prepareDeferred<BulkDeleteResult>();
+  const answer = async (result: BulkDeleteResult): Promise<void> => {
     await act(async () => {
       resolve(result);
       await promise;
@@ -409,5 +416,62 @@ describe('the dialog of a bulk delete that runs or fails', () => {
 
     screen.getByRole('alertdialog');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+const waitForConfirmButton = async ({ isDisabled }: { isDisabled: boolean }): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Yes, delete' }).disabled).toBe(
+      isDisabled,
+    );
+  });
+};
+
+const confirmWithFocus = async (): Promise<void> => {
+  selectBothRows();
+  clickButton('Delete selected');
+  await waitFor(() => {
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+  });
+  screen.getByRole('button', { name: 'Yes, delete' }).focus();
+  clickButton('Yes, delete');
+  await waitForConfirmButton({ isDisabled: true });
+};
+
+describe('the focus after a bulk delete of recurring transactions that fails', () => {
+  it.each<[string, () => Promise<BulkDeleteResult>]>([
+    ['an error', async () => REQUEST_FAILURE],
+    ['no rule deleted', async () => TOTAL_FAILURE],
+    ['no answer', async () => Promise.reject(new TypeError('Failed to fetch'))],
+  ])('returns to the confirm button after %s', async (_name, settle) => {
+    const { promise, resolve } = prepareDeferred<undefined>();
+    bulkDeleteAction.mockReturnValueOnce(promise.then(settle));
+    renderRows();
+    await confirmWithFocus();
+    act(() => {
+      screen.getByRole('button', { name: 'Yes, delete' }).blur();
+    });
+
+    resolve(undefined);
+    await findAlertText();
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Yes, delete' }));
+    });
+  });
+
+  it('stays where the user moved it during the request', async () => {
+    const answer = holdNextRequest();
+    renderRows();
+    await confirmWithFocus();
+    const dialog = screen.getByRole('alertdialog');
+    act(() => {
+      dialog.focus();
+    });
+
+    await answer(REQUEST_FAILURE);
+    await waitForConfirmButton({ isDisabled: false });
+
+    expect(document.activeElement).toBe(dialog);
   });
 });

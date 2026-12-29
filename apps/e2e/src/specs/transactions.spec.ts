@@ -4,6 +4,7 @@ import { expect } from '@playwright/test';
 
 import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
 import { accountTest as test } from '../support/account-test';
+import { loseConnection, restoreConnection } from '../support/lost-connection';
 import {
   importSampleTransactions,
   openSampleTransactionList,
@@ -46,6 +47,13 @@ const UNKNOWN_TRANSACTION_ID = '00000000-0000-4000-8000-000000000000';
 const DELETED_CATEGORY_ID = '00000000-0000-4000-8000-000000000001';
 const ADDRESS_WITHOUT_CATEGORY = /\/transactions\?period=2024-02(?!.*categoryId)/;
 const INCOME_ROWS_OVER_ONE_PAGE = PAGE_SIZE + ONE_ROW - SAMPLE_INCOME_AMOUNT_LIST.length;
+const TWO_ROWS = 2;
+const NONE = 0;
+const WHOLE = 1;
+const PARTIAL_TEXT = 'Deleted 1 transaction. 1 could not be deleted.';
+const CONNECTION_LOST_TEXT = 'Something went wrong. Please try again.';
+const FIRST_SELECTED_AMOUNT = 'UAH 30.00';
+const SECOND_SELECTED_AMOUNT = 'UAH 120.50';
 
 const getAmountList = (page: Page): Locator =>
   page.getByRole('main').getByRole('listitem').getByText(AMOUNT_PATTERN);
@@ -313,6 +321,125 @@ test.describe('transactions: delete inside a view of the list', () => {
     await dialog.getByRole('button', { name: 'Cancel' }).click();
 
     await expect(getAmountList(page)).toHaveText(remainingAmountList);
+  });
+});
+
+const openBulkDeleteDialog = async (page: Page, count: number): Promise<Locator> => {
+  await page
+    .getByRole('region', { name: `${count} selected` })
+    .getByRole('button', { name: 'Delete' })
+    .press('Enter');
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+
+  return dialog;
+};
+
+const failToDelete = async (page: Page, dialog: Locator): Promise<void> => {
+  const failedRequest = page.waitForEvent('requestfailed');
+  await dialog.getByRole('button', { name: 'Delete' }).press('Enter');
+  await failedRequest;
+  await expect(dialog.getByRole('alert')).toHaveText(CONNECTION_LOST_TEXT);
+  await expect(dialog.getByRole('button', { name: 'Delete' })).toBeFocused();
+};
+
+const expectSelectedRows = async (page: Page): Promise<void> => {
+  await expect(getRowByAmount(page, FIRST_SELECTED_AMOUNT).getByRole('checkbox')).toBeChecked();
+  await expect(getRowByAmount(page, SECOND_SELECTED_AMOUNT).getByRole('checkbox')).toBeChecked();
+};
+
+const selectAllRows = async (page: Page): Promise<void> => {
+  await page.getByRole('main').getByRole('listitem').first().getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Select all' }).click();
+};
+
+const deleteFirstRowInAnotherTab = async (page: Page, address: string): Promise<void> => {
+  const otherPage = await page.context().newPage();
+  await otherPage.goto(address);
+  await expect(getAmountList(otherPage)).toHaveCount(TWO_ROWS);
+  await confirmDelete(otherPage, otherPage.getByRole('main').getByRole('listitem').first());
+  await expect(getAmountList(otherPage)).toHaveCount(ONE_ROW);
+  await otherPage.close();
+};
+
+const deleteTransportRowInAnotherTab = async (page: Page): Promise<void> => {
+  const [amount = ''] = SAMPLE_TRANSPORT_AMOUNT_LIST;
+  const otherPage = await page.context().newPage();
+  await openSampleTransactionList(otherPage);
+  await confirmDelete(otherPage, getRowByAmount(otherPage, amount));
+  await expect(getAmountList(otherPage)).toHaveText(
+    SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING.filter((sampleAmount) => sampleAmount !== amount),
+  );
+  await otherPage.close();
+};
+
+const expectPartialMessage = async (page: Page): Promise<void> => {
+  const message = page.getByRole('main').getByRole('alert');
+  await expect(message).toHaveText(PARTIAL_TEXT);
+  await expect(message).toBeInViewport({ ratio: WHOLE });
+  await expect(page.getByRole('alertdialog')).toHaveCount(NONE);
+};
+
+test.describe('transactions: a bulk delete that does not delete everything', () => {
+  test.beforeEach(async ({ page }) => {
+    await importSampleTransactions(page);
+  });
+
+  test('keeps the page and the selection while the connection is lost', async ({ page }) => {
+    await openSampleTransactionList(page);
+    const address = page.url();
+    await getRowByAmount(page, FIRST_SELECTED_AMOUNT).getByRole('checkbox').check();
+    await getRowByAmount(page, SECOND_SELECTED_AMOUNT).getByRole('checkbox').check();
+
+    await loseConnection(page);
+    const dialog = await openBulkDeleteDialog(page, TWO_ROWS);
+    await failToDelete(page, dialog);
+    await failToDelete(page, dialog);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(getAmountList(page)).toHaveText(SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING);
+    await expectSelectedRows(page);
+    expect(page.url()).toBe(address);
+
+    await openBulkDeleteDialog(page, TWO_ROWS);
+    await failToDelete(page, dialog);
+    await restoreConnection(page);
+    await dialog.getByRole('button', { name: 'Delete' }).press('Enter');
+    await expect(getAmountList(page)).toHaveText(
+      SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING.filter(
+        (amount) => amount !== FIRST_SELECTED_AMOUNT && amount !== SECOND_SELECTED_AMOUNT,
+      ),
+    );
+  });
+
+  test('says inside a category what was gone, above the empty list', async ({ page }) => {
+    await page.goto(`/transactions/by-category?period=${SAMPLE_PERIOD}`);
+    await page.getByRole('link', { name: 'View Transport transactions' }).click();
+    await expect(getAmountList(page)).toHaveText(SAMPLE_TRANSPORT_AMOUNT_LIST);
+    await selectAllRows(page);
+    await deleteTransportRowInAnotherTab(page);
+
+    const dialog = await openBulkDeleteDialog(page, TWO_ROWS);
+    await dialog.getByRole('button', { name: 'Delete' }).press('Enter');
+
+    await expect(page.getByText('No transactions in this category')).toBeVisible();
+    await expectPartialMessage(page);
+  });
+
+  test('says on the page before what was gone, when the last page is empty', async ({ page }) => {
+    const lastPageAddress = `/transactions?period=${SAMPLE_PERIOD}&type=income&page=2`;
+    await importIncomeRows(page, INCOME_ROWS_OVER_ONE_PAGE + ONE_ROW);
+    await page.goto(lastPageAddress);
+    await expect(getAmountList(page)).toHaveCount(TWO_ROWS);
+    await selectAllRows(page);
+    await deleteFirstRowInAnotherTab(page, lastPageAddress);
+
+    const dialog = await openBulkDeleteDialog(page, TWO_ROWS);
+    await dialog.getByRole('button', { name: 'Delete' }).press('Enter');
+
+    await expect(getAmountList(page)).toHaveCount(PAGE_SIZE);
+    await expect(page).toHaveURL(/type=income/);
+    await expect(page).not.toHaveURL(/page=2/);
+    await expectPartialMessage(page);
   });
 });
 

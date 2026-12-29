@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
+import { useFocusAfterPending } from '@supertool/lib/src/focus-after-pending/use-focus-after-pending';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,6 +47,7 @@ export const BulkDeleteConfirmDialog: FC<Props> = ({
   const translate = useTranslations(I18N_NAMESPACE.bulkDelete);
   const translateItem = useItemTranslations(itemKind);
   const translateError = useTranslations(`${I18N_NAMESPACE.bulkDelete}.errors`);
+  const confirmRef = useFocusAfterPending(isPending);
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -74,6 +76,7 @@ export const BulkDeleteConfirmDialog: FC<Props> = ({
             </Button>
           </AlertDialogCancel>
           <AlertDialogAction
+            ref={confirmRef}
             onClick={(event) => {
               event.preventDefault();
               onConfirm();

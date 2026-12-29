@@ -15,6 +15,8 @@ import {
 } from '@supertool/entities/src/period/model/period';
 import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
 import type { BulkDeleteTransactionsAction } from '@supertool/features/src/bulk-delete/api/create-bulk-delete-transactions-action';
+import type { BulkDeleteView } from '@supertool/features/src/bulk-delete/model/bulk-delete-result';
+import { BulkDeleteNotice } from '@supertool/features/src/bulk-delete/ui/BulkDeleteNotice';
 import { BulkDeleteProvider } from '@supertool/features/src/bulk-delete/ui/BulkDeleteProvider';
 import { TransactionSelectCheckbox } from '@supertool/features/src/bulk-delete/ui/TransactionSelectCheckbox';
 import { MonthNavigator } from '@supertool/features/src/period-select/ui/MonthNavigator';
@@ -48,12 +50,12 @@ const detailFallback = <CategoryDetailSkeleton />;
 const BACK_ICON_SIZE = 16;
 
 const prepareRenderSelectionArea =
-  (bulkDeleteAction: BulkDeleteTransactionsAction, categoryId: string): RenderSelectionArea =>
+  (bulkDeleteAction: BulkDeleteTransactionsAction, view: BulkDeleteView): RenderSelectionArea =>
   ({ visibleIdList, children }) => (
     <BulkDeleteProvider
       bulkDeleteAction={bulkDeleteAction}
       visibleIdList={visibleIdList}
-      view={{ kind: 'byCategory', categoryId }}
+      view={view}
     >
       {children}
     </BulkDeleteProvider>
@@ -108,20 +110,28 @@ export const CategoryTransactionsScreen: FC<Props> = ({
           />
         </div>
       </header>
-      <Suspense key={`${categoryId}-${period}-${page}`} fallback={detailFallback}>
-        <CategoryDetailList
-          transactionsApi={transactionsApi}
-          dateFrom={dateFrom}
-          dateTo={dateTo}
-          period={period}
-          categoryId={categoryId}
-          page={page}
-          locale={locale}
-          renderSelectionArea={prepareRenderSelectionArea(bulkDeleteTransactionsAction, categoryId)}
-          renderSelect={renderSelect}
-          renderPagination={renderPagination}
-        />
-      </Suspense>
+      <BulkDeleteNotice key={`${categoryId}-${period}`} itemKind="transaction">
+        <Suspense key={`${categoryId}-${period}-${page}`} fallback={detailFallback}>
+          <CategoryDetailList
+            transactionsApi={transactionsApi}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            period={period}
+            categoryId={categoryId}
+            page={page}
+            locale={locale}
+            renderSelectionArea={prepareRenderSelectionArea(bulkDeleteTransactionsAction, {
+              kind: 'byCategory',
+              period,
+              categoryId,
+              page,
+              locale,
+            })}
+            renderSelect={renderSelect}
+            renderPagination={renderPagination}
+          />
+        </Suspense>
+      </BulkDeleteNotice>
     </section>
   );
 };

@@ -21,7 +21,7 @@ packages/
 ├── entities/       @supertool/entities        one slice per domain concept
 ├── shared/                                    the shared layer: one package per segment
 │   ├── ui/         @supertool/ui              design-system components, tokens
-│   ├── lib/        @supertool/lib             strict-context, ports-context, action-state, i18n-navigation
+│   ├── lib/        @supertool/lib             strict-context, ports-context, action-state, i18n-navigation, debounce, focus-after-pending
 │   ├── config/     @supertool/config          constants, routes, tools registry, API limits
 │   └── core/       @supertool/core            ports, app-error, primitives, api-contract
 │
@@ -168,7 +168,7 @@ An entity is admitted when two or more slices use its types, rules or reads. Wit
 
 | Slice | Content | Why it is an entity |
 | --- | --- | --- |
-| `transaction` | Type constants (`income` / `expense`), the transactions-list URL contract (search-param names, redirect-query builder), date display helper, the shared `fetch-transactions` reader | Read by `transactions-list`, `transactions-by-category`, `analytics`, `transaction-form`, `transaction-delete`; `recurring-transactions-list` uses the type constants, the page param and the date helper; `recurring-transaction-form` uses the type constants and the page param; `recurring-transaction-manage` uses the page param |
+| `transaction` | Type constants (`income` / `expense`), the transactions-list URL contract (search-param names, redirect-query builder), date display helper, the shared `fetch-transactions` reader, `find-nearest-transaction-page` (the current page, or the last one when it has no rows) | Read by `transactions-list`, `transactions-by-category`, `analytics`, `transaction-form`, `transaction-delete`; `recurring-transactions-list` uses the type constants, the page param and the date helper; `recurring-transaction-form` uses the type constants and the page param; `recurring-transaction-manage` uses the page param; `transaction-delete` and `bulk-delete` look for the nearest page |
 | `recurring-transaction` | The shared `fetch-recurring-transactions` reader, `find-recurring-transaction-page` (the page of the list that holds a rule), `find-nearest-recurring-transaction-page` (the current page, or the last one when it has no rows), the search-param name of the status filter | Read by `recurring-transactions-list`; `recurring-transaction-form` and `recurring-transaction-manage` look for the page of a rule after a change; `recurring-transaction-manage` and `bulk-delete` look for the nearest page |
 | `category` | Two-level hierarchy helpers, label lookup, the `fetch-category-list` reader, the two-pane `CategoryPicker` | `CategoryPicker` is used by `transaction-form`, `recurring-transaction-form` and `transactions-list`; the hierarchy by `categories-manage` and `transactions-by-category`; the label by the lists, `recurring-transactions-list` included |
 | `period` | Month model (`parsePeriod`, `getMonthDateRange`, …) with its bounds (T-115), period label, period search-param names, first-run auto-fit (`resolve-default-period` + `fetch-latest-transaction-date`) | Read by `period-select`, `analytics`, `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete`; `recurring-transaction-form` uses the bounds of a day |
@@ -190,7 +190,7 @@ Entities never import each other. Where a transaction row needs a category label
 | `transactions-by-category` | Accordion, category detail list, skeletons, the by-category reader | `ui`, `api` |
 | `transaction-form` | The create/edit form, its schema, request-body builder, create and update actions, the single-transaction reader, redirect to the transaction's month | `ui`, `api`, `model` |
 | `transaction-delete` | Row actions, delete confirmation, delete action, redirect after delete | `ui`, `api` |
-| `bulk-delete` | Selection context, select checkbox, action bar, confirm dialog for two kinds of items, transactions and recurring transactions: one provider and one bulk-delete action per kind, and the message above the list of the recurring transactions | `ui`, `api`, `model` |
+| `bulk-delete` | Selection context, select checkbox, action bar, confirm dialog for two kinds of items, transactions and recurring transactions: one provider and one bulk-delete action per kind, and the message above the list about items that were not deleted; both actions return the page to show | `ui`, `api`, `model` |
 | `transactions-import` | Dropzone, preview, error and result panels, near-duplicate alert, the import flow hook, file checks, preview and execute actions | `ui`, `api`, `model` |
 | `transactions-export` | Export menu, download helper, export action, result and filter types | `ui`, `api`, `model` |
 | `period-select` | Month navigator | `ui` |
@@ -608,7 +608,7 @@ Where a context is declared depends on who reads it:
 
 Shape follows the value: dependencies that never change (ports) share one container; state that changes gets one narrow context per concept, with state and actions split when consumers differ.
 
-The three contexts that exist today: `BulkDeleteContext` (ARCH-08) and `RecurringBulkDeleteNoticeContext` (#377) are private strict contexts of `features/bulk-delete/ui`; `SidebarContext` is a private strict context of `widgets/app-frame/ui` (ARCH-09).
+The three contexts that exist today: `BulkDeleteContext` (ARCH-08) and `BulkDeleteNoticeContext` (#377, #412) are private strict contexts of `features/bulk-delete/ui`; `SidebarContext` is a private strict context of `widgets/app-frame/ui` (ARCH-09).
 
 The provider tree (`NextIntlClientProvider`, the theme provider, `PortsProvider`) lives in `app-shell/src/providers` (`AppProviders`). `AppDocument` of `app-shell/src/document` mounts it inside `<body>`, and the app's root layout renders `AppDocument`.
 

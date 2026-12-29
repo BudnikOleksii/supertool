@@ -11,6 +11,7 @@ import type { PauseRecurringTransactionAction } from '../api/create-pause-recurr
 import type { ResumeRecurringTransactionAction } from '../api/create-resume-recurring-transaction-action';
 
 import { RecurringTransactionRowActions } from './RecurringTransactionRowActions';
+import { ErrorCatcher } from './test-support/ErrorCatcher';
 import { TestMessages } from './test-support/TestMessages';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {
@@ -30,6 +31,9 @@ const DIALOG_TEXT = '$1,234.56, repeats every 2 weeks. Created transactions stay
 const EXPIRED_TEXT = 'The session is over. Sign in again.';
 const NOT_FOUND_TEXT = 'It no longer exists.';
 const NOT_FOUND_RESULT: ActionState = { status: 'error', code: 'NOT_FOUND', message: 'Raw' };
+const UNKNOWN_TEXT = 'Something went wrong.';
+const CONNECTION_ERROR = new TypeError('Failed to fetch');
+const REDIRECT_DIGEST = 'NEXT_REDIRECT;replace;/transactions/recurring;307;';
 const STATUS_CHANGE_LIST = [
   { name: 'Pause', status: 'active', action: pauseAction },
   { name: 'Resume', status: 'paused', action: resumeAction },
@@ -57,6 +61,17 @@ const getButton = (name: string): HTMLButtonElement =>
 
 const press = (name: string): void => {
   fireEvent.click(getButton(name));
+};
+
+const prepareRedirectError = (): Error =>
+  Object.assign(new Error('NEXT_REDIRECT'), { digest: REDIRECT_DIGEST });
+
+const renderInsideErrorCatcher = (status: Props['status']): void => {
+  const reportError = vi.spyOn(console, 'error').mockReturnValue(undefined);
+  onTestFinished(() => {
+    reportError.mockRestore();
+  });
+  render(<ErrorCatcher>{prepareActions(status)}</ErrorCatcher>, { wrapper: TestMessages });
 };
 
 const waitForButton = async (name: string, isDisabled: boolean): Promise<void> => {
@@ -167,6 +182,41 @@ describe.each(STATUS_CHANGE_LIST)('the button "$name"', ({ name, status, action 
     await waitForButton(name, true);
 
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps its row and shows a message when the request gets no answer', async () => {
+    action.mockRejectedValueOnce(CONNECTION_ERROR);
+    renderActions(status);
+
+    press(name);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(UNKNOWN_TEXT);
+    await waitForButton(name, false);
+  });
+
+  it('calls its action again after a request without an answer', async () => {
+    const nextRequest = prepareHeldRequest();
+    action.mockRejectedValueOnce(CONNECTION_ERROR).mockReturnValueOnce(nextRequest.promise);
+    renderActions(status);
+    press(name);
+    await screen.findByRole('alert');
+    await waitForButton(name, false);
+
+    press(name);
+    await waitForButton(name, true);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(action.mock.calls).toEqual([[INPUT], [INPUT]]);
+  });
+
+  it('lets a redirect of its action through', async () => {
+    action.mockRejectedValue(prepareRedirectError());
+    renderInsideErrorCatcher(status);
+
+    press(name);
+
+    await screen.findByText(REDIRECT_DIGEST);
   });
 });
 
@@ -318,5 +368,33 @@ describe('a delete that fails', () => {
 
     screen.getByText(DIALOG_TEXT);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('a delete whose action rejects', () => {
+  it('keeps the dialog open with a message without an answer, and works again', async () => {
+    deleteAction
+      .mockRejectedValueOnce(CONNECTION_ERROR)
+      .mockResolvedValueOnce({ status: 'success' });
+    renderActions();
+
+    confirmDelete();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(UNKNOWN_TEXT);
+    screen.getByText(DIALOG_TEXT);
+    await waitForButton('Yes, delete', false);
+
+    press('Yes, delete');
+    await waitUntilDialogIsClosed();
+    expect(deleteAction.mock.calls).toEqual([[INPUT], [INPUT]]);
+  });
+
+  it('lets a redirect through', async () => {
+    deleteAction.mockRejectedValue(prepareRedirectError());
+    renderInsideErrorCatcher('active');
+
+    confirmDelete();
+
+    await screen.findByText(REDIRECT_DIGEST);
   });
 });

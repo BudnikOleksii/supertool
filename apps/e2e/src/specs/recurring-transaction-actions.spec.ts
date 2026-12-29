@@ -5,6 +5,7 @@ import { expect } from '@playwright/test';
 import { PHONE_VIEWPORT } from '../constants/viewport';
 import { accountTest } from '../support/account-test';
 import { checkHasSideOverflow, checkIsInside } from '../support/element-box';
+import { loseConnection, restoreConnection } from '../support/lost-connection';
 import {
   createRuleOfToday,
   getRowList,
@@ -19,6 +20,7 @@ const ONE_ROW = 1;
 const NEXT_DATE_TEXT = /^Next date: /;
 const NO_MATCHES_TEXT = 'No recurring transaction has this status';
 const NOT_FOUND_TEXT = 'This recurring transaction no longer exists.';
+const CONNECTION_LOST_TEXT = 'Something went wrong. Please try again.';
 const RELOAD_MARK = 'data-not-reloaded';
 
 const getAction = (scope: Locator, name: string): Locator => scope.getByRole('button', { name });
@@ -140,5 +142,39 @@ accountTest.describe('recurring transactions: the actions of a row', () => {
     await expect(dialog.getByRole('alert')).toHaveText(NOT_FOUND_TEXT);
     await expect(getAction(dialog, 'Delete')).toBeFocused();
     await expect(dialog).toBeVisible();
+  });
+});
+
+accountTest.describe('recurring transactions: a lost connection', () => {
+  accountTest('leaves the row active until the pause works', async ({ page }) => {
+    await createRuleOfToday(page, AMOUNT);
+    const row = getRowList(page);
+    const nextDate = await readNextDate(row);
+    await loseConnection(page);
+
+    await getAction(row, 'Pause').click();
+    await expect(row.getByRole('alert')).toHaveText(CONNECTION_LOST_TEXT);
+    await expectActiveRow(row, nextDate);
+
+    await restoreConnection(page);
+    await getAction(row, 'Pause').click();
+    await expectPausedRow(row);
+    await expect(row.getByRole('alert')).toHaveCount(NONE);
+  });
+
+  accountTest('leaves the confirmation open until the delete works', async ({ page }) => {
+    await createRuleOfToday(page, AMOUNT);
+    await loseConnection(page);
+
+    await getAction(getRowList(page), 'Delete').click();
+    const dialog = page.getByRole('alertdialog');
+    await getAction(dialog, 'Delete').click();
+    await expect(dialog.getByRole('alert')).toHaveText(CONNECTION_LOST_TEXT);
+    await expect(dialog).toContainText(AMOUNT_TEXT);
+
+    await restoreConnection(page);
+    await getAction(dialog, 'Delete').click();
+    await expect(page.getByText('No recurring transactions yet')).toBeVisible();
+    await expect(dialog).toHaveCount(NONE);
   });
 });

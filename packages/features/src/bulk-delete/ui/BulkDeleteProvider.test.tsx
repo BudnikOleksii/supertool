@@ -3,22 +3,40 @@ import type { ComponentProps, ReactElement } from 'react';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transaction-bulk';
 import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { BulkDeleteTransactionsAction } from '../api/create-bulk-delete-transactions-action';
-import type { BulkDeleteResult } from '../model/bulk-delete-result';
+import type { BulkDeleteResult, BulkDeleteView } from '../model/bulk-delete-result';
 
+import { BulkDeleteNotice } from './BulkDeleteNotice';
 import { BulkDeleteProvider } from './BulkDeleteProvider';
+import { ErrorCatcher } from './test-support/ErrorCatcher';
 import { TransactionSelectCheckbox } from './TransactionSelectCheckbox';
 
-const refresh = vi.hoisted(() => vi.fn());
+const { refresh, replace, searchParams } = vi.hoisted(() => ({
+  refresh: vi.fn(),
+  replace: vi.fn(),
+  searchParams: { value: '' },
+}));
+
+vi.mock('next/navigation', async (importOriginal) => {
+  const { unstable_rethrow } = await importOriginal<{
+    unstable_rethrow: (error: unknown) => void;
+  }>();
+
+  return {
+    unstable_rethrow,
+    useSearchParams: () => new URLSearchParams(searchParams.value),
+  };
+});
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
   Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
-  useRouter: () => ({ refresh }),
+  usePathname: () => '/transactions',
+  useRouter: () => ({ refresh, replace }),
 }));
 
 const MESSAGES = {
@@ -40,6 +58,26 @@ const MESSAGES = {
   },
   session: { expired: 'The session is over. <link>Sign in</link> again.' },
 };
+const CURRENT_PAGE = 4;
+const VIEW: BulkDeleteView = {
+  kind: 'byDate',
+  period: '2025-02',
+  type: 'expense',
+  page: CURRENT_PAGE,
+  locale: 'en',
+};
+const SUCCESS: BulkDeleteResult = {
+  status: 'success',
+  deletedCount: 2,
+  failedList: [],
+  page: CURRENT_PAGE,
+};
+const PARTIAL: BulkDeleteResult = {
+  status: 'success',
+  deletedCount: 1,
+  failedList: [{ id: 'b', reason: 'NOT_FOUND' }],
+  page: CURRENT_PAGE,
+};
 const TOTAL_FAILURE: BulkDeleteResult = {
   status: 'success',
   deletedCount: 0,
@@ -47,25 +85,35 @@ const TOTAL_FAILURE: BulkDeleteResult = {
     { id: 'a', reason: 'NOT_FOUND' },
     { id: 'b', reason: 'NOT_FOUND' },
   ],
+  page: CURRENT_PAGE,
 };
 const REQUEST_FAILURE: BulkDeleteResult = { status: 'error', code: 'UNKNOWN' };
+const CONNECTION_ERROR = new TypeError('Failed to fetch');
+const REDIRECT_DIGEST = 'NEXT_REDIRECT;replace;/sign-in;307;';
+const PARTIAL_TEXT = 'Deleted 1, failed 1.';
 const TOTAL_FAILURE_TEXT = 'None of 2 could be deleted.';
 const REQUEST_FAILURE_TEXT = 'Something went wrong.';
 
+const scrollIntoView = vi.fn();
 const bulkDeleteAction = vi.fn<BulkDeleteTransactionsAction>();
 
-const prepareRows = (visibleIdList: string[]): ReactElement => (
+const prepareList = (content: ReactElement): ReactElement => (
   <NextIntlClientProvider locale="en" messages={MESSAGES}>
+    <BulkDeleteNotice itemKind="transaction">{content}</BulkDeleteNotice>
+  </NextIntlClientProvider>
+);
+
+const prepareRows = (visibleIdList: string[]): ReactElement =>
+  prepareList(
     <BulkDeleteProvider
       bulkDeleteAction={bulkDeleteAction}
       visibleIdList={visibleIdList}
-      view={{ kind: 'byDate' }}
+      view={VIEW}
     >
       <TransactionSelectCheckbox id="a" />
       <TransactionSelectCheckbox id="b" />
-    </BulkDeleteProvider>
-  </NextIntlClientProvider>
-);
+    </BulkDeleteProvider>,
+  );
 
 const renderRows = (visibleIdList = ['a', 'b']): RenderResult => render(prepareRows(visibleIdList));
 
@@ -108,10 +156,26 @@ const confirmDeleteOfBothRows = (): void => {
   clickButton('Yes, delete');
 };
 
-const deleteBothRows = (result: BulkDeleteResult): void => {
+const deleteBothRows = (result: BulkDeleteResult): RenderResult => {
   bulkDeleteAction.mockResolvedValue(result);
-  renderRows();
+  const view = renderRows();
   confirmDeleteOfBothRows();
+
+  return view;
+};
+
+const waitForClosedDialog = async (): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+};
+
+const waitForEnabledRows = async (): Promise<void> => {
+  await waitFor(() => {
+    screen.getAllByRole<HTMLButtonElement>('checkbox').forEach((checkbox) => {
+      expect(checkbox.disabled).toBe(false);
+    });
+  });
 };
 
 const waitForConfirmButton = async ({ isDisabled }: { isDisabled: boolean }): Promise<void> => {
@@ -156,9 +220,13 @@ const confirmAgainWithHeldRequest = async (
   return answer;
 };
 
+beforeEach(() => {
+  HTMLElement.prototype.scrollIntoView = scrollIntoView;
+  searchParams.value = 'period=2025-02&type=expense&page=4';
+});
+
 afterEach(() => {
-  bulkDeleteAction.mockReset();
-  refresh.mockReset();
+  vi.resetAllMocks();
 });
 
 describe('BulkDeleteProvider', () => {
@@ -198,14 +266,14 @@ describe('BulkDeleteProvider', () => {
   });
 
   it('hands the rows and the view to the action, then clears the selection', async () => {
-    deleteBothRows({ status: 'success', deletedCount: 2, failedList: [] });
+    deleteBothRows(SUCCESS);
 
     await waitFor(() => {
       expect(screen.queryByText('Delete transactions?')).toBeNull();
     });
     expect(bulkDeleteAction).toHaveBeenCalledExactlyOnceWith({
       idList: ['a', 'b'],
-      view: { kind: 'byDate' },
+      view: VIEW,
     });
     expect(screen.queryByRole('region')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
@@ -214,7 +282,7 @@ describe('BulkDeleteProvider', () => {
 
 describe('a selected row that leaves the list', () => {
   it('leaves the selection and the next delete too', async () => {
-    bulkDeleteAction.mockResolvedValue({ status: 'success', deletedCount: 1, failedList: [] });
+    bulkDeleteAction.mockResolvedValue({ ...SUCCESS, deletedCount: 1 });
     const { rerender } = renderRows();
     selectFirstRow();
     clickButton('Select all');
@@ -227,7 +295,7 @@ describe('a selected row that leaves the list', () => {
     await waitFor(() => {
       expect(bulkDeleteAction).toHaveBeenCalledExactlyOnceWith({
         idList: ['b'],
-        view: { kind: 'byDate' },
+        view: VIEW,
       });
     });
   });
@@ -260,11 +328,7 @@ describe('the limit of a selection', () => {
 
 describe('a bulk delete that fails', () => {
   it('says how many rows failed and selects none of them again', async () => {
-    deleteBothRows({
-      status: 'success',
-      deletedCount: 1,
-      failedList: [{ id: 'b', reason: 'NOT_FOUND' }],
-    });
+    deleteBothRows(PARTIAL);
 
     expect(await findAlertText()).toBe('Deleted 1, failed 1.');
     expect(getCheckedList()).toEqual(['false', 'false']);
@@ -375,5 +439,157 @@ describe('a bulk delete that is confirmed again after a failure', () => {
     await closeDialog();
 
     expect(refresh).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the message about a part that was not deleted', () => {
+  it('is in view after the dialog has closed', async () => {
+    deleteBothRows(PARTIAL);
+
+    await waitForClosedDialog();
+    expect(await findAlertText()).toBe(PARTIAL_TEXT);
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' });
+    expect(replace).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('stays when the rows leave the page', async () => {
+    const { rerender } = deleteBothRows(PARTIAL);
+    await waitForClosedDialog();
+    await waitForEnabledRows();
+
+    rerender(prepareList(<p>No transactions</p>));
+
+    screen.getByText('No transactions');
+    expect(screen.getByRole('alert').textContent).toBe(PARTIAL_TEXT);
+  });
+
+  it.each(['Delete selected', 'Clear'])('goes away on "%s"', async (name) => {
+    deleteBothRows(PARTIAL);
+    await waitForClosedDialog();
+    await waitForEnabledRows();
+    selectFirstRow();
+    expect(screen.getByRole('alert').textContent).toBe(PARTIAL_TEXT);
+
+    clickButton(name);
+
+    expect(screen.queryByRole('alert', { hidden: true })).toBeNull();
+  });
+});
+
+describe('the page after a bulk delete', () => {
+  it.each([
+    {
+      name: 'an earlier page',
+      page: 3,
+      query: { period: '2025-02', type: 'expense', page: '3' },
+    },
+    {
+      name: 'the first page without its number',
+      page: 1,
+      query: { period: '2025-02', type: 'expense' },
+    },
+  ])('is $name in the address, with the filter, and is read again', async ({ page, query }) => {
+    deleteBothRows({ ...PARTIAL, page });
+
+    expect(await findAlertText()).toBe(PARTIAL_TEXT);
+    expect(replace).toHaveBeenCalledExactlyOnceWith({ pathname: '/transactions', query });
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(replace).toHaveBeenCalledBefore(refresh);
+  });
+});
+
+describe('a bulk delete whose action rejects', () => {
+  it('keeps the page, the dialog and the selection without an answer', async () => {
+    bulkDeleteAction.mockRejectedValueOnce(CONNECTION_ERROR);
+    renderRows();
+    confirmDeleteOfBothRows();
+
+    expect(await findAlertText()).toBe(REQUEST_FAILURE_TEXT);
+    screen.getByRole('alertdialog');
+    expect(getCheckedList()).toEqual(['true', 'true']);
+    expect(replace).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('deletes the same rows when it is confirmed again', async () => {
+    const input = { idList: ['a', 'b'], view: VIEW };
+    bulkDeleteAction.mockRejectedValueOnce(CONNECTION_ERROR).mockResolvedValueOnce(SUCCESS);
+    renderRows();
+    confirmDeleteOfBothRows();
+    await findAlertText();
+    await waitForConfirmButton({ isDisabled: false });
+
+    clickButton('Yes, delete');
+
+    await waitForClosedDialog();
+    expect(bulkDeleteAction.mock.calls).toEqual([[input], [input]]);
+  });
+
+  it('lets a redirect of the action through', async () => {
+    const reportError = vi.spyOn(console, 'error').mockReturnValue(undefined);
+    onTestFinished(() => {
+      reportError.mockRestore();
+    });
+    bulkDeleteAction.mockRejectedValue(
+      Object.assign(new Error('NEXT_REDIRECT'), { digest: REDIRECT_DIGEST }),
+    );
+    render(<ErrorCatcher>{prepareRows(['a', 'b'])}</ErrorCatcher>);
+
+    confirmDeleteOfBothRows();
+
+    await screen.findByText(REDIRECT_DIGEST);
+  });
+});
+
+const confirmWithFocus = async (): Promise<void> => {
+  screen.getAllByRole('checkbox').forEach((checkbox) => {
+    fireEvent.click(checkbox);
+  });
+  clickButton('Delete selected');
+  await waitFor(() => {
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+  });
+  screen.getByRole('button', { name: 'Yes, delete' }).focus();
+  clickButton('Yes, delete');
+  await waitForConfirmButton({ isDisabled: true });
+};
+
+describe('the focus after a bulk delete that fails', () => {
+  it.each<[string, () => Promise<BulkDeleteResult>]>([
+    ['an error', async () => REQUEST_FAILURE],
+    ['no row deleted', async () => TOTAL_FAILURE],
+    ['no answer', async () => Promise.reject(CONNECTION_ERROR)],
+  ])('returns to the confirm button after %s', async (_name, settle) => {
+    const { promise, resolve } = prepareDeferred<undefined>();
+    bulkDeleteAction.mockReturnValueOnce(promise.then(settle));
+    renderRows();
+    await confirmWithFocus();
+    act(() => {
+      screen.getByRole('button', { name: 'Yes, delete' }).blur();
+    });
+
+    resolve(undefined);
+    await findAlertText();
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Yes, delete' }));
+    });
+  });
+
+  it('stays where the user moved it during the request', async () => {
+    const { promise, answer } = prepareHeldRequest();
+    bulkDeleteAction.mockReturnValueOnce(promise);
+    renderRows();
+    await confirmWithFocus();
+    const dialog = screen.getByRole('alertdialog');
+    act(() => {
+      dialog.focus();
+    });
+
+    await answer(REQUEST_FAILURE);
+    await waitForConfirmButton({ isDisabled: false });
+
+    expect(document.activeElement).toBe(dialog);
   });
 });

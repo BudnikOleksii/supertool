@@ -2,12 +2,12 @@ import type { RefObject } from 'react';
 
 import { useState, useTransition } from 'react';
 
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { useFocusAfterPending } from '@supertool/lib/src/focus-after-pending/use-focus-after-pending';
 
 import type { ManageRecurringTransactionInput } from '../../model/manage-recurring-transaction-input';
 
-import { useFocusAfterPending } from './use-focus-after-pending';
+import { fetchActionErrorCode } from './fetch-action-error-code';
 
 interface UseStatusChangeParams {
   changeAction: (input: ManageRecurringTransactionInput) => Promise<ActionState>;
@@ -32,11 +32,7 @@ export const useStatusChange = ({
   const handleChange = (): void => {
     setErrorCode(null);
     startTransition(async () => {
-      const result = await changeAction(input);
-
-      if (result.status !== 'success') {
-        setErrorCode(result.status === 'error' ? result.code : UNKNOWN_ERROR_CODE);
-      }
+      setErrorCode(await fetchActionErrorCode(() => changeAction(input)));
     });
   };
 
