@@ -40,13 +40,18 @@ const saveNewRule = async (page: Page): Promise<void> => {
   await expect(page).toHaveURL(LIST_URL_WITHOUT_QUERY);
 };
 
-export const createRuleOfToday = async (page: Page, amount: string): Promise<string> => {
-  await createCategory(page);
+export const addRuleOfToday = async (page: Page, amount: string): Promise<string> => {
   const today = await openNewForm(page);
   await fillPayment(page, amount);
   await saveNewRule(page);
 
   return today;
+};
+
+export const createRuleOfToday = async (page: Page, amount: string): Promise<string> => {
+  await createCategory(page);
+
+  return addRuleOfToday(page, amount);
 };
 
 export const openTransactionsOf = async (page: Page, date: string): Promise<void> => {

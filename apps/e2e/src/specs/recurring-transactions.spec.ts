@@ -17,11 +17,21 @@ import { getRowList, LIST_PATH } from '../support/recurring-transactions';
 
 const PAGE_SIZE = 50;
 const ONE_ROW = 1;
+const WHOLE = 1;
 const SECOND_PAGE_ROW_COUNT = 3;
 const PATH_BY_LOCALE = { en: LIST_PATH, uk: `/uk${LIST_PATH}` } as const;
 const CATEGORY_LABEL = `${RULE_CATEGORY.parentName} / ${RULE_CATEGORY.name}`;
 
 const EDIT_LINK_NAME = /^(?:Edit|Редагувати)$/;
+const CHECKBOX_NAME = /^(?:Select recurring transaction|Вибрати регулярну транзакцію)$/;
+const BAR_NAME = /^\d+ (?:selected|вибрано)$/;
+const FULL_BAR_NAME = /^50 (?:selected|вибрано)$/;
+const SELECT_ALL_NAME = /^(?:Select all|Вибрати всі)$/;
+const BAR_BUTTON_NAME_LIST = [
+  /^(?:Deselect all|Зняти вибір)$/,
+  /^(?:Clear|Очистити)$/,
+  /^(?:Delete|Видалити)$/,
+];
 const ACTION_BUTTON_NAME_LIST = [/^(?:Pause|Призупинити)$/, /^(?:Delete|Видалити)$/];
 
 const FULL_ROW_TEXT_LIST_BY_PATH = {
@@ -81,6 +91,7 @@ test.describe('recurring transactions: the list', () => {
 
       expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
       const valueList = [
+        firstRow.getByRole('checkbox', { name: CHECKBOX_NAME }),
         ...textList.map((text) => firstRow.getByText(text)),
         firstRow.getByRole('link', { name: EDIT_LINK_NAME }),
         ...ACTION_BUTTON_NAME_LIST.map((name) => firstRow.getByRole('button', { name })),
@@ -89,6 +100,24 @@ test.describe('recurring transactions: the list', () => {
         valueList.map((value) => checkIsInside(value, firstRow)),
       );
       expect(isInsideList).toEqual(valueList.map(() => true));
+    });
+
+    test(`fits a phone with every row selected on ${path}`, async ({ page }) => {
+      await page.setViewportSize(PHONE_VIEWPORT);
+      await page.goto(path);
+      const checkboxList = getRowList(page).getByRole('checkbox', { name: CHECKBOX_NAME });
+      await checkboxList.first().click();
+      const bar = page.getByRole('region', { name: BAR_NAME });
+      await bar.getByRole('button', { name: SELECT_ALL_NAME }).click();
+
+      await expect(bar).toHaveAccessibleName(FULL_BAR_NAME);
+      await expect(bar).toBeInViewport({ ratio: WHOLE });
+      await Promise.all(
+        BAR_BUTTON_NAME_LIST.map((name) =>
+          expect(bar.getByRole('button', { name })).toBeInViewport({ ratio: WHOLE }),
+        ),
+      );
+      expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
     });
   }
 
