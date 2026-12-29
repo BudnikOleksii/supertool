@@ -20,8 +20,12 @@ import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 
 import type { DialogMessage } from './use-bulk-delete';
+import type { BulkDeleteItemKind } from './use-item-translations';
+
+import { useItemTranslations } from './use-item-translations';
 
 interface Props {
+  itemKind: BulkDeleteItemKind;
   open: boolean;
   count: number;
   isPending: boolean;
@@ -31,6 +35,7 @@ interface Props {
 }
 
 export const BulkDeleteConfirmDialog: FC<Props> = ({
+  itemKind,
   open,
   count,
   isPending,
@@ -39,21 +44,22 @@ export const BulkDeleteConfirmDialog: FC<Props> = ({
   onConfirm,
 }) => {
   const translate = useTranslations(I18N_NAMESPACE.bulkDelete);
+  const translateItem = useItemTranslations(itemKind);
   const translateError = useTranslations(`${I18N_NAMESPACE.bulkDelete}.errors`);
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent size="sm">
         <AlertDialogHeader>
-          <AlertDialogTitle>{translate('confirmTitle')}</AlertDialogTitle>
-          <AlertDialogDescription>{translate('confirmBody', { count })}</AlertDialogDescription>
+          <AlertDialogTitle>{translateItem('confirmTitle')}</AlertDialogTitle>
+          <AlertDialogDescription>{translateItem('confirmBody', { count })}</AlertDialogDescription>
         </AlertDialogHeader>
 
         {message !== null && (
           <Alert variant="destructive">
             <AlertDescription>
               {message.kind === 'totalFailure' ? (
-                translate('totalFailure', { failed: message.failedCount })
+                translateItem('totalFailure', { failed: message.failedCount })
               ) : (
                 <ActionErrorMessage code={message.code} translateError={translateError} />
               )}

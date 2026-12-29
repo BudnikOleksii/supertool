@@ -1,7 +1,6 @@
 import { useCallback, useState, useTransition } from 'react';
 
-import type { BulkDeleteTransactionsAction } from '../../api/create-bulk-delete-transactions-action';
-import type { BulkDeleteResult, BulkDeleteView } from '../../model/bulk-delete-result';
+import type { BulkDeleteResult } from '../../model/bulk-delete-result';
 
 const EMPTY_LIST_LENGTH = 0;
 const NO_DELETIONS = 0;
@@ -12,8 +11,7 @@ export type DialogMessage =
   | { kind: 'totalFailure'; failedCount: number };
 
 interface UseBulkDeleteParams {
-  bulkDeleteAction: BulkDeleteTransactionsAction;
-  view: BulkDeleteView;
+  requestDelete: (idList: string[]) => Promise<BulkDeleteResult>;
   selectedIdSet: ReadonlySet<string>;
   onClearSelection: () => void;
   onPartialFailure: (deletedCount: number, failedCount: number) => void;
@@ -31,8 +29,7 @@ interface UseBulkDeleteResult {
 }
 
 export const useBulkDelete = ({
-  bulkDeleteAction,
-  view,
+  requestDelete,
   selectedIdSet,
   onClearSelection,
   onPartialFailure,
@@ -102,9 +99,9 @@ export const useBulkDelete = ({
 
     setDialogMessage(null);
     startTransition(async () => {
-      handleResult(await bulkDeleteAction({ idList: dialogIdList, view }));
+      handleResult(await requestDelete(dialogIdList));
     });
-  }, [bulkDeleteAction, dialogIdList, handleResult, view]);
+  }, [dialogIdList, handleResult, requestDelete]);
 
   return {
     dialogIdList,
