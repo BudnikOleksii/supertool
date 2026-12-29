@@ -33,7 +33,8 @@
 
 .income.income,
 .expense.expense {
-  font-size: min(var(--font-title-m-size), 7cqi);
+  font-size: min(var(--font-title-m-size), 6.5cqi);
+  white-space: nowrap;
 }
 
 .income {

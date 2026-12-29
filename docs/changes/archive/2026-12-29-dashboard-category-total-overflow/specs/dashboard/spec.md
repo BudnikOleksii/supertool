@@ -39,6 +39,12 @@ One transaction holds at most 999,999,999,999.99, and a total has no such limit.
 - THEN the tooltip shows the exact amounts
 - AND the whole tooltip lies inside the chart
 
+#### Scenario: The user reads a negative net
+
+- GIVEN a user with two expenses of 999,999,999,999.99 UAH in one month and no income
+- WHEN the user opens the dashboard for this month on a phone, on a tablet or on a desktop
+- THEN the summary shows the net -UAH 1,999,999,999,999.98 inside the card, on one line together with its minus sign
+
 #### Scenario: A total with more digits than a floating-point number holds
 
 - GIVEN a total of 99999999999999.99
