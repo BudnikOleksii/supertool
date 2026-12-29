@@ -20,7 +20,7 @@ import { Badge } from '@supertool/ui/src/badge/Badge';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import type { RenderRowActions } from '../recurring-transaction-list-slots';
+import type { RenderRowActions, RenderSelect } from '../recurring-transaction-list-slots';
 
 import styles from './RecurringTransactionCard.module.scss';
 
@@ -36,6 +36,7 @@ interface Props {
   recurringTransaction: RecurringTransactionResponseDto;
   listQuery: Record<string, string>;
   locale: string;
+  renderSelect: RenderSelect;
   renderRowActions: RenderRowActions;
 }
 
@@ -43,6 +44,7 @@ export const RecurringTransactionCard: FC<Props> = ({
   recurringTransaction,
   listQuery,
   locale,
+  renderSelect,
   renderRowActions,
 }) => {
   const translate = useTranslations(I18N_NAMESPACE.recurringTransactionsList);
@@ -53,6 +55,7 @@ export const RecurringTransactionCard: FC<Props> = ({
 
   return (
     <li className={styles.card}>
+      {renderSelect({ id })}
       <div className={styles.content}>
         <div className={styles.line}>
           <Typography variant="body-m" fontWeight="semibold" className={styles.amount}>

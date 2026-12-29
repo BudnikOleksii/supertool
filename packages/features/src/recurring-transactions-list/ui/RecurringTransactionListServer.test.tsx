@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
@@ -42,6 +42,10 @@ const prepareList = (params: RecurringTransactionsSearchParams): ReactNode | Pro
     params,
     locale: 'en',
     renderPagination: ({ page, limit, total }) => `page ${page}, ${limit} of ${total}`,
+    renderSelectionArea: ({ visibleIdList, children }) => (
+      <section aria-label={`selection of ${visibleIdList.join(', ')}`}>{children}</section>
+    ),
+    renderSelect: ({ id }) => <input type="checkbox" aria-label={`select ${id}`} />,
     renderRowActions: ({ id }) => <button type="button">{`actions of ${id}`}</button>,
   });
 
@@ -77,6 +81,17 @@ describe('RecurringTransactionListServer', () => {
     ]);
     screen.getByText('page 1, 50 of 60');
     expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it('puts the selection around the rows and the pagination, with the ids of the page', async () => {
+    answerWithNotes(['second', 'first'], ROWS_OF_TWO_PAGES);
+
+    await renderList();
+
+    const area = within(screen.getByRole('region', { name: 'selection of second, first' }));
+    area.getByRole('checkbox', { name: 'select second' });
+    area.getByRole('checkbox', { name: 'select first' });
+    area.getByText('page 1, 50 of 60');
   });
 
   it('asks for the status and the page of the URL', async () => {
@@ -117,6 +132,7 @@ describe('RecurringTransactionListServer', () => {
 
     screen.getByText(EMPTY_TITLE);
     screen.getByText('What they are for');
+    expect(screen.queryByRole('region')).toBeNull();
     expect(screen.queryByText(NO_MATCHES_TITLE)).toBeNull();
     expect(redirect).not.toHaveBeenCalled();
   });

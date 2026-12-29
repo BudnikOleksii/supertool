@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { RecurringTransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
 
-import type { RenderRowActions } from '../recurring-transaction-list-slots';
+import type { RenderRowActions, RenderSelect } from '../recurring-transaction-list-slots';
 
 import { buildRecurringTransaction } from '../test-support/build-recurring-transaction';
 import { TestMessages } from '../test-support/TestMessages';
@@ -16,6 +16,7 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {
 });
 
 const renderRowActions = vi.fn<RenderRowActions>();
+const renderSelect = vi.fn<RenderSelect>();
 
 const NOTE = 'Flat in the centre';
 
@@ -26,6 +27,7 @@ const renderCard = (override: Partial<RecurringTransactionResponseDto> = {}): vo
         recurringTransaction={buildRecurringTransaction(override)}
         listQuery={{ status: 'paused', page: '2' }}
         locale="en"
+        renderSelect={renderSelect}
         renderRowActions={renderRowActions}
       />
     </ul>,
@@ -35,6 +37,7 @@ const renderCard = (override: Partial<RecurringTransactionResponseDto> = {}): vo
 
 afterEach(() => {
   renderRowActions.mockReset();
+  renderSelect.mockReset();
 });
 
 describe('RecurringTransactionCard', () => {
@@ -52,6 +55,18 @@ describe('RecurringTransactionCard', () => {
         formattedAmount: '$1,234.56',
         formattedInterval: 'every 2 weeks',
       });
+    },
+  );
+
+  it.each(['active', 'paused', 'finished'] as const)(
+    'starts the row of a rule with the status %s with its checkbox',
+    (status) => {
+      renderSelect.mockImplementation(({ id }) => `select ${id}`);
+
+      renderCard({ status });
+
+      expect(screen.getByRole('listitem').textContent).toMatch(/^select rule-1/u);
+      expect(renderSelect).toHaveBeenCalledExactlyOnceWith({ id: 'rule-1' });
     },
   );
 

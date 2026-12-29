@@ -4,6 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 
 import { preparePageMetadata } from '@supertool/app-shell/src/document/prepare-page-metadata';
 import { loadRecurringTransactionsPage } from '@supertool/app-shell/src/page-loaders/load-recurring-transactions-page';
+import { bulkDeleteRecurringTransactions } from '@supertool/app-shell/src/server-actions/bulk-delete';
 import {
   deleteRecurringTransaction,
   pauseRecurringTransaction,
@@ -39,6 +40,7 @@ const RecurringTransactionsPage: FC<Props> = async (props) => {
       pauseRecurringTransactionAction={pauseRecurringTransaction}
       resumeRecurringTransactionAction={resumeRecurringTransaction}
       deleteRecurringTransactionAction={deleteRecurringTransaction}
+      bulkDeleteRecurringTransactionsAction={bulkDeleteRecurringTransactions}
     />
   );
 };
