@@ -12,10 +12,12 @@ import {
   getMiddleY,
   getSpaceBetween,
 } from '../support/element-box';
+import { expectSmallSpaceBetweenChildren } from '../support/small-space';
 
 const LONG_CATEGORY_NAME = 'Дохід (програмування)';
 const SHORT_CATEGORY_NAME = 'Їжа';
 const SHORT_SUBCATEGORY_NAME = 'Чай';
+const OTHER_SUBCATEGORY_NAME = 'Сир';
 const NAME_MAX_LENGTH = 100;
 const LONGEST_CATEGORY_NAME = 'щ'.repeat(NAME_MAX_LENGTH);
 const LONGEST_SUBCATEGORY_NAME = 'ж'.repeat(NAME_MAX_LENGTH);
@@ -323,6 +325,27 @@ test.describe('categories', () => {
     await expectButtonsNextToName(mainRow);
     await expectButtonsNextToName(getSubcategoryRow(page, LONG_CATEGORY_NAME));
     await expectButtonsNextToName(getSubcategoryRow(page, SHORT_SUBCATEGORY_NAME));
+  });
+
+  test('keeps 4 px between the texts of the header, the buttons of a row and the subcategories', async ({
+    page,
+  }) => {
+    await createCategory(page, SHORT_CATEGORY_NAME);
+    await createCategory(page, SHORT_SUBCATEGORY_NAME, SHORT_CATEGORY_NAME);
+    await createCategory(page, OTHER_SUBCATEGORY_NAME, SHORT_CATEGORY_NAME);
+    await openCategoryList(page, '/categories', DESKTOP_VIEWPORT);
+
+    const mainRow = getMainCategoryRow(page, SHORT_CATEGORY_NAME);
+    const subcategoryRow = getSubcategoryRow(page, SHORT_SUBCATEGORY_NAME);
+    await openCategory(mainRow);
+
+    await expectSmallSpaceBetweenChildren(
+      page.getByRole('heading', { level: 1 }).locator('..'),
+      'column',
+    );
+    await expectSmallSpaceBetweenChildren(mainRow.editLink.locator('..'), 'row');
+    await expectSmallSpaceBetweenChildren(subcategoryRow.editLink.locator('..'), 'row');
+    await expectSmallSpaceBetweenChildren(subcategoryRow.row.locator('..'), 'column');
   });
 
   test('deletes a category after confirmation', async ({ page }) => {

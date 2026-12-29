@@ -14,6 +14,24 @@ import {
   SAMPLE_PERIOD_LABEL,
   SAMPLE_TRANSPORT_AMOUNT_LIST,
 } from '../support/sample-transactions';
+import { expectSmallSpaces, expectSmallSpaceBetweenChildren } from '../support/small-space';
+
+const TWO_SUBCATEGORIES_FILE = {
+  name: 'two-subcategories.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from(
+    JSON.stringify(
+      ['Market', 'Bakery'].map((subcategory) => ({
+        Date: '03/01/2024 09:00:00',
+        Category: 'Food',
+        Subcategory: subcategory,
+        Type: 'Expense',
+        Amount: '10.25',
+        Currency: 'UAH',
+      })),
+    ),
+  ),
+};
 
 const VIEWPORT_BY_NAME = { desktop: DESKTOP_VIEWPORT, phone: PHONE_VIEWPORT };
 const SAMPLE_TOP_LEVEL_CATEGORY_COUNT = 4;
@@ -184,6 +202,20 @@ test.describe('transactions: add, edit, delete', () => {
     await expect(page.getByText('No transactions for this month')).toBeVisible();
   });
 });
+
+const getSpaceBeforeText = (icon: Locator): Promise<number> =>
+  icon.evaluate((element) => {
+    const text = element.nextSibling;
+
+    if (text === null) {
+      throw new Error('The icon has no text after it');
+    }
+
+    const range = document.createRange();
+    range.selectNodeContents(text);
+
+    return range.getBoundingClientRect().left - element.getBoundingClientRect().right;
+  });
 
 const importIncomeRows = async (page: Page, rowCount: number): Promise<void> => {
   const rowList = Array.from({ length: rowCount }, (_row, index) => ({
@@ -553,4 +585,29 @@ test.describe('transactions: by-category drill-down', () => {
       );
     });
   }
+});
+
+test.describe('transactions: the small spaces of the by-category pages', () => {
+  test('keeps 4 px between subcategories, between the lines of a transaction and in the back link', async ({
+    page,
+  }) => {
+    await page.goto('/transactions/import');
+    await page.locator('input[type="file"]').setInputFiles(TWO_SUBCATEGORIES_FILE);
+    await page.getByRole('button', { name: 'Preview import' }).click();
+    await page.getByRole('button', { name: 'Import 2 transactions' }).click();
+    await expect(page.getByText('Transactions imported: 2')).toBeVisible();
+
+    await page.goto(`/transactions/by-category?period=${SAMPLE_PERIOD}`);
+    await page.getByRole('button', { name: /^Food/ }).click();
+    const subcategory = page.getByRole('listitem').filter({ hasText: 'Bakery' });
+    await expectSmallSpaceBetweenChildren(subcategory.locator('..'), 'column');
+
+    await subcategory.getByRole('link').click();
+    const amount = getAmountList(page);
+    await expect(amount).toHaveText(['UAH 10.25']);
+    await expectSmallSpaceBetweenChildren(amount.locator('../..'), 'column');
+
+    const backIcon = page.getByRole('link', { name: 'Back to categories' }).locator('svg');
+    expectSmallSpaces([await getSpaceBeforeText(backIcon)]);
+  });
 });

@@ -59,6 +59,12 @@ What a run does:
   pnpm --filter @supertool/e2e test:e2e:update --build src/specs/visual.spec.ts
   ```
 
+- `test:e2e:update` leaves a baseline whose difference is below the tolerance. After a small intended shift run `test:e2e` with `--update-snapshots=all` instead, and commit only the files of the screens that you changed:
+
+  ```bash
+  pnpm --filter @supertool/e2e test:e2e --build --update-snapshots=all src/specs/visual.spec.ts
+  ```
+
 - An unexpected diff is a regression until proven otherwise. The HTML report shows expected / actual / diff.
 
 ## Writing specs

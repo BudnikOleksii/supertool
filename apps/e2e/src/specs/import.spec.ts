@@ -17,6 +17,7 @@ import {
   SAMPLE_TRANSACTION_COUNT,
   uploadSampleFile,
 } from '../support/sample-transactions';
+import { expectSmallSpaceBetweenChildren } from '../support/small-space';
 
 const INVALID_FILE_PATH = join(UPLOAD_FILE_DIR, 'invalid-transactions.json');
 const UNSUPPORTED_FILE_PATH = join(UPLOAD_FILE_DIR, 'unsupported-file.txt');
@@ -56,12 +57,12 @@ const WIDE_VIEWPORT_LIST = [
   { width: 1440, height: 900 },
 ];
 
-const SIMILAR_NAMES_FILE = {
+const prepareCategoriesFile = (categoryList: string[]) => ({
   name: 'similar-names.json',
   mimeType: 'application/json',
   buffer: Buffer.from(
     JSON.stringify(
-      ['Coffee', 'coffee'].map((category) => ({
+      categoryList.map((category) => ({
         Date: '03/01/2024 09:00:00',
         Category: category,
         Type: 'Expense',
@@ -70,7 +71,10 @@ const SIMILAR_NAMES_FILE = {
       })),
     ),
   ),
-};
+});
+
+const SIMILAR_NAMES_FILE = prepareCategoriesFile(['Coffee', 'coffee']);
+const TWO_SIMILAR_GROUPS_FILE = prepareCategoriesFile(['Coffee', 'coffee', 'Rent', 'rent']);
 
 const INVALID_ROW_COUNT = 30;
 const LISTED_ERROR_COUNT = 50;
@@ -282,6 +286,33 @@ test.describe('import: the layout', () => {
 
     expect(nameListBox.x).toBeCloseTo(titleBox.x);
     expect(nameListBox.y).toBeGreaterThanOrEqual(descriptionBox.y + descriptionBox.height);
+  });
+
+  test('keeps 4 px between the name and the size of a file, and between two row errors', async ({
+    page,
+  }) => {
+    await page.goto('/transactions/import');
+    await page.locator('input[type="file"]').setInputFiles(MANY_ERRORS_FILE);
+    await page.getByRole('button', { name: 'Preview import' }).click();
+
+    const fileName = page.getByText(MANY_ERRORS_FILE.name, { exact: true });
+    const errorList = page.getByRole('region', { name: 'Row errors' }).getByRole('list');
+
+    await expectSmallSpaceBetweenChildren(errorList, 'column');
+    await expectSmallSpaceBetweenChildren(fileName.locator('..'), 'column');
+  });
+
+  test('keeps 4 px between two groups of similar names', async ({ page }) => {
+    await page.goto('/transactions/import');
+    await page.locator('input[type="file"]').setInputFiles(TWO_SIMILAR_GROUPS_FILE);
+    await page.getByRole('button', { name: 'Preview import' }).click();
+
+    const groupList = page
+      .getByRole('alert')
+      .filter({ hasText: 'Similar category names found' })
+      .getByRole('list');
+
+    await expectSmallSpaceBetweenChildren(groupList, 'column');
   });
 
   test('puts the buttons under a long file name on a phone', async ({ page }) => {

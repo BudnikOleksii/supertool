@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { expectSmallSpaceBetweenChildren } from '../support/small-space';
+
 test.describe('mobile drawer', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/dashboard');
@@ -36,6 +38,22 @@ test.describe('mobile drawer', () => {
     await navigation.getByRole('link', { name: 'By category' }).click();
 
     await expect(page).toHaveURL(/\/transactions\/by-category/);
+  });
+
+  test('keeps 4 px between the entries and between the pages of an open group', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Open menu' }).click();
+
+    const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
+    const groupButton = navigation.getByRole('button', { name: 'Transactions' });
+    const groupPage = navigation.getByRole('link', { name: 'By category' });
+    await groupButton.click();
+    await expect(groupPage).toBeVisible();
+
+    await expectSmallSpaceBetweenChildren(navigation, 'column');
+    await expectSmallSpaceBetweenChildren(groupButton.locator('..'), 'column');
+    await expectSmallSpaceBetweenChildren(groupPage.locator('..'), 'column');
   });
 
   test('closes with the Escape key', async ({ page }) => {

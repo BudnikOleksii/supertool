@@ -75,13 +75,9 @@ const PUSH_VALUE_OPTION_SET = new Set([
   '--receive-pack',
   '--exec',
 ]);
-const XARGS_VALUE_OPTION_SET = new Set(['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a']);
-const TIMEOUT_VALUE_OPTION_SET = new Set(['-s', '-k', '--signal', '--kill-after']);
 // Each of these makes git work on another checkout than the one of the current directory.
 const GIT_LOCATION_ASSIGNMENT_PATTERN = /^GIT_(?:DIR|WORK_TREE|COMMON_DIR)=/;
 const GIT_LOCATION_OPTION_PATTERN = /^--(?:git-dir|work-tree)(?:=|$)/;
-// `env -iC /other` and `sudo -iu dev`: a flag in front of the option that takes the value.
-const GROUPED_FLAG_PATTERN = /^-[0irtv]+(?=[A-Za-z])/;
 // GNU `env` takes every unique start of a long option: `--c` is `--chdir`.
 const ENV_DIRECTORY_OPTION_PATTERN = /^(?:-C|--c)/;
 // `env -S <text>` splits the text into a new command line. `--s…` is short for `--split-string`.
@@ -100,13 +96,67 @@ const ENV_VALUE_OPTION_SET = new Set([
   '-a',
   ...['--chdir', '--unset', '--argv0'].flatMap(listShortenedOptions),
 ]);
+const prepareValueOptionSet = (shortList, longList) =>
+  new Set([...shortList, ...longList.flatMap(listShortenedOptions)]);
+// GNU and BSD together: `-J`, `-R` and `-S` are options of BSD only.
+const XARGS_VALUE_OPTION_SET = prepareValueOptionSet(
+  ['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a', '-J', '-R', '-S'],
+  ['--arg-file', '--delimiter', '--max-args', '--max-chars', '--max-procs', '--process-slot-var'],
+);
+const TIMEOUT_VALUE_OPTION_SET = prepareValueOptionSet(['-s', '-k'], ['--signal', '--kill-after']);
+const NICE_VALUE_OPTION_SET = prepareValueOptionSet(['-n'], ['--adjustment']);
+const STDBUF_VALUE_OPTION_SET = prepareValueOptionSet(
+  ['-i', '-o', '-e'],
+  ['--input', '--output', '--error'],
+);
+const SUDO_VALUE_OPTION_SET = prepareValueOptionSet(
+  ['-u', '-g', '-h', '-p', '-C', '-D', '-R', '-T', '-U', '-r', '-t'],
+  [
+    '--user',
+    '--group',
+    '--host',
+    '--prompt',
+    '--close-from',
+    '--chdir',
+    '--chroot',
+    '--command-timeout',
+    '--other-user',
+    '--role',
+    '--type',
+  ],
+);
+// `env -iC /other` and `sudo -nu dev`: flags in front of the option that takes the value. `-i` of
+// `xargs` is not here: the rest of its word is its own value, so `-iR` takes no next word.
+const prepareGroupedFlagPattern = (flagText) => new RegExp(`^-[${flagText}]+(?=[A-Za-z])`);
 const OPTION_WRAPPER_MAP = new Map([
-  ['env', { valueOptionSet: ENV_VALUE_OPTION_SET }],
-  ['sudo', { valueOptionSet: new Set(['-u', '-g']) }],
-  ['stdbuf', { valueOptionSet: new Set(['-u', '-g']) }],
-  ['nice', { valueOptionSet: new Set(['-n']) }],
-  ['timeout', { valueOptionSet: TIMEOUT_VALUE_OPTION_SET, hasOperand: true }],
-  ['xargs', { valueOptionSet: XARGS_VALUE_OPTION_SET }],
+  [
+    'env',
+    { valueOptionSet: ENV_VALUE_OPTION_SET, groupedFlagPattern: prepareGroupedFlagPattern('0iv') },
+  ],
+  [
+    'sudo',
+    {
+      valueOptionSet: SUDO_VALUE_OPTION_SET,
+      groupedFlagPattern: prepareGroupedFlagPattern('ABbEeHiKklNnPSsVv'),
+    },
+  ],
+  ['stdbuf', { valueOptionSet: STDBUF_VALUE_OPTION_SET }],
+  ['nice', { valueOptionSet: NICE_VALUE_OPTION_SET }],
+  [
+    'timeout',
+    {
+      valueOptionSet: TIMEOUT_VALUE_OPTION_SET,
+      groupedFlagPattern: prepareGroupedFlagPattern('fpv'),
+      hasOperand: true,
+    },
+  ],
+  [
+    'xargs',
+    {
+      valueOptionSet: XARGS_VALUE_OPTION_SET,
+      groupedFlagPattern: prepareGroupedFlagPattern('0oprtx'),
+    },
+  ],
 ]);
 const DOCKER_DIRECT_DELETE_SET = new Set(['rm', 'rmi']);
 const DOCKER_OBJECT_SET = new Set([
@@ -635,11 +685,12 @@ const checkIsAssignment = (value) => ASSIGNMENT_PATTERN.test(value);
 const checkIsHuskyOff = (value) => /^HUSKY=(?:0|false)$/.test(value);
 
 // Returns the names of the skipped options.
-const skipOptions = (remainingList, valueOptionSet) => {
+const skipOptions = (remainingList, { valueOptionSet, groupedFlagPattern }) => {
   const optionList = [];
 
   while (remainingList.at(FIRST_INDEX)?.value.startsWith('-')) {
-    const option = remainingList.shift().value.replace(GROUPED_FLAG_PATTERN, '-');
+    const word = remainingList.shift().value;
+    const option = groupedFlagPattern === undefined ? word : word.replace(groupedFlagPattern, '-');
 
     optionList.push(option);
 
@@ -662,10 +713,10 @@ const skipAssignments = (remainingList) => {
   return listValue(assignmentList);
 };
 
-const skipWrapperOptions = (remainingList, { valueOptionSet, hasOperand = false }) => {
-  const optionList = skipOptions(remainingList, valueOptionSet);
+const skipWrapperOptions = (remainingList, optionWrapper) => {
+  const optionList = skipOptions(remainingList, optionWrapper);
 
-  if (hasOperand) {
+  if (optionWrapper.hasOperand) {
     remainingList.shift();
   }
 

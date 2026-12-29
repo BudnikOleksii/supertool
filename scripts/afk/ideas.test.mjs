@@ -377,3 +377,36 @@ describe('afk:ideas review', () => {
     expect(await getExitCode(review)).toBe(EXIT_CODE.USAGE);
   });
 });
+
+describe('a later round of the review', () => {
+  it('refuses to call an idea a duplicate again after the owner opened it', async () => {
+    const ctx = createTestContext();
+    const original = seedIdea(ctx);
+    const number = seedIdea(ctx);
+    const extraList = ['--duplicate-of', String(original)];
+
+    await runReview(ctx, { number, verdict: 'duplicate', extraList });
+    ctx.clock.advanceMinutes(1);
+    ctx.gh.seedReopened({ number });
+    const { output } = await runReview(ctx, { number, verdict: 'duplicate', extraList });
+
+    expect(output.error.code).toBe('opened-again');
+    expect(await readIdea(ctx, number)).toMatchObject({
+      state: 'open',
+      commentCount: 1,
+      labelNameList: ['idea', 'propose'],
+    });
+  });
+
+  it('finds the start of the round when the case of the label differs', async () => {
+    const ctx = createTestContext();
+    const number = seedIdea(ctx);
+
+    await runReview(ctx, { number, verdict: 'doubtful' });
+    ctx.clock.advanceMinutes(1);
+    ctx.gh.seedLabel({ number, labelName: 'Propose' });
+    const { output } = await runReview(ctx, { number, verdict: 'worth' });
+
+    expect(output.verdict).toBe('worth');
+  });
+});
