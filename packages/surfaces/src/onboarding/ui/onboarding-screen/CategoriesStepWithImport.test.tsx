@@ -286,3 +286,60 @@ describe('CategoriesStepWithImport: an out-of-date preview', () => {
     expect(screen.queryByText(OUTDATED_TITLE)).toBeNull();
   });
 });
+
+const SESSION_TEXT = 'session expired';
+const UNKNOWN_TEXT = 'Something went wrong. Please try again.';
+
+const getAlertTextList = (): (string | null)[] =>
+  screen.queryAllByRole('alert').map((alert) => alert.textContent);
+
+const retryAfterFailure = async (buttonName: string, runningName: string): Promise<void> => {
+  const retryButton = await screen.findByRole('button', { name: buttonName });
+  expect(getAlertTextList()).toEqual([SESSION_TEXT]);
+
+  fireEvent.click(retryButton);
+  await screen.findByRole('button', { name: runningName });
+};
+
+const expectOnlyNewFailure = async (): Promise<void> => {
+  await screen.findByText(UNKNOWN_TEXT);
+  expect(getAlertTextList()).toEqual([UNKNOWN_TEXT]);
+};
+
+describe('CategoriesStepWithImport: the message of a failed preview or import', () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('goes away while the next preview runs, and only a new failure is shown', async () => {
+    const nextPreview = prepareDeferred<PreviewState>();
+    previewImportAction
+      .mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' })
+      .mockReturnValueOnce(nextPreview.promise);
+    renderStep();
+    selectValidFile();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview import' }));
+
+    await retryAfterFailure('Preview import', 'Analyzing file…');
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    nextPreview.resolve({ status: 'error', code: 'UNKNOWN' });
+    await expectOnlyNewFailure();
+  });
+
+  it('goes away while the next import runs, and only a new failure is shown', async () => {
+    const execution = prepareDeferred<Awaited<ReturnType<ExecuteTransactionImportAction>>>();
+    previewImportAction.mockResolvedValueOnce({ status: 'success', preview: PREVIEW });
+    executeImportAction
+      .mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' })
+      .mockReturnValueOnce(execution.promise);
+    renderStep();
+    await startImport();
+
+    await retryAfterFailure('Import 2 transactions', 'Importing…');
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    execution.resolve({ status: 'error', code: 'UNKNOWN' });
+    await expectOnlyNewFailure();
+  });
+});
