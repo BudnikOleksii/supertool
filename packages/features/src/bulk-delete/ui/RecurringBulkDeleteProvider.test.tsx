@@ -305,6 +305,7 @@ describe('a bulk delete of which some rules no longer exist', () => {
   it('keeps the message when the rows leave the page', async () => {
     const { rerender } = deleteBothRows(PARTIAL);
     await waitForClosedDialog();
+    await waitForEnabledRows();
 
     rerender(prepareList(<p>No rules</p>));
 
