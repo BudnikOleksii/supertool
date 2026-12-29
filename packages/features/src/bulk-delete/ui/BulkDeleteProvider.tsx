@@ -13,11 +13,11 @@ import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import type { BulkDeleteTransactionsAction } from '../api/create-bulk-delete-transactions-action';
 import type { BulkDeleteView } from '../model/bulk-delete-result';
 
-import { BulkDeleteActionBar } from './bulk-delete-provider/BulkDeleteActionBar';
-import { BulkDeleteConfirmDialog } from './bulk-delete-provider/BulkDeleteConfirmDialog';
-import { useBarMessage } from './bulk-delete-provider/use-bar-message';
-import { useBulkDelete } from './bulk-delete-provider/use-bulk-delete';
-import { useTransactionSelection } from './bulk-delete-provider/use-transaction-selection';
+import { BulkDeleteActionBar } from './bulk-delete-area/BulkDeleteActionBar';
+import { BulkDeleteConfirmDialog } from './bulk-delete-area/BulkDeleteConfirmDialog';
+import { useBarMessage } from './bulk-delete-area/use-bar-message';
+import { useBulkDelete } from './bulk-delete-area/use-bulk-delete';
+import { useTransactionSelection } from './bulk-delete-area/use-transaction-selection';
 import { BulkDeleteContext } from './selection-context/bulk-delete-context';
 
 const EMPTY_SELECTION = 0;
