@@ -148,6 +148,16 @@ const waitForClosedDialog = async (): Promise<void> => {
   });
 };
 
+const waitForEnabledRows = async (): Promise<void> => {
+  await waitFor(() => {
+    screen
+      .getAllByRole<HTMLButtonElement>('checkbox', { name: 'Select rule' })
+      .forEach((checkbox) => {
+        expect(checkbox.disabled).toBe(false);
+      });
+  });
+};
+
 const closeDialog = async (): Promise<void> => {
   await waitFor(() => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Cancel' }).disabled).toBe(false);
@@ -306,6 +316,7 @@ describe('a bulk delete of which some rules no longer exist', () => {
   it.each(['Delete selected', 'Clear'])('takes the message away on "%s"', async (name) => {
     deleteBothRows(PARTIAL);
     await waitForClosedDialog();
+    await waitForEnabledRows();
     selectBothRows();
     expect(screen.getByRole('alert').textContent).toBe(PARTIAL_TEXT);
 
