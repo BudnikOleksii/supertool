@@ -17,3 +17,4 @@ One transaction holds at most 999,999,999,999.99, and the total of a category ha
 - WHEN the user opens the view by category on a phone or on a desktop
 - THEN the category shows UAH 1,999,999,999,999.98
 - AND the total ends before the link to the transactions of the category
+- AND each subcategory of the open category shows UAH 999,999,999,999.99, inside its row

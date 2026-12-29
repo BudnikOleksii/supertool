@@ -6,7 +6,7 @@ Files that change:
 
 - `apps/api/src/modules/analytics/analytics.repository.ts`, `apps/api/test/integration/analytics-cache.integration.spec.ts`, `apps/api/AGENTS.md`
 - `packages/shared/core/src/primitives/money/format-amount.ts` and its test, `packages/typescript-config/base.json`
-- `packages/features/src/analytics/ui/`: the tests of `dashboard-trend/` and `dashboard-daily-spending/`, `DashboardSummary.tsx` and its SCSS when 3.3 needs them
+- `packages/features/src/analytics/ui/`: `DashboardSummary.module.scss`, the tests of `dashboard-trend/` and `dashboard-daily-spending/`; only when 3.4 needs them `DashboardTopCategories.module.scss`, `DashboardBreakdown.module.scss` and `bar-chart/bar-chart-style.ts`
 - `packages/features/src/transactions-by-category/ui/ByCategoryAccordion.module.scss`
 - `apps/e2e/src/specs/large-totals.spec.ts` (new)
 - `docs/specs/dashboard/spec.md`, `docs/specs/transactions/spec.md`, and this folder
@@ -15,7 +15,7 @@ Files that change:
 
 | Item | Proof |
 |---|---|
-| B1 | `analytics-cache.integration.spec.ts` (the five reads of the cards), `format-amount.test.ts` (every digit), `DashboardTrendContent.test.tsx` and `DashboardDailySpendingContent.test.tsx` (the tooltips), `large-totals.spec.ts` (the cards on the screen) |
+| B1 | `analytics-cache.integration.spec.ts` (the five reads of the cards), `format-amount.test.ts` (every digit), `DashboardTrendContent.test.tsx` and `DashboardDailySpendingContent.test.tsx` (the tooltips), `large-totals.spec.ts` (the cards and the tooltips on the screen) |
 | B2 | `analytics-cache.integration.spec.ts` (the totals by category), `format-amount.test.ts`, `large-totals.spec.ts` (the list on the screen) |
 | A1 | the tests of 1.1 to 1.4: the red run before 1.5 and the green run after it, both in the PR body |
 | A2 | 4.3 |
@@ -41,17 +41,23 @@ Add a `describe` "totals above the largest amount" to `analytics-cache.integrati
 
 ## 3. The screens in a browser
 
-New spec `large-totals.spec.ts` with `accountTest`. Arrange through the import screen with an in-memory JSON file, like `TWO_SUBCATEGORIES_FILE` in `transactions.spec.ts`: two expenses of `999999999999.99` UAH in March 2024, category Food, subcategories Market and Bakery.
+New spec `large-totals.spec.ts` with `accountTest`. Arrange through the import screen with an in-memory JSON file, like `TWO_SUBCATEGORIES_FILE` in `transactions.spec.ts`. Six rows of `999999999999.99` UAH in March 2024: four incomes on different days in one category, and two expenses on one day in category Food, subcategories Market and Bakery. So the income is `UAH 3,999,999,999,999.96`, the expense and the net are `UAH 1,999,999,999,999.98`: all three figures of the summary are large at the same time, which is its widest case. The phone is `PHONE_VIEWPORT` (390 px).
 
-- [ ] 3.1 Dashboard at 1280×800, 768×1024 and 412×839: the expense and the net of the summary, the row of Food in "Top categories" and in "Expenses by category" show the exact total; each of these amounts lies inside its card (`checkIsInside`); the charts "Daily spending" and "Income vs. expense trend" are there; no text starts with "Couldn’t load".
-- [ ] 3.2 By category at 1280×800 and 412×839: Food shows the exact total, and its right edge is not beyond the left edge of the link "View Food transactions".
-- [ ] 3.3 Run the spec with `--build`. Where an amount leaves its place, fix the styles and not the test. Expected: `.meta` of `ByCategoryAccordion.module.scss` is too wide for a phone; let it shrink and wrap (`flex-wrap: wrap`, `justify-content: flex-end`, no `flex-shrink: 0`), so the total goes below the count and still ends on the common line. If a figure of the summary leaves its column, give it `overflow-wrap: anywhere`. Never shorten an amount or cut it with an ellipsis.
-- [ ] 3.4 The by-category tests of `transactions.spec.ts` and `visual.spec.ts` are green with no changed baseline: usual amounts look as before.
-- [ ] 3.5 Visual QA as `docs/ai/knowledge/visual-qa.md` says: both screens with these totals, both themes, both sizes, `en` and `uk`.
+Write 3.1 to 3.3 first and run them with `--build` before any style changes; then do 3.4. Where an amount leaves its place, fix the styles and not the test.
+
+- [ ] 3.1 Dashboard at 1280×800, 1024×768 (the sidebar becomes static there), 768×1024 (the summary gets three columns there) and on the phone. The income, the expense and the net of the summary, and the row of Food in "Top categories" and in "Expenses by category", show the exact total. Each of these amounts lies inside its card (`checkIsInside`), and no card has side overflow (`checkHasSideOverflow`), because the box of a paragraph can be narrower than its text. The charts "Daily spending" and "Income vs. expense trend" are there; no text starts with "Couldn’t load".
+- [ ] 3.2 The chart tooltips on the phone, pointed at like in "shows the whole tooltip" of `dashboard.spec.ts`: the trend at March 2024 shows both exact amounts, the daily spending at the day of the expenses shows the exact amount, and each tooltip lies inside its chart.
+- [ ] 3.3 By category at 1280×800 and on the phone: Food shows the exact total, and its right edge is not beyond the left edge of the link "View Food transactions". Open Food: Market and Bakery each show `UAH 999,999,999,999.99`, inside their row.
+- [ ] 3.4 The styles. Never shorten an amount, break it in the middle or cut it with an ellipsis.
+  - Expected, `DashboardSummary.module.scss`: three equal columns are too narrow for three such amounts at 768 and 1024 px. From `media-m` on, make the row a wrapping flex row (`flex-flow: row wrap`) with `.stat` at `flex: 1 1 0` and `min-width: max-content`: usual amounts keep three equal columns, and a figure that does not fit goes to the next line whole.
+  - Always, whether 3.3 is red or not, `.meta` of `ByCategoryAccordion.module.scss`: it has almost no room to spare on a phone. Let it shrink and wrap (`flex-wrap: wrap`, `justify-content: flex-end`, no `flex-shrink: 0`), so the total goes below the count and still ends on the common line.
+  - Only when 3.1 or 3.2 is red there: `.values` of `DashboardTopCategories.module.scss` and `DashboardBreakdown.module.scss` (wrap in the same way), and the tooltip in `bar-chart-style.ts` (let its text wrap between the name and the amount, with a width limit).
+- [ ] 3.5 `dashboard.spec.ts`, the by-category tests of `transactions.spec.ts` and `visual.spec.ts` are green with no changed baseline: usual amounts look as before.
+- [ ] 3.6 Visual QA as `docs/ai/knowledge/visual-qa.md` says: both screens with these totals, the chart tooltips on a phone included, both themes, both sizes, `en` and `uk`.
 
 ## 4. Docs, archive and gates
 
 - [ ] 4.1 Apply the two deltas to `docs/specs/dashboard/spec.md` (after "The cards show the figures of the range") and `docs/specs/transactions/spec.md` (after "The view by category shows what every category adds up to").
 - [ ] 4.2 Move this folder to `docs/changes/archive/<YYYY-MM-DD>-dashboard-category-total-overflow/`.
 - [ ] 4.3 `pnpm gates` is green on the last commit of the branch.
-- [ ] 4.4 PR body: the red and the green run of section 1 (A1), the last line of 4.3, the result of 3.1 to 3.4, and the knowledge delta (`apps/api/AGENTS.md`).
+- [ ] 4.4 PR body: the red and the green run of section 1 (A1), the last line of 4.3, the result of 3.1 to 3.5, and the knowledge delta (`apps/api/AGENTS.md`).
