@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { checkIsStorageReference } from './web-storage.mjs';
+import { getFrontendLocation } from '../support/frontend-location.mjs';
+import { checkIsStorageReference, checkMayUseStorage, webStorage } from './web-storage.mjs';
 
 const prepareIdentifier = (prepareParent) => {
   const node = { type: 'Identifier', name: 'localStorage' };
@@ -71,5 +73,53 @@ describe('checkIsStorageReference', () => {
 
       expect(checkIsStorageReference(node)).toBe(false);
     });
+  });
+});
+
+describe('checkMayUseStorage', () => {
+  it('allows the adapter key-value-store only', () => {
+    expect(
+      checkMayUseStorage(getFrontendLocation('packages/adapters/key-value-store/src/x.ts')),
+    ).toBe(true);
+    [
+      'packages/adapters/env/src/x.ts',
+      'packages/key-value-store/src/x.ts',
+      'packages/features/src/key-value-store/ui/x.ts',
+      'packages/app-shell/src/providers/x.ts',
+      'apps/money-tracker/src/app/error.tsx',
+    ].forEach((file) => {
+      expect(checkMayUseStorage(getFrontendLocation(file))).toBe(false);
+    });
+  });
+});
+
+describe('webStorage', () => {
+  const listMessages = (filename) => {
+    const messageList = [];
+    const visitor = webStorage.create({
+      cwd: '/repo',
+      filename: `/repo/${filename}`,
+      report: ({ message }) => messageList.push(message),
+    });
+
+    visitor.Identifier?.(prepareIdentifier(() => ({ type: 'ExpressionStatement' })));
+
+    return messageList;
+  };
+
+  it('tells to use the port, or to create it together with its adapter', () => {
+    expect(listMessages('packages/features/src/theme/ui/read-theme.ts')).toEqual([
+      'localStorage is used only in packages/adapters/key-value-store. Use the port KeyValueStore; when it does not exist yet, create it together with its adapter.',
+    ]);
+  });
+
+  it('reports nothing in the adapter', () => {
+    expect(listMessages('packages/adapters/key-value-store/src/x.ts')).toEqual([]);
+  });
+
+  it('names no package scope, so that another repository can take the file unchanged', () => {
+    const source = readFileSync(new URL('web-storage.mjs', import.meta.url), 'utf8');
+
+    expect(source).not.toMatch(/@[a-z][\w-]*\//u);
   });
 });

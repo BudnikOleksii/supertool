@@ -1,4 +1,4 @@
-import { getContextLocation } from '../support/frontend-location.mjs';
+import { getContextLocation, UNIT } from '../support/frontend-location.mjs';
 import {
   checkIsGlobalObject,
   getPatternKeyNameList,
@@ -9,8 +9,13 @@ export const RULE_ID = 'adapter-boundaries/web-storage';
 
 export const STORAGE_NAME_LIST = ['localStorage', 'sessionStorage'];
 
+const KEY_VALUE_STORE_ADAPTER = 'key-value-store';
+
 const prepareMessage = (name) =>
-  `${name} is not used anywhere: there is no storage port. Keep the state on the server, or add a port in §5 first.`;
+  `${name} is used only in packages/adapters/${KEY_VALUE_STORE_ADAPTER}. Use the port KeyValueStore; when it does not exist yet, create it together with its adapter.`;
+
+export const checkMayUseStorage = (location) =>
+  location.unit === UNIT.ADAPTER && location.name === KEY_VALUE_STORE_ADAPTER;
 
 export const checkIsStorageReference = (node) => {
   const { parent } = node;
@@ -32,11 +37,15 @@ export const checkIsStorageReference = (node) => {
 export const webStorage = {
   meta: {
     type: 'problem',
-    docs: { description: 'Forbids localStorage and sessionStorage in every form.' },
+    docs: {
+      description: 'Forbids localStorage and sessionStorage outside the adapter key-value-store.',
+    },
     schema: [],
   },
   create(context) {
-    if (getContextLocation(context) === undefined) {
+    const location = getContextLocation(context);
+
+    if (location === undefined || checkMayUseStorage(location)) {
       return {};
     }
 
