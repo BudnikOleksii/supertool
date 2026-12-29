@@ -2,7 +2,7 @@
 id: DEBT-08
 title: Carried-over product scope and process agreements from the BMAD backlog
 workstream: backlog
-status: issue
+status: done
 issue: 244
 depends_on: [SDD-05]
 touches: [docs/modernization/]
@@ -23,7 +23,7 @@ Triage is done (2026-12-21): the verdicts are in the tables below. `human_gate` 
 Triage rules (owner, 2026-12-21; decisions T-66, T-67 and T-68 in [decisions.md](../decisions.md)): frontend debt is not fixed on its own, it travels with the slice or wave that moves its code and becomes an acceptance item there; an item already fixed on `main` is closed with its evidence; code work happens only in separate stories or cards, never on a whole DEBT card at once. Every item was re-verified against `main` at `5c0a3a7` on 2026-12-21.
 - No new product feature starts before ARCH-10: each one would add code to a structure the migration is moving (T-67).
 - Code facts: the recurring-transactions nav entry is a disabled stub in `AppShellSection.tsx`; rate limiting uses in-memory storage and the analytics cache is an in-process `Map`.
-- **The card stays `todo`**: row 1 is [PRD 001](../../product/prds/001-recurring-transactions/prd.md) with the stories #369 to #377, and they are not all built yet. Rows 5–11 are in `docs/sdd/spec.md` §3.3 since 2026-12-21: the code reviewer checks them as check 7.8 (`.claude/skills/afk-code-reviewer/SKILL.md`), and each row says when its finding is a must-fix (missing test, spec mismatch, the kinds of T-65) or a nit.
+- **The card is `done`** since 2026-12-29: row 1 is [PRD 001](../../product/prds/001-recurring-transactions/prd.md) with the stories #369 to #377, all merged. Budgets and an audit log (row 2) come back as ideas when the owner wants them. Rows 5–11 are in `docs/sdd/spec.md` §3.3 since 2026-12-21: the code reviewer checks them as check 7.8 (`.claude/skills/afk-code-reviewer/SKILL.md`), and each row says when its finding is a must-fix (missing test, spec mismatch, the kinds of T-65) or a nit.
 
 ## Deferred product scope
 | # | Item | Ids | Notes | Verdict |
