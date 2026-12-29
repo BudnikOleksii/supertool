@@ -2,6 +2,7 @@ import type { Locator } from '@playwright/test';
 
 const HALF_DIVISOR = 2;
 const FIRST_NEXT_INDEX = 1;
+const SINGLE_LINE_COUNT = 1;
 
 export type Direction = 'column' | 'row';
 
@@ -28,6 +29,44 @@ export const checkIsInside = async (inner: Locator, outer: Locator): Promise<boo
 
 export const checkHasSideOverflow = (locator: Locator): Promise<boolean> =>
   locator.evaluate((element) => element.scrollWidth > element.clientWidth);
+
+export const checkIsOnOneLine = async (locator: Locator): Promise<boolean> => {
+  const lineCount = await locator.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+
+    return new Set([...range.getClientRects()].map(({ top }) => top)).size;
+  });
+
+  return lineCount === SINGLE_LINE_COUNT;
+};
+
+export const checkIsTextInsideContentBox = async (
+  text: Locator,
+  container: Locator,
+): Promise<boolean> => {
+  const [textSide, contentSide] = await Promise.all([
+    text.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const { left, right } = range.getBoundingClientRect();
+
+      return { left, right };
+    }),
+    container.evaluate((element) => {
+      const { left, right } = element.getBoundingClientRect();
+      const { paddingLeft, paddingRight, borderLeftWidth, borderRightWidth } =
+        getComputedStyle(element);
+
+      return {
+        left: left + Number.parseFloat(paddingLeft) + Number.parseFloat(borderLeftWidth),
+        right: right - Number.parseFloat(paddingRight) - Number.parseFloat(borderRightWidth),
+      };
+    }),
+  ]);
+
+  return textSide.left >= contentSide.left && textSide.right <= contentSide.right;
+};
 
 export const getMiddleY = async (locator: Locator): Promise<number> => {
   const box = await getBox(locator);

@@ -4,7 +4,13 @@ import { expect } from '@playwright/test';
 
 import { PHONE_VIEWPORT } from '../constants/viewport';
 import { accountTest as test } from '../support/account-test';
-import { checkHasSideOverflow, checkIsInside, getBox } from '../support/element-box';
+import {
+  checkHasSideOverflow,
+  checkIsInside,
+  checkIsOnOneLine,
+  checkIsTextInsideContentBox,
+  getBox,
+} from '../support/element-box';
 
 const LARGEST_AMOUNT = '999999999999.99';
 const EXPENSE_DATE = '03/16/2024 09:00:00';
@@ -32,15 +38,29 @@ const ROW_LIST = [
     Currency: 'UAH',
   })),
 ];
-const LARGE_TOTALS_FILE = {
-  name: 'large-totals.json',
-  mimeType: 'application/json',
-  buffer: Buffer.from(JSON.stringify(ROW_LIST)),
-};
+const EXTRA_EXPENSE_ROW_LIST = [
+  '03/03/2024 09:00:00',
+  '03/04/2024 09:00:00',
+  '03/05/2024 09:00:00',
+  '03/06/2024 09:00:00',
+  '03/07/2024 09:00:00',
+  '03/08/2024 09:00:00',
+  '03/10/2024 09:00:00',
+  '03/11/2024 09:00:00',
+  '03/12/2024 09:00:00',
+].map((date) => ({
+  Date: date,
+  Category: 'Food',
+  Subcategory: 'Market',
+  Type: 'Expense',
+  Amount: LARGEST_AMOUNT,
+  Currency: 'UAH',
+}));
 
 const INCOME_TOTAL = 'UAH 3,999,999,999,999.96';
 const EXPENSE_TOTAL = 'UAH 1,999,999,999,999.98';
 const SUBCATEGORY_TOTAL = 'UAH 999,999,999,999.99';
+const LONGER_EXPENSE_TOTAL = 'UAH 10,999,999,999,999.89';
 const FIGURE_LIST = [
   { label: 'Income', amount: INCOME_TOTAL },
   { label: 'Expense', amount: EXPENSE_TOTAL },
@@ -94,15 +114,47 @@ const expectShownInside = async (amount: Locator, container: Locator): Promise<v
   await expect(amount).toBeVisible();
   expect(await checkIsInside(amount, container)).toBe(true);
   expect(await checkHasSideOverflow(amount)).toBe(false);
+  expect(await checkIsOnOneLine(amount)).toBe(true);
+  expect(await checkIsTextInsideContentBox(amount, container)).toBe(true);
 };
 
-test.beforeEach(async ({ page }) => {
+const importRows = async (page: Page, rowList: object[]): Promise<void> => {
   await page.goto('/transactions/import');
-  await page.locator('input[type="file"]').setInputFiles(LARGE_TOTALS_FILE);
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'large-totals.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(rowList)),
+  });
   await page.getByRole('button', { name: 'Preview import' }).click();
-  await page.getByRole('button', { name: `Import ${ROW_LIST.length} transactions` }).click();
-  await expect(page.getByText(`Transactions imported: ${ROW_LIST.length}`)).toBeVisible();
-});
+  await page.getByRole('button', { name: `Import ${rowList.length} transactions` }).click();
+  await expect(page.getByText(`Transactions imported: ${rowList.length}`)).toBeVisible();
+};
+
+const expectCategoryTotalsInsideRows = async (page: Page, total: string): Promise<void> => {
+  await Promise.all(
+    CATEGORY_CARD_TITLE_LIST.flatMap((title) => {
+      const row = getCard(page, title).getByRole('listitem').filter({ hasText: 'Food' });
+
+      return ['Food', total].map((text) =>
+        expectShownInside(row.getByText(text, { exact: true }), row),
+      );
+    }),
+  );
+};
+
+const expectTotalBeforeArrow = async (page: Page, amount: string): Promise<void> => {
+  const category = page.locator('[data-slot="accordion-item"]').filter({ hasText: 'Food' });
+  const total = category.getByText(amount, { exact: true });
+  await expectShownInside(total, category);
+
+  const totalBox = await getBox(total);
+  const arrowBox = await getBox(page.getByRole('button', { name: /^Food/ }).locator('svg'));
+  const linkBox = await getBox(page.getByRole('link', { name: 'View Food transactions' }));
+  expect(totalBox.x + totalBox.width).toBeLessThanOrEqual(arrowBox.x);
+  expect(totalBox.x + totalBox.width).toBeLessThanOrEqual(linkBox.x);
+};
+
+test.beforeEach(({ page }) => importRows(page, ROW_LIST));
 
 test.describe('totals above the largest amount: the dashboard', () => {
   for (const [name, viewport] of Object.entries(DASHBOARD_VIEWPORT_BY_NAME)) {
@@ -113,24 +165,16 @@ test.describe('totals above the largest amount: the dashboard', () => {
       const summaryCard = getCardList(page).filter({
         has: page.getByText('Net', { exact: true }),
       });
+      const summaryContent = summaryCard.locator('[data-slot="card-content"]');
 
       await Promise.all(
         FIGURE_LIST.map(({ label, amount }) => {
           const figure = summaryCard.getByText(label, { exact: true }).locator('..');
 
-          return expectShownInside(figure.getByText(amount, { exact: true }), summaryCard);
+          return expectShownInside(figure.getByText(amount, { exact: true }), summaryContent);
         }),
       );
-      await Promise.all(
-        CATEGORY_CARD_TITLE_LIST.flatMap((title) => {
-          const card = getCard(page, title);
-          const row = card.getByRole('listitem').filter({ hasText: 'Food' });
-
-          return ['Food', EXPENSE_TOTAL].map((text) =>
-            expectShownInside(row.getByText(text, { exact: true }), card),
-          );
-        }),
-      );
+      await expectCategoryTotalsInsideRows(page, EXPENSE_TOTAL);
       await Promise.all(
         CHART_CARD_TITLE_LIST.map((title) =>
           expect(getCard(page, title).locator('.recharts-surface').first()).toBeVisible(),
@@ -181,12 +225,7 @@ test.describe('totals above the largest amount: the view by category', () => {
       await page.goto(BY_CATEGORY_PATH);
 
       const category = page.locator('[data-slot="accordion-item"]').filter({ hasText: 'Food' });
-      const total = category.getByText(EXPENSE_TOTAL, { exact: true });
-      await expectShownInside(total, category);
-
-      const totalBox = await getBox(total);
-      const linkBox = await getBox(page.getByRole('link', { name: 'View Food transactions' }));
-      expect(totalBox.x + totalBox.width).toBeLessThanOrEqual(linkBox.x);
+      await expectTotalBeforeArrow(page, EXPENSE_TOTAL);
 
       await page.getByRole('button', { name: /^Food/ }).click();
 
@@ -199,4 +238,15 @@ test.describe('totals above the largest amount: the view by category', () => {
       );
     });
   }
+});
+
+test('shows a category total with one more digit on a narrow phone', async ({ page }) => {
+  await importRows(page, EXTRA_EXPENSE_ROW_LIST);
+  await page.setViewportSize(PHONE_VIEWPORT_BY_NAME['narrow phone']);
+
+  await page.goto(DASHBOARD_PATH);
+  await expectCategoryTotalsInsideRows(page, LONGER_EXPENSE_TOTAL);
+
+  await page.goto(BY_CATEGORY_PATH);
+  await expectTotalBeforeArrow(page, LONGER_EXPENSE_TOTAL);
 });
