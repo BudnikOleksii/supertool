@@ -1,0 +1,16 @@
+/*
+ * No app loads this file. It names the custom properties that code sets at run time, so that
+ * the rule no-unknown-custom-properties knows them.
+ */
+:root {
+  /* Base UI sets these on the popup of a select, a combobox or a menu. */
+  --anchor-width: initial;
+  --available-width: initial;
+  --available-height: initial;
+
+  /* packages/shared/ui/src/aspect-ratio/AspectRatio.tsx */
+  --aspect-ratio: initial;
+
+  /* DashboardBreakdown.tsx and DashboardTopCategories.tsx in packages/features/src/analytics/ui/ */
+  --bar-width: initial;
+}

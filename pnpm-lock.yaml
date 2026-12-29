@@ -1129,6 +1129,9 @@ importers:
       '@stylistic/stylelint-config':
         specifier: 6.1.0
         version: 6.1.0(stylelint@18.2.0)
+      postcss-scss:
+        specifier: 4.0.9
+        version: 4.0.9(postcss@8.5.35)
       stylelint:
         specifier: 'catalog:'
         version: 18.2.0

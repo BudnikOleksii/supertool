@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 import { PHONE_VIEWPORT } from '../constants/viewport';
-import { checkIsInside, getBox } from '../support/element-box';
+import { checkIsInside, getBox, getSpaceBetween } from '../support/element-box';
 import { forceTheme } from '../support/force-theme';
+import { expectSmallSpaces, expectSmallSpaceBetweenChildren } from '../support/small-space';
 
 const LATEST_SEEDED_MONTH = {
   dateFrom: '2025-02-01',
@@ -18,6 +19,8 @@ const PLOT_POINT_LIST = [
   { month: 'first', share: 0.02 },
   { month: 'last', share: 0.98 },
 ];
+const DATE_FILTER_LABEL_LIST = ['From', 'To'];
+const CARD_TITLE_LIST = ['Top categories', 'Expenses by category', 'Recent transactions'];
 const DECEMBER_RANGE_QUERY = 'dateFrom=2024-12-01&dateTo=2024-12-31';
 
 test.describe('dashboard', () => {
@@ -95,6 +98,41 @@ test.describe('dashboard', () => {
     await expect(page).toHaveURL(/\/transactions/);
     await expect(page.getByRole('heading', { name: 'Transactions' })).toBeVisible();
   });
+});
+
+test.describe('dashboard: the small spaces', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto(`/dashboard?${DECEMBER_RANGE_QUERY}`);
+  });
+
+  test('keeps 4 px between the label and the amount of a figure', async ({ page }) => {
+    const figure = page.getByText('Net', { exact: true }).locator('..');
+
+    await expectSmallSpaceBetweenChildren(figure, 'column');
+  });
+
+  for (const label of DATE_FILTER_LABEL_LIST) {
+    test(`keeps 4 px between the label and the field of the filter "${label}"`, async ({
+      page,
+    }) => {
+      const field = page.getByRole('textbox', { name: label, exact: true });
+      const fieldLabel = page.getByRole('main').getByText(label, { exact: true });
+
+      await expect(field).toBeVisible();
+      expectSmallSpaces([await getSpaceBetween(fieldLabel, field)]);
+    });
+  }
+
+  for (const title of CARD_TITLE_LIST) {
+    test(`keeps 4 px between the parts of a row in the card "${title}"`, async ({ page }) => {
+      const cardContent = page
+        .getByRole('main')
+        .locator('[data-slot="card-content"]')
+        .filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+
+      await expectSmallSpaceBetweenChildren(cardContent.getByRole('listitem').first(), 'column');
+    });
+  }
 });
 
 test.describe('dashboard: the date fields', () => {

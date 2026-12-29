@@ -12,6 +12,7 @@ import {
   SAMPLE_TRANSACTION_COUNT,
   uploadSampleFile,
 } from '../support/sample-transactions';
+import { expectSmallSpaceBetweenChildren } from '../support/small-space';
 
 const EMPTY_DASHBOARD_HEADING_LIST = [
   'Dashboard',
@@ -92,7 +93,9 @@ test.describe('onboarding', () => {
     await expectNoSkippedHeadingLevel(page);
 
     await page.getByRole('button', { name: 'Use default categories' }).click();
-    await expect(page.getByText('Default categories added')).toBeVisible();
+    const resultTitle = page.getByText('Default categories added');
+    await expect(resultTitle).toBeVisible();
+    await expectSmallSpaceBetweenChildren(resultTitle.locator('..'), 'column');
 
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(/\/dashboard/);

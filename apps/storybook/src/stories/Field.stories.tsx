@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
+import { expect, within } from 'storybook/test';
+
 import {
   Field,
   FieldDescription,
@@ -23,6 +25,9 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+const SPACE_BETWEEN_ERRORS = 4;
+const WHOLE_PIXEL_DIGITS = 0;
 
 export const Default: Story = {
   render: () => (
@@ -80,4 +85,14 @@ export const WithSeveralErrors: Story = {
       />
     </Field>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const lengthBox = canvas.getByText('Use at least 8 characters.').getBoundingClientRect();
+    const digitBox = canvas.getByText('Use at least one digit.').getBoundingClientRect();
+
+    await expect(digitBox.top - lengthBox.bottom).toBeCloseTo(
+      SPACE_BETWEEN_ERRORS,
+      WHOLE_PIXEL_DIGITS,
+    );
+  },
 };

@@ -12,10 +12,38 @@
   --radius-full: 50%;
 
   --spacing: 4px;
-
-  @for $i from 2 through 32 {
-    --spacing-#{$i}: calc(var(--spacing) * #{$i});
-  }
+  --spacing-1: calc(var(--spacing) * 1);
+  --spacing-2: calc(var(--spacing) * 2);
+  --spacing-3: calc(var(--spacing) * 3);
+  --spacing-4: calc(var(--spacing) * 4);
+  --spacing-5: calc(var(--spacing) * 5);
+  --spacing-6: calc(var(--spacing) * 6);
+  --spacing-7: calc(var(--spacing) * 7);
+  --spacing-8: calc(var(--spacing) * 8);
+  --spacing-9: calc(var(--spacing) * 9);
+  --spacing-10: calc(var(--spacing) * 10);
+  --spacing-11: calc(var(--spacing) * 11);
+  --spacing-12: calc(var(--spacing) * 12);
+  --spacing-13: calc(var(--spacing) * 13);
+  --spacing-14: calc(var(--spacing) * 14);
+  --spacing-15: calc(var(--spacing) * 15);
+  --spacing-16: calc(var(--spacing) * 16);
+  --spacing-17: calc(var(--spacing) * 17);
+  --spacing-18: calc(var(--spacing) * 18);
+  --spacing-19: calc(var(--spacing) * 19);
+  --spacing-20: calc(var(--spacing) * 20);
+  --spacing-21: calc(var(--spacing) * 21);
+  --spacing-22: calc(var(--spacing) * 22);
+  --spacing-23: calc(var(--spacing) * 23);
+  --spacing-24: calc(var(--spacing) * 24);
+  --spacing-25: calc(var(--spacing) * 25);
+  --spacing-26: calc(var(--spacing) * 26);
+  --spacing-27: calc(var(--spacing) * 27);
+  --spacing-28: calc(var(--spacing) * 28);
+  --spacing-29: calc(var(--spacing) * 29);
+  --spacing-30: calc(var(--spacing) * 30);
+  --spacing-31: calc(var(--spacing) * 31);
+  --spacing-32: calc(var(--spacing) * 32);
 
   --page-padding-block: var(--spacing-6);
   --page-padding-inline: var(--spacing-4);
