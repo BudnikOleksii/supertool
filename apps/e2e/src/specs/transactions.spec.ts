@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, Request } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
@@ -54,6 +54,10 @@ const PARTIAL_TEXT = 'Deleted 1 transaction. 1 could not be deleted.';
 const CONNECTION_LOST_TEXT = 'Something went wrong. Please try again.';
 const FIRST_SELECTED_AMOUNT = 'UAH 30.00';
 const SECOND_SELECTED_AMOUNT = 'UAH 120.50';
+
+const checkIsPageLoadWithoutCategory = (request: Request): boolean =>
+  ADDRESS_WITHOUT_CATEGORY.test(request.url()) &&
+  request.headers()['next-router-prefetch'] === undefined;
 
 const getAmountList = (page: Page): Locator =>
   page.getByRole('main').getByRole('listitem').getByText(AMOUNT_PATTERN);
@@ -613,10 +617,12 @@ test.describe('transactions: the month navigator', () => {
       pageLoad.release = resolve;
     });
     await page.route(ADDRESS_WITHOUT_CATEGORY, async (route) => {
-      await released;
+      if (checkIsPageLoadWithoutCategory(route.request())) {
+        await released;
+      }
       await route.continue();
     });
-    const firstDrop = page.waitForRequest(ADDRESS_WITHOUT_CATEGORY);
+    const firstDrop = page.waitForRequest(checkIsPageLoadWithoutCategory);
 
     await page.goto(`/transactions?period=2024-02&categoryId=${DELETED_CATEGORY_ID}`);
     await firstDrop;

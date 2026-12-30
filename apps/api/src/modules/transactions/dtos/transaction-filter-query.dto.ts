@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsNotEmpty, IsOptional, IsString, Matches } from 'class-validator';
+import { IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
+import { TRANSACTION_SEARCH_MAX_LENGTH } from '@supertool/config/src/api-limits/transaction-search';
 import {
   DEFAULT_SORT_BY,
   DEFAULT_SORT_ORDER,
@@ -67,4 +68,11 @@ export class TransactionFilterQueryDto {
   @IsOptional()
   @IsIn(TRANSACTION_SORT_ORDER_LIST)
   sortOrder?: TransactionSortOrder;
+
+  @ApiPropertyOptional({ maxLength: TRANSACTION_SEARCH_MAX_LENGTH })
+  @IsOptional()
+  @IsString()
+  @MaxLength(TRANSACTION_SEARCH_MAX_LENGTH)
+  @IsNulFree()
+  search?: string;
 }

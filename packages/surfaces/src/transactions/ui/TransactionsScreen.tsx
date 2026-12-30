@@ -121,6 +121,7 @@ export const TransactionsScreen: FC<Props> = ({
               sortOrder: params.sortOrder,
               ...(params.type === undefined ? {} : { type: params.type }),
               ...(params.categoryId === undefined ? {} : { categoryId: params.categoryId }),
+              ...(params.search === undefined ? {} : { search: params.search }),
             }}
           />
           <Button

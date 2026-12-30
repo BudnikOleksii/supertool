@@ -14,6 +14,7 @@ import type { TransactionImportPreviewResponseDto } from './dtos/transaction-imp
 import type { TransactionImportResponseDto } from './dtos/transaction-import-response.dto';
 import type { ExistingCategory } from './transactions.repository';
 
+import { ImportCategoryMissingError } from '../../shared/errors/import-category-missing-error';
 import {
   buildMainCategoryKey,
   buildSubcategoryKey,
@@ -177,6 +178,19 @@ const buildCategoryNamesToCreate = (
   };
 };
 
+const buildOutdatedPreviewError = (cause?: Error): ConflictException =>
+  new ConflictException(
+    {
+      code: ErrorCode.Conflict,
+      message: 'The preview does not describe this import any more. Preview the file again',
+    },
+    { cause },
+  );
+
+const rethrowImportError = (error: unknown): never => {
+  throw error instanceof ImportCategoryMissingError ? buildOutdatedPreviewError(error) : error;
+};
+
 const buildPreviewCheck =
   ({
     userId,
@@ -202,10 +216,7 @@ const buildPreviewCheck =
     });
 
     if (resultToken !== previewToken) {
-      throw new ConflictException({
-        code: ErrorCode.Conflict,
-        message: 'The preview does not describe this import any more. Preview the file again',
-      });
+      throw buildOutdatedPreviewError();
     }
   };
 
@@ -222,14 +233,16 @@ export class TransactionsImportService {
     previewToken?: string,
   ): Promise<TransactionImportResponseDto> {
     const recordList = parseImportFile(file);
-    const report = await this.transactionsRepository.runImport({
-      userId,
-      recordList,
-      checkResult:
-        previewToken === undefined
-          ? undefined
-          : buildPreviewCheck({ userId, fileContent: file.buffer, previewToken }),
-    });
+    const report = await this.transactionsRepository
+      .runImport({
+        userId,
+        recordList,
+        checkResult:
+          previewToken === undefined
+            ? undefined
+            : buildPreviewCheck({ userId, fileContent: file.buffer, previewToken }),
+      })
+      .catch(rethrowImportError);
 
     this.analyticsCache.invalidateUser(userId);
 

@@ -347,6 +347,7 @@ describe('the character U+0000 in a query over HTTP (Testcontainers Postgres)', 
     { path: TRANSACTIONS_PATH, query: '', field: 'search' },
     { path: TRANSACTIONS_PATH, query: '', field: 'categoryId' },
     { path: EXPORT_PATH, query: 'format=csv&', field: 'categoryId' },
+    { path: EXPORT_PATH, query: 'format=csv&', field: 'search' },
   ])('GET $path with U+0000 in $field answers 400', async ({ path, query, field }) => {
     const { cookie } = await prepareFixture();
 

@@ -705,7 +705,7 @@ The system SHALL reject a request to the transaction endpoints with status 400, 
 #### Scenario: A query parameter with U+0000
 
 - GIVEN a signed-in user
-- WHEN the client lists transactions with `%00` in `search` or `categoryId`, or exports them with `%00` in `categoryId`
+- WHEN the client lists transactions with `%00` in `search` or `categoryId`, or exports them with `%00` in `search` or `categoryId`
 - THEN the response is 400 with the error code `VALIDATION_ERROR` and a message that names the parameter
 
 #### Scenario: A transaction id with U+0000

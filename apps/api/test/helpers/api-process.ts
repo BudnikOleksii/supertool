@@ -18,7 +18,7 @@ const STOP_TIMEOUT_MS = 10_000;
 
 export const REQUEST_TIMEOUT_MS = 10_000;
 
-interface Operator {
+export interface Operator {
   email: string;
   password: string;
 }
@@ -28,6 +28,7 @@ interface StartApiProcessOptions {
   nodeEnv: 'development' | 'test' | 'production';
   databaseUrl: string;
   operator: Operator;
+  entryFile?: 'main.js' | 'seed.js';
 }
 
 export interface ApiProcess {
@@ -43,6 +44,7 @@ export interface ApiProcess {
   waitUntilHealthy: () => Promise<void>;
   fetchHealth: () => Promise<Response>;
   signInAsOperator: () => Promise<Response>;
+  waitForExitCode: () => Promise<number | null>;
   stop: () => Promise<void>;
 }
 
@@ -68,12 +70,18 @@ const getFreePort = async (): Promise<number> => {
 };
 
 const spawnApi = (
-  { outputDirectory, nodeEnv, databaseUrl, operator }: StartApiProcessOptions,
+  {
+    outputDirectory,
+    nodeEnv,
+    databaseUrl,
+    operator,
+    entryFile = 'main.js',
+  }: StartApiProcessOptions,
   baseUrl: string,
 ): RunningProcess => {
   let standardOutput = '';
   let errorOutput = '';
-  const childProcess = spawn(process.execPath, [join(outputDirectory, 'main.js')], {
+  const childProcess = spawn(process.execPath, [join(outputDirectory, entryFile)], {
     env: {
       NODE_ENV: nodeEnv,
       PORT: new URL(baseUrl).port,
@@ -132,6 +140,18 @@ const createWaitUntil =
     }
   };
 
+const waitForExitCode = async ({
+  childProcess,
+  checkHasExited,
+}: RunningProcess): Promise<number | null> => {
+  if (childProcess.stdout.closed && childProcess.stderr.closed && checkHasExited()) {
+    return childProcess.exitCode;
+  }
+  await once(childProcess, 'close', { signal: AbortSignal.timeout(START_TIMEOUT_MS) });
+
+  return childProcess.exitCode;
+};
+
 const fetchHealth = async (baseUrl: string): Promise<Response> =>
   fetch(`${baseUrl}${HEALTH_PATH}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
 
@@ -171,6 +191,7 @@ export const startApiProcess = async (options: StartApiProcessOptions): Promise<
       waitUntil('the first healthy answer', START_TIMEOUT_MS, async () => checkIsHealthy(baseUrl)),
     fetchHealth: async () => fetchHealth(baseUrl),
     signInAsOperator: async () => signIn(baseUrl, options.operator),
+    waitForExitCode: async () => waitForExitCode(runningProcess),
     stop: async () => stopProcess(runningProcess),
   };
 };

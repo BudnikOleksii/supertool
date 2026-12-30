@@ -82,6 +82,7 @@ export class TransactionsService {
         dateTo: filters.dateTo,
         type: filters.type,
         categoryId: filters.categoryId,
+        search: filters.search,
         sortBy: filters.sortBy ?? DEFAULT_SORT_BY,
         sortOrder: filters.sortOrder ?? DEFAULT_SORT_ORDER,
       },

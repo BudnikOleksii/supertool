@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 
 import { TRANSACTION_IMPORT_MAX_ROWS } from '@supertool/config/src/api-limits/transaction-import';
@@ -13,6 +13,7 @@ import {
   VALID_IMPORT_ROW,
   WRONG_ROW_LIST,
 } from '../../../test/helpers/import-rows';
+import { ImportCategoryMissingError } from '../../shared/errors/import-category-missing-error';
 import { buildImportKeyList } from '../../shared/transaction-import/build-import-key';
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';
 import { TransactionsImportService } from './transactions-import.service';
@@ -273,6 +274,41 @@ describe('TransactionsImportService', () => {
         childCategoriesCreated: 4,
         nearDuplicateClusterList: [expectedCluster],
       });
+    });
+  });
+
+  describe('importTransactions that the repository refuses', () => {
+    it('answers a missing category with a conflict that asks for a new preview', async () => {
+      const repositoryDouble = buildRepositoryDouble();
+      const cause = new ImportCategoryMissingError();
+      repositoryDouble.runImport.mockRejectedValue(cause);
+
+      const importing = buildService(repositoryDouble).importTransactions(
+        'user-id',
+        buildJsonFile([VALID_IMPORT_ROW]),
+      );
+
+      await expect(importing).rejects.toBeInstanceOf(ConflictException);
+      await expect(importing).rejects.toMatchObject({
+        cause,
+        response: {
+          code: ErrorCode.Conflict,
+          message: expect.stringContaining('Preview the file again'),
+        },
+      });
+    });
+
+    it('passes on another error as it is', async () => {
+      const repositoryDouble = buildRepositoryDouble();
+      const error = new Error('no connection');
+      repositoryDouble.runImport.mockRejectedValue(error);
+
+      const importing = buildService(repositoryDouble).importTransactions(
+        'user-id',
+        buildJsonFile([VALID_IMPORT_ROW]),
+      );
+
+      await expect(importing).rejects.toBe(error);
     });
   });
 

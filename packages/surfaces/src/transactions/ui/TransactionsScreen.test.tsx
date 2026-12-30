@@ -166,8 +166,12 @@ describe('TransactionsScreen', () => {
   });
 
   it.each([
-    ['the filters of the view', PARAMS, { type: 'expense', categoryId: 'food' }],
-    ['the whole month', { ...PARAMS, type: undefined, categoryId: undefined }, {}],
+    ['the filters of the view', PARAMS, { type: 'expense', categoryId: 'food', search: 'coffee' }],
+    [
+      'the whole month',
+      { ...PARAMS, type: undefined, categoryId: undefined, search: undefined },
+      {},
+    ],
   ])('exports %s', async (_name, params, filters) => {
     exportTransactions.mockResolvedValue({ status: 'error', code: 'UNKNOWN' });
     await renderScreen({ params });
