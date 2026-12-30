@@ -37,7 +37,7 @@ const FOOD_RECORD = buildImportRecord({ Category: FOOD });
 const LUNCH_RECORD = buildImportRecord({ Category: FOOD, Subcategory: 'Lunch' });
 const NEW_MAIN_RECORD = buildImportRecord({ Category: 'Home' });
 const NEW_BUS_RECORD = buildImportRecord({ Category: TRANSPORT, Subcategory: 'Bus' });
-const TRANSPORT_BATCH = Array.from({ length: BATCH_SIZE }, (_value, index) =>
+const TRANSPORT_RECORD_LIST = Array.from({ length: BATCH_SIZE }, (_value, index) =>
   buildImportRecord({ Category: TRANSPORT, Amount: `${index + 1}.00` }),
 );
 const HELD_RECORD = buildImportRecord({ Category: TRANSPORT, Amount: '1.00' });
@@ -195,7 +195,7 @@ describe('an import whose category is deleted', { timeout: TEST_TIMEOUT_MS }, ()
 
       await expectRefusedAfterDelete({
         prepared,
-        recordList: [...TRANSPORT_BATCH, FOOD_RECORD],
+        recordList: [...TRANSPORT_RECORD_LIST, FOOD_RECORD],
         heldRow: await holdImportedTransaction(getPool(), {
           userId: prepared.account.userId,
           categoryId: prepared.transportId,

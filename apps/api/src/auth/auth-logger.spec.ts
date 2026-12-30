@@ -50,7 +50,7 @@ beforeEach(() => {
 
 describe('createAuthLog', () => {
   it('writes an error that is the only argument', () => {
-    log('error', buildFailedQuery() as unknown as string);
+    Reflect.apply(log, undefined, ['error', buildFailedQuery()]);
 
     expect(getOnlyLine()).toMatchObject({ msg: DEFAULT_TEXT, err: LOGGED_ERROR });
   });
