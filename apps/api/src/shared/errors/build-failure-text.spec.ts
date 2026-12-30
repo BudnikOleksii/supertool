@@ -30,6 +30,12 @@ describe('buildFailureText', () => {
     expect(buildFailureText(new DatabaseError('refused', MESSAGE_LENGTH, 'error'))).toBe('refused');
   });
 
+  it('names no code of an error that is no database error', () => {
+    const error = Object.assign(new Error('connect refused'), { code: 'ECONNREFUSED' });
+
+    expect(buildFailureText(error)).toBe('connect refused');
+  });
+
   it('gives the message of an error without a cause as it is', () => {
     expect(buildFailureText(new Error('DATABASE_URL is missing'))).toBe('DATABASE_URL is missing');
   });

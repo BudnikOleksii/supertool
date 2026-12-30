@@ -151,8 +151,10 @@ const LOGGER_CASE_LIST = [
   },
 ];
 
-describe.each(LOGGER_CASE_LIST)('a line of $name with these options', ({ createLogger }) => {
-  const writeLine = (write: (logger: Pick<Logger, 'error' | 'info'>) => void) => {
+type CreateLogger = (typeof LOGGER_CASE_LIST)[number]['createLogger'];
+
+const buildLineWriter =
+  (createLogger: CreateLogger) => (write: (logger: Pick<Logger, 'error' | 'info'>) => void) => {
     const lineList: string[] = [];
     write(
       createLogger(buildLoggerOptions({ NODE_ENV: 'test' }), {
@@ -167,6 +169,9 @@ describe.each(LOGGER_CASE_LIST)('a line of $name with these options', ({ createL
 
     return JSON.parse(lineList[0] ?? '') as Record<string, unknown>;
   };
+
+describe.each(LOGGER_CASE_LIST)('a line of $name with these options', ({ createLogger }) => {
+  const writeLine = buildLineWriter(createLogger);
 
   it.each([
     ['the error', [buildFailedQuery()]],
@@ -236,18 +241,6 @@ describe.each(LOGGER_CASE_LIST)('a line of $name with these options', ({ createL
     });
   });
 
-  it('writes null and a msg that is no text as they are, also in a field of an error', () => {
-    expect(writeLine((logger) => logger.error({ err: null }, 'own'))).toMatchObject({
-      msg: 'own',
-      err: null,
-    });
-    expect(writeLine((logger) => logger.error({ err: null }))).toMatchObject({ err: null });
-    expect(writeLine((logger) => logger.info({ url: null }, 'own'))['url']).toBeNull();
-    expect(writeLine((logger) => logger.info({ msg: 1 }))['msg']).toBe(1);
-    const error = Object.assign(new Error('refused'), { reason: null });
-    expect(writeLine((logger) => logger.error(error))).toMatchObject({ err: { reason: null } });
-  });
-
   it('holds no value of a failed query that an HttpException has as its cause', () => {
     const error = new InternalServerErrorException('failed', { cause: buildFailedQuery() });
 
@@ -268,6 +261,58 @@ describe.each(LOGGER_CASE_LIST)('a line of $name with these options', ({ createL
       logger.info({ req: { method: 'GET', url: SEARCH_URL } }, 'own'),
     );
     expect(req).toEqual({ method: 'GET', url: LOGGED_SEARCH_URL });
+  });
+});
+
+describe.each(LOGGER_CASE_LIST)('a line of $name about no error', ({ createLogger }) => {
+  const writeLine = buildLineWriter(createLogger);
+
+  it.each([null, undefined])('writes a line for a call with only %s', (subject) => {
+    const line = writeLine((logger) => logger.error(subject));
+
+    expect(line).toMatchObject({ level: 50 });
+    expect(line).not.toHaveProperty('err');
+  });
+
+  it('writes an err that is no error as it is, with and without a text', () => {
+    const errorFields = { raw: 'inner', status: 1 };
+
+    expect(writeLine((logger) => logger.error({ err: 'refused' }))['err']).toBe('refused');
+    expect(writeLine((logger) => logger.error({ err: errorFields }, 'own'))['err']).toEqual(
+      errorFields,
+    );
+  });
+
+  it('writes null and a msg that is no text as they are, also in a field of an error', () => {
+    expect(writeLine((logger) => logger.error({ err: null }, 'own'))).toMatchObject({
+      msg: 'own',
+      err: null,
+    });
+    expect(writeLine((logger) => logger.error({ err: null }))).toMatchObject({ err: null });
+    expect(writeLine((logger) => logger.info({ url: null }, 'own'))['url']).toBeNull();
+    expect(writeLine((logger) => logger.info({ msg: 1 }))['msg']).toBe(1);
+    const error = Object.assign(new Error('refused'), { reason: null });
+    expect(writeLine((logger) => logger.error(error))).toMatchObject({ err: { reason: null } });
+  });
+});
+
+describe('a request that is no request object', () => {
+  it.each([
+    [null],
+    ['GET /list'],
+    [{ method: 'GET', query: null, headers: null }],
+    [{ method: 'GET', query: 'page=1', headers: 'none' }],
+  ])('is written as it is: %j', (req) => {
+    const lineList: string[] = [];
+    const logger = pino(buildLoggerOptions({ NODE_ENV: 'test' }), {
+      write: (line: string) => {
+        lineList.push(line);
+      },
+    });
+
+    logger.info({ req }, 'own');
+
+    expect(JSON.parse(lineList.join(''))).toMatchObject({ msg: 'own', req });
   });
 });
 
