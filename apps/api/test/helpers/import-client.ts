@@ -103,7 +103,7 @@ const expectPreviewAndCounts = ({
 }: {
   preview: PreviewBody;
   counts: IngestCounts;
-  expected: { newRows: number; duplicateRows: number; categoryNameList: string[] };
+  expected: { newRows: number; duplicateRows: number };
 }): void => {
   const { topLevelCategoriesToCreateList, childCategoriesToCreateList } = preview;
 
@@ -111,9 +111,7 @@ const expectPreviewAndCounts = ({
     newRows: expected.newRows,
     duplicateRows: expected.duplicateRows,
   });
-  expect(countByName([...topLevelCategoriesToCreateList, ...childCategoriesToCreateList])).toEqual(
-    countByName(expected.categoryNameList),
-  );
+  expect([...topLevelCategoriesToCreateList, ...childCategoriesToCreateList]).toEqual([]);
   expect(counts).toMatchObject({
     inserted: expected.newRows,
     skippedDuplicates: expected.duplicateRows,
@@ -370,13 +368,11 @@ export const createImportClient = (options: CreateImportClientOptions) => {
     account,
     recordList,
     addedRecordList,
-    addedCategoryNameList = [],
     ingest = requests.importOverHttp,
   }: {
     account: ImportAccount;
     recordList: SeedSourceRecord[];
     addedRecordList: SeedSourceRecord[];
-    addedCategoryNameList?: string[];
     ingest?: Ingest;
   }): Promise<void> => {
     const transactionListBefore = await reads.loadTransactionList(account);
@@ -391,7 +387,6 @@ export const createImportClient = (options: CreateImportClientOptions) => {
       expected: {
         newRows: addedRecordList.length,
         duplicateRows: recordList.length - addedRecordList.length,
-        categoryNameList: addedCategoryNameList,
       },
     });
     expectOnlyAdded(
@@ -400,7 +395,7 @@ export const createImportClient = (options: CreateImportClientOptions) => {
       addedRecordList,
     );
     expect(countByName(await reads.loadCategoryNameList(account))).toEqual(
-      countByName([...categoryNameListBefore, ...addedCategoryNameList]),
+      countByName(categoryNameListBefore),
     );
   };
 
