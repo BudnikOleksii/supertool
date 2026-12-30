@@ -76,6 +76,16 @@ describe('createCreateRecurringTransactionAction', () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
+  it('sends an amount typed with a comma as a string with a point', async () => {
+    const savedRule = buildRule();
+    create.mockResolvedValue(savedRule);
+    findAll.mockResolvedValue({ data: [savedRule], meta: { page: 1, limit: 50, total: 1 } });
+
+    await createRecurringTransaction({ ...INPUT, values: { ...VALUES, amount: '12,5' } });
+
+    expect(create).toHaveBeenCalledExactlyOnceWith({ ...REQUEST_BODY, amount: '12.50' });
+  });
+
   it('sends the amount as a string and opens the list without a status', async () => {
     const savedRule = buildRule();
     create.mockResolvedValue(savedRule);

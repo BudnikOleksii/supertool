@@ -53,6 +53,20 @@ describe('createCreateTransactionAction', () => {
     vi.resetAllMocks();
   });
 
+  it('sends an amount typed with a comma as a string with a point', async () => {
+    mockSavedList();
+
+    await createTransaction({ ...INPUT, values: { ...VALID_VALUES, amount: '12,5' } });
+
+    expect(create).toHaveBeenCalledExactlyOnceWith({
+      type: 'expense',
+      amount: '12.50',
+      currency: 'UAH',
+      categoryId: 'category-id',
+      date: '2025-02-03',
+    });
+  });
+
   it('maps an API NOT_FOUND error to an error ActionState', async () => {
     create.mockRejectedValue(
       new AppError({ code: ErrorCode.NotFound, message: 'Category not found' }),

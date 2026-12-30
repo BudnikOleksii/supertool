@@ -11,6 +11,7 @@ import {
   checkIsOrderedDateRange,
 } from '@supertool/core/src/primitives/date/calendar-date';
 import { normalizeAmount } from '@supertool/core/src/primitives/money/normalize-amount';
+import { replaceDecimalComma } from '@supertool/core/src/primitives/money/replace-decimal-comma';
 import { checkIsSelectableDate } from '@supertool/entities/src/period/model/period';
 import { TRANSACTION_TYPE_LIST } from '@supertool/entities/src/transaction/model/transaction-type';
 
@@ -29,6 +30,7 @@ const fieldSchema = z.object({
   amount: z
     .string('amountInvalid')
     .trim()
+    .overwrite(replaceDecimalComma)
     .regex(POSITIVE_AMOUNT_PATTERN, 'amountInvalid')
     .transform(normalizeAmount),
   currency: z.enum(CURRENCY_CODE_LIST, 'currencyInvalid'),

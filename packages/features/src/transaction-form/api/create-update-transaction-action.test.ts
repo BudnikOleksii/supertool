@@ -68,6 +68,20 @@ describe('createUpdateTransactionAction', () => {
     });
   });
 
+  it('sends an amount typed with a comma as a string with a point', async () => {
+    mockSavedList();
+
+    await updateTransaction({ ...INPUT, values: { ...VALID_VALUES, amount: '12,5' } });
+
+    expect(update).toHaveBeenCalledExactlyOnceWith('transaction-1', {
+      type: 'expense',
+      amount: '12.50',
+      currency: 'UAH',
+      categoryId: 'category-id',
+      date: '2025-02-03',
+    });
+  });
+
   it('maps an API NOT_FOUND error to an error ActionState', async () => {
     update.mockRejectedValue(
       new AppError({ code: ErrorCode.NotFound, message: 'Transaction not found' }),

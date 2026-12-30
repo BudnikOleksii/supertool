@@ -30,11 +30,11 @@ Acceptance criteria: A1 is the table above. A2 is the four action tests, and an 
 
 Write each test before its code and run it. The refused values and the point already behave this way on `main`, so their tests are green from the start; they protect it.
 
-- [ ] 1. `replace-decimal-comma.test.ts` in `core`, then `replaceDecimalComma(value: string): string`: it replaces the first comma with a point (`12,5` gives `12.5`), leaves `12.5` and `12` as they are, and removes no mark (`1,234.50` gives `1.234.50`, `1,2,3` gives `1.2,3`).
-- [ ] 2. `transaction-form-schema.test.ts`: the accepted values give `12.50`; the refused ones and `0,00` give exactly the issue `amountInvalid`. Then put `.overwrite(replaceDecimalComma)` between `.trim()` and `.regex(…)` of `amount`. In zod 4 `.overwrite` keeps the string schema, so the inferred type of the form does not change.
-- [ ] 3. `recurring-transaction-form-schema.test.ts` and its schema: the same.
-- [ ] 4. `TransactionForm.test.tsx`: let the render helpers take a locale (default `en`). For a new and for an edited transaction, in `en` and in `uk`: each accepted value calls the action once with the amount `12.50`, a string. For both targets each refused value shows the message of `amountInvalid` and calls no action.
-- [ ] 5. `RecurringTransactionForm.test.tsx`: the same. `TestMessages` gets an optional `locale` (default `en`).
-- [ ] 6. The four action tests: with the amount `12,5` in the values, the port is called with a body whose amount is the string `12.50`. For the transactions no test checks the body today; add the check for the create and for the update.
-- [ ] 7. Apply the deltas to `docs/specs/transactions/spec.md` and `docs/specs/recurring-transactions/spec.md`, and archive this folder.
-- [ ] 8. Gates: `pnpm turbo run test --filter=@supertool/core --filter=@supertool/features --force`, then `pnpm gates` in the last commit of the branch.
+- [x] 1. `replace-decimal-comma.test.ts` in `core`, then `replaceDecimalComma(value: string): string`: it replaces the first comma with a point (`12,5` gives `12.5`), leaves `12.5` and `12` as they are, and removes no mark (`1,234.50` gives `1.234.50`, `1,2,3` gives `1.2,3`).
+- [x] 2. `transaction-form-schema.test.ts`: the accepted values give `12.50`; the refused ones and `0,00` give exactly the issue `amountInvalid`. Then put `.overwrite(replaceDecimalComma)` between `.trim()` and `.regex(…)` of `amount`. In zod 4 `.overwrite` keeps the string schema, so the inferred type of the form does not change.
+- [x] 3. `recurring-transaction-form-schema.test.ts` and its schema: the same.
+- [x] 4. `TransactionForm.test.tsx`: let the render helpers take a locale (default `en`). For a new and for an edited transaction, in `en` and in `uk`: each accepted value calls the action once with the amount `12.50`, a string. For both targets each refused value shows the message of `amountInvalid` and calls no action.
+- [x] 5. `RecurringTransactionForm.test.tsx`: the same. `TestMessages` gets an optional `locale` (default `en`).
+- [x] 6. The four action tests: with the amount `12,5` in the values, the port is called with a body whose amount is the string `12.50`. For the transactions no test checks the body today; add the check for the create and for the update.
+- [x] 7. Apply the deltas to `docs/specs/transactions/spec.md` and `docs/specs/recurring-transactions/spec.md`, and archive this folder.
+- [x] 8. Gates: `pnpm turbo run test --filter=@supertool/core --filter=@supertool/features --force`, then `pnpm gates` in the last commit of the branch.

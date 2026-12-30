@@ -73,6 +73,21 @@ describe('transactionFormSchema', () => {
   });
 });
 
+describe('the decimal mark of the amount', () => {
+  it.each(['12,5', '12,50', '12.5'])('reads the amount "%s" as 12.50', (amount) => {
+    expect(transactionFormSchema.safeParse({ ...VALID_INPUT, amount }).data?.amount).toBe('12.50');
+  });
+
+  it.each(['1,234.50', '1.234,50', '1,2,3', '1,234', '0,00'])(
+    'rejects the amount "%s" only with the amountInvalid message key',
+    (amount) => {
+      const actual = transactionFormSchema.safeParse({ ...VALID_INPUT, amount });
+
+      expect(actual.error?.issues.map((issue) => issue.message)).toEqual(['amountInvalid']);
+    },
+  );
+});
+
 describe('the bounds of the transaction date', () => {
   afterEach(() => {
     vi.useRealTimers();
