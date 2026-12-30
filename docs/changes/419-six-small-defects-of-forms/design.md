@@ -15,8 +15,14 @@ The rule in `Button.module.scss`: the hover and active rules of each variant get
 
 Reproduced in Chromium on a plain `<input type="date">`. A date that is typed only in part has the value `''` and `validity.badInput`. When its last part is cleared, the value stays `''`, so the browser sends no `input` and no `change`; only `badInput` becomes false, and it is false at `keyup`. React calls no `onChange`, the form does not check again, and "Enter a valid date." stays under an empty field. The same happens to a complete date that is cleared part by part: the first Backspace makes it incomplete. A complete date that is cleared at once sends `input` and loses its message on `main` already.
 
-The end date field therefore checks itself again on `keyup` (`trigger('endDate')`), only while it has an error. Not on blur: a message that goes away on blur moves the button during the press, and the click is lost.
+The end date field therefore checks itself again on `keyup` (`trigger('endDate')`), only while it has an error. Clearing without a key is not verified: "Clear" in the date picker of Chromium, on an end date typed only in part, also goes from `''` to `''`. React calls no `onChange` for an `input` event whose value is the same, but it does call `onInput`. Step 7 of `tasks.md` tries it, and adds the same check to `onInput` when the message stays.
+
+Not on blur: a message that goes away on blur moves the button during the press, and the click is lost.
 
 ## B6: who hides the message
 
-The message of a preview or an import is state of `ImportFlow` (slice `transactions-import`); the default categories belong to `onboarding`, and a slice does not import another. `ImportFlow` already hears of the request through `disabled`, which the host sets while its own request runs. When `disabled` changes from false to true, the flow drops its messages and keeps the file and the preview, with the function that its own next request uses (`hideMessages`). No new prop and no change of `CategoriesStep.tsx`. The host sets `disabled` for "Skip for now" and "Continue" too, so the message goes away there as well, which is the rule that the other messages of this step follow.
+The message of a preview or an import is state of `ImportFlow` (slice `transactions-import`); the default categories belong to `onboarding`, and a slice does not import another. `ImportFlow` already hears of the request through `disabled`, which the host sets while its own request runs. When `disabled` changes from false to true, the flow drops its messages and keeps the file and the preview, with the function that its own next request uses (`hideMessages`).
+
+`useImportFlow` takes `disabled` and keeps its previous value in state. It compares the two during the render, as `use-date-draft.ts` of `analytics` does, and calls `hideMessages` only when `false` became `true`. So a message that is set later, while `disabled` stays `true`, is not removed.
+
+No new prop and no change of `CategoriesStep.tsx`. The host sets `disabled` for "Skip for now" and "Continue" too, so the message goes away there as well, which is the rule that the other messages of this step follow.

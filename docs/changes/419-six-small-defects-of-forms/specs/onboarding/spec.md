@@ -4,7 +4,7 @@
 
 ### Requirement: A message goes away with the next try
 
-The message of a failed request to save the currency SHALL go away as soon as the user submits the currency again. The message of a failed request to add the default categories or to finish onboarding SHALL go away as soon as the user starts adding the default categories, checking or importing a file, or finishing onboarding. Both SHALL go away before the new request ends. The message of a failed preview or import of a file SHALL go away with the next preview or import, as on the import page ([import-export](../import-export/spec.md)), and also as soon as the user starts adding the default categories or finishing onboarding; the chosen file and its preview SHALL stay. The message of an earlier request SHALL NOT be shown next to the result of an import. When the new request fails as well, its message SHALL be shown. The button that sends a request SHALL be disabled while the request runs.
+The message of a failed request to save the currency SHALL go away as soon as the user submits the currency again. The message of a failed request to add the default categories or to finish onboarding SHALL go away as soon as the user starts adding the default categories, checking or importing a file, or finishing onboarding. Both SHALL go away before the new request ends. The message of a failed preview or import of a file SHALL go away with the next preview or import, as on the import page ([import-export](../import-export/spec.md)), and also as soon as the user starts adding the default categories or finishing onboarding; the chosen file and its preview SHALL stay. The message that a preview is out of date SHALL go away in these cases as well. The message of an earlier request SHALL NOT be shown next to the result of an import. When the new request fails as well, its message SHALL be shown. The button that sends a request SHALL be disabled while the request runs.
 
 #### Scenario: The currency is submitted again
 
@@ -54,6 +54,13 @@ The message of a failed request to save the currency SHALL go away as soon as th
 - WHEN the user adds the default categories and the request still runs
 - THEN no message is shown
 - AND the chosen file, and its preview when there is one, are still shown
+
+#### Scenario: The default categories are added after an out-of-date preview
+
+- GIVEN the categories step with the message that the data changed after the preview, and the new preview
+- WHEN the user adds the default categories and the request still runs
+- THEN the message is not shown
+- AND the new preview is still shown
 
 #### Scenario: The default categories fail after a failed preview or import
 
