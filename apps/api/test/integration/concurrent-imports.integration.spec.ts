@@ -29,6 +29,7 @@ import { generateId } from '../../src/database/generate-id.js';
 import { runWithUserImportLock } from '../../src/database/run-with-user-import-lock.js';
 import { seedTransactions } from '../../src/database/seeds/seed-transactions.js';
 import { endPool } from '../helpers/end-pool.js';
+import { holdCategory } from '../helpers/hold-rows.js';
 import { buildImportRecord, createImportClient } from '../helpers/import-client.js';
 import {
   bootIntegrationApp,
@@ -81,25 +82,6 @@ const getPool = (): Pool => {
 
 const { signInNewUser, importOverHttp, loadTransactionList, loadCategoryNameList } =
   createImportClient({ getBaseUrl: () => baseUrl, getPool });
-
-const holdMainCategory = async (
-  { userId }: ImportAccount,
-  name: string,
-): Promise<{ release: () => Promise<void> }> => {
-  const client = await getPool().connect();
-  await client.query('BEGIN');
-  await client.query(
-    `INSERT INTO transaction_categories (id, user_id, name, type) VALUES ($1, $2, $3, 'expense')`,
-    [generateId(), userId, name],
-  );
-
-  return {
-    release: async () => {
-      await client.query('ROLLBACK');
-      client.release();
-    },
-  };
-};
 
 const buildRecordListOf = (categoryNameList: string[], amount: string): SeedSourceRecord[] =>
   categoryNameList.map((Category) => buildImportRecord({ Category, Amount: amount }));
@@ -173,11 +155,11 @@ const importTwoFilesAtOnce = async (
   account: ImportAccount,
   recordListPair: [SeedSourceRecord[], SeedSourceRecord[]],
 ) => {
-  const { release } = await holdMainCategory(account, 'M');
+  const { rollback } = await holdCategory(getPool(), { userId: account.userId, name: 'M' });
   const importing = Promise.all(
     recordListPair.map((recordList) => importOverHttp(account, recordList)),
   );
-  await waitForBlockedConnections(getPool(), CONCURRENT_IMPORT_COUNT).finally(release);
+  await waitForBlockedConnections(getPool(), CONCURRENT_IMPORT_COUNT).finally(rollback);
 
   return importing;
 };
@@ -300,7 +282,10 @@ describe('imports of different users at the same moment', { timeout: TEST_TIMEOU
       signInNewUser('other-user'),
     ]);
     const recordList = buildRecordListOf(['M'], '1.00');
-    const { release } = await holdMainCategory(blockedAccount, 'M');
+    const { rollback } = await holdCategory(getPool(), {
+      userId: blockedAccount.userId,
+      name: 'M',
+    });
 
     const blockedImport = Promise.allSettled([importOverHttp(blockedAccount, recordList)]);
     try {
@@ -308,7 +293,7 @@ describe('imports of different users at the same moment', { timeout: TEST_TIMEOU
       expect(await importOverHttp(otherAccount, recordList)).toMatchObject({ inserted: 1 });
       expect(await waitForBlockedConnections(getPool(), 1)).toEqual(pidList);
     } finally {
-      await release();
+      await rollback();
     }
 
     expect(await blockedImport).toMatchObject([{ status: 'fulfilled', value: { inserted: 1 } }]);

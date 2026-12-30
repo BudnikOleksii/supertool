@@ -1,6 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Logger } from 'nestjs-pino';
 import { Pool } from 'pg';
+import { pino } from 'pino';
 import {
   afterAll,
   afterEach,
@@ -18,6 +19,7 @@ import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code
 import type { Env } from '../../src/app/env.schema.js';
 import type { Account, RuleBody } from '../helpers/recurring-rules.js';
 
+import { buildLoggerOptions } from '../../src/app/logger-options.js';
 import { AnalyticsCacheService } from '../../src/modules/analytics/analytics-cache.service.js';
 import { DueTransactionsService } from '../../src/modules/recurring-transactions/due-transactions.service.js';
 import { RecurringTransactionDatesService } from '../../src/modules/recurring-transactions/recurring-transaction-dates.service.js';
@@ -71,6 +73,7 @@ import {
 
 const TEST_TIMEOUT_MS = 60_000;
 const CLOSED_CONNECTION_DEADLINE_MS = 3000;
+const RAISED_EXCEPTION_CODE = 'P0001';
 const SECRET_NOTE = 'secret note';
 const HELD_LOCK_ID = 371;
 const BLOCKED_PAIR_COUNT = 2;
@@ -158,7 +161,27 @@ const terminateBlockedConnection = async (): Promise<void> => {
   await requirePool().query('SELECT pg_terminate_backend($1)', [pid]);
 };
 
-const createProcessService = (): DueTransactionsService => {
+const createLineLogger = (lineList: string[]): Logger =>
+  pino(buildLoggerOptions({ NODE_ENV: 'test' }), {
+    write: (line: string) => {
+      lineList.push(line);
+    },
+  }) as unknown as Logger;
+
+const expectOnlyLineOfRefusal = (lineList: string[], ruleId: string): void => {
+  expect(lineList).toHaveLength(1);
+  expect(JSON.parse(lineList[0] ?? '')).toMatchObject({
+    ruleId,
+    err: {
+      message: expect.stringContaining('refused by the test'),
+      databaseError: { code: RAISED_EXCEPTION_CODE },
+    },
+  });
+  expect(lineList[0]).not.toContain(REFUSED_AMOUNT);
+  expect(lineList[0]).not.toContain(SECRET_NOTE);
+};
+
+const createProcessService = (logger = requireApp().get(Logger)): DueTransactionsService => {
   const processPool = new Pool({ connectionString: getDatabaseUrl() });
   onTestFinished(async () => endPool(processPool));
   const datesService = new RecurringTransactionDatesService(
@@ -167,7 +190,7 @@ const createProcessService = (): DueTransactionsService => {
     { APP_TIME_ZONE: TIME_ZONE } as unknown as Env,
   );
 
-  return new DueTransactionsService(datesService, requireApp().get(Logger));
+  return new DueTransactionsService(datesService, logger);
 };
 
 const countConnectionsOfApi = async (): Promise<number> => {
@@ -394,27 +417,18 @@ describe('a created transaction is an ordinary one', { timeout: TEST_TIMEOUT_MS 
 describe('a rule that fails', { timeout: TEST_TIMEOUT_MS }, () => {
   it('leaves the others done, and its id without its values in the log', async () => {
     const { account, failingRule } = await startWithFailingRule('due-one-fails');
-    const logError = spyOnErrorLog();
+    const lineList: string[] = [];
+    const service = createProcessService(createLineLogger(lineList));
     await refuseAmount();
 
-    await runCheck('2026-12-29T10:00:00Z');
+    await runCheckOf(service, '2026-12-29T10:00:00Z');
 
     expect(await loadAmountList(account)).toEqual(['1.00', '3.00']);
     expect(await readRule(account.cookie, failingRule.id)).toEqual({
       ...failingRule,
       nextDate: '2026-12-29',
     });
-    expect(logError.mock.calls).toEqual([
-      [
-        {
-          ruleId: failingRule.id,
-          err: expect.objectContaining({ message: 'refused by the test' }),
-        },
-        expect.any(String),
-      ],
-    ]);
-    expect(JSON.stringify(logError.mock.calls)).not.toContain(REFUSED_AMOUNT);
-    expect(JSON.stringify(logError.mock.calls)).not.toContain(SECRET_NOTE);
+    expectOnlyLineOfRefusal(lineList, failingRule.id);
   });
 
   it('gets its transaction once at the next check without the cause', async () => {

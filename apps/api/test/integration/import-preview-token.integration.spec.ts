@@ -18,6 +18,7 @@ import { runWithUserImportLock } from '../../src/database/run-with-user-import-l
 import { transactions } from '../../src/database/schemas/transactions.js';
 import { seedTransactions } from '../../src/database/seeds/seed-transactions.js';
 import { buildImportKeyList } from '../../src/shared/transaction-import/build-import-key.js';
+import { holdCategory } from '../helpers/hold-rows.js';
 import { createHttpClient } from '../helpers/http-client.js';
 import { buildImportRecord, countByName, createImportClient } from '../helpers/import-client.js';
 import {
@@ -197,25 +198,6 @@ const holdUserLockAndStore = async (
   };
 };
 
-const holdNewCategory = async (
-  { userId }: ImportAccount,
-  name: string,
-): Promise<{ commit: () => Promise<void> }> => {
-  const client = await getPool().connect();
-  await client.query('BEGIN');
-  await client.query(
-    `INSERT INTO transaction_categories (id, user_id, name, type) VALUES ($1, $2, $3, 'expense')`,
-    [generateId(), userId, name],
-  );
-
-  return {
-    commit: async () => {
-      await client.query('COMMIT');
-      client.release();
-    },
-  };
-};
-
 const importWhileBlocked = async ({
   account,
   recordList,
@@ -338,7 +320,10 @@ describe('a change while an import with a token runs', { timeout: TEST_TIMEOUT_M
   it('refuses the import when a category appeared before it could create it', async () => {
     const account = await signInWithKnownRecord('token-race-category');
     const { previewToken } = await previewOverHttp(account, FILE_RECORD_LIST);
-    const { commit } = await holdNewCategory(account, 'Home');
+    const { commit } = await holdCategory(getPool(), {
+      userId: account.userId,
+      name: 'Home',
+    });
 
     const response = await importWhileBlocked({
       account,

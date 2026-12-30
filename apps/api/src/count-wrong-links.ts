@@ -1,5 +1,6 @@
 import { parseEnv } from './app/env.schema';
 import { countWrongLinks } from './database/count-wrong-links';
+import { buildFailureText } from './shared/errors/build-failure-text';
 
 const EXIT_SUCCESS = 0;
 const EXIT_FAILURE = 1;
@@ -25,6 +26,6 @@ printWrongLinkCounts()
     process.exit(EXIT_SUCCESS);
   })
   .catch((error: unknown) => {
-    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write(`${buildFailureText(error)}\n`);
     process.exit(EXIT_FAILURE);
   });

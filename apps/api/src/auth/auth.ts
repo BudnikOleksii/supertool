@@ -2,12 +2,14 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { Pool } from 'pg';
+import { pino } from 'pino';
 
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 import { parseEnv } from '../app/env.schema';
+import { buildLoggerOptions } from '../app/logger-options';
 import { createDatabase } from '../database/create-database';
 import { generateId } from '../database/generate-id';
 import { accounts } from '../database/schemas/accounts';
@@ -15,6 +17,7 @@ import { DEFAULT_ROLE, roleEnum } from '../database/schemas/enums';
 import { sessions } from '../database/schemas/sessions';
 import { users } from '../database/schemas/users';
 import { verifications } from '../database/schemas/verifications';
+import { createAuthErrorHandler, createAuthLog } from './auth-logger';
 import { prepareSignUpNames } from './prepare-sign-up-names';
 
 const schema = { users, sessions, accounts, verifications };
@@ -26,6 +29,8 @@ const AUTH_RATE_LIMIT_WINDOW_SECONDS = 60;
 const AUTH_RATE_LIMIT_MAX = 5;
 
 const env = parseEnv();
+
+const logger = pino(buildLoggerOptions(env));
 
 export const authDatabasePool = new Pool({ connectionString: env.DATABASE_URL });
 
@@ -42,6 +47,8 @@ export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   basePath: '/api/v1/auth',
   secret: env.BETTER_AUTH_SECRET,
+  logger: { log: createAuthLog(logger) },
+  onAPIError: { onError: createAuthErrorHandler(logger) },
   trustedOrigins,
   database: drizzleAdapter(db, { provider: 'pg', schema }),
   emailAndPassword: {

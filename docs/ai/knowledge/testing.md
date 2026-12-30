@@ -35,7 +35,7 @@ Long-form companion of the root `AGENTS.md` (hard rule 5: tests ship in the same
 
 ## API integration spec
 
-Each spec file, except `build-output.integration.spec.ts`, `database-outage.integration.spec.ts`, `request-log.integration.spec.ts` and `pool-teardown.integration.spec.ts` (all below), starts its own Postgres container, applies the real migrations and boots the real `AppModule`. The helpers are in `apps/api/test/helpers/`:
+Each spec file, except `build-output.integration.spec.ts`, `database-outage.integration.spec.ts`, `request-log.integration.spec.ts`, `failed-query-log.integration.spec.ts`, `failed-start-log.integration.spec.ts` and `pool-teardown.integration.spec.ts` (all below), starts its own Postgres container, applies the real migrations and boots the real `AppModule`. The helpers are in `apps/api/test/helpers/`:
 
 | Helper | Gives you |
 |---|---|
@@ -43,7 +43,8 @@ Each spec file, except `build-output.integration.spec.ts`, `database-outage.inte
 | `integration-app.ts` | `configureTestEnvironment`, `bootIntegrationApp`, `stopIntegrationApp` |
 | `end-pool.ts` | `endPool(pool)`: ends a `pg` pool and waits until its connections are closed; rejects when one is still open `POOL_CLOSE_TIMEOUT_MS` after `pool.end()` has resolved. A client that was never released keeps `pool.end()` itself waiting, and then the timeout of the hook ends the test |
 | `build-api.ts` | `buildApi()`: builds the API into a temporary directory and returns `outputDirectory` and `remove` |
-| `api-process.ts` | `startApiProcess(options)`: runs the built `main.js` as a child process with the given `NODE_ENV` and returns its output, its parsed log lines, `waitUntil`, `waitUntilHealthy`, `signInAsOperator` and `stop` |
+| `api-process.ts` | `startApiProcess(options)`: runs the built `main.js` (or `seed.js` as `entryFile`) as a child process with the given `NODE_ENV` and returns its output, its parsed log lines, `waitUntil`, `waitUntilHealthy`, `waitForExitCode`, `signInAsOperator` and `stop` |
+| `built-api.ts` | `createBuiltApi(operator)`: a container, a build and its running process with `start` and `stop`, `signIn`, `queryAsAdmin` and `runWithoutTable`, which renames a table while a request runs; `buildSessionSecretMap(cookie)`: the forms of a session token to search the output for |
 | `http-client.ts` | `createHttpClient(() => baseUrl)` with JSON request helpers |
 | `raw-http-client.ts` | `createRawHttpClient(() => baseUrl)` with `rawGet`: the raw, still compressed body and the headers; rejects after a deadline |
 | `auth-client.ts` | `buildTestUser(suffix)`, `createAuthClient(httpClient)` with `registerAndSignIn` returning the session cookie |
@@ -54,6 +55,7 @@ Each spec file, except `build-output.integration.spec.ts`, `database-outage.inte
 | `recurring-rules.ts` | on top of `fixed-date-api.ts`: accounts, rules and their transactions, `changeRule`, `refuseAmount` (Postgres refuses a transaction), `holdRule` (locks the row of a rule), and `setNow` and `signInOn`, which move the date |
 | `run-migrations-before.ts` | `runMigrationsBefore({ databaseUrl, tag })`: applies only the migrations before the one with the tag, for a spec that checks what a migration does to stored rows |
 | `wait-for-blocked-connections.ts` | `waitForBlockedConnections(pool, count)`: waits until exactly that many connections of the database wait for a lock and returns their pids; `waitUntilFound` polls any other state until a deadline. Use them instead of a fixed sleep in a test of a race: a connection of the test holds the lock, and releases it when the others are blocked |
+| `hold-rows.ts` | `holdCategory` and `holdImportedTransaction`: insert a row in an open database transaction, so an import that inserts the same row waits, until `commit` or `rollback` |
 | `decimal-safe-sums.ts` | sums of money per currency computed with `decimal.js`, for assertions that must not use floats |
 
 Skeleton (the full example is `apps/api/test/integration/users-profile.integration.spec.ts`):
@@ -86,7 +88,7 @@ afterAll(async () => {
 - A spec that needs a fixed day boots the API with a fixed `Date`, through `test/helpers/fixed-date-api.ts` (`due-transactions.integration.spec.ts`, `change-recurring-transactions.integration.spec.ts`, `pause-recurring-transactions.integration.spec.ts`): after the container has started, `vi.useFakeTimers({ now, toFake: ['Date'] })`, so the other timers stay real and Postgres and HTTP work; `vi.useRealTimers()` before the container stops. A new start of the API on another day is: close the app, `vi.resetModules()` (the pool of better-auth is a singleton of its module), `vi.setSystemTime(…)`, `bootIntegrationApp()`. After `resetModules` import a class for `app.get(…)` dynamically, because a static import is another DI token, and sign in again after a jump of some days. The deadline of `waitUntilFound` never passes with a fixed `Date`: the timeout of the test ends it.
 - The background job of the API checks at the start and every 60 real seconds. A test that counts blocked connections or log lines stops it with `beforeApplicationShutdown()` of `DueTransactionsScheduler` and runs each check through `DueTransactionsService` with a moment of its own.
 - `build-output.integration.spec.ts` needs no Docker: it builds the API into a temporary directory under `apps/api/node_modules/.tmp/` and checks that the build holds every migration and every seed data file, and that the built process refuses `AUTH_RATE_LIMIT_DISABLED=true` in production and an unknown `APP_TIME_ZONE`.
-- `database-outage.integration.spec.ts` and `request-log.integration.spec.ts` start their own Postgres container but run the built `main.js` as a child process (`api-process.ts`) instead of `AppModule`, and let it apply the migrations and seed the operator. Use this form when the claim is about the process or its output (it stays up, a log line holds no secret).
+- `database-outage.integration.spec.ts`, `request-log.integration.spec.ts` and `failed-query-log.integration.spec.ts` start their own Postgres container but run the built `main.js` as a child process (`api-process.ts`) instead of `AppModule`, and let it apply the migrations and seed the operator. Use this form when the claim is about the process or its output (it stays up, a log line holds no secret). `failed-start-log.integration.spec.ts` runs `main.js` and `seed.js` the same way on a migrated database that refuses the rows of the seed.
 - `pool-teardown.integration.spec.ts` starts a Postgres container without migrations or `AppModule`: it checks that `stopIntegrationApp` closes the pools before it stops the container, and that a query still rejects when Postgres ends its connection.
 
 ## Frontend tests
