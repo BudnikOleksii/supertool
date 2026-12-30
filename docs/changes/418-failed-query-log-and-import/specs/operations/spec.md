@@ -4,7 +4,7 @@
 
 ### Requirement: The output holds no value of a failed query
 
-When a database query fails, no line that the API or its seed command writes about this error SHALL hold a value that was sent with the query: no amount, no note, no name, no email and no session token. This SHALL hold for the error, for its causes, and for the lines of the authentication, of the background job and of a start that fails. It SHALL also hold for a value that the database repeats in its message or in the details of its error. The method and the URL of the request SHALL stay as the client sent them. The answer to the client SHALL NOT change.
+When a database query fails, no line that the API or its seed command writes about this error SHALL hold a value that was sent with the query: no amount, no note, no name, no email and no session token. This SHALL hold for the error, for its causes, and for the lines of the authentication, of the background job and of a start that fails. It SHALL also hold for a value that the database repeats in its message or in the details of its error. The value of the parameter `search` in the logged URL SHALL be replaced as the requirement "The request line describes the request" says. The answer to the client SHALL NOT change.
 
 #### Scenario: A query of a request fails
 
@@ -34,6 +34,25 @@ When a database query fails, no line that the API or its seed command writes abo
 - THEN the response is 422 with the code `FAILED_TO_CREATE_USER`
 - AND the whole output of the API holds neither the name nor the email
 
+#### Scenario: A search fails in the database
+
+- GIVEN a running API whose table of transactions cannot be read
+- WHEN a signed-in user asks for the transaction list with a distinctive `search`
+- THEN the response is 500 with the code `INTERNAL_ERROR`
+- AND the whole output of the API does not hold the text of the search, neither as the client encoded it nor decoded
+
+#### Scenario: An error is logged without a text
+
+- GIVEN a failed query
+- WHEN the application or the authentication logs its error and gives no text of its own
+- THEN the message of the line holds no value of the query
+
+#### Scenario: The text of a line repeats the message of a failed query
+
+- GIVEN the message of a failed query, which lists the values of the query
+- WHEN it is logged as a text and not as an error
+- THEN the message of the line holds the text of the query and `[Redacted]` instead of the values
+
 #### Scenario: The background job cannot create a transaction
 
 - GIVEN a recurring transaction with a due date, and a database that refuses its transaction
@@ -57,7 +76,7 @@ The log line of a failed query SHALL hold the type of the error, the Postgres `c
 - GIVEN a running API and a database that refuses a transaction
 - WHEN a signed-in user creates a transaction
 - THEN the line `Unhandled exception` holds the type, the Postgres `code`, the message of the database, the stack with the places in the code and the text of the query
-- AND it holds the method and the URL of the request
+- AND it holds the method and the path of the request
 
 #### Scenario: The line of the authentication
 
@@ -77,3 +96,36 @@ The log line of a failed query SHALL hold the type of the error, the Postgres `c
 - GIVEN an error that is no failed query
 - WHEN it is logged
 - THEN the line holds its type, its message, its stack and its other fields as before
+
+## MODIFIED Requirements
+
+### Requirement: The request line describes the request
+
+The system SHALL log one line for each request that reaches the request logger, with the method, the URL, the status code, the duration and all request and response headers. Only these values SHALL be replaced, each with `[Redacted]`: the values of `cookie`, `authorization` and `set-cookie`, and every value of the query parameter `search`. The value of `search` SHALL be replaced in every line that holds the URL or the parameters of a request, whatever the outcome of the request, and also in the URL of the `referer` header. The path and the other parameters SHALL stay as the client sent them.
+
+#### Scenario: The other parts of the line are kept
+
+- GIVEN a running API
+- WHEN a client sends a request with a cookie, an `authorization` header and a header of its own
+- THEN the request line holds the method, the URL, the status code and the duration
+- AND it holds the client's own header and the `content-type` of the response with their values
+
+#### Scenario: A search succeeds
+
+- GIVEN a running API and a signed-in user
+- WHEN the user asks for the transaction list with a distinctive `search`, a page and a type, and gets a 200
+- THEN the whole output of the API does not hold the text of the search, neither as the client encoded it nor decoded
+- AND the request line holds the path, the page and the type, and `[Redacted]` as the value of `search`
+
+#### Scenario: The search is repeated or written in another way
+
+- GIVEN the logger configuration of the API
+- WHEN a logged request has several `search` parameters, a `search[]`, or an encoded name such as `%73earch`
+- THEN no line holds one of their values
+
+#### Scenario: The page that sent the request had a search
+
+- GIVEN the logger configuration of the API
+- WHEN a logged request has a `referer` header with the URL of a page and its `search`
+- THEN no line holds the value of this `search`
+- AND the rest of the `referer` stays

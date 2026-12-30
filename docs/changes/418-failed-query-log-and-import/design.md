@@ -1,6 +1,6 @@
 # Design
 
-The facts below were read in the installed versions (`drizzle-orm` 0.45.4, `better-auth` 1.7.31, `better-call` 1.4.6, `pino-http` 11.0.0). Check them again when a version changed.
+The facts below were read in the installed versions (`drizzle-orm` 0.45.4, `better-auth` 1.7.31, `better-call` 1.4.6, `pino` 10.4.0, `pino-http` 11.0.0). The options of "One place for every line" were tried with `pino`, `pino-http` and Express. Check them again when a version changed.
 
 ## Where the values are
 
@@ -8,7 +8,7 @@ The facts below were read in the installed versions (`drizzle-orm` 0.45.4, `bett
 - Its cause, the `DatabaseError` of `pg`: `detail` (`Key (…)=(…)`, `Failing row contains (…)`) and `where` hold values. `message` holds one for the class 22 (data exception), always in double quotes: `invalid input syntax for type numeric: "…"`, `value "…" is out of range for type integer`.
 - An error around it: the `APIError` of a failed session lookup has the `DrizzleQueryError` as its cause, and pino joins the messages and the stacks of all causes.
 
-## One function, used by every output
+## One function for the error
 
 `apps/api/src/shared/errors/build-loggable-error.ts` builds a copy without values and does not change its input:
 
@@ -18,18 +18,42 @@ The facts below were read in the installed versions (`drizzle-orm` 0.45.4, `bett
 - Any other error: as pino writes it today, with this function applied to `cause`, `errors` and every field that is an error. It handles a circular cause.
 - A text (a message, a stack or a plain string) that holds `Failed query: ` and then `\nparams: ` is cut after `params: ` and gets `[Redacted]`. better-auth logs only `error.message` for some errors, so the structure is lost there.
 
-It is the `err` serializer in `buildLoggerOptions`, so a new log call cannot forget it. `pino-http` wraps a custom serializer and passes the result of the standard one: read the original error from its `raw`. The same serializer in a plain `pino` gets the error itself. `getLoggableError` of the recurring transactions goes away: it leaves out the stack and the query, and it logs a class 22 message as it is.
+## One place for every line
+
+`buildLoggerOptions` holds all of this, so a new log call gets it without doing anything. An `err` serializer alone is not enough: when a call has no text, `pino` copies the raw `error.message` into `msg`, outside the serializer.
+
+- Serializer `err`: the function above.
+- `hooks.logMethod`: when the first argument is an error, or an object with an error as `err`, and there is no text (missing or `undefined`), it adds the message of the value-free copy as the text. Then `pino` does not copy the raw one. It passes the call on with `method.apply(this, …)`.
+- Serializer `msg`: the text rule above on the finished text, so also on an interpolated value.
+- Serializers `req` and `url`: see "The search text".
+
+Limits: a message of the class 22 that is logged as a plain text, without its error, cannot be recognised, and an error under another key than `err` does not reach the serializer. `drizzle` wraps the error of a query, so the text that better-auth passes on starts with `Failed query: `. The rule in `apps/api/AGENTS.md` forbids both forms for new code.
+
+`pino-http` wraps a custom serializer and passes the result of the standard one: read the original error from its `raw`. The same serializer in a plain `pino` gets the error itself. `getLoggableError` of the recurring transactions goes away: it leaves out the stack and the query, and it logs a class 22 message as it is.
 
 ## better-auth
 
 Two outputs, and both write the raw error:
 
-1. Its logger. `logger.log` in `auth.ts` writes to a `pino` built with `buildLoggerOptions`, so the serializer applies. The first argument can be an error instead of a text (`list-sessions`).
+1. Its logger. `logger.log` in `auth.ts` writes to a `pino` built with `buildLoggerOptions`, so the serializers and the hook apply. `list-sessions` passes only the error, as the first argument: the logger then writes it as `err` with the fixed text `better-auth error`. A text is written as `msg` and goes through the text rule; the first error among the other arguments is `err`.
 2. `better-call` calls `onError` and then `console.error('# SERVER_ERROR: ', error)` for every error that is no `APIError`. No option of better-auth turns this off without a change of the answer: `onAPIError.throw` would send the error to the filter of Nest, and the empty body of the 500 would become the error envelope.
 
 So `onAPIError.onError` gets the error first, logs it (an `APIError` only with the status 500, as the default does), and then overwrites the values **in the same object**, its causes included, because `better-call` prints this object right after. The copy of `build-loggable-error.ts` says what stays. This is the only place that changes an error, and nothing reads it afterwards but `console.error`.
 
 better-auth answers before the request logger runs, so its lines have no `req`. The option `middleware` of `AuthModule.forRoot` wraps its handler: it runs the handler in an `AsyncLocalStorage` with the method and the path. Only the path, without the query string: the query of a link of better-auth can hold a token.
+
+## The search text
+
+The owner decided (C1) that no logged URL holds the value of `search`, for every request. One pure function in `apps/api/src/app/` takes a URL and replaces the value of each parameter `search` with `[Redacted]`. It splits the query at `&` and changes only the matching parts, so the rest stays byte for byte. It compares the decoded name (`%73earch`), takes `search[]` and `search[…]` too, replaces every repeated one, and compares the raw name when the decoding fails. Building the URL again with `URLSearchParams` would change the encoding of the other parameters.
+
+The value is in four places of a line, and each one is covered in `buildLoggerOptions`:
+
+- `req.url`: the `req` serializer, with the function.
+- `req.query`: Express has parsed it, so `pino-http` writes `query` next to `url`. The `req` serializer writes a copy with `[Redacted]` for the same names. It never changes `req.query`, because the handler of the request reads it.
+- `req.headers.referer`: the page of the transaction list has `search` in its own URL, and a browser request through the rewrite of Next.js can send it. The same function, on a copy of the headers. The `redact` paths still apply after the serializer.
+- `url` at the top of the line `Unhandled exception`, which `GlobalExceptionFilter` writes: a serializer for the key `url`. So the filter needs no change, and another line with a `url` is covered too.
+
+`pino-http` gives the `req` serializer the result of the standard one. The lines of better-auth give it only a method and a path, so it accepts an object without `url`, `query` and `headers`.
 
 ## A start that fails
 
