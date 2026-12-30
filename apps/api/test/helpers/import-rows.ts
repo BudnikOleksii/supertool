@@ -7,7 +7,8 @@ export const VALID_IMPORT_ROW = {
   Subcategory: 'Кафе',
 };
 
-const DATE_ERROR = '"Date" must be a parseable MM/DD/YYYY[ HH:mm:ss] date';
+export const DATE_ERROR =
+  '"Date" must be a day that exists, as MM/DD/YYYY or YYYY-MM-DD, with or without a time after a space';
 const CATEGORY_ERROR = '"Category" must be a non-empty string';
 export const TYPE_ERROR = '"Type" must be "Expense" or "Income"';
 const CURRENCY_ERROR = '"Currency" must be a known ISO 4217 currency code';
@@ -25,6 +26,11 @@ export interface WrongRow {
 
 export const WRONG_FIELD_ROW_LIST: WrongRow[] = [
   { label: 'a wrong date', row: { ...VALID_IMPORT_ROW, Date: '02/30/2025' }, error: DATE_ERROR },
+  {
+    label: 'a wrong ISO date',
+    row: { ...VALID_IMPORT_ROW, Date: '2027-02-29' },
+    error: DATE_ERROR,
+  },
   {
     label: 'an empty category',
     row: { ...VALID_IMPORT_ROW, Category: ' ' },

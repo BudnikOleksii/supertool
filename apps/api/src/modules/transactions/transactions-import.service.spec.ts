@@ -7,7 +7,12 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { SeedReport } from '../../shared/transaction-import/seed.types';
 import type { TransactionsRepository } from './transactions.repository';
 
-import { AMOUNT_ERROR, VALID_IMPORT_ROW, WRONG_ROW_LIST } from '../../../test/helpers/import-rows';
+import {
+  AMOUNT_ERROR,
+  DATE_ERROR,
+  VALID_IMPORT_ROW,
+  WRONG_ROW_LIST,
+} from '../../../test/helpers/import-rows';
 import { buildImportKeyList } from '../../shared/transaction-import/build-import-key';
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';
 import { TransactionsImportService } from './transactions-import.service';
@@ -309,6 +314,16 @@ describe('TransactionsImportService', () => {
 
       expect(getRowErrorList(body)).toEqual([`Row 2: ${error}`]);
       expect(repositoryDouble.runImport).not.toHaveBeenCalled();
+    });
+
+    it('names both date formats in the preview of a CSV with a day that does not exist', async () => {
+      const service = buildService(buildRepositoryDouble());
+
+      const body = await getBadRequestBody(
+        service.previewImport('user-id', buildCsvFile(['2027-02-29,Food,Expense,10,UAH,'])),
+      );
+
+      expect(getRowErrorList(body)).toEqual([`Row 1: ${DATE_ERROR}`]);
     });
 
     it.each([{ amount: 0 }, { amount: -5 }, { amount: 0.004 }, { amount: 'abc' }])(

@@ -12,7 +12,7 @@ import type { TestUser } from '../helpers/auth-client.js';
 import { buildTestUser, createAuthClient } from '../helpers/auth-client.js';
 import { getActualSumByCurrency, getExpectedSumByCurrency } from '../helpers/decimal-safe-sums.js';
 import { createHttpClient } from '../helpers/http-client.js';
-import { AMOUNT_ERROR, TYPE_ERROR } from '../helpers/import-rows.js';
+import { AMOUNT_ERROR, DATE_ERROR, TYPE_ERROR } from '../helpers/import-rows.js';
 import {
   bootIntegrationApp,
   configureTestEnvironment,
@@ -489,6 +489,35 @@ describe('the row check of the import (Testcontainers Postgres)', () => {
     expect(await countTransactions(userId)).toBe(NO_ROWS);
     expect(await countCategories(userId)).toBe(NO_ROWS);
   });
+
+  it.each([
+    { label: 'the preview', path: PREVIEW_PATH, suffix: 'import-date-preview' },
+    { label: 'the import', path: IMPORT_PATH, suffix: 'import-date-import' },
+  ])(
+    'names both date formats for a day that does not exist, for $label',
+    async ({ path, suffix }) => {
+      const { cookie, userId } = await signInNewUser(suffix);
+      const rowList = [
+        JSON_ROW_LIST[0],
+        { ...JSON_ROW_LIST[0], Date: '2027-02-29' },
+        { ...JSON_ROW_LIST[0], Date: '02/30/2025' },
+      ];
+
+      const response = await postImportFile({
+        path,
+        filename: 'import.json',
+        content: JSON.stringify(rowList),
+        cookie,
+      });
+      const body = await readBody<ErrorBody>(response);
+
+      expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
+      expect(body.code).toBe(ErrorCode.ValidationError);
+      expect(body.details?.rowErrorList).toEqual([`Row 2: ${DATE_ERROR}`, `Row 3: ${DATE_ERROR}`]);
+      expect(await countTransactions(userId)).toBe(NO_ROWS);
+      expect(await countCategories(userId)).toBe(NO_ROWS);
+    },
+  );
 
   it.each([
     { label: 'more errors than the list holds', badRowCount: 30, errorCount: 60, listedCount: 50 },
