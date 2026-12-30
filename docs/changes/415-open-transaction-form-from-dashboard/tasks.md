@@ -32,7 +32,7 @@ Nothing under `packages/features/src/transaction-form/` changes.
 
 ## 1. The link
 
-`DashboardScreen.test.tsx` mocks `Link` as `() => null`. Let the mock render an `<a>` with its `href` and children. It accepts a string and an object `{ pathname, query }`, because the links of the cards use the object. `packages/surfaces/src/transactions/ui/test-support/TestLink.tsx` shows the pattern; do not import it: a surface never imports another surface. The texts of this test are the keys, for example `dashboardSurface.addTransaction`.
+`DashboardScreen.test.tsx` mocks `Link` as `() => null`. Let the mock render an `<a>` with its `href` and children. It accepts a string and an object `{ pathname, query }`, because `Link` accepts both and other links of the app use the object; the links of the dashboard use strings today. `packages/surfaces/src/transactions/ui/test-support/TestLink.tsx` shows the pattern; do not import it: a surface never imports another surface. The texts of this test are the keys, for example `dashboardSurface.addTransaction`.
 
 - [ ] 1.1 Test: with no type, `income` and `expense`, on the empty cards that the file already sets up, the header has the link `dashboardSurface.addTransaction` with `href` exactly `/transactions/new`. Red first.
 - [ ] 1.2 Tests: the same link while every read is pending (start `prerender` with a `signal` and abort it after the shell has rendered, which gives the fallbacks; a signal that is aborted before the start gives an empty document; settle or drop the pending reads after the test), and when every read is rejected. Each test also checks that its state is really on the screen: no card title of an empty state while loading, the error messages of the cards after the failure.
