@@ -243,10 +243,14 @@ describe.each(FORMAT_LIST)('the search of the %s export (Testcontainers Postgres
   });
 
   it.each([
-    ['is too long', `search=${'a'.repeat(TRANSACTION_SEARCH_MAX_LENGTH + 1)}`],
-    ['holds U+0000', 'search=a%00b'],
-    ['is given twice', 'search=a&search=b'],
-  ])('refuses a search that %s with the messages of the list', async (_name, query) => {
+    [
+      'is too long',
+      `search=${'a'.repeat(TRANSACTION_SEARCH_MAX_LENGTH + 1)}`,
+      `search must be shorter than or equal to ${TRANSACTION_SEARCH_MAX_LENGTH} characters`,
+    ],
+    ['holds U+0000', 'search=a%00b', 'search must not contain the character U+0000'],
+    ['is given twice', 'search=a&search=b', 'search must be a string'],
+  ])('refuses a search that %s with the messages of the list', async (_name, query, message) => {
     const { cookie } = await prepareAccount();
 
     const response = await getJson(`${EXPORT_PATH}?format=${format}&${query}`, cookie);
@@ -256,7 +260,7 @@ describe.each(FORMAT_LIST)('the search of the %s export (Testcontainers Postgres
 
     expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
     expect(body.code).toBe(ErrorCode.ValidationError);
-    expect(body.details?.messages).toContainEqual(expect.stringContaining('search'));
+    expect(body.details?.messages).toContain(message);
     expect(body.details?.messages).toEqual(listBody.details?.messages);
   });
 

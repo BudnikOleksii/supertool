@@ -66,5 +66,5 @@ Before each deletion, search the repository for a caller again. When there is on
 
 ## 6. Gates
 
-- [ ] 6.1 `pnpm turbo run test --filter=@supertool/api --filter=@supertool/surfaces --filter=@supertool/features --filter=@supertool/entities --filter=@supertool/app-shell --filter=@supertool/money-tracker --force`, run as `pnpm gates test --filter=…`, which sets the environment.
-- [ ] 6.2 `pnpm gates` is green in the last commit of the branch. The PR body names the drift class of the generated client and the only tests that were deleted (3.1 and 3.2).
+- [x] 6.1 `pnpm turbo run test --filter=@supertool/api --filter=@supertool/surfaces --filter=@supertool/features --filter=@supertool/entities --filter=@supertool/app-shell --filter=@supertool/money-tracker --force`, run as `pnpm gates test --filter=…`, which sets the environment.
+- [x] 6.2 `pnpm gates` is green in the last commit of the branch. The PR body names the drift class of the generated client and the only tests that were deleted (3.1 and 3.2).
