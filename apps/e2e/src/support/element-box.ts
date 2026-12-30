@@ -30,6 +30,20 @@ export const checkIsInside = async (inner: Locator, outer: Locator): Promise<boo
 export const checkHasSideOverflow = (locator: Locator): Promise<boolean> =>
   locator.evaluate((element) => element.scrollWidth > element.clientWidth);
 
+export const checkHasVerticalOverflow = (locator: Locator): Promise<boolean> =>
+  locator.evaluate((element) => element.scrollHeight > element.clientHeight);
+
+export const checkIsOverlapping = async (first: Locator, second: Locator): Promise<boolean> => {
+  const [firstBox, secondBox] = await Promise.all([getBox(first), getBox(second)]);
+
+  return (
+    firstBox.x < secondBox.x + secondBox.width &&
+    secondBox.x < firstBox.x + firstBox.width &&
+    firstBox.y < secondBox.y + secondBox.height &&
+    secondBox.y < firstBox.y + firstBox.height
+  );
+};
+
 export const checkIsOnOneLine = async (locator: Locator): Promise<boolean> => {
   const lineCount = await locator.evaluate((element) => {
     const range = document.createRange();

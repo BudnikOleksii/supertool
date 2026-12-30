@@ -30,7 +30,7 @@ On a screen at least 360 pixels wide, at the normal text size, the link SHALL st
 
 - GIVEN the form that was opened from the dashboard of December 2024 with the type "Income"
 - WHEN the user chooses "Cancel"
-- THEN the list of transactions of the current month opens, without a filter, as it does from the menu
+- THEN the list of transactions opens as it does from the menu: on the month of the latest transaction, without a filter
 
 #### Scenario: The user saves the transaction
 
