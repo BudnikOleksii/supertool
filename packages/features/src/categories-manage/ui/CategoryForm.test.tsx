@@ -1,3 +1,4 @@
+import type { RenderResult } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -31,11 +32,10 @@ const CATEGORY_LIST = [FOOD, CAFE, TERRACE, PETS];
 const createAction = vi.fn<CreateCategoryAction>();
 const updateAction = vi.fn<UpdateCategoryAction>();
 
-const renderCreateForm = (categoryList = CATEGORY_LIST): void => {
+const renderCreateForm = (categoryList = CATEGORY_LIST): RenderResult =>
   render(<CategoryForm createAction={createAction} categoryList={categoryList} />, {
     wrapper: TestMessages,
   });
-};
 
 const renderEditForm = (category: CategoryResponseDto): void => {
   render(
@@ -224,26 +224,81 @@ describe('CategoryForm: two category levels', () => {
   });
 });
 
-describe('CategoryForm: a chosen parent of another type', () => {
+const expectSentParent = async (type: 'income' | 'expense', parentId: string): Promise<void> => {
+  clickButton('Create category');
+  await waitFor(() => {
+    expect(createAction).toHaveBeenCalledExactlyOnceWith({ name: 'Bonus', type, parentId });
+  });
+};
+
+describe('CategoryForm: a chosen parent', () => {
   const SALARY = buildCategory({ id: 'salary', name: 'Salary', type: 'income' });
 
-  it('says that the parent is unknown after a change of the type, and still sends it', async () => {
+  const LIST_WITH_INCOME = [...CATEGORY_LIST, SALARY];
+
+  const renderFormWithFood = (): RenderResult => {
     createAction.mockResolvedValue({ status: 'success' });
-    renderCreateForm([...CATEGORY_LIST, SALARY]);
+    const view = renderCreateForm(LIST_WITH_INCOME);
     typeName('Bonus');
     chooseOption('Select a parent category', 'Food');
+    screen.getByRole('combobox', { name: 'Food' });
+
+    return view;
+  };
+
+  const dropFoodFromList = ({ rerender }: RenderResult): void => {
+    rerender(
+      <CategoryForm
+        createAction={createAction}
+        categoryList={LIST_WITH_INCOME.filter(({ id }) => id !== FOOD.id)}
+      />,
+    );
+    screen.getByRole('combobox', { name: 'Unknown category' });
+  };
+
+  it('is removed by a change of the type, and the form can be saved', async () => {
+    renderFormWithFood();
+
     chooseOption('Type', 'Income');
 
-    screen.getByRole('combobox', { name: 'Unknown category' });
+    screen.getByRole('combobox', { name: 'Select a parent category' });
+    expect(screen.queryByRole('combobox', { name: 'Unknown category' })).toBeNull();
+    await expectSentParent('income', '');
+  });
+
+  it('does not come back with the old type', async () => {
+    renderFormWithFood();
+
+    chooseOption('Type', 'Income');
+    chooseOption('Type', 'Expense');
+
+    screen.getByRole('combobox', { name: 'Select a parent category' });
+    await expectSentParent('expense', '');
+  });
+
+  it('stays when the chosen type is chosen again', async () => {
+    renderFormWithFood();
+
+    chooseOption('Type', 'Expense');
+
+    screen.getByRole('combobox', { name: 'Food' });
+    await expectSentParent('expense', 'food');
+  });
+
+  it('is shown as unknown when it leaves the list, and is still sent', async () => {
+    dropFoodFromList(renderFormWithFood());
+
     expect(screen.queryByRole('combobox', { name: 'Select a parent category' })).toBeNull();
-    clickButton('Create category');
-    await waitFor(() => {
-      expect(createAction).toHaveBeenCalledExactlyOnceWith({
-        name: 'Bonus',
-        type: 'income',
-        parentId: 'food',
-      });
-    });
+    await expectSentParent('expense', 'food');
+  });
+
+  it('is removed by a change of the type also after it left the list', async () => {
+    dropFoodFromList(renderFormWithFood());
+
+    chooseOption('Type', 'Income');
+
+    screen.getByRole('combobox', { name: 'Select a parent category' });
+    await expectSentParent('income', '');
   });
 });
 

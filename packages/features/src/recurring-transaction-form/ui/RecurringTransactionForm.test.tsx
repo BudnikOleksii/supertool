@@ -102,7 +102,17 @@ const getFieldMessage = async (label: string, message: string): Promise<HTMLElem
 };
 
 const setHalfTyped = (label: string): void => {
-  Object.defineProperty(screen.getByLabelText(label), 'validity', { value: { badInput: true } });
+  Object.defineProperty(screen.getByLabelText(label), 'validity', {
+    value: { badInput: true },
+    configurable: true,
+  });
+};
+
+const removeHalfTyped = (label: string): void => {
+  Object.defineProperty(screen.getByLabelText(label), 'validity', {
+    value: { badInput: false },
+    configurable: true,
+  });
 };
 
 const leaveField = async (label: string): Promise<void> => {
@@ -432,6 +442,19 @@ describe('a value that is not valid', () => {
       expect(getAlertTextList()).toEqual([]);
     });
   });
+
+  it('loses its message when the end date is cleared at once', async () => {
+    renderEditForm();
+    changeInput('End date', '2025-02-02');
+    clickButton('Save changes');
+    await getFieldMessage('End date', 'The end is before the start.');
+
+    changeInput('End date', '');
+
+    await waitFor(() => {
+      expect(getAlertTextList()).toEqual([]);
+    });
+  });
 });
 
 describe('an end date that is typed only in part', () => {
@@ -445,6 +468,32 @@ describe('an end date that is typed only in part', () => {
 
     await getFieldMessage('End date', 'Enter a valid date.');
     expect(updateAction).not.toHaveBeenCalled();
+  });
+
+  it('loses its message when its last part is cleared, before the field is left', async () => {
+    renderEditForm({ endDate: null });
+    setHalfTyped('End date');
+    clickButton('Save changes');
+    await getFieldMessage('End date', 'Enter a valid date.');
+
+    removeHalfTyped('End date');
+    fireEvent.keyUp(screen.getByLabelText('End date'), { key: 'Backspace' });
+
+    await waitFor(() => {
+      expect(getAlertTextList()).toEqual([]);
+    });
+    expect(updateAction).not.toHaveBeenCalled();
+  });
+
+  it('gets no message from a key before the save', async () => {
+    renderEditForm({ endDate: null });
+    setHalfTyped('End date');
+
+    await act(async () => {
+      fireEvent.keyUp(screen.getByLabelText('End date'), { key: '1' });
+    });
+
+    expect(getAlertTextList()).toEqual([]);
   });
 });
 

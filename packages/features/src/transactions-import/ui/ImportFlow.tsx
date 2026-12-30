@@ -48,7 +48,7 @@ export const ImportFlow: FC<Props> = ({
     handleClear,
     handlePreview,
     handleExecute,
-  } = useImportFlow({ previewAction, executeAction, onPendingChange, onImported });
+  } = useImportFlow({ previewAction, executeAction, disabled, onPendingChange, onImported });
   const isLocked = disabled || isPending;
 
   return (

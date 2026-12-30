@@ -15,7 +15,12 @@ The rule in `Button.module.scss`: the hover and active rules of each variant get
 
 Reproduced in Chromium on a plain `<input type="date">`. A date that is typed only in part has the value `''` and `validity.badInput`. When its last part is cleared, the value stays `''`, so the browser sends no `input` and no `change`; only `badInput` becomes false, and it is false at `keyup`. React calls no `onChange`, the form does not check again, and "Enter a valid date." stays under an empty field. The same happens to a complete date that is cleared part by part: the first Backspace makes it incomplete. A complete date that is cleared at once sends `input` and loses its message on `main` already.
 
-The end date field therefore checks itself again on `keyup` (`trigger('endDate')`), only while it has an error. Clearing without a key is not verified: "Clear" in the date picker of Chromium, on an end date typed only in part, also goes from `''` to `''`. React calls no `onChange` for an `input` event whose value is the same, but it does call `onInput`. Step 7 of `tasks.md` tries it, and adds the same check to `onInput` when the message stays.
+The end date field therefore checks itself again on `keyup` (`trigger('endDate')`), only while it has an error.
+
+Clearing without a key was tried in Chromium: an end date with only a day and its message, then "Clear" in the date picker.
+
+- With the keyboard, "Clear" ends with a `keyup` in the field, so the message goes away.
+- With the mouse, the browser sends no event at all: no `input`, no `change`, no `keyup`. The value was `''` before, and it was set by code once (`react-hook-form` writes the default value into the field), so Chromium sees no change. A check on `onInput` was tried and did not help, so it is not in the code. The message stays until the next key, change or save, and a save is accepted.
 
 Not on blur: a message that goes away on blur moves the button during the press, and the click is lost.
 

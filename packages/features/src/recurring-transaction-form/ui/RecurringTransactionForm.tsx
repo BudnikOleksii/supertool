@@ -38,6 +38,7 @@ export const RecurringTransactionForm: FC<Props> = ({ categoryList, listQuery, .
     dismissMessage,
     submitForm,
     handleTypeChange,
+    recheckEndDate,
   } = useRecurringTransactionForm({ categoryList, target });
   const isEditing = 'recurringTransaction' in target;
 
@@ -59,7 +60,12 @@ export const RecurringTransactionForm: FC<Props> = ({ categoryList, listQuery, .
             selectedType={selectedType}
             onTypeChange={handleTypeChange}
           />
-          <ScheduleFields register={register} control={control} errors={errors} />
+          <ScheduleFields
+            register={register}
+            control={control}
+            errors={errors}
+            onEndDateKeyUp={recheckEndDate}
+          />
         </FieldGroup>
       </FieldSet>
 

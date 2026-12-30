@@ -1,8 +1,10 @@
 import type { ComponentProps } from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { ExportTransactionsAction } from '../api/create-export-transactions-action';
 import type { ExportFilterQuery } from '../model/export-filter-query';
@@ -49,6 +51,7 @@ const renderMenu = (): void => {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <ExportMenu exportAction={exportAction} filters={FILTERS} />
+      <button type="button">Other</button>
     </NextIntlClientProvider>,
   );
 };
@@ -61,6 +64,30 @@ const runExport = async (itemName: string): Promise<void> => {
   openMenu();
   fireEvent.click(screen.getByRole('menuitem', { name: itemName }));
   await screen.findByRole('button', { name: 'Export' });
+};
+
+const startHeldExport = async (): Promise<(result: ExportResult) => Promise<void>> => {
+  const request = prepareDeferred<ExportResult>();
+  exportAction.mockReturnValue(request.promise);
+  renderMenu();
+  openMenu();
+  fireEvent.click(screen.getByRole('menuitem', { name: 'As CSV' }));
+  await vi.waitFor(() => {
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+  const pendingButton = await screen.findByRole('button', { name: 'Exporting…' });
+  act(() => {
+    pendingButton.blur();
+  });
+  expect(document.activeElement).toBe(document.body);
+
+  return async (result) => {
+    await act(async () => {
+      request.resolve(result);
+      await request.promise;
+    });
+    await screen.findByRole('button', { name: 'Export' });
+  };
 };
 
 describe('ExportMenu', () => {
@@ -151,5 +178,26 @@ describe('ExportMenu', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toBe(text);
     expect(downloadedNameList).toEqual([]);
+  });
+
+  it.each([
+    ['a finished', EXPORTED_FILE],
+    ['a failed', { status: 'error', code: 'UNKNOWN' }],
+  ] as const)('puts the focus back on the button after %s export', async (_name, result) => {
+    const answerExport = await startHeldExport();
+
+    await answerExport(result);
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Export' }));
+  });
+
+  it('leaves the focus where the user moved it during the export', async () => {
+    const answerExport = await startHeldExport();
+    const otherButton = screen.getByRole('button', { name: 'Other' });
+    otherButton.focus();
+
+    await answerExport(EXPORTED_FILE);
+
+    expect(document.activeElement).toBe(otherButton);
   });
 });

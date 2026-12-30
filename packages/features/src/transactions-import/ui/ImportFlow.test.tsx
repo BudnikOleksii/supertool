@@ -1,4 +1,5 @@
-import type { ComponentProps } from 'react';
+import type { RenderResult } from '@testing-library/react';
+import type { ComponentProps, ReactElement } from 'react';
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -61,18 +62,18 @@ const executeAction = vi.fn<ExecuteTransactionImportAction>();
 const onImported = vi.fn<(report: TransactionImportResponseDto) => void>();
 const onPendingChange = vi.fn<(isPending: boolean) => void>();
 
-const renderFlow = ({ disabled = false }: { disabled?: boolean } = {}): void => {
-  render(
-    <ImportFlow
-      previewAction={previewAction}
-      executeAction={executeAction}
-      disabled={disabled}
-      onPendingChange={onPendingChange}
-      onImported={onImported}
-    />,
-    { wrapper: TestMessages },
-  );
-};
+const buildFlow = (disabled: boolean): ReactElement => (
+  <ImportFlow
+    previewAction={previewAction}
+    executeAction={executeAction}
+    disabled={disabled}
+    onPendingChange={onPendingChange}
+    onImported={onImported}
+  />
+);
+
+const renderFlow = ({ disabled = false }: { disabled?: boolean } = {}): RenderResult =>
+  render(buildFlow(disabled), { wrapper: TestMessages });
 
 const getSentFileName = (action: typeof previewAction | typeof executeAction): unknown => {
   const [formData] = action.mock.lastCall ?? [];
@@ -111,12 +112,14 @@ const findImportButton = async (): Promise<HTMLElement> =>
 const findNewImportButton = async (): Promise<HTMLElement> =>
   screen.findByRole('button', { name: 'Import 1 transaction' });
 
-const startOutdatedImport = async (): Promise<void> => {
+const startOutdatedImport = async (): Promise<RenderResult> => {
   previewAction.mockResolvedValueOnce({ status: 'success', preview: PREVIEW });
   executeAction.mockResolvedValueOnce({ status: 'error', code: 'CONFLICT' });
-  renderFlow();
+  const view = renderFlow();
   runPreview();
   fireEvent.click(await findImportButton());
+
+  return view;
 };
 
 const startHeldImport = async (
@@ -150,23 +153,27 @@ const expectNoOutdatedMessage = (): void => {
 const getAlertTextList = (): (string | null)[] =>
   screen.queryAllByRole('alert').map((alert) => alert.textContent);
 
-const showFailedPreview = async (): Promise<void> => {
+const showFailedPreview = async (): Promise<RenderResult> => {
   previewAction.mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' });
-  renderFlow();
+  const view = renderFlow();
   runPreview();
   await screen.findByRole('button', { name: 'Preview import' });
   expect(getAlertTextList()).toEqual([SESSION_TEXT]);
+
+  return view;
 };
 
-const showFailedImport = async (): Promise<void> => {
+const showFailedImport = async (): Promise<RenderResult> => {
   previewAction.mockResolvedValueOnce({ status: 'success', preview: PREVIEW });
   executeAction.mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' });
-  renderFlow();
+  const view = renderFlow();
   runPreview();
   fireEvent.click(await findImportButton());
   await screen.findByRole('alert');
   await findImportButton();
   expect(getAlertTextList()).toEqual([SESSION_TEXT]);
+
+  return view;
 };
 
 const expectOnlyNewFailure = async (): Promise<void> => {
@@ -591,6 +598,67 @@ describe('ImportFlow: the message of a failed request', () => {
     nextPreview.resolve({ status: 'error', code: 'UNKNOWN' });
     await screen.findByText(UNKNOWN_TEXT);
     expect(getAlertTextList()).toEqual([OUTDATED_TITLE, UNKNOWN_TEXT]);
+  });
+});
+
+describe('ImportFlow: a request of its host', () => {
+  it('removes the message of a failed preview and keeps the file', async () => {
+    const { rerender } = await showFailedPreview();
+
+    rerender(buildFlow(true));
+
+    expect(getAlertTextList()).toEqual([]);
+    screen.getByText('transactions.json');
+    screen.getByRole('button', { name: 'Preview import' });
+  });
+
+  it('removes the message of a failed import and keeps the preview', async () => {
+    const { rerender } = await showFailedImport();
+
+    rerender(buildFlow(true));
+
+    expect(getAlertTextList()).toEqual([]);
+    screen.getByText('New rows: 2');
+  });
+
+  it('removes the message of an out-of-date preview and keeps the new preview', async () => {
+    previewAction.mockResolvedValue({ status: 'success', preview: NEW_PREVIEW });
+    const { rerender } = await startOutdatedImport();
+    await findNewImportButton();
+    screen.getByText(OUTDATED_TITLE);
+
+    rerender(buildFlow(true));
+
+    expectNoOutdatedMessage();
+    screen.getByText('New rows: 1');
+  });
+
+  it('does not remove a message that comes while it runs, and not when it ends', async () => {
+    const heldPreview = holdNextPreview();
+    const { rerender } = renderFlow();
+    runPreview();
+    rerender(buildFlow(true));
+
+    await act(async () => {
+      heldPreview.resolve({ status: 'error', code: 'UNAUTHORIZED' });
+      await heldPreview.promise;
+    });
+    expect(getAlertTextList()).toEqual([SESSION_TEXT]);
+
+    rerender(buildFlow(true));
+    expect(getAlertTextList()).toEqual([SESSION_TEXT]);
+
+    rerender(buildFlow(false));
+    expect(getAlertTextList()).toEqual([SESSION_TEXT]);
+  });
+
+  it('keeps the message of a refused file', () => {
+    const { rerender } = renderFlow();
+    selectFile(new File(['x'], 'notes.txt'));
+
+    rerender(buildFlow(true));
+
+    screen.getByText('Unsupported file type.');
   });
 });
 

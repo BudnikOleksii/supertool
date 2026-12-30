@@ -19,9 +19,10 @@ interface Props {
   register: UseFormRegister<RecurringTransactionFormValues>;
   control: Control<RecurringTransactionFormValues>;
   errors: FieldErrors<RecurringTransactionFormValues>;
+  onEndDateKeyUp: () => Promise<void>;
 }
 
-export const ScheduleFields: FC<Props> = ({ register, control, errors }) => {
+export const ScheduleFields: FC<Props> = ({ register, control, errors, onEndDateKeyUp }) => {
   const translate = useTranslations(I18N_NAMESPACE.recurringTransactionForm);
   const startDateId = useId();
   const startDateHintId = useId();
@@ -78,6 +79,7 @@ export const ScheduleFields: FC<Props> = ({ register, control, errors }) => {
           id={endDateId}
           type="date"
           error={Boolean(errors.endDate)}
+          onKeyUp={onEndDateKeyUp}
           {...register('endDate')}
         />
       </FormRow>

@@ -831,7 +831,7 @@ The page `/transactions/recurring/<id>/edit` SHALL show the same form with the v
 
 ### Requirement: The form does not send a value that is not valid
 
-The form SHALL show a message under each field whose value is not valid, and SHALL send nothing: an amount that is not positive or has more than two decimals, a missing currency or category, a step that is not a whole number from 1 to 99, a start date outside 1 January 2000 to 31 December of the next calendar year, an end date before the start date, and a date that is not complete. The messages SHALL appear when the user saves, and from then on follow each change of a value. Leaving a field SHALL neither show nor remove a message, so the button does not move under the pointer and the first click on it counts. The amount SHALL stay a string from the field to the request.
+The form SHALL show a message under each field whose value is not valid, and SHALL send nothing: an amount that is not positive or has more than two decimals, a missing currency or category, a step that is not a whole number from 1 to 99, a start date outside 1 January 2000 to 31 December of the next calendar year, an end date before the start date, and a date that is not complete. The messages SHALL appear when the user saves, and from then on follow each change of a value. A date that is typed only in part and is then cleared SHALL count as such a change: the end date is optional, so its message SHALL go away as soon as the field is empty. One case is left out: a mouse click on "Clear" in the date picker of Chromium, on a date typed only in part, tells the page nothing, so the message stays until the next key in the field, the next change or the next save. Leaving a field SHALL neither show nor remove a message, so the button does not move under the pointer and the first click on it counts. The amount SHALL stay a string from the field to the request.
 
 #### Scenario: A value is not valid
 
@@ -862,6 +862,12 @@ The form SHALL show a message under each field whose value is not valid, and SHA
 - GIVEN a form whose end date has a day but no year
 - WHEN the user saves
 - THEN the end date has a message, and no rule without an end is stored
+
+#### Scenario: An end date with a message is cleared
+
+- GIVEN a form whose end date has a message, because it is before the start date or typed only in part
+- WHEN the user clears the end date, at once or one part after the other
+- THEN the message is gone when the field is empty, with the focus still in the field
 
 ### Requirement: The amount of the recurring transaction form accepts a comma as the decimal mark
 

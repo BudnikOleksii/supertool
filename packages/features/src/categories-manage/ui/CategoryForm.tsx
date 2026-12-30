@@ -56,6 +56,7 @@ export const CategoryForm: FC<Props> = ({ categoryList, ...target }) => {
     visibleState,
     parentOptionList,
     dismissMessage,
+    removeParentOfOtherType,
     handleFormSubmit,
   } = useCategoryForm({ categoryList, target, onSuccess: handleSuccess });
 
@@ -110,6 +111,7 @@ export const CategoryForm: FC<Props> = ({ categoryList, ...target }) => {
                   <Select
                     value={field.value}
                     onValueChange={(value) => {
+                      removeParentOfOtherType(value);
                       field.onChange(value);
                     }}
                     optionList={typeOptionList}

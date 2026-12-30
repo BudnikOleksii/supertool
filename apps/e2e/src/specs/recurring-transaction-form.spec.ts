@@ -34,6 +34,24 @@ const FORM_TEXT_BY_PREFIX = {
   },
 };
 
+const START_ERROR_TEXT = 'The end date can’t be before the start date.';
+const DATE_ERROR_TEXT = 'Enter a valid date.';
+
+const clearDateByPart = async ({ keyboard }: Page): Promise<void> => {
+  await keyboard.press('Backspace');
+  await keyboard.press('ArrowRight');
+  await keyboard.press('Backspace');
+  await keyboard.press('ArrowRight');
+  await keyboard.press('Backspace');
+};
+
+const expectClearedEndDate = async (page: Page): Promise<void> => {
+  await expect(page.getByText(START_ERROR_TEXT)).toBeHidden();
+  await expect(page.getByText(DATE_ERROR_TEXT)).toBeHidden();
+  await expect(page.getByLabel('End date')).toHaveValue('');
+  await expect(page.getByLabel('End date')).toBeFocused();
+};
+
 const pressAddButton = async (page: Page): Promise<void> => {
   await page
     .getByRole('button', { name: 'Add recurring transaction' })
@@ -119,13 +137,44 @@ accountTest.describe('recurring transactions: the form', () => {
     await expect(page.getByText('No recurring transactions yet')).toBeVisible();
   });
 
+  accountTest('drops the message of an end date cleared part by part', async ({ page }) => {
+    await createCategory(page);
+    await openNewForm(page);
+    await fillPayment(page, '20.00');
+    await page.getByLabel('End date').fill(PAST_DATE);
+    await pressAddButton(page);
+    await expect(page.getByText(START_ERROR_TEXT)).toBeVisible();
+    await page.getByLabel('End date').focus();
+
+    await clearDateByPart(page);
+
+    await expectClearedEndDate(page);
+  });
+
+  accountTest('drops the message of a half-typed end date that is cleared', async ({ page }) => {
+    await createCategory(page);
+    await openNewForm(page);
+    await fillPayment(page, '20.00');
+    await page.getByLabel('End date').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.type('12');
+    await pressAddButton(page);
+    await expect(page.getByText(DATE_ERROR_TEXT)).toBeVisible();
+    await page.getByLabel('End date').focus();
+
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Backspace');
+
+    await expectClearedEndDate(page);
+  });
+
   accountTest('saves with the first click after the end date is corrected', async ({ page }) => {
     await createCategory(page);
     await openNewForm(page);
     await fillPayment(page, '20.00');
     await page.getByLabel('End date').fill(PAST_DATE);
     await pressAddButton(page);
-    await expect(page.getByText('The end date can’t be before the start date.')).toBeVisible();
+    await expect(page.getByText(START_ERROR_TEXT)).toBeVisible();
     await page.getByLabel('End date').fill(FUTURE_DATE);
 
     await pressAddButton(page);
@@ -161,7 +210,7 @@ accountTest.describe('recurring transactions: the form', () => {
 
         await expect(page.getByText('Choose a category.')).toBeVisible();
         await expect(page.getByText('Enter a positive amount')).toBeVisible();
-        await expect(page.getByText('The end date can’t be before the start date.')).toBeVisible();
+        await expect(page.getByText(START_ERROR_TEXT)).toBeVisible();
       },
     );
   }
