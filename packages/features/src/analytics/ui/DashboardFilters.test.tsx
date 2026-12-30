@@ -78,6 +78,8 @@ const MESSAGES = {
   },
 };
 
+const DATE_LABEL = { dateFrom: 'From', dateTo: 'To' } as const;
+
 const TestMessages: FC<PropsWithChildren> = ({ children }) => (
   <NextIntlClientProvider locale="en" messages={MESSAGES}>
     {children}
@@ -100,8 +102,6 @@ const resetNavigation = (): void => {
   replace.mockReset();
   searchParams.value = new URLSearchParams();
 };
-
-const DATE_LABEL = { dateFrom: 'From', dateTo: 'To' } as const;
 
 const getDateInput = (name: keyof typeof DATE_LABEL): HTMLInputElement =>
   screen.getByLabelText<HTMLInputElement>(DATE_LABEL[name]);

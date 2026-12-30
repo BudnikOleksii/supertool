@@ -5,6 +5,8 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import type { TransactionExportFormat } from '@supertool/config/src/api-limits/transaction-export';
+import { TRANSACTION_EXPORT_FORMAT_LIST } from '@supertool/config/src/api-limits/transaction-export';
 import { TRANSACTION_SEARCH_MAX_LENGTH } from '@supertool/config/src/api-limits/transaction-search';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
@@ -12,6 +14,7 @@ import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code
 import { generateId } from '../../src/database/generate-id.js';
 import { transactionCategories } from '../../src/database/schemas/transaction-categories.js';
 import { transactions } from '../../src/database/schemas/transactions.js';
+import { EXPORT_COLUMN_LIST } from '../../src/modules/transactions/export/transaction-export-row.js';
 import { buildTestUser, createAuthClient } from '../helpers/auth-client.js';
 import { createHttpClient } from '../helpers/http-client.js';
 import {
@@ -28,12 +31,8 @@ import {
 
 const TRANSACTIONS_PATH = '/api/v1/transactions';
 const EXPORT_PATH = `${TRANSACTIONS_PATH}/export`;
-const FORMAT_LIST = ['csv', 'json'] as const;
-const CSV_COLUMN_LIST = ['Date', 'Category', 'Subcategory', 'Type', 'Amount', 'Currency', 'Note'];
 const CSV_ROW_SEPARATOR = '\r\n';
 const CSV_FIELD_SEPARATOR = ',';
-
-type ExportFormat = (typeof FORMAT_LIST)[number];
 
 interface SessionBody {
   user: { id: string };
@@ -134,7 +133,7 @@ const convertExportRow = (row: ExportRow): ShownTransaction => ({
 
 const parseCsvRow = (row: string): ShownTransaction => {
   const fieldList = row.split(CSV_FIELD_SEPARATOR);
-  const entryList = CSV_COLUMN_LIST.map((column, index) => [column, fieldList[index]]);
+  const entryList = EXPORT_COLUMN_LIST.map((column, index) => [column, fieldList[index]]);
 
   return convertExportRow(Object.fromEntries(entryList) as ExportRow);
 };
@@ -142,7 +141,7 @@ const parseCsvRow = (row: string): ShownTransaction => {
 const parseCsvExport = (content: string): ShownTransaction[] => {
   const [headerRow, ...rowList] = content.split(CSV_ROW_SEPARATOR);
 
-  expect(headerRow).toBe(CSV_COLUMN_LIST.join(CSV_FIELD_SEPARATOR));
+  expect(headerRow).toBe(EXPORT_COLUMN_LIST.join(CSV_FIELD_SEPARATOR));
   expect(rowList.pop()).toBe('');
 
   return rowList.map(parseCsvRow);
@@ -152,7 +151,7 @@ const parseJsonExport = (content: string): ShownTransaction[] =>
   (JSON.parse(content) as ExportRow[]).map(convertExportRow);
 
 const fetchExport = async (
-  format: ExportFormat,
+  format: TransactionExportFormat,
   query: string,
   cookie: string,
 ): Promise<ShownTransaction[]> => {
@@ -190,84 +189,87 @@ afterAll(async () => {
   await stopIntegrationApp({ app, container, poolList: [pool] });
 });
 
-describe.each(FORMAT_LIST)('the search of the %s export (Testcontainers Postgres)', (format) => {
-  it('holds the rows of the list with the same search, filters and sort order', async () => {
-    const account = await prepareAccount();
-    const query = `${buildFilterQuery(account)}&search=cOfFeE`;
+describe.each(TRANSACTION_EXPORT_FORMAT_LIST)(
+  'the search of the %s export (Testcontainers Postgres)',
+  (format) => {
+    it('holds the rows of the list with the same search, filters and sort order', async () => {
+      const account = await prepareAccount();
+      const query = `${buildFilterQuery(account)}&search=cOfFeE`;
 
-    const exportedList = await fetchExport(format, query, account.cookie);
+      const exportedList = await fetchExport(format, query, account.cookie);
 
-    expect(getNoteList(exportedList)).toEqual(['morning coffee', 'Iced COFFEE', 'Coffee beans']);
-    expect(exportedList).toEqual(await fetchList(query, account.cookie));
-  });
+      expect(getNoteList(exportedList)).toEqual(['morning coffee', 'Iced COFFEE', 'Coffee beans']);
+      expect(exportedList).toEqual(await fetchList(query, account.cookie));
+    });
 
-  it.each([
-    ['a percent sign', '100%25', ['100% off_sale']],
-    ['an underscore', 'off_', ['100% off_sale']],
-    ['spaces around the text', '%20%20beans%20', ['Coffee beans']],
-  ])('reads %s as the list does', async (_name, search, noteList) => {
-    const { cookie } = await prepareAccount();
-    const query = `search=${search}`;
+    it.each([
+      ['a percent sign', '100%25', ['100% off_sale']],
+      ['an underscore', 'off_', ['100% off_sale']],
+      ['spaces around the text', '%20%20beans%20', ['Coffee beans']],
+    ])('reads %s as the list does', async (_name, search, noteList) => {
+      const { cookie } = await prepareAccount();
+      const query = `search=${search}`;
 
-    const exportedList = await fetchExport(format, query, cookie);
+      const exportedList = await fetchExport(format, query, cookie);
 
-    expect(getNoteList(exportedList)).toEqual(noteList);
-    expect(exportedList).toEqual(await fetchList(query, cookie));
-  });
+      expect(getNoteList(exportedList)).toEqual(noteList);
+      expect(exportedList).toEqual(await fetchList(query, cookie));
+    });
 
-  it('holds no row for a search without a match', async () => {
-    const { cookie } = await prepareAccount();
+    it('holds no row for a search without a match', async () => {
+      const { cookie } = await prepareAccount();
 
-    expect(await fetchExport(format, 'search=nothing-like-this', cookie)).toEqual([]);
-  });
+      expect(await fetchExport(format, 'search=nothing-like-this', cookie)).toEqual([]);
+    });
 
-  it.each([
-    ['no search', ''],
-    ['an empty search', '&search='],
-    ['a search of spaces', '&search=%20%20'],
-  ])('holds every row of the other filters with %s', async (_name, searchQuery) => {
-    const account = await prepareAccount();
+    it.each([
+      ['no search', ''],
+      ['an empty search', '&search='],
+      ['a search of spaces', '&search=%20%20'],
+    ])('holds every row of the other filters with %s', async (_name, searchQuery) => {
+      const account = await prepareAccount();
 
-    const exportedList = await fetchExport(
-      format,
-      `${buildFilterQuery(account)}${searchQuery}`,
-      account.cookie,
-    );
+      const exportedList = await fetchExport(
+        format,
+        `${buildFilterQuery(account)}${searchQuery}`,
+        account.cookie,
+      );
 
-    expect(getNoteList(exportedList)).toEqual([
-      'morning coffee',
-      'Tea',
-      'Iced COFFEE',
-      'Coffee beans',
-    ]);
-  });
+      expect(getNoteList(exportedList)).toEqual([
+        'morning coffee',
+        'Tea',
+        'Iced COFFEE',
+        'Coffee beans',
+      ]);
+    });
 
-  it.each([
-    [
-      'is too long',
-      `search=${'a'.repeat(TRANSACTION_SEARCH_MAX_LENGTH + 1)}`,
-      `search must be shorter than or equal to ${TRANSACTION_SEARCH_MAX_LENGTH} characters`,
-    ],
-    ['holds U+0000', 'search=a%00b', 'search must not contain the character U+0000'],
-    ['is given twice', 'search=a&search=b', 'search must be a string'],
-  ])('refuses a search that %s with the messages of the list', async (_name, query, message) => {
-    const { cookie } = await prepareAccount();
+    it.each([
+      [
+        'is too long',
+        `search=${'a'.repeat(TRANSACTION_SEARCH_MAX_LENGTH + 1)}`,
+        `search must be shorter than or equal to ${TRANSACTION_SEARCH_MAX_LENGTH} characters`,
+      ],
+      ['holds U+0000', 'search=a%00b', 'search must not contain the character U+0000'],
+      ['is given twice', 'search=a&search=b', 'search must be a string'],
+    ])('refuses a search that %s with the messages of the list', async (_name, query, message) => {
+      const { cookie } = await prepareAccount();
 
-    const response = await getJson(`${EXPORT_PATH}?format=${format}&${query}`, cookie);
-    const listResponse = await getJson(`${TRANSACTIONS_PATH}?${query}`, cookie);
-    const body = await readJson<ErrorBody>(response);
-    const listBody = await readJson<ErrorBody>(listResponse);
+      const response = await getJson(`${EXPORT_PATH}?format=${format}&${query}`, cookie);
+      const listResponse = await getJson(`${TRANSACTIONS_PATH}?${query}`, cookie);
+      const body = await readJson<ErrorBody>(response);
+      const listBody = await readJson<ErrorBody>(listResponse);
 
-    expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
-    expect(body.code).toBe(ErrorCode.ValidationError);
-    expect(body.details?.messages).toContain(message);
-    expect(body.details?.messages).toEqual(listBody.details?.messages);
-  });
+      expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
+      expect(body.code).toBe(ErrorCode.ValidationError);
+      expect(body.details?.messages).toContain(message);
+      expect(body.details?.messages).toEqual(listBody.details?.messages);
+    });
 
-  it('accepts a search of the maximum length', async () => {
-    const { cookie } = await prepareAccount();
-    const search = 'a'.repeat(TRANSACTION_SEARCH_MAX_LENGTH);
+    it('accepts a search of the maximum length', async () => {
+      const { cookie } = await prepareAccount();
+      const search = 'a'.repeat(TRANSACTION_SEARCH_MAX_LENGTH);
 
-    expect(await fetchExport(format, `search=${search}`, cookie)).toEqual([]);
-  });
-});
+      expect(await fetchExport(format, `search=${search}`, cookie)).toEqual([]);
+    });
+  },
+);

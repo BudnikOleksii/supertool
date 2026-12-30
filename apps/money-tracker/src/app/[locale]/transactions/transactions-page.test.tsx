@@ -3,6 +3,8 @@ import type { AnchorHTMLAttributes, PropsWithChildren, ReactElement } from 'reac
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TRANSACTION_EXPORT_FORMAT_LIST } from '@supertool/config/src/api-limits/transaction-export';
+
 import transactionsPage from './page';
 
 const { fetchAnswer } = vi.hoisted(() => ({ fetchAnswer: vi.fn<(url: URL) => Response>() }));
@@ -99,35 +101,38 @@ describe('the export of the transactions page', () => {
     vi.resetAllMocks();
   });
 
-  it.each(['csv', 'json'])('asks for %s with the search of the address', async (format) => {
-    await renderPage({
-      period: '2025-02',
-      type: 'expense',
-      categoryId: 'food',
-      sortBy: 'amount',
-      sortOrder: 'asc',
-      search: '  morning coffee ',
-    });
+  it.each(TRANSACTION_EXPORT_FORMAT_LIST)(
+    'asks for %s with the search of the address',
+    async (format) => {
+      await renderPage({
+        period: '2025-02',
+        type: 'expense',
+        categoryId: 'food',
+        sortBy: 'amount',
+        sortOrder: 'asc',
+        search: '  morning coffee ',
+      });
 
-    fireEvent.keyDown(screen.getByRole('button', { name: 'transactionsExport.trigger' }), {
-      key: 'ArrowDown',
-    });
-    fireEvent.click(screen.getByRole('menuitem', { name: `transactionsExport.${format}` }));
+      fireEvent.keyDown(screen.getByRole('button', { name: 'transactionsExport.trigger' }), {
+        key: 'ArrowDown',
+      });
+      fireEvent.click(screen.getByRole('menuitem', { name: `transactionsExport.${format}` }));
 
-    await waitFor(() => {
-      expect(getExportUrlList()).toHaveLength(ONE_REQUEST);
-    });
-    const [exportUrl] = getExportUrlList();
-    expect(Object.fromEntries(exportUrl?.searchParams ?? [])).toEqual({
-      format,
-      dateFrom: '2025-02-01',
-      dateTo: '2025-02-28',
-      type: 'expense',
-      categoryId: 'food',
-      sortBy: 'amount',
-      sortOrder: 'asc',
-      search: 'morning coffee',
-    });
-    await screen.findByText('transactionsExport.errors.UNKNOWN');
-  });
+      await waitFor(() => {
+        expect(getExportUrlList()).toHaveLength(ONE_REQUEST);
+      });
+      const [exportUrl] = getExportUrlList();
+      expect(Object.fromEntries(exportUrl?.searchParams ?? [])).toEqual({
+        format,
+        dateFrom: '2025-02-01',
+        dateTo: '2025-02-28',
+        type: 'expense',
+        categoryId: 'food',
+        sortBy: 'amount',
+        sortOrder: 'asc',
+        search: 'morning coffee',
+      });
+      await screen.findByText('transactionsExport.errors.UNKNOWN');
+    },
+  );
 });
