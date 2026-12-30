@@ -769,3 +769,4 @@ While the rows of the transaction list, of the view by category or of one catego
 - GIVEN a device without that setting
 - WHEN one of these views shows the placeholders of its rows
 - THEN the placeholders pulse
+

@@ -778,9 +778,9 @@ interface FormField {
 }
 
 const getFormField = (page: Page, title: string): Locator =>
-  page
-    .locator('[data-slot="field"]')
-    .filter({ has: page.locator('[data-slot="field-title"]').getByText(title, { exact: true }) });
+  page.locator('[data-slot="field"]').filter({
+    has: page.locator('[data-slot="field-title"]', { hasText: new RegExp(`^${title}$`) }),
+  });
 
 const getFormFieldList = (page: Page): FormField[] => [
   {
@@ -826,6 +826,10 @@ const expectMessageUnderField = async ({ field, control, message }: FormField): 
 };
 
 test.describe('transactions: the first wrong field of the form', () => {
+  test.beforeEach(async ({ page }) => {
+    await importSampleTransactions(page);
+  });
+
   test('gets the focus and says why it is wrong, with the keyboard alone', async ({ page }) => {
     await page.goto('/transactions/new');
     const address = page.url();
@@ -872,6 +876,10 @@ test.describe('transactions: the first wrong field of the form', () => {
 });
 
 test.describe('transactions: the look of the form', () => {
+  test.beforeEach(async ({ page }) => {
+    await importSampleTransactions(page);
+  });
+
   for (const [name, viewport] of Object.entries(VIEWPORT_BY_NAME)) {
     for (const [theme, errorColor] of Object.entries(ERROR_COLOR_BY_THEME)) {
       test(`keeps the fields and their messages in place on a ${name} in the ${theme} theme`, async ({
@@ -896,7 +904,7 @@ test.describe('transactions: the look of the form', () => {
         await currency.click();
         await page.getByRole('option', { name: ACCOUNT_CURRENCY, exact: true }).click();
         await page.getByLabel('Date').fill(DATE_OUT_OF_BOUNDS);
-        await page.getByRole('button', { name: 'Add transaction' }).click();
+        await page.getByLabel('Date').press('Enter');
 
         await expect(currency).toHaveText('Select a currency▼');
         await expect(category).toHaveText('Select a category');
