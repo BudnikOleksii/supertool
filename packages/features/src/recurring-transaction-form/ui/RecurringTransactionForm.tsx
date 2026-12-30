@@ -38,7 +38,7 @@ export const RecurringTransactionForm: FC<Props> = ({ categoryList, listQuery, .
     dismissMessage,
     submitForm,
     handleTypeChange,
-    recheckEndDate,
+    handleEndDateKeyUp,
   } = useRecurringTransactionForm({ categoryList, target });
   const isEditing = 'recurringTransaction' in target;
 
@@ -64,7 +64,7 @@ export const RecurringTransactionForm: FC<Props> = ({ categoryList, listQuery, .
             register={register}
             control={control}
             errors={errors}
-            onEndDateKeyUp={recheckEndDate}
+            onEndDateKeyUp={handleEndDateKeyUp}
           />
         </FieldGroup>
       </FieldSet>

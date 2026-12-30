@@ -115,7 +115,7 @@ export const useRecurringTransactionForm = ({
     }
   };
 
-  const recheckEndDate = async (): Promise<void> => {
+  const handleEndDateKeyUp = async (): Promise<void> => {
     if (errors.endDate) {
       await trigger('endDate');
     }
@@ -155,6 +155,6 @@ export const useRecurringTransactionForm = ({
     dismissMessage,
     submitForm: handleSubmit(handleValidSubmit),
     handleTypeChange,
-    recheckEndDate,
+    handleEndDateKeyUp,
   };
 };

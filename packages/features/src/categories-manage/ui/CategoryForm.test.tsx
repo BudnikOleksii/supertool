@@ -5,7 +5,10 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
-import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import type {
+  CategoryResponseDto,
+  TransactionType,
+} from '@supertool/core/src/api-contract/types.gen';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
@@ -224,7 +227,7 @@ describe('CategoryForm: two category levels', () => {
   });
 });
 
-const expectSentParent = async (type: 'income' | 'expense', parentId: string): Promise<void> => {
+const expectSentParent = async (type: TransactionType, parentId: string): Promise<void> => {
   clickButton('Create category');
   await waitFor(() => {
     expect(createAction).toHaveBeenCalledExactlyOnceWith({ name: 'Bonus', type, parentId });
@@ -234,11 +237,11 @@ const expectSentParent = async (type: 'income' | 'expense', parentId: string): P
 describe('CategoryForm: a chosen parent', () => {
   const SALARY = buildCategory({ id: 'salary', name: 'Salary', type: 'income' });
 
-  const LIST_WITH_INCOME = [...CATEGORY_LIST, SALARY];
+  const CATEGORY_WITH_INCOME_LIST = [...CATEGORY_LIST, SALARY];
 
   const renderFormWithFood = (): RenderResult => {
     createAction.mockResolvedValue({ status: 'success' });
-    const view = renderCreateForm(LIST_WITH_INCOME);
+    const view = renderCreateForm(CATEGORY_WITH_INCOME_LIST);
     typeName('Bonus');
     chooseOption('Select a parent category', 'Food');
     screen.getByRole('combobox', { name: 'Food' });
@@ -250,7 +253,7 @@ describe('CategoryForm: a chosen parent', () => {
     rerender(
       <CategoryForm
         createAction={createAction}
-        categoryList={LIST_WITH_INCOME.filter(({ id }) => id !== FOOD.id)}
+        categoryList={CATEGORY_WITH_INCOME_LIST.filter(({ id }) => id !== FOOD.id)}
       />,
     );
     screen.getByRole('combobox', { name: 'Unknown category' });
