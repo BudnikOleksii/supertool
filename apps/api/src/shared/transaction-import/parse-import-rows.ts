@@ -121,7 +121,10 @@ const parseRowFields = (rawRow: Record<string, unknown>): ParsedRowFields => ({
 
 const buildRowFieldErrorList = (fields: ParsedRowFields, rowLabel: string): string[] => {
   const failureList: readonly (readonly [boolean, string])[] = [
-    [fields.date === undefined, '"Date" must be a parseable MM/DD/YYYY[ HH:mm:ss] date'],
+    [
+      fields.date === undefined,
+      '"Date" must be a day that exists, as MM/DD/YYYY or YYYY-MM-DD, with or without a time after a space',
+    ],
     [fields.category === undefined, '"Category" must be a non-empty string'],
     [fields.type === undefined, '"Type" must be "Expense" or "Income"'],
     [

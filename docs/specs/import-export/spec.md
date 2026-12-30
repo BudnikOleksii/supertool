@@ -430,7 +430,7 @@ The import of a file, its preview and the boot seed SHALL accept and refuse the 
 - `Currency`: a known ISO 4217 code
 - `Subcategory`: a text, or nothing
 
-The system SHALL NOT read an unknown type as an expense. For every wrong field the error SHALL name the number of the row, counted from 1, and the field. An import and its preview SHALL report the first 50 errors and, next to them, the total number of errors of the file; the seed SHALL report all of them. When a row is wrong, nothing of the file SHALL be stored.
+The system SHALL NOT read an unknown type as an expense. For every wrong field the error SHALL name the number of the row, counted from 1, and the field. The error for `Date` SHALL say that the day has to exist and SHALL name both accepted formats, `MM/DD/YYYY` and `YYYY-MM-DD`. An import and its preview SHALL report the first 50 errors and, next to them, the total number of errors of the file; the seed SHALL report all of them. When a row is wrong, nothing of the file SHALL be stored.
 
 #### Scenario: A wrong field in an import
 
@@ -438,6 +438,13 @@ The system SHALL NOT read an unknown type as an expense. For every wrong field t
 - WHEN the user imports it
 - THEN the import is refused, and the error names the row and the field
 - AND no row of the file is stored
+
+#### Scenario: A date that is not a day
+
+- GIVEN a file with a row whose `Date` is `2027-02-29` or `02/30/2025`
+- WHEN the user previews or imports it
+- THEN the error of the row says that the day has to exist
+- AND it names both `MM/DD/YYYY` and `YYYY-MM-DD`
 
 #### Scenario: The same wrong field in the seed
 
