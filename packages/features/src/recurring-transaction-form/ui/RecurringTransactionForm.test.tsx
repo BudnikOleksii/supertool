@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 import type { RecurringTransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
 import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
@@ -25,7 +26,6 @@ const LIST_QUERY = { status: 'paused', page: '2' };
 const PAST_DATE_NOTE = 'Nothing is created for past dates.';
 const EDIT_NOTE = 'Created transactions stay.';
 
-const LOCALE_LIST = ['en', 'uk'] as const;
 const ACCEPTED_AMOUNT_LIST = ['12,5', '12,50', '12.5'];
 const REFUSED_AMOUNT_LIST = ['1,234.50', '1.234,50', '1,2,3', '1,234'];
 
@@ -250,7 +250,7 @@ describe('an edited recurring transaction', () => {
 });
 
 describe('the decimal mark of the amount', () => {
-  describe.each(LOCALE_LIST)('in the locale "%s"', (locale) => {
+  describe.each(LOCALE_CODE_LIST)('in the locale "%s"', (locale) => {
     it.each(ACCEPTED_AMOUNT_LIST)('saves "%s" as 12.50 in a new rule', async (amount) => {
       createAction.mockResolvedValue({ status: 'success' });
       renderNewForm('USD', locale);

@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 import type {
   CategoryResponseDto,
   TransactionResponseDto,
@@ -77,7 +78,6 @@ const VIEW = {
 
 const LIST_QUERY = { period: '2025-02', page: '3', ...VIEW };
 
-const LOCALE_LIST = ['en', 'uk'] as const;
 const ACCEPTED_AMOUNT_LIST = ['12,5', '12,50', '12.5'];
 const REFUSED_AMOUNT_LIST = ['1,234.50', '1.234,50', '1,2,3', '1,234'];
 
@@ -410,7 +410,7 @@ describe('a new transaction', () => {
 });
 
 describe('the decimal mark of the amount', () => {
-  describe.each(LOCALE_LIST)('in the locale "%s"', (locale) => {
+  describe.each(LOCALE_CODE_LIST)('in the locale "%s"', (locale) => {
     it.each(ACCEPTED_AMOUNT_LIST)('saves "%s" as 12.50 in a new transaction', async (amount) => {
       createAction.mockResolvedValue({ status: 'success' });
       renderCreateForm(locale);
