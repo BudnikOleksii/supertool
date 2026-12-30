@@ -28,6 +28,9 @@ export const ScheduleFields: FC<Props> = ({ register, control, errors, onEndDate
   const startDateHintId = useId();
   const stepId = useId();
   const endDateId = useId();
+  const startDateErrorId = useId();
+  const stepErrorId = useId();
+  const endDateErrorId = useId();
 
   return (
     <>
@@ -35,11 +38,14 @@ export const ScheduleFields: FC<Props> = ({ register, control, errors, onEndDate
         label={translate('startDateLabel')}
         htmlFor={startDateId}
         errorKey={errors.startDate?.message}
+        errorId={startDateErrorId}
       >
         <Input
           id={startDateId}
           type="date"
-          aria-describedby={startDateHintId}
+          aria-describedby={
+            errors.startDate ? `${startDateHintId} ${startDateErrorId}` : startDateHintId
+          }
           error={Boolean(errors.startDate)}
           {...register('startDate', { deps: ['endDate'] })}
         />
@@ -66,19 +72,32 @@ export const ScheduleFields: FC<Props> = ({ register, control, errors, onEndDate
         />
       </FormRow>
 
-      <FormRow label={translate('stepLabel')} htmlFor={stepId} errorKey={errors.step?.message}>
-        <Input id={stepId} inputMode="numeric" error={Boolean(errors.step)} {...register('step')} />
+      <FormRow
+        label={translate('stepLabel')}
+        htmlFor={stepId}
+        errorKey={errors.step?.message}
+        errorId={stepErrorId}
+      >
+        <Input
+          id={stepId}
+          inputMode="numeric"
+          error={Boolean(errors.step)}
+          aria-describedby={errors.step && stepErrorId}
+          {...register('step')}
+        />
       </FormRow>
 
       <FormRow
         label={translate('endDateLabel')}
         htmlFor={endDateId}
         errorKey={errors.endDate?.message}
+        errorId={endDateErrorId}
       >
         <Input
           id={endDateId}
           type="date"
           error={Boolean(errors.endDate)}
+          aria-describedby={errors.endDate && endDateErrorId}
           onKeyUp={onEndDateKeyUp}
           {...register('endDate')}
         />

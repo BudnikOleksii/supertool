@@ -47,7 +47,7 @@ describe('RecurringTransactionNewScreen', () => {
     expect(screen.getAllByRole('heading', { level: 1 }).map((title) => title.textContent)).toEqual([
       'Add a rule',
     ]);
-    screen.getByRole('combobox', { name: 'USD' });
+    screen.getByRole('combobox', { name: 'Currency, USD' });
     expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe(
       '/transactions/recurring?status=paused&page=2',
     );
@@ -57,7 +57,7 @@ describe('RecurringTransactionNewScreen', () => {
     createRecurringTransaction.mockResolvedValue({ status: 'error', code: 'NOT_FOUND' });
     renderScreen();
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '10' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Category' }));
+    fireEvent.click(screen.getByRole('combobox', { name: /^Category, / }));
     fireEvent.click(screen.getByRole('option', { name: 'Rent' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Save the new rule' }));

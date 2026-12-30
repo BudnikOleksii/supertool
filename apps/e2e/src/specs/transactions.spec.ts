@@ -2,12 +2,20 @@ import type { Locator, Page, Request } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
+import type { FormField } from '../support/form-field';
+
 import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
 import { ACCOUNT_CURRENCY } from '../support/account';
 import { accountTest as test } from '../support/account-test';
-import { getBox, getSpaceBetween } from '../support/element-box';
 import { forceTheme } from '../support/force-theme';
+import {
+  ERROR_COLOR_BY_THEME,
+  expectFieldSize,
+  expectMessageUnderField,
+  getFormField,
+} from '../support/form-field';
 import { loseConnection, restoreConnection } from '../support/lost-connection';
+import { pressTabUntilFocused } from '../support/press-tab-until-focused';
 import {
   importSampleTransactions,
   openSampleTransactionList,
@@ -53,13 +61,7 @@ const INCOME_ROWS_OVER_ONE_PAGE = PAGE_SIZE + ONE_ROW - SAMPLE_INCOME_AMOUNT_LIS
 const TWO_ROWS = 2;
 const NONE = 0;
 const WHOLE = 1;
-const FORM_FIELD_HEIGHT = 40;
-const SPACE_ABOVE_MESSAGE = 12;
-const WHOLE_PIXEL_DIGITS = 0;
-const TAB_COUNT_LIMIT = 8;
-const ONE_TAB = 1;
 const DATE_OUT_OF_BOUNDS = '2205-03-25';
-const ERROR_COLOR_BY_THEME = { light: 'rgb(179, 38, 30)', dark: 'rgb(242, 184, 181)' };
 const PARTIAL_TEXT = 'Deleted 1 transaction. 1 could not be deleted.';
 const CONNECTION_LOST_TEXT = 'Something went wrong. Please try again.';
 const FIRST_SELECTED_AMOUNT = 'UAH 30.00';
@@ -755,33 +757,6 @@ test.describe('transactions: the small spaces of the by-category pages', () => {
   });
 });
 
-const pressTabUntilFocused = async (
-  page: Page,
-  target: Locator,
-  tabCountLimit = TAB_COUNT_LIMIT,
-): Promise<void> => {
-  if (tabCountLimit === NONE) {
-    throw new Error('Tab did not reach the field');
-  }
-
-  await page.keyboard.press('Tab');
-
-  if (!(await target.evaluate((element) => element === document.activeElement))) {
-    await pressTabUntilFocused(page, target, tabCountLimit - ONE_TAB);
-  }
-};
-
-interface FormField {
-  field: Locator;
-  control: Locator;
-  message: string;
-}
-
-const getFormField = (page: Page, title: string): Locator =>
-  page.locator('[data-slot="field"]').filter({
-    has: page.locator('[data-slot="field-title"]', { hasText: new RegExp(`^${title}$`) }),
-  });
-
 const getFormFieldList = (page: Page): FormField[] => [
   {
     field: getFormField(page, 'Amount'),
@@ -804,26 +779,6 @@ const getFormFieldList = (page: Page): FormField[] => [
     message: 'Enter a date from January 2000 to December of next year.',
   },
 ];
-
-const expectFieldSize = async ({ field, control }: FormField): Promise<void> => {
-  const [fieldBox, controlBox] = await Promise.all([getBox(field), getBox(control)]);
-
-  expect(controlBox.height).toBeCloseTo(FORM_FIELD_HEIGHT, WHOLE_PIXEL_DIGITS);
-  expect(controlBox.width).toBeCloseTo(fieldBox.width, WHOLE_PIXEL_DIGITS);
-  expect(controlBox.x).toBeCloseTo(fieldBox.x, WHOLE_PIXEL_DIGITS);
-};
-
-const expectMessageUnderField = async ({ field, control, message }: FormField): Promise<void> => {
-  const messageElement = field.locator('[data-slot="field-error"]');
-  await expect(messageElement).toHaveText(message);
-
-  const [controlBox, messageBox] = await Promise.all([getBox(control), getBox(messageElement)]);
-  expect(await getSpaceBetween(control, messageElement)).toBeCloseTo(
-    SPACE_ABOVE_MESSAGE,
-    WHOLE_PIXEL_DIGITS,
-  );
-  expect(messageBox.x).toBeCloseTo(controlBox.x, WHOLE_PIXEL_DIGITS);
-};
 
 test.describe('transactions: the first wrong field of the form', () => {
   test.beforeEach(async ({ page }) => {

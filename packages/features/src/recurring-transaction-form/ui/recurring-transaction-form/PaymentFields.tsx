@@ -45,6 +45,9 @@ export const PaymentFields: FC<Props> = ({
   const translate = useTranslations(I18N_NAMESPACE.recurringTransactionForm);
   const amountId = useId();
   const noteId = useId();
+  const amountErrorId = useId();
+  const currencyErrorId = useId();
+  const categoryErrorId = useId();
 
   return (
     <>
@@ -70,22 +73,30 @@ export const PaymentFields: FC<Props> = ({
         label={translate('amountLabel')}
         htmlFor={amountId}
         errorKey={errors.amount?.message}
+        errorId={amountErrorId}
       >
         <Input
           id={amountId}
           inputMode="decimal"
           placeholder={translate('amountPlaceholder')}
           error={Boolean(errors.amount)}
+          aria-describedby={errors.amount && amountErrorId}
           {...register('amount')}
         />
       </FormRow>
 
-      <FormRow label={translate('currencyLabel')} errorKey={errors.currency?.message}>
+      <FormRow
+        label={translate('currencyLabel')}
+        errorKey={errors.currency?.message}
+        errorId={currencyErrorId}
+      >
         <Controller
           name="currency"
           control={control}
           render={({ field }) => (
             <Combobox
+              ref={field.ref}
+              fieldLabel={translate('currencyLabel')}
               optionList={CURRENCY_OPTION_LIST}
               value={field.value ?? ''}
               onValueChange={(value) => {
@@ -95,17 +106,24 @@ export const PaymentFields: FC<Props> = ({
               searchLabel={translate('currencySearchLabel')}
               emptyMessage={translate('currencyEmptyMessage')}
               error={Boolean(errors.currency)}
+              errorId={errors.currency && currencyErrorId}
             />
           )}
         />
       </FormRow>
 
-      <FormRow label={translate('categoryLabel')} errorKey={errors.categoryId?.message}>
+      <FormRow
+        label={translate('categoryLabel')}
+        errorKey={errors.categoryId?.message}
+        errorId={categoryErrorId}
+      >
         <Controller
           name="categoryId"
           control={control}
           render={({ field }) => (
             <CategoryPicker
+              ref={field.ref}
+              isFormField
               categoryList={categoryList}
               transactionType={selectedType}
               value={field.value}
@@ -114,6 +132,7 @@ export const PaymentFields: FC<Props> = ({
               }}
               ariaLabel={translate('categoryLabel')}
               error={Boolean(errors.categoryId)}
+              errorId={errors.categoryId && categoryErrorId}
             />
           )}
         />

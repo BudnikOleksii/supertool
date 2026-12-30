@@ -2,9 +2,20 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
 
+import type { FormField } from '../support/form-field';
+
 import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
+import { ACCOUNT_CURRENCY } from '../support/account';
 import { accountTest } from '../support/account-test';
-import { checkHasSideOverflow } from '../support/element-box';
+import { checkHasSideOverflow, getSpaceBetween } from '../support/element-box';
+import { forceTheme } from '../support/force-theme';
+import {
+  ERROR_COLOR_BY_THEME,
+  expectFieldSize,
+  expectMessageUnderField,
+  getFormField,
+} from '../support/form-field';
+import { pressTabUntilFocused } from '../support/press-tab-until-focused';
 import {
   CATEGORY_NAME,
   createCategory,
@@ -18,10 +29,13 @@ import {
 } from '../support/recurring-transactions';
 
 const UNKNOWN_RULE_ID = '00000000-0000-4000-8000-000000000000';
+const NONE = 0;
 const ONE_ROW = 1;
 const PRESS_TIME_MS = 80;
 const PAST_DATE = '2020-01-01';
 const FUTURE_DATE = '2099-01-01';
+const START_DATE_OUT_OF_BOUNDS = '2205-03-25';
+const START_DATE_HINT = 'A start date in the past creates no transactions for past dates.';
 const VIEWPORT_BY_DEVICE = { desktop: DESKTOP_VIEWPORT, phone: PHONE_VIEWPORT };
 const ACTIVE_LIST_URL = /\/transactions\/recurring\?status=active$/;
 
@@ -74,7 +88,7 @@ accountTest.describe('recurring transactions: the form', () => {
     await expect(page.getByLabel('Amount')).toHaveValue('1500.00');
     await expect(page.getByLabel('Start date')).toHaveValue(today);
     await expect(page.getByLabel('Repeat every')).toHaveValue('1');
-    await expect(page.getByRole('button', { name: 'Category' })).toContainText(CATEGORY_NAME);
+    await expect(page.getByRole('combobox', { name: 'Category' })).toContainText(CATEGORY_NAME);
     await page.getByLabel('Amount').fill('1750.50');
     await page.getByLabel('Repeat every').fill('2');
     await page.getByRole('button', { name: 'Save changes' }).click();
@@ -96,13 +110,13 @@ accountTest.describe('recurring transactions: the form', () => {
       'aria-pressed',
       'true',
     );
-    await expect(page.getByRole('combobox', { name: 'UAH' })).toBeVisible();
+    await expect(
+      page.getByRole('combobox', { name: `Currency, ${ACCOUNT_CURRENCY}`, exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Interval' })).toContainText('Month');
     await expect(page.getByLabel('Repeat every')).toHaveValue('1');
     await expect(page.getByLabel('End date')).toHaveValue('');
-    await expect(
-      page.getByText('A start date in the past creates no transactions for past dates.'),
-    ).toBeVisible();
+    await expect(page.getByText(START_DATE_HINT)).toBeVisible();
   });
 
   accountTest(
@@ -228,6 +242,143 @@ accountTest.describe('recurring transactions: the form', () => {
     ).toBeVisible();
     await expect(page.getByLabel('Amount')).toHaveValue('20.00');
   });
+});
+
+const getFormFieldList = (page: Page): FormField[] => {
+  const amount = getFormField(page, 'Amount');
+  const currency = getFormField(page, 'Currency');
+  const category = getFormField(page, 'Category');
+  const startDate = getFormField(page, 'Start date');
+  const step = getFormField(page, 'Repeat every (number of intervals)');
+  const endDate = getFormField(page, 'End date (optional)');
+
+  return [
+    {
+      field: amount,
+      control: amount.locator('input'),
+      message: 'Enter a positive amount with up to two decimals.',
+    },
+    {
+      field: currency,
+      control: currency.locator('button'),
+      message: 'Choose a valid currency.',
+    },
+    { field: category, control: category.locator('button'), message: 'Choose a category.' },
+    {
+      field: startDate,
+      control: startDate.locator('input'),
+      message: 'Enter a date from January 2000 to December of next year.',
+    },
+    {
+      field: step,
+      control: step.locator('input'),
+      message: 'Enter a whole number from 1 to 99.',
+    },
+    { field: endDate, control: endDate.locator('input'), message: DATE_ERROR_TEXT },
+  ];
+};
+
+const expectHintUnderStartDate = async (page: Page): Promise<void> => {
+  const startDate = getFormField(page, 'Start date');
+  const hint = startDate.locator('[data-slot="field-description"]');
+  await expect(hint).toHaveText(START_DATE_HINT);
+  expect(await getSpaceBetween(startDate.locator('input'), hint)).toBeGreaterThanOrEqual(NONE);
+};
+
+accountTest.describe('recurring transactions: the first wrong field of the form', () => {
+  accountTest(
+    'gets the focus and says why it is wrong, with the keyboard alone',
+    async ({ page }) => {
+      await createCategory(page);
+      await openNewForm(page);
+      const address = page.url();
+      const category = page.getByRole('combobox', { name: 'Category, Select a category' });
+      await page.getByLabel('Amount').focus();
+
+      await page.keyboard.type('12.50');
+      await pressTabUntilFocused(page, page.getByLabel('Note'));
+      await page.keyboard.type('Rent');
+      await page.keyboard.press('Enter');
+
+      await expect(category).toBeFocused();
+      await expect(category).toHaveAttribute('aria-expanded', 'false');
+      await expect(category).toHaveAttribute('aria-invalid', 'true');
+      await expect(category).toHaveAccessibleDescription('Choose a category.');
+      await expect(page.getByRole('listbox')).toHaveCount(NONE);
+      expect(page.url()).toBe(address);
+
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByRole('option', { name: CATEGORY_NAME })).toBeFocused();
+      await page.keyboard.press('Enter');
+
+      const chosenCategory = page.getByRole('combobox', {
+        name: `Category, ${CATEGORY_NAME}`,
+        exact: true,
+      });
+      await expect(chosenCategory).toBeFocused();
+      await expect(chosenCategory).not.toHaveAttribute('aria-invalid');
+      await expect(page.getByText('Choose a category.')).toBeHidden();
+    },
+  );
+
+  accountTest('has the names of the currency and the category in Ukrainian', async ({ page }) => {
+    await createCategory(page);
+    await page.goto(`/uk${LIST_PATH}/new`);
+
+    await expect(
+      page.getByRole('combobox', { name: `Валюта, ${ACCOUNT_CURRENCY}`, exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('combobox', { name: 'Категорія, Оберіть категорію', exact: true }),
+    ).toBeVisible();
+  });
+});
+
+accountTest.describe('recurring transactions: the look of the form', () => {
+  for (const [device, viewport] of Object.entries(VIEWPORT_BY_DEVICE)) {
+    for (const [theme, errorColor] of Object.entries(ERROR_COLOR_BY_THEME)) {
+      accountTest(
+        `keeps the fields and their messages in place on a ${device} in the ${theme} theme`,
+        async ({ page }) => {
+          await page.setViewportSize(viewport);
+          await forceTheme(page, theme);
+          await createCategory(page);
+          await openNewForm(page);
+          const fieldList = getFormFieldList(page);
+          const currency = getFormField(page, 'Currency').locator('button');
+          const category = getFormField(page, 'Category').locator('button');
+
+          await expect(currency).toHaveText(`${ACCOUNT_CURRENCY}▼`);
+          await expect(category).toHaveText('Select a category');
+          await expectHintUnderStartDate(page);
+          await Promise.all(
+            fieldList.map(async (formField) => {
+              await expectFieldSize(formField);
+              await expect(formField.control).not.toHaveCSS('border-color', errorColor);
+            }),
+          );
+
+          await currency.click();
+          await page.getByRole('option', { name: ACCOUNT_CURRENCY, exact: true }).click();
+          await page.getByLabel('Start date').fill(START_DATE_OUT_OF_BOUNDS);
+          await page.getByLabel('Repeat every').fill('0');
+          await page.getByLabel('End date').pressSequentially('12');
+          await pressAddButton(page);
+
+          await expect(currency).toHaveText('Select a currency▼');
+          await expect(category).toHaveText('Select a category');
+          await expectHintUnderStartDate(page);
+          await Promise.all(
+            fieldList.map(async (formField) => {
+              await expectMessageUnderField(formField);
+              await expectFieldSize(formField);
+              await expect(formField.control).toHaveCSS('border-color', errorColor);
+            }),
+          );
+        },
+      );
+    }
+  }
 });
 
 test.describe('recurring transactions: the pages of the form', () => {

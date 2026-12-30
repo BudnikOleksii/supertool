@@ -25,6 +25,15 @@ import type { RecurringTransactionFormState } from '../../model/recurring-transa
 import { RECURRENCE_INTERVAL } from '../../model/recurrence-interval';
 import { recurringTransactionFormResolver } from './recurring-transaction-form-resolver';
 
+const FIELD_NAME_LIST_IN_SCREEN_ORDER = [
+  'amount',
+  'currency',
+  'categoryId',
+  'startDate',
+  'step',
+  'endDate',
+] as const;
+
 interface CreateTarget {
   createAction: CreateRecurringTransactionAction;
   defaultCurrency: string | null;
@@ -92,6 +101,7 @@ export const useRecurringTransactionForm = ({
     control,
     getValues,
     setValue,
+    setFocus,
     trigger,
     formState: { errors, isSubmitted },
   } = useForm<RecurringTransactionFormValues>({
@@ -99,6 +109,7 @@ export const useRecurringTransactionForm = ({
     defaultValues: getDefaultValues(target),
     mode: 'onSubmit',
     reValidateMode: 'onChange',
+    shouldFocusError: false,
   });
   const selectedType = useWatch({ control, name: 'type' });
 
@@ -153,7 +164,13 @@ export const useRecurringTransactionForm = ({
     isPending,
     visibleState,
     dismissMessage,
-    submitForm: handleSubmit(handleValidSubmit),
+    submitForm: handleSubmit(handleValidSubmit, (submitErrors) => {
+      const firstWrongName = FIELD_NAME_LIST_IN_SCREEN_ORDER.find((name) => submitErrors[name]);
+
+      if (firstWrongName !== undefined) {
+        setFocus(firstWrongName);
+      }
+    }),
     handleTypeChange,
     handleEndDateKeyUp,
   };
