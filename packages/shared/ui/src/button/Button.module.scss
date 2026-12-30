@@ -1,5 +1,11 @@
 @use "../styles/mixins";
 
+@mixin when-enabled {
+  &:where(:not(:disabled, [aria-disabled="true"])) {
+    @content;
+  }
+}
+
 .button {
   display: inline-flex;
 
@@ -45,14 +51,16 @@
 
   background-color: var(--primary);
 
-  @include mixins.hover {
-    color: var(--on-primary-container);
+  @include when-enabled {
+    @include mixins.hover {
+      color: var(--on-primary-container);
 
-    background-color: var(--primary-container);
-  }
+      background-color: var(--primary-container);
+    }
 
-  &:active {
-    background-color: var(--primary-container);
+    &:active {
+      background-color: var(--primary-container);
+    }
   }
 }
 
@@ -61,14 +69,16 @@
 
   background-color: var(--secondary);
 
-  @include mixins.hover {
-    color: var(--on-secondary-container);
+  @include when-enabled {
+    @include mixins.hover {
+      color: var(--on-secondary-container);
 
-    background-color: var(--secondary-container);
-  }
+      background-color: var(--secondary-container);
+    }
 
-  &:active {
-    background-color: var(--secondary-container);
+    &:active {
+      background-color: var(--secondary-container);
+    }
   }
 }
 
@@ -78,12 +88,14 @@
   background-color: transparent;
   border: 1px solid var(--outline);
 
-  @include mixins.hover {
-    background-color: var(--surface-container);
-  }
+  @include when-enabled {
+    @include mixins.hover {
+      background-color: var(--surface-container);
+    }
 
-  &:active {
-    background-color: var(--surface-container-high);
+    &:active {
+      background-color: var(--surface-container-high);
+    }
   }
 }
 
@@ -92,12 +104,14 @@
 
   background-color: transparent;
 
-  @include mixins.hover {
-    background-color: var(--surface-container);
-  }
+  @include when-enabled {
+    @include mixins.hover {
+      background-color: var(--surface-container);
+    }
 
-  &:active {
-    background-color: var(--surface-container-high);
+    &:active {
+      background-color: var(--surface-container-high);
+    }
   }
 }
 
@@ -114,14 +128,16 @@
 
   background-color: var(--error);
 
-  @include mixins.hover {
-    color: var(--on-error-container);
+  @include when-enabled {
+    @include mixins.hover {
+      color: var(--on-error-container);
 
-    background-color: var(--error-container);
-  }
+      background-color: var(--error-container);
+    }
 
-  &:active {
-    background-color: var(--error-container);
+    &:active {
+      background-color: var(--error-container);
+    }
   }
 }
 

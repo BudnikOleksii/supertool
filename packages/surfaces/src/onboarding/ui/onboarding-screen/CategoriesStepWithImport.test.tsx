@@ -1,6 +1,8 @@
+import type { Mock } from 'vitest';
+
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { ExecuteTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-execute-transaction-import-action';
 import type { PreviewTransactionImportAction } from '@supertool/features/src/transactions-import/api/create-preview-transaction-import-action';
@@ -342,4 +344,81 @@ describe('CategoriesStepWithImport: the message of a failed preview or import', 
     execution.resolve({ status: 'error', code: 'UNKNOWN' });
     await expectOnlyNewFailure();
   });
+});
+
+interface ActionAnswer {
+  status: 'error';
+  code: 'CONFLICT';
+}
+
+const CONFLICT_TEXT = 'Some of these categories already exist.';
+
+const showFailedPreview = async (): Promise<void> => {
+  previewImportAction.mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' });
+  renderStep();
+  selectValidFile();
+  fireEvent.click(screen.getByRole('button', { name: 'Preview import' }));
+  await screen.findByText(SESSION_TEXT);
+};
+
+const showFailedImport = async (): Promise<void> => {
+  previewImportAction.mockResolvedValueOnce({ status: 'success', preview: PREVIEW });
+  executeImportAction.mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' });
+  renderStep();
+  await startImport();
+  await screen.findByText(SESSION_TEXT);
+};
+
+const showOutdatedPreview = async (): Promise<void> => {
+  await startOutdatedImport(Promise.resolve({ status: 'success', preview: NEW_PREVIEW }));
+  await screen.findByText(OUTDATED_TITLE);
+};
+
+const holdRequest = (action: Mock): (() => void) => {
+  const request = prepareDeferred<ActionAnswer>();
+  const failRequest = (): void => {
+    request.resolve({ status: 'error', code: 'CONFLICT' });
+  };
+  onTestFinished(failRequest);
+  action.mockReturnValueOnce(request.promise);
+
+  return failRequest;
+};
+
+const MESSAGE_CASE_LIST = [
+  { message: 'a failed preview', show: showFailedPreview, keptButton: 'Preview import' },
+  { message: 'a failed import', show: showFailedImport, keptButton: 'Import 2 transactions' },
+  {
+    message: 'an out-of-date preview',
+    show: showOutdatedPreview,
+    keptButton: 'Import 2 transactions',
+  },
+];
+
+describe.each([
+  { buttonName: 'Use default categories', action: assignDefaultCategories },
+  { buttonName: 'Skip for now', action: completeOnboarding },
+])('CategoriesStepWithImport: "$buttonName" after a message', ({ buttonName, action }) => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it.each(MESSAGE_CASE_LIST)(
+    'removes the one of $message at once, and shows only its own failure',
+    async ({ show, keptButton }) => {
+      const failRequest = holdRequest(action);
+      await show();
+      await waitForDisabled([keptButton, buttonName], false);
+
+      fireEvent.click(screen.getByRole('button', { name: buttonName }));
+      await waitForDisabled([keptButton, buttonName], true);
+
+      expect(getAlertTextList()).toEqual([]);
+      screen.getByText('transactions.json');
+
+      failRequest();
+      await screen.findByText(CONFLICT_TEXT);
+      expect(getAlertTextList()).toEqual([CONFLICT_TEXT]);
+    },
+  );
 });

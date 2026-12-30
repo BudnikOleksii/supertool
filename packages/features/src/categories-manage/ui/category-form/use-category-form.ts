@@ -37,13 +37,13 @@ const getDefaultValues = (category: CategoryResponseDto | null): CategoryFormVal
     ? { name: '', type: TRANSACTION_TYPE.expense, parentId: '' }
     : { name: category.name, type: category.type, parentId: category.parentId ?? '' };
 
-export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategoryFormParams) => {
-  const category = 'category' in target ? target.category : null;
-
+const useCategoryFields = (category: CategoryResponseDto | null) => {
   const {
     register,
     handleSubmit,
     control,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<CategoryFormValues>({
     resolver: zodResolver(categoryFormSchema),
@@ -52,6 +52,19 @@ export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategory
   });
 
   const selectedType = useWatch({ control, name: 'type' });
+
+  const removeParentOfOtherType = (nextType: string): void => {
+    if (nextType !== getValues('type')) {
+      setValue('parentId', '');
+    }
+  };
+
+  return { register, handleSubmit, control, errors, selectedType, removeParentOfOtherType };
+};
+
+export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategoryFormParams) => {
+  const category = 'category' in target ? target.category : null;
+  const { selectedType, ...fields } = useCategoryFields(category);
 
   const parentOptionList = useMemo(
     () =>
@@ -89,10 +102,7 @@ export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategory
   }, [state.status, onSuccess]);
 
   return {
-    register,
-    handleSubmit,
-    control,
-    errors,
+    ...fields,
     isEditing: category !== null,
     isParentLocked: category !== null && checkHasChildren(category, categoryList),
     isPending,

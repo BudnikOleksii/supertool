@@ -38,7 +38,10 @@ interface Props {
 export const ExportMenu: FC<Props> = ({ exportAction, filters }) => {
   const translate = useTranslations(I18N_NAMESPACE.transactionsExport);
   const translateError = useTranslations(`${I18N_NAMESPACE.transactionsExport}.errors`);
-  const { isPending, isTruncated, errorCode, runExport } = useExportMenu({ exportAction, filters });
+  const { buttonRef, isPending, isTruncated, errorCode, runExport } = useExportMenu({
+    exportAction,
+    filters,
+  });
 
   const handleSelect = (format: TransactionExportFormat) => () => {
     runExport(format);
@@ -48,7 +51,7 @@ export const ExportMenu: FC<Props> = ({ exportAction, filters }) => {
     <div className={styles.container}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" disabled={isPending}>
+          <Button ref={buttonRef} variant="outline" disabled={isPending}>
             {isPending ? (
               <Loader2 size={ICON_SIZE} className={styles.spinner} aria-hidden />
             ) : (

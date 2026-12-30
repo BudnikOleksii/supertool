@@ -1,13 +1,13 @@
 # apps/storybook — component playground
 
-Storybook (React + Vite) for the design-system primitives of `packages/shared/ui`, the UI atoms of `packages/entities` and the forms of `packages/features`. It holds stories only, and `src/get-required-element.ts` for their `play` functions: no component lives here.
+Storybook (React + Vite) for the design-system primitives of `packages/shared/ui`, the UI atoms of `packages/entities` and the forms of `packages/features`. It holds the stories, `src/get-required-element.ts` for their `play` functions, and the browser tests of `src/browser-tests/`: no component lives here.
 
 ## Commands
 
 ```bash
 pnpm --filter @supertool/storybook dev      # storybook dev on :6006
 pnpm --filter @supertool/storybook build    # static build into storybook-static/ (git-ignored)
-pnpm turbo run test --filter=@supertool/storybook --force   # every story as a Vitest test in headless Chromium
+pnpm turbo run test --filter=@supertool/storybook --force   # every story and the browser tests, in headless Chromium
 ```
 
 ## Story tests and the a11y gate
@@ -23,6 +23,7 @@ pnpm turbo run test --filter=@supertool/storybook --force   # every story as a V
   | `storybook-reduced-motion-light`, `storybook-reduced-motion-dark` | with the tag; the browser asks for less motion |
 
 - The report names the project before the file, so it names the theme of a failure: `|storybook-dark (chromium)| src/stories/…`. One theme only: `pnpm --filter @supertool/storybook exec vitest run --project 'storybook*-dark'`.
+- The project `browser-tests` runs `src/browser-tests/**/*.test.tsx`: plain Vitest tests in the same Chromium, without Storybook. A test belongs there only when it needs the real mouse, for example a colour under `:hover`: jsdom has no `:hover`, and the `userEvent` of a `play` function only sends events. The mouse is moved by the commands `hoverButton`, `pressMouse` and `releaseMouse` of `vitest.config.mts`. A test sets `data-theme` itself and loops over both themes (`disabled-button.test.tsx`). Alone: `pnpm --filter @supertool/storybook exec vitest run --project 'browser-tests*'`.
 - `vitest.config.test.mts` runs in Node, in the project `config`. It fails when a theme or a kind of story is dropped from the config, which no story would notice.
 - A story does not set `globals.theme`: that replaces the theme of the project, and the story is then checked twice in the same theme.
 - A story with the tag `reduced-motion` first asserts that the media query matches, so in `storybook dev` it is red unless your browser asks for less motion. `Skeleton.stories.tsx` is the example.

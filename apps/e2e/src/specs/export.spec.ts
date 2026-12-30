@@ -55,6 +55,18 @@ test.describe('export', () => {
     expect(rowList).toHaveLength(DECEMBER_TRANSACTION_COUNT);
   });
 
+  test('gives the focus back to the button after an export with the keyboard', async ({ page }) => {
+    const exportButton = page.getByRole('button', { name: 'Export' });
+    await exportButton.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Export as CSV' })).toBeFocused();
+    const downloadPromise = page.waitForEvent('download');
+
+    await page.keyboard.press('Enter');
+    await downloadPromise;
+
+    await expect(exportButton).toBeFocused();
+  });
+
   test('keeps 4 px between the border of the menu and its first item', async ({ page }) => {
     await page.getByRole('button', { name: 'Export' }).click();
     const menu = page.getByRole('menu');

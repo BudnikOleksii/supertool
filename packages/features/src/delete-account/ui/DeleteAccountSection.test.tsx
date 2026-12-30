@@ -5,6 +5,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
+
 import type { DeleteAccountAction } from '../api/create-delete-account-action';
 
 import { DeleteAccountSection } from './DeleteAccountSection';
@@ -220,5 +222,65 @@ describe('DeleteAccountSection: the Enter key', () => {
     await submitWithEnter();
 
     await screen.findByRole('link', { name: 'Sign in' });
+  });
+});
+
+const NOTHING = 0;
+
+const startHeldDelete = async (): Promise<() => Promise<void>> => {
+  const request = prepareDeferred<Awaited<ReturnType<DeleteAccountAction>>>();
+  deleteAccount.mockReturnValue(request.promise);
+  renderSection();
+  openDialog();
+  typeEmail();
+  await submitWithEnter();
+
+  return async () => {
+    await act(async () => {
+      request.resolve({ status: 'error', code: 'UNKNOWN' });
+      await request.promise;
+    });
+  };
+};
+
+const pressEscape = (): void => {
+  fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+};
+
+const clickBackdrop = (): void => {
+  const backdropList = document.querySelectorAll(
+    'body > [data-base-ui-portal] > [role="presentation"]',
+  );
+  expect(backdropList).not.toHaveLength(NOTHING);
+
+  for (const backdrop of backdropList) {
+    fireEvent.pointerDown(backdrop);
+    fireEvent.mouseDown(backdrop);
+    fireEvent.click(backdrop);
+  }
+};
+
+describe('DeleteAccountSection: a close while the delete runs', () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it.each([
+    ['Escape', pressEscape],
+    ['a click outside', clickBackdrop],
+  ])('ignores %s, shows the failure, and Escape closes after it', async (_name, tryToClose) => {
+    const failDelete = await startHeldDelete();
+
+    tryToClose();
+
+    screen.getByRole('alertdialog');
+    expect(screen.getByPlaceholderText('Enter your email address')).toHaveProperty('value', EMAIL);
+    await failDelete();
+    expect(screen.getByRole('alert').textContent).toBe('Something went wrong.');
+
+    pressEscape();
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
   });
 });

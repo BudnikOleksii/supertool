@@ -61,9 +61,29 @@ const fetchPreviewResults = async (
     : { ...NO_RESULTS, previewError: state };
 };
 
+const useStepResults = (disabled: boolean) => {
+  const [results, setResults] = useState<ImportStepResults>(NO_RESULTS);
+  const [wasDisabled, setWasDisabled] = useState(disabled);
+
+  const hideMessages = (): void => {
+    setResults((current) => ({ ...NO_RESULTS, preview: current.preview }));
+  };
+
+  if (wasDisabled !== disabled) {
+    setWasDisabled(disabled);
+
+    if (disabled) {
+      hideMessages();
+    }
+  }
+
+  return { results, setResults, hideMessages };
+};
+
 interface UseImportFlowParams {
   previewAction: PreviewTransactionImportAction;
   executeAction: ExecuteTransactionImportAction;
+  disabled: boolean;
   onPendingChange: ((isPending: boolean) => void) | undefined;
   onImported: (report: TransactionImportResponseDto) => void;
 }
@@ -81,12 +101,13 @@ interface UseImportFlowResult extends ImportStepResults {
 export const useImportFlow = ({
   previewAction,
   executeAction,
+  disabled,
   onPendingChange,
   onImported,
 }: UseImportFlowParams): UseImportFlowResult => {
   const [file, setFile] = useState<File | null>(null);
   const [checkErrorKey, setCheckErrorKey] = useState<ImportFileCheckErrorKey | null>(null);
-  const [results, setResults] = useState<ImportStepResults>(NO_RESULTS);
+  const { results, setResults, hideMessages } = useStepResults(disabled);
   const { isPending, runStep } = useImportStep({ file, onPendingChange });
 
   const handleFileSelect = (selectedFile: File): void => {
@@ -101,10 +122,6 @@ export const useImportFlow = ({
     setResults(NO_RESULTS);
     setFile(null);
     setCheckErrorKey(null);
-  };
-
-  const hideMessages = (): void => {
-    setResults((current) => ({ ...NO_RESULTS, preview: current.preview }));
   };
 
   const handlePreview = (): void => {

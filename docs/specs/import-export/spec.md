@@ -93,6 +93,28 @@ The API exports at most 10,000 transactions. When it cuts an export at this limi
 - WHEN the user narrows the filters and exports again
 - THEN the message is gone
 
+### Requirement: The focus is on the export button after an export
+
+When an export ends, with a file or with a message of an error, the system SHALL put the keyboard focus back on the export button. A focus that the user moved to another element while the export ran SHALL stay there.
+
+#### Scenario: The focus after a finished export
+
+- GIVEN an export that the user started from the menu
+- WHEN the file is downloaded
+- THEN the focus is on the export button
+
+#### Scenario: The focus after a failed export
+
+- GIVEN an export that the user started from the menu
+- WHEN it fails and its message is shown
+- THEN the focus is on the export button
+
+#### Scenario: The user moved the focus during the export
+
+- GIVEN an export that still runs
+- WHEN the user moves the focus to another element and the export ends
+- THEN the focus stays on that element
+
 ### Requirement: Text fields of the CSV export cannot start a spreadsheet formula
 
 In the CSV export, the system SHALL prefix the value of every column except `Amount` with a single quote (`'`) when its first non-whitespace character is `=`, `+`, `-` or `@`, or when its first character is a tab or a carriage return. Apostrophes at the start of the value SHALL NOT count for this rule, so a value that already starts with `'` before such a text gets one more. The system SHALL keep the original value, including its leading whitespace, after the prefix, and SHALL add no prefix to any other value. CSV quoting applies to the prefixed value.

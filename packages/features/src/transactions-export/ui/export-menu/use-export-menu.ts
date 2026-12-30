@@ -1,8 +1,11 @@
 'use client';
 
+import type { RefObject } from 'react';
+
 import { useState, useTransition } from 'react';
 
 import type { TransactionExportFormat } from '@supertool/config/src/api-limits/transaction-export';
+import { useFocusAfterPending } from '@supertool/lib/src/focus-after-pending/use-focus-after-pending';
 
 import type { ExportTransactionsAction } from '../../api/create-export-transactions-action';
 import type { ExportFilterQuery } from '../../model/export-filter-query';
@@ -16,6 +19,7 @@ interface UseExportMenuParams {
 }
 
 interface UseExportMenuResult {
+  buttonRef: RefObject<HTMLButtonElement | null>;
   isPending: boolean;
   isTruncated: boolean;
   errorCode: ExportErrorCode | null;
@@ -27,6 +31,7 @@ export const useExportMenu = ({
   filters,
 }: UseExportMenuParams): UseExportMenuResult => {
   const [isPending, startTransition] = useTransition();
+  const buttonRef = useFocusAfterPending(isPending);
   const [isTruncated, setIsTruncated] = useState(false);
   const [errorCode, setErrorCode] = useState<ExportErrorCode | null>(null);
 
@@ -52,5 +57,5 @@ export const useExportMenu = ({
     });
   };
 
-  return { isPending, isTruncated, errorCode, runExport };
+  return { buttonRef, isPending, isTruncated, errorCode, runExport };
 };

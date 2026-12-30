@@ -85,10 +85,14 @@ interface UseDeleteAccountParams {
 export const useDeleteAccount = ({ email, deleteAction }: UseDeleteAccountParams) => {
   const [isOpen, setIsOpen] = useState(false);
   const { reset, ...confirmationForm } = useConfirmationForm(email);
-  const { clearError, ...deleteRequest } = useDeleteRequest(deleteAction);
+  const { clearError, isPending, ...deleteRequest } = useDeleteRequest(deleteAction);
 
   const handleOpenChange = useCallback(
     (open: boolean): void => {
+      if (isPending) {
+        return;
+      }
+
       setIsOpen(open);
 
       if (!open) {
@@ -96,8 +100,8 @@ export const useDeleteAccount = ({ email, deleteAction }: UseDeleteAccountParams
         clearError();
       }
     },
-    [reset, clearError],
+    [isPending, reset, clearError],
   );
 
-  return { isOpen, ...confirmationForm, ...deleteRequest, handleOpenChange };
+  return { isOpen, ...confirmationForm, ...deleteRequest, isPending, handleOpenChange };
 };
