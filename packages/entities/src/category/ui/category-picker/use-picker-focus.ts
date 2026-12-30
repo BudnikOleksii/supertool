@@ -1,6 +1,6 @@
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, Ref } from 'react';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 
 import { getKeyFocusTarget, OPTION_SELECTOR } from './get-key-focus-target';
 import { useTypeahead } from './use-typeahead';
@@ -8,6 +8,7 @@ import { useTypeahead } from './use-typeahead';
 const LAST_INDEX = -1;
 
 interface UsePickerFocusParams {
+  ref: Ref<HTMLButtonElement> | undefined;
   isOpen: boolean;
   activeCategoryId: string | null;
   onOpen: () => void;
@@ -47,6 +48,7 @@ const useFocusOnToggle = (isOpen: boolean) => {
 };
 
 export const usePickerFocus = ({
+  ref,
   isOpen,
   activeCategoryId,
   onOpen,
@@ -54,6 +56,11 @@ export const usePickerFocus = ({
   onActivateCategory,
 }: UsePickerFocusParams) => {
   const { triggerRef, panelRef } = useFocusOnToggle(isOpen);
+  useImperativeHandle<HTMLButtonElement | null, HTMLButtonElement | null>(
+    ref,
+    () => triggerRef.current,
+    [triggerRef],
+  );
   const { checkIsTypedCharacter, findTypedOption } = useTypeahead();
 
   const handleTriggerKeyDown = useCallback(

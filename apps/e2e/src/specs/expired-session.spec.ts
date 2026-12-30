@@ -53,7 +53,7 @@ test.describe('expired session on a mutation surface', () => {
       await importSampleTransactions(page);
       await page.goto('/transactions/new');
       await page.getByLabel('Amount').fill('199.99');
-      await page.getByRole('button', { name: 'Category' }).click();
+      await page.getByRole('combobox', { name: 'Category' }).click();
       await page
         .getByRole('listbox', { name: 'Category' })
         .getByRole('option', { name: 'Transport' })
@@ -71,7 +71,7 @@ test.describe('expired session on a mutation surface', () => {
       await expect(page).toHaveURL(/\/transactions\/new/);
       await expect(page.getByLabel('Amount')).toHaveValue('199.99');
       await expect(page.getByLabel('Note')).toHaveValue('Airport shuttle');
-      await expect(page.getByRole('button', { name: 'Category' })).toContainText('Taxi');
+      await expect(page.getByRole('combobox', { name: 'Category' })).toContainText('Taxi');
 
       await message.getByRole('link', { name: 'Sign in' }).click();
       await expect(page).toHaveURL(/\/sign-in/);

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
+import { FieldError } from '@supertool/ui/src/field/Field';
 
 const OPTION_LIST = [
   { value: 'food', label: 'Food & dining' },
@@ -74,6 +75,29 @@ export const Open: Story = {
       'Trans',
     );
     await screen.findByRole('option', { name: 'Transport' });
+  },
+};
+
+export const Error: Story = {
+  render: () => (
+    <div style={{ display: 'grid', gap: 12, width: 280 }}>
+      <Combobox
+        optionList={OPTION_LIST}
+        placeholder="Select a category"
+        fieldLabel="Category"
+        error
+        errorId="combobox-error"
+      />
+      <FieldError id="combobox-error" errors={[{ message: 'Choose a category.' }]} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('combobox', {
+      name: 'Category, Select a category',
+    });
+
+    await expect(trigger).toBeInvalid();
+    await expect(trigger).toHaveAccessibleDescription('Choose a category.');
   },
 };
 

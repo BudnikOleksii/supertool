@@ -43,10 +43,19 @@ export const WithError: Story = {
   render: () => (
     <Field style={{ width: 320 }}>
       <FieldLabel htmlFor="password">Password</FieldLabel>
-      <Input id="password" type="password" error />
-      <FieldError errors={[{ message: 'Password must be at least 8 characters.' }]} />
+      <Input id="password" type="password" error aria-describedby="password-error" />
+      <FieldError
+        id="password-error"
+        errors={[{ message: 'Password must be at least 8 characters.' }]}
+      />
     </Field>
   ),
+  play: async ({ canvasElement }) => {
+    const input = within(canvasElement).getByLabelText('Password');
+
+    await expect(input).toBeInvalid();
+    await expect(input).toHaveAccessibleDescription('Password must be at least 8 characters.');
+  },
 };
 
 export const GroupedSignUp: Story = {

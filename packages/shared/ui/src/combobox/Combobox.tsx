@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC } from 'react';
+import type { FC, Ref } from 'react';
 
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import { useCallback, useMemo } from 'react';
@@ -32,6 +32,9 @@ export interface ComboboxProps {
   searchLabel?: string;
   className?: string;
   error?: boolean;
+  errorId?: string | undefined;
+  fieldLabel?: string;
+  ref?: Ref<HTMLButtonElement>;
   disabled?: boolean;
   container?: HTMLElement | null;
 }
@@ -46,6 +49,9 @@ export const Combobox: FC<ComboboxProps> = ({
   searchLabel = 'Search options',
   className,
   error,
+  errorId,
+  fieldLabel,
+  ref,
   disabled = false,
   container,
 }) => {
@@ -99,6 +105,7 @@ export const Combobox: FC<ComboboxProps> = ({
       }}
     >
       <PopoverPrimitive.Trigger
+        ref={ref}
         disabled={disabled}
         onKeyDown={handleTriggerKeyDown}
         render={(renderProps) => (
@@ -108,7 +115,9 @@ export const Combobox: FC<ComboboxProps> = ({
             role="combobox"
             aria-expanded={comboboxSearch.isOpen}
             aria-controls={listboxId}
-            aria-label={triggerLabel}
+            aria-label={fieldLabel === undefined ? triggerLabel : `${fieldLabel}, ${triggerLabel}`}
+            aria-invalid={errorId === undefined ? undefined : true}
+            aria-describedby={errorId}
             data-unknown={choice.status === 'unknown' || undefined}
             data-slot="combobox-trigger"
             className={cn(styles.trigger, error && styles.error, className)}
