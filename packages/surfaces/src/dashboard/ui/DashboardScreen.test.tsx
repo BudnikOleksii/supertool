@@ -1,15 +1,18 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import type { PrerenderOptions } from 'react-dom/static';
 
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { Children, isValidElement } from 'react';
 import { prerender } from 'react-dom/static';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import type { AnalyticsApi, TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import { getTrendRange } from '@supertool/features/src/analytics/model/trend-chart';
 import { DashboardSummary } from '@supertool/features/src/analytics/ui/DashboardSummary';
 import { DashboardTrend } from '@supertool/features/src/analytics/ui/DashboardTrend';
 import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import { DashboardScreen } from './DashboardScreen';
 
@@ -25,8 +28,21 @@ vi.mock('next-intl/server', () => ({
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
 
+interface MockLinkProps extends Omit<ComponentProps<'a'>, 'href'> {
+  href: string | { pathname: string; query: Record<string, string> };
+}
+
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
-  Link: () => null,
+  Link: ({ href, ...props }: MockLinkProps) => (
+    <a
+      {...props}
+      href={
+        typeof href === 'string'
+          ? href
+          : `${href.pathname}?${new URLSearchParams(href.query).toString()}`
+      }
+    />
+  ),
   redirect: vi.fn(),
   usePathname: () => '/dashboard',
   useRouter: () => ({ replace: vi.fn() }),
@@ -102,12 +118,53 @@ describe('DashboardScreen: when a card starts again', () => {
 const NO_FIGURES = { income: '0.00', expense: '0.00', net: '0.00', currency: 'UAH' };
 const NO_TRANSACTIONS = { data: [], meta: { page: 1, limit: 5, total: 0 } };
 
-const renderToDocument = async (): Promise<void> => {
+const EMPTY_TITLE_REGEXP = /^analytics\..*empty\.title$/u;
+const ERROR_TITLE_REGEXP = /^analytics\..*error\.title$/u;
+const CARD_COUNT = 6;
+const TYPE_LIST = [undefined, 'income', 'expense'] as const;
+const READ_LIST = [
+  getMonthlySummary,
+  getTopCategories,
+  getCategoryBreakdown,
+  getDailySpending,
+  getMonthlyTrend,
+  findAll,
+];
+
+type ShownType = (typeof TYPE_LIST)[number];
+
+const renderToDocument = async (type: ShownType, options?: PrerenderOptions): Promise<void> => {
   const { prelude } = await prerender(
-    <DashboardScreen {...HOST_PROPS} {...FEBRUARY} type="expense" />,
+    <DashboardScreen {...HOST_PROPS} {...FEBRUARY} type={type} />,
+    options,
   );
 
   document.body.innerHTML = await new Response(prelude).text();
+};
+
+const renderPendingToDocument = async (type: ShownType): Promise<void> => {
+  const controller = new AbortController();
+  const rendered = renderToDocument(type, { signal: controller.signal, onError: vi.fn() });
+
+  await vi.waitFor(() => {
+    for (const read of READ_LIST) {
+      expect(read).toHaveBeenCalled();
+    }
+  });
+  controller.abort();
+  await rendered;
+};
+
+const expectAddTransactionLink = (): void => {
+  const header = screen.getByRole('heading', { level: 1 }).closest('header');
+
+  if (header === null) {
+    throw new Error('The title is not in a header');
+  }
+
+  const link = within(header).getByRole('link', { name: 'dashboardSurface.addTransaction' });
+
+  expect(link.getAttribute('href')).toBe('/transactions/new');
 };
 
 describe('DashboardScreen', () => {
@@ -130,7 +187,7 @@ describe('DashboardScreen', () => {
   });
 
   it('shows the title, the filters and the six cards in their order', async () => {
-    await renderToDocument();
+    await renderToDocument('expense');
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('dashboardSurface.title');
     expect(screen.getByLabelText('analytics.filters.dateFrom')).toHaveProperty(
@@ -142,9 +199,7 @@ describe('DashboardScreen', () => {
       FEBRUARY.dateTo,
     );
     screen.getByText('analytics.filters.typeExpense');
-    expect(
-      screen.getAllByText(/^analytics\..*empty\.title$/u).map(({ textContent }) => textContent),
-    ).toEqual([
+    expect(screen.getAllByText(EMPTY_TITLE_REGEXP).map(({ textContent }) => textContent)).toEqual([
       'analytics.empty.title',
       'analytics.topCategories.empty.title',
       'analytics.breakdown.empty.title',
@@ -155,7 +210,7 @@ describe('DashboardScreen', () => {
   });
 
   it('asks for the figures of its range, the months of the trend and the chosen type', async () => {
-    await renderToDocument();
+    await renderToDocument('expense');
 
     expect(getMonthlySummary).toHaveBeenCalledExactlyOnceWith(FEBRUARY);
     expect(getTopCategories).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(FEBRUARY));
@@ -165,5 +220,39 @@ describe('DashboardScreen', () => {
     expect(findAll).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ ...FEBRUARY, type: 'expense' }),
     );
+  });
+
+  describe('the link to the form of a new transaction', () => {
+    for (const type of TYPE_LIST) {
+      it(`is in the header above empty cards with the type ${type ?? 'all'}`, async () => {
+        await renderToDocument(type);
+
+        expect(screen.getAllByText(EMPTY_TITLE_REGEXP)).toHaveLength(CARD_COUNT);
+        expectAddTransactionLink();
+      });
+    }
+
+    it('is in the header while the cards load', async () => {
+      for (const read of READ_LIST) {
+        read.mockReturnValue(prepareDeferred<never>().promise);
+      }
+
+      await renderPendingToDocument('income');
+
+      expect(screen.queryAllByText(EMPTY_TITLE_REGEXP)).toEqual([]);
+      expect(screen.queryAllByText(ERROR_TITLE_REGEXP)).toEqual([]);
+      expectAddTransactionLink();
+    });
+
+    it('is in the header when every read fails', async () => {
+      for (const read of READ_LIST) {
+        read.mockRejectedValue(new AppError({ code: UNKNOWN_ERROR_CODE, message: 'Down' }));
+      }
+
+      await renderToDocument('income');
+
+      expect(screen.getAllByText(ERROR_TITLE_REGEXP)).toHaveLength(CARD_COUNT);
+      expectAddTransactionLink();
+    });
   });
 });

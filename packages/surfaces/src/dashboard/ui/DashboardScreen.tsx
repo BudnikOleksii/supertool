@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Suspense } from 'react';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { AnalyticsApi, TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import { getMaxSelectableDate } from '@supertool/entities/src/period/model/period';
 import type { DashboardSearchParams } from '@supertool/features/src/analytics/api/resolve-dashboard-search-params';
@@ -21,6 +22,8 @@ import { DashboardTopCategories } from '@supertool/features/src/analytics/ui/Das
 import { DashboardTopCategoriesSkeleton } from '@supertool/features/src/analytics/ui/DashboardTopCategoriesSkeleton';
 import { DashboardTrend } from '@supertool/features/src/analytics/ui/DashboardTrend';
 import { DashboardTrendSkeleton } from '@supertool/features/src/analytics/ui/DashboardTrendSkeleton';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
+import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import styles from './DashboardScreen.module.scss';
@@ -55,6 +58,9 @@ export const DashboardScreen: FC<Props> = ({
         <Typography variant="title-l" tag="h1">
           {translate('title')}
         </Typography>
+        <Button component={Link} href={ROUTES.transactionsNew} className={styles.addTransaction}>
+          {translate('addTransaction')}
+        </Button>
       </header>
       <DashboardFilters
         dateFrom={dateFrom}

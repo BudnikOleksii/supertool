@@ -1,5 +1,3 @@
-@use "@supertool/ui/src/styles/breakpoints";
-
 .container {
   display: flex;
 
@@ -12,13 +10,15 @@
 .header {
   display: flex;
 
-  flex-direction: column;
-  align-items: flex-start;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--spacing-4);
+}
 
-  @include breakpoints.media-m {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
+.addTransaction.addTransaction {
+  height: auto;
+  min-height: 40px;
+
+  white-space: normal;
 }
