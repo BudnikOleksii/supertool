@@ -69,7 +69,7 @@ When a database query fails, no line that the API or its seed command writes abo
 
 ### Requirement: The line of a failed query lets a developer find the place
 
-The log line of a failed query SHALL hold the type of the error, the Postgres `code`, the message of the database, the stack, and the text of the query with its placeholders. Where a value of the query was, the line SHALL show `[Redacted]`. The line of a query that failed in a request SHALL name the method and the path of the request, also when the request is one of the authentication.
+The log line of a failed query SHALL hold the type of the error, the Postgres `code`, the message of the database, the stack, and the text of the query with its placeholders. Where a value of the query was, the line SHALL show `[Redacted]`. When the query failed in a request, every line about its error SHALL name the method and the path of the request. This SHALL also hold for the lines of the authentication, both when the request is one of the authentication and when the authentication reads the session of another request, and for what the API writes about the error to its error output.
 
 #### Scenario: The line of a failed request
 
@@ -84,6 +84,20 @@ The log line of a failed query SHALL hold the type of the error, the Postgres `c
 - WHEN a client signs in
 - THEN the log holds an error with the Postgres `code`, the message of the database, the stack and the text of the query
 - AND this line holds the method `POST` and the path `/api/v1/auth/sign-in/email`
+- AND the text `# SERVER_ERROR` in the error output is followed by the error with the same method and path
+
+#### Scenario: The lines of a session that cannot be read
+
+- GIVEN a running API whose table of sessions cannot be read, and a signed-in user
+- WHEN the user sends a request to a protected endpoint
+- THEN the log holds a line of the authentication and the line `Unhandled exception` about the error
+- AND each of them holds the method and the path of this request
+
+#### Scenario: The authentication fails without a request
+
+- GIVEN a failed query of the authentication that no request caused, such as one of the seed
+- WHEN the authentication logs its error
+- THEN the line holds the error and names no request
 
 #### Scenario: The database repeats a value in its message
 

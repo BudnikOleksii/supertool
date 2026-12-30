@@ -38,9 +38,15 @@ Two outputs, and both write the raw error:
 1. Its logger. `logger.log` in `auth.ts` writes to a `pino` built with `buildLoggerOptions`, so the serializers and the hook apply. `list-sessions` passes only the error, as the first argument: the logger then writes it as `err` with the fixed text `better-auth error`. A text is written as `msg` and goes through the text rule; the first error among the other arguments is `err`.
 2. `better-call` calls `onError` and then `console.error('# SERVER_ERROR: ', error)` for every error that is no `APIError`. No option of better-auth turns this off without a change of the answer: `onAPIError.throw` would send the error to the filter of Nest, and the empty body of the 500 would become the error envelope.
 
-So `onAPIError.onError` gets the error first, logs it (an `APIError` only with the status 500, as the default does), and then overwrites the values **in the same object**, its causes included, because `better-call` prints this object right after. The copy of `build-loggable-error.ts` says what stays. This is the only place that changes an error, and nothing reads it afterwards but `console.error`.
+So `onAPIError.onError` gets the error first, logs it (an `APIError` only with the status 500, as the default does), and then overwrites the values **in the same object**, its causes included, because `better-call` prints this object right after. The copy of `build-loggable-error.ts` says what stays. After its own line is written, the hook also puts `request: { method, path }` from the request context below on the object as an own field: `console.error` prints own fields, so the output `# SERVER_ERROR` names the request too. This is the only place that changes an error, and nothing reads it afterwards but `console.error`.
 
-better-auth answers before the request logger runs, so its lines have no `req`. The option `middleware` of `AuthModule.forRoot` wraps its handler: it runs the handler in an `AsyncLocalStorage` with the method and the path. Only the path, without the query string: the query of a link of better-auth can hold a token.
+The logger of better-auth does not know the request, so every line about a failed query would miss it (B1, C2). `apps/api/src/auth/auth-request-context.ts` holds one `AsyncLocalStorage` with the method and the path, and one function that runs a callback in it. The auth logger reads it and writes it as `req`. better-auth is called from three places:
+
+- **Its own handler**, for the paths under `/api/v1/auth`. The option `middleware` of `AuthModule.forRoot` wraps this handler only, and runs it in the context.
+- **`AuthGuard`**, for every protected endpoint. It calls `auth.api.getSession` directly, so `middleware` never sees it. When the query fails, better-auth writes its own line and throws, and `GlobalExceptionFilter` writes the second line. The guard runs `getSession`, and nothing else, in the context.
+- **The seed**, which calls `auth.api.signUpEmail` without a request. There is no context, and the line is written without `req`.
+
+The context takes the path from `originalUrl` and cuts the query string: the query of a link of better-auth can hold a token, and the one of a list request can hold `search`.
 
 ## The search text
 
