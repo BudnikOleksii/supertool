@@ -1,9 +1,10 @@
 'use client';
 
-import type { FC } from 'react';
+import type { ComponentProps, FC, Ref } from 'react';
 
 import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useId } from 'react';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type {
@@ -28,7 +29,28 @@ interface Props {
   ariaLabel: string;
   showAllOption?: boolean;
   error?: boolean;
+  isFormField?: boolean;
+  errorId?: string | undefined;
+  ref?: Ref<HTMLButtonElement>;
 }
+
+interface FormFieldParams {
+  name: string;
+  listId: string | undefined;
+  errorId: string | undefined;
+}
+
+const getFormFieldProps = ({
+  name,
+  listId,
+  errorId,
+}: FormFieldParams): ComponentProps<'button'> => ({
+  role: 'combobox',
+  'aria-label': name,
+  'aria-controls': listId,
+  'aria-invalid': errorId === undefined ? undefined : true,
+  'aria-describedby': errorId,
+});
 
 export const CategoryPicker: FC<Props> = ({
   categoryList,
@@ -38,7 +60,11 @@ export const CategoryPicker: FC<Props> = ({
   ariaLabel,
   showAllOption = false,
   error = false,
+  isFormField = false,
+  errorId,
+  ref,
 }) => {
+  const mainListId = useId();
   const translate = useTranslations(`${I18N_NAMESPACE.category}.picker`);
   const {
     isOpen,
@@ -56,6 +82,7 @@ export const CategoryPicker: FC<Props> = ({
     handleActivateCategory,
   } = useCategoryPicker({ categoryList, transactionType, value, onValueChange });
   const { triggerRef, panelRef, handleTriggerKeyDown, handlePanelKeyDown } = usePickerFocus({
+    ref,
     isOpen,
     activeCategoryId,
     onOpen: handleOpen,
@@ -66,6 +93,7 @@ export const CategoryPicker: FC<Props> = ({
   usePanelAlignment(isOpen, panelRef);
 
   const emptyValueLabel = translate(showAllOption ? 'allCategories' : 'placeholder');
+  const triggerLabel = selectedDisplayName === '' ? emptyValueLabel : selectedDisplayName;
   const activeCategoryName = mainCategoryList.find(
     (category) => category.id === activeCategoryId,
   )?.name;
@@ -81,6 +109,12 @@ export const CategoryPicker: FC<Props> = ({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={ariaLabel}
+        {...(isFormField &&
+          getFormFieldProps({
+            name: `${ariaLabel}, ${triggerLabel}`,
+            listId: isOpen ? mainListId : undefined,
+            errorId,
+          }))}
       >
         <span
           className={cn(
@@ -88,7 +122,7 @@ export const CategoryPicker: FC<Props> = ({
             selectedDisplayName === '' && !showAllOption && styles.placeholder,
           )}
         >
-          {selectedDisplayName === '' ? emptyValueLabel : selectedDisplayName}
+          {triggerLabel}
         </span>
         <ChevronRight
           size={CHEVRON_SIZE}
@@ -98,7 +132,7 @@ export const CategoryPicker: FC<Props> = ({
 
       {isOpen && (
         <div ref={panelRef} className={styles.picker} onKeyDown={handlePanelKeyDown}>
-          <div className={styles.mainList} role="listbox" aria-label={ariaLabel}>
+          <div id={mainListId} className={styles.mainList} role="listbox" aria-label={ariaLabel}>
             {showAllOption && (
               <CategoryOption
                 label={translate('allCategories')}

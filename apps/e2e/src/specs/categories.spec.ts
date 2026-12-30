@@ -67,7 +67,7 @@ const createCategory = async (page: Page, name: string, parentName?: string): Pr
 const addExpense = async (page: Page, categoryName: string): Promise<void> => {
   await page.goto('/transactions/new');
   await page.getByLabel('Amount').fill('25.00');
-  await page.getByRole('button', { name: 'Category' }).click();
+  await page.getByRole('combobox', { name: 'Category' }).click();
   await page
     .getByRole('listbox', { name: 'Category' })
     .getByRole('option', { name: categoryName })

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createRef } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { ComboboxProps } from './Combobox';
@@ -507,5 +508,46 @@ describe('Combobox opened from the keyboard', () => {
     expect(fireEvent.keyDown(input, { key: ' ', repeat: true })).toBe(false);
     expect(fireEvent.keyDown(input, { key: ' ' })).toBe(true);
     expect(fireEvent.keyDown(input, { key: ' ', repeat: true })).toBe(true);
+  });
+});
+
+describe('Combobox as a field of a form', () => {
+  it('gives its trigger to the ref, and a focus through it leaves the list closed', () => {
+    const ref = createRef<HTMLButtonElement>();
+    renderCombobox({ ref });
+    const trigger = screen.getByRole('combobox');
+    act(() => {
+      trigger.blur();
+      ref.current?.focus();
+    });
+
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it.each([
+    ['the chosen option', 'en', 'Language, English'],
+    ['the placeholder', '', 'Language, Pick a language'],
+    ['the unknown text', 'fr', 'Language, Unknown value'],
+  ])('says the name of the field and %s', (_name, value, expectedName) => {
+    renderCombobox({ fieldLabel: 'Language', placeholder: 'Pick a language', value });
+
+    screen.getByRole('combobox', { name: expectedName });
+  });
+
+  it('is invalid and described by the element with the error id', () => {
+    const { trigger } = renderCombobox({ error: true, errorId: 'language-error' });
+
+    expect(trigger.getAttribute('aria-invalid')).toBe('true');
+    expect(trigger.getAttribute('aria-describedby')).toBe('language-error');
+  });
+
+  it('changes only its look with an error and no error id', () => {
+    renderCombobox({ error: true, value: 'en' });
+
+    const trigger = screen.getByRole('combobox', { name: 'English' });
+    expect(trigger.hasAttribute('aria-invalid')).toBe(false);
+    expect(trigger.hasAttribute('aria-describedby')).toBe(false);
   });
 });

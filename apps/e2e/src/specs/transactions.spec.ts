@@ -3,7 +3,10 @@ import type { Locator, Page, Request } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
+import { ACCOUNT_CURRENCY } from '../support/account';
 import { accountTest as test } from '../support/account-test';
+import { getBox, getSpaceBetween } from '../support/element-box';
+import { forceTheme } from '../support/force-theme';
 import { loseConnection, restoreConnection } from '../support/lost-connection';
 import {
   importSampleTransactions,
@@ -50,6 +53,13 @@ const INCOME_ROWS_OVER_ONE_PAGE = PAGE_SIZE + ONE_ROW - SAMPLE_INCOME_AMOUNT_LIS
 const TWO_ROWS = 2;
 const NONE = 0;
 const WHOLE = 1;
+const FORM_FIELD_HEIGHT = 40;
+const SPACE_ABOVE_MESSAGE = 12;
+const WHOLE_PIXEL_DIGITS = 0;
+const TAB_COUNT_LIMIT = 8;
+const ONE_TAB = 1;
+const DATE_OUT_OF_BOUNDS = '2205-03-25';
+const ERROR_COLOR_BY_THEME = { light: 'rgb(179, 38, 30)', dark: 'rgb(242, 184, 181)' };
 const PARTIAL_TEXT = 'Deleted 1 transaction. 1 could not be deleted.';
 const CONNECTION_LOST_TEXT = 'Something went wrong. Please try again.';
 const FIRST_SELECTED_AMOUNT = 'UAH 30.00';
@@ -75,7 +85,7 @@ interface TransactionDraft {
 
 const saveExpense = async (page: Page, draft: TransactionDraft): Promise<void> => {
   await page.getByLabel('Amount').fill(draft.amount);
-  await page.getByRole('button', { name: 'Category' }).click();
+  await page.getByRole('combobox', { name: 'Category' }).click();
   await page
     .getByRole('listbox', { name: 'Category' })
     .getByRole('option', { name: draft.category })
@@ -743,4 +753,161 @@ test.describe('transactions: the small spaces of the by-category pages', () => {
     const backIcon = page.getByRole('link', { name: 'Back to categories' }).locator('svg');
     expectSmallSpaces([await getSpaceBeforeText(backIcon)]);
   });
+});
+
+const pressTabUntilFocused = async (
+  page: Page,
+  target: Locator,
+  tabCountLimit = TAB_COUNT_LIMIT,
+): Promise<void> => {
+  if (tabCountLimit === NONE) {
+    throw new Error('Tab did not reach the field');
+  }
+
+  await page.keyboard.press('Tab');
+
+  if (!(await target.evaluate((element) => element === document.activeElement))) {
+    await pressTabUntilFocused(page, target, tabCountLimit - ONE_TAB);
+  }
+};
+
+interface FormField {
+  field: Locator;
+  control: Locator;
+  message: string;
+}
+
+const getFormField = (page: Page, title: string): Locator =>
+  page
+    .locator('[data-slot="field"]')
+    .filter({ has: page.locator('[data-slot="field-title"]').getByText(title, { exact: true }) });
+
+const getFormFieldList = (page: Page): FormField[] => [
+  {
+    field: getFormField(page, 'Amount'),
+    control: getFormField(page, 'Amount').locator('input'),
+    message: 'Enter a positive amount with up to two decimals.',
+  },
+  {
+    field: getFormField(page, 'Currency'),
+    control: getFormField(page, 'Currency').locator('button'),
+    message: 'Choose a valid currency.',
+  },
+  {
+    field: getFormField(page, 'Category'),
+    control: getFormField(page, 'Category').locator('button'),
+    message: 'Choose a category.',
+  },
+  {
+    field: getFormField(page, 'Date'),
+    control: getFormField(page, 'Date').locator('input'),
+    message: 'Enter a date from January 2000 to December of next year.',
+  },
+];
+
+const expectFieldSize = async ({ field, control }: FormField): Promise<void> => {
+  const [fieldBox, controlBox] = await Promise.all([getBox(field), getBox(control)]);
+
+  expect(controlBox.height).toBeCloseTo(FORM_FIELD_HEIGHT, WHOLE_PIXEL_DIGITS);
+  expect(controlBox.width).toBeCloseTo(fieldBox.width, WHOLE_PIXEL_DIGITS);
+  expect(controlBox.x).toBeCloseTo(fieldBox.x, WHOLE_PIXEL_DIGITS);
+};
+
+const expectMessageUnderField = async ({ field, control, message }: FormField): Promise<void> => {
+  const messageElement = field.locator('[data-slot="field-error"]');
+  await expect(messageElement).toHaveText(message);
+
+  const [controlBox, messageBox] = await Promise.all([getBox(control), getBox(messageElement)]);
+  expect(await getSpaceBetween(control, messageElement)).toBeCloseTo(
+    SPACE_ABOVE_MESSAGE,
+    WHOLE_PIXEL_DIGITS,
+  );
+  expect(messageBox.x).toBeCloseTo(controlBox.x, WHOLE_PIXEL_DIGITS);
+};
+
+test.describe('transactions: the first wrong field of the form', () => {
+  test('gets the focus and says why it is wrong, with the keyboard alone', async ({ page }) => {
+    await page.goto('/transactions/new');
+    const address = page.url();
+    const category = page.getByRole('combobox', { name: 'Category, Select a category' });
+    const note = page.getByLabel('Note');
+    await page.getByLabel('Amount').focus();
+
+    await page.keyboard.type('12.50');
+    await pressTabUntilFocused(page, note);
+    await page.keyboard.type('Coffee');
+    await page.keyboard.press('Enter');
+
+    await expect(category).toBeFocused();
+    await expect(category).toHaveAttribute('aria-expanded', 'false');
+    await expect(category).toHaveAttribute('aria-invalid', 'true');
+    await expect(category).toHaveAccessibleDescription('Choose a category.');
+    await expect(page.getByRole('listbox')).toHaveCount(NONE);
+    expect(page.url()).toBe(address);
+
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('listbox', { name: 'Category', exact: true })).toBeVisible();
+    await expect(page.getByRole('option').first()).toBeFocused();
+    await page.keyboard.type('Transport');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+
+    const chosenCategory = page.getByRole('combobox', { name: /^Category, Transport \/ / });
+    await expect(chosenCategory).toBeFocused();
+    await expect(chosenCategory).not.toHaveAttribute('aria-invalid');
+    await expect(page.getByText('Choose a category.')).toBeHidden();
+  });
+
+  test('has the names of the currency and the category in Ukrainian', async ({ page }) => {
+    await page.goto('/uk/transactions/new');
+
+    await expect(
+      page.getByRole('combobox', { name: `Валюта, ${ACCOUNT_CURRENCY}`, exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('combobox', { name: 'Категорія, Оберіть категорію', exact: true }),
+    ).toBeVisible();
+  });
+});
+
+test.describe('transactions: the look of the form', () => {
+  for (const [name, viewport] of Object.entries(VIEWPORT_BY_NAME)) {
+    for (const [theme, errorColor] of Object.entries(ERROR_COLOR_BY_THEME)) {
+      test(`keeps the fields and their messages in place on a ${name} in the ${theme} theme`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(viewport);
+        await forceTheme(page, theme);
+        await page.goto('/transactions/new');
+        const fieldList = getFormFieldList(page);
+        const currency = getFormField(page, 'Currency').locator('button');
+        const category = getFormField(page, 'Category').locator('button');
+
+        await expect(currency).toHaveText(`${ACCOUNT_CURRENCY}▼`);
+        await expect(category).toHaveText('Select a category');
+        await Promise.all(
+          fieldList.map(async (formField) => {
+            await expectFieldSize(formField);
+            await expect(formField.control).not.toHaveCSS('border-color', errorColor);
+          }),
+        );
+
+        await currency.click();
+        await page.getByRole('option', { name: ACCOUNT_CURRENCY, exact: true }).click();
+        await page.getByLabel('Date').fill(DATE_OUT_OF_BOUNDS);
+        await page.getByRole('button', { name: 'Add transaction' }).click();
+
+        await expect(currency).toHaveText('Select a currency▼');
+        await expect(category).toHaveText('Select a category');
+        await Promise.all(
+          fieldList.map(async (formField) => {
+            await expectMessageUnderField(formField);
+            await expectFieldSize(formField);
+            await expect(formField.control).toHaveCSS('border-color', errorColor);
+          }),
+        );
+      });
+    }
+  }
 });

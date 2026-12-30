@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { CategoryPicker } from '@supertool/entities/src/category/ui/CategoryPicker';
+import { FieldError } from '@supertool/ui/src/field/Field';
 
 type CategoryPickerProps = ComponentProps<typeof CategoryPicker>;
 type Category = CategoryPickerProps['categoryList'][number];
@@ -117,6 +118,40 @@ export const WithAllCategories: Story = {
 
 export const Error: Story = {
   args: { error: true },
+};
+
+export const FormFieldWithError: Story = {
+  args: { isFormField: true, error: true, errorId: 'category-error' },
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 12 }}>
+      <ControlledCategoryPicker {...args} />
+      <FieldError id="category-error" errors={[{ message: 'Choose a category.' }]} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('combobox', {
+      name: 'Category, Select a category',
+    });
+
+    await expect(trigger).toBeInvalid();
+    await expect(trigger).toHaveAccessibleDescription('Choose a category.');
+  },
+};
+
+export const OpenFormField: Story = {
+  args: { isFormField: true, value: 'groceries' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('combobox', { name: 'Category, Food / Groceries' });
+
+    await userEvent.click(trigger);
+
+    await expect(canvas.getByRole('option', { name: 'Groceries' })).toHaveFocus();
+    await expect(trigger).toHaveAttribute(
+      'aria-controls',
+      canvas.getByRole('listbox', { name: 'Category' }).id,
+    );
+  },
 };
 
 export const SelectedWithKeyboard: Story = {

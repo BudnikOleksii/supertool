@@ -1,4 +1,4 @@
-import type { DefaultValues } from 'react-hook-form';
+import type { DefaultValues, FieldErrors } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocale } from 'next-intl';
@@ -22,6 +22,8 @@ import type { UpdateTransactionAction } from '../../api/create-update-transactio
 import type { TransactionFormValues } from '../../model/transaction-form-schema';
 
 import { transactionFormSchema } from '../../model/transaction-form-schema';
+
+const FIELD_NAME_LIST_IN_SCREEN_ORDER = ['amount', 'currency', 'categoryId', 'date'] as const;
 
 interface CreateTarget {
   createAction: CreateTransactionAction;
@@ -91,11 +93,13 @@ export const useTransactionForm = ({
     control,
     getValues,
     setValue,
+    setFocus,
     formState: { errors },
   } = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
     defaultValues: getDefaultValues(defaultCurrency, target),
     mode: 'onBlur',
+    shouldFocusError: false,
   });
 
   const selectedType = useWatch({ control, name: 'type' });
@@ -149,5 +153,12 @@ export const useTransactionForm = ({
     selectedType,
     dismissMessage,
     handleFormSubmit,
+    handleInvalidSubmit: (submitErrors: FieldErrors<TransactionFormValues>) => {
+      const firstWrongName = FIELD_NAME_LIST_IN_SCREEN_ORDER.find((name) => submitErrors[name]);
+
+      if (firstWrongName !== undefined) {
+        setFocus(firstWrongName);
+      }
+    },
   };
 };

@@ -1,8 +1,9 @@
-import type { ReactElement } from 'react';
+import type { ComponentProps, ReactElement } from 'react';
 import type { Mock } from 'vitest';
 
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
+import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
@@ -438,5 +439,88 @@ describe('CategoryPicker keyboard', () => {
     pressKey('ArrowDown');
 
     expect(document.activeElement?.textContent).toBe('Groceries');
+  });
+});
+
+const renderFormField = (props: Partial<ComponentProps<typeof CategoryPicker>> = {}): void => {
+  render(
+    <NextIntlClientProvider locale="en" messages={MESSAGES}>
+      <CategoryPicker
+        categoryList={CATEGORY_LIST}
+        transactionType=""
+        value=""
+        onValueChange={vi.fn()}
+        ariaLabel={ARIA_LABEL}
+        isFormField
+        {...props}
+      />
+    </NextIntlClientProvider>,
+  );
+};
+
+describe('CategoryPicker as a field of a form', () => {
+  it('gives its trigger to the ref, and a focus through it leaves the list closed', () => {
+    const ref = createRef<HTMLButtonElement>();
+    renderFormField({ ref });
+
+    act(() => {
+      ref.current?.focus();
+    });
+
+    const trigger = screen.getByRole('combobox');
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it.each([
+    ['the chosen category', 'groceries', 'Category, Food / Groceries'],
+    ['the placeholder', '', 'Category, Select a category'],
+  ])('says the name of the field and %s', (_name, value, expectedName) => {
+    renderFormField({ value });
+
+    screen.getByRole('combobox', { name: expectedName });
+  });
+
+  it('points to the main list, named without the value, only while it is open', () => {
+    renderFormField({ value: 'groceries' });
+    const trigger = screen.getByRole('combobox');
+    expect(trigger.hasAttribute('aria-controls')).toBe(false);
+
+    fireEvent.click(trigger);
+
+    const mainList = screen.getByRole('listbox', { name: ARIA_LABEL });
+    expect(mainList.id).not.toBe('');
+    expect(trigger.getAttribute('aria-controls')).toBe(mainList.id);
+  });
+
+  it('is invalid and described by the element with the error id', () => {
+    renderFormField({ error: true, errorId: 'category-error' });
+
+    const trigger = screen.getByRole('combobox');
+    expect(trigger.getAttribute('aria-invalid')).toBe('true');
+    expect(trigger.getAttribute('aria-describedby')).toBe('category-error');
+  });
+
+  it('is a valid field without an error id', () => {
+    renderFormField();
+
+    const trigger = screen.getByRole('combobox');
+    expect(trigger.hasAttribute('aria-invalid')).toBe(false);
+    expect(trigger.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it.each([
+    ['an error', { error: true }],
+    ['an error and an error id', { error: true, errorId: 'category-error' }],
+  ])('stays a button named after the label outside a form with %s', (_name, props) => {
+    renderFormField({ ...props, isFormField: false, value: 'groceries' });
+
+    const trigger = screen.getByRole('button', { name: ARIA_LABEL });
+    expect(trigger.hasAttribute('aria-invalid')).toBe(false);
+    expect(trigger.hasAttribute('aria-describedby')).toBe(false);
+
+    fireEvent.click(trigger);
+    expect(trigger.hasAttribute('aria-controls')).toBe(false);
   });
 });

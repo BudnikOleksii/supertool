@@ -33,6 +33,13 @@ import type { TransactionFormTarget } from './transaction-form/use-transaction-f
 import { useTransactionForm } from './transaction-form/use-transaction-form';
 import styles from './TransactionForm.module.scss';
 
+const ERROR_ID_BY_FIELD = {
+  amount: 'transaction-amount-error',
+  currency: 'transaction-currency-error',
+  categoryId: 'transaction-category-error',
+  date: 'transaction-date-error',
+} as const;
+
 type Props = TransactionFormTarget & {
   categoryList: CategoryResponseDto[];
   defaultCurrency: string | null;
@@ -60,6 +67,7 @@ export const TransactionForm: FC<Props> = ({
     selectedType,
     dismissMessage,
     handleFormSubmit,
+    handleInvalidSubmit,
   } = useTransactionForm({ categoryList, defaultCurrency, view, target });
 
   const typeOptionList = TRANSACTION_TYPE_LIST.map((type) => ({
@@ -67,7 +75,10 @@ export const TransactionForm: FC<Props> = ({
     label: translate(type === 'income' ? 'typeIncome' : 'typeExpense'),
   }));
 
-  const submit = handleSubmit(handleFormSubmit);
+  const submit = handleSubmit(handleFormSubmit, handleInvalidSubmit);
+
+  const getErrorId = (name: keyof typeof ERROR_ID_BY_FIELD): string | undefined =>
+    errors[name]?.message ? ERROR_ID_BY_FIELD[name] : undefined;
 
   const handleFormEvent: FormEventHandler<HTMLFormElement> = async (event) => {
     dismissMessage();
@@ -126,11 +137,15 @@ export const TransactionForm: FC<Props> = ({
                 placeholder={translate('amountPlaceholder')}
                 error={Boolean(errors.amount)}
                 aria-invalid={Boolean(errors.amount)}
+                aria-describedby={getErrorId('amount')}
                 {...register('amount')}
               />
             </FieldContent>
             {errors.amount?.message && (
-              <FieldError errors={[{ message: translateError(errors.amount.message) }]} />
+              <FieldError
+                id={ERROR_ID_BY_FIELD.amount}
+                errors={[{ message: translateError(errors.amount.message) }]}
+              />
             )}
           </Field>
 
@@ -144,6 +159,8 @@ export const TransactionForm: FC<Props> = ({
                 control={control}
                 render={({ field }) => (
                   <Combobox
+                    ref={field.ref}
+                    fieldLabel={translate('currencyLabel')}
                     optionList={CURRENCY_OPTION_LIST}
                     value={field.value ?? ''}
                     onValueChange={(value) => {
@@ -153,12 +170,16 @@ export const TransactionForm: FC<Props> = ({
                     searchLabel={translate('currencySearchLabel')}
                     emptyMessage={translate('currencyEmptyMessage')}
                     error={Boolean(errors.currency)}
+                    errorId={getErrorId('currency')}
                   />
                 )}
               />
             </FieldContent>
             {errors.currency?.message && (
-              <FieldError errors={[{ message: translateError(errors.currency.message) }]} />
+              <FieldError
+                id={ERROR_ID_BY_FIELD.currency}
+                errors={[{ message: translateError(errors.currency.message) }]}
+              />
             )}
           </Field>
 
@@ -172,6 +193,8 @@ export const TransactionForm: FC<Props> = ({
                 control={control}
                 render={({ field }) => (
                   <CategoryPicker
+                    ref={field.ref}
+                    isFormField
                     categoryList={categoryList}
                     transactionType={selectedType}
                     value={field.value}
@@ -180,12 +203,16 @@ export const TransactionForm: FC<Props> = ({
                     }}
                     ariaLabel={translate('categoryLabel')}
                     error={Boolean(errors.categoryId)}
+                    errorId={getErrorId('categoryId')}
                   />
                 )}
               />
             </FieldContent>
             {errors.categoryId?.message && (
-              <FieldError errors={[{ message: translateError(errors.categoryId.message) }]} />
+              <FieldError
+                id={ERROR_ID_BY_FIELD.categoryId}
+                errors={[{ message: translateError(errors.categoryId.message) }]}
+              />
             )}
           </Field>
 
@@ -199,11 +226,15 @@ export const TransactionForm: FC<Props> = ({
                 type="date"
                 error={Boolean(errors.date)}
                 aria-invalid={Boolean(errors.date)}
+                aria-describedby={getErrorId('date')}
                 {...register('date')}
               />
             </FieldContent>
             {errors.date?.message && (
-              <FieldError errors={[{ message: translateError(errors.date.message) }]} />
+              <FieldError
+                id={ERROR_ID_BY_FIELD.date}
+                errors={[{ message: translateError(errors.date.message) }]}
+              />
             )}
           </Field>
 
