@@ -48,5 +48,6 @@ On a screen at least 360 pixels wide, at the normal text size, the link SHALL st
 
 - GIVEN a screen 320 pixels wide, or a header with text of twice the normal size, in English or in Ukrainian
 - WHEN the user opens the dashboard
-- THEN the title and the link lie inside the header with their whole text and do not overlap
+- THEN the title and the link lie inside the header and do not overlap
+- AND the whole text of each lies inside its own box, also when it takes more than one line
 - AND the header has no side overflow
