@@ -7,7 +7,7 @@ Storybook (React + Vite) for the design-system primitives of `packages/shared/ui
 ```bash
 pnpm --filter @supertool/storybook dev      # storybook dev on :6006
 pnpm --filter @supertool/storybook build    # static build into storybook-static/ (git-ignored)
-pnpm turbo run test --filter=@supertool/storybook --force   # every story as a Vitest test in headless Chromium
+pnpm turbo run test --filter=@supertool/storybook --force   # every story and the browser tests, in headless Chromium
 ```
 
 ## Story tests and the a11y gate

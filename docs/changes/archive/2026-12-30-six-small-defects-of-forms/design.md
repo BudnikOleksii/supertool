@@ -17,10 +17,10 @@ Reproduced in Chromium on a plain `<input type="date">`. A date that is typed on
 
 The end date field therefore checks itself again on `keyup` (`trigger('endDate')`), only while it has an error.
 
-Clearing without a key was tried in Chromium: an end date with only a day and its message, then "Clear" in the date picker.
+"Clear" in the date picker was tried in Chromium with the keyboard only, on an end date with only a day and its message. The mouse click was not tried.
 
 - With the keyboard, "Clear" ends with a `keyup` in the field, so the message goes away.
-- With the mouse, the browser sends no event at all: no `input`, no `change`, no `keyup`. The value was `''` before, and it was set by code once (`react-hook-form` writes the default value into the field), so Chromium sees no change. A check on `onInput` was tried and did not help, so it is not in the code. The message stays until the next key, change or save, and a save is accepted.
+- With the mouse, the message is expected to stay; this was not tried with the mouse. It is concluded from the keyboard with Enter held down, so that no `keyup` followed: the message stayed. A mouse click gives no `keyup` either. The value was `''` before, and it was set by code once (`react-hook-form` writes the default value into the field), so Chromium probably sees no change. A check on `onInput` was tried and did not help, so it is not in the code. The message then stays until the next key, change or save, and a save is accepted. The owner accepted B5 without this case (C1).
 
 Not on blur: a message that goes away on blur moves the button during the press, and the click is lost.
 
