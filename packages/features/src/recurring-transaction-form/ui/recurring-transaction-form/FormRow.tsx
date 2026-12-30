@@ -15,9 +15,16 @@ interface Props {
   label: string;
   htmlFor?: string;
   errorKey?: string | undefined;
+  errorId?: string;
 }
 
-export const FormRow: FC<PropsWithChildren<Props>> = ({ label, htmlFor, errorKey, children }) => {
+export const FormRow: FC<PropsWithChildren<Props>> = ({
+  label,
+  htmlFor,
+  errorKey,
+  errorId,
+  children,
+}) => {
   const translateError = useTranslations(`${I18N_NAMESPACE.recurringTransactionForm}.errors`);
 
   return (
@@ -26,7 +33,9 @@ export const FormRow: FC<PropsWithChildren<Props>> = ({ label, htmlFor, errorKey
         <FieldTitle>{label}</FieldTitle>
       </FieldLabel>
       <FieldContent>{children}</FieldContent>
-      {errorKey !== undefined && <FieldError errors={[{ message: translateError(errorKey) }]} />}
+      {errorKey !== undefined && (
+        <FieldError id={errorId} errors={[{ message: translateError(errorKey) }]} />
+      )}
     </Field>
   );
 };

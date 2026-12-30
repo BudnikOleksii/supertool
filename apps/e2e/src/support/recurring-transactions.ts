@@ -31,7 +31,7 @@ export const openNewForm = async (page: Page): Promise<string> => {
 
 export const fillPayment = async (page: Page, amount: string): Promise<void> => {
   await page.getByLabel('Amount').fill(amount);
-  await page.getByRole('button', { name: 'Category' }).click();
+  await page.getByRole('combobox', { name: 'Category' }).click();
   await page.getByRole('option', { name: CATEGORY_NAME }).click();
 };
 

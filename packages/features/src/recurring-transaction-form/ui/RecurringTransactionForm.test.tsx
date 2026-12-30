@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 import type { RecurringTransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
@@ -78,15 +78,22 @@ const changeInput = (label: string, value: string): void => {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 };
 
-const getCategoryText = (): string | null =>
-  screen.getByRole('button', { name: 'Category' }).textContent;
+const getCurrencyField = (): HTMLElement => screen.getByRole('combobox', { name: /^Currency, / });
+
+const getCategoryField = (): HTMLElement => screen.getByRole('combobox', { name: /^Category, / });
+
+const getCategoryText = (): string | null => getCategoryField().textContent;
 
 const getIntervalText = (): string | null =>
   screen.getByRole('combobox', { name: 'Interval' }).textContent;
 
-const chooseCategory = (name: string): void => {
-  clickButton('Category');
+const chooseOption = (field: HTMLElement, name: string): void => {
+  fireEvent.click(field);
   fireEvent.click(screen.getByRole('option', { name }));
+};
+
+const chooseCategory = (name: string): void => {
+  chooseOption(getCategoryField(), name);
 };
 
 const getFieldMessage = async (label: string, message: string): Promise<HTMLElement> => {
@@ -153,6 +160,176 @@ const holdNextRequest = (): (() => Promise<void>) => {
   return refuseRequest;
 };
 
+const FIELD_NAME_LIST = [
+  'amount',
+  'currency',
+  'category',
+  'start date',
+  'step',
+  'end date',
+] as const;
+
+type FieldName = (typeof FIELD_NAME_LIST)[number];
+
+const FIELD_BY_NAME: Record<
+  FieldName,
+  { get: () => HTMLElement; makeWrong: () => void; correct: () => void; message: string }
+> = {
+  amount: {
+    get: () => screen.getByRole('textbox', { name: 'Amount' }),
+    makeWrong: () => {
+      changeInput('Amount', '');
+    },
+    correct: () => {
+      changeInput('Amount', '10');
+    },
+    message: 'Enter a positive amount.',
+  },
+  currency: {
+    get: getCurrencyField,
+    makeWrong: () => {
+      chooseOption(getCurrencyField(), 'UAH');
+    },
+    correct: () => {
+      chooseOption(getCurrencyField(), 'EUR');
+    },
+    message: 'Choose a valid currency.',
+  },
+  category: {
+    get: getCategoryField,
+    makeWrong: () => {
+      clickButton('Income');
+    },
+    correct: () => {
+      chooseCategory('Salary');
+    },
+    message: 'Choose a category.',
+  },
+  'start date': {
+    get: () => screen.getByLabelText('Start date'),
+    makeWrong: () => {
+      changeInput('Start date', '2205-03-25');
+    },
+    correct: () => {
+      changeInput('Start date', '2025-02-03');
+    },
+    message: 'Enter a date from January 2000.',
+  },
+  step: {
+    get: () => screen.getByRole('textbox', { name: 'Repeat every' }),
+    makeWrong: () => {
+      changeInput('Repeat every', '0');
+    },
+    correct: () => {
+      changeInput('Repeat every', '3');
+    },
+    message: 'Enter a whole number.',
+  },
+  'end date': {
+    get: () => screen.getByLabelText('End date'),
+    makeWrong: () => {
+      setHalfTyped('End date');
+    },
+    correct: () => {
+      removeHalfTyped('End date');
+      fireEvent.keyUp(screen.getByLabelText('End date'), { key: 'Backspace' });
+    },
+    message: 'Enter a valid date.',
+  },
+};
+
+const ALL_MESSAGE_LIST = FIELD_NAME_LIST.map((name) => FIELD_BY_NAME[name].message);
+
+const renderFilledNewForm = (): void => {
+  renderNewForm('UAH');
+  changeInput('Amount', '10');
+  chooseCategory('Rent');
+};
+
+const FORM_LIST = [
+  { form: 'a new', renderTarget: renderFilledNewForm, submitName: 'Add rule' },
+  { form: 'an edited', renderTarget: renderEditForm, submitName: 'Save changes' },
+];
+
+const makeWrong = (nameList: readonly FieldName[]): void => {
+  for (const name of nameList) {
+    FIELD_BY_NAME[name].makeWrong();
+  }
+};
+
+const runTimers = async (): Promise<void> => {
+  await act(async () => {
+    await vi.runAllTimersAsync();
+  });
+};
+
+const saveAndRunTimers = async (submitName: string): Promise<void> => {
+  await runTimers();
+  clickButton(submitName);
+  await runTimers();
+};
+
+const saveWrongForm = async (): Promise<void> => {
+  renderEditForm();
+  makeWrong(FIELD_NAME_LIST);
+  await saveAndRunTimers('Save changes');
+};
+
+const leaveEachField = async (): Promise<void> => {
+  act(() => {
+    for (const name of FIELD_NAME_LIST) {
+      const field = FIELD_BY_NAME[name].get();
+      field.focus();
+      field.blur();
+    }
+  });
+  await runTimers();
+};
+
+const getDescription = (field: HTMLElement): string | null => {
+  const idList = field.getAttribute('aria-describedby');
+
+  if (idList === null) {
+    return null;
+  }
+
+  return idList
+    .split(' ')
+    .map((id) => {
+      const element = document.querySelector(`[id="${id}"]`);
+
+      if (element === null) {
+        throw new Error(`No element with the id ${id}`);
+      }
+
+      return element.textContent;
+    })
+    .join(' ');
+};
+
+const checkIsInvalid = (field: HTMLElement): boolean =>
+  field.getAttribute('aria-invalid') === 'true';
+
+const expectWrongField = (name: FieldName): void => {
+  const { get, message } = FIELD_BY_NAME[name];
+  expect(checkIsInvalid(get())).toBe(true);
+  expect(getDescription(get())).toBe(
+    name === 'start date' ? `${PAST_DATE_NOTE} ${message}` : message,
+  );
+};
+
+const expectValidField = (name: FieldName): void => {
+  const field = FIELD_BY_NAME[name].get();
+  expect(checkIsInvalid(field)).toBe(false);
+  expect(getDescription(field)).toBe(name === 'start date' ? PAST_DATE_NOTE : null);
+};
+
+const expectClosedAndFocused = (field: HTMLElement): void => {
+  expect(document.activeElement).toBe(field);
+  expect(field.getAttribute('aria-expanded')).toBe('false');
+  expect(screen.queryByRole('listbox')).toBeNull();
+};
+
 beforeAll(() => {
   globalThis.HTMLElement.prototype.scrollIntoView = () => {};
   globalThis.HTMLElement.prototype.hasPointerCapture = () => false;
@@ -160,6 +337,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.resetAllMocks();
 });
 
@@ -168,7 +346,7 @@ describe('a new recurring transaction', () => {
     renderNewForm();
 
     screen.getByRole('button', { name: 'Expense', pressed: true });
-    screen.getByRole('combobox', { name: 'USD' });
+    screen.getByRole('combobox', { name: 'Currency, USD' });
     expect(getCategoryText()).toContain('Select a category');
     expect(getIntervalText()).toContain('Month');
     expect(getInputValueList()).toEqual(['', '', getTodayDate(), '1', '']);
@@ -177,7 +355,7 @@ describe('a new recurring transaction', () => {
   it('has no currency when the user has no default one', () => {
     renderNewForm(null);
 
-    screen.getByRole('combobox', { name: 'Select a currency' });
+    screen.getByRole('combobox', { name: 'Currency, Select a currency' });
   });
 
   it('describes the start date with the note about past dates only', () => {
@@ -223,7 +401,7 @@ describe('an edited recurring transaction', () => {
     renderEditForm();
 
     screen.getByRole('button', { name: 'Expense', pressed: true });
-    screen.getByRole('combobox', { name: 'UAH' });
+    screen.getByRole('combobox', { name: 'Currency, UAH' });
     expect(getCategoryText()).toContain('Rent');
     expect(getIntervalText()).toContain('Week');
     expect(getInputValueList()).toEqual(['1234.56', 'Flat', '2025-02-03', '2', '2099-12-31']);
@@ -321,7 +499,7 @@ describe('the type and the way back', () => {
       expect(getCategoryText()).toContain('Select a category');
     });
     expect(getAlertTextList()).toEqual([]);
-    clickButton('Category');
+    fireEvent.click(getCategoryField());
     screen.getByRole('option', { name: 'Salary' });
     expect(screen.queryByRole('option', { name: 'Rent' })).toBeNull();
   });
@@ -562,5 +740,153 @@ describe('a new submit', () => {
       expect(getAlertTextList()).toEqual(['Enter a positive amount.']);
     });
     expect(updateAction).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the names of the currency and the category', () => {
+  it('hold the name of the field and the chosen value', () => {
+    renderNewForm();
+    chooseCategory('Rent');
+
+    screen.getByRole('combobox', { name: 'Currency, USD' });
+    screen.getByRole('combobox', { name: 'Category, Rent' });
+  });
+
+  it('hold the name of the field and the placeholder without a choice', () => {
+    renderNewForm(null);
+
+    screen.getByRole('combobox', { name: 'Currency, Select a currency' });
+    screen.getByRole('combobox', { name: 'Category, Select a category' });
+  });
+});
+
+describe('the focus after a save', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  describe.each(FORM_LIST)(
+    'in the form of $form recurring transaction',
+    ({ renderTarget, submitName }) => {
+      it.each<{ wrongFieldList: readonly FieldName[]; focused: FieldName }>([
+        { wrongFieldList: FIELD_NAME_LIST, focused: 'amount' },
+        {
+          wrongFieldList: ['currency', 'category', 'start date', 'step', 'end date'],
+          focused: 'currency',
+        },
+        { wrongFieldList: ['category', 'start date', 'step', 'end date'], focused: 'category' },
+        { wrongFieldList: ['start date', 'step', 'end date'], focused: 'start date' },
+        { wrongFieldList: ['step', 'end date'], focused: 'step' },
+        { wrongFieldList: ['end date'], focused: 'end date' },
+      ])(
+        'is on the $focused when these are wrong: $wrongFieldList',
+        async ({ wrongFieldList, focused }) => {
+          renderTarget();
+          makeWrong(wrongFieldList);
+
+          await saveAndRunTimers(submitName);
+
+          expect(getAlertTextList()).toEqual(
+            wrongFieldList.map((name) => FIELD_BY_NAME[name].message),
+          );
+          expect(document.activeElement).toBe(FIELD_BY_NAME[focused].get());
+          expect(createAction).not.toHaveBeenCalled();
+          expect(updateAction).not.toHaveBeenCalled();
+        },
+      );
+
+      it('is on the category when it is missing and the end date is before the start date', async () => {
+        renderTarget();
+        makeWrong(['category']);
+        changeInput('End date', '2025-02-02');
+
+        await saveAndRunTimers(submitName);
+
+        expect(getAlertTextList()).toEqual(['Choose a category.', 'The end is before the start.']);
+        expect(document.activeElement).toBe(getCategoryField());
+        expect(createAction).not.toHaveBeenCalled();
+        expect(updateAction).not.toHaveBeenCalled();
+      });
+    },
+  );
+
+  it('is on the closed category when only the category is missing', async () => {
+    renderNewForm();
+    changeInput('Amount', '10');
+
+    await saveAndRunTimers('Add rule');
+
+    expect(getAlertTextList()).toEqual(['Choose a category.']);
+    expectClosedAndFocused(getCategoryField());
+  });
+
+  it('is on the closed currency when only the currency is missing', async () => {
+    renderNewForm(null);
+    changeInput('Amount', '10');
+    chooseCategory('Rent');
+
+    await saveAndRunTimers('Add rule');
+
+    expect(getAlertTextList()).toEqual(['Choose a valid currency.']);
+    expectClosedAndFocused(getCurrencyField());
+  });
+
+  it('stays on the note when the server refuses the save, and no field is invalid', async () => {
+    updateAction.mockResolvedValue({ status: 'error', code: 'NOT_FOUND' });
+    renderEditForm();
+    const note = screen.getByLabelText('Note');
+    act(() => {
+      note.focus();
+    });
+
+    await saveAndRunTimers('Save changes');
+
+    expect(getAlertTextList()).toEqual(['It could not be found.']);
+    for (const name of FIELD_NAME_LIST) {
+      expectValidField(name);
+    }
+    expect(document.activeElement).toBe(note);
+  });
+});
+
+describe('a wrong field after a failed save', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  it.each(FIELD_NAME_LIST)('reports the %s as invalid, described by its message', async (name) => {
+    await saveWrongForm();
+
+    expectWrongField(name);
+  });
+
+  it.each(FIELD_NAME_LIST)('stops reporting the %s when it is corrected', async (name) => {
+    await saveWrongForm();
+
+    FIELD_BY_NAME[name].correct();
+    await runTimers();
+
+    expect(screen.queryByText(FIELD_BY_NAME[name].message)).toBeNull();
+    expectValidField(name);
+    for (const otherName of FIELD_NAME_LIST.filter((fieldName) => fieldName !== name)) {
+      expectWrongField(otherName);
+    }
+  });
+});
+
+describe('a field that the user leaves', () => {
+  it('neither shows a message before the first save nor removes one after it', async () => {
+    vi.useFakeTimers();
+    renderNewForm(null);
+    makeWrong(['start date', 'step', 'end date']);
+
+    await leaveEachField();
+    expect(getAlertTextList()).toEqual([]);
+
+    await saveAndRunTimers('Add rule');
+    expect(getAlertTextList()).toEqual(ALL_MESSAGE_LIST);
+
+    await leaveEachField();
+    expect(getAlertTextList()).toEqual(ALL_MESSAGE_LIST);
   });
 });
