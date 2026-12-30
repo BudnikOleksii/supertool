@@ -639,6 +639,7 @@ export type TransactionsExportData = {
         categoryId?: string;
         sortBy?: TransactionSortBy;
         sortOrder?: SortOrder;
+        search?: string;
         format: TransactionExportFormat;
     };
     url: '/api/v1/transactions/export';

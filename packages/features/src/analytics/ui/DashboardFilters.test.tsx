@@ -1,6 +1,7 @@
-import type { ComponentProps, FC } from 'react';
+import type { ComponentProps, FC, PropsWithChildren } from 'react';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import { startTransition, use, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -64,9 +65,24 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => searchParams.value,
 }));
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
-}));
+const MESSAGES = {
+  analytics: {
+    filters: {
+      dateFrom: 'From',
+      dateTo: 'To',
+      type: 'Type',
+      typeAll: 'All',
+      typeIncome: 'Income',
+      typeExpense: 'Expense',
+    },
+  },
+};
+
+const TestMessages: FC<PropsWithChildren> = ({ children }) => (
+  <NextIntlClientProvider locale="en" messages={MESSAGES}>
+    {children}
+  </NextIntlClientProvider>
+);
 
 const RANGE = { dateFrom: '2025-02-01', dateTo: '2025-02-28', maxDate: '2026-12-31' };
 
@@ -85,8 +101,10 @@ const resetNavigation = (): void => {
   searchParams.value = new URLSearchParams();
 };
 
-const getDateInput = (name: 'dateFrom' | 'dateTo'): HTMLInputElement =>
-  screen.getByLabelText<HTMLInputElement>(name);
+const DATE_LABEL = { dateFrom: 'From', dateTo: 'To' } as const;
+
+const getDateInput = (name: keyof typeof DATE_LABEL): HTMLInputElement =>
+  screen.getByLabelText<HTMLInputElement>(DATE_LABEL[name]);
 
 const typeDate = (input: HTMLInputElement, value: string): void => {
   fireEvent.change(input, { target: { value } });
@@ -119,7 +137,7 @@ const renderLoadingPage = () => {
     );
   };
 
-  render(<LoadingPage />);
+  render(<LoadingPage />, { wrapper: TestMessages });
 
   return {
     land: async (props: FiltersProps): Promise<void> => {
@@ -140,10 +158,10 @@ describe('DashboardFilters', () => {
   afterEach(resetNavigation);
 
   it('offers only dates within the bounds of the dashboard and in order', () => {
-    render(<DashboardFilters {...RANGE} />);
+    render(<DashboardFilters {...RANGE} />, { wrapper: TestMessages });
 
-    const dateFromInput = screen.getByLabelText('dateFrom');
-    const dateToInput = screen.getByLabelText('dateTo');
+    const dateFromInput = screen.getByLabelText('From');
+    const dateToInput = screen.getByLabelText('To');
 
     expect(dateFromInput.getAttribute('min')).toBe('2000-01-01');
     expect(dateFromInput.getAttribute('max')).toBe(RANGE.dateTo);
@@ -154,9 +172,9 @@ describe('DashboardFilters', () => {
   it('writes the dateFrom param and resets the page', () => {
     setSearchParams({ dateFrom: '2025-02-01', dateTo: '2025-02-28', page: '3' });
 
-    render(<DashboardFilters {...RANGE} />);
+    render(<DashboardFilters {...RANGE} />, { wrapper: TestMessages });
 
-    fireEvent.change(screen.getByLabelText('dateFrom'), { target: { value: '2025-01-01' } });
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2025-01-01' } });
 
     const query = getReplaceQuery();
     expect(query).toMatchObject({ dateFrom: '2025-01-01', dateTo: '2025-02-28' });
@@ -166,9 +184,9 @@ describe('DashboardFilters', () => {
   it('writes the dateTo param and resets the page', () => {
     setSearchParams({ dateFrom: '2025-02-01', dateTo: '2025-02-28', page: '3' });
 
-    render(<DashboardFilters {...RANGE} />);
+    render(<DashboardFilters {...RANGE} />, { wrapper: TestMessages });
 
-    fireEvent.change(screen.getByLabelText('dateTo'), { target: { value: '2025-03-31' } });
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2025-03-31' } });
 
     const query = getReplaceQuery();
     expect(query).toMatchObject({ dateFrom: '2025-02-01', dateTo: '2025-03-31' });
@@ -179,12 +197,20 @@ describe('DashboardFilters', () => {
 describe('DashboardFilters: the type', () => {
   afterEach(resetNavigation);
 
+  it('offers all types, income and expense', () => {
+    render(<DashboardFilters {...RANGE} />, { wrapper: TestMessages });
+
+    const typeSelect = screen.getByLabelText<HTMLSelectElement>('Type');
+
+    expect([...typeSelect.options].map(({ text }) => text)).toEqual(['All', 'Income', 'Expense']);
+  });
+
   it('writes the type param when a concrete type is selected', () => {
     setSearchParams({ dateFrom: '2025-02-01', dateTo: '2025-02-28' });
 
-    render(<DashboardFilters {...RANGE} />);
+    render(<DashboardFilters {...RANGE} />, { wrapper: TestMessages });
 
-    fireEvent.change(screen.getByLabelText('type'), { target: { value: 'income' } });
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'income' } });
 
     expect(getReplaceQuery()).toMatchObject({ type: 'income' });
   });
@@ -192,9 +218,9 @@ describe('DashboardFilters: the type', () => {
   it('removes the type param when the all option is selected', () => {
     setSearchParams({ dateFrom: '2025-02-01', dateTo: '2025-02-28', type: 'income' });
 
-    render(<DashboardFilters {...RANGE} type="income" />);
+    render(<DashboardFilters {...RANGE} type="income" />, { wrapper: TestMessages });
 
-    fireEvent.change(screen.getByLabelText('type'), { target: { value: 'all' } });
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'all' } });
 
     const query = getReplaceQuery();
     expect(query).not.toHaveProperty('type');
@@ -210,7 +236,7 @@ describe('DashboardFilters: clearing a date', () => {
     ['dateTo', { dateFrom: '2025-02-01' }],
   ] as const)('resets only %s', (name, query) => {
     setSearchParams({ dateFrom: '2025-02-01', dateTo: '2025-02-28' });
-    render(<DashboardFilters {...RANGE} />);
+    render(<DashboardFilters {...RANGE} />, { wrapper: TestMessages });
 
     typeDate(getDateInput(name), '');
 
@@ -219,7 +245,7 @@ describe('DashboardFilters: clearing a date', () => {
   });
 
   it('keeps the other date when the URL has no range yet', () => {
-    render(<DashboardFilters {...RANGE} />);
+    render(<DashboardFilters {...RANGE} />, { wrapper: TestMessages });
 
     typeDate(getDateInput('dateFrom'), '2025-01-15');
 
@@ -227,7 +253,7 @@ describe('DashboardFilters: clearing a date', () => {
   });
 
   it('waits while the date is only half typed, and shows the range again on blur', () => {
-    render(<DashboardFilters {...RANGE} />);
+    render(<DashboardFilters {...RANGE} />, { wrapper: TestMessages });
     const input = getDateInput('dateFrom');
 
     leaveHalfTyped(input);
@@ -240,7 +266,7 @@ describe('DashboardFilters: clearing a date', () => {
 
   it('resets the date on blur when the last part of it was removed', () => {
     setSearchParams({ dateFrom: '2025-02-01', dateTo: '2025-02-28' });
-    render(<DashboardFilters {...RANGE} />);
+    render(<DashboardFilters {...RANGE} />, { wrapper: TestMessages });
     const input = getDateInput('dateFrom');
 
     leaveHalfTyped(input);
@@ -255,7 +281,7 @@ describe('DashboardFilters: typing a date', () => {
   afterEach(resetNavigation);
 
   it('waits for the last digit of the year', () => {
-    render(<DashboardFilters {...RANGE} />);
+    render(<DashboardFilters {...RANGE} />, { wrapper: TestMessages });
     const input = getDateInput('dateFrom');
 
     ['0002-02-01', '0020-02-01', '0202-02-01'].forEach((value) => {
@@ -271,7 +297,7 @@ describe('DashboardFilters: typing a date', () => {
   });
 
   it('shows the range again when the field is left with a date it does not offer', () => {
-    render(<DashboardFilters {...RANGE} />);
+    render(<DashboardFilters {...RANGE} />, { wrapper: TestMessages });
     const input = getDateInput('dateFrom');
 
     typeDate(input, '2025-03-01');
@@ -282,7 +308,7 @@ describe('DashboardFilters: typing a date', () => {
   });
 
   it('shows a new range that comes from outside', () => {
-    const { rerender } = render(<DashboardFilters {...RANGE} />);
+    const { rerender } = render(<DashboardFilters {...RANGE} />, { wrapper: TestMessages });
     const input = getDateInput('dateFrom');
 
     typeDate(input, '2024-02-01');
@@ -299,7 +325,7 @@ describe('DashboardFilters: before the navigation lands', () => {
     renderLoadingPage();
 
     await changeInOwnTask(getDateInput('dateFrom'), '2025-01-15');
-    await changeInOwnTask(screen.getByLabelText('type'), 'income');
+    await changeInOwnTask(screen.getByLabelText('Type'), 'income');
 
     expect(getReplaceQuery()).toEqual({
       dateFrom: '2025-01-15',
