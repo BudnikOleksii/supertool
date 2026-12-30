@@ -23,9 +23,9 @@ Nothing changes in `apps/money-tracker/messages/`, `apps/e2e/baselines/`, the re
 | B4 | `TransactionForm.test.tsx` (3.5) |
 | B5 | `Combobox.test.tsx` (1.2), `TransactionForm.test.tsx` (3.1), `transactions.spec.ts` (5.3: Ukrainian) |
 | B6 | `CategoryPicker.test.tsx` (2.2), `TransactionForm.test.tsx` (3.1), `transactions.spec.ts` (5.3: Ukrainian) |
-| B7 | `TransactionForm.test.tsx` (3.6: when a message appears and that it is an alert; 3.5: when it goes away); the texts: `transactions.spec.ts`, "requires an amount and a category" and "rejects a date that no list can show" (exist); the look: CI job `e2e` (`visual.spec.ts`) and 6.1 |
+| B7 | `TransactionForm.test.tsx` (3.6: when a message appears and that it is an alert; 3.5: when it goes away); the texts: `transactions.spec.ts`, "requires an amount and a category" and "rejects a date that no list can show" (exist); the look: `transactions.spec.ts` (5.4), and 6.1 in addition |
 | B8 | `TransactionForm.test.tsx` (3.7) |
-| B9 | `Combobox.test.tsx` (1.4), `CategoryPicker.test.tsx` (2.4); existing: `RecurringTransactionForm.test.tsx`, `ProfileForm.test.tsx`, `recurring-transaction-form.spec.ts`, `onboarding.spec.ts`, all unchanged |
+| B9 | `Combobox.test.tsx` (1.4), `CategoryPicker.test.tsx` (2.4); existing: `TransactionFilters.test.tsx`, `CategoryForm.test.tsx`, `DeleteCategoryDialog.test.tsx`, `RecurringTransactionForm.test.tsx`, `ProfileForm.test.tsx`, `recurring-transaction-form.spec.ts`, `onboarding.spec.ts`, all unchanged |
 | A1 | the rows above |
 | A2 | 3.3 |
 | A3 | 3.2, the row "category and date" |
@@ -71,9 +71,15 @@ The props are in `design.md`, section 2.
 
 ## 5. The browser
 
-- [ ] 5.1 Adapt the locators of the category field in the form of a transaction from `button` to `combobox`: `transactions.spec.ts` (`saveExpense`), `expired-session.spec.ts` (two places), `categories.spec.ts` (`addExpense`). `src/support/recurring-transactions.ts` and `recurring-transaction-form.spec.ts` stay: they use the recurring form.
+- [ ] 5.1 Adapt the locators of the category field in the form of a transaction from `button` to `combobox`: `transactions.spec.ts` (`saveExpense`), `expired-session.spec.ts` (two places), `categories.spec.ts` (`addExpense`). `src/support/recurring-transactions.ts` and `recurring-transaction-form.spec.ts` stay: they use the recurring form. `dashboard.spec.ts` ("opens the form as an expense of today in the default currency") opens this form too and stays: Playwright matches a part of the name, so `UAH` finds `Currency, UAH`.
 - [ ] 5.2 Test in `transactions.spec.ts`: on `/transactions/new` start on the amount and use only `page.keyboard` from there: type an amount, reach the note with Tab, type a note, press Enter. The closed category field has the focus, is invalid and has the description "Choose a category."; the address is unchanged. Then ArrowDown opens the list, and a choice with the keyboard removes the message and returns the focus to the field.
 - [ ] 5.3 Test on `/uk/transactions/new`: the exact names `Валюта, <currency of the account>` and `Категорія, Оберіть категорію`.
+- [ ] 5.4 Test in `transactions.spec.ts` that the look stays (no baseline shows this form), on `/transactions/new` in both sizes (`VIEWPORT_BY_NAME`) and both themes (`forceTheme`). Assertions, no screenshot. Find each field by its `[data-slot="field"]` and title, and the closed currency and category as the `button` element inside, so the test does not depend on the role or the name:
+  - before the save: the currency shows only `UAH` and the category only "Select a category", without the name of the field (the currency also has its `▼`); each of the four fields is 40 px high and as wide as its `[data-slot="field"]`; none has the border colour of an error;
+  - then remove the currency (choose `UAH` again), enter a wrong date and save: the currency shows only "Select a currency", the category is as before; all four fields keep the height and the width and have the border colour of `--error` (`rgb(179, 38, 30)` light, `rgb(242, 184, 181)` dark);
+  - each message is in the `[data-slot="field"]` of its own field, 12 px under it (`getSpaceBetween`), with the same left edge.
+
+  This test guards the present look, so it is green on the code of `main` too: run it once there, in a scratch worktree. To show that it works, break the look in that worktree (the name of the field in the visible text of the category) and see it fail.
 
 ## 6. What a user sees
 
