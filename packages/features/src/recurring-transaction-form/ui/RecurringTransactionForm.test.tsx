@@ -1,6 +1,9 @@
+import type { ReactElement } from 'react';
+
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 import type { RecurringTransactionResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
 import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
@@ -23,23 +26,33 @@ const LIST_QUERY = { status: 'paused', page: '2' };
 const PAST_DATE_NOTE = 'Nothing is created for past dates.';
 const EDIT_NOTE = 'Created transactions stay.';
 
+const ACCEPTED_AMOUNT_LIST = ['12,5', '12,50', '12.5'];
+const REFUSED_AMOUNT_LIST = ['1,234.50', '1.234,50', '1,2,3', '1,234'];
+
 const createAction = vi.fn<CreateRecurringTransactionAction>();
 const updateAction = vi.fn<UpdateRecurringTransactionAction>();
 
-const renderNewForm = (defaultCurrency: string | null = 'USD'): void => {
-  render(
+const renderForm = (form: ReactElement, locale = 'en'): void => {
+  render(<TestMessages locale={locale}>{form}</TestMessages>);
+};
+
+const renderNewForm = (defaultCurrency: string | null = 'USD', locale?: string): void => {
+  renderForm(
     <RecurringTransactionForm
       createAction={createAction}
       defaultCurrency={defaultCurrency}
       categoryList={CATEGORY_LIST}
       listQuery={LIST_QUERY}
     />,
-    { wrapper: TestMessages },
+    locale,
   );
 };
 
-const renderEditForm = (override: Partial<RecurringTransactionResponseDto> = {}): void => {
-  render(
+const renderEditForm = (
+  override: Partial<RecurringTransactionResponseDto> = {},
+  locale?: string,
+): void => {
+  renderForm(
     <RecurringTransactionForm
       updateAction={updateAction}
       recurringTransaction={{ ...RULE, ...override }}
@@ -47,7 +60,7 @@ const renderEditForm = (override: Partial<RecurringTransactionResponseDto> = {})
       categoryList={CATEGORY_LIST}
       listQuery={LIST_QUERY}
     />,
-    { wrapper: TestMessages },
+    locale,
   );
 };
 
@@ -233,6 +246,58 @@ describe('an edited recurring transaction', () => {
       });
     });
     expect(createAction).not.toHaveBeenCalled();
+  });
+});
+
+describe('the decimal mark of the amount', () => {
+  describe.each(LOCALE_CODE_LIST)('in the locale "%s"', (locale) => {
+    it.each(ACCEPTED_AMOUNT_LIST)('saves "%s" as 12.50 in a new rule', async (amount) => {
+      createAction.mockResolvedValue({ status: 'success' });
+      renderNewForm('USD', locale);
+      chooseCategory('Rent');
+      changeInput('Amount', amount);
+
+      clickButton('Add rule');
+
+      await waitFor(() => {
+        expect(createAction).toHaveBeenCalledOnce();
+      });
+      expect(createAction.mock.calls).toMatchObject([[{ values: { amount: '12.50' }, locale }]]);
+    });
+
+    it.each(ACCEPTED_AMOUNT_LIST)('saves "%s" as 12.50 in an edited rule', async (amount) => {
+      updateAction.mockResolvedValue({ status: 'success' });
+      renderEditForm({}, locale);
+      changeInput('Amount', amount);
+
+      clickButton('Save changes');
+
+      await waitFor(() => {
+        expect(updateAction).toHaveBeenCalledOnce();
+      });
+      expect(updateAction.mock.calls).toMatchObject([[{ values: { amount: '12.50' }, locale }]]);
+    });
+
+    it.each(REFUSED_AMOUNT_LIST)('refuses "%s" in a new rule', async (amount) => {
+      renderNewForm('USD', locale);
+      chooseCategory('Rent');
+      changeInput('Amount', amount);
+
+      clickButton('Add rule');
+
+      await getFieldMessage('Amount', 'Enter a positive amount.');
+      expect(createAction).not.toHaveBeenCalled();
+    });
+
+    it.each(REFUSED_AMOUNT_LIST)('refuses "%s" in an edited rule', async (amount) => {
+      renderEditForm({}, locale);
+      changeInput('Amount', amount);
+
+      clickButton('Save changes');
+
+      await getFieldMessage('Amount', 'Enter a positive amount.');
+      expect(updateAction).not.toHaveBeenCalled();
+    });
   });
 });
 

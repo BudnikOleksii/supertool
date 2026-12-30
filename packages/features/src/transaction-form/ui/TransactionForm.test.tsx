@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
 import type {
   CategoryResponseDto,
   TransactionResponseDto,
@@ -77,6 +78,9 @@ const VIEW = {
 
 const LIST_QUERY = { period: '2025-02', page: '3', ...VIEW };
 
+const ACCEPTED_AMOUNT_LIST = ['12,5', '12,50', '12.5'];
+const REFUSED_AMOUNT_LIST = ['1,234.50', '1.234,50', '1,2,3', '1,234'];
+
 const createAction = vi.fn<CreateTransactionAction>();
 const updateAction = vi.fn<UpdateTransactionAction>();
 
@@ -110,15 +114,15 @@ const EXISTING_TRANSACTION: TransactionResponseDto = {
   updatedAt: TIMESTAMP,
 };
 
-const renderForm = (form: ReactElement): void => {
+const renderForm = (form: ReactElement, locale = 'en'): void => {
   render(
-    <NextIntlClientProvider locale="en" messages={MESSAGES}>
+    <NextIntlClientProvider locale={locale} messages={MESSAGES}>
       {form}
     </NextIntlClientProvider>,
   );
 };
 
-const renderCreateForm = (): void => {
+const renderCreateForm = (locale?: string): void => {
   renderForm(
     <TransactionForm
       createAction={createAction}
@@ -127,6 +131,7 @@ const renderCreateForm = (): void => {
       view={VIEW}
       listQuery={LIST_QUERY}
     />,
+    locale,
   );
 };
 
@@ -143,7 +148,7 @@ const renderCopyForm = (): void => {
   );
 };
 
-const renderEditForm = (): void => {
+const renderEditForm = (locale?: string): void => {
   renderForm(
     <TransactionForm
       updateAction={updateAction}
@@ -153,6 +158,7 @@ const renderEditForm = (): void => {
       listQuery={LIST_QUERY}
       transaction={EXISTING_TRANSACTION}
     />,
+    locale,
   );
 };
 
@@ -207,6 +213,10 @@ const openCategoryPicker = (): void => {
 const expectCategoryOptions = (presentName: string, absentName: string): void => {
   screen.getByRole('option', { name: presentName });
   expect(screen.queryByRole('option', { name: absentName })).toBeNull();
+};
+
+const typeAmount = (value: string): void => {
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value } });
 };
 
 beforeAll(() => {
@@ -396,6 +406,63 @@ describe('a new transaction', () => {
         .getByRole('searchbox', { name: 'Search currencies' })
         .getAttribute('aria-activedescendant'),
     ).toBe(screen.getByRole('option', { name: 'USD' }).id);
+  });
+});
+
+describe('the decimal mark of the amount', () => {
+  describe.each(LOCALE_CODE_LIST)('in the locale "%s"', (locale) => {
+    it.each(ACCEPTED_AMOUNT_LIST)('saves "%s" as 12.50 in a new transaction', async (amount) => {
+      createAction.mockResolvedValue({ status: 'success' });
+      renderCreateForm(locale);
+      openCategoryPicker();
+      fireEvent.click(screen.getByRole('option', { name: 'Food' }));
+      typeAmount(amount);
+
+      clickButton('Add transaction');
+
+      await waitFor(() => {
+        expect(createAction).toHaveBeenCalledOnce();
+      });
+      expect(createAction.mock.calls).toMatchObject([[{ values: { amount: '12.50' }, locale }]]);
+    });
+
+    it.each(ACCEPTED_AMOUNT_LIST)(
+      'saves "%s" as 12.50 in an edited transaction',
+      async (amount) => {
+        updateAction.mockResolvedValue({ status: 'success' });
+        renderEditForm(locale);
+        typeAmount(amount);
+
+        clickButton('Save changes');
+
+        await waitFor(() => {
+          expect(updateAction).toHaveBeenCalledOnce();
+        });
+        expect(updateAction.mock.calls).toMatchObject([[{ values: { amount: '12.50' }, locale }]]);
+      },
+    );
+
+    it.each(REFUSED_AMOUNT_LIST)('refuses "%s" in a new transaction', async (amount) => {
+      renderCreateForm(locale);
+      openCategoryPicker();
+      fireEvent.click(screen.getByRole('option', { name: 'Food' }));
+      typeAmount(amount);
+
+      clickButton('Add transaction');
+
+      await screen.findByText('Enter a positive amount.');
+      expect(createAction).not.toHaveBeenCalled();
+    });
+
+    it.each(REFUSED_AMOUNT_LIST)('refuses "%s" in an edited transaction', async (amount) => {
+      renderEditForm(locale);
+      typeAmount(amount);
+
+      clickButton('Save changes');
+
+      await screen.findByText('Enter a positive amount.');
+      expect(updateAction).not.toHaveBeenCalled();
+    });
   });
 });
 

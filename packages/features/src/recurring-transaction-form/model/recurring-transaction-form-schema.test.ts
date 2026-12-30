@@ -33,9 +33,16 @@ describe('recurringTransactionFormSchema', () => {
     expect(parseValues({ amount: ' 1234.5 ' }).data?.amount).toBe('1234.50');
   });
 
-  it.each(['', '0', '-5.00', '12.345', 'abc'])('rejects the amount "%s"', (amount) => {
-    expect(getIssueList({ amount })).toEqual([['amount', 'amountInvalid']]);
+  it.each(['12,5', '12,50', '12.5'])('reads the amount "%s" as 12.50', (amount) => {
+    expect(parseValues({ amount }).data?.amount).toBe('12.50');
   });
+
+  it.each(['', '0', '-5.00', '12.345', 'abc', '1,234.50', '1.234,50', '1,2,3', '1,234', '0,00'])(
+    'rejects the amount "%s"',
+    (amount) => {
+      expect(getIssueList({ amount })).toEqual([['amount', 'amountInvalid']]);
+    },
+  );
 
   it.each([
     ['type', 'transfer', 'typeInvalid'],
