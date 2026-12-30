@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import type { DestinationStream, Logger } from 'pino';
 import type { Options } from 'pino-http';
 
+import { InternalServerErrorException } from '@nestjs/common';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
@@ -232,6 +233,30 @@ describe.each(LOGGER_CASE_LIST)('a line of $name with these options', ({ createL
     expect(writeLine((logger) => logger.error(error))).toMatchObject({
       msg: 'refused',
       err: { type: 'Error', message: 'refused', stack: error.stack, status: 1 },
+    });
+  });
+
+  it('writes null and a msg that is no text as they are, also in a field of an error', () => {
+    expect(writeLine((logger) => logger.error({ err: null }, 'own'))).toMatchObject({
+      msg: 'own',
+      err: null,
+    });
+    expect(writeLine((logger) => logger.error({ err: null }))).toMatchObject({ err: null });
+    expect(writeLine((logger) => logger.info({ url: null }, 'own'))['url']).toBeNull();
+    expect(writeLine((logger) => logger.info({ msg: 1 }))['msg']).toBe(1);
+    const error = Object.assign(new Error('refused'), { reason: null });
+    expect(writeLine((logger) => logger.error(error))).toMatchObject({ err: { reason: null } });
+  });
+
+  it('holds no value of a failed query that an HttpException has as its cause', () => {
+    const error = new InternalServerErrorException('failed', { cause: buildFailedQuery() });
+
+    expect(writeLine((logger) => logger.error({ err: error }, 'own'))).toMatchObject({
+      err: {
+        type: 'InternalServerErrorException',
+        options: { cause: { query: 'select $1' } },
+        databaseError: { code: '22P02' },
+      },
     });
   });
 

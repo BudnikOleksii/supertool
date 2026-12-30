@@ -18,7 +18,7 @@ const DATABASE_FIELD_LIST = [
 ] as const;
 const DATA_EXCEPTION_CLASS = '22';
 const QUOTED_VALUE_PATTERN = /".*"/su;
-const DESCRIBED_FIELD_SET: ReadonlySet<string> = new Set(['message', 'stack', 'cause']);
+export const DESCRIBED_FIELD_SET: ReadonlySet<string> = new Set(['message', 'stack', 'cause']);
 
 export interface ErrorLike {
   message: string;

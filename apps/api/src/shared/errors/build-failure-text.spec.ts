@@ -26,6 +26,10 @@ describe('buildFailureText', () => {
     );
   });
 
+  it('names no code when the database error has none', () => {
+    expect(buildFailureText(new DatabaseError('refused', MESSAGE_LENGTH, 'error'))).toBe('refused');
+  });
+
   it('gives the message of an error without a cause as it is', () => {
     expect(buildFailureText(new Error('DATABASE_URL is missing'))).toBe('DATABASE_URL is missing');
   });

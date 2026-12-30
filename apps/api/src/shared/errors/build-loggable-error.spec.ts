@@ -1,3 +1,4 @@
+import { InternalServerErrorException } from '@nestjs/common';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { inspect } from 'node:util';
 import { DatabaseError } from 'pg';
@@ -39,6 +40,20 @@ const expectNoSecret = (error: unknown): void => {
   expect(SECRET_LIST.filter((secret) => output.includes(secret))).toEqual([]);
 };
 
+const expectNoDeepSecret = (value: unknown): void => {
+  expect(inspect(value, { depth: null, showHidden: true })).not.toContain('secret note');
+};
+
+const buildCircularError = (): Error & { info: Record<string, unknown> } => {
+  const info: Record<string, unknown> = { error: buildFailedQuery() };
+  const list: unknown[] = [info];
+  list.push(list);
+  const error = Object.assign(new Error('outer'), { info });
+  Object.assign(info, { info, list, outer: error });
+
+  return error;
+};
+
 describe('buildLoggableError of a failed query', () => {
   it('keeps the query, the stack and the database fields, and drops every value', () => {
     const copy = buildLoggableError(buildFailedQuery());
@@ -52,8 +67,12 @@ describe('buildLoggableError of a failed query', () => {
       table: 'transactions',
       constraint: 'transactions_amount_positive',
     };
-    expect({ ...copy }).toEqual({ query: QUERY, databaseError: databaseFields });
-    expect({ ...(copy.cause as Error) }).toEqual(databaseFields);
+    expect({ ...copy }).toEqual({
+      query: QUERY,
+      cause: copy.cause,
+      databaseError: databaseFields,
+    });
+    expect({ ...(copy.cause as Error) }).toStrictEqual(databaseFields);
     expect(stdSerializers.err(copy)).toMatchObject({
       type: 'DrizzleQueryError',
       message: `Failed query: ${QUERY}\nparams: [Redacted]: refused by a check`,
@@ -140,10 +159,59 @@ describe('buildLoggableError of an error around a failed query', () => {
     expectNoSecret(buildLoggableError(error));
   });
 
-  it('leaves out a cause that is a function', () => {
-    const copy = buildLoggableError(new Error('outer', { cause: () => buildFailedQuery() }));
+  it.each([
+    ['hidden', new Error('outer', { cause: () => buildFailedQuery() })],
+    ['enumerable', Object.assign(new Error('outer'), { cause: () => buildFailedQuery() })],
+  ])('leaves out a cause that is a function (%s)', (_name, error) => {
+    const copy = buildLoggableError(error);
 
     expect(copy.cause).toBeUndefined();
+    expectNoSecret(copy);
+  });
+
+  it.each([
+    ['an object', () => ({ error: buildFailedQuery() })],
+    [
+      'an object without a prototype',
+      () => Object.assign(Object.create(null) as object, { error: buildFailedQuery() }),
+    ],
+    ['an object in a list in an object', () => ({ list: [{ error: buildFailedQuery() }] })],
+    ['a text of an object', () => ({ text: buildFailedQuery().message })],
+  ])('drops the values inside %s, in the copy and in place', (_name, buildInfo) => {
+    const error = Object.assign(new Error('outer'), { info: buildInfo() });
+
+    expectNoSecret(buildLoggableError(error));
+    expect(getOutput(error)).toContain('secret note');
+    redactErrorInPlace(error);
+    expectNoSecret(error);
+  });
+
+  it('drops the values of the options that an HttpException keeps', () => {
+    const error = new InternalServerErrorException('failed', { cause: buildFailedQuery() });
+
+    const copy = buildLoggableError(error);
+
+    expectNoSecret(copy);
+    expect(stdSerializers.err(copy)).toMatchObject({
+      type: 'InternalServerErrorException',
+      options: { cause: { query: QUERY, cause: { code: '23514' } } },
+      databaseError: { code: '23514' },
+    });
+    redactErrorInPlace(error);
+    expectNoSecret(error);
+  });
+
+  it('ends on objects and lists that are circular', () => {
+    const error = buildCircularError();
+
+    const copy = buildLoggableError(error) as typeof error;
+
+    expect(copy.info['info']).toBe(copy.info);
+    expect(copy.info['outer']).toBe(copy);
+    expectNoDeepSecret(copy);
+    expectNoDeepSecret(buildLoggableValue(error.info));
+    redactErrorInPlace(error);
+    expectNoDeepSecret(error);
   });
 
   it('ends on causes that are circular', () => {
@@ -161,7 +229,13 @@ describe('buildLoggableError of an error that is no failed query', () => {
   it('gives the same line as without it', () => {
     const error = Object.assign(
       new TypeError('wrong "quoted" text', { cause: new Error('reason') }),
-      { status: 1, body: { code: 'WRONG' } },
+      {
+        status: 1,
+        body: { code: 'WRONG', message: ['not a text'], issueList: [{ message: 'too long' }] },
+        issueList: [{ message: 'too long', path: 'note' }],
+        date: new Date(0),
+        nothing: null,
+      },
     );
     const copy = buildLoggableError(error);
 
@@ -169,9 +243,19 @@ describe('buildLoggableError of an error that is no failed query', () => {
     expect(JSON.stringify(stdSerializers.err(copy))).toBe(lineBefore);
   });
 
+  it.each([
+    ['only a text as query', { query: 'a=1' }],
+    ['params and a query that is no text', { params: { id: '1' }, query: { page: '1' } }],
+  ])('keeps the message and the fields of an error with %s', (_name, fields) => {
+    const copy = buildLoggableError(Object.assign(new Error('refused'), fields));
+
+    expect(copy.message).toBe('refused');
+    expect({ ...copy }).toEqual(fields);
+  });
+
   it('keeps an inherited field and hides one that the error hides', () => {
     const original = Object.assign(new Error('lost'), { code: 'ECONNRESET', client: 'secret' });
-    const error: Error = Object.create(original, { client: { value: undefined } });
+    const error: Error = Object.create(original, { client: { value: 'hidden' } });
 
     expect({ ...buildLoggableError(error) }).toEqual({ code: 'ECONNRESET' });
   });
@@ -183,10 +267,20 @@ describe('buildLoggableValue', () => {
       `Failed query: ${QUERY}\nparams: [Redacted]`,
     );
     expect(buildLoggableValue({ status: 1 })).toEqual({ status: 1 });
+    expect(buildLoggableValue({ message: 1 })).toEqual({ message: 1 });
+    expect(buildLoggableValue(null)).toBeNull();
   });
 });
 
 describe('redactErrorInPlace', () => {
+  it('keeps the fields of an object that has a message', () => {
+    const issue = { message: 'too long', cause: 'a limit', path: 'note' };
+
+    redactErrorInPlace(Object.assign(new Error('outer'), { info: { issue } }));
+
+    expect({ ...issue }).toEqual({ message: 'too long', cause: 'a limit', path: 'note' });
+  });
+
   it('adds no cause to an error without one', () => {
     const error = new Error('outer');
 

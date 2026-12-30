@@ -2,67 +2,100 @@ import { DatabaseError } from 'pg';
 
 import type { ErrorLike } from './describe-error';
 
-import { checkIsErrorLike, describeError, getDatabaseFields } from './describe-error';
+import {
+  checkIsErrorLike,
+  DESCRIBED_FIELD_SET,
+  describeError,
+  getDatabaseFields,
+} from './describe-error';
 import { redactFailedQueryText } from './redact-failed-query-text';
 
 type ConvertError = (error: ErrorLike) => unknown;
+type ConvertValue = (value: unknown) => unknown;
 
-const convertValue = (value: unknown, convertError: ConvertError): unknown => {
-  if (typeof value === 'string') {
-    return redactFailedQueryText(value);
-  }
-
-  if (Array.isArray(value)) {
-    return value.map((item: unknown) => convertValue(item, convertError));
-  }
-
-  return checkIsErrorLike(value) ? convertError(value) : value;
+const setField = ({
+  target,
+  key,
+  value,
+  enumerable,
+}: {
+  target: object;
+  key: string;
+  value: unknown;
+  enumerable: boolean;
+}): void => {
+  Object.defineProperty(target, key, { value, configurable: true, enumerable, writable: true });
 };
 
-const setHiddenField = (target: object, key: string, value: unknown): void => {
-  Object.defineProperty(target, key, {
-    value,
-    configurable: true,
-    enumerable: false,
-    writable: true,
-  });
+const checkIsPlainObject = (value: object): boolean => {
+  const prototype: unknown = Object.getPrototypeOf(value);
+
+  return prototype === Object.prototype || prototype === null;
 };
 
-const getNestedErrorList = (error: ErrorLike): unknown =>
-  'errors' in error && Array.isArray(error.errors) ? error.errors : undefined;
+const createValueConverter = (convertError: ConvertError): ConvertValue => {
+  const copyBySource = new Map<object, object>();
+
+  const copyFields = (source: object, copy: object): object => {
+    copyBySource.set(source, copy);
+    Object.entries(source).forEach(([key, value]) => {
+      setField({ target: copy, key, value: convertValue(value), enumerable: true });
+    });
+
+    return copy;
+  };
+
+  const convertObject = (source: object): unknown => {
+    if (checkIsErrorLike(source)) {
+      return convertError(source);
+    }
+
+    if (Array.isArray(source)) {
+      return copyBySource.get(source) ?? copyFields(source, []);
+    }
+
+    return checkIsPlainObject(source)
+      ? (copyBySource.get(source) ?? copyFields(source, {}))
+      : source;
+  };
+
+  const convertValue: ConvertValue = (value) => {
+    if (typeof value === 'string') {
+      return redactFailedQueryText(value);
+    }
+
+    return typeof value === 'object' && value !== null ? convertObject(value) : value;
+  };
+
+  return convertValue;
+};
 
 const writeDescription = ({
   source,
   target,
-  convertError,
+  convertValue,
 }: {
   source: ErrorLike;
   target: object;
-  convertError: ConvertError;
+  convertValue: ConvertValue;
 }): void => {
-  const nestedErrorList = getNestedErrorList(source);
   const { message, stack, fieldMap } = describeError(source);
+  const setDescribedField = (key: string, value: unknown): void => {
+    const enumerable = Object.prototype.propertyIsEnumerable.call(source, key);
+    setField({ target, key, value, enumerable });
+  };
 
-  setHiddenField(target, 'message', message);
-  setHiddenField(target, 'stack', stack);
+  setDescribedField('message', message);
+  setDescribedField('stack', stack);
   if ('cause' in source) {
     const { cause } = source;
-    setHiddenField(
-      target,
-      'cause',
-      typeof cause === 'function' ? undefined : convertValue(cause, convertError),
-    );
+    setDescribedField('cause', typeof cause === 'function' ? undefined : convertValue(cause));
   }
-  if (nestedErrorList !== undefined) {
-    setHiddenField(target, 'errors', convertValue(nestedErrorList, convertError));
+  if ('errors' in source) {
+    setDescribedField('errors', convertValue(source.errors));
   }
   Object.entries(fieldMap).forEach(([key, value]) => {
-    Object.defineProperty(target, key, {
-      value: convertValue(value, convertError),
-      configurable: true,
-      enumerable: true,
-      writable: true,
-    });
+    setField({ target, key, value: convertValue(value), enumerable: true });
   });
 };
 
@@ -77,11 +110,17 @@ const createErrorCopier = (): ((error: ErrorLike) => Error) => {
 
     const copy = new Error(source.message);
     copyBySource.set(source, copy);
-    setHiddenField(copy, 'constructor', source.constructor);
-    writeDescription({ source, target: copy, convertError: copyError });
+    setField({
+      target: copy,
+      key: 'constructor',
+      value: source.constructor,
+      enumerable: false,
+    });
+    writeDescription({ source, target: copy, convertValue });
 
     return copy;
   };
+  const convertValue = createValueConverter(copyError);
 
   return copyError;
 };
@@ -110,7 +149,7 @@ export const buildLoggableError = (error: ErrorLike): Error => {
 };
 
 export const buildLoggableValue = (value: unknown): unknown =>
-  convertValue(value, buildLoggableError);
+  createValueConverter(buildLoggableError)(value);
 
 export const redactErrorInPlace = (error: ErrorLike): void => {
   const redactedSet = new Set<ErrorLike>();
@@ -119,14 +158,15 @@ export const redactErrorInPlace = (error: ErrorLike): void => {
     if (!redactedSet.has(source)) {
       redactedSet.add(source);
       const { fieldMap } = describeError(source);
-      writeDescription({ source, target: source, convertError: redactError });
+      writeDescription({ source, target: source, convertValue });
       Object.keys(source)
-        .filter((key) => !(key in fieldMap))
+        .filter((key) => !(key in fieldMap) && !DESCRIBED_FIELD_SET.has(key))
         .forEach((key) => Reflect.deleteProperty(source, key));
     }
 
     return source;
   };
+  const convertValue = createValueConverter(redactError);
 
   redactError(error);
 };

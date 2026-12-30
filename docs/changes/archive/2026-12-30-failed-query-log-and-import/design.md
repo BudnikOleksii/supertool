@@ -15,7 +15,7 @@ The facts below were read in the installed versions (`drizzle-orm` 0.45.4, `bett
 - `DrizzleQueryError`: the message is built again from `query`, with `params: [Redacted]`; `params` is left out.
 - `DatabaseError`: an allow-list of fields (`code`, `severity`, `schema`, `table`, `column`, `dataType`, `constraint`, `routine`), not a deny-list. For the class 22 everything from the first to the last double quote of the message becomes `[Redacted]`. Other classes quote names of tables and constraints, which stay.
 - `stack`: the old message in it is replaced by the new one. When the old message is not found in the stack, the stack is left out: a value can look like a stack line, so filtering lines is not safe.
-- Any other error: as pino writes it today, with this function applied to `cause`, `errors` and every field that is an error. It handles a circular cause.
+- Any other error: as pino writes it today, with this function applied to `cause`, `errors` and every field that is an error, also inside a list or a plain object at any depth (`HttpException` keeps its cause in `options`). A list and a plain object are copied, never changed. It handles circular causes, lists and objects.
 - A text (a message, a stack or a plain string) that holds `Failed query: ` and then `\nparams: ` is cut after `params: ` and gets `[Redacted]`. better-auth logs only `error.message` for some errors, so the structure is lost there.
 
 ## One place for every line
