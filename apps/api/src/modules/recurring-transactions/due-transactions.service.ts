@@ -3,7 +3,6 @@ import { Logger } from 'nestjs-pino';
 
 import type { RuleSchedule } from './recurring-transactions.repository';
 
-import { getLoggableError } from './get-loggable-error';
 import { RecurringTransactionDatesService } from './recurring-transaction-dates.service';
 
 interface CreateDueTransactionsInput {
@@ -35,10 +34,7 @@ export class DueTransactionsService {
     try {
       return await this.datesService.findDueRuleList(now);
     } catch (error) {
-      this.logger.error(
-        { err: getLoggableError(error) },
-        'Recurring transactions could not be read',
-      );
+      this.logger.error({ err: error }, 'Recurring transactions could not be read');
 
       return [];
     }
@@ -49,7 +45,7 @@ export class DueTransactionsService {
       await this.datesService.createDueTransactions(rule, now);
     } catch (error) {
       this.logger.error(
-        { ruleId: rule.id, err: getLoggableError(error) },
+        { ruleId: rule.id, err: error },
         'Due transactions of a recurring transaction could not be created',
       );
     }

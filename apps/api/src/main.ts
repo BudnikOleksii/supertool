@@ -8,6 +8,7 @@ import { configureAppRouting } from './app/configure-app-routing';
 import { parseEnv } from './app/env.schema';
 import { buildOpenApiDocument } from './app/openapi';
 import { prepareDatabase } from './database/prepare-database';
+import { buildFailureText } from './shared/errors/build-failure-text';
 
 const EXIT_FAILURE = 1;
 
@@ -34,6 +35,6 @@ const bootstrap = async (): Promise<void> => {
 };
 
 bootstrap().catch((error: unknown) => {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.stderr.write(`${buildFailureText(error)}\n`);
   process.exit(EXIT_FAILURE);
 });

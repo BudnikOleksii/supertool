@@ -4,7 +4,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 
 import { DueTransactionsService } from './due-transactions.service';
-import { getLoggableError } from './get-loggable-error';
 
 const CHECK_INTERVAL_MS = 60_000;
 
@@ -44,7 +43,7 @@ export class DueTransactionsScheduler implements OnApplicationBootstrap, BeforeA
     try {
       await this.service.createDueTransactions({ now: new Date(), signal });
     } catch (error) {
-      this.logger.error({ err: getLoggableError(error) }, 'Check of due transactions failed');
+      this.logger.error({ err: error }, 'Check of due transactions failed');
     }
 
     if (!signal.aborted) {

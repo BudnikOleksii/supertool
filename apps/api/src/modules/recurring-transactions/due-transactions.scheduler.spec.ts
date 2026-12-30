@@ -89,12 +89,12 @@ describe('DueTransactionsScheduler checks', () => {
 
   it('logs a check that throws and goes on', async () => {
     const scheduler = await createScheduler();
-    service.createDueTransactions.mockRejectedValueOnce(new Error('unexpected'));
+    const error = new Error('unexpected');
+    service.createDueTransactions.mockRejectedValueOnce(error);
 
     await expect(scheduler.onApplicationBootstrap()).resolves.toBeUndefined();
-    expect(logger.error.mock.calls).toEqual([
-      [{ err: { name: 'Error', message: 'unexpected' } }, expect.any(String)],
-    ]);
+    expect(logger.error.mock.calls).toEqual([[{ err: error }, expect.any(String)]]);
+    expect(logger.error.mock.calls[0]?.[0].err).toBe(error);
 
     await vi.advanceTimersByTimeAsync(INTERVAL_MS);
     expect(service.createDueTransactions).toHaveBeenCalledTimes(SECOND_CALL);

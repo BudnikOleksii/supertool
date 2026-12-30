@@ -12,6 +12,7 @@ import type {
 } from '../../shared/transaction-import/seed.types';
 import type { Database, DatabaseExecutor } from '../database.types';
 
+import { ImportCategoryMissingError } from '../../shared/errors/import-category-missing-error';
 import {
   buildMainCategoryKey,
   buildSubcategoryKey,
@@ -22,6 +23,7 @@ import { findNearDuplicateCategories } from '../../shared/transaction-import/fin
 import { normalizeTransactionType } from '../../shared/transaction-import/normalize-transaction-type';
 import { parseSeedDate } from '../../shared/transaction-import/parse-seed-date';
 import { planImport } from '../../shared/transaction-import/plan-import';
+import { checkIsMissingCategory } from '../check-is-missing-category';
 import { generateId } from '../generate-id';
 import { runWithUserImportLock } from '../run-with-user-import-lock';
 import { transactionCategories } from '../schemas/transaction-categories';
@@ -131,7 +133,7 @@ const seedCategories = async ({
       buildMainCategoryKey({ name: child.parentName, type: child.type }),
     );
     if (!parentId) {
-      throw new Error(`Parent category not found for subcategory: ${child.name}`);
+      throw new ImportCategoryMissingError();
     }
     return { id: generateId(), userId, name: child.name, type: child.type, parentId };
   });
@@ -178,11 +180,11 @@ const buildTransactionRows = ({
   newRowList: PlannedRow[];
   categoryIdMaps: CategoryIdMaps;
 }): (typeof transactions.$inferInsert)[] =>
-  newRowList.map(({ record, rowIndex, importKey }) => {
+  newRowList.map(({ record, importKey }) => {
     const categoryId = findRecordCategoryId(record, categoryIdMaps);
 
     if (!categoryId) {
-      throw new Error(`Category not resolved for record at index ${rowIndex}`);
+      throw new ImportCategoryMissingError();
     }
 
     return {
@@ -225,6 +227,10 @@ const insertTransactionRows = async ({
 
     return insertedCount + insertedRowList.length;
   }, Promise.resolve(0));
+
+const rethrowInsertError = (error: unknown): never => {
+  throw checkIsMissingCategory(error) ? new ImportCategoryMissingError({ cause: error }) : error;
+};
 
 const storeRecords = async ({
   db,
@@ -272,7 +278,7 @@ export const seedTransactions = async ({
 
       return result;
     },
-  });
+  }).catch(rethrowInsertError);
 
   logger.info({ seedReport: report }, 'Seed import complete');
 

@@ -7,6 +7,7 @@ import type { Env } from './env.schema';
 
 import { auth } from '../auth/auth';
 import { AuthDatabaseLifecycle } from '../auth/auth-database.lifecycle';
+import { runWithAuthRequest } from '../auth/auth-request-context';
 import { DatabaseModule } from '../database/database.module';
 import { AnalyticsModule } from '../modules/analytics/analytics.module';
 import { HealthModule } from '../modules/health/health.module';
@@ -31,6 +32,7 @@ const BODY_PARSER_LIMIT = '2mb';
     AuthModule.forRoot({
       auth,
       disableGlobalAuthGuard: true,
+      middleware: (request, _response, next) => runWithAuthRequest(request, next),
       bodyParser: {
         json: { limit: BODY_PARSER_LIMIT },
         urlencoded: { extended: true, limit: BODY_PARSER_LIMIT },
