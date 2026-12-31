@@ -29,31 +29,31 @@ Acceptance criteria: A1 is the tests of sections 2 and 3, A2 is 4.4.
 
 ## 1. The helper
 
-- [ ] 1.1 `request-action.test.ts`: it returns the answer of the action, the same object; a `TypeError('Failed to fetch')` becomes `{ status: 'error', code: 'UNKNOWN' }`; two failures give two different objects; an error with the redirect digest of Next.js is thrown on, the same error, with the real `unstable_rethrow`. Write `requestAction`.
-- [ ] 1.2 `fetch-action-error-code.ts` and `use-bulk-delete.ts` use the helper instead of their own copy. The existing tests of both slices stay unchanged and green.
+- [x] 1.1 `request-action.test.ts`: it returns the answer of the action, the same object; a `TypeError('Failed to fetch')` becomes `{ status: 'error', code: 'UNKNOWN' }`; two failures give two different objects; an error with the redirect digest of Next.js is thrown on, the same error, with the real `unstable_rethrow`. Write `requestAction`.
+- [x] 1.2 `fetch-action-error-code.ts` and `use-bulk-delete.ts` use the helper instead of their own copy. The existing tests of both slices stay unchanged and green.
 
 ## 2. The forms
 
 Each test: the action rejects with `TypeError('Failed to fetch')`. The form shows the text of `UNKNOWN`, every typed value is still there and the submit button is enabled. A second submit calls the action again with the same values, and the old message is gone while it runs. When the second call rejects too, the message is shown again. Then wrap the call of the action in the hook with `requestAction`.
 
-- [ ] 2.1 `TransactionForm.test.tsx`: a new and an edited transaction.
-- [ ] 2.2 `RecurringTransactionForm.test.tsx`: a new and an edited rule.
-- [ ] 2.3 `CategoryForm.test.tsx`: a new and an edited category; the list is not opened after the failure and is opened after a save that succeeds.
-- [ ] 2.4 `ProfileForm.test.tsx`: changed names; "Your profile has been updated." is not shown after the failure.
+- [x] 2.1 `TransactionForm.test.tsx`: a new and an edited transaction.
+- [x] 2.2 `RecurringTransactionForm.test.tsx`: a new and an edited rule.
+- [x] 2.3 `CategoryForm.test.tsx`: a new and an edited category; the list is not opened after the failure and is opened after a save that succeeds.
+- [x] 2.4 `ProfileForm.test.tsx`: changed names; "Your profile has been updated." is not shown after the failure.
 
 ## 3. The browser
 
 Each test fills the form, calls `loseConnection` of `support/lost-connection.ts`, saves, and expects "Something went wrong. Please try again.", the typed values, the enabled button and the same address. After `restoreConnection` it saves again without typing anything.
 
-- [ ] 3.1 `transactions.spec.ts`: a new transaction with an amount, a category and a note; the second save opens the list with exactly one such row. An edited transaction with a changed note; the second save shows the changed note in the list.
-- [ ] 3.2 `recurring-transaction-form.spec.ts`: a new rule; the second save opens the list with one row. An edited rule with a changed amount; the second save shows the new amount.
-- [ ] 3.3 `categories.spec.ts`: a new category; the second save shows it in the list.
-- [ ] 3.4 `settings.spec.ts`: the first and the last name; the second save shows "Your profile has been updated.".
-- [ ] 3.5 Run the four specs with `--build`. The existing tests that create and edit a transaction and a rule stay green: they prove that the redirect of a successful save still works. Visual QA (`docs/ai/knowledge/visual-qa.md`) of the message in the four forms, both themes, phone and desktop. No screen of the visual baselines changes.
+- [x] 3.1 `transactions.spec.ts`: a new transaction with an amount, a category and a note; the second save opens the list with exactly one such row. An edited transaction with a changed note; the second save shows the changed note in the list.
+- [x] 3.2 `recurring-transaction-form.spec.ts`: a new rule; the second save opens the list with one row. An edited rule with a changed amount; the second save shows the new amount.
+- [x] 3.3 `categories.spec.ts`: a new category; the second save shows it in the list.
+- [x] 3.4 `settings.spec.ts`: the first and the last name; the second save shows "Your profile has been updated.".
+- [x] 3.5 Run the four specs with `--build`. The existing tests that create and edit a transaction and a rule stay green: they prove that the redirect of a successful save still works. Visual QA (`docs/ai/knowledge/visual-qa.md`) of the message in the four forms, both themes, phone and desktop. No screen of the visual baselines changes.
 
 ## 4. Documents and gates
 
-- [ ] 4.1 `docs/architecture/target-architecture.md` §9: a client component that calls an action takes `requestAction`; a rejected call, a defect of the server included, becomes the general message and does not reach the error boundary.
-- [ ] 4.2 `packages/shared/lib/AGENTS.md` (the new file in `i18n-navigation/`) and `packages/features/AGENTS.md` (the rule "A request without an answer" names the helper).
-- [ ] 4.3 Apply the delta to the four living specs and move this folder to the archive.
-- [ ] 4.4 `pnpm gates` is green on the last commit.
+- [x] 4.1 `docs/architecture/target-architecture.md` §9: a client component that calls an action takes `requestAction`; a rejected call, a defect of the server included, becomes the general message and does not reach the error boundary.
+- [x] 4.2 `packages/shared/lib/AGENTS.md` (the new file in `i18n-navigation/`) and `packages/features/AGENTS.md` (the rule "A request without an answer" names the helper).
+- [x] 4.3 Apply the delta to the four living specs and move this folder to the archive.
+- [x] 4.4 `pnpm gates` is green on the last commit.

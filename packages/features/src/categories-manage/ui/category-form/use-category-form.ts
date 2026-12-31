@@ -7,6 +7,7 @@ import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/tran
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
 import { useDismissibleState } from '@supertool/lib/src/action-state/use-dismissible-state';
+import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 
 import type { CreateCategoryAction } from '../../api/create-create-category-action';
 import type { UpdateCategoryAction } from '../../api/create-update-category-action';
@@ -77,9 +78,11 @@ export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategory
 
   const [state, submitAction] = useActionState(
     async (_previousState: ActionState, values: CategoryFormValues): Promise<ActionState> =>
-      'category' in target
-        ? target.updateAction({ id: target.category.id, values })
-        : target.createAction(values),
+      requestAction(async () =>
+        'category' in target
+          ? target.updateAction({ id: target.category.id, values })
+          : target.createAction(values),
+      ),
     INITIAL_ACTION_STATE,
   );
   const { visibleState, dismissMessage } = useDismissibleState(state);

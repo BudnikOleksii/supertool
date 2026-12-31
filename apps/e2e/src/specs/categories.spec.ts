@@ -12,6 +12,7 @@ import {
   getMiddleY,
   getSpaceBetween,
 } from '../support/element-box';
+import { failToSave, loseConnection, restoreConnection } from '../support/lost-connection';
 import { expectSmallSpaceBetweenChildren } from '../support/small-space';
 
 const LONG_CATEGORY_NAME = 'Дохід (програмування)';
@@ -224,6 +225,20 @@ test.describe('categories', () => {
     await expect(page).toHaveURL(/\/categories$/);
     await expect(page.getByRole('heading', { name: 'Animals Expense' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Pets Expense' })).toBeHidden();
+  });
+
+  test('keeps the typed name while the connection is lost, and then saves it', async ({ page }) => {
+    await page.goto('/categories/new');
+    await page.getByLabel('Name').fill('Pets');
+
+    await loseConnection(page);
+    await failToSave(page, 'Create category');
+    await expect(page.getByLabel('Name')).toHaveValue('Pets');
+
+    await restoreConnection(page);
+    await page.getByRole('button', { name: 'Create category' }).click();
+    await expect(page).toHaveURL(/\/categories$/);
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([/Pets/]);
   });
 
   test('keeps the actions of a long name inside its row on a phone in Ukrainian', async ({

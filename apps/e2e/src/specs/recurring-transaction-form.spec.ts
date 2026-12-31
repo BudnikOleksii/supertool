@@ -15,6 +15,7 @@ import {
   expectMessageUnderField,
   getFormField,
 } from '../support/form-field';
+import { failToSave, loseConnection, restoreConnection } from '../support/lost-connection';
 import { pressTabUntilFocused } from '../support/press-tab-until-focused';
 import {
   CATEGORY_NAME,
@@ -241,6 +242,50 @@ accountTest.describe('recurring transactions: the form', () => {
       page.getByText('This recurring transaction has no date from today on.'),
     ).toBeVisible();
     await expect(page.getByLabel('Amount')).toHaveValue('20.00');
+  });
+});
+
+accountTest.describe('recurring transactions: a save without a connection', () => {
+  accountTest('keeps the values of a new rule, and saves it once', async ({ page }) => {
+    await createCategory(page);
+    const today = await openNewForm(page);
+    await fillPayment(page, '125.50');
+    await page.getByLabel('Note').fill('typed note');
+    await page.getByLabel('Repeat every').fill('2');
+
+    await loseConnection(page);
+    await failToSave(page, 'Add recurring transaction');
+    await expect(page.getByLabel('Amount')).toHaveValue('125.50');
+    await expect(
+      page.getByRole('combobox', { name: `Category, ${CATEGORY_NAME}`, exact: true }),
+    ).toBeVisible();
+    await expect(page.getByLabel('Note')).toHaveValue('typed note');
+    await expect(page.getByLabel('Start date')).toHaveValue(today);
+    await expect(page.getByLabel('Repeat every')).toHaveValue('2');
+
+    await restoreConnection(page);
+    await pressAddButton(page);
+    await expect(page).toHaveURL(LIST_URL_WITHOUT_QUERY);
+    await expect(getRowList(page)).toHaveCount(ONE_ROW);
+    await expect(getRowList(page)).toContainText('UAH 125.50');
+    await expect(getRowList(page)).toContainText('every 2 months');
+  });
+
+  accountTest('keeps the changed amount of an edited rule, and saves it', async ({ page }) => {
+    await createRuleOfToday(page, '20.00');
+    await getRowList(page).getByRole('link', { name: 'Edit' }).click();
+    await expect(page.getByLabel('Amount')).toHaveValue('20.00');
+    await page.getByLabel('Amount').fill('125.50');
+
+    await loseConnection(page);
+    await failToSave(page, 'Save changes');
+    await expect(page.getByLabel('Amount')).toHaveValue('125.50');
+
+    await restoreConnection(page);
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page).toHaveURL(LIST_URL_WITHOUT_QUERY);
+    await expect(getRowList(page)).toHaveCount(ONE_ROW);
+    await expect(getRowList(page)).toContainText('UAH 125.50');
   });
 });
 

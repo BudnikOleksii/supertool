@@ -1,7 +1,6 @@
-import { unstable_rethrow } from 'next/navigation';
 import { useCallback, useState, useTransition } from 'react';
 
-import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 
 import type { BulkDeleteResult } from '../../model/bulk-delete-result';
 
@@ -33,19 +32,6 @@ interface UseBulkDeleteResult {
   handleClose: () => void;
   handleConfirm: () => void;
 }
-
-const fetchDeleteResult = async (
-  requestDelete: RequestDelete,
-  idList: string[],
-): Promise<BulkDeleteResult> => {
-  try {
-    return await requestDelete(idList);
-  } catch (error) {
-    unstable_rethrow(error);
-
-    return { status: 'error', code: UNKNOWN_ERROR_CODE };
-  }
-};
 
 export const useBulkDelete = ({
   requestDelete,
@@ -120,7 +106,7 @@ export const useBulkDelete = ({
 
     setDialogMessage(null);
     startTransition(async () => {
-      handleResult(await fetchDeleteResult(requestDelete, dialogIdList));
+      handleResult(await requestAction(async () => requestDelete(dialogIdList)));
     });
   }, [dialogIdList, handleResult, requestDelete]);
 

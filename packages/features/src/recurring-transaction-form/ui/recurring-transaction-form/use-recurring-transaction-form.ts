@@ -16,6 +16,7 @@ import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date
 import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
 import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
 import { useDismissibleState } from '@supertool/lib/src/action-state/use-dismissible-state';
+import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 
 import type { CreateRecurringTransactionAction } from '../../api/create-create-recurring-transaction-action';
 import type { UpdateRecurringTransactionAction } from '../../api/create-update-recurring-transaction-action';
@@ -137,14 +138,16 @@ export const useRecurringTransactionForm = ({
       _previousState: RecurringTransactionFormState,
       values: RecurringTransactionFormValues,
     ): Promise<RecurringTransactionFormState> =>
-      'createAction' in target
-        ? target.createAction({ values, locale })
-        : target.updateAction({
-            id: target.recurringTransaction.id,
-            values,
-            status: target.status,
-            locale,
-          }),
+      requestAction(async () =>
+        'createAction' in target
+          ? target.createAction({ values, locale })
+          : target.updateAction({
+              id: target.recurringTransaction.id,
+              values,
+              status: target.status,
+              locale,
+            }),
+      ),
     INITIAL_ACTION_STATE,
   );
   const { visibleState, dismissMessage } = useDismissibleState(state);

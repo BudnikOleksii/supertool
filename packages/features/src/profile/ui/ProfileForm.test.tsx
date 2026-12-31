@@ -332,3 +332,54 @@ describe('ProfileForm: a new submit after an answer', () => {
     expect(screen.getByLabelText('Last name')).toHaveProperty('value', 'Jones');
   });
 });
+
+const LOST_CONNECTION = new TypeError('Failed to fetch');
+
+const typeNewNames = (): void => {
+  typeInto('First name', 'Olena');
+  typeInto('Last name', 'Jones');
+};
+
+const waitForLostSave = async (): Promise<void> => {
+  await screen.findByText('Something went wrong.');
+  await waitForSubmitButton({ isDisabled: false });
+  expect(getAlertTextList()).toEqual(['Something went wrong.']);
+  expect(screen.getByLabelText('First name')).toHaveProperty('value', 'Olena');
+  expect(screen.getByLabelText('Last name')).toHaveProperty('value', 'Jones');
+};
+
+const saveAndLoseHeldRequest = async (): Promise<void> => {
+  const request = prepareDeferred<void>();
+  updateProfile.mockImplementationOnce(async () => {
+    await request.promise;
+    throw LOST_CONNECTION;
+  });
+
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  await waitForSubmitButton({ isDisabled: true });
+  expect(getAlertTextList()).toEqual([]);
+
+  request.resolve();
+  await waitForLostSave();
+};
+
+describe('ProfileForm: a save without an answer', () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('keeps the typed names, and can be tried again', async () => {
+    updateProfile.mockRejectedValueOnce(LOST_CONNECTION);
+    renderForm();
+    typeNewNames();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitForLostSave();
+    await saveAndLoseHeldRequest();
+    updateProfile.mockResolvedValueOnce({ status: 'success' });
+    await submitAndWaitForMessage('Your profile has been updated.');
+
+    const [firstCall, ...laterCallList] = updateProfile.mock.calls;
+    expect(laterCallList).toEqual([firstCall, firstCall]);
+  });
+});

@@ -5,8 +5,10 @@ import { expect } from '@playwright/test';
 import { WEB_URL } from '../constants/environment';
 import { signIn, signOut } from '../support/account';
 import { accountTest as test } from '../support/account-test';
+import { failToSave, loseConnection, restoreConnection } from '../support/lost-connection';
 import { openProfileForm } from '../support/profile-form';
 
+const ONE_MESSAGE = 1;
 const NEW_PASSWORD = 'tester-changed-password';
 const SESSION_COOKIE = 'better-auth.session_token';
 const SECURE_SESSION_COOKIE = `__Secure-${SESSION_COOKIE}`;
@@ -28,6 +30,26 @@ test.describe('settings', () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
 
     await expect(page.getByText('Your profile has been updated.')).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('button', { name: /Renamed/ })).toBeVisible();
+  });
+
+  test('keeps the typed names while the connection is lost, and then saves them', async ({
+    page,
+    account,
+  }) => {
+    await openProfileForm(page, account);
+    await page.getByLabel('First name').fill('Renamed');
+    await page.getByLabel('Last name').fill('Person');
+
+    await loseConnection(page);
+    await failToSave(page, 'Save changes');
+    await expect(page.getByLabel('First name')).toHaveValue('Renamed');
+    await expect(page.getByLabel('Last name')).toHaveValue('Person');
+
+    await restoreConnection(page);
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Your profile has been updated.')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('alert')).toHaveCount(ONE_MESSAGE);
     await expect(page.getByRole('banner').getByRole('button', { name: /Renamed/ })).toBeVisible();
   });
 

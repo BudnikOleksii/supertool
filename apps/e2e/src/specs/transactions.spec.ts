@@ -14,7 +14,12 @@ import {
   expectMessageUnderField,
   getFormField,
 } from '../support/form-field';
-import { loseConnection, restoreConnection } from '../support/lost-connection';
+import {
+  CONNECTION_LOST_TEXT,
+  failToSave,
+  loseConnection,
+  restoreConnection,
+} from '../support/lost-connection';
 import { pressTabUntilFocused } from '../support/press-tab-until-focused';
 import {
   importSampleTransactions,
@@ -63,7 +68,6 @@ const NONE = 0;
 const WHOLE = 1;
 const DATE_OUT_OF_BOUNDS = '2205-03-25';
 const PARTIAL_TEXT = 'Deleted 1 transaction. 1 could not be deleted.';
-const CONNECTION_LOST_TEXT = 'Something went wrong. Please try again.';
 const FIRST_SELECTED_AMOUNT = 'UAH 30.00';
 const SECOND_SELECTED_AMOUNT = 'UAH 120.50';
 
@@ -85,7 +89,7 @@ interface TransactionDraft {
   note: string;
 }
 
-const saveExpense = async (page: Page, draft: TransactionDraft): Promise<void> => {
+const fillExpense = async (page: Page, draft: TransactionDraft): Promise<void> => {
   await page.getByLabel('Amount').fill(draft.amount);
   await page.getByRole('combobox', { name: 'Category' }).click();
   await page
@@ -98,6 +102,10 @@ const saveExpense = async (page: Page, draft: TransactionDraft): Promise<void> =
     .click();
   await page.getByLabel('Date').fill(draft.date);
   await page.getByLabel('Note').fill(draft.note);
+};
+
+const saveExpense = async (page: Page, draft: TransactionDraft): Promise<void> => {
+  await fillExpense(page, draft);
   await page.getByRole('button', { name: 'Add transaction' }).click();
   await expect(page).toHaveURL(/\/transactions\?/);
 };
@@ -224,6 +232,58 @@ test.describe('transactions: add, edit, delete', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
 
     await expect(page.getByText('No transactions for this month')).toBeVisible();
+  });
+});
+
+test.describe('transactions: a save without a connection', () => {
+  test.beforeEach(async ({ page }) => {
+    await importSampleTransactions(page);
+  });
+
+  test('keeps the values of a new transaction, and saves it once', async ({ page }) => {
+    await page.goto('/transactions/new');
+    await fillExpense(page, {
+      amount: '125.50',
+      category: 'Transport',
+      subcategory: 'Taxi',
+      date: '2024-03-25',
+      note: 'typed note',
+    });
+
+    await loseConnection(page);
+    await failToSave(page, 'Add transaction');
+    await expect(page.getByLabel('Amount')).toHaveValue('125.50');
+    await expect(page.getByRole('combobox', { name: 'Category, Transport / Taxi' })).toBeVisible();
+    await expect(page.getByLabel('Date')).toHaveValue('2024-03-25');
+    await expect(page.getByLabel('Note')).toHaveValue('typed note');
+
+    await restoreConnection(page);
+    await page.getByRole('button', { name: 'Add transaction' }).click();
+    await expect(page).toHaveURL(/\/transactions\?/);
+    await expect(getAmountList(page)).toHaveText([
+      'UAH 125.50',
+      ...SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING,
+    ]);
+    await expect(getRowByAmount(page, 'UAH 125.50')).toContainText('Transport / Taxi');
+    await expect(getRowByAmount(page, 'UAH 125.50')).toContainText('typed note');
+  });
+
+  test('keeps the changed note of an edited transaction, and saves it', async ({ page }) => {
+    await openSampleTransactionList(page);
+    await getRowByAmount(page, 'UAH 45.25').getByRole('link', { name: 'Edit' }).click();
+    await expect(page.getByRole('heading', { name: 'Edit transaction' })).toBeVisible();
+    await expect(page.getByLabel('Amount')).toHaveValue('45.25');
+    await page.getByLabel('Note').fill('typed note');
+
+    await loseConnection(page);
+    await failToSave(page, 'Save changes');
+    await expect(page.getByLabel('Amount')).toHaveValue('45.25');
+    await expect(page.getByLabel('Note')).toHaveValue('typed note');
+
+    await restoreConnection(page);
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(getAmountList(page)).toHaveText(SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING);
+    await expect(getRowByAmount(page, 'UAH 45.25')).toContainText('typed note');
   });
 });
 
