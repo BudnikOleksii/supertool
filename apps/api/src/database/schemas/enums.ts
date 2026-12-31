@@ -24,3 +24,5 @@ export const recurrenceIntervalEnum = pgEnum('recurrence_interval', [
 export type RecurrenceInterval = (typeof recurrenceIntervalEnum.enumValues)[number];
 
 export const RECURRENCE_INTERVAL_LIST = [...recurrenceIntervalEnum.enumValues];
+
+export const dishMeasureEnum = pgEnum('dish_measure', ['portion', 'hundredGrams']);

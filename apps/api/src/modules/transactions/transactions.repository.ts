@@ -1,19 +1,7 @@
 import type { AnyColumn, SQL } from 'drizzle-orm';
 
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  aliasedTable,
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gte,
-  ilike,
-  inArray,
-  lte,
-  sql,
-} from 'drizzle-orm';
+import { aliasedTable, and, asc, count, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { PinoLogger } from 'nestjs-pino';
 
 import { MAX_EXPORT_ROWS } from '@supertool/config/src/api-limits/transaction-export';
@@ -31,6 +19,7 @@ import type {
 } from '../../shared/transaction-import/seed.types';
 import type { TransactionResponseDto } from './dtos/transaction-response.dto';
 
+import { buildSearchCondition } from '../../database/build-search-condition';
 import { DRIZZLE } from '../../database/database.constants';
 import { generateId } from '../../database/generate-id';
 import { transactionCategories } from '../../database/schemas/transaction-categories';
@@ -49,21 +38,6 @@ interface TransactionFilterQuery {
   categoryId?: string | undefined;
   search?: string | undefined;
 }
-
-const LIKE_METACHARACTER_PATTERN = /[\\%_]/gu;
-
-const escapeLikePattern = (value: string): string =>
-  value.replace(LIKE_METACHARACTER_PATTERN, String.raw`\$&`);
-
-const buildSearchCondition = (search: string | undefined): SQL | undefined => {
-  const normalizedSearch = search?.trim();
-
-  if (normalizedSearch === undefined || normalizedSearch === '') {
-    return undefined;
-  }
-
-  return ilike(transactions.note, `%${escapeLikePattern(normalizedSearch)}%`);
-};
 
 interface TransactionSortQuery {
   sortBy: TransactionSortBy;
@@ -154,7 +128,7 @@ const buildScopedConditions = (
     query.dateTo === undefined ? undefined : lte(transactions.date, query.dateTo),
     query.type === undefined ? undefined : eq(transactions.type, query.type),
     categoryIdList === undefined ? undefined : inArray(transactions.categoryId, categoryIdList),
-    buildSearchCondition(query.search),
+    buildSearchCondition(transactions.note, query.search),
   ];
 
   return [

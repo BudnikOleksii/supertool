@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AnalyticsGetByCategoryData, AnalyticsGetByCategoryErrors, AnalyticsGetByCategoryResponses, AnalyticsGetCategoryBreakdownData, AnalyticsGetCategoryBreakdownErrors, AnalyticsGetCategoryBreakdownResponses, AnalyticsGetDailySpendingData, AnalyticsGetDailySpendingErrors, AnalyticsGetDailySpendingResponses, AnalyticsGetMonthlySummaryData, AnalyticsGetMonthlySummaryErrors, AnalyticsGetMonthlySummaryResponses, AnalyticsGetMonthlyTrendData, AnalyticsGetMonthlyTrendErrors, AnalyticsGetMonthlyTrendResponses, AnalyticsGetTopCategoriesData, AnalyticsGetTopCategoriesErrors, AnalyticsGetTopCategoriesResponses, HealthCheckData, HealthCheckErrors, HealthCheckResponses, RecurringTransactionsBulkDeleteData, RecurringTransactionsBulkDeleteErrors, RecurringTransactionsBulkDeleteResponses, RecurringTransactionsCreateData, RecurringTransactionsCreateErrors, RecurringTransactionsCreateResponses, RecurringTransactionsFindAllData, RecurringTransactionsFindAllErrors, RecurringTransactionsFindAllResponses, RecurringTransactionsFindOneData, RecurringTransactionsFindOneErrors, RecurringTransactionsFindOneResponses, RecurringTransactionsPauseData, RecurringTransactionsPauseErrors, RecurringTransactionsPauseResponses, RecurringTransactionsRemoveData, RecurringTransactionsRemoveErrors, RecurringTransactionsRemoveResponses, RecurringTransactionsResumeData, RecurringTransactionsResumeErrors, RecurringTransactionsResumeResponses, RecurringTransactionsUpdateData, RecurringTransactionsUpdateErrors, RecurringTransactionsUpdateResponses, TransactionCategoriesCreateData, TransactionCategoriesCreateDefaultsData, TransactionCategoriesCreateDefaultsErrors, TransactionCategoriesCreateDefaultsResponses, TransactionCategoriesCreateErrors, TransactionCategoriesCreateResponses, TransactionCategoriesFindAllData, TransactionCategoriesFindAllErrors, TransactionCategoriesFindAllResponses, TransactionCategoriesRemoveData, TransactionCategoriesRemoveErrors, TransactionCategoriesRemoveResponses, TransactionCategoriesUpdateData, TransactionCategoriesUpdateErrors, TransactionCategoriesUpdateResponses, TransactionsBulkDeleteData, TransactionsBulkDeleteErrors, TransactionsBulkDeleteResponses, TransactionsCreateData, TransactionsCreateErrors, TransactionsCreateResponses, TransactionsExportData, TransactionsExportErrors, TransactionsExportResponses, TransactionsFindAllData, TransactionsFindAllErrors, TransactionsFindAllResponses, TransactionsFindOneData, TransactionsFindOneErrors, TransactionsFindOneResponses, TransactionsImportData, TransactionsImportErrors, TransactionsImportPreviewData, TransactionsImportPreviewErrors, TransactionsImportPreviewResponses, TransactionsImportResponses, TransactionsRemoveData, TransactionsRemoveErrors, TransactionsRemoveResponses, TransactionsUpdateData, TransactionsUpdateErrors, TransactionsUpdateResponses, UsersDeleteMeData, UsersDeleteMeErrors, UsersDeleteMeResponses, UsersMeData, UsersMeErrors, UsersMeResponses, UsersUpdateMeData, UsersUpdateMeErrors, UsersUpdateMeResponses } from '@supertool/core/src/api-contract/types.gen';
+import type { AnalyticsGetByCategoryData, AnalyticsGetByCategoryErrors, AnalyticsGetByCategoryResponses, AnalyticsGetCategoryBreakdownData, AnalyticsGetCategoryBreakdownErrors, AnalyticsGetCategoryBreakdownResponses, AnalyticsGetDailySpendingData, AnalyticsGetDailySpendingErrors, AnalyticsGetDailySpendingResponses, AnalyticsGetMonthlySummaryData, AnalyticsGetMonthlySummaryErrors, AnalyticsGetMonthlySummaryResponses, AnalyticsGetMonthlyTrendData, AnalyticsGetMonthlyTrendErrors, AnalyticsGetMonthlyTrendResponses, AnalyticsGetTopCategoriesData, AnalyticsGetTopCategoriesErrors, AnalyticsGetTopCategoriesResponses, DishesCreateData, DishesCreateErrors, DishesCreateResponses, DishesFindAllData, DishesFindAllErrors, DishesFindAllResponses, DishesFindOneData, DishesFindOneErrors, DishesFindOneResponses, DishesRemoveData, DishesRemoveErrors, DishesRemoveResponses, DishesUpdateData, DishesUpdateErrors, DishesUpdateResponses, HealthCheckData, HealthCheckErrors, HealthCheckResponses, RecurringTransactionsBulkDeleteData, RecurringTransactionsBulkDeleteErrors, RecurringTransactionsBulkDeleteResponses, RecurringTransactionsCreateData, RecurringTransactionsCreateErrors, RecurringTransactionsCreateResponses, RecurringTransactionsFindAllData, RecurringTransactionsFindAllErrors, RecurringTransactionsFindAllResponses, RecurringTransactionsFindOneData, RecurringTransactionsFindOneErrors, RecurringTransactionsFindOneResponses, RecurringTransactionsPauseData, RecurringTransactionsPauseErrors, RecurringTransactionsPauseResponses, RecurringTransactionsRemoveData, RecurringTransactionsRemoveErrors, RecurringTransactionsRemoveResponses, RecurringTransactionsResumeData, RecurringTransactionsResumeErrors, RecurringTransactionsResumeResponses, RecurringTransactionsUpdateData, RecurringTransactionsUpdateErrors, RecurringTransactionsUpdateResponses, TransactionCategoriesCreateData, TransactionCategoriesCreateDefaultsData, TransactionCategoriesCreateDefaultsErrors, TransactionCategoriesCreateDefaultsResponses, TransactionCategoriesCreateErrors, TransactionCategoriesCreateResponses, TransactionCategoriesFindAllData, TransactionCategoriesFindAllErrors, TransactionCategoriesFindAllResponses, TransactionCategoriesRemoveData, TransactionCategoriesRemoveErrors, TransactionCategoriesRemoveResponses, TransactionCategoriesUpdateData, TransactionCategoriesUpdateErrors, TransactionCategoriesUpdateResponses, TransactionsBulkDeleteData, TransactionsBulkDeleteErrors, TransactionsBulkDeleteResponses, TransactionsCreateData, TransactionsCreateErrors, TransactionsCreateResponses, TransactionsExportData, TransactionsExportErrors, TransactionsExportResponses, TransactionsFindAllData, TransactionsFindAllErrors, TransactionsFindAllResponses, TransactionsFindOneData, TransactionsFindOneErrors, TransactionsFindOneResponses, TransactionsImportData, TransactionsImportErrors, TransactionsImportPreviewData, TransactionsImportPreviewErrors, TransactionsImportPreviewResponses, TransactionsImportResponses, TransactionsRemoveData, TransactionsRemoveErrors, TransactionsRemoveResponses, TransactionsUpdateData, TransactionsUpdateErrors, TransactionsUpdateResponses, UsersDeleteMeData, UsersDeleteMeErrors, UsersDeleteMeResponses, UsersMeData, UsersMeErrors, UsersMeResponses, UsersUpdateMeData, UsersUpdateMeErrors, UsersUpdateMeResponses } from '@supertool/core/src/api-contract/types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -241,5 +241,41 @@ export class AnalyticsApiService {
     
     public static analyticsGetByCategory<ThrowOnError extends boolean = false>(options: Options<AnalyticsGetByCategoryData, ThrowOnError>): RequestResult<AnalyticsGetByCategoryResponses, AnalyticsGetByCategoryErrors, ThrowOnError> {
         return (options.client ?? client).get<AnalyticsGetByCategoryResponses, AnalyticsGetByCategoryErrors, ThrowOnError>({ url: '/api/v1/analytics/by-category', ...options });
+    }
+}
+
+export class DishesApiService {
+    public static dishesFindAll<ThrowOnError extends boolean = false>(options?: Options<DishesFindAllData, ThrowOnError>): RequestResult<DishesFindAllResponses, DishesFindAllErrors, ThrowOnError> {
+        return (options?.client ?? client).get<DishesFindAllResponses, DishesFindAllErrors, ThrowOnError>({ url: '/api/v1/dishes', ...options });
+    }
+    
+    public static dishesCreate<ThrowOnError extends boolean = false>(options: Options<DishesCreateData, ThrowOnError>): RequestResult<DishesCreateResponses, DishesCreateErrors, ThrowOnError> {
+        return (options.client ?? client).post<DishesCreateResponses, DishesCreateErrors, ThrowOnError>({
+            url: '/api/v1/dishes',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    public static dishesRemove<ThrowOnError extends boolean = false>(options: Options<DishesRemoveData, ThrowOnError>): RequestResult<DishesRemoveResponses, DishesRemoveErrors, ThrowOnError> {
+        return (options.client ?? client).delete<DishesRemoveResponses, DishesRemoveErrors, ThrowOnError>({ url: '/api/v1/dishes/{id}', ...options });
+    }
+    
+    public static dishesFindOne<ThrowOnError extends boolean = false>(options: Options<DishesFindOneData, ThrowOnError>): RequestResult<DishesFindOneResponses, DishesFindOneErrors, ThrowOnError> {
+        return (options.client ?? client).get<DishesFindOneResponses, DishesFindOneErrors, ThrowOnError>({ url: '/api/v1/dishes/{id}', ...options });
+    }
+    
+    public static dishesUpdate<ThrowOnError extends boolean = false>(options: Options<DishesUpdateData, ThrowOnError>): RequestResult<DishesUpdateResponses, DishesUpdateErrors, ThrowOnError> {
+        return (options.client ?? client).patch<DishesUpdateResponses, DishesUpdateErrors, ThrowOnError>({
+            url: '/api/v1/dishes/{id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
     }
 }
