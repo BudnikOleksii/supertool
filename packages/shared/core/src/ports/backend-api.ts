@@ -15,6 +15,7 @@ import type {
   DailySpendingResponseDto,
   DefaultCategoriesResponseDto,
   DeleteCategoryDto,
+  DailyLimitResponseDto,
   DiaryDayResponseDto,
   DiaryEntryResponseDto,
   DishesFindAllData,
@@ -33,6 +34,7 @@ import type {
   TransactionsFindAllData,
   TrendResponseDto,
   UpdateCategoryDto,
+  SetDailyLimitDto,
   UpdateDiaryEntryDto,
   UpdateDishDto,
   UpdateRecurringTransactionDto,
@@ -101,6 +103,7 @@ export interface FoodDiaryApi {
   createEntry: (body: CreateDiaryEntryDto) => Promise<DiaryEntryResponseDto>;
   updateEntry: (id: string, body: UpdateDiaryEntryDto) => Promise<DiaryEntryResponseDto>;
   removeEntry: (id: string) => Promise<void>;
+  setDailyLimit: (body: SetDailyLimitDto) => Promise<DailyLimitResponseDto>;
 }
 
 export interface AnalyticsApi {

@@ -6,6 +6,16 @@
     "portion": "{quantity, plural, one {# порція} few {# порції} many {# порцій} other {# порції}}",
     "hundredGrams": "{quantity, number} г"
   },
+  "limit": {
+    "total": "{calories, number} з {dailyLimit, number} ккал",
+    "within": "Залишилося {calories, number}",
+    "over": "Понад ліміт на {calories, number} ккал",
+    "none": "Без ліміту",
+    "set": "Встановити денний ліміт",
+    "change": "Змінити денний ліміт",
+    "description": "Ліміт діє від сьогодні. Попередні дні зберігають свій.",
+    "label": "Ліміт на день, ккал"
+  },
   "actions": {
     "edit": "Редагувати «{name}»",
     "delete": "Видалити «{name}»"
@@ -74,6 +84,7 @@
     "cancel": "Скасувати"
   },
   "errors": {
+    "limitRequired": "Введіть ліміт.",
     "nameRequired": "Введіть назву.",
     "dishRequired": "Оберіть страву.",
     "dishNotFound": "Цієї страви більше не існує.",

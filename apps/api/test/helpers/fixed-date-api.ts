@@ -34,6 +34,10 @@ export const fixDate = (): void => {
   vi.useFakeTimers({ now: new Date(STORED_ON), toFake: ['Date'] });
 };
 
+export const setMoment = (moment: string): void => {
+  vi.setSystemTime(new Date(moment));
+};
+
 export const requirePool = (): Pool => {
   if (!pool) {
     throw new Error('Postgres pool is not initialised');

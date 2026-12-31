@@ -13,8 +13,14 @@ vi.mock('server-only', () => ({}));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 
-const TODAY = { date: '2026-12-31', isToday: true, entryList: [], calories: 0 };
-const YESTERDAY = { date: '2026-12-30', isToday: false, entryList: [], calories: 0 };
+const TODAY = { date: '2026-12-31', isToday: true, entryList: [], calories: 0, dailyLimit: null };
+const YESTERDAY = {
+  date: '2026-12-30',
+  isToday: false,
+  entryList: [],
+  calories: 0,
+  dailyLimit: null,
+};
 const REFUSAL = new AppError({ code: ErrorCode.ValidationError, message: 'After today' });
 const FAILURE = new AppError({ code: UNKNOWN_ERROR_CODE, message: 'Down' });
 

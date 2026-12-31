@@ -31,6 +31,7 @@ interface CategoryBody {
 }
 
 interface OwnedDataCounts {
+  dailyLimits: number;
   diaryEntries: number;
   dishes: number;
   recurringTransactions: number;
@@ -47,7 +48,7 @@ let pool: Pool | undefined = undefined;
 let baseUrl = '';
 
 const httpClient = createHttpClient(() => baseUrl);
-const { readJson, getJson, postJson, deleteJson } = httpClient;
+const { readJson, getJson, postJson, putJson, deleteJson } = httpClient;
 const authClient = createAuthClient(httpClient);
 
 const requirePool = (): Pool => {
@@ -73,6 +74,12 @@ const createCategory = async (
   );
 
   return created.id;
+};
+
+const seedDiary = async (cookie: string): Promise<void> => {
+  await postJson('/api/v1/dishes', { name: 'Borscht', measure: 'portion', calories: 250 }, cookie);
+  await postJson('/api/v1/diary-entries', { date: '2026-01-15', calories: 80 }, cookie);
+  await putJson('/api/v1/daily-limit', { calories: 2000 }, cookie);
 };
 
 const seedUserWithHierarchy = async (user: TestUser): Promise<string> => {
@@ -105,8 +112,7 @@ const seedUserWithHierarchy = async (user: TestUser): Promise<string> => {
     },
     cookie,
   );
-  await postJson('/api/v1/dishes', { name: 'Borscht', measure: 'portion', calories: 250 }, cookie);
-  await postJson('/api/v1/diary-entries', { date: '2026-01-15', calories: 80 }, cookie);
+  await seedDiary(cookie);
 
   return userId;
 };
@@ -121,6 +127,7 @@ const countRows = async (table: string, userColumn: string, userId: string): Pro
 };
 
 const readOwnedDataCounts = async (userId: string): Promise<OwnedDataCounts> => ({
+  dailyLimits: await countRows('daily_calorie_limits', 'user_id', userId),
   diaryEntries: await countRows('diary_entries', 'user_id', userId),
   dishes: await countRows('dishes', 'user_id', userId),
   recurringTransactions: await countRows('recurring_transactions', 'user_id', userId),
@@ -133,6 +140,7 @@ const readOwnedDataCounts = async (userId: string): Promise<OwnedDataCounts> => 
 
 const expectFullyPresent = (counts: OwnedDataCounts): void => {
   expect(counts).toMatchObject({
+    dailyLimits: 1,
     diaryEntries: 1,
     dishes: 1,
     recurringTransactions: 1,
@@ -177,6 +185,7 @@ describe('delete account cascade (Testcontainers Postgres)', () => {
     expect(deleteResponse.status).toBe(HTTP_STATUS_CODE.NoContent);
 
     expect(await readOwnedDataCounts(userAId)).toEqual({
+      dailyLimits: 0,
       diaryEntries: 0,
       dishes: 0,
       recurringTransactions: 0,

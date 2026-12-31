@@ -2,6 +2,7 @@ interface HttpClient {
   readJson: <T>(response: Response) => Promise<T>;
   getJson: (path: string, cookie?: string) => Promise<Response>;
   postJson: (path: string, body: unknown, cookie?: string) => Promise<Response>;
+  putJson: (path: string, body: unknown, cookie?: string) => Promise<Response>;
   patchJson: (path: string, body: unknown, cookie?: string) => Promise<Response>;
   deleteJson: (path: string, body: unknown, cookie?: string) => Promise<Response>;
 }
@@ -28,6 +29,7 @@ export const createHttpClient = (getBaseUrl: () => string): HttpClient => {
         headers: cookie === undefined ? {} : { Cookie: cookie },
       }),
     postJson: sendWithBody('POST'),
+    putJson: sendWithBody('PUT'),
     patchJson: sendWithBody('PATCH'),
     deleteJson: sendWithBody('DELETE'),
   };

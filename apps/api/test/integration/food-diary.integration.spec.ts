@@ -185,6 +185,7 @@ describe('food diary: record and read', () => {
       isToday: true,
       entryList: [entry],
       calories,
+      dailyLimit: null,
     });
   });
 
@@ -244,6 +245,7 @@ describe('food diary: record and read', () => {
       isToday: false,
       entryList: [],
       calories: 0,
+      dailyLimit: null,
     });
   });
 });

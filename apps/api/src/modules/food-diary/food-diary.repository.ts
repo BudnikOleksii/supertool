@@ -1,16 +1,18 @@
 import type { SQL } from 'drizzle-orm';
 
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, lte } from 'drizzle-orm';
 
 import type { DishMeasure } from '@supertool/config/src/api-limits/dish';
 
 import type { Database } from '../../database/database.types';
+import type { DailyLimitResponseDto } from './dtos/daily-limit-response.dto';
 import type { DiaryEntryResponseDto } from './dtos/diary-entry-response.dto';
 
 import { checkIsDishLinkRefused } from '../../database/check-is-dish-link-refused';
 import { DRIZZLE } from '../../database/database.constants';
 import { generateId } from '../../database/generate-id';
+import { dailyCalorieLimits } from '../../database/schemas/daily-calorie-limits';
 import { diaryEntries } from '../../database/schemas/diary-entries';
 
 export interface DishValues {
@@ -33,6 +35,11 @@ export interface EntryChange {
   calories?: number | undefined;
   name?: string | null | undefined;
 }
+
+const LIMIT_COLUMNS = {
+  calories: dailyCalorieLimits.calories,
+  startDate: dailyCalorieLimits.startDate,
+};
 
 type EntryRow = typeof diaryEntries.$inferSelect;
 
@@ -126,5 +133,36 @@ export class FoodDiaryRepository {
       .returning({ id: diaryEntries.id });
 
     return deletedList.length > 0;
+  }
+
+  async findDailyLimitByUserIdAndDate(userId: string, date: string): Promise<number | null> {
+    const [row] = await this.db
+      .select(LIMIT_COLUMNS)
+      .from(dailyCalorieLimits)
+      .where(and(eq(dailyCalorieLimits.userId, userId), lte(dailyCalorieLimits.startDate, date)))
+      .orderBy(desc(dailyCalorieLimits.startDate))
+      .limit(1);
+
+    return row?.calories ?? null;
+  }
+
+  async saveDailyLimit(
+    userId: string,
+    { calories, startDate }: DailyLimitResponseDto,
+  ): Promise<DailyLimitResponseDto> {
+    const [row] = await this.db
+      .insert(dailyCalorieLimits)
+      .values({ id: generateId(), userId, startDate, calories })
+      .onConflictDoUpdate({
+        target: [dailyCalorieLimits.userId, dailyCalorieLimits.startDate],
+        set: { calories, updatedAt: new Date() },
+      })
+      .returning(LIMIT_COLUMNS);
+
+    if (!row) {
+      throw new Error('The saved daily limit was not returned');
+    }
+
+    return row;
   }
 }

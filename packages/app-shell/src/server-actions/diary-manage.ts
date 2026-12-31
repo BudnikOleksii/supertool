@@ -8,6 +8,8 @@ import type { RecordFoodInput } from '@supertool/features/src/diary-manage/api/c
 import { createRecordFoodAction } from '@supertool/features/src/diary-manage/api/create-record-food-action';
 import type { RecordNewDishInput } from '@supertool/features/src/diary-manage/api/create-record-new-dish-action';
 import { createRecordNewDishAction } from '@supertool/features/src/diary-manage/api/create-record-new-dish-action';
+import type { SetDailyLimitInput } from '@supertool/features/src/diary-manage/api/create-set-daily-limit-action';
+import { createSetDailyLimitAction } from '@supertool/features/src/diary-manage/api/create-set-daily-limit-action';
 import type { UpdateEntryInput } from '@supertool/features/src/diary-manage/api/create-update-entry-action';
 import { createUpdateEntryAction } from '@supertool/features/src/diary-manage/api/create-update-entry-action';
 import type { ChangeDiaryResult } from '@supertool/features/src/diary-manage/model/change-diary-result';
@@ -22,6 +24,9 @@ export const recordDish = async (input: RecordDishInput): Promise<ChangeDiaryRes
 
 export const recordNewDish = async (input: RecordNewDishInput): Promise<ChangeDiaryResult> =>
   createRecordNewDishAction(await createServerPorts())(input);
+
+export const setDailyLimit = async (input: SetDailyLimitInput): Promise<ChangeDiaryResult> =>
+  createSetDailyLimitAction(await createServerPorts())(input);
 
 export const updateEntry = async (input: UpdateEntryInput): Promise<ChangeDiaryResult> =>
   createUpdateEntryAction(await createServerPorts())(input);

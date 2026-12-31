@@ -11,6 +11,16 @@ const MESSAGES = {
       portion: '{quantity, plural, one {# portion} other {# portions}}',
       hundredGrams: '{quantity, number} g',
     },
+    limit: {
+      total: '{calories, number} of {dailyLimit, number} kcal',
+      within: '{calories, number} left',
+      over: '{calories, number} kcal over the limit',
+      none: 'No limit',
+      set: 'Set a daily limit',
+      change: 'Change the daily limit',
+      description: 'The limit applies from today on. The days before today keep theirs.',
+      label: 'Limit for a day, kcal',
+    },
     actions: { edit: 'Edit “{name}”', delete: 'Delete “{name}”' },
     navigation: {
       label: 'Day',
@@ -66,6 +76,7 @@ const MESSAGES = {
       cancel: 'Cancel',
     },
     errors: {
+      limitRequired: 'Enter the limit.',
       nameRequired: 'Enter a name.',
       dishRequired: 'Choose a dish.',
       dishNotFound: 'This dish no longer exists.',

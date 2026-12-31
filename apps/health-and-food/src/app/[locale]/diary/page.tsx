@@ -9,6 +9,7 @@ import {
   recordDish,
   recordFood,
   recordNewDish,
+  setDailyLimit,
   updateEntry,
 } from '@supertool/app-shell/src/server-actions/diary-manage';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
@@ -40,6 +41,7 @@ const DiaryPage: FC<Props> = async (props) => {
       recordFoodAction={recordFood}
       recordDishAction={recordDish}
       recordNewDishAction={recordNewDish}
+      setDailyLimitAction={setDailyLimit}
       updateEntryAction={updateEntry}
       deleteEntryAction={deleteEntry}
     />

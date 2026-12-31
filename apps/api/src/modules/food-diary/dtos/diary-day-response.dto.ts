@@ -14,4 +14,11 @@ export class DiaryDayResponseDto {
 
   @ApiProperty({ type: 'integer', description: 'The total of the entries' })
   calories!: number;
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description: 'The limit in force on this day; null before the first limit',
+  })
+  dailyLimit!: number | null;
 }

@@ -6,6 +6,7 @@ import type { DeleteEntryAction } from '../api/create-delete-entry-action';
 import type { RecordDishAction } from '../api/create-record-dish-action';
 import type { RecordFoodAction } from '../api/create-record-food-action';
 import type { RecordNewDishAction } from '../api/create-record-new-dish-action';
+import type { SetDailyLimitAction } from '../api/create-set-daily-limit-action';
 import type { UpdateEntryAction } from '../api/create-update-entry-action';
 
 import { fetchDiaryDay } from '../api/fetch-diary-day';
@@ -26,6 +27,7 @@ interface Props {
   recordFoodAction: RecordFoodAction;
   recordDishAction: RecordDishAction;
   recordNewDishAction: RecordNewDishAction;
+  setLimitAction: SetDailyLimitAction;
   updateAction: UpdateEntryAction;
   deleteAction: DeleteEntryAction;
 }
@@ -38,6 +40,7 @@ export const DiaryDay: FC<Props> = async ({
   recordFoodAction,
   recordDishAction,
   recordNewDishAction,
+  setLimitAction,
   updateAction,
   deleteAction,
 }) => {
@@ -56,7 +59,7 @@ export const DiaryDay: FC<Props> = async ({
   return (
     <>
       <DayNavigation date={day.date} todayDate={todayDate} />
-      <DaySummary date={day.date} isToday={day.isToday} calories={day.calories} />
+      <DaySummary day={day} setLimitAction={setLimitAction} />
       <RecordFoodForm
         dishList={choice.dishList}
         shownDay={shownDay}
