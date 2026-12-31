@@ -287,6 +287,23 @@ After a transaction is created or changed, the system SHALL show the list of the
 - WHEN the user saves the form
 - THEN the first page of the same view is shown
 
+### Requirement: A delete of one transaction without an answer can be tried again
+
+When the delete of one transaction gets no answer, for example because the connection is lost, it SHALL count as failed: the page and its list SHALL stay, and the confirmation SHALL stay open with the general error message and SHALL enable its button again.
+
+#### Scenario: The connection is lost during the delete of one transaction
+
+- GIVEN the open confirmation of a transaction and a lost connection
+- WHEN the user confirms
+- THEN the dialog stays open and says "Something went wrong. Please try again."
+- AND the list behind it still shows the same rows
+
+#### Scenario: The connection is back after a failed delete of one transaction
+
+- GIVEN the confirmation of a transaction with the message of a delete without an answer
+- WHEN the connection is back and the user confirms again
+- THEN the transaction is deleted and the list no longer shows it
+
 ### Requirement: Several transactions are deleted at once after a confirmation
 
 On the lists of transactions, by date and inside one category, the user SHALL be able to select rows one by one, or all rows of the page, and delete them together. While at least one row is selected, a bar SHALL show their number and offer to select or deselect all, to clear the selection and to delete. The system SHALL ask for a confirmation that names the number of transactions, and SHALL delete nothing when the user cancels. The dialog SHALL NOT close while the delete runs. At most 100 transactions SHALL be deleted at once.

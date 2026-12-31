@@ -1,6 +1,7 @@
 import { useState, useTransition } from 'react';
 
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 
 import type {
   DeleteTransactionAction,
@@ -43,7 +44,7 @@ export const useDeleteTransaction = ({
   const handleConfirm = (): void => {
     setErrorCode(null);
     startTransition(async () => {
-      const result = await deleteAction(input);
+      const result = await requestAction(async () => deleteAction(input));
 
       if (result.status === 'success') {
         setIsOpen(false);

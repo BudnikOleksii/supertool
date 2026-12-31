@@ -28,6 +28,7 @@ const CATEGORY_LIST = [PARENT, CHILD, LEAF, OTHER_PARENT, OTHER_CHILD];
 const TRANSACTION_TARGET_INDEX = 0;
 const CHILDREN_TARGET_INDEX = 1;
 const TARGET_PLACEHOLDER = 'Select a category';
+const CONNECTION_ERROR = new TypeError('Failed to fetch');
 
 interface DialogProps {
   category: CategoryResponseDto | null;
@@ -485,6 +486,45 @@ describe('DeleteCategoryDialog: a new try after a failure', () => {
 
     await waitForOnlyMessage('Something went wrong.');
     expect(getTargetTextList()).toEqual(['Coffee', 'Travel']);
+    const expectedInput = {
+      id: 'p1',
+      reassignment: { reassignTransactionsToCategoryId: 'l1', reassignChildrenToParentId: 'p2' },
+    };
+    expect(deleteAction.mock.calls).toEqual([[expectedInput], [expectedInput]]);
+  });
+});
+
+describe('DeleteCategoryDialog: a delete without an answer', () => {
+  afterEach(() => {
+    deleteAction.mockReset();
+  });
+
+  it('stays open with a message and asks for no target', async () => {
+    deleteAction.mockRejectedValueOnce(CONNECTION_ERROR);
+    const { onClose } = renderDialog({ category: LEAF });
+
+    clickConfirm();
+
+    await waitForOnlyMessage('Something went wrong.');
+    expectConfirmMode('Coffee');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps the chosen targets, sends them again and closes when that succeeds', async () => {
+    deleteAction
+      .mockRejectedValueOnce(CONNECTION_ERROR)
+      .mockResolvedValueOnce({ status: 'success' });
+    const { onClose } = renderDialog({ category: PARENT });
+    confirmWithBothTargets('Coffee', 'Travel');
+    await waitForOnlyMessage('Something went wrong.');
+    expect(getTargetTextList()).toEqual(['Coffee', 'Travel']);
+    expect(onClose).not.toHaveBeenCalled();
+
+    clickConfirm();
+
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalledOnce();
+    });
     const expectedInput = {
       id: 'p1',
       reassignment: { reassignTransactionsToCategoryId: 'l1', reassignChildrenToParentId: 'p2' },

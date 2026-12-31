@@ -43,6 +43,8 @@ const EXPORTED_FILE: ExportResult = {
   isTruncated: false,
 };
 
+const CONNECTION_ERROR = new TypeError('Failed to fetch');
+
 const exportAction = vi.fn<ExportTransactionsAction>();
 const downloadedNameList: string[] = [];
 const createObjectURL = vi.fn<(file: Blob) => string>();
@@ -66,9 +68,19 @@ const runExport = async (itemName: string): Promise<void> => {
   await screen.findByRole('button', { name: 'Export' });
 };
 
-const startHeldExport = async (): Promise<(result: ExportResult) => Promise<void>> => {
-  const request = prepareDeferred<ExportResult>();
-  exportAction.mockReturnValue(request.promise);
+type ExportAnswer = ExportResult | TypeError;
+
+const settleExport = (answer: ExportAnswer): ExportResult => {
+  if (answer instanceof TypeError) {
+    throw answer;
+  }
+
+  return answer;
+};
+
+const startHeldExport = async (): Promise<(answer: ExportAnswer) => Promise<void>> => {
+  const request = prepareDeferred<ExportAnswer>();
+  exportAction.mockReturnValue(request.promise.then(settleExport));
   renderMenu();
   openMenu();
   fireEvent.click(screen.getByRole('menuitem', { name: 'As CSV' }));
@@ -81,33 +93,33 @@ const startHeldExport = async (): Promise<(result: ExportResult) => Promise<void
   });
   expect(document.activeElement).toBe(document.body);
 
-  return async (result) => {
+  return async (answer) => {
     await act(async () => {
-      request.resolve(result);
+      request.resolve(answer);
       await request.promise;
     });
     await screen.findByRole('button', { name: 'Export' });
   };
 };
 
+beforeEach(() => {
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(
+    this: HTMLAnchorElement,
+  ) {
+    downloadedNameList.push(this.download);
+  });
+  createObjectURL.mockReset().mockReturnValue('blob:mock-url');
+  URL.createObjectURL = createObjectURL;
+  URL.revokeObjectURL = vi.fn();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  exportAction.mockReset();
+  downloadedNameList.length = 0;
+});
+
 describe('ExportMenu', () => {
-  beforeEach(() => {
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(
-      this: HTMLAnchorElement,
-    ) {
-      downloadedNameList.push(this.download);
-    });
-    createObjectURL.mockReset().mockReturnValue('blob:mock-url');
-    URL.createObjectURL = createObjectURL;
-    URL.revokeObjectURL = vi.fn();
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    exportAction.mockReset();
-    downloadedNameList.length = 0;
-  });
-
   it('offers CSV and JSON when opened', () => {
     renderMenu();
     openMenu();
@@ -180,9 +192,27 @@ describe('ExportMenu', () => {
     expect(downloadedNameList).toEqual([]);
   });
 
+  it('says that an export without an answer failed, and exports on the next try', async () => {
+    exportAction.mockRejectedValueOnce(CONNECTION_ERROR).mockResolvedValueOnce(EXPORTED_FILE);
+    renderMenu();
+
+    await runExport('As CSV');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('The export failed.');
+    expect(downloadedNameList).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Export' })).toHaveProperty('disabled', false);
+    await runExport('As CSV');
+
+    expect(downloadedNameList).toEqual(['transactions.csv']);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('ExportMenu: the focus after an export', () => {
   it.each([
     ['a finished', EXPORTED_FILE],
     ['a failed', { status: 'error', code: 'UNKNOWN' }],
+    ['an unanswered', CONNECTION_ERROR],
   ] as const)('puts the focus back on the button after %s export', async (_name, result) => {
     const answerExport = await startHeldExport();
 

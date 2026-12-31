@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react';
 
 import type { TransactionExportFormat } from '@supertool/config/src/api-limits/transaction-export';
 import { useFocusAfterPending } from '@supertool/lib/src/focus-after-pending/use-focus-after-pending';
+import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 
 import type { ExportTransactionsAction } from '../../api/create-export-transactions-action';
 import type { ExportFilterQuery } from '../../model/export-filter-query';
@@ -40,7 +41,7 @@ export const useExportMenu = ({
     setErrorCode(null);
 
     startTransition(async () => {
-      const result = await exportAction({ ...filters, format });
+      const result = await requestAction(async () => exportAction({ ...filters, format }));
 
       if (result.status === 'error') {
         setErrorCode(result.code);

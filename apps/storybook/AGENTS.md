@@ -29,6 +29,7 @@ pnpm turbo run test --filter=@supertool/storybook --force   # every story and th
 - A story with the tag `reduced-motion` first asserts that the media query matches, so in `storybook dev` it is red unless your browser asks for less motion. `Skeleton.stories.tsx` is the example.
 - `@supertool/core` and `@supertool/config` are built to CommonJS, which Vite does not convert for a linked package. The aliases in `.storybook/main.ts` read their source instead (T-110).
 - `@supertool/lib/src/i18n-navigation/navigation` loads `next/navigation`, which fails in Vite with "process is not defined". An alias in `.storybook/main.ts` replaces it with `.storybook/navigation-stub.tsx`, whose `Link` is a plain `<a>`. A story whose component uses another export of the module needs it in the stub.
+- `next/navigation` itself has an alias too, `.storybook/next-navigation-stub.ts`, because `@supertool/lib/src/i18n-navigation/request-action` imports `unstable_rethrow` from it. The stub does nothing: no action of a story redirects. It has the same rule for another export.
 
 ## Stories
 
