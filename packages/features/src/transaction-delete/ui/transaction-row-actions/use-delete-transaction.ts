@@ -1,6 +1,9 @@
+import type { RefObject } from 'react';
+
 import { useState, useTransition } from 'react';
 
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
+import { useFocusAfterPending } from '@supertool/lib/src/focus-after-pending/use-focus-after-pending';
 import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 
 import type {
@@ -14,6 +17,7 @@ interface UseDeleteTransactionParams {
 }
 
 interface UseDeleteTransactionResult {
+  confirmRef: RefObject<HTMLButtonElement | null>;
   isOpen: boolean;
   isPending: boolean;
   errorCode: string | null;
@@ -28,6 +32,7 @@ export const useDeleteTransaction = ({
   const [isOpen, setIsOpen] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const confirmRef = useFocusAfterPending(isPending);
 
   const handleOpenChange = (isNextOpen: boolean): void => {
     if (isPending) {
@@ -55,5 +60,5 @@ export const useDeleteTransaction = ({
     });
   };
 
-  return { isOpen, isPending, errorCode, handleOpenChange, handleConfirm };
+  return { confirmRef, isOpen, isPending, errorCode, handleOpenChange, handleConfirm };
 };

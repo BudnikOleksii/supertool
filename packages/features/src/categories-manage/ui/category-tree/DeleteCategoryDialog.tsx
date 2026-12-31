@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
+import { useFocusAfterPending } from '@supertool/lib/src/focus-after-pending/use-focus-after-pending';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -63,6 +64,7 @@ export const DeleteCategoryDialog: FC<Props> = ({
     onClose,
   });
 
+  const confirmRef = useFocusAfterPending(isPending);
   const isReassign = mode === 'reassign';
 
   return (
@@ -139,6 +141,7 @@ export const DeleteCategoryDialog: FC<Props> = ({
             </Button>
           </AlertDialogCancel>
           <AlertDialogAction
+            ref={confirmRef}
             onClick={(event) => {
               event.preventDefault();
               handleConfirm();

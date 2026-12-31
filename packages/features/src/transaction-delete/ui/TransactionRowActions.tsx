@@ -63,10 +63,11 @@ export const TransactionRowActions: FC<Props> = ({
     [PERIOD_SEARCH_PARAM]: period,
     ...buildTransactionsRedirectQuery(page, view),
   };
-  const { isOpen, isPending, errorCode, handleOpenChange, handleConfirm } = useDeleteTransaction({
-    deleteAction,
-    input: { id, period, page, locale, view },
-  });
+  const { confirmRef, isOpen, isPending, errorCode, handleOpenChange, handleConfirm } =
+    useDeleteTransaction({
+      deleteAction,
+      input: { id, period, page, locale, view },
+    });
 
   return (
     <div className={styles.actions}>
@@ -120,6 +121,7 @@ export const TransactionRowActions: FC<Props> = ({
               </Button>
             </AlertDialogCancel>
             <AlertDialogAction
+              ref={confirmRef}
               onClick={(event) => {
                 event.preventDefault();
                 handleConfirm();

@@ -39,6 +39,7 @@ export const DeleteAccountSection: FC<Props> = ({ email, deleteAction }) => {
   const translate = useTranslations(I18N_NAMESPACE.deleteAccount);
   const translateError = useTranslations(`${I18N_NAMESPACE.deleteAccount}.errors`);
   const {
+    confirmRef,
     isOpen,
     errorCode,
     isPending,
@@ -100,6 +101,7 @@ export const DeleteAccountSection: FC<Props> = ({ email, deleteAction }) => {
                 </Button>
               </AlertDialogCancel>
               <AlertDialogAction
+                ref={confirmRef}
                 onClick={(event) => {
                   event.preventDefault();
                   void handleSubmit(handleConfirm)();

@@ -284,3 +284,90 @@ describe('DeleteAccountSection: a close while the delete runs', () => {
     });
   });
 });
+
+type DeleteResult = Awaited<ReturnType<DeleteAccountAction>>;
+
+const FAILED_RESULT: DeleteResult = { status: 'error', code: 'UNKNOWN' };
+
+const waitForConfirmButton = async ({ isDisabled }: { isDisabled: boolean }): Promise<void> => {
+  await waitFor(() => {
+    expect(getConfirmButton()).toHaveProperty('disabled', isDisabled);
+  });
+};
+
+const openWithEmail = async (): Promise<void> => {
+  renderSection();
+  openDialog();
+  await waitFor(() => {
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+  });
+  typeEmail();
+  await waitForConfirmButton({ isDisabled: false });
+};
+
+const confirmWithFocus = async (): Promise<void> => {
+  getConfirmButton().focus();
+  fireEvent.click(getConfirmButton());
+  await waitForConfirmButton({ isDisabled: true });
+};
+
+const focusEmailField = (): void => {
+  act(() => {
+    screen.getByPlaceholderText('Enter your email address').focus();
+  });
+};
+
+describe('DeleteAccountSection: the focus after a delete that fails', () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it.each<[string, () => Promise<DeleteResult>]>([
+    ['an error', async () => FAILED_RESULT],
+    ['no answer', async () => Promise.reject(new TypeError('Failed to fetch'))],
+  ])('returns to the confirm button after %s', async (_name, settle) => {
+    const { promise, resolve } = prepareDeferred<undefined>();
+    deleteAccount.mockReturnValueOnce(promise.then(settle));
+    await openWithEmail();
+    await confirmWithFocus();
+    act(() => {
+      getConfirmButton().blur();
+    });
+
+    resolve(undefined);
+    await screen.findByRole('alert');
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(getConfirmButton());
+    });
+  });
+
+  it.each<[string, () => Promise<void>]>([
+    [
+      'from which the user confirmed with Enter',
+      async () => {
+        focusEmailField();
+        await submitWithEnter();
+      },
+    ],
+    [
+      'to which the user moved it during the request',
+      async () => {
+        await confirmWithFocus();
+        focusEmailField();
+      },
+    ],
+  ])('stays in the email field %s', async (_name, confirm) => {
+    const { promise, resolve } = prepareDeferred<DeleteResult>();
+    deleteAccount.mockReturnValueOnce(promise);
+    await openWithEmail();
+    await confirm();
+    await waitForConfirmButton({ isDisabled: true });
+
+    resolve(FAILED_RESULT);
+    await screen.findByRole('alert');
+    await waitForConfirmButton({ isDisabled: false });
+
+    expect(document.activeElement).toBe(screen.getByPlaceholderText('Enter your email address'));
+  });
+});
