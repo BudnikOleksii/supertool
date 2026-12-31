@@ -99,7 +99,7 @@ When the concept and the owner's comments leave no open question, skip steps 4 t
    - **A story is a vertical slice** one agent finishes in one context: something a user or a caller can see works after it. A pure schema or refactoring story only when the next ones cannot start without it. A story that needs more than about ten acceptance items, or touches the API, the database and several screens at once, is two stories.
    - **Self-contained.** The issue is made from the file alone (T-120): the file holds all its behaviours and criteria, and does not say "see the PRD" for a requirement.
    - **Testable.** Each behaviour names a trigger and a result. "Works well" and "is fast" are not criteria.
-   - **The order is the numbers.** `Depends on:` names earlier stories only. Name a risky path of `afk.config.json` (a migration, `apps/api/src/auth/**`) in `## Notes`, because its pull request waits for the owner.
+   - **The order is the numbers.** `Depends on:` names earlier stories only. Name a risky path of `afk.config.json` (`apps/api/src/auth/**`, a CI workflow) in `## Notes`, because its pull request waits for the owner.
    - The living spec of the capability is named in `## Notes`. You write no delta (T-156).
 4. `## Architecture impact`: "None", with the reason, or what changes. A real impact edits `docs/architecture/target-architecture.md` in the same pull request.
 5. Read the result once as a team lead who knows only one story file. Then run `pnpm gates fmt:check afk:prds ai:check` and fix what it names.

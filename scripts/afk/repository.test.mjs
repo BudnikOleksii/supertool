@@ -92,12 +92,7 @@ describe('afk.config.json', () => {
 
     expect(config.humans).toEqual(['BudnikOleksii']);
     expect(config.riskyPaths).toEqual(
-      expect.arrayContaining([
-        'apps/api/src/database/migrations/**',
-        'apps/api/src/auth/**',
-        'packages/adapters/auth/**',
-        '**/openapi.json',
-      ]),
+      expect.arrayContaining(['apps/api/src/auth/**', 'packages/adapters/auth/**']),
     );
   });
 
@@ -195,6 +190,7 @@ describe('the gates of a pull request that changes the generated API client (T-1
     'packages/adapters/backend-api/src/generated/client/client.gen.ts',
   ];
   const MIGRATION_FILE = 'apps/api/src/database/migrations/0007_add.sql';
+  const AUTH_FILE = 'apps/api/src/auth/auth.module.ts';
 
   const evaluateReviewedPull = async (fileNameList) => {
     const ctx = createTestContext({ config: { ...loadConfig(), humans: [OWNER_LOGIN] } });
@@ -233,12 +229,18 @@ describe('the gates of a pull request that changes the generated API client (T-1
     expect(result).toMatchObject({ risky: false, riskyFileList: [], result: GATE_STATUS.PASS });
   });
 
-  it('waits for approved when another risky path changes too', async () => {
+  it('needs no approval when a migration comes with generated files (T-167)', async () => {
     const result = await evaluateReviewedPull([...GENERATED_FILE_LIST, MIGRATION_FILE]);
+
+    expect(result).toMatchObject({ risky: false, riskyFileList: [], result: GATE_STATUS.PASS });
+  });
+
+  it('waits for approved when another risky path changes too', async () => {
+    const result = await evaluateReviewedPull([...GENERATED_FILE_LIST, AUTH_FILE]);
 
     expect(result).toMatchObject({
       risky: true,
-      riskyFileList: [MIGRATION_FILE],
+      riskyFileList: [AUTH_FILE],
       result: GATE_STATUS.PENDING,
       waitingOnList: [WAITING_ON.HUMAN],
     });

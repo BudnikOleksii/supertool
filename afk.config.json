@@ -123,10 +123,8 @@
   "backpressure": { "ideas": 5, "bugs": 10 },
   "focusAreas": ["ux", "accessibility", "performance", "features", "competitors"],
   "riskyPaths": [
-    "apps/api/src/database/migrations/**",
     "apps/api/src/auth/**",
     "packages/adapters/auth/**",
-    "**/openapi.json",
     "scripts/afk/**",
     "afk.config.json",
     ".claude/**",
