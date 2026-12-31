@@ -67,7 +67,7 @@ describe('afk.config.json', () => {
     const config = loadConfig();
 
     expect(config.autoMerge).toBe(true);
-    expect(config.budgets).toEqual({ dailyUsd: 400, storyUsd: 30 });
+    expect(config.budgets).toEqual({ dailyUsd: 150, storyUsd: 30 });
   });
 
   it('names the branch prefix, the story tests and the env examples of this project', () => {
