@@ -80,22 +80,22 @@ afterEach(() => {
 });
 
 const SAVE_CASE_LIST = [
-  { name: 'create', save: createDish, request: create, requestArguments: [BODY] },
+  { name: 'create', save: createDish, request: create, requestArgumentList: [BODY] },
   {
     name: 'update',
     save: async (input: CreateDishInput) => updateDish({ ...input, id: 'new' }),
     request: update,
-    requestArguments: ['new', BODY],
+    requestArgumentList: ['new', BODY],
   },
 ] as const;
 
-describe.each(SAVE_CASE_LIST)('$name a dish', ({ save, request, requestArguments }) => {
+describe.each(SAVE_CASE_LIST)('$name a dish', ({ save, request, requestArgumentList }) => {
   it('sends whole calories and a clean name, and refreshes the list', async () => {
     expect(await save({ values: VALUES, place: FIRST_PLACE, locale: 'en' })).toEqual({
       status: 'success',
       place: FIRST_PLACE,
     });
-    expect(request).toHaveBeenCalledExactlyOnceWith(...requestArguments);
+    expect(request).toHaveBeenCalledExactlyOnceWith(...requestArgumentList);
     expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/dishes');
   });
 

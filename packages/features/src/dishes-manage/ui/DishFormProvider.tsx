@@ -42,13 +42,15 @@ export const DishFormProvider: FC<PropsWithChildren<Props>> = ({
     }
   };
 
-  const { contextValue, isOpen, isPending, dish, errorCode, handleClose, saveDish } = useSaveDish({
-    createAction,
-    updateAction,
-    place,
-    locale,
-    onSaved: showPlace,
-  });
+  const { contextValue, isOpen, isPending, dish, errorCode, handleClose, handleSave } = useSaveDish(
+    {
+      createAction,
+      updateAction,
+      place,
+      locale,
+      onSaved: showPlace,
+    },
+  );
 
   return (
     <DishFormContext value={contextValue}>
@@ -66,7 +68,7 @@ export const DishFormProvider: FC<PropsWithChildren<Props>> = ({
           isPending={isPending}
           errorCode={errorCode}
           nameRef={nameRef}
-          onSave={saveDish}
+          onSave={handleSave}
           onCancel={handleClose}
         />
       </Dialog>

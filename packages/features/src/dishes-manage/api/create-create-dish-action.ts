@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import type { DishesApi } from '@supertool/core/src/ports/backend-api';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
 import { buildDishRequestBody } from '@supertool/entities/src/dish/model/build-dish-request-body';
 import type { DishFormValues } from '@supertool/entities/src/dish/model/dish-form-schema';
@@ -20,6 +21,16 @@ export interface CreateDishInput {
   locale: string;
 }
 
+const storeDish = async (dishesApi: DishesApi, values: DishFormValues) => {
+  try {
+    const { id } = await dishesApi.create(buildDishRequestBody(values));
+
+    return { status: 'success', id } as const;
+  } catch (error) {
+    return toActionState(error);
+  }
+};
+
 export const createCreateDishAction =
   ({ backendApi: { dishes } }: Pick<ServerPorts, 'backendApi'>) =>
   async ({ values, place, locale }: CreateDishInput): Promise<SaveDishResult> => {
@@ -29,17 +40,18 @@ export const createCreateDishAction =
       return { status: 'error', code: ErrorCode.ValidationError };
     }
 
-    try {
-      const { id } = await dishes.create(buildDishRequestBody(parsed.data));
-      revalidatePath(ROUTES.dishes);
+    const stored = await storeDish(dishes, parsed.data);
 
-      return {
-        status: 'success',
-        place: await findDishPlace({ dishesApi: dishes, id, place, locale }),
-      };
-    } catch (error) {
-      return toActionState(error);
+    if (stored.status === 'error') {
+      return stored;
     }
+
+    revalidatePath(ROUTES.dishes);
+
+    return {
+      status: 'success',
+      place: await findDishPlace({ dishesApi: dishes, id: stored.id, place, locale }),
+    };
   };
 
 export type CreateDishAction = ReturnType<typeof createCreateDishAction>;

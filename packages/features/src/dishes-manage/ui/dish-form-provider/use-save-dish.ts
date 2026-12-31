@@ -28,7 +28,7 @@ export const useSaveDish = ({
     useFormState();
   const [isPending, startTransition] = useTransition();
 
-  const saveDish = (values: DishFormValues): void => {
+  const handleSave = (values: DishFormValues): void => {
     setErrorCode(null);
     startTransition(async () => {
       const input = { values, place, locale };
@@ -52,5 +52,5 @@ export const useSaveDish = ({
     }
   };
 
-  return { contextValue, isOpen, isPending, dish, errorCode, handleClose, saveDish };
+  return { contextValue, isOpen, isPending, dish, errorCode, handleClose, handleSave };
 };

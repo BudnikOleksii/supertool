@@ -6,6 +6,7 @@ import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-ser
 
 import { loadDishesPage } from './load-dishes-page';
 import {
+  FAILED_REQUEST_ERROR,
   LOCALE,
   NEW_USER_PROFILE,
   REDIRECT_SIGNAL,
@@ -47,8 +48,11 @@ describe('loadDishesPage', () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it('opens the sign-in when the session has ended', async () => {
-    me.mockRejectedValue(SIGNED_OUT_ERROR);
+  it.each([
+    ['the session has ended', SIGNED_OUT_ERROR],
+    ['the profile cannot be read', FAILED_REQUEST_ERROR],
+  ])('opens the sign-in when %s', async (_name, error) => {
+    me.mockRejectedValue(error);
 
     await expect(loadDishesPage({ locale: LOCALE, searchParams: {} })).rejects.toBe(
       REDIRECT_SIGNAL,
