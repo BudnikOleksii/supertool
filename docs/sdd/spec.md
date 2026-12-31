@@ -25,6 +25,7 @@ docs/sdd/evals/<role>/               eval cases of a role and the records of its
 docs/specs/<capability>/spec.md      living behaviour specs
 docs/changes/<issue>-<slug>/         one active change per story
 docs/changes/archive/<date>-<slug>/  completed changes
+docs/product/<slug>/brief.md         the brief of a new tool (section 3.8)
 docs/product/prds/<NNN>-<slug>/      PRDs and story files (discovery half)
 ```
 
@@ -168,6 +169,12 @@ One tick gives one pull request with the label `PRD` a verdict for its head SHA;
 **After it.** The owner closes the idea or sets `approved concept`, and the product manager takes over (§3.5). An approved concept keeps `initial concept`; it counts neither for the limit nor for the inbox.
 
 **The web.** Only the researcher needs it. The repository is public and so is a search: a query names nothing about the owner, their data or this project.
+
+### 3.8 The brief of a new tool (T-164)
+
+The skill `afk-setup` is not a role and has no tick: the owner runs `/afk-setup <idea>` in a session. It interviews the owner in rounds, cuts the idea down to one first version and writes `docs/product/<slug>/brief.md`. After the brief is merged, it files one concept for the first version, with the labels `idea` and `initial concept`. The owner sets `approved concept`, and the product manager takes over (section 3.5). The skill writes no code, PRD or story.
+
+The repository is public, so a brief holds no personal facts of the owner.
 
 ## 4. Labels
 
