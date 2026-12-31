@@ -11,7 +11,7 @@ import type { DiaryDayResponseDto } from './dtos/diary-day-response.dto';
 import type { DiaryEntryResponseDto } from './dtos/diary-entry-response.dto';
 import type { UpdateDiaryEntryDto } from './dtos/update-diary-entry.dto';
 import type { CreateEntryInput, EntryChange } from './food-diary.repository';
-import type { DishEntryInput, FoodEntryInput } from './read-entry-input';
+import type { DishEntryInput, FoodEntryInput } from './parse-entry-input';
 
 import { ENV } from '../../app/env.schema';
 import { getDateInTimeZone } from '../../shared/dates/get-date-in-time-zone';
@@ -19,7 +19,7 @@ import { DishesService } from '../dishes/dishes.service';
 import { calculateEntryCalories } from './calculate-entry-calories';
 import { findQuantityProblem } from './find-quantity-problem';
 import { FoodDiaryRepository } from './food-diary.repository';
-import { readEntryInput } from './read-entry-input';
+import { parseEntryInput } from './parse-entry-input';
 
 interface ReadDayInput {
   userId: string;
@@ -47,7 +47,7 @@ const checkQuantity = (measure: DishMeasure, quantity: number): void => {
   }
 };
 
-const readName = (name: string | undefined): string | null => name || null;
+const normalizeName = (name: string | undefined): string | null => name || null;
 
 const buildDishChange = (
   measure: DishMeasure,
@@ -72,7 +72,7 @@ const buildFoodChange = ({ quantity, calories, name }: UpdateDiaryEntryDto): Ent
     throw buildRefusal('quantity must not be sent for one-off food');
   }
 
-  return { calories, name: name === undefined ? undefined : readName(name) };
+  return { calories, name: name === undefined ? undefined : normalizeName(name) };
 };
 
 @Injectable()
@@ -101,7 +101,7 @@ export class FoodDiaryService {
     { date, ...values }: CreateDiaryEntryDto,
   ): Promise<DiaryEntryResponseDto> {
     checkDate(date, this.getToday());
-    const input = readEntryInput(values);
+    const input = parseEntryInput(values);
 
     if (input.kind === 'wrong') {
       throw buildRefusal(input.message);
@@ -173,7 +173,7 @@ export class FoodDiaryService {
     input: DishEntryInput | FoodEntryInput,
   ): Promise<Omit<CreateEntryInput, 'userId' | 'date'>> {
     if (input.kind === 'food') {
-      return { name: readName(input.name), calories: input.calories, dishValues: null };
+      return { name: normalizeName(input.name), calories: input.calories, dishValues: null };
     }
 
     const { dishId, quantity } = input;

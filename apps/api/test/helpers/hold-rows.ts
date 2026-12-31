@@ -59,3 +59,6 @@ export const holdRecurringTransaction = async (
      VALUES ($1, $2, $3, 'expense', '15.00', 'UAH', '2099-01-01', 'month', 1)`,
     [generateId(), userId, categoryId],
   );
+
+export const holdDeletedDish = async (pool: Pool, dishId: string): Promise<HeldRow> =>
+  holdRow(pool, 'DELETE FROM dishes WHERE id = $1', [dishId]);

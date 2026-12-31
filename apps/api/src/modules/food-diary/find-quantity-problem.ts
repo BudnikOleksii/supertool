@@ -11,6 +11,7 @@ import {
 } from '@supertool/config/src/api-limits/food-diary';
 
 interface QuantityRule {
+  kind: string;
   min: number;
   max: number;
   maxDecimals: number;
@@ -18,19 +19,23 @@ interface QuantityRule {
 
 const QUANTITY_RULE_BY_MEASURE: Readonly<Record<DishMeasure, QuantityRule>> = {
   [DISH_MEASURE.portion]: {
+    kind: `a number with at most ${DIARY_PORTIONS_MAX_DECIMALS} decimals`,
     min: DIARY_MIN_PORTIONS,
     max: DIARY_MAX_PORTIONS,
     maxDecimals: DIARY_PORTIONS_MAX_DECIMALS,
   },
-  [DISH_MEASURE.hundredGrams]: { min: DIARY_MIN_GRAMS, max: DIARY_MAX_GRAMS, maxDecimals: 0 },
+  [DISH_MEASURE.hundredGrams]: {
+    kind: 'a whole number',
+    min: DIARY_MIN_GRAMS,
+    max: DIARY_MAX_GRAMS,
+    maxDecimals: 0,
+  },
 };
 
 export const findQuantityProblem = (measure: DishMeasure, quantity: number): string | null => {
-  const { min, max, maxDecimals } = QUANTITY_RULE_BY_MEASURE[measure];
+  const { kind, min, max, maxDecimals } = QUANTITY_RULE_BY_MEASURE[measure];
   const isAllowed =
     quantity >= min && quantity <= max && new Decimal(quantity).decimalPlaces() <= maxDecimals;
 
-  return isAllowed
-    ? null
-    : `quantity must be a number from ${min} to ${max} with at most ${maxDecimals} decimals`;
+  return isAllowed ? null : `quantity must be ${kind} from ${min} to ${max}`;
 };

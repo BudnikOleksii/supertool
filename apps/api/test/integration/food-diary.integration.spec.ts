@@ -15,11 +15,14 @@ import { buildTestUser } from '../helpers/auth-client.js';
 import {
   authClient,
   httpClient,
+  requirePool,
   startApiWithoutTimer,
   startDatabase,
   stopDatabase,
 } from '../helpers/fixed-date-api.js';
+import { holdDeletedDish } from '../helpers/hold-rows.js';
 import { BOOT_TIMEOUT_MS } from '../helpers/postgres-container.js';
+import { waitForBlockedConnections } from '../helpers/wait-for-blocked-connections.js';
 
 interface EntryBody {
   id: string;
@@ -204,18 +207,33 @@ describe('food diary: record and read', () => {
     expect(dishList.data).toEqual([]);
   });
 
-  it('keeps the days apart, in the order of the recording', async () => {
+  it('answers with the entries in the order of the recording', async () => {
     const cookie = await createAccount();
-    const nameList = ['c', 'a', 'b'];
-    await nameList.reduce(async (previous, name) => {
-      await previous;
-      await record(cookie, { calories: 100, name });
-    }, Promise.resolve());
-    await record(cookie, { ...APPLE, date: YESTERDAY });
-    const today = await readDay(cookie, 'today');
+    await record(cookie, { calories: 100, name: 'a' });
+    await record(cookie, { calories: 100, name: 'b' });
+    const { id: earliestId } = await record(cookie, { calories: 100, name: 'c' });
+    await requirePool().query(
+      "UPDATE diary_entries SET created_at = created_at - interval '1 hour' WHERE id = $1",
+      [earliestId],
+    );
 
-    expect(today).toMatchObject({ date: TODAY, isToday: true, calories: 300 });
-    expect(today.entryList.map(({ name }) => name)).toEqual(nameList);
+    const { entryList } = await readDay(cookie, TODAY);
+
+    expect(entryList.map(({ name }) => name)).toEqual(['c', 'a', 'b']);
+  });
+
+  it('keeps the days apart', async () => {
+    const cookie = await createAccount();
+    await record(cookie, { calories: 100 });
+    await record(cookie, { calories: 200 });
+    await record(cookie, { ...APPLE, date: YESTERDAY });
+
+    expect(await readDay(cookie, 'today')).toMatchObject({
+      date: TODAY,
+      isToday: true,
+      entryList: [{ calories: 100 }, { calories: 200 }],
+      calories: 300,
+    });
     expect(await readDay(cookie, YESTERDAY)).toMatchObject({
       isToday: false,
       entryList: [APPLE],
@@ -227,6 +245,22 @@ describe('food diary: record and read', () => {
       entryList: [],
       calories: 0,
     });
+  });
+});
+
+describe('food diary: a dish that is deleted at the same moment', () => {
+  it('answers 404 and stores nothing when the dish goes before the entry is stored', async () => {
+    const cookie = await createAccount();
+    const dishId = await createDish(cookie, SOUP);
+    const { commit } = await holdDeletedDish(requirePool(), dishId);
+
+    const [response] = await Promise.all([
+      postJson(ENTRIES_PATH, { date: TODAY, dishId, quantity: 1 }, cookie),
+      waitForBlockedConnections(requirePool(), 1).finally(commit),
+    ]);
+
+    await expectRefusal(response, HTTP_STATUS_CODE.NotFound, ErrorCode.NotFound);
+    expect(await readDay(cookie, TODAY)).toMatchObject({ entryList: [], calories: 0 });
   });
 });
 

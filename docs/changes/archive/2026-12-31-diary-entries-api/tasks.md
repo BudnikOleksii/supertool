@@ -11,13 +11,13 @@ Story: #465
 | B1 | `diary`: "records ... of ... as ... kcal" |
 | B2 | `calculate-entry-calories.spec.ts`; `diary` stores the results |
 | B3 | `diary`: "records one-off food without a dish" |
-| B4 | `diary`: "keeps the days apart, in the order of the recording" |
+| B4 | `diary`: "answers with the entries in the order of the recording", "keeps the days apart" |
 | B5 | `diary`: "corrects a quantity ...", "changes the calories and the name of one-off food", "refuses a change that does not fit the entry ..." |
 | B6 | `diary`: "deletes only the named entry ..." |
 | B7 | `diary`: "keeps an entry as it was ...", "corrects a quantity with the old calories ..." |
 | B8 | `food-diary.service.spec.ts`: "takes today from the time zone ..."; `diary`: "refuses to read the day ..." |
 | B9 | `diary`: "refuses a wrong new entry and stores nothing"; `find-quantity-problem.spec.ts` |
-| B10 | `diary`: "answers 404 ...", "answers 401 ..."; `delete-account.integration.spec.ts` |
+| B10 | `diary`: "answers 404 ...", also for a dish that is deleted at the same moment, "answers 401 ..."; `delete-account.integration.spec.ts` |
 
 ## Decisions
 

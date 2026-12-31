@@ -21,7 +21,7 @@ type EntryValues = Omit<CreateDiaryEntryDto, 'date'>;
 
 const buildWrongInput = (message: string): WrongEntryInput => ({ kind: 'wrong', message });
 
-const readDishInput = (
+const parseDishInput = (
   dishId: string,
   { quantity, name }: EntryValues,
 ): DishEntryInput | WrongEntryInput => {
@@ -34,7 +34,7 @@ const readDishInput = (
     : buildWrongInput('name must not be sent with dishId');
 };
 
-export const readEntryInput = (
+export const parseEntryInput = (
   values: EntryValues,
 ): DishEntryInput | FoodEntryInput | WrongEntryInput => {
   const { dishId, calories, quantity, name } = values;
@@ -44,7 +44,7 @@ export const readEntryInput = (
   }
 
   if (dishId !== undefined) {
-    return readDishInput(dishId, values);
+    return parseDishInput(dishId, values);
   }
 
   if (calories === undefined) {
