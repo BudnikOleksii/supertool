@@ -44,6 +44,7 @@ const MESSAGES = {
       unsupportedFileType: 'Unsupported file type.',
       fileEmpty: 'The file is empty.',
       fileTooLarge: 'The file is larger than {maxSize}. Choose a smaller file.',
+      NO_TRANSACTIONS: 'The file has no transactions. Choose a file with at least one transaction.',
       VALIDATION_ERROR: 'The file could not be imported.',
       UNKNOWN: 'Something went wrong. Please try again.',
     },

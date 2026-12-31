@@ -35,6 +35,7 @@
     "unsupportedFileType": "Unsupported file type. Only .json and .csv files are accepted.",
     "fileEmpty": "The file is empty.",
     "fileTooLarge": "The file is larger than {maxSize}. Choose a smaller file.",
+    "NO_TRANSACTIONS": "The file has no transactions. Choose a file with at least one transaction.",
     "VALIDATION_ERROR": "The file could not be imported. Review the issues below, fix the file, and try again.",
     "UNKNOWN": "Something went wrong. Please try again."
   }

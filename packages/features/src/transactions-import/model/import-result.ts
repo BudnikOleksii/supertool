@@ -1,3 +1,4 @@
+import type { TransactionImportRefusalReason } from '@supertool/config/src/api-limits/transaction-import';
 import type {
   TransactionImportPreviewResponseDto,
   TransactionImportResponseDto,
@@ -7,7 +8,11 @@ import type { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 import type { ImportFileCheckErrorKey } from './check-import-file';
 
-export type ImportErrorKey = ErrorCode | typeof UNKNOWN_ERROR_CODE | ImportFileCheckErrorKey;
+export type ImportErrorKey =
+  | ErrorCode
+  | typeof UNKNOWN_ERROR_CODE
+  | ImportFileCheckErrorKey
+  | TransactionImportRefusalReason;
 
 export interface ImportActionError {
   status: 'error';

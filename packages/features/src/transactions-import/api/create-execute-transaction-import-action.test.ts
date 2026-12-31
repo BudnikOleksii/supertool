@@ -156,6 +156,33 @@ describe('createExecuteTransactionImportAction', () => {
     });
   });
 
+  it.each([
+    ['the reason of a file without transactions', { reason: 'NO_TRANSACTIONS' }, 'NO_TRANSACTIONS'],
+    ['the code for an unknown reason', { reason: 'OTHER_REASON' }, 'VALIDATION_ERROR'],
+    [
+      'the code for a reason that is not a text',
+      { reason: ['NO_TRANSACTIONS'] },
+      'VALIDATION_ERROR',
+    ],
+    ['the code for details that are null', null, 'VALIDATION_ERROR'],
+  ])('returns %s', async (_name, details, expectedCode) => {
+    importExecute.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.ValidationError,
+        message: 'File contains no transaction rows',
+        statusCode: HTTP_STATUS_CODE.BadRequest,
+        details,
+      }),
+    );
+
+    const actual = await executeTransactionImport(
+      prepareImportFormData(new File(['[]'], 'transactions.json')),
+    );
+
+    expect(actual).toEqual({ status: 'error', code: expectedCode });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
   it('maps an API error code without revalidating', async () => {
     importExecute.mockRejectedValue(
       new AppError({

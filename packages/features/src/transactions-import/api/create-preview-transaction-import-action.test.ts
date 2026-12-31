@@ -179,3 +179,31 @@ describe('createPreviewTransactionImportAction', () => {
     expect(actual).toEqual({ status: 'error', code: 'UNKNOWN' });
   });
 });
+
+describe('createPreviewTransactionImportAction: the reason of a refusal', () => {
+  it.each([
+    ['the reason of a file without transactions', { reason: 'NO_TRANSACTIONS' }, 'NO_TRANSACTIONS'],
+    ['the code for an unknown reason', { reason: 'OTHER_REASON' }, 'VALIDATION_ERROR'],
+    [
+      'the code for a reason that is not a text',
+      { reason: ['NO_TRANSACTIONS'] },
+      'VALIDATION_ERROR',
+    ],
+    ['the code for details that are null', null, 'VALIDATION_ERROR'],
+  ])('returns %s', async (_name, details, expectedCode) => {
+    importPreview.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.ValidationError,
+        message: 'File contains no transaction rows',
+        statusCode: HTTP_STATUS_CODE.BadRequest,
+        details,
+      }),
+    );
+
+    const actual = await previewTransactionImport(
+      prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
+    );
+
+    expect(actual).toEqual({ status: 'error', code: expectedCode });
+  });
+});

@@ -483,6 +483,44 @@ describe('TransactionsImportService', () => {
       expect(repositoryDouble.runImport).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['an empty JSON array', buildJsonFile([])],
+      ['a header-only CSV', buildCsvFile([])],
+    ])(
+      'gives the reason of a refused file for %s, in the preview and the import',
+      async (_label, inputFile) => {
+        const repositoryDouble = buildRepositoryDouble();
+        const service = buildService(repositoryDouble);
+
+        const bodyList = await Promise.all([
+          getBadRequestBody(service.previewImport('user-id', inputFile)),
+          getBadRequestBody(service.importTransactions('user-id', inputFile)),
+        ]);
+
+        bodyList.forEach((body) => {
+          expect(body).toMatchObject({ code: ErrorCode.ValidationError });
+          expect(body['details']).toEqual({ reason: 'NO_TRANSACTIONS' });
+        });
+        expect(repositoryDouble.runImport).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['a wrong row', buildJsonFile([{ ...VALID_IMPORT_ROW, Amount: 'abc' }])],
+      ['invalid JSON', buildFile('import.json', '{nope')],
+    ])('gives no reason for %s', async (_label, inputFile) => {
+      const service = buildService(buildRepositoryDouble());
+
+      const bodyList = await Promise.all([
+        getBadRequestBody(service.previewImport('user-id', inputFile)),
+        getBadRequestBody(service.importTransactions('user-id', inputFile)),
+      ]);
+
+      bodyList.forEach((body) => {
+        expect(body['details'] ?? {}).not.toHaveProperty('reason');
+      });
+    });
+
     it('rejects a file above the row cap', async () => {
       const service = buildService(buildRepositoryDouble());
       const overflowRowList = Array.from(

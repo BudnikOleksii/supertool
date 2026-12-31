@@ -2,7 +2,10 @@ import { BadRequestException, ConflictException, Inject, Injectable } from '@nes
 import { parse } from 'csv-parse/sync';
 import { extname } from 'node:path';
 
-import { TRANSACTION_IMPORT_MAX_ROWS } from '@supertool/config/src/api-limits/transaction-import';
+import {
+  TRANSACTION_IMPORT_MAX_ROWS,
+  TRANSACTION_IMPORT_REFUSAL_REASON,
+} from '@supertool/config/src/api-limits/transaction-import';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 import type {
@@ -113,7 +116,9 @@ const parseRawRowList = (file: Express.Multer.File): unknown[] => {
 
 const assertRowListBounds = (rawRowList: unknown[]): void => {
   if (rawRowList.length === NO_ROWS) {
-    throwValidationError('File contains no transaction rows');
+    throwValidationError('File contains no transaction rows', {
+      reason: TRANSACTION_IMPORT_REFUSAL_REASON.noTransactions,
+    });
   }
 
   if (rawRowList.length > TRANSACTION_IMPORT_MAX_ROWS) {

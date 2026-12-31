@@ -95,6 +95,30 @@ const MANY_ERRORS_FILE = {
   ),
 };
 
+const FILE_WITHOUT_TRANSACTIONS_LIST = [
+  {
+    name: 'only-header.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('Date,Category,Subcategory,Type,Amount,Currency,Note\n'),
+  },
+  { name: 'empty-list.json', mimeType: 'application/json', buffer: Buffer.from('[]') },
+];
+
+const NO_TRANSACTIONS_COPY_LIST = [
+  {
+    path: '/transactions/import',
+    previewButton: 'Preview import',
+    message: 'The file has no transactions. Choose a file with at least one transaction.',
+    issuesBelow: 'Review the issues below',
+  },
+  {
+    path: '/uk/transactions/import',
+    previewButton: 'Попередній перегляд',
+    message: 'У файлі немає транзакцій. Оберіть файл, у якому є принаймні одна транзакція.',
+    issuesBelow: 'Перегляньте проблеми нижче',
+  },
+];
+
 const FIRST_ROW_INDEX = 0;
 const OTHER_TAB_ROW_COUNT = 2;
 const OTHER_TAB_AMOUNT_LIST = ['UAH 80.00', 'UAH 120.50'];
@@ -187,6 +211,19 @@ test.describe('import', () => {
       page.getByRole('region', { name: 'Row errors' }).getByRole('listitem'),
     ).toHaveCount(LISTED_ERROR_COUNT);
   });
+
+  for (const { path, previewButton, message, issuesBelow } of NO_TRANSACTIONS_COPY_LIST) {
+    for (const file of FILE_WITHOUT_TRANSACTIONS_LIST) {
+      test(`says that ${file.name} has no transactions on ${path}`, async ({ page }) => {
+        await page.goto(path);
+        await page.locator('input[type="file"]').setInputFiles(file);
+        await page.getByRole('button', { name: previewButton }).click();
+
+        await expect(page.getByText(message, { exact: true })).toBeVisible();
+        await expect(page.getByText(issuesBelow)).toBeHidden();
+      });
+    }
+  }
 
   test('rejects an unsupported file type', async ({ page }) => {
     await page.goto('/transactions/import');

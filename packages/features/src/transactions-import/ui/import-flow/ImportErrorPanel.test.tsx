@@ -30,6 +30,10 @@ describe('ImportErrorPanel', () => {
   it.each([
     ['VALIDATION_ERROR', 'The file could not be imported.'],
     ['fileTooLarge', 'The file is larger than 5.2\u00A0MB. Choose a smaller file.'],
+    [
+      'NO_TRANSACTIONS',
+      'The file has no transactions. Choose a file with at least one transaction.',
+    ],
     ['CONFLICT', 'Something went wrong. Please try again.'],
   ] as const)('shows the message of %s', (code, text) => {
     render(<ImportErrorPanel error={{ status: 'error', code }} />, { wrapper: TestMessages });
