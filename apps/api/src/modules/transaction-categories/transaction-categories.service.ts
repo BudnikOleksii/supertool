@@ -140,7 +140,7 @@ export class TransactionCategoriesService {
   }
 
   async delete(userId: string, id: string, dto: DeleteCategoryDto): Promise<void> {
-    await this.repository.runInTransaction(async (repository) => {
+    await this.repository.runDeleteTransaction(async (repository) => {
       const category = await this.loadScopedOrThrow(id, userId, repository);
       const hasChildren = await repository.hasChildren(id, userId);
 

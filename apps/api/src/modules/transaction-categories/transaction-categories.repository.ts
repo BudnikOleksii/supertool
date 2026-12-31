@@ -6,6 +6,7 @@ import type { TransactionType } from '../../database/schemas/enums';
 import type { CategoryResponseDto } from './dtos/category-response.dto';
 import type { DefaultCategoriesResponseDto } from './dtos/default-categories-response.dto';
 
+import { checkIsCategoryLinkRefused } from '../../database/check-is-category-link-refused';
 import { DRIZZLE } from '../../database/database.constants';
 import { generateId } from '../../database/generate-id';
 import { recurringTransactions } from '../../database/schemas/recurring-transactions';
@@ -26,6 +27,7 @@ const childCategory = aliasedTable(transactionCategories, 'child_category');
 
 const EXISTS_LIMIT = 1;
 const ANCESTRY_MAX_DEPTH = 100;
+const DELETE_MAX_RUN_COUNT = 5;
 
 const CATEGORY_CONFLICT_TARGET = [
   transactionCategories.userId,
@@ -101,6 +103,21 @@ export class TransactionCategoriesRepository {
     callback: (repository: TransactionCategoriesRepository) => Promise<T>,
   ): Promise<T> {
     return this.db.transaction(async (tx) => callback(new TransactionCategoriesRepository(tx)));
+  }
+
+  async runDeleteTransaction<T>(
+    callback: (repository: TransactionCategoriesRepository) => Promise<T>,
+    runsLeft = DELETE_MAX_RUN_COUNT,
+  ): Promise<T> {
+    try {
+      return await this.runInTransaction(callback);
+    } catch (error) {
+      if (runsLeft <= 1 || !checkIsCategoryLinkRefused(error)) {
+        throw error;
+      }
+    }
+
+    return this.runDeleteTransaction(callback, runsLeft - 1);
   }
 
   async createDefaults(userId: string): Promise<DefaultCategoriesResponseDto> {

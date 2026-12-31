@@ -23,7 +23,7 @@ import { findNearDuplicateCategories } from '../../shared/transaction-import/fin
 import { normalizeTransactionType } from '../../shared/transaction-import/normalize-transaction-type';
 import { parseSeedDate } from '../../shared/transaction-import/parse-seed-date';
 import { planImport } from '../../shared/transaction-import/plan-import';
-import { checkIsMissingCategory } from '../check-is-missing-category';
+import { checkIsCategoryLinkRefused } from '../check-is-category-link-refused';
 import { generateId } from '../generate-id';
 import { runWithUserImportLock } from '../run-with-user-import-lock';
 import { transactionCategories } from '../schemas/transaction-categories';
@@ -229,7 +229,9 @@ const insertTransactionRows = async ({
   }, Promise.resolve(0));
 
 const rethrowInsertError = (error: unknown): never => {
-  throw checkIsMissingCategory(error) ? new ImportCategoryMissingError({ cause: error }) : error;
+  throw checkIsCategoryLinkRefused(error)
+    ? new ImportCategoryMissingError({ cause: error })
+    : error;
 };
 
 const storeRecords = async ({

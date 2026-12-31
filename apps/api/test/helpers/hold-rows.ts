@@ -47,3 +47,15 @@ export const holdImportedTransaction = async (
     [generateId(), userId, categoryId, record.Amount, record.Currency, record.Date, importKey],
   );
 };
+
+export const holdRecurringTransaction = async (
+  pool: Pool,
+  { userId, categoryId }: { userId: string; categoryId: string },
+): Promise<HeldRow> =>
+  holdRow(
+    pool,
+    `INSERT INTO recurring_transactions
+       (id, user_id, category_id, type, amount, currency, start_date, interval, step)
+     VALUES ($1, $2, $3, 'expense', '15.00', 'UAH', '2099-01-01', 'month', 1)`,
+    [generateId(), userId, categoryId],
+  );
