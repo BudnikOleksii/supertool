@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AnalyticsGetByCategoryData, AnalyticsGetByCategoryErrors, AnalyticsGetByCategoryResponses, AnalyticsGetCategoryBreakdownData, AnalyticsGetCategoryBreakdownErrors, AnalyticsGetCategoryBreakdownResponses, AnalyticsGetDailySpendingData, AnalyticsGetDailySpendingErrors, AnalyticsGetDailySpendingResponses, AnalyticsGetMonthlySummaryData, AnalyticsGetMonthlySummaryErrors, AnalyticsGetMonthlySummaryResponses, AnalyticsGetMonthlyTrendData, AnalyticsGetMonthlyTrendErrors, AnalyticsGetMonthlyTrendResponses, AnalyticsGetTopCategoriesData, AnalyticsGetTopCategoriesErrors, AnalyticsGetTopCategoriesResponses, DishesCreateData, DishesCreateErrors, DishesCreateResponses, DishesFindAllData, DishesFindAllErrors, DishesFindAllResponses, DishesFindOneData, DishesFindOneErrors, DishesFindOneResponses, DishesRemoveData, DishesRemoveErrors, DishesRemoveResponses, DishesUpdateData, DishesUpdateErrors, DishesUpdateResponses, HealthCheckData, HealthCheckErrors, HealthCheckResponses, RecurringTransactionsBulkDeleteData, RecurringTransactionsBulkDeleteErrors, RecurringTransactionsBulkDeleteResponses, RecurringTransactionsCreateData, RecurringTransactionsCreateErrors, RecurringTransactionsCreateResponses, RecurringTransactionsFindAllData, RecurringTransactionsFindAllErrors, RecurringTransactionsFindAllResponses, RecurringTransactionsFindOneData, RecurringTransactionsFindOneErrors, RecurringTransactionsFindOneResponses, RecurringTransactionsPauseData, RecurringTransactionsPauseErrors, RecurringTransactionsPauseResponses, RecurringTransactionsRemoveData, RecurringTransactionsRemoveErrors, RecurringTransactionsRemoveResponses, RecurringTransactionsResumeData, RecurringTransactionsResumeErrors, RecurringTransactionsResumeResponses, RecurringTransactionsUpdateData, RecurringTransactionsUpdateErrors, RecurringTransactionsUpdateResponses, TransactionCategoriesCreateData, TransactionCategoriesCreateDefaultsData, TransactionCategoriesCreateDefaultsErrors, TransactionCategoriesCreateDefaultsResponses, TransactionCategoriesCreateErrors, TransactionCategoriesCreateResponses, TransactionCategoriesFindAllData, TransactionCategoriesFindAllErrors, TransactionCategoriesFindAllResponses, TransactionCategoriesRemoveData, TransactionCategoriesRemoveErrors, TransactionCategoriesRemoveResponses, TransactionCategoriesUpdateData, TransactionCategoriesUpdateErrors, TransactionCategoriesUpdateResponses, TransactionsBulkDeleteData, TransactionsBulkDeleteErrors, TransactionsBulkDeleteResponses, TransactionsCreateData, TransactionsCreateErrors, TransactionsCreateResponses, TransactionsExportData, TransactionsExportErrors, TransactionsExportResponses, TransactionsFindAllData, TransactionsFindAllErrors, TransactionsFindAllResponses, TransactionsFindOneData, TransactionsFindOneErrors, TransactionsFindOneResponses, TransactionsImportData, TransactionsImportErrors, TransactionsImportPreviewData, TransactionsImportPreviewErrors, TransactionsImportPreviewResponses, TransactionsImportResponses, TransactionsRemoveData, TransactionsRemoveErrors, TransactionsRemoveResponses, TransactionsUpdateData, TransactionsUpdateErrors, TransactionsUpdateResponses, UsersDeleteMeData, UsersDeleteMeErrors, UsersDeleteMeResponses, UsersMeData, UsersMeErrors, UsersMeResponses, UsersUpdateMeData, UsersUpdateMeErrors, UsersUpdateMeResponses } from '@supertool/core/src/api-contract/types.gen';
+import type { AnalyticsGetByCategoryData, AnalyticsGetByCategoryErrors, AnalyticsGetByCategoryResponses, AnalyticsGetCategoryBreakdownData, AnalyticsGetCategoryBreakdownErrors, AnalyticsGetCategoryBreakdownResponses, AnalyticsGetDailySpendingData, AnalyticsGetDailySpendingErrors, AnalyticsGetDailySpendingResponses, AnalyticsGetMonthlySummaryData, AnalyticsGetMonthlySummaryErrors, AnalyticsGetMonthlySummaryResponses, AnalyticsGetMonthlyTrendData, AnalyticsGetMonthlyTrendErrors, AnalyticsGetMonthlyTrendResponses, AnalyticsGetTopCategoriesData, AnalyticsGetTopCategoriesErrors, AnalyticsGetTopCategoriesResponses, DiaryDaysFindOneData, DiaryDaysFindOneErrors, DiaryDaysFindOneResponses, DiaryDaysFindTodayData, DiaryDaysFindTodayErrors, DiaryDaysFindTodayResponses, DiaryEntriesCreateData, DiaryEntriesCreateErrors, DiaryEntriesCreateResponses, DiaryEntriesRemoveData, DiaryEntriesRemoveErrors, DiaryEntriesRemoveResponses, DiaryEntriesUpdateData, DiaryEntriesUpdateErrors, DiaryEntriesUpdateResponses, DishesCreateData, DishesCreateErrors, DishesCreateResponses, DishesFindAllData, DishesFindAllErrors, DishesFindAllResponses, DishesFindOneData, DishesFindOneErrors, DishesFindOneResponses, DishesRemoveData, DishesRemoveErrors, DishesRemoveResponses, DishesUpdateData, DishesUpdateErrors, DishesUpdateResponses, HealthCheckData, HealthCheckErrors, HealthCheckResponses, RecurringTransactionsBulkDeleteData, RecurringTransactionsBulkDeleteErrors, RecurringTransactionsBulkDeleteResponses, RecurringTransactionsCreateData, RecurringTransactionsCreateErrors, RecurringTransactionsCreateResponses, RecurringTransactionsFindAllData, RecurringTransactionsFindAllErrors, RecurringTransactionsFindAllResponses, RecurringTransactionsFindOneData, RecurringTransactionsFindOneErrors, RecurringTransactionsFindOneResponses, RecurringTransactionsPauseData, RecurringTransactionsPauseErrors, RecurringTransactionsPauseResponses, RecurringTransactionsRemoveData, RecurringTransactionsRemoveErrors, RecurringTransactionsRemoveResponses, RecurringTransactionsResumeData, RecurringTransactionsResumeErrors, RecurringTransactionsResumeResponses, RecurringTransactionsUpdateData, RecurringTransactionsUpdateErrors, RecurringTransactionsUpdateResponses, TransactionCategoriesCreateData, TransactionCategoriesCreateDefaultsData, TransactionCategoriesCreateDefaultsErrors, TransactionCategoriesCreateDefaultsResponses, TransactionCategoriesCreateErrors, TransactionCategoriesCreateResponses, TransactionCategoriesFindAllData, TransactionCategoriesFindAllErrors, TransactionCategoriesFindAllResponses, TransactionCategoriesRemoveData, TransactionCategoriesRemoveErrors, TransactionCategoriesRemoveResponses, TransactionCategoriesUpdateData, TransactionCategoriesUpdateErrors, TransactionCategoriesUpdateResponses, TransactionsBulkDeleteData, TransactionsBulkDeleteErrors, TransactionsBulkDeleteResponses, TransactionsCreateData, TransactionsCreateErrors, TransactionsCreateResponses, TransactionsExportData, TransactionsExportErrors, TransactionsExportResponses, TransactionsFindAllData, TransactionsFindAllErrors, TransactionsFindAllResponses, TransactionsFindOneData, TransactionsFindOneErrors, TransactionsFindOneResponses, TransactionsImportData, TransactionsImportErrors, TransactionsImportPreviewData, TransactionsImportPreviewErrors, TransactionsImportPreviewResponses, TransactionsImportResponses, TransactionsRemoveData, TransactionsRemoveErrors, TransactionsRemoveResponses, TransactionsUpdateData, TransactionsUpdateErrors, TransactionsUpdateResponses, UsersDeleteMeData, UsersDeleteMeErrors, UsersDeleteMeResponses, UsersMeData, UsersMeErrors, UsersMeResponses, UsersUpdateMeData, UsersUpdateMeErrors, UsersUpdateMeResponses } from '@supertool/core/src/api-contract/types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -277,5 +277,43 @@ export class DishesApiService {
                 ...options.headers
             }
         });
+    }
+}
+
+export class DiaryEntriesApiService {
+    public static diaryEntriesCreate<ThrowOnError extends boolean = false>(options: Options<DiaryEntriesCreateData, ThrowOnError>): RequestResult<DiaryEntriesCreateResponses, DiaryEntriesCreateErrors, ThrowOnError> {
+        return (options.client ?? client).post<DiaryEntriesCreateResponses, DiaryEntriesCreateErrors, ThrowOnError>({
+            url: '/api/v1/diary-entries',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    public static diaryEntriesRemove<ThrowOnError extends boolean = false>(options: Options<DiaryEntriesRemoveData, ThrowOnError>): RequestResult<DiaryEntriesRemoveResponses, DiaryEntriesRemoveErrors, ThrowOnError> {
+        return (options.client ?? client).delete<DiaryEntriesRemoveResponses, DiaryEntriesRemoveErrors, ThrowOnError>({ url: '/api/v1/diary-entries/{id}', ...options });
+    }
+    
+    public static diaryEntriesUpdate<ThrowOnError extends boolean = false>(options: Options<DiaryEntriesUpdateData, ThrowOnError>): RequestResult<DiaryEntriesUpdateResponses, DiaryEntriesUpdateErrors, ThrowOnError> {
+        return (options.client ?? client).patch<DiaryEntriesUpdateResponses, DiaryEntriesUpdateErrors, ThrowOnError>({
+            url: '/api/v1/diary-entries/{id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class DiaryDaysApiService {
+    public static diaryDaysFindToday<ThrowOnError extends boolean = false>(options?: Options<DiaryDaysFindTodayData, ThrowOnError>): RequestResult<DiaryDaysFindTodayResponses, DiaryDaysFindTodayErrors, ThrowOnError> {
+        return (options?.client ?? client).get<DiaryDaysFindTodayResponses, DiaryDaysFindTodayErrors, ThrowOnError>({ url: '/api/v1/diary-days/today', ...options });
+    }
+    
+    public static diaryDaysFindOne<ThrowOnError extends boolean = false>(options: Options<DiaryDaysFindOneData, ThrowOnError>): RequestResult<DiaryDaysFindOneResponses, DiaryDaysFindOneErrors, ThrowOnError> {
+        return (options.client ?? client).get<DiaryDaysFindOneResponses, DiaryDaysFindOneErrors, ThrowOnError>({ url: '/api/v1/diary-days/{date}', ...options });
     }
 }

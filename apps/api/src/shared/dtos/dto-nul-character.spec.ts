@@ -3,6 +3,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   Matches,
@@ -28,6 +29,7 @@ const NUL_REJECTING_VALIDATOR_SET: ReadonlySet<string> = new Set([
   'isIn',
   'isCalendarDate',
   'isInt',
+  'isNumber',
   'isBoolean',
 ]);
 
@@ -101,6 +103,9 @@ class ProtectedFixtureDto {
 
   @IsInt()
   count!: number;
+
+  @IsNumber()
+  fraction!: number;
 
   @IsBoolean()
   isActive!: boolean;

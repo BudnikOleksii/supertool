@@ -357,6 +357,88 @@ export type UpdateDishDto = {
     calories?: number;
 };
 
+export type CreateDiaryEntryDto = {
+    /**
+     * From 2000-01-01 to today
+     */
+    date: string;
+    /**
+     * Together with quantity, and without calories and name
+     */
+    dishId?: string;
+    /**
+     * Portions, at most 100 with 2 decimals, or whole grams, as the measure of the dish says
+     */
+    quantity?: number;
+    /**
+     * The calories of one-off food
+     */
+    calories?: number;
+    /**
+     * The name of one-off food; an empty one means no name
+     */
+    name?: string;
+};
+
+export type DiaryEntryResponseDto = {
+    id: string;
+    date: string;
+    /**
+     * null for one-off food and after the deletion of the dish
+     */
+    dishId: string | null;
+    /**
+     * The name of the dish at the time of the recording, or null for food without one
+     */
+    name: string | null;
+    /**
+     * null for one-off food only
+     */
+    measure: DishMeasure | null;
+    /**
+     * null for one-off food only
+     */
+    caloriesPerMeasure: number | null;
+    /**
+     * Portions or grams; null for one-off food only
+     */
+    quantity: number | null;
+    /**
+     * The calories of the whole entry
+     */
+    calories: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type UpdateDiaryEntryDto = {
+    /**
+     * Portions, at most 100 with 2 decimals, or whole grams, as the measure of the dish says
+     */
+    quantity?: number;
+    /**
+     * The calories of one-off food
+     */
+    calories?: number;
+    /**
+     * The name of one-off food; an empty one means no name
+     */
+    name?: string;
+};
+
+export type DiaryDayResponseDto = {
+    date: string;
+    isToday: boolean;
+    /**
+     * In the order of the recording
+     */
+    entryList: Array<DiaryEntryResponseDto>;
+    /**
+     * The total of the entries
+     */
+    calories: number;
+};
+
 export type HealthCheckData = {
     body?: never;
     path?: never;
@@ -1200,3 +1282,111 @@ export type DishesUpdateResponses = {
 };
 
 export type DishesUpdateResponse = DishesUpdateResponses[keyof DishesUpdateResponses];
+
+export type DiaryEntriesCreateData = {
+    body: CreateDiaryEntryDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/diary-entries';
+};
+
+export type DiaryEntriesCreateErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+};
+
+export type DiaryEntriesCreateError = DiaryEntriesCreateErrors[keyof DiaryEntriesCreateErrors];
+
+export type DiaryEntriesCreateResponses = {
+    201: DiaryEntryResponseDto;
+};
+
+export type DiaryEntriesCreateResponse = DiaryEntriesCreateResponses[keyof DiaryEntriesCreateResponses];
+
+export type DiaryEntriesRemoveData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/diary-entries/{id}';
+};
+
+export type DiaryEntriesRemoveErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+};
+
+export type DiaryEntriesRemoveError = DiaryEntriesRemoveErrors[keyof DiaryEntriesRemoveErrors];
+
+export type DiaryEntriesRemoveResponses = {
+    204: void;
+};
+
+export type DiaryEntriesRemoveResponse = DiaryEntriesRemoveResponses[keyof DiaryEntriesRemoveResponses];
+
+export type DiaryEntriesUpdateData = {
+    body: UpdateDiaryEntryDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/diary-entries/{id}';
+};
+
+export type DiaryEntriesUpdateErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+};
+
+export type DiaryEntriesUpdateError = DiaryEntriesUpdateErrors[keyof DiaryEntriesUpdateErrors];
+
+export type DiaryEntriesUpdateResponses = {
+    200: DiaryEntryResponseDto;
+};
+
+export type DiaryEntriesUpdateResponse = DiaryEntriesUpdateResponses[keyof DiaryEntriesUpdateResponses];
+
+export type DiaryDaysFindTodayData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/diary-days/today';
+};
+
+export type DiaryDaysFindTodayErrors = {
+    401: ErrorResponseDto;
+};
+
+export type DiaryDaysFindTodayError = DiaryDaysFindTodayErrors[keyof DiaryDaysFindTodayErrors];
+
+export type DiaryDaysFindTodayResponses = {
+    200: DiaryDayResponseDto;
+};
+
+export type DiaryDaysFindTodayResponse = DiaryDaysFindTodayResponses[keyof DiaryDaysFindTodayResponses];
+
+export type DiaryDaysFindOneData = {
+    body?: never;
+    path: {
+        date: string;
+    };
+    query?: never;
+    url: '/api/v1/diary-days/{date}';
+};
+
+export type DiaryDaysFindOneErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+};
+
+export type DiaryDaysFindOneError = DiaryDaysFindOneErrors[keyof DiaryDaysFindOneErrors];
+
+export type DiaryDaysFindOneResponses = {
+    200: DiaryDayResponseDto;
+};
+
+export type DiaryDaysFindOneResponse = DiaryDaysFindOneResponses[keyof DiaryDaysFindOneResponses];
