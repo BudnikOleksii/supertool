@@ -8,6 +8,7 @@ import {
   httpClient,
   requirePool,
   runCheck,
+  setNow,
   startDatabase,
   stopDatabase,
 } from '../helpers/fixed-date-api.js';
@@ -30,7 +31,6 @@ import {
   refuseAmount,
   RULES_PATH,
   sendChange,
-  setNow,
   signInOn,
   startWithRule,
   SUMMARY_PATH,

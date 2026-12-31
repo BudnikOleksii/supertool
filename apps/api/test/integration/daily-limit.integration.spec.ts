@@ -9,7 +9,7 @@ import {
   authClient,
   httpClient,
   requirePool,
-  setMoment,
+  setNow,
   startApiWithoutTimer,
   startDatabase,
   stopDatabase,
@@ -76,7 +76,7 @@ beforeAll(async () => {
 afterAll(stopDatabase);
 
 beforeEach(() => {
-  setMoment(MOMENT_OF_DAY_1);
+  setNow(MOMENT_OF_DAY_1);
 });
 
 describe('daily limit', () => {
@@ -99,7 +99,7 @@ describe('daily limit', () => {
   it('keeps the old limit on the days before a change', async () => {
     const cookie = await createAccount();
     await setLimit(cookie, FIRST_LIMIT);
-    setMoment(MOMENT_OF_DAY_3);
+    setNow(MOMENT_OF_DAY_3);
     await setLimit(cookie, SECOND_LIMIT);
 
     expect(await readLimitList(cookie, [DAY_BEFORE, DAY_1, DAY_2, DAY_3])).toEqual([
@@ -108,7 +108,7 @@ describe('daily limit', () => {
       FIRST_LIMIT,
       SECOND_LIMIT,
     ]);
-    setMoment('2027-01-05T10:00:00Z');
+    setNow('2027-01-05T10:00:00Z');
     expect(await readLimitList(cookie, [DAY_2, DAY_3, LATER_DAY])).toEqual([
       FIRST_LIMIT,
       SECOND_LIMIT,
@@ -119,7 +119,7 @@ describe('daily limit', () => {
   it('compares a past day with its own limit, also after food is added to it', async () => {
     const cookie = await createAccount();
     await setLimit(cookie, FIRST_LIMIT);
-    setMoment(MOMENT_OF_DAY_3);
+    setNow(MOMENT_OF_DAY_3);
     await setLimit(cookie, SECOND_LIMIT);
     await postJson('/api/v1/diary-entries', { date: DAY_1, calories: 1900 }, cookie);
 

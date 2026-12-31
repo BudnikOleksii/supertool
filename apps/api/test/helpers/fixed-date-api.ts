@@ -34,7 +34,7 @@ export const fixDate = (): void => {
   vi.useFakeTimers({ now: new Date(STORED_ON), toFake: ['Date'] });
 };
 
-export const setMoment = (moment: string): void => {
+export const setNow = (moment: string): void => {
   vi.setSystemTime(new Date(moment));
 };
 
