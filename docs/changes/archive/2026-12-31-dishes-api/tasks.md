@@ -22,7 +22,7 @@ Story: #463
 ## Decisions
 
 - The list is sorted with the collation `uk-x-icu`. The default order of the database depends on its image, and the one of the tests puts `Є`, `І`, `Ї` and `Ґ` after `Я`.
-- The values of the database enum are written out in `enums.ts`, because `drizzle-kit` cannot load `@supertool/config`. The type check fails when they differ from `DISH_MEASURE`.
+- The database enum takes its values from `DISH_MEASURE`. `drizzle-kit` needs the built `@supertool/config` for this, so `db:generate` and `db:studio` build it first.
 - The port `BackendApi` gets its methods with the first screen that calls them (#464).
 
 ## Implementation
