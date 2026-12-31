@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { TRANSACTION_IMPORT_MAX_ROWS } from '@supertool/config/src/api-limits/transaction-import';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
@@ -71,7 +72,7 @@ const CSV_ROW_COUNT = 2;
 
 const HEADER_ONLY_CSV_CONTENT = 'Date,Category,Subcategory,Type,Amount,Currency,Note\n';
 
-const TOO_MANY_ROWS_COUNT = 3001;
+const TOO_MANY_ROWS_COUNT = TRANSACTION_IMPORT_MAX_ROWS + 1;
 
 const REFUSED_FILE_LIST = [
   { filename: 'import.json', content: '{nope', details: { reason: 'INVALID_JSON' } },
