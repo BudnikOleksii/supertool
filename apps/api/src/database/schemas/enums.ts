@@ -1,5 +1,7 @@
 import { pgEnum } from 'drizzle-orm/pg-core';
 
+import { DISH_MEASURE } from '@supertool/config/src/api-limits/dish';
+
 export const roleEnum = pgEnum('role', ['user', 'admin']);
 
 export type Role = (typeof roleEnum.enumValues)[number];
@@ -24,3 +26,5 @@ export const recurrenceIntervalEnum = pgEnum('recurrence_interval', [
 export type RecurrenceInterval = (typeof recurrenceIntervalEnum.enumValues)[number];
 
 export const RECURRENCE_INTERVAL_LIST = [...recurrenceIntervalEnum.enumValues];
+
+export const dishMeasureEnum = pgEnum('dish_measure', DISH_MEASURE);

@@ -7,6 +7,7 @@ export const OPENAPI_ENUM_NAME = {
   transactionExportFormat: 'TransactionExportFormat',
   recurrenceInterval: 'RecurrenceInterval',
   recurringTransactionStatus: 'RecurringTransactionStatus',
+  dishMeasure: 'DishMeasure',
   sortOrder: 'SortOrder',
   errorCode: 'ErrorCode',
 } as const;

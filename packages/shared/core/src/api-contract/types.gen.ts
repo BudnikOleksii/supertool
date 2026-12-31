@@ -320,6 +320,43 @@ export type ByCategoryResponseDto = {
     currency: string;
 };
 
+export type DishMeasure = 'portion' | 'hundredGrams';
+
+export type DishResponseDto = {
+    id: string;
+    name: string;
+    measure: DishMeasure;
+    /**
+     * The calories of one measure of the dish
+     */
+    calories: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type DishListResponseDto = {
+    data: Array<DishResponseDto>;
+    meta: PaginationMetaDto;
+};
+
+export type CreateDishDto = {
+    name: string;
+    measure: DishMeasure;
+    /**
+     * The calories of one measure of the dish
+     */
+    calories: number;
+};
+
+export type UpdateDishDto = {
+    name?: string;
+    measure?: DishMeasure;
+    /**
+     * The calories of one measure of the dish
+     */
+    calories?: number;
+};
+
 export type HealthCheckData = {
     body?: never;
     path?: never;
@@ -1050,3 +1087,116 @@ export type AnalyticsGetByCategoryResponses = {
 };
 
 export type AnalyticsGetByCategoryResponse = AnalyticsGetByCategoryResponses[keyof AnalyticsGetByCategoryResponses];
+
+export type DishesFindAllData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        limit?: number;
+        search?: string;
+    };
+    url: '/api/v1/dishes';
+};
+
+export type DishesFindAllErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+};
+
+export type DishesFindAllError = DishesFindAllErrors[keyof DishesFindAllErrors];
+
+export type DishesFindAllResponses = {
+    200: DishListResponseDto;
+};
+
+export type DishesFindAllResponse = DishesFindAllResponses[keyof DishesFindAllResponses];
+
+export type DishesCreateData = {
+    body: CreateDishDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/dishes';
+};
+
+export type DishesCreateErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+};
+
+export type DishesCreateError = DishesCreateErrors[keyof DishesCreateErrors];
+
+export type DishesCreateResponses = {
+    201: DishResponseDto;
+};
+
+export type DishesCreateResponse = DishesCreateResponses[keyof DishesCreateResponses];
+
+export type DishesRemoveData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dishes/{id}';
+};
+
+export type DishesRemoveErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+};
+
+export type DishesRemoveError = DishesRemoveErrors[keyof DishesRemoveErrors];
+
+export type DishesRemoveResponses = {
+    204: void;
+};
+
+export type DishesRemoveResponse = DishesRemoveResponses[keyof DishesRemoveResponses];
+
+export type DishesFindOneData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dishes/{id}';
+};
+
+export type DishesFindOneErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+};
+
+export type DishesFindOneError = DishesFindOneErrors[keyof DishesFindOneErrors];
+
+export type DishesFindOneResponses = {
+    200: DishResponseDto;
+};
+
+export type DishesFindOneResponse = DishesFindOneResponses[keyof DishesFindOneResponses];
+
+export type DishesUpdateData = {
+    body: UpdateDishDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dishes/{id}';
+};
+
+export type DishesUpdateErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+};
+
+export type DishesUpdateError = DishesUpdateErrors[keyof DishesUpdateErrors];
+
+export type DishesUpdateResponses = {
+    200: DishResponseDto;
+};
+
+export type DishesUpdateResponse = DishesUpdateResponses[keyof DishesUpdateResponses];

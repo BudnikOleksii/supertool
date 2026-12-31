@@ -31,6 +31,7 @@ interface CategoryBody {
 }
 
 interface OwnedDataCounts {
+  dishes: number;
   recurringTransactions: number;
   transactions: number;
   categories: number;
@@ -103,6 +104,7 @@ const seedUserWithHierarchy = async (user: TestUser): Promise<string> => {
     },
     cookie,
   );
+  await postJson('/api/v1/dishes', { name: 'Borscht', measure: 'portion', calories: 250 }, cookie);
 
   return userId;
 };
@@ -117,6 +119,7 @@ const countRows = async (table: string, userColumn: string, userId: string): Pro
 };
 
 const readOwnedDataCounts = async (userId: string): Promise<OwnedDataCounts> => ({
+  dishes: await countRows('dishes', 'user_id', userId),
   recurringTransactions: await countRows('recurring_transactions', 'user_id', userId),
   transactions: await countRows('transactions', 'user_id', userId),
   categories: await countRows('transaction_categories', 'user_id', userId),
@@ -127,6 +130,7 @@ const readOwnedDataCounts = async (userId: string): Promise<OwnedDataCounts> => 
 
 const expectFullyPresent = (counts: OwnedDataCounts): void => {
   expect(counts).toMatchObject({
+    dishes: 1,
     recurringTransactions: 1,
     transactions: 2,
     categories: 2,
@@ -169,6 +173,7 @@ describe('delete account cascade (Testcontainers Postgres)', () => {
     expect(deleteResponse.status).toBe(HTTP_STATUS_CODE.NoContent);
 
     expect(await readOwnedDataCounts(userAId)).toEqual({
+      dishes: 0,
       recurringTransactions: 0,
       transactions: 0,
       categories: 0,
