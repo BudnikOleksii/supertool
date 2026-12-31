@@ -52,6 +52,14 @@ const VIEW = {
   sortOrder: 'asc',
 } as const;
 
+const DELETE_INPUT = {
+  id: 'transaction-1',
+  period: '2025-02',
+  page: 2,
+  locale: 'en',
+  view: VIEW,
+};
+
 const LIST_QUERY =
   'period=2025-02&page=2&sortBy=amount&sortOrder=asc&type=expense&categoryId=category-1&search=coffee';
 
@@ -192,13 +200,7 @@ describe('TransactionRowActions', () => {
     await waitFor(() => {
       expect(screen.queryByText('Delete transaction?')).toBeNull();
     });
-    expect(deleteAction).toHaveBeenCalledExactlyOnceWith({
-      id: 'transaction-1',
-      period: '2025-02',
-      page: 2,
-      locale: 'en',
-      view: VIEW,
-    });
+    expect(deleteAction).toHaveBeenCalledExactlyOnceWith(DELETE_INPUT);
   });
 
   it.each([
@@ -279,6 +281,22 @@ describe('TransactionRowActions', () => {
 
     expect(screen.getByRole('alert').textContent).toBe('It no longer exists.');
     screen.getByRole('alertdialog');
+  });
+});
+
+describe('a delete without an answer', () => {
+  it('keeps the dialog open with a message, and can be confirmed again', async () => {
+    deleteAction
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ status: 'success' });
+    renderActions();
+
+    await confirmUntilFailure('Something went wrong.');
+    screen.getByRole('alertdialog');
+    confirmDelete();
+
+    await waitUntilDialogIsClosed();
+    expect(deleteAction.mock.calls).toEqual([[DELETE_INPUT], [DELETE_INPUT]]);
   });
 });
 

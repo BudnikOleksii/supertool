@@ -115,6 +115,17 @@ const addExpense = async (page: Page, draft: TransactionDraft): Promise<void> =>
   await saveExpense(page, draft);
 };
 
+const failToDeleteOne = async (page: Page, dialog: Locator): Promise<void> => {
+  const confirmButton = dialog.getByRole('button', { name: 'Delete' });
+  const failedRequest = page.waitForEvent('requestfailed');
+
+  await confirmButton.click();
+  await failedRequest;
+
+  await expect(dialog.getByRole('alert')).toHaveText(CONNECTION_LOST_TEXT);
+  await expect(confirmButton).toBeEnabled();
+};
+
 test.describe('transactions: add, edit, delete', () => {
   test.beforeEach(async ({ page }) => {
     await importSampleTransactions(page);
@@ -193,6 +204,30 @@ test.describe('transactions: add, edit, delete', () => {
     await expect(dialog.getByText('Delete transaction?')).toBeVisible();
     await dialog.getByRole('button', { name: 'Delete' }).click();
 
+    await expect(getAmountList(page)).toHaveText(
+      SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING.filter((amount) => amount !== 'UAH 80.00'),
+    );
+  });
+
+  test('keeps the page while the connection is lost during a single delete, and then deletes', async ({
+    page,
+  }) => {
+    await openSampleTransactionList(page);
+    const address = page.url();
+    const deleteButton = getRowByAmount(page, 'UAH 80.00').getByRole('button', { name: 'Delete' });
+    const dialog = page.getByRole('alertdialog');
+
+    await loseConnection(page);
+    await deleteButton.click();
+    await failToDeleteOne(page, dialog);
+    expect(page.url()).toBe(address);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(getAmountList(page)).toHaveText(SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING);
+
+    await deleteButton.click();
+    await failToDeleteOne(page, dialog);
+    await restoreConnection(page);
+    await dialog.getByRole('button', { name: 'Delete' }).click();
     await expect(getAmountList(page)).toHaveText(
       SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING.filter((amount) => amount !== 'UAH 80.00'),
     );

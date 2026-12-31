@@ -10,6 +10,7 @@ const COMMONJS_PACKAGE_SOURCE_ALIAS = {
 
 const NAVIGATION_ALIAS = {
   '@supertool/lib/src/i18n-navigation/navigation': resolveSourcePath('./navigation-stub.tsx'),
+  'next/navigation': resolveSourcePath('./next-navigation-stub.ts'),
 };
 
 const config: StorybookConfig = {

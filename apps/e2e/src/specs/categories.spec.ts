@@ -12,7 +12,12 @@ import {
   getMiddleY,
   getSpaceBetween,
 } from '../support/element-box';
-import { failToSave, loseConnection, restoreConnection } from '../support/lost-connection';
+import {
+  CONNECTION_LOST_TEXT,
+  failToSave,
+  loseConnection,
+  restoreConnection,
+} from '../support/lost-connection';
 import { expectSmallSpaceBetweenChildren } from '../support/small-space';
 
 const LONG_CATEGORY_NAME = 'Дохід (програмування)';
@@ -505,6 +510,27 @@ test.describe('categories', () => {
     await page.getByRole('option', { name: 'Pets' }).click();
     await dialog.getByRole('button', { name: 'Delete' }).click();
 
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([/Pets/]);
+  });
+
+  test('keeps the chosen target while the connection is lost, and then deletes', async ({
+    page,
+  }) => {
+    await createCategory(page, 'Food');
+    await createCategory(page, 'Pets');
+    await addExpense(page, 'Food');
+    const dialog = await confirmDeleteWithoutTarget(page, '/categories', 'Food');
+    const confirmButton = dialog.getByRole('button', { name: 'Delete' });
+    await dialog.getByRole('combobox').click();
+    await page.getByRole('option', { name: 'Pets' }).click();
+
+    await loseConnection(page);
+    await confirmButton.click();
+    await expect(dialog.getByRole('alert')).toHaveText(CONNECTION_LOST_TEXT);
+    await expect(dialog.getByRole('combobox')).toHaveAccessibleName('Pets');
+
+    await restoreConnection(page);
+    await confirmButton.click();
     await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([/Pets/]);
   });
 

@@ -53,6 +53,23 @@ On the list of transactions and on the list of one category, the system SHALL of
 - THEN a message under the export button says that the export could not be created
 - AND no file is downloaded
 
+### Requirement: An export without an answer can be tried again
+
+When an export gets no answer, for example because the connection is lost, it SHALL count as failed: the page and its list SHALL stay, no file SHALL be downloaded, and the system SHALL show a message under the export button that the export failed. The message SHALL go away when the next export starts.
+
+#### Scenario: The connection is lost during an export
+
+- GIVEN a list of transactions and a lost connection
+- WHEN the user exports it
+- THEN the list stays and no file is downloaded
+- AND the message "The export couldn’t be created. Please try again." is shown
+
+#### Scenario: The connection is back after a failed export
+
+- GIVEN a list with the message of an export without an answer
+- WHEN the connection is back and the user exports again
+- THEN the file is downloaded and the message is gone
+
 ### Requirement: The export refuses a search that the list refuses
 
 The API SHALL check the parameter `search` of the export by the rules of the list of transactions: one text of at most 200 characters without the character U+0000. It SHALL refuse any other value with status 400, the code `VALIDATION_ERROR` and the same validation messages as the list, for CSV and for JSON.

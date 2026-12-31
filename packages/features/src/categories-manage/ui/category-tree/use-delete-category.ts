@@ -7,6 +7,7 @@ import type {
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 import type { ComboboxOption } from '@supertool/ui/src/combobox/Combobox';
 
 import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
@@ -235,7 +236,9 @@ export const useDeleteCategory = ({
     (targetId: string, reassignment: DeleteCategoryDto) => {
       updateDialogState({ errorCode: null });
       startTransition(async () => {
-        const result = await deleteAction({ id: targetId, reassignment });
+        const result = await requestAction(async () =>
+          deleteAction({ id: targetId, reassignment }),
+        );
 
         if (result.status === 'success') {
           onClose();

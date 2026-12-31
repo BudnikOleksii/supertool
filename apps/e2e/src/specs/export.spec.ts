@@ -4,11 +4,14 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 import { getInset } from '../support/element-box';
+import { loseConnection, restoreConnection } from '../support/lost-connection';
 import { expectSmallSpaces } from '../support/small-space';
 
 const DECEMBER_PERIOD = '2024-12';
 const DECEMBER_TRANSACTION_COUNT = 120;
 const CSV_HEADER_LINE_COUNT = 1;
+const EXPORT_FAILED_TEXT = 'The export couldn’t be created. Please try again.';
+const NONE = 0;
 const OPAQUE = '1';
 const BYTE_ORDER_MARK = '\uFEFF';
 
@@ -53,6 +56,25 @@ test.describe('export', () => {
 
     expect(download.suggestedFilename()).toMatch(/\.json$/);
     expect(rowList).toHaveLength(DECEMBER_TRANSACTION_COUNT);
+  });
+
+  test('keeps the list while the connection is lost, and then exports', async ({ page }) => {
+    const address = page.url();
+    const main = page.getByRole('main');
+    const rowTextList = await main.getByRole('listitem').allTextContents();
+    expect(rowTextList).not.toHaveLength(NONE);
+
+    await loseConnection(page);
+    await page.getByRole('button', { name: 'Export' }).click();
+    await page.getByRole('menuitem', { name: 'Export as CSV' }).click();
+    await expect(main.getByRole('alert')).toHaveText(EXPORT_FAILED_TEXT);
+    await expect(main.getByRole('listitem')).toHaveText(rowTextList);
+    expect(page.url()).toBe(address);
+
+    await restoreConnection(page);
+    const download = await exportAs(page, 'Export as CSV');
+    expect(download.suggestedFilename()).toMatch(/\.csv$/);
+    await expect(main.getByRole('alert')).toBeHidden();
   });
 
   test('gives the focus back to the button after an export with the keyboard', async ({ page }) => {
