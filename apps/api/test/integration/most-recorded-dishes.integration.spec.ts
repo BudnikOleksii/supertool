@@ -94,11 +94,11 @@ describe('the dishes with the most entries first', () => {
 
   it('puts the dish with the latest entry first when the number is equal', async () => {
     const cookie = await createAccount();
-    await recordOnDays(cookie, 'c', [TODAY]);
     await recordOnDays(cookie, 'b', [TODAY]);
+    await recordOnDays(cookie, 'c', [TODAY]);
     await recordOnDays(cookie, 'a', [YESTERDAY]);
 
-    expect(await readNameList(cookie, 'sortBy=mostRecorded')).toEqual(['b', 'c', 'a']);
+    expect(await readNameList(cookie, 'sortBy=mostRecorded')).toEqual(['c', 'b', 'a']);
   });
 
   it('keeps the search and the pages', async () => {

@@ -65,6 +65,7 @@ export const DishEntryForm: FC<Props> = ({
     }
 
     onRecord({
+      dishId: dish.id,
       request: async () =>
         recordAction({
           dishId: dish.id,

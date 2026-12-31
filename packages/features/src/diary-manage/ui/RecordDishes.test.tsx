@@ -28,6 +28,9 @@ const SECOND_SOUP = { ...SOUP_DISH, id: 'soup-2', calories: 300 };
 const DISH_LIST = [SOUP_DISH, RICE_DISH, SECOND_SOUP];
 const NEW_DISH = { ...SOUP_DISH, id: 'stew', name: 'Stew', calories: 5 };
 
+const GENERIC_TEXT = 'Something went wrong. Please try again.';
+const ONLY_DISH_STORED_TEXT = /^The dish is saved, but not recorded in the diary yet/u;
+
 const recordFoodAction = vi.fn<Props['recordFoodAction']>();
 const recordDishAction = vi.fn<Props['recordDishAction']>();
 const recordNewDishAction = vi.fn<Props['recordNewDishAction']>();
@@ -96,7 +99,14 @@ const fillNewDish = (): void => {
 const storeOnlyDish = async (): Promise<void> => {
   fillNewDish();
   press('Record');
-  await screen.findByText(/^The dish is saved, but not recorded in the diary yet/u);
+  await screen.findByText(ONLY_DISH_STORED_TEXT);
+  await waitUntilPending(false);
+};
+
+const recordAndExpectText = async (dishName: string, text: RegExp | string): Promise<void> => {
+  chooseDish(dishName);
+  press('Record');
+  await screen.findByText(text);
   await waitUntilPending(false);
 };
 
@@ -293,6 +303,32 @@ describe('a new dish', () => {
       });
     });
     expect(recordNewDishAction).toHaveBeenCalledOnce();
+  });
+
+  it('has its message only for the stored dish, not for another one', async () => {
+    recordNewDishAction.mockResolvedValue({ ...FAILURE, storedDish: NEW_DISH });
+    recordDishAction.mockResolvedValue(FAILURE);
+    renderForm();
+    await storeOnlyDish();
+    await recordAndExpectText('Soup 125 kcal per portion', GENERIC_TEXT);
+    await recordAndExpectText('Stew 5 kcal per portion', ONLY_DISH_STORED_TEXT);
+  });
+
+  it.each([
+    ['is recorded after all', DONE],
+    ['was deleted in the meantime', { status: 'error', code: 'NOT_FOUND' } as const],
+  ])('comes only from the list of the API once it %s', async (_name, result) => {
+    recordNewDishAction.mockResolvedValue({ ...FAILURE, storedDish: NEW_DISH });
+    recordDishAction.mockResolvedValue(result);
+    renderForm();
+    await storeOnlyDish();
+    press('Record');
+    await waitFor(() => {
+      expect(getDish().getAttribute('aria-label')).toBe('Dish, Choose a dish');
+    });
+    fireEvent.click(getDish());
+
+    expect(getNameList()).not.toContain('Stew 5 kcal per portion');
   });
 
   it('keeps the typed values when nothing was stored', async () => {

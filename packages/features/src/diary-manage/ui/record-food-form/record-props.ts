@@ -1,6 +1,7 @@
 import type { ChangeDiaryFailure, ChangeDiaryResult } from '../../model/change-diary-result';
 
 interface RecordRequest {
+  dishId?: string;
   request: () => Promise<ChangeDiaryResult>;
   onRecorded: () => void;
   onFailed?: (failure: ChangeDiaryFailure) => void;

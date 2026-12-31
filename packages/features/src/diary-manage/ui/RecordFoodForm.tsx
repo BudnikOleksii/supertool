@@ -50,14 +50,15 @@ export const RecordFoodForm: FC<Props> = ({
     way,
     dishFormStart,
     availableDishList,
-    isDishStored,
+    isFailedDishStored,
+    setFailedDishId,
     forgetStoredDish,
     chooseWay,
     openEmptyDishForm,
     openFormOfStoredDish,
   } = useRecordWay(dishList);
 
-  const handleRecord: RecordProps['onRecord'] = ({ request, onRecorded, onFailed }) => {
+  const handleRecord: RecordProps['onRecord'] = ({ dishId, request, onRecorded, onFailed }) => {
     requestChange({
       request,
       onChanged: (isDayOver) => {
@@ -69,6 +70,8 @@ export const RecordFoodForm: FC<Props> = ({
         }
       },
       onFailed: (failure) => {
+        setFailedDishId(failure.storedDish?.id ?? dishId ?? null);
+
         if (failure.code === ErrorCode.NotFound) {
           forgetStoredDish();
         }
@@ -89,7 +92,7 @@ export const RecordFoodForm: FC<Props> = ({
 
   const recordProps: RecordProps = {
     isPending,
-    errorKey: getRecordErrorKey({ errorCode, isDishStored }),
+    errorKey: getRecordErrorKey({ errorCode, isDishStored: isFailedDishStored }),
     onRecord: handleRecord,
   };
   const isDishWayShown = availableDishList.length > EMPTY_LENGTH || way === RECORD_WAY.dish;

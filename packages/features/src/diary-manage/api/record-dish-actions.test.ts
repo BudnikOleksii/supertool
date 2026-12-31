@@ -122,6 +122,15 @@ describe('record a new dish', () => {
     expect(getRefreshedPathList()).toEqual(['/dishes', '/diary']);
   });
 
+  it('does not name the stored dish when it was deleted before its entry', async () => {
+    createEntry.mockRejectedValue(NOT_FOUND);
+
+    const result = await recordNewDish({ values: NEW_DISH, shownDay: SHOWN_DAY });
+
+    expect(result).toMatchObject({ status: 'error', code: 'NOT_FOUND' });
+    expect(result).not.toHaveProperty('storedDish');
+  });
+
   it('records nothing when the dish was not stored', async () => {
     createDish.mockRejectedValue(DOWN);
 

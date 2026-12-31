@@ -23,6 +23,8 @@ export const useRecordWay = (dishList: DishResponseDto[]) => {
   const [dishFormStart, setDishFormStart] = useState(UNTOUCHED_START);
   const [storedDish, setStoredDish] = useState<DishResponseDto | null>(null);
 
+  const [failedDishId, setFailedDishId] = useState<string | null>(null);
+
   const isStoredDishMissing =
     storedDish !== null && dishList.every(({ id }) => id !== storedDish.id);
 
@@ -51,7 +53,8 @@ export const useRecordWay = (dishList: DishResponseDto[]) => {
     way,
     dishFormStart,
     availableDishList: isStoredDishMissing ? [storedDish, ...dishList] : dishList,
-    isDishStored: storedDish !== null,
+    isFailedDishStored: storedDish !== null && storedDish.id === failedDishId,
+    setFailedDishId,
     forgetStoredDish,
     chooseWay,
     openEmptyDishForm,
