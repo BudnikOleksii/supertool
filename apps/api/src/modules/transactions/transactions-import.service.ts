@@ -53,11 +53,15 @@ const parseJsonRowList = (buffer: Buffer): unknown[] => {
   try {
     parsed = JSON.parse(buffer.toString('utf8').replace(LEADING_BOM_PATTERN, ''));
   } catch {
-    throwValidationError('File is not valid JSON');
+    throwValidationError('File is not valid JSON', {
+      reason: TRANSACTION_IMPORT_REFUSAL_REASON.invalidJson,
+    });
   }
 
   if (!Array.isArray(parsed)) {
-    return throwValidationError('JSON file must contain an array of transaction rows');
+    return throwValidationError('JSON file must contain an array of transaction rows', {
+      reason: TRANSACTION_IMPORT_REFUSAL_REASON.notAList,
+    });
   }
 
   return parsed;
@@ -71,7 +75,10 @@ const assertRequiredCsvHeaders = (firstRow: unknown): void => {
   const missingHeaderList = REQUIRED_CSV_HEADER_LIST.filter((header) => !(header in firstRow));
 
   if (missingHeaderList.length > NO_ROWS) {
-    throwValidationError(`Missing required CSV headers: ${missingHeaderList.join(', ')}`);
+    throwValidationError(`Missing required CSV headers: ${missingHeaderList.join(', ')}`, {
+      reason: TRANSACTION_IMPORT_REFUSAL_REASON.missingColumns,
+      missingColumnList: missingHeaderList,
+    });
   }
 };
 
@@ -92,7 +99,9 @@ const parseCsvRowList = (buffer: Buffer): unknown[] => {
   try {
     rowList = parse(buffer, { bom: true, columns: true, skip_empty_lines: true, trim: true });
   } catch {
-    throwValidationError('File is not valid CSV');
+    throwValidationError('File is not valid CSV', {
+      reason: TRANSACTION_IMPORT_REFUSAL_REASON.invalidCsv,
+    });
   }
 
   assertRequiredCsvHeaders(rowList[0]);
@@ -124,6 +133,7 @@ const assertRowListBounds = (rawRowList: unknown[]): void => {
   if (rawRowList.length > TRANSACTION_IMPORT_MAX_ROWS) {
     throwValidationError(
       `File contains ${rawRowList.length} rows, the maximum is ${TRANSACTION_IMPORT_MAX_ROWS}`,
+      { reason: TRANSACTION_IMPORT_REFUSAL_REASON.tooManyRows },
     );
   }
 };

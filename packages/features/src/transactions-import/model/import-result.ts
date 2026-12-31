@@ -19,6 +19,7 @@ export interface ImportActionError {
   code: ImportErrorKey;
   rowErrorList?: string[] | undefined;
   rowErrorCount?: number | undefined;
+  missingColumnList?: string[] | undefined;
 }
 
 export type PreviewTransactionImportState =

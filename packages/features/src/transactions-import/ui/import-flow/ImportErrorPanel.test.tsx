@@ -28,7 +28,20 @@ const renderRowErrors = (rowErrorList: string[], rowErrorCount?: number): void =
 
 describe('ImportErrorPanel', () => {
   it.each([
-    ['VALIDATION_ERROR', 'The file could not be imported.'],
+    ['VALIDATION_ERROR', 'The file could not be imported. Check the file and try again.'],
+    ['INVALID_JSON', 'The file is not valid JSON. Check its content or export it again.'],
+    [
+      'NOT_A_LIST',
+      'The JSON file does not hold a list of transactions. Choose a file whose content is a list.',
+    ],
+    [
+      'INVALID_CSV',
+      'The file is not valid CSV. Check that every row has the same number of columns and that every quote is closed.',
+    ],
+    [
+      'TOO_MANY_ROWS',
+      'The file has too many rows. The limit is 3,000. Choose a file with fewer rows.',
+    ],
     ['fileTooLarge', 'The file is larger than 5.2\u00A0MB. Choose a smaller file.'],
     [
       'NO_TRANSACTIONS',
@@ -40,6 +53,56 @@ describe('ImportErrorPanel', () => {
 
     expect(screen.getByRole('alert').textContent).toBe(text);
     expect(screen.queryByText('Row errors')).toBeNull();
+  });
+
+  it('names the missing columns', () => {
+    render(
+      <ImportErrorPanel
+        error={{
+          status: 'error',
+          code: 'MISSING_COLUMNS',
+          missingColumnList: ['Type', 'Amount'],
+        }}
+      />,
+      { wrapper: TestMessages },
+    );
+
+    expect(screen.getByRole('alert').textContent).toBe(
+      'The first line of the file must name every required column. Missing: Type, Amount.',
+    );
+    expect(screen.queryByText('Row errors')).toBeNull();
+  });
+
+  it('does not point to a list when the list of errors is empty', () => {
+    renderRowErrors([]);
+
+    expect(screen.getByRole('alert').textContent).toBe(
+      'The file could not be imported. Check the file and try again.',
+    );
+    expect(screen.queryByText('Row errors')).toBeNull();
+  });
+
+  it('points to the list when there are errors of rows', () => {
+    renderRowErrors(prepareRowErrorList(FEW_ERROR_COUNT));
+
+    expect(screen.getByRole('alert').textContent).toBe(
+      'The file could not be imported. Review the issues below, fix the file, and try again.',
+    );
+  });
+
+  it('keeps the message of another code next to errors of rows', () => {
+    render(
+      <ImportErrorPanel
+        error={{
+          status: 'error',
+          code: 'UNKNOWN',
+          rowErrorList: prepareRowErrorList(FEW_ERROR_COUNT),
+        }}
+      />,
+      { wrapper: TestMessages },
+    );
+
+    expect(screen.getByRole('alert').textContent).toBe('Something went wrong. Please try again.');
   });
 
   it('lists the errors of the rows word for word under a heading', () => {
