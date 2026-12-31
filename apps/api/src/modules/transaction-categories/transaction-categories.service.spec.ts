@@ -54,6 +54,9 @@ const buildRepositoryOutsideTransaction = (transactionRepository: MockRepository
   findByIdScoped: transactionRepository.findByIdScoped,
   runInTransaction: async <T>(callback: (repository: MockRepository) => Promise<T>): Promise<T> =>
     callback(transactionRepository),
+  runDeleteTransaction: async <T>(
+    callback: (repository: MockRepository) => Promise<T>,
+  ): Promise<T> => callback(transactionRepository),
 });
 
 const buildService = (repository: MockRepository): TransactionCategoriesService =>
