@@ -1,6 +1,5 @@
 import type { FC } from 'react';
 
-import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { DiaryWeekDayResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { buildDayHref } from '@supertool/entities/src/diary-day/model/build-day-href';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
@@ -18,7 +17,7 @@ export const WeekDays: FC<Props> = ({ dayList }) => (
       <li key={day.date} className={styles.item}>
         {day.isOpen ? (
           <Link
-            href={day.isToday ? ROUTES.diary : buildDayHref(day.date)}
+            href={buildDayHref(day.date)}
             aria-current={day.isToday ? 'date' : undefined}
             className={styles.link}
           >

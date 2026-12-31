@@ -15,7 +15,19 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 
 const DATE = '2026-12-21';
 const CURRENT_WEEK = { todayDate: '2026-12-31', dayList: [] };
-const EARLIER_WEEK = { todayDate: '2026-12-31', dayList: [] };
+const EARLIER_WEEK = {
+  todayDate: '2026-12-31',
+  dayList: [
+    {
+      date: DATE,
+      isToday: false,
+      isOpen: true,
+      entryCount: 0,
+      calories: 0,
+      dailyLimit: null,
+    },
+  ],
+};
 
 const getCurrentWeek = vi.fn<FoodDiaryApi['getCurrentWeek']>();
 const getWeek = vi.fn<FoodDiaryApi['getWeek']>();

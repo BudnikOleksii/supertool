@@ -17,10 +17,10 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {
   const { createElement } = await import('react');
 
   return {
-    Link: ({ href, ...props }: { href: string | { pathname: string; query: { date: string } } }) =>
+    Link: ({ href, ...props }: { href: { pathname: string; query: { date: string } } }) =>
       createElement('a', {
         ...props,
-        href: typeof href === 'string' ? href : `${href.pathname}?date=${href.query.date}`,
+        href: `${href.pathname}?date=${href.query.date}`,
       }),
     redirect: vi.fn(),
     useRouter: () => ({ replace: vi.fn() }),
@@ -30,13 +30,13 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {
 const OPEN_DAY = { isToday: false, isOpen: true, dailyLimit: 1800 };
 const CLOSED_DAY = { ...OPEN_DAY, isOpen: false, entryCount: 0, calories: 0 };
 const WEEK: DiaryWeekResponseDto = {
-  todayDate: '2026-12-31',
+  todayDate: '2027-01-01',
   dayList: [
     { ...OPEN_DAY, date: '2026-12-28', entryCount: 1, calories: 900, dailyLimit: null },
     { ...OPEN_DAY, date: '2026-12-29', entryCount: 0, calories: 0, dailyLimit: 2000 },
-    { ...OPEN_DAY, date: '2026-12-30', entryCount: 2, calories: 2150, dailyLimit: 2000 },
-    { ...OPEN_DAY, date: '2026-12-31', isToday: true, entryCount: 1, calories: 1900 },
-    { ...CLOSED_DAY, date: '2027-01-01' },
+    { ...OPEN_DAY, date: '2026-12-30', entryCount: 2, calories: 2000, dailyLimit: 2000 },
+    { ...OPEN_DAY, date: '2026-12-31', entryCount: 2, calories: 2150, dailyLimit: 2000 },
+    { ...OPEN_DAY, date: '2027-01-01', isToday: true, entryCount: 1, calories: 1900 },
     { ...CLOSED_DAY, date: '2027-01-02' },
     { ...CLOSED_DAY, date: '2027-01-03' },
   ],
@@ -70,15 +70,15 @@ describe('WeekScreen', () => {
     expect(screen.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
       'MondayDecember 28900 kcalNo limit',
       'TuesdayDecember 29Not recorded',
-      'WednesdayDecember 302,150 kcalOver the limit by 150 kcal',
-      'ThursdayDecember 311,900 kcalIn progressOver the limit by 100 kcal',
-      'FridayJanuary 1',
+      'WednesdayDecember 302,000 kcalWithin the limit',
+      'ThursdayDecember 312,150 kcalOver the limit by 150 kcal',
+      'FridayJanuary 11,900 kcalIn progressOver the limit by 100 kcal',
       'SaturdayJanuary 2',
       'SundayJanuary 3',
     ]);
   });
 
-  it('opens the past days and today, but no closed day', async () => {
+  it('opens the past days and today by their dates, but no closed day', async () => {
     await renderScreen();
     const linkList = screen.getAllByRole('link');
 
@@ -86,9 +86,11 @@ describe('WeekScreen', () => {
       '/diary?date=2026-12-28',
       '/diary?date=2026-12-29',
       '/diary?date=2026-12-30',
-      '/diary',
+      '/diary?date=2026-12-31',
+      '/diary?date=2027-01-01',
     ]);
     expect(linkList.map((link) => link.getAttribute('aria-current'))).toEqual([
+      null,
       null,
       null,
       null,
