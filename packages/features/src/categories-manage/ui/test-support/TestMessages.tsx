@@ -48,6 +48,7 @@ const MESSAGES = {
         reassignChildrenRequired: 'Choose where to move the subcategories.',
         reassignTargetRejected: 'The items cannot be moved this way.',
         UNPROCESSABLE_ENTITY: 'This category has linked items.',
+        SUBCATEGORY_NAME_TAKEN: 'A subcategory has a name that is taken there.',
         UNKNOWN: 'Something went wrong.',
       },
     },

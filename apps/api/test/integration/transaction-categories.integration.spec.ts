@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { CATEGORY_DELETE_REFUSAL_REASON } from '@supertool/config/src/api-limits/category';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
@@ -46,7 +47,7 @@ interface CategoryBody {
 
 interface ErrorBody {
   code: string;
-  details?: { messages?: string[] };
+  details?: { messages?: string[]; reason?: string };
 }
 
 interface DefaultCountsBody {
@@ -877,4 +878,82 @@ describe('delete of a category with recurring transactions (Testcontainers Postg
       expect(await getRule(cookie, rule.id)).toEqual(rule);
     },
   );
+});
+
+interface NameTakenScenario {
+  cookie: string;
+  food: CategoryBody;
+  pets: CategoryBody;
+}
+
+const seedNameTaken = async (suffix: string): Promise<NameTakenScenario> => {
+  const user = buildTestUser(suffix);
+  const cookie = await registerAndSignIn(user);
+  const food = await createCategory(cookie, { name: 'Food', type: 'expense' });
+  const pets = await createCategory(cookie, { name: 'Pets', type: 'expense' });
+  await createCategory(cookie, { name: 'Groceries', type: 'expense', parentId: food.id });
+  await insertTransaction({
+    userId: await resolveUserId(user.email),
+    categoryId: food.id,
+    type: 'expense',
+  });
+
+  return { cookie, food, pets };
+};
+
+const expectNameTaken = async (
+  { cookie, food, pets }: NameTakenScenario,
+  reassignChildrenToParentId: string | null,
+): Promise<void> => {
+  const before = await listCategories(cookie);
+
+  const response = await deleteJson(
+    `${CATEGORIES_PATH}/${food.id}`,
+    { reassignTransactionsToCategoryId: pets.id, reassignChildrenToParentId },
+    cookie,
+  );
+
+  expect(response.status).toBe(HTTP_STATUS_CODE.UnprocessableEntity);
+  expect(await readJson<ErrorBody>(response)).toMatchObject({
+    code: ErrorCode.UnprocessableEntity,
+    details: { reason: CATEGORY_DELETE_REFUSAL_REASON.subcategoryNameTaken },
+  });
+  expect(await listCategories(cookie)).toEqual(before);
+  expect(await countTransactionsForCategory(food.id)).toBe(ONE_TRANSACTION);
+  expect(await countTransactionsForCategory(pets.id)).toBe(NO_ROWS);
+};
+
+describe('delete that would move a subcategory to a taken name (Testcontainers Postgres)', () => {
+  it('moves and deletes nothing when the other main category has the name, and then takes a free place', async () => {
+    const scenario = await seedNameTaken('name-taken-parent');
+    const { cookie, food, pets } = scenario;
+    await createCategory(cookie, { name: 'Groceries', type: 'expense', parentId: pets.id });
+
+    await expectNameTaken(scenario, pets.id);
+
+    const response = await deleteJson(
+      `${CATEGORIES_PATH}/${food.id}`,
+      { reassignTransactionsToCategoryId: pets.id, reassignChildrenToParentId: null },
+      cookie,
+    );
+    expect(response.status).toBe(HTTP_STATUS_CODE.NoContent);
+    expect(await countTransactionsForCategory(pets.id)).toBe(ONE_TRANSACTION);
+    const { topLevelList } = partitionByLevel(await listCategories(cookie));
+    expect(topLevelList.map(({ name }) => name)).toEqual(['Groceries', 'Pets']);
+  });
+
+  it('moves and deletes nothing when the top level has the name', async () => {
+    const scenario = await seedNameTaken('name-taken-top');
+    await createCategory(scenario.cookie, { name: 'Groceries', type: 'expense' });
+
+    await expectNameTaken(scenario, null);
+  });
+
+  it('moves and deletes nothing when a subcategory has the name of the deleted category', async () => {
+    const scenario = await seedNameTaken('name-taken-itself');
+    const { cookie, food } = scenario;
+    await createCategory(cookie, { name: 'Food', type: 'expense', parentId: food.id });
+
+    await expectNameTaken(scenario, null);
+  });
 });

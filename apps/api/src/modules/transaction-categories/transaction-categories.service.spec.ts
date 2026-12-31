@@ -6,8 +6,12 @@ import {
 } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 
+import { CATEGORY_DELETE_REFUSAL_REASON } from '@supertool/config/src/api-limits/category';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+
 import type { TransactionCategoriesRepository } from './transaction-categories.repository';
 
+import { CategoryNameTakenError } from '../../shared/errors/category-name-taken-error';
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';
 import { TransactionCategoriesService } from './transaction-categories.service';
 
@@ -338,6 +342,42 @@ describe('TransactionCategoriesService.delete', () => {
     await expect(
       service.delete('user-id', 'c1', { reassignChildrenToParentId: 'target' }),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
+  });
+});
+
+const buildFailingRepository = (error: Error): MockRepository =>
+  buildRepository({
+    findByIdScoped: vi.fn().mockResolvedValue(buildCategory()),
+    hasChildren: vi.fn().mockResolvedValue(true),
+    reassignChildren: vi.fn().mockRejectedValue(error),
+  });
+
+describe('TransactionCategoriesService.delete when the move of the subcategories fails', () => {
+  it('answers a name that is taken with 422 and the reason, and does not delete', async () => {
+    const repository = buildFailingRepository(new CategoryNameTakenError());
+
+    const deleting = buildService(repository).delete('user-id', 'c1', {
+      reassignChildrenToParentId: null,
+    });
+
+    await expect(deleting).rejects.toBeInstanceOf(UnprocessableEntityException);
+    await expect(deleting).rejects.toMatchObject({
+      response: {
+        code: ErrorCode.UnprocessableEntity,
+        details: { reason: CATEGORY_DELETE_REFUSAL_REASON.subcategoryNameTaken },
+      },
+    });
+    expect(repository.deleteScoped).not.toHaveBeenCalled();
+  });
+
+  it('passes another error on unchanged', async () => {
+    const error = new Error('lost');
+    const repository = buildFailingRepository(error);
+
+    await expect(
+      buildService(repository).delete('user-id', 'c1', { reassignChildrenToParentId: null }),
+    ).rejects.toBe(error);
+    expect(repository.deleteScoped).not.toHaveBeenCalled();
   });
 });
 

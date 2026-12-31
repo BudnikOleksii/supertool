@@ -498,6 +498,58 @@ test.describe('categories', () => {
     await expect(page.getByText('Groceries')).toBeVisible();
   });
 
+  test('asks for a subcategory that was added on another page and deletes without a reload', async ({
+    page,
+    context,
+  }) => {
+    await createCategory(page, 'Food');
+    const otherPage = await context.newPage();
+    await createCategory(otherPage, 'Groceries', 'Food');
+
+    await page.getByRole('button', { name: 'Delete' }).click();
+    const dialog = page.getByRole('alertdialog');
+    const confirmButton = dialog.getByRole('button', { name: 'Delete' });
+    await confirmButton.click();
+    await expect(dialog.getByText('Move subcategories to', { exact: true })).toBeVisible();
+    await dialog.getByRole('combobox').last().click();
+    await page.getByRole('option', { name: 'Top level (no parent)' }).click();
+    await confirmButton.click();
+
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
+      /Groceries/,
+    ]);
+  });
+
+  test('names a subcategory name that is taken and deletes after another choice', async ({
+    page,
+  }) => {
+    await createCategory(page, 'Food');
+    await createCategory(page, 'Groceries', 'Food');
+    await createCategory(page, 'Pets');
+    await createCategory(page, 'Groceries', 'Pets');
+
+    await page.getByRole('button', { name: 'Delete' }).first().click();
+    const dialog = page.getByRole('alertdialog');
+    const confirmButton = dialog.getByRole('button', { name: 'Delete' });
+    await confirmButton.click();
+    await dialog.getByRole('combobox').last().click();
+    await page.getByRole('option', { name: 'Pets' }).click();
+    await confirmButton.click();
+    await expect(dialog.getByRole('alert')).toHaveText(
+      'A subcategory has the same name as a category in the chosen place. Choose another place, or rename one of them first.',
+    );
+    await expect(dialog.getByRole('combobox').last()).toHaveAccessibleName('Pets');
+
+    await dialog.getByRole('combobox').last().click();
+    await page.getByRole('option', { name: 'Top level (no parent)' }).click();
+    await confirmButton.click();
+
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
+      /Groceries/,
+      /Pets/,
+    ]);
+  });
+
   test('asks where to move the transactions and recurring transactions of a deleted category', async ({
     page,
   }) => {

@@ -7,11 +7,13 @@ import type { CategoryResponseDto } from './dtos/category-response.dto';
 import type { DefaultCategoriesResponseDto } from './dtos/default-categories-response.dto';
 
 import { checkIsCategoryLinkRefused } from '../../database/check-is-category-link-refused';
+import { checkIsCategoryNameTaken } from '../../database/check-is-category-name-taken';
 import { DRIZZLE } from '../../database/database.constants';
 import { generateId } from '../../database/generate-id';
 import { recurringTransactions } from '../../database/schemas/recurring-transactions';
 import { transactionCategories } from '../../database/schemas/transaction-categories';
 import { transactions } from '../../database/schemas/transactions';
+import { CategoryNameTakenError } from '../../shared/errors/category-name-taken-error';
 import { DEFAULT_CATEGORY_CATALOG } from './transaction-categories.constants';
 
 const CATEGORY_RESPONSE_COLUMNS = {
@@ -376,15 +378,19 @@ export class TransactionCategoriesRepository {
   }
 
   async reassignChildren(params: ReassignChildrenParams): Promise<void> {
-    await this.db
-      .update(transactionCategories)
-      .set({ parentId: params.toParentId, updatedAt: new Date() })
-      .where(
-        and(
-          eq(transactionCategories.parentId, params.fromParentId),
-          eq(transactionCategories.userId, params.userId),
-        ),
-      );
+    try {
+      await this.db
+        .update(transactionCategories)
+        .set({ parentId: params.toParentId, updatedAt: new Date() })
+        .where(
+          and(
+            eq(transactionCategories.parentId, params.fromParentId),
+            eq(transactionCategories.userId, params.userId),
+          ),
+        );
+    } catch (error) {
+      throw checkIsCategoryNameTaken(error) ? new CategoryNameTakenError({ cause: error }) : error;
+    }
   }
 
   async deleteScoped(id: string, userId: string): Promise<void> {

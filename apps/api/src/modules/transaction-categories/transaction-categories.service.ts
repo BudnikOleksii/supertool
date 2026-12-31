@@ -7,6 +7,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 
+import { CATEGORY_DELETE_REFUSAL_REASON } from '@supertool/config/src/api-limits/category';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 import type { TransactionType } from '../../database/schemas/enums';
@@ -16,6 +17,7 @@ import type { DefaultCategoriesResponseDto } from './dtos/default-categories-res
 import type { DeleteCategoryDto } from './dtos/delete-category.dto';
 import type { UpdateCategoryDto } from './dtos/update-category.dto';
 
+import { CategoryNameTakenError } from '../../shared/errors/category-name-taken-error';
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';
 import { TransactionCategoriesRepository } from './transaction-categories.repository';
 
@@ -47,6 +49,15 @@ interface ChildrenTargetParams {
   userId: string;
   type: TransactionType;
 }
+
+const convertDeleteError = (error: unknown): unknown =>
+  error instanceof CategoryNameTakenError
+    ? new UnprocessableEntityException({
+        code: ErrorCode.UnprocessableEntity,
+        message: 'A subcategory has the name of a category in its new place',
+        details: { reason: CATEGORY_DELETE_REFUSAL_REASON.subcategoryNameTaken },
+      })
+    : error;
 
 @Injectable()
 export class TransactionCategoriesService {
@@ -140,6 +151,20 @@ export class TransactionCategoriesService {
   }
 
   async delete(userId: string, id: string, dto: DeleteCategoryDto): Promise<void> {
+    try {
+      await this.deleteWithLinkedItems(userId, id, dto);
+    } catch (error) {
+      throw convertDeleteError(error);
+    }
+
+    this.analyticsCache.invalidateUser(userId);
+  }
+
+  private async deleteWithLinkedItems(
+    userId: string,
+    id: string,
+    dto: DeleteCategoryDto,
+  ): Promise<void> {
     await this.repository.runDeleteTransaction(async (repository) => {
       const category = await this.loadScopedOrThrow(id, userId, repository);
       const hasChildren = await repository.hasChildren(id, userId);
@@ -156,8 +181,6 @@ export class TransactionCategoriesService {
 
       await repository.deleteScoped(id, userId);
     });
-
-    this.analyticsCache.invalidateUser(userId);
   }
 
   private async moveLinkedTransactions(
