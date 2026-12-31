@@ -12,6 +12,8 @@ export const I18N_NAMESPACE = {
   dashboardSurface: 'dashboardSurface',
   deleteAccount: 'deleteAccount',
   diarySurface: 'diarySurface',
+  dishesManage: 'dishesManage',
+  dishesSurface: 'dishesSurface',
   errorSurface: 'errorSurface',
   landingSurface: 'landingSurface',
   onboarding: 'onboarding',

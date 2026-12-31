@@ -42,3 +42,13 @@ export const Open: Story = {
     await screen.findByRole('dialog');
   },
 };
+
+export const OpenedByHost: Story = {
+  args: {
+    open: true,
+    title: 'Edit transaction',
+    description: 'Change the stored entry.',
+    closeLabel: 'Close',
+    children: <p>The host opens and closes this dialog, so it has no trigger.</p>,
+  },
+};

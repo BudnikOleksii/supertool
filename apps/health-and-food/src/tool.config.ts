@@ -8,6 +8,7 @@ export const TOOL_CONFIG: ToolConfig = {
   nameKey: `${I18N_NAMESPACE.appFrame}.tools.healthAndFood`,
   navItemList: [
     { href: ROUTES.diary, labelKey: 'diary', icon: 'book' },
+    { href: ROUTES.dishes, labelKey: 'dishes', icon: 'utensils' },
     { href: ROUTES.settings, labelKey: 'settings', icon: 'gear' },
   ],
   hasOnboarding: false,

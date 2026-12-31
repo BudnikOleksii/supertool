@@ -25,6 +25,7 @@ What exists today:
 - `i18n-navigation/`: `routing.ts` (locales, default locale, prefix), `navigation.ts` (`Link`, `redirect`, `usePathname`, `useRouter` that keep the locale prefix), `to-read-failure.ts` (`toReadFailure(error, locale)`, the `catch` of a read during a render: rethrows what is not an `AppError`, redirects `UNAUTHORIZED` to sign-in, answers `{ status: 'error' }` for the rest; T-114), `request-action.ts` (`requestAction(action)`, the call of a server action in the browser: a rejected call becomes `{ status: 'error', code: 'UNKNOWN' }`, a new object each time because `useDismissibleState` compares by identity, and a redirect is thrown on). The only directory of this package that may import Next.js or next-intl (T-45).
 - `focus-after-pending/use-focus-after-pending.ts`: `useFocusAfterPending(isPending)` returns the ref of a button that is disabled while its request runs. A disabled button loses the focus; the hook gives it back after the answer, unless the user moved it.
 - `debounce/use-debounced-callback.ts`: `useDebouncedCallback(callback, delayMs)`.
+- `search-field/use-search-field.ts`: `useSearchField({ urlSearch, onSearchChange, onClear })`, the text of a search field whose value lives in the URL: it reports a change after a pause and keeps newer text while the address of an older search loads.
 
 ## Facts that are not obvious
 

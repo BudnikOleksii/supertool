@@ -14,6 +14,7 @@ import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types
 import { CategoryPicker } from '@supertool/entities/src/category/ui/CategoryPicker';
 import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
 import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
+import { useSearchField } from '@supertool/lib/src/search-field/use-search-field';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
@@ -23,7 +24,6 @@ import type { TransactionsSearchParams } from '../model/parse-transactions-searc
 import { checkHasActiveFilters } from '../model/check-has-active-filters';
 import { getStaleCategoryId } from '../model/get-stale-category-id';
 import { useFilterQuery } from './transaction-filters/use-filter-query';
-import { useSearchField } from './transaction-filters/use-search-field';
 import { useStaleCategoryDrop } from './transaction-filters/use-stale-category-drop';
 import styles from './TransactionFilters.module.scss';
 

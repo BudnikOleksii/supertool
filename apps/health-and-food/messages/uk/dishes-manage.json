@@ -1,0 +1,66 @@
+{
+  "add": "Додати страву",
+  "addFirst": "Додати першу страву",
+  "saved": "Страву «{name}» збережено.",
+  "calories": {
+    "portion": "{calories, number} ккал на порцію",
+    "hundredGrams": "{calories, number} ккал на 100 г"
+  },
+  "actions": {
+    "edit": "Редагувати «{name}»",
+    "delete": "Видалити «{name}»"
+  },
+  "search": {
+    "label": "Пошук страв за назвою",
+    "placeholder": "Пошук страв…"
+  },
+  "pagination": {
+    "previous": "Попередня сторінка",
+    "next": "Наступна сторінка",
+    "info": "Сторінка {page} з {total}"
+  },
+  "empty": {
+    "title": "Страв ще немає",
+    "description": "Додайте страву з її калоріями один раз, і вона залишиться у вашому списку."
+  },
+  "noMatches": {
+    "title": "Страв не знайдено",
+    "description": "Жодна страва не має цього тексту в назві."
+  },
+  "error": {
+    "title": "Не вдалося завантажити страви",
+    "description": "Щось пішло не так. Спробуйте ще раз."
+  },
+  "form": {
+    "createTitle": "Нова страва",
+    "editTitle": "Редагування страви",
+    "description": "Вкажіть калорії однієї порції або 100 г.",
+    "close": "Закрити",
+    "nameLabel": "Назва",
+    "namePlaceholder": "напр. Борщ",
+    "measureLabel": "Міра",
+    "measure": {
+      "portion": "На порцію",
+      "hundredGrams": "На 100 г"
+    },
+    "caloriesLabel": "Калорії, ккал",
+    "caloriesPlaceholder": "напр. 250",
+    "cancel": "Скасувати",
+    "submit": "Зберегти"
+  },
+  "delete": {
+    "title": "Видалити страву?",
+    "description": "«{name}» зникне з вашого списку. Цю дію не можна скасувати.",
+    "confirm": "Видалити",
+    "cancel": "Скасувати"
+  },
+  "errors": {
+    "nameRequired": "Введіть назву.",
+    "nameTooLong": "Не більше ніж {maxLength} символів.",
+    "caloriesRequired": "Введіть калорії.",
+    "caloriesInvalid": "Введіть ціле число від {min, number} до {max, number}.",
+    "NOT_FOUND": "Цієї страви більше не існує.",
+    "VALIDATION_ERROR": "Перевірте значення та спробуйте ще раз.",
+    "UNKNOWN": "Щось пішло не так. Спробуйте ще раз."
+  }
+}
