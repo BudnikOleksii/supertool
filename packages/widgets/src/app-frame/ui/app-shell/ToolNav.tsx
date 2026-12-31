@@ -2,40 +2,42 @@
 
 import type { FC } from 'react';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
-import { Link, usePathname } from '@supertool/lib/src/i18n-navigation/navigation';
+import { DEFAULT_LOCALE } from '@supertool/config/src/i18n/locales';
+import { ROUTES } from '@supertool/config/src/routes/routes';
+import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 
-import { getActiveHref } from '../../model/active-route';
+import type { ToolLink } from '../tool-link';
+
 import styles from './ToolNav.module.scss';
 
 export interface ToolNavProps {
-  tools: ToolRegistryEntry[];
+  tools: ToolLink[];
 }
+
+const getLocalizedToolUrl = (url: string, locale: string): string =>
+  locale === DEFAULT_LOCALE ? url : `${url}/${locale}`;
 
 export const ToolNav: FC<ToolNavProps> = ({ tools }) => {
   const translate = useTranslations();
-  const pathname = usePathname();
-
-  const activeHref = getActiveHref(
-    pathname,
-    tools.map(({ path }) => ({ href: path })),
-  );
+  const locale = useLocale();
 
   return (
     <nav className={styles.nav} aria-label={translate(`${I18N_NAMESPACE.appFrame}.label`)}>
       <ul className={styles.list}>
-        {tools.map((tool) => (
-          <li key={tool.id}>
-            <Link
-              href={tool.path}
-              className={styles.link}
-              aria-current={tool.path === activeHref ? 'page' : undefined}
-            >
-              {translate(tool.nameKey)}
-            </Link>
+        {tools.map(({ id, nameKey, url, isCurrent }) => (
+          <li key={id}>
+            {isCurrent ? (
+              <Link href={ROUTES.home} className={styles.link} aria-current="true">
+                {translate(nameKey)}
+              </Link>
+            ) : (
+              <a href={getLocalizedToolUrl(url, locale)} className={styles.link}>
+                {translate(nameKey)}
+              </a>
+            )}
           </li>
         ))}
       </ul>

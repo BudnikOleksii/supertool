@@ -30,7 +30,7 @@ describe('createServerPorts', () => {
 
     const { env } = await createServerPorts();
 
-    expect(env).toEqual({ apiUrl: 'http://api.internal:4000' });
+    expect(env).toMatchObject({ apiUrl: 'http://api.internal:4000' });
   });
 
   it('builds an error reporter that writes to the console', async () => {

@@ -1,56 +1,12 @@
-import deepmerge from 'deepmerge';
-
-import type { LocaleCode } from '@supertool/config/src/i18n/locales';
-import { DEFAULT_LOCALE } from '@supertool/config/src/i18n/locales';
+import { createMessagesLoader } from '@supertool/app-shell/src/i18n/create-messages-loader';
 
 import { LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE } from '../constants/localization-messages-file-name-by-namespace';
 
-type LocalizationMessages = Record<string, unknown>;
+export const getMessagesByLocale = createMessagesLoader({
+  fileNameByNamespace: LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE,
+  importMessages: async (locale, fileName) => {
+    const messagesModule = await import(`../../../messages/${locale}/${fileName}.json`);
 
-const importMessagesJson = async (locale: LocaleCode, fileName: string): Promise<unknown> => {
-  const messagesModule = await import(`../../../messages/${locale}/${fileName}.json`);
-
-  return messagesModule.default;
-};
-
-const getMessagesByLocaleInternal = async (
-  locale: LocaleCode,
-  fileByNamespace: Record<string, string>,
-): Promise<LocalizationMessages> => {
-  const messages: LocalizationMessages = {};
-  const namespaceEntries = Object.entries(fileByNamespace);
-
-  const loadMessageList = namespaceEntries.map(async ([namespace, fileName]) => {
-    if (!fileName) {
-      return;
-    }
-
-    try {
-      const localizedMessages = await importMessagesJson(locale, fileName);
-
-      messages[namespace] = localizedMessages;
-    } catch {
-      const defaultMessages = await importMessagesJson(DEFAULT_LOCALE, fileName);
-
-      messages[namespace] = defaultMessages;
-    }
-  });
-
-  await Promise.all(loadMessageList);
-
-  return messages;
-};
-
-export const getMessagesByLocale = async (locale: LocaleCode): Promise<LocalizationMessages> => {
-  const currentLocaleMessages = await getMessagesByLocaleInternal(
-    locale,
-    LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE,
-  );
-
-  const defaultLocaleMessages = await getMessagesByLocaleInternal(
-    DEFAULT_LOCALE,
-    LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE,
-  );
-
-  return deepmerge(defaultLocaleMessages, currentLocaleMessages);
-};
+    return messagesModule.default;
+  },
+});

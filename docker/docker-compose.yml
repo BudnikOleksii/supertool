@@ -30,7 +30,7 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-supertool}:${POSTGRES_PASSWORD:-supertool}@postgres:5432/${POSTGRES_DB:-supertool}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-supertool-local-development-secret-not-for-production}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3001}
-      AUTH_TRUSTED_ORIGINS: ${AUTH_TRUSTED_ORIGINS:-http://localhost:3000}
+      AUTH_TRUSTED_ORIGINS: ${AUTH_TRUSTED_ORIGINS:-http://localhost:3000,http://localhost:3002}
       AUTH_RATE_LIMIT_DISABLED: ${AUTH_RATE_LIMIT_DISABLED:-false}
       SEED_OPERATOR_EMAIL: ${SEED_OPERATOR_EMAIL:-operator@supertool.local}
       SEED_OPERATOR_PASSWORD: ${SEED_OPERATOR_PASSWORD:-operator-local-password}
@@ -58,6 +58,8 @@ services:
       NODE_ENV: production
       PORT: 3000
       API_URL: http://api:3001
+      MONEY_TRACKER_URL: ${MONEY_TRACKER_URL:-http://localhost:${WEB_PORT:-3000}}
+      HEALTH_AND_FOOD_URL: ${HEALTH_AND_FOOD_URL:-http://localhost:${HEALTH_AND_FOOD_PORT:-3002}}
     ports:
       - '${WEB_PORT:-3000}:3000'
     depends_on:
@@ -65,6 +67,31 @@ services:
         condition: service_healthy
     healthcheck:
       test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:3000/sign-in']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  health-and-food:
+    build:
+      context: ..
+      dockerfile: docker/web.Dockerfile
+      args:
+        TOOL: health-and-food
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3002
+      API_URL: http://api:3001
+      MONEY_TRACKER_URL: ${MONEY_TRACKER_URL:-http://localhost:${WEB_PORT:-3000}}
+      HEALTH_AND_FOOD_URL: ${HEALTH_AND_FOOD_URL:-http://localhost:${HEALTH_AND_FOOD_PORT:-3002}}
+    ports:
+      - '${HEALTH_AND_FOOD_PORT:-3002}:3002'
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:3002/sign-in']
       interval: 5s
       timeout: 5s
       retries: 10

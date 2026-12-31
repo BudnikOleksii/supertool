@@ -740,3 +740,34 @@ describe('flat layout', () => {
     ]);
   });
 });
+
+const writeSecondTool = (locale, homePage) => {
+  for (const [fileName, content] of Object.entries({
+    ...prepareFileMap(),
+    [`${locale}/home-page.json`]: homePage,
+  })) {
+    writeFileSync(
+      prepareFixturePath(join('apps', 'second', 'messages', fileName)),
+      JSON.stringify(content),
+    );
+  }
+};
+
+describe('texts that two tools share', () => {
+  it('passes when both copies are the same', () => {
+    writeSecondTool('en', { title: 'Home', subtitle: 'Welcome' });
+
+    expect(runParity(prepareFileMap()).status).toBe(0);
+  });
+
+  it.each(['en', 'uk'])('reports a text whose copies differ in %s', (locale) => {
+    writeSecondTool(locale, { title: 'Start', subtitle: 'Welcome' });
+
+    const actual = runParity(prepareFileMap());
+
+    expect(actual.status).toBe(1);
+    expect(getReportedLineList(actual)).toEqual([
+      `${join('apps', 'second', 'messages', locale, 'home-page.json')}: text of "title" differs from ${join(MESSAGES_DIR, locale, 'home-page.json')}`,
+    ]);
+  });
+});

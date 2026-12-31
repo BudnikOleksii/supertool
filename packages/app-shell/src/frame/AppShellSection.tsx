@@ -4,25 +4,29 @@ import type { FC, PropsWithChildren, ReactNode } from 'react';
 
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import { TOOL_LIST } from '@supertool/config/src/tools-registry/tools';
 import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { usePorts } from '@supertool/lib/src/ports-context/ports-context';
 import { AppShell } from '@supertool/widgets/src/app-frame/ui/AppShell';
 import type { NavItem } from '@supertool/widgets/src/app-frame/ui/nav-item';
+import type { ToolLink } from '@supertool/widgets/src/app-frame/ui/tool-link';
 
 import { updateLocale } from '../server-actions/profile';
 
 interface Props extends PropsWithChildren {
+  tools: ToolLink[];
   isSignedIn: boolean;
   userName?: string | undefined;
   navItemList: NavItem[];
+  hasSettings: boolean;
   landingFooter?: ReactNode;
 }
 
 export const AppShellSection: FC<Props> = ({
+  tools,
   isSignedIn,
   userName,
   navItemList,
+  hasSettings,
   landingFooter,
   children,
 }) => {
@@ -53,12 +57,12 @@ export const AppShellSection: FC<Props> = ({
 
   return (
     <AppShell
-      tools={TOOL_LIST}
+      tools={tools}
       navItemList={navItemList}
       userName={userName}
       footer={pathname === ROUTES.home ? landingFooter : undefined}
       onLocaleChange={handleLocaleChange}
-      onOpenSettings={handleOpenSettings}
+      onOpenSettings={hasSettings ? handleOpenSettings : undefined}
       onSignOut={handleSignOut}
     >
       {children}

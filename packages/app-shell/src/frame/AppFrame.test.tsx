@@ -4,14 +4,15 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Profile } from '@supertool/entities/src/session/model/profile';
-import type { NavItem } from '@supertool/widgets/src/app-frame/ui/nav-item';
 
 import type { AppShellSection } from './AppShellSection';
+import type { ToolConfig } from './tool-config';
 
 import { AppFrame } from './AppFrame';
 
 vi.mock('./AppShellSection', () => ({
   AppShellSection: ({
+    tools,
     isSignedIn,
     userName,
     navItemList,
@@ -23,12 +24,28 @@ vi.mock('./AppShellSection', () => ({
         {navItemList.map(({ href }) => href)}
         {children}
       </main>
+      <ul>
+        {tools.map(({ id, url, isCurrent }) => (
+          <li key={id}>{`${id} ${url} ${isCurrent}`}</li>
+        ))}
+      </ul>
       {landingFooter}
     </>
   ),
 }));
 
-const NAV_ITEM_FIXTURE_LIST: NavItem[] = [{ href: '/dashboard', labelKey: 'dashboard' }];
+const TOOL: ToolConfig = {
+  id: 'money-tracker',
+  nameKey: 'appFrame.tools.moneyTracker',
+  navItemList: [{ href: '/dashboard', labelKey: 'dashboard' }],
+  hasOnboarding: true,
+  hasSettings: true,
+};
+
+const TOOL_URL_MAP = {
+  'money-tracker': 'http://money.test',
+  'health-and-food': 'http://food.test',
+};
 
 const LANDING_FOOTER = <footer>Footer of the landing page</footer>;
 
@@ -42,9 +59,14 @@ const PROFILE: Profile = {
   onboardingCompleted: true,
 };
 
-const renderFrame = (profile: Profile | null) => {
+const renderFrame = (profile: Profile | null, tool = TOOL) => {
   render(
-    <AppFrame profile={profile} navItemList={NAV_ITEM_FIXTURE_LIST} landingFooter={LANDING_FOOTER}>
+    <AppFrame
+      tool={tool}
+      toolUrlMap={TOOL_URL_MAP}
+      profile={profile}
+      landingFooter={LANDING_FOOTER}
+    >
       content
     </AppFrame>,
   );
@@ -73,5 +95,23 @@ describe('AppFrame', () => {
     },
   ])('prepares the frame for $name', ({ profile, expected }) => {
     expect(renderFrame(profile)).toEqual({ ...expected, textContent: '/dashboardcontent' });
+  });
+
+  it('gives the name of a user in the middle of the onboarding to a tool without one', () => {
+    const frame = renderFrame(
+      { ...PROFILE, onboardingCompleted: false },
+      { ...TOOL, hasOnboarding: false },
+    );
+
+    expect(frame).toMatchObject({ signedIn: 'true', user: 'Ann' });
+  });
+
+  it('lists every tool with its address and marks the open one', () => {
+    renderFrame(PROFILE, { ...TOOL, id: 'health-and-food' });
+
+    expect(screen.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+      'money-tracker http://money.test false',
+      'health-and-food http://food.test true',
+    ]);
   });
 });

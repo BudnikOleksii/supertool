@@ -3,10 +3,10 @@
 import type { FC, PropsWithChildren, ReactNode } from 'react';
 
 import type { LocaleCode } from '@supertool/config/src/i18n/locales';
-import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
 import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 
 import type { NavItem } from './nav-item';
+import type { ToolLink } from './tool-link';
 
 import { AppTopbar } from './app-shell/AppTopbar';
 import { AppSidebar } from './app-shell/sidebar/AppSidebar';
@@ -19,12 +19,12 @@ import styles from './AppShell.module.scss';
 const EMPTY_NAV_ITEM_LIST: NavItem[] = [];
 
 export interface AppShellProps extends PropsWithChildren {
-  tools: ToolRegistryEntry[];
+  tools: ToolLink[];
   navItemList?: NavItem[];
   userName?: string | undefined;
   footer?: ReactNode;
   onLocaleChange: (locale: LocaleCode) => void | Promise<void>;
-  onOpenSettings: () => void;
+  onOpenSettings?: (() => void) | undefined;
   onSignOut: () => void;
 }
 

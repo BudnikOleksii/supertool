@@ -351,10 +351,57 @@ const checkMessagesDir = (messagesDir) => {
   return checkFlatLayout(messagesDir);
 };
 
+const flattenEntryList = (value, prefix = '') =>
+  typeof value === 'object' && value !== null
+    ? Object.entries(value).flatMap(([key, child]) =>
+        flattenEntryList(child, prefix === '' ? key : `${prefix}.${key}`),
+      )
+    : [[prefix, value]];
+
+const readTextList = (messagesDir) =>
+  readdirSync(messagesDir, { recursive: true, encoding: 'utf8' })
+    .filter((filePath) => filePath.endsWith('.json'))
+    .flatMap((filePath) => {
+      const path = join(messagesDir, filePath);
+
+      try {
+        return flattenEntryList(parseMessages(path)).map(([key, text]) => ({
+          id: `${filePath}#${key}`,
+          path,
+          key,
+          text,
+        }));
+      } catch {
+        return [];
+      }
+    });
+
+// Two tools hold their own copy of a file of the shared layers, so a text that both have must be the same.
+const checkSharedTextList = (dirList) => {
+  const firstById = new Map();
+
+  return dirList
+    .flatMap((messagesDir) => readTextList(messagesDir))
+    .flatMap((entry) => {
+      const first = firstById.get(entry.id);
+
+      if (first === undefined) {
+        firstById.set(entry.id, entry);
+
+        return [];
+      }
+
+      return first.text === entry.text
+        ? []
+        : [`${entry.path}: text of "${entry.key}" differs from ${first.path}`];
+    });
+};
+
 const messagesDirList = findMessagesDirList();
 const problemList = [
   ...switcherList.flatMap((switcher) => switcher.problemList),
   ...messagesDirList.flatMap((messagesDir) => checkMessagesDir(messagesDir)),
+  ...checkSharedTextList(messagesDirList),
 ];
 
 if (problemList.length > EMPTY_LENGTH) {

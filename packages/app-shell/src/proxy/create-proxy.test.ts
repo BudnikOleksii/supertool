@@ -10,7 +10,8 @@ vi.mock('../composition/create-proxy-ports', () => ({
   createProxyPorts: () => ({ checkHasSessionCookie }),
 }));
 
-const proxy = createProxy();
+const proxy = createProxy({ publicPathList: ['/'] });
+const proxyWithoutLanding = createProxy({ publicPathList: [] });
 
 const ORIGIN = 'http://localhost:3000';
 const ACTION_HEADERS = { 'next-action': 'action-id' };
@@ -40,6 +41,15 @@ describe('createProxy', () => {
 
   it.each(['/', '/sign-in', '/uk/sign-up'])('lets the public path %s through', (path) => {
     expect(getRedirectPath(path)).toBeUndefined();
+  });
+
+  it.each([
+    ['/', '/sign-in'],
+    ['/uk', '/uk/sign-in'],
+  ])('opens the sign-in at %s of a tool without a landing page', (path, signInPath) => {
+    const location = proxyWithoutLanding(...prepareProxyParams(path)).headers.get('location');
+
+    expect(location).toBe(`${ORIGIN}${signInPath}`);
   });
 
   it('lets a protected page with a session cookie through', () => {

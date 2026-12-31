@@ -17,7 +17,6 @@
     "@supertool/app-shell": "workspace:*",
     "@supertool/config": "workspace:*",
     "@supertool/surfaces": "workspace:*",
-    "deepmerge": "4.3.1",
     "next": "catalog:",
     "next-intl": "catalog:",
     "react": "catalog:",

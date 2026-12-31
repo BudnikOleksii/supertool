@@ -93,11 +93,12 @@ describe('port slots of the e2e run (#312)', () => {
         lockName: 'devserver',
         projectName: 'supertool-e2e',
         apiUrl: 'http://localhost:3001',
-        appPortList: [3000, 3001],
+        appPortList: [3000, 3001, 3002],
         stackPortList: [5433, 3200],
         portEnvironment: {
           E2E_WEB_PORT: '3000',
           E2E_API_PORT: '3001',
+          E2E_HEALTH_AND_FOOD_PORT: '3002',
           E2E_POSTGRES_PORT: '5433',
           E2E_BROWSER_PORT: '3200',
         },
@@ -119,7 +120,7 @@ describe('port slots of the e2e run (#312)', () => {
     expect(second.lockName).toBe('devserver-2');
     expect(second.projectName).toBe('supertool-e2e-2');
     expect(second.apiUrl).toBe('http://localhost:3101');
-    expect(Object.values(second.portEnvironment)).toEqual(['3100', '3101', '5533', '3300']);
+    expect(Object.values(second.portEnvironment)).toEqual(['3100', '3101', '3102', '5533', '3300']);
   });
 
   it.each(['0', '3', '02', ' 2', 'two'])('knows no slot %j', (value) => {
@@ -143,16 +144,28 @@ describe('port slots of the e2e run (#312)', () => {
     const slot = getPortSlot('2');
 
     expect(
-      getForeignBuildReason({ manifest: buildManifest('http://localhost:3101', indent), slot }),
+      getForeignBuildReason({
+        appName: 'money-tracker',
+        manifest: buildManifest('http://localhost:3101', indent),
+        slot,
+      }),
     ).toBeUndefined();
     expect(
-      getForeignBuildReason({ manifest: buildManifest('http://localhost:3001', indent), slot }),
-    ).toBe('the web app is not built for the API of port slot 2 (http://localhost:3101)');
+      getForeignBuildReason({
+        appName: 'health-and-food',
+        manifest: buildManifest('http://localhost:3001', indent),
+        slot,
+      }),
+    ).toBe('health-and-food is not built for the API of port slot 2 (http://localhost:3101)');
   });
 
   it('refuses to run without a build', () => {
-    expect(getForeignBuildReason({ manifest: undefined, slot: getPortSlot('1') })).toContain(
-      'not built',
-    );
+    expect(
+      getForeignBuildReason({
+        appName: 'money-tracker',
+        manifest: undefined,
+        slot: getPortSlot('1'),
+      }),
+    ).toContain('not built');
   });
 });

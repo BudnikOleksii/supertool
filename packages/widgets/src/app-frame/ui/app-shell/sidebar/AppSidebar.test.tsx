@@ -4,9 +4,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
-
 import type { NavItem } from '../../nav-item';
+import type { ToolLink } from '../../tool-link';
 
 import { AppSidebar } from './AppSidebar';
 import { SidebarProvider } from './SidebarProvider';
@@ -30,12 +29,23 @@ const TEST_MESSAGES = {
       categories: 'Categories',
     },
     actions: { expand: 'Expand sidebar', collapse: 'Collapse sidebar' },
-    tools: { moneyTracker: 'Money Tracker' },
+    tools: { moneyTracker: 'Money Tracker', healthAndFood: 'Health and Food' },
   },
 };
 
-const TOOL_FIXTURE_LIST: ToolRegistryEntry[] = [
-  { id: 'money-tracker', nameKey: 'appFrame.tools.moneyTracker', path: '/' },
+const TOOL_FIXTURE_LIST: ToolLink[] = [
+  {
+    id: 'money-tracker',
+    nameKey: 'appFrame.tools.moneyTracker',
+    url: 'http://money.test',
+    isCurrent: true,
+  },
+  {
+    id: 'health-and-food',
+    nameKey: 'appFrame.tools.healthAndFood',
+    url: 'http://food.test',
+    isCurrent: false,
+  },
 ];
 
 const NAV_ITEM_FIXTURE_LIST: NavItem[] = [
@@ -117,16 +127,13 @@ describe('AppSidebar', () => {
     ]);
   });
 
-  it('marks the tool only on its home page', () => {
+  it('marks the open tool, and no other, on every page of the tool', () => {
     mockPathname = '/dashboard';
-    const { rerender } = renderSidebar();
+    renderSidebar();
 
-    expect(screen.queryByRole('link', { name: 'Money Tracker', current: 'page' })).toBeNull();
-
-    mockPathname = '/';
-    rerender(buildSidebarTree());
-
-    expect(screen.getByRole('link', { name: 'Money Tracker', current: 'page' })).toBeDefined();
+    expect(screen.getAllByRole('link', { current: true })).toEqual([
+      screen.getByRole('link', { name: 'Money Tracker' }),
+    ]);
   });
 
   it('opens the parent submenu by default when one of its children is active', () => {

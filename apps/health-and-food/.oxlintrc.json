@@ -1,0 +1,37 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+  "extends": ["../../packages/lint-config/configs/next.json"],
+  "env": {
+    "browser": true,
+    "node": true
+  },
+  "rules": {
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.scss", "**/*.css"]
+      }
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "next/navigation",
+            "importNames": ["redirect", "usePathname", "useRouter"],
+            "message": "Redirect in a page loader of @supertool/app-shell/src/page-loaders, which keeps the locale. usePathname and useRouter belong to a component of a lower layer."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["next.config.ts"],
+      "rules": {
+        "import/no-nodejs-modules": "off"
+      }
+    }
+  ],
+  "ignorePatterns": [".next/**", "next-env.d.ts"]
+}

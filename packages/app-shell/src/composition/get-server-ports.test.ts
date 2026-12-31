@@ -33,7 +33,7 @@ describe('getServerPorts', () => {
 
     const ports = await getServerPorts();
 
-    expect(ports.env).toEqual({ apiUrl: 'http://api.internal:4000' });
+    expect(ports.env).toMatchObject({ apiUrl: 'http://api.internal:4000' });
     expect(await getServerPorts()).toBe(ports);
   });
 });

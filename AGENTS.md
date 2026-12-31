@@ -1,6 +1,6 @@
 # supertool
 
-Personal tool platform: independent Next.js tool apps (first: Money Tracker) on a shared shell, backed by one NestJS API. pnpm + Turborepo monorepo. Local-only runtime (Docker), no external telemetry. The GitHub repository is **public**: commit nothing company-internal.
+Personal tool platform: independent Next.js tool apps (Money Tracker, Health and Food) on a shared shell, backed by one NestJS API. pnpm + Turborepo monorepo. Local-only runtime (Docker), no external telemetry. The GitHub repository is **public**: commit nothing company-internal.
 
 This file is the map every session starts with. It says what is where and which file to read for which task; the details live next to the code they describe.
 
@@ -8,8 +8,9 @@ This file is the map every session starts with. It says what is where and which 
 
 ```
 apps/
-  money-tracker/   Next.js 16 tool app                                  → apps/money-tracker/AGENTS.md
-  api/             NestJS API, better-auth host, owns PostgreSQL        → apps/api/AGENTS.md
+  money-tracker/   tool app → apps/money-tracker/AGENTS.md
+  health-and-food/ tool app → apps/health-and-food/AGENTS.md
+  api/             NestJS API, better-auth host, owns PostgreSQL → apps/api/AGENTS.md
   storybook/       component playground for shared/ui, entities, features → apps/storybook/AGENTS.md
   e2e/             Playwright e2e suite + visual baselines              → apps/e2e/AGENTS.md
 packages/
@@ -44,7 +45,7 @@ Node 26 (`.nvmrc`); pnpm switches itself to the pinned version. Run tools throug
 
 ```bash
 pnpm install
-pnpm dev                # turbo dev: api on :3001, money-tracker on :3000, storybook on :6006
+pnpm dev                # api on :3001, the tools on :3000 and :3002, storybook on :6006
 pnpm build              # turbo build
 pnpm test               # vitest in every package (the api integration specs need Docker, the stories a Chromium: apps/storybook/AGENTS.md)
 pnpm lint               # oxlint over the repo + per-package lint tasks   (pnpm lint:fix)
@@ -104,7 +105,7 @@ The tag says who watches the rule: `[ci: <job>]` is a job in `.github/workflows/
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Pick up, claim or finish a modernization card            | `docs/modernization/README.md` (board + "Protocol for agents"), then the card in `docs/modernization/tasks/` |
 | Change the NestJS API, a DTO, the database or an env var | `apps/api/AGENTS.md`                                                                                         |
-| Change a page, a server action, routing or data fetching | `apps/money-tracker/AGENTS.md`, `packages/app-shell/AGENTS.md`                                               |
+| Change a page, a server action, routing or data fetching | `AGENTS.md` of the tool app, `packages/app-shell/AGENTS.md`                                                  |
 | Add or change a story                                    | `apps/storybook/AGENTS.md`                                                                                   |
 | Write or debug an e2e spec, or update visual baselines   | `apps/e2e/AGENTS.md`                                                                                         |
 | Add an architecture lint rule, a fixture or a limit      | `packages/lint-config/AGENTS.md`                                                                             |

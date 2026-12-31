@@ -27,13 +27,14 @@ const LocaleLayout: FC<Props> = async (props) => {
 
   setRequestLocale(locale);
 
-  const { profile } = await loadRootLayout();
+  const { profile, toolUrlMap } = await loadRootLayout();
 
   return (
     <AppDocument locale={locale}>
       <AppFrame
+        tool={TOOL_CONFIG}
         profile={profile}
-        navItemList={TOOL_CONFIG.navItemList}
+        toolUrlMap={toolUrlMap}
         landingFooter={LANDING_FOOTER}
       >
         {children}

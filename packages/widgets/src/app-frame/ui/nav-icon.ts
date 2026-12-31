@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 
 import {
   ArrowLeftRight,
+  BookOpen,
   CalendarDays,
   Import,
   LayoutDashboard,
@@ -13,6 +14,7 @@ import {
 
 export const NAV_ICON_MAP = {
   arrows: ArrowLeftRight,
+  book: BookOpen,
   calendar: CalendarDays,
   dashboard: LayoutDashboard,
   gear: Settings,

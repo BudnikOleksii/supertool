@@ -9,8 +9,9 @@
 .list {
   display: flex;
 
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--spacing-1) var(--spacing-2);
 }
 
 .link {
@@ -26,6 +27,7 @@
   font-size: var(--font-body-m-size);
   font-weight: var(--font-weight-medium);
   color: var(--on-surface-variant);
+  white-space: nowrap;
 
   border-radius: var(--radius-md);
 
@@ -43,7 +45,7 @@
     outline: 2px solid var(--primary);
   }
 
-  &[aria-current="page"] {
+  &[aria-current="true"] {
     color: var(--on-primary-container);
 
     background-color: var(--primary-container);

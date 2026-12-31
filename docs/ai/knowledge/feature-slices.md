@@ -39,7 +39,7 @@ A feature never imports another feature. The host exposes a slot, and the surfac
 
 ## Message keys (T-49)
 
-1. Add the namespace, named after the slice in camelCase, to `packages/shared/config/src/i18n/i18n-namespace.ts` and to `apps/money-tracker/src/i18n/constants/localization-messages-file-name-by-namespace.ts`.
+1. Add the namespace, named after the slice in camelCase, to `packages/shared/config/src/i18n/i18n-namespace.ts` and to the map of each tool that shows it, `apps/<app>/src/i18n/constants/localization-messages-file-name-by-namespace.ts`.
 2. Rebuild `config`, or the tests read the old constant: `pnpm turbo run build --filter=@supertool/core --filter=@supertool/config`.
 3. Move the keys to `messages/en/<slice>.json` **and** `messages/uk/<slice>.json` in the same commit. Texts do not change.
 4. `git grep` every moved key, also the ones built from a variable (`translate(format)`, `errors.<CODE>`).

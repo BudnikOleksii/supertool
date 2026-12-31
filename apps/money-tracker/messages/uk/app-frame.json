@@ -17,7 +17,8 @@
     "collapse": "Згорнути панель"
   },
   "tools": {
-    "moneyTracker": "Трекер грошей"
+    "moneyTracker": "Трекер грошей",
+    "healthAndFood": "Здоров'я та харчування"
   },
   "userMenu": {
     "settings": "Налаштування",
