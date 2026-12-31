@@ -8,11 +8,15 @@ import type {
   CategoryBreakdownResponseDto,
   CategoryResponseDto,
   CreateCategoryDto,
+  CreateDishDto,
   CreateRecurringTransactionDto,
   CreateTransactionDto,
   DailySpendingResponseDto,
   DefaultCategoriesResponseDto,
   DeleteCategoryDto,
+  DishesFindAllData,
+  DishListResponseDto,
+  DishResponseDto,
   MonthlySummaryResponseDto,
   RecurringTransactionListResponseDto,
   RecurringTransactionResponseDto,
@@ -26,6 +30,7 @@ import type {
   TransactionsFindAllData,
   TrendResponseDto,
   UpdateCategoryDto,
+  UpdateDishDto,
   UpdateRecurringTransactionDto,
   UpdateTransactionDto,
   UpdateUserDto,
@@ -35,6 +40,7 @@ import type {
 export type TransactionListQuery = NonNullable<TransactionsFindAllData['query']>;
 export type TransactionExportQuery = TransactionsExportData['query'];
 export type RecurringTransactionListQuery = NonNullable<RecurringTransactionsFindAllData['query']>;
+export type DishListQuery = NonNullable<DishesFindAllData['query']>;
 export type DateRangeQuery = AnalyticsGetMonthlySummaryData['query'];
 export type TopCategoriesQuery = AnalyticsGetTopCategoriesData['query'];
 
@@ -78,6 +84,13 @@ export interface CategoriesApi {
   remove: (id: string, body: DeleteCategoryDto) => Promise<void>;
 }
 
+export interface DishesApi {
+  findAll: (query: DishListQuery) => Promise<DishListResponseDto>;
+  create: (body: CreateDishDto) => Promise<DishResponseDto>;
+  update: (id: string, body: UpdateDishDto) => Promise<DishResponseDto>;
+  remove: (id: string) => Promise<void>;
+}
+
 export interface AnalyticsApi {
   getMonthlySummary: (query: DateRangeQuery) => Promise<MonthlySummaryResponseDto>;
   getCategoryBreakdown: (query: DateRangeQuery) => Promise<CategoryBreakdownResponseDto>;
@@ -97,6 +110,7 @@ export interface BackendApi {
   transactions: TransactionsApi;
   recurringTransactions: RecurringTransactionsApi;
   categories: CategoriesApi;
+  dishes: DishesApi;
   analytics: AnalyticsApi;
   users: UsersApi;
 }

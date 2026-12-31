@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { createRef } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Button } from '../button/Button';
 import { Dialog } from './Dialog';
@@ -101,6 +102,41 @@ describe('Dialog', () => {
     screen.getByRole('dialog');
     pressOutside();
 
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+});
+
+describe('Dialog controlled by its host', () => {
+  it('needs no trigger, starts in the field of its host and only reports a close', async () => {
+    const fieldRef = createRef<HTMLInputElement>();
+    const handleOpenChange = vi.fn<(isOpen: boolean) => void>();
+    const { rerender } = render(
+      <Dialog
+        open
+        onOpenChange={handleOpenChange}
+        initialFocusRef={fieldRef}
+        title="Settings"
+        description="Adjust your preferences"
+        closeLabel="Close"
+      >
+        <input ref={fieldRef} aria-label="First field" />
+      </Dialog>,
+    );
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByLabelText('First field'));
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(handleOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    screen.getByRole('dialog');
+
+    rerender(
+      <Dialog open={false} title="Settings" description="" closeLabel="Close">
+        <p>Dialog body</p>
+      </Dialog>,
+    );
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });

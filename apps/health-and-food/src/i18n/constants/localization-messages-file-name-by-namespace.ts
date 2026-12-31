@@ -7,6 +7,8 @@ export const LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE = {
   [I18N_NAMESPACE.authSurface]: 'auth-surface',
   [I18N_NAMESPACE.deleteAccount]: 'delete-account',
   [I18N_NAMESPACE.diarySurface]: 'diary-surface',
+  [I18N_NAMESPACE.dishesManage]: 'dishes-manage',
+  [I18N_NAMESPACE.dishesSurface]: 'dishes-surface',
   [I18N_NAMESPACE.errorSurface]: 'error-surface',
   [I18N_NAMESPACE.profile]: 'profile',
   [I18N_NAMESPACE.session]: 'session',

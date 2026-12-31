@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
 
-import { useDebouncedCallback } from '@supertool/lib/src/debounce/use-debounced-callback';
+import { useDebouncedCallback } from '../debounce/use-debounced-callback';
 
 interface UseSearchFieldParams {
   urlSearch: string;
   onSearchChange: (value: string) => void;
-  onClear: () => void;
+  onClear?: () => void;
 }
 
 interface SearchFieldState {
@@ -78,7 +78,7 @@ export const useSearchField = ({ urlSearch, onSearchChange, onClear }: UseSearch
 
   const handleClear = (): void => {
     setState((current) => getStateAfterSend({ ...current, term: '' }, ''));
-    onClear();
+    onClear?.();
   };
 
   return { searchTerm: state.term, handleTermChange, handleClear };
