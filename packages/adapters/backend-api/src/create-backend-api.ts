@@ -3,6 +3,7 @@ import type { ErrorReporter } from '@supertool/core/src/ports/error-reporter';
 
 import { createAnalyticsApi } from './create-analytics-api';
 import { createCategoriesApi } from './create-categories-api';
+import { createDishesApi } from './create-dishes-api';
 import { createRecurringTransactionsApi } from './create-recurring-transactions-api';
 import { createResponseReader } from './create-response-reader';
 import { createTransactionsApi } from './create-transactions-api';
@@ -31,6 +32,7 @@ export const createBackendApi = ({
     transactions: createTransactionsApi(client, reader),
     recurringTransactions: createRecurringTransactionsApi(client, reader),
     categories: createCategoriesApi(client, reader),
+    dishes: createDishesApi(client, reader),
     analytics: createAnalyticsApi(client, reader),
     users: createUsersApi(client, reader),
   };

@@ -10,6 +10,7 @@ import {
   Repeat,
   Settings,
   Tags,
+  Utensils,
 } from 'lucide-react';
 
 export const NAV_ICON_MAP = {
@@ -22,6 +23,7 @@ export const NAV_ICON_MAP = {
   list: LayoutList,
   repeat: Repeat,
   tags: Tags,
+  utensils: Utensils,
 } as const satisfies Record<string, LucideIcon>;
 
 export type NavIconKey = keyof typeof NAV_ICON_MAP;

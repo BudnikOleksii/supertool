@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC, FormEventHandler } from 'react';
+import type { FC, FormEventHandler, MouseEventHandler } from 'react';
 
 import { useTranslations } from 'next-intl';
 import { Controller } from 'react-hook-form';
@@ -41,6 +41,10 @@ const ERROR_ID_BY_FIELD: Record<FieldNameInScreenOrder, string> = {
   currency: 'transaction-currency-error',
   categoryId: 'transaction-category-error',
   date: 'transaction-date-error',
+};
+
+const handleSaveMouseDown: MouseEventHandler = (event) => {
+  event.preventDefault();
 };
 
 type Props = TransactionFormTarget & {
@@ -272,7 +276,7 @@ export const TransactionForm: FC<Props> = ({
         >
           {translate('cancel')}
         </Button>
-        <Button type="submit" disabled={isPending}>
+        <Button type="submit" disabled={isPending} onMouseDown={handleSaveMouseDown}>
           {isEditing ? translate('save') : translate('submit')}
         </Button>
       </div>

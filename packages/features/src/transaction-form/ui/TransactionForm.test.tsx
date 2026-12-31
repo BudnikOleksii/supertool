@@ -814,6 +814,23 @@ describe('a field that the user leaves before the first save', () => {
 
     expect(getAlertTextList()).toEqual(['Enter a positive amount.']);
   });
+
+  it('shows a message for a wrong date', async () => {
+    vi.useFakeTimers();
+    renderFilledCreateForm();
+    const { get, makeWrong, message } = FIELD_BY_NAME.date;
+    act(() => {
+      get().focus();
+    });
+    makeWrong();
+    await runTimers();
+    expect(getAlertTextList()).toEqual([]);
+
+    focusNote();
+    await runTimers();
+
+    expect(getAlertTextList()).toEqual([message]);
+  });
 });
 
 const LOST_CONNECTION = new TypeError('Failed to fetch');

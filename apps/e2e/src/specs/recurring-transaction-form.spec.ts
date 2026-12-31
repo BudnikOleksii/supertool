@@ -28,11 +28,11 @@ import {
   openNewForm,
   openTransactionsOf,
 } from '../support/recurring-transactions';
+import { clickWithPressTime, countSaves, getFieldMessageList } from '../support/save-click';
 
 const UNKNOWN_RULE_ID = '00000000-0000-4000-8000-000000000000';
 const NONE = 0;
 const ONE_ROW = 1;
-const PRESS_TIME_MS = 80;
 const PAST_DATE = '2020-01-01';
 const FUTURE_DATE = '2099-01-01';
 const START_DATE_OUT_OF_BOUNDS = '2205-03-25';
@@ -49,6 +49,8 @@ const FORM_TEXT_BY_PREFIX = {
   },
 };
 
+const AMOUNT_ERROR_TEXT = 'Enter a positive amount with up to two decimals.';
+const CATEGORY_ERROR_TEXT = 'Choose a category.';
 const START_ERROR_TEXT = 'The end date can’t be before the start date.';
 const DATE_ERROR_TEXT = 'Enter a valid date.';
 
@@ -68,9 +70,7 @@ const expectClearedEndDate = async (page: Page): Promise<void> => {
 };
 
 const pressAddButton = async (page: Page): Promise<void> => {
-  await page
-    .getByRole('button', { name: 'Add recurring transaction' })
-    .click({ delay: PRESS_TIME_MS });
+  await clickWithPressTime(page, 'Add recurring transaction');
 };
 
 accountTest.describe('recurring transactions: the form', () => {
@@ -212,24 +212,6 @@ accountTest.describe('recurring transactions: the form', () => {
     await expect(getRowList(page)).toHaveCount(ONE_ROW);
   });
 
-  for (const [device, viewport] of Object.entries(VIEWPORT_BY_DEVICE)) {
-    accountTest(
-      `shows every message after the first click from the end date on a ${device}`,
-      async ({ page }) => {
-        await page.setViewportSize(viewport);
-        await createCategory(page);
-        await openNewForm(page);
-        await page.getByLabel('End date').fill(PAST_DATE);
-
-        await pressAddButton(page);
-
-        await expect(page.getByText('Choose a category.')).toBeVisible();
-        await expect(page.getByText('Enter a positive amount')).toBeVisible();
-        await expect(page.getByText(START_ERROR_TEXT)).toBeVisible();
-      },
-    );
-  }
-
   accountTest('says why a rule without a date left is not saved', async ({ page }) => {
     await createCategory(page);
     await openNewForm(page);
@@ -243,6 +225,119 @@ accountTest.describe('recurring transactions: the form', () => {
     ).toBeVisible();
     await expect(page.getByLabel('Amount')).toHaveValue('20.00');
   });
+});
+
+const WRONG_AMOUNT = '0';
+
+const NEW_FORM = {
+  submitName: 'Add recurring transaction',
+  open: async (page: Page): Promise<void> => {
+    await createCategory(page);
+    await openNewForm(page);
+  },
+};
+
+const EDIT_FORM = {
+  submitName: 'Save changes',
+  open: async (page: Page): Promise<void> => {
+    await createRuleOfToday(page, '20.00');
+    await getRowList(page).getByRole('link', { name: 'Edit' }).click();
+    await expect(page.getByLabel('Amount')).toHaveValue('20.00');
+  },
+};
+
+const WRONG_VALUE_CLICK_LIST = [
+  {
+    title: 'a wrong amount in the new form on a desktop',
+    form: NEW_FORM,
+    viewport: DESKTOP_VIEWPORT,
+    label: 'Amount',
+    value: WRONG_AMOUNT,
+    messageList: [AMOUNT_ERROR_TEXT, CATEGORY_ERROR_TEXT],
+    focusedLabel: 'Amount',
+  },
+  ...Object.entries(VIEWPORT_BY_DEVICE).map(([device, viewport]) => ({
+    title: `a wrong end date in the new form on a ${device}`,
+    form: NEW_FORM,
+    viewport,
+    label: 'End date',
+    value: PAST_DATE,
+    messageList: [AMOUNT_ERROR_TEXT, CATEGORY_ERROR_TEXT, START_ERROR_TEXT],
+    focusedLabel: 'Amount',
+  })),
+  {
+    title: 'a wrong amount in the edit form on a desktop',
+    form: EDIT_FORM,
+    viewport: DESKTOP_VIEWPORT,
+    label: 'Amount',
+    value: WRONG_AMOUNT,
+    messageList: [AMOUNT_ERROR_TEXT],
+    focusedLabel: 'Amount',
+  },
+  {
+    title: 'a wrong end date in the edit form on a desktop',
+    form: EDIT_FORM,
+    viewport: DESKTOP_VIEWPORT,
+    label: 'End date',
+    value: PAST_DATE,
+    messageList: [START_ERROR_TEXT],
+    focusedLabel: 'End date',
+  },
+];
+
+const RIGHT_VALUE_CLICK_LIST = [
+  {
+    title: 'new',
+    submitName: NEW_FORM.submitName,
+    openFilled: async (page: Page): Promise<void> => {
+      await NEW_FORM.open(page);
+      await fillPayment(page, '20.00');
+    },
+  },
+  { title: 'edit', submitName: EDIT_FORM.submitName, openFilled: EDIT_FORM.open },
+];
+
+accountTest.describe('recurring transactions: the first click on the save button', () => {
+  for (const {
+    title,
+    form,
+    viewport,
+    label,
+    value,
+    messageList,
+    focusedLabel,
+  } of WRONG_VALUE_CLICK_LIST) {
+    accountTest(`submits once from ${title}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await form.open(page);
+      await page.getByLabel(label).fill(value);
+      const saveCounter = await countSaves(page);
+
+      await clickWithPressTime(page, form.submitName);
+
+      await expect(getFieldMessageList(page)).toHaveText(messageList);
+      await expect(page.getByLabel(focusedLabel)).toBeFocused();
+      await saveCounter.expectOneSubmitWithoutRequest();
+    });
+  }
+
+  for (const { title, submitName, openFilled } of RIGHT_VALUE_CLICK_LIST) {
+    accountTest(
+      `saves right values once from the amount of the ${title} form`,
+      async ({ page }) => {
+        await openFilled(page);
+        await page.getByLabel('Amount').fill('125.50');
+        const saveCounter = await countSaves(page);
+
+        await clickWithPressTime(page, submitName);
+
+        await expect(page).toHaveURL(LIST_URL_WITHOUT_QUERY);
+        await expect(getRowList(page)).toHaveCount(ONE_ROW);
+        await expect(getRowList(page)).toContainText('UAH 125.50');
+        saveCounter.expectOneRequest();
+      },
+    );
+  }
 });
 
 accountTest.describe('recurring transactions: a save without a connection', () => {
@@ -301,14 +396,14 @@ const getFormFieldList = (page: Page): FormField[] => {
     {
       field: amount,
       control: amount.locator('input'),
-      message: 'Enter a positive amount with up to two decimals.',
+      message: AMOUNT_ERROR_TEXT,
     },
     {
       field: currency,
       control: currency.locator('button'),
       message: 'Choose a valid currency.',
     },
-    { field: category, control: category.locator('button'), message: 'Choose a category.' },
+    { field: category, control: category.locator('button'), message: CATEGORY_ERROR_TEXT },
     {
       field: startDate,
       control: startDate.locator('input'),

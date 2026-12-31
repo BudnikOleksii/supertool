@@ -22,7 +22,7 @@ packages/
 ├── entities/       @supertool/entities        one slice per domain concept
 ├── shared/                                    the shared layer: one package per segment
 │   ├── ui/         @supertool/ui              design-system components, tokens
-│   ├── lib/        @supertool/lib             strict-context, ports-context, action-state, i18n-navigation, debounce, focus-after-pending
+│   ├── lib/        @supertool/lib             strict-context, ports-context, action-state, i18n-navigation, debounce, focus-after-pending, search-field
 │   ├── config/     @supertool/config          constants, routes, tools registry, API limits
 │   └── core/       @supertool/core            ports, app-error, primitives, api-contract
 │
@@ -172,6 +172,7 @@ An entity is admitted when two or more slices use its types, rules or reads. Wit
 | `transaction` | Type constants (`income` / `expense`), the transactions-list URL contract (search-param names, redirect-query builder), date display helper, the shared `fetch-transactions` reader, `find-nearest-transaction-page` (the current page, or the last one when it has no rows) | Read by `transactions-list`, `transactions-by-category`, `analytics`, `transaction-form`, `transaction-delete`; `recurring-transactions-list` uses the type constants, the page param and the date helper; `recurring-transaction-form` uses the type constants and the page param; `recurring-transaction-manage` uses the page param; `transaction-delete` and `bulk-delete` look for the nearest page |
 | `recurring-transaction` | The shared `fetch-recurring-transactions` reader, `find-recurring-transaction-page` (the page of the list that holds a rule), `find-nearest-recurring-transaction-page` (the current page, or the last one when it has no rows), the search-param name of the status filter | Read by `recurring-transactions-list`; `recurring-transaction-form` and `recurring-transaction-manage` look for the page of a rule after a change; `recurring-transaction-manage` and `bulk-delete` look for the nearest page |
 | `category` | Two-level hierarchy helpers, label lookup, the `fetch-category-list` reader, the two-pane `CategoryPicker` | `CategoryPicker` is used by `transaction-form`, `recurring-transaction-form` and `transactions-list`; the hierarchy by `categories-manage` and `transactions-by-category`; the label by the lists, `recurring-transactions-list` included |
+| `dish` | The schema of the form of a dish and the request body built from its values | Used by `dishes-manage`; the food diary records a new dish with the same form (`07-record-dishes` of PRD 004) |
 | `period` | Month model (`parsePeriod`, `getMonthDateRange`, …) with its bounds (T-115), period label, period search-param names, first-run auto-fit (`resolve-default-period` + `fetch-latest-transaction-date`) | Read by `period-select`, `analytics`, `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete`, `bulk-delete`; `recurring-transaction-form` uses the bounds of a day |
 | `session` | The current profile read (`fetch-profile`, `fetch-profile-locale`), the profile type | Read by `app-shell` (layout, guards), `onboarding`, `profile`, the landing and auth surfaces |
 
@@ -196,6 +197,7 @@ Entities never import each other. Where a transaction row needs a category label
 | `transactions-export` | Export menu, download helper, export action, result and filter types | `ui`, `api`, `model` |
 | `period-select` | Month navigator | `ui` |
 | `categories-manage` | Category tree, form, delete dialog, create/update/delete actions, form schema | `ui`, `api`, `model` |
+| `dishes-manage` | One page of the dishes with the search and the paging, the row with its delete dialog, one form for a new and a stored dish in a dialog above the list, create/update/delete actions, search-param parsing | `ui`, `api`, `model` |
 | `profile` | Profile form (names), update-profile, update-locale | `ui`, `api`, `model` |
 | `delete-account` | Danger-zone section, type-to-confirm schema, delete-account action | `ui`, `api`, `model` |
 
@@ -229,6 +231,7 @@ One surface per screen group; a route file points at one public `ui` entry of a 
 | `auth` | `SignInScreen`, `SignUpScreen` |
 | `onboarding` | `OnboardingScreen` |
 | `diary` | `DiaryScreen`, the start page of Health and Food |
+| `dishes` | `DishesScreen` |
 | `dashboard` | `DashboardScreen` |
 | `transactions` | `TransactionsScreen`, `TransactionNewScreen`, `TransactionEditScreen`, `TransactionsByCategoryScreen`, `CategoryTransactionsScreen`, `TransactionsImportScreen` |
 | `recurring-transactions` | `RecurringTransactionsScreen`, `RecurringTransactionNewScreen`, `RecurringTransactionEditScreen` |
@@ -311,6 +314,13 @@ export interface CategoriesApi {
   remove: (id: string, body: DeleteCategoryDto) => Promise<void>;
 }
 
+export interface DishesApi {
+  findAll: (query: DishListQuery) => Promise<DishListResponseDto>;
+  create: (body: CreateDishDto) => Promise<DishResponseDto>;
+  update: (id: string, body: UpdateDishDto) => Promise<DishResponseDto>;
+  remove: (id: string) => Promise<void>;
+}
+
 export interface AnalyticsApi {
   getMonthlySummary: (query: DateRangeQuery) => Promise<MonthlySummaryResponseDto>;
   getCategoryBreakdown: (query: DateRangeQuery) => Promise<CategoryBreakdownResponseDto>;
@@ -330,6 +340,7 @@ export interface BackendApi {
   transactions: TransactionsApi;
   recurringTransactions: RecurringTransactionsApi;
   categories: CategoriesApi;
+  dishes: DishesApi;
   analytics: AnalyticsApi;
   users: UsersApi;
 }
@@ -793,7 +804,7 @@ The current behaviour of the product is written down per **capability** in `docs
 | `auth` | `auth` (sign-in, sign-up, sign-out) | `auth`: `SignInScreen`, `SignUpScreen` |
 | `onboarding` | `onboarding` | `onboarding`: `OnboardingScreen` |
 | `diary` | — (empty until its first story) | `diary`: `DiaryScreen` |
-| `dishes` | — (code in `apps/api`: the module `dishes`; no screen yet) | — |
+| `dishes` | `dishes-manage` | `dishes`: `DishesScreen` |
 | `food-diary` | — (code in `apps/api`: the module `food-diary`; no screen yet) | — |
 | `dashboard` | `analytics` (the cards, recent transactions, the dashboard's period and type filters) | `dashboard`: `DashboardScreen` |
 | `transactions` | `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete`, `bulk-delete`, `period-select` | `transactions`: `TransactionsScreen`, `TransactionNewScreen`, `TransactionEditScreen`, `TransactionsByCategoryScreen`, `CategoryTransactionsScreen` |

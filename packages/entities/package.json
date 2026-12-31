@@ -16,7 +16,8 @@
     "@supertool/lib": "workspace:*",
     "@supertool/ui": "workspace:*",
     "lucide-react": "catalog:",
-    "server-only": "catalog:"
+    "server-only": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@supertool/port-fakes": "workspace:*",

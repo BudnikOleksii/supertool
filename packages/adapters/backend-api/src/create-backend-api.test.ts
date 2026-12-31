@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
+  CreateDishDto,
   CreateRecurringTransactionDto,
   CreateTransactionDto,
 } from '@supertool/core/src/api-contract/types.gen';
@@ -38,6 +39,8 @@ const RECURRING_TRANSACTION_BODY: CreateRecurringTransactionDto = {
   step: 2,
 };
 
+const DISH_BODY: CreateDishDto = { name: 'Борщ', measure: 'portion', calories: 250 };
+
 interface RequestCase {
   name: string;
   call: (api: BackendApi) => Promise<unknown>;
@@ -47,6 +50,26 @@ interface RequestCase {
 }
 
 const DATA_REQUEST_CASE_LIST: RequestCase[] = [
+  {
+    name: 'dishes.findAll',
+    call: (api) => api.dishes.findAll({ page: 2, limit: 50, search: 'a&b ї' }),
+    method: 'GET',
+    url: '/api/v1/dishes?page=2&limit=50&search=a%26b%20%D1%97',
+  },
+  {
+    name: 'dishes.create',
+    call: (api) => api.dishes.create(DISH_BODY),
+    method: 'POST',
+    url: '/api/v1/dishes',
+    body: DISH_BODY,
+  },
+  {
+    name: 'dishes.update',
+    call: (api) => api.dishes.update(ID, DISH_BODY),
+    method: 'PATCH',
+    url: `/api/v1/dishes/${ID}`,
+    body: DISH_BODY,
+  },
   {
     name: 'transactions.findAll',
     call: (api) => api.transactions.findAll({ ...DATE_RANGE, page: 2, limit: 20, search: 'a&b ї' }),
@@ -203,6 +226,12 @@ const DATA_REQUEST_CASE_LIST: RequestCase[] = [
 ];
 
 const DELETE_REQUEST_CASE_LIST: RequestCase[] = [
+  {
+    name: 'dishes.remove',
+    call: (api) => api.dishes.remove(ID),
+    method: 'DELETE',
+    url: `/api/v1/dishes/${ID}`,
+  },
   {
     name: 'transactions.remove',
     call: (api) => api.transactions.remove(ID),
