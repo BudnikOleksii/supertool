@@ -8,8 +8,10 @@ import type { SeedReport } from '../../shared/transaction-import/seed.types';
 import type { TransactionsRepository } from './transactions.repository';
 
 import {
-  AMOUNT_ERROR,
-  DATE_ERROR,
+  AMOUNT_ROW_ERROR,
+  buildRowError,
+  DATE_ROW_ERROR,
+  TYPE_ROW_ERROR,
   VALID_IMPORT_ROW,
   WRONG_ROW_LIST,
 } from '../../../test/helpers/import-rows';
@@ -80,14 +82,14 @@ const getBadRequestBody = async (promise: Promise<unknown>): Promise<Record<stri
   return body;
 };
 
-const getRowErrorList = (body: Record<string, unknown>): string[] => {
+const getRowErrorList = (body: Record<string, unknown>): unknown[] => {
   const { details } = body;
 
   if (!checkIsRecord(details) || !Array.isArray(details['rowErrorList'])) {
     throw new Error('expected details.rowErrorList');
   }
 
-  return details['rowErrorList'].filter((entry): entry is string => typeof entry === 'string');
+  return details['rowErrorList'];
 };
 
 describe('TransactionsImportService', () => {
@@ -336,22 +338,27 @@ describe('TransactionsImportService', () => {
       );
 
       expect(body['code']).toBe(ErrorCode.ValidationError);
-      expect(getRowErrorList(body)[0]).toContain('Row 1');
-      expect(getRowErrorList(body)[0]).toContain(expectedFragment);
+      expect(getRowErrorList(body)[0]).toMatchObject({
+        rowNumber: 1,
+        message: expect.stringContaining(expectedFragment),
+      });
       expect(repositoryDouble.runImport).not.toHaveBeenCalled();
     });
 
-    it.each(WRONG_ROW_LIST)('names the row and the field of $label', async ({ row, error }) => {
-      const repositoryDouble = buildRepositoryDouble();
-      const service = buildService(repositoryDouble);
+    it.each(WRONG_ROW_LIST)(
+      'names the row and the field of $label',
+      async ({ row, reason, error }) => {
+        const repositoryDouble = buildRepositoryDouble();
+        const service = buildService(repositoryDouble);
 
-      const body = await getBadRequestBody(
-        service.importTransactions('user-id', buildJsonFile([VALID_IMPORT_ROW, row])),
-      );
+        const body = await getBadRequestBody(
+          service.importTransactions('user-id', buildJsonFile([VALID_IMPORT_ROW, row])),
+        );
 
-      expect(getRowErrorList(body)).toEqual([`Row 2: ${error}`]);
-      expect(repositoryDouble.runImport).not.toHaveBeenCalled();
-    });
+        expect(getRowErrorList(body)).toEqual([buildRowError({ rowNumber: 2, reason, error })]);
+        expect(repositoryDouble.runImport).not.toHaveBeenCalled();
+      },
+    );
 
     it('names both date formats in the preview of a CSV with a day that does not exist', async () => {
       const service = buildService(buildRepositoryDouble());
@@ -360,7 +367,7 @@ describe('TransactionsImportService', () => {
         service.previewImport('user-id', buildCsvFile(['2027-02-29,Food,Expense,10,UAH,'])),
       );
 
-      expect(getRowErrorList(body)).toEqual([`Row 1: ${DATE_ERROR}`]);
+      expect(getRowErrorList(body)).toEqual([buildRowError({ rowNumber: 1, ...DATE_ROW_ERROR })]);
     });
 
     it.each([{ amount: 0 }, { amount: -5 }, { amount: 0.004 }, { amount: 'abc' }])(
@@ -375,7 +382,9 @@ describe('TransactionsImportService', () => {
           ),
         );
 
-        expect(getRowErrorList(body)).toEqual([`Row 1: ${AMOUNT_ERROR}`]);
+        expect(getRowErrorList(body)).toEqual([
+          buildRowError({ rowNumber: 1, ...AMOUNT_ROW_ERROR }),
+        ]);
       },
     );
 
@@ -386,7 +395,7 @@ describe('TransactionsImportService', () => {
         service.importTransactions('user-id', buildCsvFile(["02/03/2025,Food,Expense,'+5,UAH,"])),
       );
 
-      expect(getRowErrorList(body)).toEqual([`Row 1: ${AMOUNT_ERROR}`]);
+      expect(getRowErrorList(body)).toEqual([buildRowError({ rowNumber: 1, ...AMOUNT_ROW_ERROR })]);
     });
 
     it('reports row numbers 1-based for a bad row after valid rows', async () => {
@@ -403,7 +412,7 @@ describe('TransactionsImportService', () => {
         ),
       );
 
-      expect(getRowErrorList(body)).toEqual([expect.stringContaining('Row 3')]);
+      expect(getRowErrorList(body)).toEqual([buildRowError({ rowNumber: 3, ...TYPE_ROW_ERROR })]);
     });
 
     it('collects every row error and caps the reported list', async () => {
@@ -420,7 +429,7 @@ describe('TransactionsImportService', () => {
 
       const rowErrorList = getRowErrorList(body);
       expect(rowErrorList).toHaveLength(EXPECTED_REPORTED_ROW_ERROR_CAP);
-      expect(rowErrorList[0]).toContain('Row 1');
+      expect(rowErrorList[0]).toEqual(buildRowError({ rowNumber: 1, ...AMOUNT_ROW_ERROR }));
     });
 
     it.each([
@@ -457,7 +466,7 @@ describe('TransactionsImportService', () => {
         service.importTransactions('user-id', buildJsonFile(['not-a-row'])),
       );
 
-      expect(getRowErrorList(body)[0]).toContain('Row 1');
+      expect(getRowErrorList(body)[0]).toMatchObject({ rowNumber: 1, reason: 'NOT_AN_OBJECT' });
     });
   });
 

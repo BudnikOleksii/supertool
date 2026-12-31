@@ -1,4 +1,7 @@
-import type { TransactionImportRefusalReason } from '@supertool/config/src/api-limits/transaction-import';
+import type {
+  TransactionImportRefusalReason,
+  TransactionImportRowErrorReason,
+} from '@supertool/config/src/api-limits/transaction-import';
 import type {
   TransactionImportPreviewResponseDto,
   TransactionImportResponseDto,
@@ -14,10 +17,23 @@ export type ImportErrorKey =
   | ImportFileCheckErrorKey
   | TransactionImportRefusalReason;
 
+interface KnownImportRowError {
+  rowNumber: number;
+  reason: TransactionImportRowErrorReason;
+  message: string;
+}
+
+interface UnknownImportRowError {
+  reason?: undefined;
+  message: string;
+}
+
+export type ImportRowError = KnownImportRowError | UnknownImportRowError;
+
 export interface ImportActionError {
   status: 'error';
   code: ImportErrorKey;
-  rowErrorList?: string[] | undefined;
+  rowErrorList?: ImportRowError[] | undefined;
   rowErrorCount?: number | undefined;
   missingColumnList?: string[] | undefined;
 }

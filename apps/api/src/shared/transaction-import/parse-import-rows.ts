@@ -1,4 +1,6 @@
 import { checkIsCurrencyCode } from '@supertool/config/src/api-limits/currency';
+import type { TransactionImportRowErrorReason } from '@supertool/config/src/api-limits/transaction-import';
+import { TRANSACTION_IMPORT_ROW_ERROR_REASON } from '@supertool/config/src/api-limits/transaction-import';
 import { POSITIVE_AMOUNT_PATTERN } from '@supertool/config/src/api-limits/transaction-validation';
 
 import type { SeedSourceRecord } from './seed.types';
@@ -8,6 +10,17 @@ import { convertAmountToString } from './convert-amount';
 import { parseSeedDate } from './parse-seed-date';
 
 const ROW_NUMBER_OFFSET = 1;
+
+const ROW_ERROR_TEXT_BY_REASON: Record<TransactionImportRowErrorReason, string> = {
+  INVALID_DATE:
+    '"Date" must be a day that exists, as MM/DD/YYYY or YYYY-MM-DD, with or without a time after a space',
+  INVALID_CATEGORY: '"Category" must be a non-empty string',
+  INVALID_TYPE: '"Type" must be "Expense" or "Income"',
+  INVALID_AMOUNT: '"Amount" must be a number greater than 0 after rounding to two decimal places',
+  INVALID_CURRENCY: '"Currency" must be a known ISO 4217 currency code',
+  INVALID_SUBCATEGORY: '"Subcategory" must be a string when present',
+  NOT_AN_OBJECT: 'must be an object with Date, Category, Type, Amount and Currency fields',
+};
 
 type SourceType = 'Expense' | 'Income';
 
@@ -87,9 +100,15 @@ const parseRowSubcategory = (value: unknown): SubcategoryField => {
   return { value: trimmed === '' ? undefined : trimmed, isValid: true };
 };
 
+interface ImportRowError {
+  rowNumber: number;
+  reason: TransactionImportRowErrorReason;
+  message: string;
+}
+
 interface RowValidationResult {
   record?: SeedSourceRecord;
-  errorList: string[];
+  errorList: ImportRowError[];
 }
 
 interface ParsedRowFields {
@@ -119,24 +138,27 @@ const parseRowFields = (rawRow: Record<string, unknown>): ParsedRowFields => ({
   subcategory: parseRowSubcategory(rawRow['Subcategory']),
 });
 
-const buildRowFieldErrorList = (fields: ParsedRowFields, rowLabel: string): string[] => {
-  const failureList: readonly (readonly [boolean, string])[] = [
-    [
-      fields.date === undefined,
-      '"Date" must be a day that exists, as MM/DD/YYYY or YYYY-MM-DD, with or without a time after a space',
-    ],
-    [fields.category === undefined, '"Category" must be a non-empty string'],
-    [fields.type === undefined, '"Type" must be "Expense" or "Income"'],
-    [
-      fields.amount === undefined,
-      '"Amount" must be a number greater than 0 after rounding to two decimal places',
-    ],
-    [fields.currency === undefined, '"Currency" must be a known ISO 4217 currency code'],
-    [!fields.subcategory.isValid, '"Subcategory" must be a string when present'],
+const buildRowError = (
+  rowNumber: number,
+  reason: TransactionImportRowErrorReason,
+): ImportRowError => ({
+  rowNumber,
+  reason,
+  message: `Row ${rowNumber}: ${ROW_ERROR_TEXT_BY_REASON[reason]}`,
+});
+
+const buildRowFieldErrorList = (fields: ParsedRowFields, rowNumber: number): ImportRowError[] => {
+  const failureList: readonly (readonly [boolean, TransactionImportRowErrorReason])[] = [
+    [fields.date === undefined, TRANSACTION_IMPORT_ROW_ERROR_REASON.invalidDate],
+    [fields.category === undefined, TRANSACTION_IMPORT_ROW_ERROR_REASON.invalidCategory],
+    [fields.type === undefined, TRANSACTION_IMPORT_ROW_ERROR_REASON.invalidType],
+    [fields.amount === undefined, TRANSACTION_IMPORT_ROW_ERROR_REASON.invalidAmount],
+    [fields.currency === undefined, TRANSACTION_IMPORT_ROW_ERROR_REASON.invalidCurrency],
+    [!fields.subcategory.isValid, TRANSACTION_IMPORT_ROW_ERROR_REASON.invalidSubcategory],
   ];
 
-  return failureList.flatMap(([hasError, message]) =>
-    hasError ? [`${rowLabel}: ${message}`] : [],
+  return failureList.flatMap(([hasError, reason]) =>
+    hasError ? [buildRowError(rowNumber, reason)] : [],
   );
 };
 
@@ -160,20 +182,18 @@ const buildRecordFromFields = (fields: CompleteRowFields): SeedSourceRecord => (
 });
 
 const buildRowRecord = (rawRow: unknown, rowIndex: number): RowValidationResult => {
-  const rowLabel = `Row ${rowIndex + ROW_NUMBER_OFFSET}`;
+  const rowNumber = rowIndex + ROW_NUMBER_OFFSET;
 
   if (!checkIsRecord(rawRow)) {
     return {
-      errorList: [
-        `${rowLabel}: must be an object with Date, Category, Type, Amount and Currency fields`,
-      ],
+      errorList: [buildRowError(rowNumber, TRANSACTION_IMPORT_ROW_ERROR_REASON.notAnObject)],
     };
   }
 
   const fields = parseRowFields(rawRow);
 
   if (!checkIsCompleteRow(fields)) {
-    return { errorList: buildRowFieldErrorList(fields, rowLabel) };
+    return { errorList: buildRowFieldErrorList(fields, rowNumber) };
   }
 
   return { record: buildRecordFromFields(fields), errorList: [] };
@@ -181,12 +201,12 @@ const buildRowRecord = (rawRow: unknown, rowIndex: number): RowValidationResult 
 
 interface ParsedImportRows {
   recordList: SeedSourceRecord[];
-  rowErrorList: string[];
+  rowErrorList: ImportRowError[];
 }
 
 export const parseImportRows = (rawRowList: unknown[]): ParsedImportRows => {
   const recordList: SeedSourceRecord[] = [];
-  const rowErrorList: string[] = [];
+  const rowErrorList: ImportRowError[] = [];
 
   rawRowList.forEach((rawRow, rowIndex) => {
     const { record, errorList } = buildRowRecord(rawRow, rowIndex);

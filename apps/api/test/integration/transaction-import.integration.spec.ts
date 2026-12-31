@@ -10,11 +10,17 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
 import type { TestUser } from '../helpers/auth-client.js';
+import type { ExpectedRowError } from '../helpers/import-rows.js';
 
 import { buildTestUser, createAuthClient } from '../helpers/auth-client.js';
 import { getActualSumByCurrency, getExpectedSumByCurrency } from '../helpers/decimal-safe-sums.js';
 import { createHttpClient } from '../helpers/http-client.js';
-import { AMOUNT_ERROR, DATE_ERROR, TYPE_ERROR } from '../helpers/import-rows.js';
+import {
+  AMOUNT_ROW_ERROR,
+  buildRowError,
+  DATE_ROW_ERROR,
+  TYPE_ROW_ERROR,
+} from '../helpers/import-rows.js';
 import {
   bootIntegrationApp,
   configureTestEnvironment,
@@ -127,7 +133,7 @@ interface ErrorBody {
   code: string;
   message: string;
   details?: {
-    rowErrorList?: string[];
+    rowErrorList?: ExpectedRowError[];
     rowErrorCount?: number;
     reason?: string;
     missingColumnList?: string[];
@@ -513,9 +519,9 @@ describe('the row check of the import (Testcontainers Postgres)', () => {
     expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
     expect(body.code).toBe(ErrorCode.ValidationError);
     expect(body.details?.rowErrorList).toEqual([
-      `Row 5: ${AMOUNT_ERROR}`,
-      `Row 6: ${TYPE_ERROR}`,
-      `Row 7: ${TYPE_ERROR}`,
+      buildRowError({ rowNumber: 5, ...AMOUNT_ROW_ERROR }),
+      buildRowError({ rowNumber: 6, ...TYPE_ROW_ERROR }),
+      buildRowError({ rowNumber: 7, ...TYPE_ROW_ERROR }),
     ]);
     expect(await countTransactions(userId)).toBe(NO_ROWS);
     expect(await countCategories(userId)).toBe(NO_ROWS);
@@ -544,7 +550,10 @@ describe('the row check of the import (Testcontainers Postgres)', () => {
 
       expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
       expect(body.code).toBe(ErrorCode.ValidationError);
-      expect(body.details?.rowErrorList).toEqual([`Row 2: ${DATE_ERROR}`, `Row 3: ${DATE_ERROR}`]);
+      expect(body.details?.rowErrorList).toEqual([
+        buildRowError({ rowNumber: 2, ...DATE_ROW_ERROR }),
+        buildRowError({ rowNumber: 3, ...DATE_ROW_ERROR }),
+      ]);
       expect(await countTransactions(userId)).toBe(NO_ROWS);
       expect(await countCategories(userId)).toBe(NO_ROWS);
     },
@@ -571,10 +580,16 @@ describe('the row check of the import (Testcontainers Postgres)', () => {
         ),
       );
       const bodyList = await Promise.all(responseList.map(readBody<ErrorBody>));
+      const expectedErrorList = Array.from({ length: badRowCount }, (_row, index) => index + 1)
+        .flatMap((rowNumber) => [
+          buildRowError({ rowNumber, ...TYPE_ROW_ERROR }),
+          buildRowError({ rowNumber, ...AMOUNT_ROW_ERROR }),
+        ])
+        .slice(0, listedCount);
 
       bodyList.forEach((body) => {
         expect(body.statusCode).toBe(HTTP_STATUS_CODE.BadRequest);
-        expect(body.details?.rowErrorList).toHaveLength(listedCount);
+        expect(body.details?.rowErrorList).toEqual(expectedErrorList);
         expect(body.details?.rowErrorCount).toBe(errorCount);
       });
     },

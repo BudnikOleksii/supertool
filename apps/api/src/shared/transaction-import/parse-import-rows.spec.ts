@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { AMOUNT_ERROR, VALID_IMPORT_ROW, WRONG_ROW_LIST } from '../../../test/helpers/import-rows';
+import {
+  AMOUNT_ROW_ERROR,
+  buildRowError,
+  VALID_IMPORT_ROW,
+  WRONG_ROW_LIST,
+} from '../../../test/helpers/import-rows';
 import { parseImportRows } from './parse-import-rows';
 
 const VALID_RECORD = { ...VALID_IMPORT_ROW, Amount: '1588.29' };
@@ -32,7 +37,7 @@ describe('parseImportRows', () => {
     ({ amount }) => {
       expect(parseImportRows([{ ...VALID_IMPORT_ROW, Amount: amount }])).toEqual({
         recordList: [],
-        rowErrorList: [`Row 1: ${AMOUNT_ERROR}`],
+        rowErrorList: [buildRowError({ rowNumber: 1, ...AMOUNT_ROW_ERROR })],
       });
     },
   );
@@ -46,10 +51,10 @@ describe('parseImportRows', () => {
     });
   });
 
-  it.each(WRONG_ROW_LIST)('refuses $label and keeps the other rows', ({ row, error }) => {
+  it.each(WRONG_ROW_LIST)('refuses $label and keeps the other rows', ({ row, reason, error }) => {
     expect(parseImportRows([VALID_IMPORT_ROW, row])).toEqual({
       recordList: [VALID_RECORD],
-      rowErrorList: [`Row 2: ${error}`],
+      rowErrorList: [{ rowNumber: 2, reason, message: `Row 2: ${error}` }],
     });
   });
 
@@ -61,6 +66,8 @@ describe('parseImportRows', () => {
     );
 
     expect(rowErrorList).toHaveLength(WRONG_ROW_COUNT + WRONG_ROW_COUNT);
-    expect(rowErrorList).toContain(`Row ${WRONG_ROW_COUNT}: ${AMOUNT_ERROR}`);
+    expect(rowErrorList).toContainEqual(
+      buildRowError({ rowNumber: WRONG_ROW_COUNT, ...AMOUNT_ROW_ERROR }),
+    );
   });
 });

@@ -59,6 +59,18 @@ const MESSAGES = {
         'The file could not be imported. Review the issues below, fix the file, and try again.',
       UNKNOWN: 'Something went wrong. Please try again.',
     },
+    rowErrors: {
+      INVALID_DATE:
+        'Row {rowNumber}: "Date" must be a day that exists, as MM/DD/YYYY or YYYY-MM-DD, with or without a time after a space',
+      INVALID_CATEGORY: 'Row {rowNumber}: "Category" must be a non-empty string',
+      INVALID_TYPE: 'Row {rowNumber}: "Type" must be "Expense" or "Income"',
+      INVALID_AMOUNT:
+        'Row {rowNumber}: "Amount" must be a number greater than 0 after rounding to two decimal places',
+      INVALID_CURRENCY: 'Row {rowNumber}: "Currency" must be a known ISO 4217 currency code',
+      INVALID_SUBCATEGORY: 'Row {rowNumber}: "Subcategory" must be a string when present',
+      NOT_AN_OBJECT:
+        'Row {rowNumber}: must be an object with Date, Category, Type, Amount and Currency fields',
+    },
   },
   session: { expired: 'The session is over. <link>Sign in</link> again.' },
 };
