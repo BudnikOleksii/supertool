@@ -4,6 +4,7 @@ import { expect } from '@playwright/test';
 
 import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
 import { accountTest as test } from '../support/account-test';
+import { chooseParent, createCategory } from '../support/categories';
 import {
   checkHasSideOverflow,
   checkIsInside,
@@ -52,23 +53,6 @@ interface CategoryRow {
   editLink: Locator;
   deleteButton: Locator;
 }
-
-const chooseParent = async (page: Page, parentName: string): Promise<void> => {
-  await page.getByRole('combobox', { name: 'Select a parent category' }).click();
-  await page.getByRole('option', { name: parentName }).click();
-};
-
-const createCategory = async (page: Page, name: string, parentName?: string): Promise<void> => {
-  await page.goto('/categories/new');
-  await page.getByLabel('Name').fill(name);
-
-  if (parentName !== undefined) {
-    await chooseParent(page, parentName);
-  }
-
-  await page.getByRole('button', { name: 'Create category' }).click();
-  await expect(page).toHaveURL(/\/categories$/);
-};
 
 const addExpense = async (page: Page, categoryName: string): Promise<void> => {
   await page.goto('/transactions/new');

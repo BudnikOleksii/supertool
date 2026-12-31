@@ -7,6 +7,7 @@ import type { FormField } from '../support/form-field';
 import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
 import { ACCOUNT_CURRENCY } from '../support/account';
 import { accountTest as test } from '../support/account-test';
+import { createCategory } from '../support/categories';
 import { forceTheme } from '../support/force-theme';
 import {
   ERROR_COLOR_BY_THEME,
@@ -14,6 +15,14 @@ import {
   expectMessageUnderField,
   getFormField,
 } from '../support/form-field';
+import {
+  chooseLongCategory,
+  createLongCategory,
+  expectListUnderField,
+  expectWholeNameInField,
+  expectWholeNameInForm,
+  LONG_CATEGORY_BY_KIND,
+} from '../support/long-category';
 import {
   CONNECTION_LOST_TEXT,
   failToSave,
@@ -987,6 +996,46 @@ test.describe('transactions: the look of the form', () => {
         );
       });
     }
+  }
+});
+
+test.describe('transactions: the hint of the amount', () => {
+  test('has the decimal mark of the language', async ({ page }) => {
+    await createCategory(page, 'Groceries');
+    await page.goto('/transactions/new');
+    await expect(page.getByLabel('Amount')).toHaveAttribute('placeholder', '0.00');
+
+    await page.goto('/uk/transactions/new');
+    await expect(page.getByLabel('Сума')).toHaveAttribute('placeholder', '0,00');
+  });
+});
+
+test.describe('transactions: a long name of the chosen category', () => {
+  for (const [name, viewport] of Object.entries(VIEWPORT_BY_NAME)) {
+    for (const [kind, category] of Object.entries(LONG_CATEGORY_BY_KIND)) {
+      test(`is whole in the form on a ${name} with names ${kind}`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await createLongCategory(page, category);
+        await page.goto('/transactions/new');
+
+        await expectWholeNameInForm(page, category);
+        await expectListUnderField(page);
+      });
+    }
+  }
+
+  for (const [kind, category] of Object.entries(LONG_CATEGORY_BY_KIND)) {
+    test(`is whole in the filter on a phone with names ${kind}`, async ({ page }) => {
+      await page.setViewportSize(PHONE_VIEWPORT);
+      await createLongCategory(page, category);
+      await page.goto('/transactions');
+      const trigger = page.getByRole('button', { name: 'All categories' });
+
+      await chooseLongCategory(page, { trigger, listName: 'All categories', category });
+
+      await expect(page).toHaveURL(/categoryId=/);
+      await expectWholeNameInField(page, trigger, category);
+    });
   }
 });
 

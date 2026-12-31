@@ -967,6 +967,22 @@ The form of a new and of an edited recurring transaction SHALL accept a comma or
 - THEN the form asks for a positive amount with up to two decimals
 - AND no request is sent
 
+### Requirement: The amount hint of the recurring transaction form has the decimal mark of the language
+
+The empty amount field of the form of a new and of an edited recurring transaction SHALL show the hint `0,00` in Ukrainian and `0.00` in English. The hint SHALL NOT limit what the user types: both marks are accepted in every language.
+
+#### Scenario: The hint in Ukrainian
+
+- GIVEN the recurring transaction form in Ukrainian
+- WHEN the amount is empty
+- THEN the field shows the hint `0,00`
+
+#### Scenario: The hint in English
+
+- GIVEN the recurring transaction form in English
+- WHEN the amount is empty
+- THEN the field shows the hint `0.00`
+
 ### Requirement: The form leads back to the place in the list
 
 After a new rule is saved, the page "Recurring" SHALL open without a status filter, on the page that holds the rule. After an edit it SHALL open with the status filter that the list had when the form was opened, on the page that holds the rule now. When this filter hides the rule, or the list cannot be read after the save, the first page with the same filter SHALL open. "Cancel" SHALL lead to the filter and the page that the list had.

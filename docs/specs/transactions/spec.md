@@ -259,6 +259,22 @@ The form of a new and of an edited transaction SHALL accept a comma or a point a
 - THEN the form asks for a positive amount with up to two decimals
 - AND no request is sent
 
+### Requirement: The amount hint of the transaction form has the decimal mark of the language
+
+The empty amount field of the form of a new and of an edited transaction SHALL show the hint `0,00` in Ukrainian and `0.00` in English. The hint SHALL NOT limit what the user types: both marks are accepted in every language.
+
+#### Scenario: The hint in Ukrainian
+
+- GIVEN the transaction form in Ukrainian
+- WHEN the amount is empty
+- THEN the field shows the hint `0,00`
+
+#### Scenario: The hint in English
+
+- GIVEN the transaction form in English
+- WHEN the amount is empty
+- THEN the field shows the hint `0.00`
+
 ### Requirement: After a save the user returns to the view of the list
 
 After a transaction is created or changed, the system SHALL show the list of the month of its date with the type, category, text search and sort order that the list had when the form was opened. It SHALL show the page that holds the transaction. When the filters hide the transaction, or the list cannot be read, it SHALL show the first page.

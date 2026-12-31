@@ -15,6 +15,11 @@ import {
   expectMessageUnderField,
   getFormField,
 } from '../support/form-field';
+import {
+  createLongCategory,
+  expectWholeNameInForm,
+  LONG_CATEGORY_BY_KIND,
+} from '../support/long-category';
 import { failToSave, loseConnection, restoreConnection } from '../support/lost-connection';
 import { pressTabUntilFocused } from '../support/press-tab-until-focused';
 import {
@@ -533,6 +538,31 @@ accountTest.describe('recurring transactions: the look of the form', () => {
           );
         },
       );
+    }
+  }
+});
+
+accountTest.describe('recurring transactions: the hint of the amount', () => {
+  accountTest('has the decimal mark of the language', async ({ page }) => {
+    await createCategory(page);
+    await page.goto(`${LIST_PATH}/new`);
+    await expect(page.getByLabel('Amount')).toHaveAttribute('placeholder', '0.00');
+
+    await page.goto(`/uk${LIST_PATH}/new`);
+    await expect(page.getByLabel('Сума')).toHaveAttribute('placeholder', '0,00');
+  });
+});
+
+accountTest.describe('recurring transactions: a long name of the chosen category', () => {
+  for (const [device, viewport] of Object.entries(VIEWPORT_BY_DEVICE)) {
+    for (const [kind, category] of Object.entries(LONG_CATEGORY_BY_KIND)) {
+      accountTest(`is whole in the form on a ${device} with names ${kind}`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await createLongCategory(page, category);
+        await page.goto(`${LIST_PATH}/new`);
+
+        await expectWholeNameInForm(page, category);
+      });
     }
   }
 });
