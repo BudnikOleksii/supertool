@@ -32,6 +32,11 @@ const buildCategory = (id: string, name: string, parentId: string | null = null)
   updatedAt: TIMESTAMP,
 });
 
+const ONE_LINE_FIELD_HEIGHT = 40;
+const LONG_MAIN_NAME = 'Household and everyday shopping';
+const LONG_SUBCATEGORY_NAME = 'Cleaning products, light bulbs and batteries';
+const LONG_NAME = `${LONG_MAIN_NAME} / ${LONG_SUBCATEGORY_NAME}`;
+
 const CATEGORY_LIST: Category[] = [
   buildCategory('food', 'Food'),
   buildCategory('groceries', 'Groceries', 'food'),
@@ -151,6 +156,25 @@ export const OpenFormField: Story = {
       'aria-controls',
       canvas.getByRole('listbox', { name: 'Category' }).id,
     );
+  },
+};
+
+export const LongName: Story = {
+  args: {
+    isFormField: true,
+    value: 'household-supplies',
+    categoryList: [
+      buildCategory('household', LONG_MAIN_NAME),
+      buildCategory('household-supplies', LONG_SUBCATEGORY_NAME, 'household'),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('combobox', { name: `Category, ${LONG_NAME}` });
+    const text = canvas.getByText(LONG_NAME);
+
+    await expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+    await expect(trigger.getBoundingClientRect().height).toBeGreaterThan(ONE_LINE_FIELD_HEIGHT);
   },
 };
 

@@ -15,13 +15,14 @@
 
   width: 100%;
   min-width: 0;
-  height: 40px;
+  min-height: 40px;
 
-  padding: 0 var(--spacing-3);
+  padding: var(--spacing-2) var(--spacing-3);
 
   font-family: var(--default-font-family);
   font-size: var(--font-body-m-size);
   font-weight: var(--font-weight-regular);
+  text-align: left;
   line-height: var(--font-body-m-line-height);
   color: var(--on-surface);
 
@@ -52,10 +53,9 @@
 }
 
 .triggerText {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
 
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .placeholder {

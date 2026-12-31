@@ -3,7 +3,7 @@
   "typeIncome": "Дохід",
   "typeExpense": "Витрата",
   "amountLabel": "Сума",
-  "amountPlaceholder": "0.00",
+  "amountPlaceholder": "0,00",
   "currencyLabel": "Валюта",
   "currencyPlaceholder": "Оберіть валюту",
   "currencySearchLabel": "Пошук валют",
