@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import type { LocaleCode } from '@supertool/config/src/i18n/locales';
+import { LOCALE_CODE_LIST } from '@supertool/config/src/i18n/locales';
+
 import { getMessagesByLocale } from './utils/get-messages-by-locale';
 
 const getTextList = (value: unknown): string[] =>
@@ -7,13 +10,13 @@ const getTextList = (value: unknown): string[] =>
     ? Object.values(value).flatMap((child) => getTextList(child))
     : [String(value)];
 
-const TOOL_NAME_LIST_BY_LOCALE = {
-  en: ['Money Tracker', 'Health and Food'],
-  uk: ['Трекер грошей', "Здоров'я та харчування"],
-} as const;
+const DELETION_PHRASE_LIST_BY_LOCALE = {
+  en: ['Money Tracker', 'Health and Food', 'cannot be undone'],
+  uk: ['Трекер грошей', "Здоров'я та харчування", 'неможливо скасувати'],
+} satisfies Record<LocaleCode, readonly string[]>;
 
 describe('the texts of the settings', () => {
-  it.each(['en', 'uk'] as const)('mention no currency in %s', async (locale) => {
+  it.each(LOCALE_CODE_LIST)('mention no currency in %s', async (locale) => {
     const { profile, settingsSurface, deleteAccount, auth } = await getMessagesByLocale(locale);
     const textList = getTextList({ profile, settingsSurface, deleteAccount, auth });
 
@@ -21,14 +24,17 @@ describe('the texts of the settings', () => {
     expect(textList.filter((text) => /currenc|валют/iu.test(text))).toEqual([]);
   });
 
-  it.each(['en', 'uk'] as const)('name both tools before a deletion in %s', async (locale) => {
-    const messages = await getMessagesByLocale(locale);
+  it.each(LOCALE_CODE_LIST)(
+    'say before a deletion what is lost and that it is final in %s',
+    async (locale) => {
+      const messages = await getMessagesByLocale(locale);
 
-    for (const toolName of TOOL_NAME_LIST_BY_LOCALE[locale]) {
-      expect(messages).toMatchObject({
-        deleteAccount: { description: expect.stringContaining(toolName) },
-        settingsSurface: { dangerZoneDescription: expect.stringContaining(toolName) },
-      });
-    }
-  });
+      for (const phrase of DELETION_PHRASE_LIST_BY_LOCALE[locale]) {
+        expect(messages).toMatchObject({
+          deleteAccount: { description: expect.stringContaining(phrase) },
+          settingsSurface: { dangerZoneDescription: expect.stringContaining(phrase) },
+        });
+      }
+    },
+  );
 });

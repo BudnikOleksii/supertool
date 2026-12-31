@@ -7,7 +7,10 @@ import { accountTest as test } from '../support/account-test';
 const SETTINGS_URL = `${HEALTH_AND_FOOD_URL}/settings`;
 
 test.describe('settings in Health and Food', () => {
-  test('changes the name for both tools and keeps the currency', async ({ page, account }) => {
+  test('changes the name and the language for both tools and keeps the currency', async ({
+    page,
+    account,
+  }) => {
     await page.goto(HEALTH_AND_FOOD_URL);
     await page
       .getByRole('navigation', { name: 'Primary navigation' })
@@ -18,6 +21,8 @@ test.describe('settings in Health and Food', () => {
     await expect(page.getByRole('main')).not.toContainText(/currenc/iu);
 
     await page.getByLabel('First name').fill('Renamed');
+    await page.getByRole('combobox', { name: 'Language' }).click();
+    await page.getByRole('option', { name: 'Ukrainian' }).click();
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('Your profile has been updated.')).toBeVisible();
 
@@ -26,6 +31,7 @@ test.describe('settings in Health and Food', () => {
     await expect(page.getByRole('banner').getByRole('button', { name: 'Renamed' })).toBeVisible();
 
     await page.goto('/settings');
+    await expect(page.getByRole('combobox', { name: 'Language' })).toHaveText('Ukrainian');
     await expect(page.getByRole('combobox', { name: ACCOUNT_CURRENCY })).toBeVisible();
   });
 
