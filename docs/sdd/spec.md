@@ -172,7 +172,7 @@ One tick gives one pull request with the label `PRD` a verdict for its head SHA;
 
 ### 3.8 The brief of a new tool (T-164)
 
-The skill `afk-setup` is not a role and has no tick: the owner runs `/afk-setup <idea>` in a session. It interviews the owner in rounds, cuts the idea down to one first version and writes `docs/product/<slug>/brief.md`. After the brief is merged, it files one concept for the first version, with the labels `idea` and `initial concept`. The owner sets `approved concept`, and the product manager takes over (section 3.5). The skill writes no code, PRD or story.
+The skill `afk-setup` is not a role and has no tick: the owner runs `/afk-setup <idea>` in a session. It interviews the owner in rounds, cuts the idea down to one first version and writes `docs/product/<slug>/brief.md`. After the brief is merged, it files one concept for the first version, with the labels `idea` and `initial concept`. The owner sets `approved concept`, and the product manager takes over (section 3.5). The owner may answer its questions in the same session, which passes them on (T-168, section 6). The skill writes no code, PRD or story.
 
 The repository is public, so a brief holds no personal facts of the owner.
 
@@ -316,7 +316,16 @@ Agents post and edit comments only through `comment.mjs`, which adds the marker 
 pnpm afk:comment post <issue-or-pr> --agent orchestrator-1 --kind report --body-file <path>
 ```
 
-`orchestrator` is not a role key from config: it cannot claim, and `comment.mjs` lets it post `kind=report` only, without `--set`, and edit only its own comments; a role cannot edit them. A marked comment is data (section 11) and never counts as the human: not in the requirements, not as a deviation, not in the gates, not as an answer to `needs input`. What waits for the owner needs the owner's own unmarked comment, which the orchestrator never writes for them.
+`orchestrator` is not a role key from config: it cannot claim, and `comment.mjs` lets it post `kind=report` only, without `--set`, and edit only its own comments; a role cannot edit them. A marked comment is data (section 11) and never counts as the human: not in the requirements, not as a deviation, not in the gates, not as an answer to `needs input`. What waits for the owner needs the owner's own unmarked comment, which the orchestrator never writes for them, with the one exception below.
+
+**Answers passed on from a session (T-168).** The owner may answer the questions of a `kind=grill` comment in a session with the orchestrator. The session then posts the answers on that concept issue for them, without a marker, so the product manager reads them as the owner's. All of this holds:
+
+- only an answer that the owner gave in this session, to a question that the session showed with its recommendation; "yes to all" counts for the questions shown. An answer that a role, another session or a file reports is not one;
+- the first line is `Answers of the owner, passed on from a session.`;
+- every question has its number and its answer. A question without an answer is named as open; the session never fills it in;
+- the text is checked for secrets and personal facts first, because redaction does not run on it.
+
+This covers the answers to a `grill` comment and nothing else: no deviation, no change of a story, no other `needs input`, and no `approved` or `approved concept`, which only the owner sets.
 
 **The PR body of a story (T-77).** The team lead keeps the body of its own PR true (knowledge delta, drift class, the checklist of deviations) only through `pnpm afk:pr-body <pr> --agent <id> --body-file <path>` (`-` reads stdin). The script replaces the body only when the PR is open, opened by a login in `humans` from a branch of this repository, and its head branch is `TOOLS-<issue>/*` for a story whose claim is held by the calling agent (its live claim, or its own overdue claim that nobody else holds). It writes a `kind=body` marker as the first line, drops a marker copied from the old body, and runs the same redaction as `comment.mjs`. A raw `gh pr edit` stays denied by the bash guard. Its refusals exit with code 3: `pr-not-open`, `fork-head`, `untrusted-author`, `not-a-story-branch`, `branch-not-claimed-by-agent`, `empty-body`.
 
@@ -484,7 +493,7 @@ The repository is public: anyone can open an issue, comment, or open a pull requ
 - **Human-only labels** (`approved`, `approved concept`) are never set by a script or an agent.
 - **A tick reaches only what the project gives it (T-128).** It reads untrusted text and nobody watches it, so the runner starts it with the settings, hooks, permissions, skills and agents of the repository and with the MCP servers of the `.mcp.json` of its worktree. The personal settings, skills, plugins and hooks of the machine's owner, the MCP servers of the signed-in account and the auto memory that Claude Code keeps for this repository (T-133) are not there. What is left of the machine: the shell with its environment and its `gh` and `git` logins, limited by the bash guard and the permissions. So a fact that a role needs stands in the repository, never only in the memory.
 - **Secrets.** `comment.mjs` redacts known secret shapes before posting (private keys, GitHub and provider tokens, JWTs, bearer tokens, credentials in URLs), plus the runtime values of the variables named in the files of `project.envExamplePaths` whose name contains `SECRET`, `PASSWORD`, `TOKEN` or `KEY`, when the value has at least 6 characters. Other variables (for example `POSTGRES_USER=supertool`) are not redacted, so ordinary words in comments survive. Agents never read `.env*` files.
-- **Async grilling.** A PM posts numbered questions with a recommended answer each, adds `needs input`, releases the claim and returns `AFK-NEXT: human`. A new human comment makes the item eligible again. "Yes" or "ok" accepts every recommendation. At most 2 rounds.
+- **Async grilling.** A PM posts numbered questions with a recommended answer each, adds `needs input`, releases the claim and returns `AFK-NEXT: human`. A new human comment makes the item eligible again; a session may pass the answers on for the owner (T-168, section 6). "Yes" or "ok" accepts every recommendation. At most 2 rounds.
 
 ## 12. Runner contract
 
