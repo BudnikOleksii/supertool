@@ -805,6 +805,7 @@ The current behaviour of the product is written down per **capability** in `docs
 | `onboarding` | `onboarding` | `onboarding`: `OnboardingScreen` |
 | `diary` | — (empty until its first story) | `diary`: `DiaryScreen` |
 | `dishes` | `dishes-manage` | `dishes`: `DishesScreen` |
+| `food-diary` | — (code in `apps/api`: the module `food-diary`; no screen yet) | — |
 | `dashboard` | `analytics` (the cards, recent transactions, the dashboard's period and type filters) | `dashboard`: `DashboardScreen` |
 | `transactions` | `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete`, `bulk-delete`, `period-select` | `transactions`: `TransactionsScreen`, `TransactionNewScreen`, `TransactionEditScreen`, `TransactionsByCategoryScreen`, `CategoryTransactionsScreen` |
 | `import-export` | `transactions-import`, `transactions-export` | `transactions`: `TransactionsImportScreen`; the export menu on the list screens |

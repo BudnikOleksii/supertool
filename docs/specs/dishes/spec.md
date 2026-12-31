@@ -80,7 +80,7 @@ The system SHALL change the name, the measure or the calories of a dish on `PATC
 
 ### Requirement: A person deletes a dish
 
-The system SHALL remove a dish on `DELETE /api/v1/dishes/:id` and answer 204. The deletion of the account SHALL remove all dishes of the person.
+The system SHALL remove a dish on `DELETE /api/v1/dishes/:id` and answer 204. The deletion of the account SHALL remove all dishes of the person. The entries of the food diary that were made from the dish SHALL stay as they are (`docs/specs/food-diary/spec.md`).
 
 #### Scenario: One dish is deleted
 

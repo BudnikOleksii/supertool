@@ -92,6 +92,13 @@
       "when": 1798733051594,
       "tag": "0012_orange_power_man",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798749863005,
+      "tag": "0013_bumpy_joseph",
+      "breakpoints": true
     }
   ]
 }

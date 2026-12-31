@@ -7,5 +7,6 @@ import { DishesService } from './dishes.service';
 @Module({
   controllers: [DishesController],
   providers: [DishesService, DishesRepository],
+  exports: [DishesService],
 })
 export class DishesModule {}
