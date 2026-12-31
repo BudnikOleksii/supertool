@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 
+import styles from './DishSavedNotice.module.scss';
 import { useDishFormContext } from './form-context/dish-form-context';
 
 export const DishSavedNotice: FC = () => {
@@ -19,7 +20,9 @@ export const DishSavedNotice: FC = () => {
 
   return (
     <Alert>
-      <AlertDescription>{translate('saved', { name: savedName })}</AlertDescription>
+      <AlertDescription className={styles.description}>
+        {translate('saved', { name: savedName })}
+      </AlertDescription>
     </Alert>
   );
 };

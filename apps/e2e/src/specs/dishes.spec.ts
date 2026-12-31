@@ -3,7 +3,13 @@ import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 import { HEALTH_AND_FOOD_URL } from '../constants/environment';
+import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
 import { accountTest as test } from '../support/account-test';
+import {
+  checkHasSideOverflow,
+  checkIsOnOneLine,
+  checkIsTextInsideContentBox,
+} from '../support/element-box';
 import { expectNoSkippedHeadingLevel } from '../support/heading-levels';
 import {
   CONNECTION_LOST_TEXT,
@@ -13,6 +19,9 @@ import {
 
 const DISHES_URL = `${HEALTH_AND_FOOD_URL}/dishes`;
 const RANGE_MESSAGE = 'Enter a whole number from 0 to 10,000.';
+const NAME_MAX_LENGTH = 100;
+const LONGEST_NAME = 'W'.repeat(NAME_MAX_LENGTH);
+const VIEWPORT_BY_DEVICE = { phone: PHONE_VIEWPORT, desktop: DESKTOP_VIEWPORT };
 
 const openDishes = async (page: Page): Promise<void> => {
   await page.goto(HEALTH_AND_FOOD_URL);
@@ -112,4 +121,26 @@ test.describe('the list of dishes', () => {
     await expect(page.getByText('The dish “Soup” was saved.')).toBeVisible();
     await expect(page.getByRole('main').getByRole('listitem')).toHaveText([/^Soup/]);
   });
+
+  for (const [device, viewport] of Object.entries(VIEWPORT_BY_DEVICE)) {
+    test(`wraps the longest name inside the message about the save on a ${device}`, async ({
+      page,
+    }) => {
+      await openDishes(page);
+      await page.setViewportSize(viewport);
+      await addDish(page, LONGEST_NAME, '90');
+      await expect(page.getByRole('main').getByRole('listitem')).toHaveText([
+        new RegExp(`^${LONGEST_NAME}`),
+      ]);
+      await page.evaluate(async () => document.fonts.ready);
+
+      const alert = page.getByRole('main').getByRole('alert');
+      const text = alert.getByText(`The dish “${LONGEST_NAME}” was saved.`, { exact: true });
+
+      await expect(text).toBeVisible();
+      expect(await checkIsOnOneLine(text)).toBe(false);
+      expect(await checkIsTextInsideContentBox(text, alert)).toBe(true);
+      expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
+    });
+  }
 });
