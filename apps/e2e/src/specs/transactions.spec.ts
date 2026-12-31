@@ -119,11 +119,12 @@ const failToDeleteOne = async (page: Page, dialog: Locator): Promise<void> => {
   const confirmButton = dialog.getByRole('button', { name: 'Delete' });
   const failedRequest = page.waitForEvent('requestfailed');
 
-  await confirmButton.click();
+  await confirmButton.press('Enter');
   await failedRequest;
 
   await expect(dialog.getByRole('alert')).toHaveText(CONNECTION_LOST_TEXT);
   await expect(confirmButton).toBeEnabled();
+  await expect(confirmButton).toBeFocused();
 };
 
 test.describe('transactions: add, edit, delete', () => {
@@ -911,6 +912,21 @@ test.describe('transactions: the first wrong field of the form', () => {
     await expect(chosenCategory).toBeFocused();
     await expect(chosenCategory).not.toHaveAttribute('aria-invalid');
     await expect(page.getByText('Choose a category.')).toBeHidden();
+  });
+
+  test('shows its focus also to a user of the mouse', async ({ page }) => {
+    await forceTheme(page, 'light');
+    await page.goto('/transactions/new');
+    const category = page.getByRole('combobox', { name: 'Category, Select a category' });
+    await expect(category).toHaveCSS('box-shadow', 'none');
+    await page.getByLabel('Amount').fill('12.50');
+
+    await page.getByRole('button', { name: 'Add transaction' }).click();
+
+    await expect(category).toBeFocused();
+    await expect(category).toHaveAttribute('aria-expanded', 'false');
+    await expect(category).not.toHaveCSS('box-shadow', 'none');
+    await expect(category).toHaveCSS('border-color', ERROR_COLOR_BY_THEME.light);
   });
 
   test('has the names of the currency and the category in Ukrainian', async ({ page }) => {

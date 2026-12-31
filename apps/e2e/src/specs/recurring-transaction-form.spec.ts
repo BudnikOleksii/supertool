@@ -366,6 +366,22 @@ accountTest.describe('recurring transactions: the first wrong field of the form'
     },
   );
 
+  accountTest('shows its focus also to a user of the mouse', async ({ page }) => {
+    await forceTheme(page, 'light');
+    await createCategory(page);
+    await openNewForm(page);
+    const category = page.getByRole('combobox', { name: 'Category, Select a category' });
+    await expect(category).toHaveCSS('box-shadow', 'none');
+    await page.getByLabel('Amount').fill('12.50');
+
+    await pressAddButton(page);
+
+    await expect(category).toBeFocused();
+    await expect(category).toHaveAttribute('aria-expanded', 'false');
+    await expect(category).not.toHaveCSS('box-shadow', 'none');
+    await expect(category).toHaveCSS('border-color', ERROR_COLOR_BY_THEME.light);
+  });
+
   accountTest('has the names of the currency and the category in Ukrainian', async ({ page }) => {
     await createCategory(page);
     await page.goto(`/uk${LIST_PATH}/new`);

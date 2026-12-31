@@ -4,6 +4,8 @@ import { unstable_rethrow } from 'next/navigation';
 import { useCallback, useMemo, useRef, useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { useFocusAfterPending } from '@supertool/lib/src/focus-after-pending/use-focus-after-pending';
+
 import type { DeleteAccountAction } from '../../api/create-delete-account-action';
 import type { DeleteAccountFormValues } from '../../model/delete-account-form-schema';
 
@@ -42,6 +44,7 @@ const useDeleteRequest = (deleteAction: DeleteAccountAction) => {
   const locale = useLocale();
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const confirmRef = useFocusAfterPending(isPending);
   const isRunningRef = useRef(false);
 
   const allowRetry = useCallback((failureCode: string): void => {
@@ -74,7 +77,7 @@ const useDeleteRequest = (deleteAction: DeleteAccountAction) => {
     setErrorCode(null);
   }, []);
 
-  return { errorCode, isPending, handleConfirm, clearError };
+  return { confirmRef, errorCode, isPending, handleConfirm, clearError };
 };
 
 interface UseDeleteAccountParams {

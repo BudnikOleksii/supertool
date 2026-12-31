@@ -10,6 +10,7 @@ import { openProfileForm } from '../support/profile-form';
 
 const ONE_MESSAGE = 1;
 const NEW_PASSWORD = 'tester-changed-password';
+const DELETE_FAILED_TEXT = 'Failed to delete account. Please try again.';
 const SESSION_COOKIE = 'better-auth.session_token';
 const SECURE_SESSION_COOKIE = `__Secure-${SESSION_COOKIE}`;
 const HOST_SESSION_COOKIE = `__Host-${SESSION_COOKIE}`;
@@ -117,6 +118,26 @@ test.describe('settings', () => {
 
     await signIn(page, account);
     await expect(page.getByText('Invalid email or password')).toBeVisible();
+  });
+
+  test('keeps the dialog and its focus while the connection is lost, and then deletes the account', async ({
+    page,
+    account,
+  }) => {
+    await page.goto('/settings');
+    await page.getByRole('button', { name: 'Delete account' }).click();
+    const dialog = page.getByRole('alertdialog');
+    const confirmButton = dialog.getByRole('button', { name: 'Delete my account' });
+    await dialog.getByLabel(`Type ${account.email} to confirm`).fill(account.email);
+
+    await loseConnection(page);
+    await confirmButton.press('Enter');
+    await expect(dialog.getByRole('alert')).toHaveText(DELETE_FAILED_TEXT);
+    await expect(confirmButton).toBeFocused();
+
+    await restoreConnection(page);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/sign-in/);
   });
 
   test('removes the session cookies, prefixed or not, when the account is deleted', async ({

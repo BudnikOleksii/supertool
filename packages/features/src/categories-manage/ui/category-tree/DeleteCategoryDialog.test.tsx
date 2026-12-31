@@ -645,3 +645,98 @@ describe('DeleteCategoryDialog: a name that is taken in the chosen place', () =>
     });
   });
 });
+
+const waitForFirstFocus = async (): Promise<void> => {
+  await waitFor(() => {
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+  });
+};
+
+const confirmWithFocus = async (): Promise<void> => {
+  screen.getByRole('button', { name: 'Delete' }).focus();
+  clickConfirm();
+  await waitForConfirmButton({ isDisabled: true });
+};
+
+const confirmTargetsWithFocus = async (): Promise<void> => {
+  await waitForFirstFocus();
+  clickConfirm();
+  chooseTarget(TRANSACTION_TARGET_INDEX, 'Coffee');
+  chooseTarget(CHILDREN_TARGET_INDEX, 'Travel');
+  await waitFor(() => {
+    expect(document.activeElement).toBe(getTargetTrigger(CHILDREN_TARGET_INDEX));
+  });
+  await confirmWithFocus();
+};
+
+const loseFocusOfDisabledButton = (): void => {
+  act(() => {
+    screen.getByRole('button', { name: 'Delete' }).blur();
+  });
+};
+
+const waitForFocusOnConfirm = async (): Promise<void> => {
+  await waitFor(() => {
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete' }));
+  });
+};
+
+describe('DeleteCategoryDialog: the focus after a delete that fails', () => {
+  afterEach(() => {
+    deleteAction.mockReset();
+  });
+
+  it.each<[string, () => Promise<ActionState>, string]>([
+    [
+      'an error that asks for nothing',
+      async () => ({ status: 'error', code: 'INTERNAL_ERROR' }),
+      'Something went wrong.',
+    ],
+    ['no answer', async () => Promise.reject(CONNECTION_ERROR), 'Something went wrong.'],
+    [
+      'an error that makes the dialog ask for a target',
+      async () => ({ status: 'error', code: 'UNPROCESSABLE_ENTITY' }),
+      'This category has linked items.',
+    ],
+  ])('returns to the confirm button after %s', async (_name, settle, message) => {
+    const { promise, resolve } = prepareDeferred<undefined>();
+    deleteAction.mockReturnValueOnce(promise.then(settle));
+    renderDialog({ category: LEAF });
+    await waitForFirstFocus();
+    await confirmWithFocus();
+    loseFocusOfDisabledButton();
+
+    resolve(undefined);
+    await waitForOnlyMessage(message);
+
+    await waitForFocusOnConfirm();
+  });
+
+  it('returns to the confirm button after rejected targets', async () => {
+    const { promise, resolve } = prepareDeferred<ActionState>();
+    deleteAction.mockReturnValueOnce(promise);
+    renderDialog({ category: PARENT });
+    await confirmTargetsWithFocus();
+    loseFocusOfDisabledButton();
+
+    resolve({ status: 'error', code: 'UNPROCESSABLE_ENTITY' });
+    await waitForOnlyMessage('The items cannot be moved this way.');
+
+    await waitForFocusOnConfirm();
+  });
+
+  it('stays on the target field to which the user moved it during the request', async () => {
+    const { promise, resolve } = prepareDeferred<ActionState>();
+    deleteAction.mockReturnValueOnce(promise);
+    renderDialog({ category: PARENT });
+    await confirmTargetsWithFocus();
+    act(() => {
+      getTargetTrigger(CHILDREN_TARGET_INDEX).focus();
+    });
+
+    resolve({ status: 'error', code: 'UNPROCESSABLE_ENTITY' });
+    await waitForOnlyMessage('The items cannot be moved this way.');
+
+    expect(document.activeElement).toBe(getTargetTrigger(CHILDREN_TARGET_INDEX));
+  });
+});

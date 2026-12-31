@@ -323,3 +323,51 @@ describe('a delete that still runs', () => {
     await waitUntilDialogIsClosed();
   });
 });
+
+const confirmWithFocus = async (): Promise<void> => {
+  openDialog();
+  await waitFor(() => {
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+  });
+  screen.getByRole('button', { name: 'Yes, delete' }).focus();
+  confirmDelete();
+  await waitForConfirmButton({ isDisabled: true });
+};
+
+describe('the focus after a delete that fails', () => {
+  it.each<[string, () => Promise<DeleteResult>]>([
+    ['an error', async () => NOT_FOUND_RESULT],
+    ['no answer', async () => Promise.reject(new TypeError('Failed to fetch'))],
+  ])('returns to the confirm button after %s', async (_name, settle) => {
+    const { promise, resolve } = prepareDeferred<undefined>();
+    deleteAction.mockReturnValueOnce(promise.then(settle));
+    renderActions();
+    await confirmWithFocus();
+    act(() => {
+      screen.getByRole('button', { name: 'Yes, delete' }).blur();
+    });
+
+    resolve(undefined);
+    await screen.findByRole('alert');
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Yes, delete' }));
+    });
+  });
+
+  it('stays where the user moved it during the request', async () => {
+    const request = prepareHeldRequest();
+    deleteAction.mockReturnValueOnce(request.promise);
+    renderActions();
+    await confirmWithFocus();
+    const dialog = screen.getByRole('alertdialog');
+    act(() => {
+      dialog.focus();
+    });
+
+    await request.answer(NOT_FOUND_RESULT);
+    await waitForConfirmButton({ isDisabled: false });
+
+    expect(document.activeElement).toBe(dialog);
+  });
+});

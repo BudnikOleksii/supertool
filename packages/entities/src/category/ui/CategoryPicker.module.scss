@@ -35,7 +35,7 @@
     border-color 0.2s ease,
     box-shadow 0.2s ease;
 
-  &:focus-visible {
+  &:focus {
     outline: none;
 
     border-color: var(--primary);
@@ -46,7 +46,7 @@
 .triggerError {
   border-color: var(--error);
 
-  &:focus-visible {
+  &:focus {
     border-color: var(--error);
   }
 }

@@ -204,6 +204,7 @@ const confirmDeleteWithoutTarget = async (
 
   await confirmButton.click();
   await expect(dialog.getByText(targetLabel, { exact: true })).toBeVisible();
+  await expect(confirmButton).toBeFocused();
   await confirmButton.click();
   await expect(dialog.getByText(targetRequired, { exact: true })).toBeVisible();
 
@@ -575,10 +576,12 @@ test.describe('categories', () => {
     const confirmButton = dialog.getByRole('button', { name: 'Delete' });
     await dialog.getByRole('combobox').click();
     await page.getByRole('option', { name: 'Pets' }).click();
+    await expect(dialog.getByRole('combobox')).toBeFocused();
 
     await loseConnection(page);
-    await confirmButton.click();
+    await confirmButton.press('Enter');
     await expect(dialog.getByRole('alert')).toHaveText(CONNECTION_LOST_TEXT);
+    await expect(confirmButton).toBeFocused();
     await expect(dialog.getByRole('combobox')).toHaveAccessibleName('Pets');
 
     await restoreConnection(page);
