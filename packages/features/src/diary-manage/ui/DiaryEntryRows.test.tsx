@@ -1,8 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { DeleteEntryAction } from '../api/create-delete-entry-action';
 import type { UpdateEntryAction } from '../api/create-update-entry-action';
+import type { ChangeDiaryResult } from '../model/change-diary-result';
 
 import { DiaryEntryRows } from './DiaryEntryRows';
 import { buildEntry, RICE_ENTRY, SOUP_ENTRY } from './test-support/build-entry';
@@ -58,6 +61,34 @@ const waitForButton = async (name: string): Promise<void> => {
   await waitFor(() => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name }).disabled).toBe(false);
   });
+};
+
+const waitUntilPending = async (name: string): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.getByRole<HTMLButtonElement>('button', { name }).disabled).toBe(true);
+  });
+};
+
+const startRequest = async (opener: string, submit: string): Promise<void> => {
+  press(opener);
+  press(submit);
+  await waitUntilPending(submit);
+};
+
+const pressEscape = (role: 'dialog' | 'alertdialog'): void => {
+  fireEvent.keyDown(screen.getByRole(role), { key: 'Escape' });
+};
+
+const prepareHeldAnswer = () => {
+  const { promise, resolve } = prepareDeferred<ChangeDiaryResult>();
+  updateAction.mockReturnValue(promise);
+  deleteAction.mockReturnValue(promise);
+
+  return async (result: ChangeDiaryResult): Promise<void> =>
+    act(async () => {
+      resolve(result);
+      await promise;
+    });
 };
 
 beforeEach(() => {
@@ -189,4 +220,27 @@ describe('a deletion', () => {
     expect(deleteAction).toHaveBeenLastCalledWith({ id: SOUP_ENTRY.id, shownDay: SHOWN_DAY });
     expect(replace).toHaveBeenCalledExactlyOnceWith(DAY_HREF, { scroll: false });
   });
+});
+
+describe('a request that still runs', () => {
+  it.each([
+    { opener: 'Edit “Soup”', submit: 'Save', close: 'Close', role: 'dialog' },
+    { opener: 'Delete “Soup”', submit: 'Delete', close: 'Cancel', role: 'alertdialog' },
+  ] as const)(
+    'keeps its $role open, so that a failure is shown',
+    async ({ opener, submit, close, role }) => {
+      const answer = prepareHeldAnswer();
+      renderRows();
+      await startRequest(opener, submit);
+
+      pressEscape(role);
+      press(close);
+      await answer(GONE);
+
+      expect(screen.getByRole(role).textContent).toContain(GONE_TEXT);
+      await waitForButton(submit);
+      pressEscape(role);
+      await waitUntilClosed(role);
+    },
+  );
 });

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { RecordFoodAction } from '../api/create-record-food-action';
@@ -21,7 +22,7 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
 type Result = Awaited<ReturnType<RecordFoodAction>>;
 
 const SHOWN_DAY = { date: '2026-12-30', isInAddress: false };
-const TOO_LONG = 101;
+const TOO_LONG_NAME = `${'a'.repeat(NAME_MAX_LENGTH)}a`;
 const recordAction = vi.fn<RecordFoodAction>();
 
 const getCalories = () => screen.getByLabelText<HTMLInputElement>('Calories, kcal');
@@ -81,7 +82,7 @@ describe('RecordFoodForm', () => {
   it.each([
     ['', '', 'Enter the calories.'],
     ['10001', '', 'Enter a whole number from 0 to 10,000.'],
-    ['80', 'a'.repeat(TOO_LONG), 'Use at most 100 characters.'],
+    ['80', TOO_LONG_NAME, 'Use at most 100 characters.'],
   ])('says why "%s" with the name "%s" is wrong', async (calories, name, message) => {
     renderForm();
     record(calories, name);

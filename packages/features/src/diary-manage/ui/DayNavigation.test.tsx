@@ -67,6 +67,13 @@ describe('DayNavigation', () => {
     expect(replace).toHaveBeenCalledExactlyOnceWith(buildDay('2026-11-05'), { scroll: false });
   });
 
+  it('leads to today when the date field is cleared', () => {
+    renderDay('2026-12-30');
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '' } });
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/diary', { scroll: false });
+  });
+
   it('ends at the first day', () => {
     renderDay('2000-01-01');
     press('Previous day');

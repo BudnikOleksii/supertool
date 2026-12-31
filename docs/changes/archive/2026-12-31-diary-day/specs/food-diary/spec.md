@@ -18,7 +18,7 @@ The page "Diary" SHALL show one day: its date, the total of its calories and its
 
 ### Requirement: The person goes to another day
 
-"Previous day", "Next day" and a date field SHALL open another day, and "Today" SHALL lead back. The day is `date` in the address, so it stays after a reload; today has no `date`. On today "Next day" SHALL be disabled, and the date field SHALL take no day after today. An address with a day in the future, before 2000-01-01 or that is not a date SHALL open today. Today SHALL come from the API, never from the clock of the browser.
+"Previous day", "Next day" and a date field SHALL open another day, and "Today", or a cleared date field, SHALL lead back. The day is `date` in the address, so it stays after a reload; today has no `date`. On today "Next day" SHALL be disabled, and the date field SHALL take no day after today. An address with a day in the future, before 2000-01-01 or that is not a date SHALL open today. Today SHALL come from the API, never from the clock of the browser.
 
 #### Scenario: Yesterday
 

@@ -6,11 +6,15 @@ import {
   DIARY_MAX_PORTIONS,
   DIARY_MIN_GRAMS,
   DIARY_MIN_PORTIONS,
+  DIARY_PORTIONS_MAX_DECIMALS,
 } from '@supertool/config/src/api-limits/food-diary';
 import type { DishMeasure } from '@supertool/core/src/api-contract/types.gen';
 import { replaceDecimalComma } from '@supertool/core/src/primitives/money/replace-decimal-comma';
 
-const PORTIONS_PATTERN = /^\d+(?:\.\d{1,2})?$/u;
+const PORTIONS_PATTERN = new RegExp(
+  String.raw`^\d+(?:\.\d{1,${DIARY_PORTIONS_MAX_DECIMALS}})?$`,
+  'u',
+);
 const GRAMS_PATTERN = /^\d+$/u;
 const EMPTY_LENGTH = 0;
 

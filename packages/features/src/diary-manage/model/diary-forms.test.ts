@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
+
 import { buildEntryChangeBody, buildFoodBody } from './build-entry-body';
 
-const NAME_MAX_LENGTH = 100;
 const LONGEST_NAME = 'a'.repeat(NAME_MAX_LENGTH);
 
 describe('buildFoodBody', () => {
