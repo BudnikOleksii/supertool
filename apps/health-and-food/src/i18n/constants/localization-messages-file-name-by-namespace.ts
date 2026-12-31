@@ -8,10 +8,12 @@ export const LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE = {
   [I18N_NAMESPACE.deleteAccount]: 'delete-account',
   [I18N_NAMESPACE.diaryManage]: 'diary-manage',
   [I18N_NAMESPACE.diarySurface]: 'diary-surface',
+  [I18N_NAMESPACE.diaryWeek]: 'diary-week',
   [I18N_NAMESPACE.dishesManage]: 'dishes-manage',
   [I18N_NAMESPACE.dishesSurface]: 'dishes-surface',
   [I18N_NAMESPACE.errorSurface]: 'error-surface',
   [I18N_NAMESPACE.profile]: 'profile',
   [I18N_NAMESPACE.session]: 'session',
   [I18N_NAMESPACE.settingsSurface]: 'settings-surface',
+  [I18N_NAMESPACE.weekSurface]: 'week-surface',
 } satisfies Partial<Record<I18Namespace, string>>;

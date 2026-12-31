@@ -1,0 +1,28 @@
+.day,
+.result {
+  display: flex;
+
+  flex-direction: column;
+  gap: var(--spacing);
+
+  min-width: 0;
+}
+
+.result {
+  align-items: flex-end;
+
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.weekday::first-letter {
+  text-transform: uppercase;
+}
+
+.note {
+  color: var(--on-surface-variant);
+}
+
+.over {
+  color: var(--error);
+}

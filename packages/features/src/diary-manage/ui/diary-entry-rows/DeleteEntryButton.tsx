@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { buildDayHref } from '@supertool/entities/src/diary-day/model/build-day-href';
 import { useFocusAfterPending } from '@supertool/lib/src/focus-after-pending/use-focus-after-pending';
 import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import {
@@ -22,7 +23,6 @@ import { Button } from '@supertool/ui/src/button/Button';
 
 import type { DeleteEntryAction, DeleteEntryInput } from '../../api/create-delete-entry-action';
 
-import { buildDayHref } from '../../model/build-day-href';
 import { ChangeError } from '../change-error/ChangeError';
 import { useDiaryChange } from '../change-error/use-diary-change';
 import styles from './DeleteEntryButton.module.scss';

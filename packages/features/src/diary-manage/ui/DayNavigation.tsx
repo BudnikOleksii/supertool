@@ -9,11 +9,11 @@ import { DIARY_MIN_DATE } from '@supertool/config/src/api-limits/food-diary';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { addCalendarDays } from '@supertool/core/src/primitives/date/add-calendar-days';
+import { buildDayHref } from '@supertool/entities/src/diary-day/model/build-day-href';
 import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { DateField } from '@supertool/ui/src/date-field/DateField';
 
-import { buildDayHref } from '../model/build-day-href';
 import styles from './DayNavigation.module.scss';
 
 const ICON_SIZE = 16;

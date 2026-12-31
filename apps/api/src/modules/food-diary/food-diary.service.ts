@@ -4,24 +4,39 @@ import type { DishMeasure } from '@supertool/config/src/api-limits/dish';
 import { DIARY_MIN_DATE } from '@supertool/config/src/api-limits/food-diary';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { calculateEntryCalories } from '@supertool/core/src/primitives/calories/calculate-entry-calories';
+import { addCalendarDays } from '@supertool/core/src/primitives/date/add-calendar-days';
 import { checkIsCalendarDate } from '@supertool/core/src/primitives/date/calendar-date';
 
 import type { Env } from '../../app/env.schema';
+import type { DiaryRecords } from './build-day';
 import type { CreateDiaryEntryDto } from './dtos/create-diary-entry.dto';
 import type { DailyLimitResponseDto } from './dtos/daily-limit-response.dto';
 import type { DiaryDayResponseDto } from './dtos/diary-day-response.dto';
 import type { DiaryEntryResponseDto } from './dtos/diary-entry-response.dto';
+import type { DiaryWeekResponseDto } from './dtos/diary-week-response.dto';
 import type { SetDailyLimitDto } from './dtos/set-daily-limit.dto';
 import type { UpdateDiaryEntryDto } from './dtos/update-diary-entry.dto';
-import type { CreateEntryInput, EntryChange } from './food-diary.repository';
+import type { CreateEntryInput, DayRange, EntryChange } from './food-diary.repository';
 import type { DishEntryInput, FoodEntryInput } from './parse-entry-input';
 
 import { ENV } from '../../app/env.schema';
 import { getDateInTimeZone } from '../../shared/dates/get-date-in-time-zone';
+import { getWeekStartDate } from '../../shared/dates/get-week-start-date';
 import { DishesService } from '../dishes/dishes.service';
+import { buildDay, buildWeekDay } from './build-day';
 import { findQuantityProblem } from './find-quantity-problem';
 import { FoodDiaryRepository } from './food-diary.repository';
 import { parseEntryInput } from './parse-entry-input';
+
+const DAYS_PER_WEEK = 7;
+const WEEK_DAY_OFFSET_LIST = [...Array(DAYS_PER_WEEK).keys()];
+const DAYS_FROM_MONDAY_TO_SUNDAY = 6;
+
+interface ReadWeekInput {
+  userId: string;
+  startDate: string;
+  today: string;
+}
 
 interface ReadDayInput {
   userId: string;
@@ -39,6 +54,19 @@ const checkDate = (date: string, today: string): void => {
   if (!checkIsCalendarDate(date) || date < DIARY_MIN_DATE || date > today) {
     throw buildRefusal(`date must be a calendar date from ${DIARY_MIN_DATE} to today`);
   }
+};
+
+const getWeekEndDate = (startDate: string): string =>
+  addCalendarDays(startDate, DAYS_FROM_MONDAY_TO_SUNDAY);
+
+const parseWeekStartDate = (date: string, today: string): string => {
+  const startDate = checkIsCalendarDate(date) ? getWeekStartDate(date) : null;
+
+  if (startDate === null || startDate > today || getWeekEndDate(startDate) < DIARY_MIN_DATE) {
+    throw buildRefusal(`date must be in a week from ${DIARY_MIN_DATE} to today`);
+  }
+
+  return startDate;
 };
 
 const checkQuantity = (measure: DishMeasure, quantity: number): void => {
@@ -96,6 +124,18 @@ export class FoodDiaryService {
     checkDate(date, today);
 
     return this.readDay({ userId, date, today });
+  }
+
+  async findCurrentWeek(userId: string): Promise<DiaryWeekResponseDto> {
+    const today = this.getToday();
+
+    return this.readWeek({ userId, startDate: getWeekStartDate(today), today });
+  }
+
+  async findWeek(userId: string, date: string): Promise<DiaryWeekResponseDto> {
+    const today = this.getToday();
+
+    return this.readWeek({ userId, startDate: parseWeekStartDate(date, today), today });
   }
 
   async create(
@@ -167,18 +207,38 @@ export class FoodDiaryService {
   }
 
   private async readDay({ userId, date, today }: ReadDayInput): Promise<DiaryDayResponseDto> {
-    const [entryList, dailyLimit] = await Promise.all([
-      this.repository.findAllByUserIdAndDate(userId, date),
-      this.repository.findDailyLimitByUserIdAndDate(userId, date),
-    ]);
+    return buildDay({
+      date,
+      today,
+      ...(await this.readRecords(userId, { dateFrom: date, dateTo: date })),
+    });
+  }
+
+  private async readWeek({
+    userId,
+    startDate,
+    today,
+  }: ReadWeekInput): Promise<DiaryWeekResponseDto> {
+    const records = await this.readRecords(userId, {
+      dateFrom: startDate,
+      dateTo: getWeekEndDate(startDate),
+    });
 
     return {
-      date,
-      isToday: date === today,
-      entryList,
-      calories: entryList.reduce((total, { calories }) => total + calories, 0),
-      dailyLimit,
+      todayDate: today,
+      dayList: WEEK_DAY_OFFSET_LIST.map((offset) =>
+        buildWeekDay({ date: addCalendarDays(startDate, offset), today, ...records }),
+      ),
     };
+  }
+
+  private async readRecords(userId: string, range: DayRange): Promise<DiaryRecords> {
+    const [entryList, newestFirstLimitList] = await Promise.all([
+      this.repository.findAllByUserIdAndDateRange(userId, range),
+      this.repository.findDailyLimitsByUserIdAndDateRange(userId, range),
+    ]);
+
+    return { entryList, newestFirstLimitList };
   }
 
   private async buildEntryValues(

@@ -13,6 +13,7 @@ export const I18N_NAMESPACE = {
   deleteAccount: 'deleteAccount',
   diaryManage: 'diaryManage',
   diarySurface: 'diarySurface',
+  diaryWeek: 'diaryWeek',
   dishesManage: 'dishesManage',
   dishesSurface: 'dishesSurface',
   errorSurface: 'errorSurface',
@@ -34,6 +35,7 @@ export const I18N_NAMESPACE = {
   transactionsImport: 'transactionsImport',
   transactionsList: 'transactionsList',
   transactionsSurface: 'transactionsSurface',
+  weekSurface: 'weekSurface',
 } as const;
 
 export type I18Namespace = ObjectValuesUnion<typeof I18N_NAMESPACE>;

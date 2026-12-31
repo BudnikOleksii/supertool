@@ -36,7 +36,7 @@ describe('set the daily limit', () => {
         isDayOver,
       });
       expect(setDailyLimit).toHaveBeenCalledExactlyOnceWith({ calories: sent });
-      expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/diary');
+      expect(revalidatePath.mock.calls).toEqual([['/diary'], ['/week']]);
     },
   );
 

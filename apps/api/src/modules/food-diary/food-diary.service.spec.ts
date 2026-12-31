@@ -37,12 +37,12 @@ const FOOD_ENTRY: DiaryEntryResponseDto = {
 };
 
 const repository = {
-  findAllByUserIdAndDate: vi.fn(),
+  findAllByUserIdAndDateRange: vi.fn(),
   findOneByUserIdAndId: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
   delete: vi.fn(),
-  findDailyLimitByUserIdAndDate: vi.fn(),
+  findDailyLimitsByUserIdAndDateRange: vi.fn(),
   saveDailyLimit: vi.fn(),
 };
 const dishesService = { findOne: vi.fn() };
@@ -65,7 +65,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(MOMENT), toFake: ['Date'] });
   dishesService.findOne.mockResolvedValue(DISH);
   repository.create.mockResolvedValue(DISH_ENTRY);
-  repository.findDailyLimitByUserIdAndDate.mockResolvedValue(null);
+  repository.findDailyLimitsByUserIdAndDateRange.mockResolvedValue([]);
   repository.update.mockResolvedValue(DISH_ENTRY);
 });
 
@@ -79,21 +79,30 @@ describe('FoodDiaryService: a day', () => {
     ['America/New_York', '2026-12-28'],
   ])('takes today from the time zone %s', async (timeZone, date) => {
     const service = await createService(timeZone);
-    repository.findAllByUserIdAndDate.mockResolvedValue([DISH_ENTRY, FOOD_ENTRY]);
+    repository.findAllByUserIdAndDateRange.mockResolvedValue([
+      { ...DISH_ENTRY, date },
+      { ...FOOD_ENTRY, date },
+    ]);
 
     await expect(service.findToday(USER_ID)).resolves.toEqual({
       date,
       isToday: true,
-      entryList: [DISH_ENTRY, FOOD_ENTRY],
+      entryList: [
+        { ...DISH_ENTRY, date },
+        { ...FOOD_ENTRY, date },
+      ],
       calories: DISH_ENTRY.calories + FOOD_ENTRY.calories,
       dailyLimit: null,
     });
-    expect(repository.findAllByUserIdAndDate).toHaveBeenCalledWith(USER_ID, date);
+    expect(repository.findAllByUserIdAndDateRange).toHaveBeenCalledWith(USER_ID, {
+      dateFrom: date,
+      dateTo: date,
+    });
   });
 
   it('reads an earlier day without entries', async () => {
     const service = await createService();
-    repository.findAllByUserIdAndDate.mockResolvedValue([]);
+    repository.findAllByUserIdAndDateRange.mockResolvedValue([]);
 
     await expect(service.findDay(USER_ID, '2000-01-01')).resolves.toEqual({
       date: '2000-01-01',
@@ -110,7 +119,7 @@ describe('FoodDiaryService: a day', () => {
       const service = await createService();
 
       await expect(service.findDay(USER_ID, date)).rejects.toThrow(BadRequestException);
-      expect(repository.findAllByUserIdAndDate).not.toHaveBeenCalled();
+      expect(repository.findAllByUserIdAndDateRange).not.toHaveBeenCalled();
     },
   );
 });

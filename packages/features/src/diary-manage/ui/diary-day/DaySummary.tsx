@@ -5,12 +5,12 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { DiaryDayResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { parseCalendarDateToUtcMs } from '@supertool/core/src/primitives/date/calendar-date';
+import { compareWithLimit } from '@supertool/entities/src/diary-day/model/compare-with-limit';
 import { cn } from '@supertool/ui/src/lib/utils';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import type { SetDailyLimitAction } from '../../api/create-set-daily-limit-action';
 
-import { compareWithLimit } from '../../model/compare-with-limit';
 import { DailyLimitButton } from '../DailyLimitButton';
 import styles from './DaySummary.module.scss';
 

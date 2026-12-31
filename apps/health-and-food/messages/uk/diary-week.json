@@ -1,0 +1,21 @@
+{
+  "range": "{from} – {to}",
+  "calories": "{calories, number} ккал",
+  "navigation": {
+    "label": "Тиждень",
+    "previous": "Попередній тиждень",
+    "next": "Наступний тиждень",
+    "current": "Цей тиждень"
+  },
+  "state": {
+    "notRecorded": "Не записано",
+    "inProgress": "Триває",
+    "within": "У межах ліміту",
+    "over": "Понад ліміт на {calories, number} ккал",
+    "none": "Без ліміту"
+  },
+  "error": {
+    "title": "Не вдалося завантажити тиждень",
+    "description": "Щось пішло не так. Спробуйте ще раз."
+  }
+}

@@ -5,6 +5,7 @@ import { useRef } from 'react';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { DiaryEntryResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { buildDayHref } from '@supertool/entities/src/diary-day/model/build-day-href';
 import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Dialog } from '@supertool/ui/src/dialog/Dialog';
 
@@ -12,7 +13,6 @@ import type { UpdateEntryAction } from '../../api/create-update-entry-action';
 import type { EntryChange } from '../../model/build-entry-body';
 import type { ShownDay } from '../../model/shown-day';
 
-import { buildDayHref } from '../../model/build-day-href';
 import { useDiaryChange } from '../change-error/use-diary-change';
 import { FoodEntryForm } from './FoodEntryForm';
 import { QuantityEntryForm } from './QuantityEntryForm';
