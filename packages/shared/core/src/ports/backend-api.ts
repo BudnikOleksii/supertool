@@ -8,12 +8,15 @@ import type {
   CategoryBreakdownResponseDto,
   CategoryResponseDto,
   CreateCategoryDto,
+  CreateDiaryEntryDto,
   CreateDishDto,
   CreateRecurringTransactionDto,
   CreateTransactionDto,
   DailySpendingResponseDto,
   DefaultCategoriesResponseDto,
   DeleteCategoryDto,
+  DiaryDayResponseDto,
+  DiaryEntryResponseDto,
   DishesFindAllData,
   DishListResponseDto,
   DishResponseDto,
@@ -30,6 +33,7 @@ import type {
   TransactionsFindAllData,
   TrendResponseDto,
   UpdateCategoryDto,
+  UpdateDiaryEntryDto,
   UpdateDishDto,
   UpdateRecurringTransactionDto,
   UpdateTransactionDto,
@@ -91,6 +95,14 @@ export interface DishesApi {
   remove: (id: string) => Promise<void>;
 }
 
+export interface FoodDiaryApi {
+  getToday: () => Promise<DiaryDayResponseDto>;
+  getDay: (date: string) => Promise<DiaryDayResponseDto>;
+  createEntry: (body: CreateDiaryEntryDto) => Promise<DiaryEntryResponseDto>;
+  updateEntry: (id: string, body: UpdateDiaryEntryDto) => Promise<DiaryEntryResponseDto>;
+  removeEntry: (id: string) => Promise<void>;
+}
+
 export interface AnalyticsApi {
   getMonthlySummary: (query: DateRangeQuery) => Promise<MonthlySummaryResponseDto>;
   getCategoryBreakdown: (query: DateRangeQuery) => Promise<CategoryBreakdownResponseDto>;
@@ -111,6 +123,7 @@ export interface BackendApi {
   recurringTransactions: RecurringTransactionsApi;
   categories: CategoriesApi;
   dishes: DishesApi;
+  foodDiary: FoodDiaryApi;
   analytics: AnalyticsApi;
   users: UsersApi;
 }

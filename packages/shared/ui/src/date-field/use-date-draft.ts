@@ -2,7 +2,7 @@ import type { ChangeEvent, FocusEvent } from 'react';
 
 import { useState } from 'react';
 
-import { resolveDateDraft } from '../../model/resolve-date-draft';
+import { resolveDateDraft } from './resolve-date-draft';
 
 interface UseDateDraftParams {
   value: string;

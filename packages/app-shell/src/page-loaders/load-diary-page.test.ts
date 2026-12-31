@@ -25,9 +25,10 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 vi.mock('../composition/get-server-ports', () => ({ getServerPorts }));
 
 const me = vi.fn<UsersApi['me']>();
+const PORTS = createFakeServerPorts({ backendApi: { users: { me } } });
 
 beforeEach(() => {
-  getServerPorts.mockResolvedValue(createFakeServerPorts({ backendApi: { users: { me } } }));
+  getServerPorts.mockResolvedValue(PORTS);
   redirect.mockImplementation(() => {
     throw REDIRECT_SIGNAL;
   });
@@ -41,14 +42,17 @@ describe('loadDiaryPage', () => {
   it('opens the sign-in when the session has ended', async () => {
     me.mockRejectedValue(SIGNED_OUT_ERROR);
 
-    await expect(loadDiaryPage({ locale: LOCALE })).rejects.toBe(REDIRECT_SIGNAL);
+    await expect(loadDiaryPage({ locale: LOCALE, searchParams: {} })).rejects.toBe(REDIRECT_SIGNAL);
     expect(redirect).toHaveBeenCalledExactlyOnceWith({ href: '/sign-in', locale: LOCALE });
   });
 
   it('stays on the diary for a user who has not finished the onboarding', async () => {
     me.mockResolvedValue(NEW_USER_PROFILE);
 
-    await expect(loadDiaryPage({ locale: LOCALE })).resolves.toBeUndefined();
+    expect(await loadDiaryPage({ locale: LOCALE, searchParams: { date: '2026-12-30' } })).toEqual({
+      foodDiaryApi: PORTS.backendApi.foodDiary,
+      date: '2026-12-30',
+    });
     expect(redirect).not.toHaveBeenCalled();
   });
 });

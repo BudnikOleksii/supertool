@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
+  CreateDiaryEntryDto,
   CreateDishDto,
   CreateRecurringTransactionDto,
   CreateTransactionDto,
@@ -41,6 +42,8 @@ const RECURRING_TRANSACTION_BODY: CreateRecurringTransactionDto = {
 
 const DISH_BODY: CreateDishDto = { name: 'Борщ', measure: 'portion', calories: 250 };
 
+const FOOD_BODY: CreateDiaryEntryDto = { date: '2026-12-31', calories: 80, name: 'Яблуко' };
+
 interface RequestCase {
   name: string;
   call: (api: BackendApi) => Promise<unknown>;
@@ -50,6 +53,32 @@ interface RequestCase {
 }
 
 const DATA_REQUEST_CASE_LIST: RequestCase[] = [
+  {
+    name: 'foodDiary.getToday',
+    call: (api) => api.foodDiary.getToday(),
+    method: 'GET',
+    url: '/api/v1/diary-days/today',
+  },
+  {
+    name: 'foodDiary.getDay',
+    call: (api) => api.foodDiary.getDay('2026-12-31'),
+    method: 'GET',
+    url: '/api/v1/diary-days/2026-12-31',
+  },
+  {
+    name: 'foodDiary.createEntry',
+    call: (api) => api.foodDiary.createEntry(FOOD_BODY),
+    method: 'POST',
+    url: '/api/v1/diary-entries',
+    body: FOOD_BODY,
+  },
+  {
+    name: 'foodDiary.updateEntry',
+    call: (api) => api.foodDiary.updateEntry(ID, { quantity: 1.5 }),
+    method: 'PATCH',
+    url: `/api/v1/diary-entries/${ID}`,
+    body: { quantity: 1.5 },
+  },
   {
     name: 'dishes.findAll',
     call: (api) => api.dishes.findAll({ page: 2, limit: 50, search: 'a&b ї' }),
@@ -226,6 +255,12 @@ const DATA_REQUEST_CASE_LIST: RequestCase[] = [
 ];
 
 const DELETE_REQUEST_CASE_LIST: RequestCase[] = [
+  {
+    name: 'foodDiary.removeEntry',
+    call: (api) => api.foodDiary.removeEntry(ID),
+    method: 'DELETE',
+    url: `/api/v1/diary-entries/${ID}`,
+  },
   {
     name: 'dishes.remove',
     call: (api) => api.dishes.remove(ID),

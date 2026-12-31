@@ -1,0 +1,45 @@
+.list {
+  display: flex;
+
+  flex-direction: column;
+
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-xl);
+}
+
+.row {
+  display: flex;
+
+  align-items: center;
+  gap: var(--spacing);
+
+  min-width: 0;
+
+  padding: var(--spacing-3) var(--spacing-4);
+
+  border-bottom: 1px solid var(--outline-variant);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.content {
+  display: flex;
+
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing);
+
+  min-width: 0;
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+.details {
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface-variant);
+}
