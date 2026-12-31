@@ -26,6 +26,8 @@ import { transactionFormSchema } from '../../model/transaction-form-schema';
 
 const FIELD_NAME_LIST_IN_SCREEN_ORDER = ['amount', 'currency', 'categoryId', 'date'] as const;
 
+export type FieldNameInScreenOrder = (typeof FIELD_NAME_LIST_IN_SCREEN_ORDER)[number];
+
 interface CreateTarget {
   createAction: CreateTransactionAction;
   copyFrom?: TransactionResponseDto | undefined;

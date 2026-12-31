@@ -28,17 +28,20 @@ import {
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
 
-import type { TransactionFormTarget } from './transaction-form/use-transaction-form';
+import type {
+  FieldNameInScreenOrder,
+  TransactionFormTarget,
+} from './transaction-form/use-transaction-form';
 
 import { useTransactionForm } from './transaction-form/use-transaction-form';
 import styles from './TransactionForm.module.scss';
 
-const ERROR_ID_BY_FIELD = {
+const ERROR_ID_BY_FIELD: Record<FieldNameInScreenOrder, string> = {
   amount: 'transaction-amount-error',
   currency: 'transaction-currency-error',
   categoryId: 'transaction-category-error',
   date: 'transaction-date-error',
-} as const;
+};
 
 type Props = TransactionFormTarget & {
   categoryList: CategoryResponseDto[];
@@ -77,7 +80,7 @@ export const TransactionForm: FC<Props> = ({
 
   const submit = handleSubmit(handleFormSubmit, handleInvalidSubmit);
 
-  const getErrorId = (name: keyof typeof ERROR_ID_BY_FIELD): string | undefined =>
+  const getErrorId = (name: FieldNameInScreenOrder): string | undefined =>
     errors[name]?.message ? ERROR_ID_BY_FIELD[name] : undefined;
 
   const handleFormEvent: FormEventHandler<HTMLFormElement> = async (event) => {

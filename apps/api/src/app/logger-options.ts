@@ -7,7 +7,7 @@ import type { Env } from './env.schema';
 import { buildLoggableError, buildLoggableValue } from '../shared/errors/build-loggable-error';
 import { checkIsErrorLike } from '../shared/errors/describe-error';
 import { REDACTED_TEXT, redactFailedQueryText } from '../shared/errors/redact-failed-query-text';
-import { checkIsRecord } from '../shared/transaction-import/check-is-record';
+import { checkIsRecord } from '../shared/type-guards/check-is-record';
 import { checkIsSearchName, redactSearchOfUrl } from './redact-search-of-url';
 
 const SECRET_HEADER_PATH_LIST = [

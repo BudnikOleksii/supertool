@@ -15,6 +15,7 @@ import {
 } from '../../../test/helpers/import-rows';
 import { ImportCategoryMissingError } from '../../shared/errors/import-category-missing-error';
 import { buildImportKeyList } from '../../shared/transaction-import/build-import-key';
+import { checkIsRecord } from '../../shared/type-guards/check-is-record';
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';
 import { TransactionsImportService } from './transactions-import.service';
 
@@ -56,9 +57,6 @@ const buildService = (repositoryDouble: ReturnType<typeof buildRepositoryDouble>
     repositoryDouble as unknown as TransactionsRepository,
     new AnalyticsCacheService(),
   );
-
-const checkIsRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 const getBadRequestBody = async (promise: Promise<unknown>): Promise<Record<string, unknown>> => {
   const caught: unknown = await promise.then(
