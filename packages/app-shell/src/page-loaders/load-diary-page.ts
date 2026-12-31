@@ -1,5 +1,5 @@
 import 'server-only';
-import type { FoodDiaryApi } from '@supertool/core/src/ports/backend-api';
+import type { DishesApi, FoodDiaryApi } from '@supertool/core/src/ports/backend-api';
 import { parseDiarySearchParams } from '@supertool/features/src/diary-manage/model/parse-diary-search-params';
 
 import type { PageSearchParams } from './page-search-params';
@@ -14,6 +14,7 @@ interface LoadDiaryPageParams {
 
 export interface DiaryPageData {
   foodDiaryApi: FoodDiaryApi;
+  dishesApi: DishesApi;
   date: string | undefined;
 }
 
@@ -25,5 +26,9 @@ export const loadDiaryPage = async ({
 
   await requireProfile({ backendApi, locale });
 
-  return { foodDiaryApi: backendApi.foodDiary, date: parseDiarySearchParams(searchParams) };
+  return {
+    foodDiaryApi: backendApi.foodDiary,
+    dishesApi: backendApi.dishes,
+    date: parseDiarySearchParams(searchParams),
+  };
 };

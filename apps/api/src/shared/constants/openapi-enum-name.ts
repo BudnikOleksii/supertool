@@ -8,6 +8,7 @@ export const OPENAPI_ENUM_NAME = {
   recurrenceInterval: 'RecurrenceInterval',
   recurringTransactionStatus: 'RecurringTransactionStatus',
   dishMeasure: 'DishMeasure',
+  dishSortBy: 'DishSortBy',
   sortOrder: 'SortOrder',
   errorCode: 'ErrorCode',
 } as const;

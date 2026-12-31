@@ -51,6 +51,7 @@ describe('loadDiaryPage', () => {
 
     expect(await loadDiaryPage({ locale: LOCALE, searchParams: { date: '2026-12-30' } })).toEqual({
       foodDiaryApi: PORTS.backendApi.foodDiary,
+      dishesApi: PORTS.backendApi.dishes,
       date: '2026-12-30',
     });
     expect(redirect).not.toHaveBeenCalled();

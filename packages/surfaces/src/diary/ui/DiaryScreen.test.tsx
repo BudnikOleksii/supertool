@@ -6,9 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   DiaryDayResponseDto,
   DiaryEntryResponseDto,
+  DishResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
 import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
-import type { FoodDiaryApi } from '@supertool/core/src/ports/backend-api';
+import type { DishesApi, FoodDiaryApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
 import { DiaryScreen } from './DiaryScreen';
@@ -57,19 +58,31 @@ const DONE = { status: 'success', isDayOver: false } as const;
 
 const getToday = vi.fn<FoodDiaryApi['getToday']>();
 const getDay = vi.fn<FoodDiaryApi['getDay']>();
-const { foodDiary: API } = createFakeBackendApi({ foodDiary: { getToday, getDay } });
+const findAll = vi.fn<DishesApi['findAll']>();
+const { foodDiary: API, dishes: DISHES_API } = createFakeBackendApi({
+  foodDiary: { getToday, getDay },
+  dishes: { findAll },
+});
 const recordAction = vi.fn<Props['recordFoodAction']>();
+const recordDishAction = vi.fn<Props['recordDishAction']>();
 const updateAction = vi.fn<Props['updateEntryAction']>();
 const deleteAction = vi.fn<Props['deleteEntryAction']>();
+
+const answerDishes = (data: DishResponseDto[]): void => {
+  findAll.mockResolvedValue({ data, meta: { page: 1, limit: 100, total: data.length } });
+};
 
 const renderScreen = async (date?: string) =>
   act(async () =>
     render(
       <DiaryScreen
         foodDiaryApi={API}
+        dishesApi={DISHES_API}
         date={date}
         locale="en"
         recordFoodAction={recordAction}
+        recordDishAction={recordDishAction}
+        recordNewDishAction={vi.fn()}
         updateEntryAction={updateAction}
         deleteEntryAction={deleteAction}
       />,
@@ -89,6 +102,7 @@ const getHeadingList = (): (string | null)[] =>
 beforeEach(() => {
   getToday.mockResolvedValue(TODAY);
   getDay.mockResolvedValue(YESTERDAY);
+  answerDishes([]);
   recordAction.mockResolvedValue(DONE);
   updateAction.mockResolvedValue(DONE);
   deleteAction.mockResolvedValue(DONE);
@@ -128,6 +142,31 @@ describe('DiaryScreen', () => {
     expect(getHeadingList()).toEqual(['Diary', 'The day could not be loaded']);
     expect(screen.queryByRole('form')).toBeNull();
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('shows an error and no form when the dishes cannot be read', async () => {
+    findAll.mockRejectedValue(new AppError({ code: UNKNOWN_ERROR_CODE, message: 'Down' }));
+    await renderScreen();
+
+    expect(getHeadingList()).toEqual(['Diary', 'The day could not be loaded']);
+    expect(screen.queryByRole('form')).toBeNull();
+  });
+
+  it('offers the dishes of the person', async () => {
+    answerDishes([
+      {
+        id: 'soup',
+        name: 'Soup',
+        measure: 'portion',
+        calories: 125,
+        createdAt: TIMESTAMP,
+        updatedAt: TIMESTAMP,
+      },
+    ]);
+    await renderScreen();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Dish, Choose a dish' }));
+
+    screen.getByRole('option', { name: 'Soup 125 kcal per portion' });
   });
 
   it('records food for the shown day with the action of its host', async () => {

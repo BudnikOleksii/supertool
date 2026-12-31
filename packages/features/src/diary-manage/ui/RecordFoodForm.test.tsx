@@ -30,9 +30,16 @@ const getName = () => screen.getByLabelText<HTMLInputElement>('Name (optional)')
 const getSubmit = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Record' });
 
 const renderForm = (): void => {
-  render(<RecordFoodForm shownDay={SHOWN_DAY} recordAction={recordAction} />, {
-    wrapper: TestMessages,
-  });
+  render(
+    <RecordFoodForm
+      dishList={[]}
+      shownDay={SHOWN_DAY}
+      recordFoodAction={recordAction}
+      recordDishAction={vi.fn()}
+      recordNewDishAction={vi.fn()}
+    />,
+    { wrapper: TestMessages },
+  );
 };
 
 const record = (calories: string, name = ''): void => {

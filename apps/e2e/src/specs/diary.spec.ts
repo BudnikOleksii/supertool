@@ -25,6 +25,36 @@ const recordFood = async (page: Page, calories: string, name: string): Promise<v
   await expect(getCalories(page)).toHaveValue('');
 };
 
+const getDish = (page: Page): Locator => page.getByRole('combobox');
+
+const addDish = async (page: Page, name: string, calories: string): Promise<void> => {
+  await page.getByRole('radio', { name: 'New dish' }).click();
+  await page.getByLabel('Name of the dish').fill(name);
+  await page.getByLabel('Calories per portion, kcal').fill(calories);
+  await page.getByRole('button', { name: 'Record' }).click();
+  await expect(getDish(page)).toBeFocused();
+};
+
+const recordDishWithKeyboard = async (
+  page: Page,
+  name: string,
+  quantity: string,
+): Promise<void> => {
+  await expect(getDish(page)).toBeFocused();
+  await expect(getDish(page)).toHaveAccessibleName('Dish, Choose a dish');
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Search dishes by name').getByRole('searchbox')).toBeFocused();
+  await page.keyboard.type(name);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(getDish(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Portions')).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type(quantity);
+  await page.keyboard.press('Enter');
+};
+
 test.describe('the diary of a day', () => {
   test('records two entries, corrects one and deletes the other', async ({ page }) => {
     await page.goto(DIARY_URL);
@@ -108,5 +138,66 @@ test.describe('the diary of a day', () => {
     await restoreConnection(page);
     await page.getByRole('button', { name: 'Record' }).click();
     await expect(getTotal(page)).toHaveText('70 kcal');
+  });
+});
+
+test.describe('the dishes in the diary', () => {
+  test('are recorded three in a row with the keyboard alone', async ({ page }) => {
+    await page.goto(DIARY_URL);
+    await addDish(page, 'Soup', '125');
+    await addDish(page, 'Salad', '80');
+
+    await recordDishWithKeyboard(page, 'sou', '0,5');
+    await recordDishWithKeyboard(page, 'sal', '2');
+    await recordDishWithKeyboard(page, 'sou', '3');
+
+    await expect(getRows(page)).toHaveText([
+      'Soup1 portion, 125 kcal',
+      'Salad1 portion, 80 kcal',
+      'Soup0.5 portions, 63 kcal',
+      'Salad2 portions, 160 kcal',
+      'Soup3 portions, 375 kcal',
+    ]);
+    await expect(getTotal(page)).toHaveText('803 kcal');
+  });
+
+  test('can be added in the diary, and are on the page of the dishes', async ({ page }) => {
+    await page.goto(DIARY_URL);
+    await expect(page.getByRole('radio')).toHaveText(['New dish', 'Calories']);
+    await page.getByRole('radio', { name: 'New dish' }).click();
+    await page.getByLabel('Name of the dish').fill('Rice');
+    await page.getByRole('radio', { name: 'Per 100 g' }).click();
+    await page.getByLabel('Calories per 100 g, kcal').fill('85');
+    await page.getByLabel('Grams').fill('150');
+    await expect(page.getByText('This is 128 kcal')).toBeVisible();
+    await page.getByRole('button', { name: 'Record' }).click();
+    await expect(getRows(page)).toHaveText(['Rice150 g, 128 kcal']);
+
+    await page.getByRole('link', { name: 'Dishes' }).click();
+    await expect(getRows(page)).toHaveText(/^Rice85 kcal per 100 g/u);
+  });
+
+  test('that are deleted in another tab are not recorded', async ({ page, context }) => {
+    await page.goto(DIARY_URL);
+    await addDish(page, 'Soup', '125');
+    await getDish(page).click();
+    await page.getByRole('option', { name: 'Soup 125 kcal per portion' }).click();
+
+    const dishesPage = await context.newPage();
+    await dishesPage.goto(`${HEALTH_AND_FOOD_URL}/dishes`);
+    await dishesPage.getByRole('button', { name: 'Delete “Soup”' }).click();
+    await dishesPage
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Delete', exact: true })
+      .click();
+    await expect(getRows(dishesPage)).toHaveText([]);
+
+    await page.getByRole('button', { name: 'Record' }).click();
+    await expect(page.getByRole('main').getByRole('alert')).toHaveText(
+      'This dish no longer exists.',
+    );
+    await expect(getTotal(page)).toHaveText('125 kcal');
+    await getDish(page).click();
+    await expect(page.getByText('No dishes found')).toBeVisible();
   });
 });

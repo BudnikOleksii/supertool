@@ -20,6 +20,7 @@ const COLLISION_PADDING = 0;
 export interface ComboboxOption {
   value: string;
   label: string;
+  description?: string;
 }
 
 export interface ComboboxProps {
@@ -199,7 +200,15 @@ export const Combobox: FC<ComboboxProps> = ({
                       handleSelect(option.value);
                     }}
                   >
-                    <span>{option.label}</span>
+                    <span className={styles.itemText}>
+                      <span>{option.label}</span>
+                      {option.description !== undefined && (
+                        <>
+                          {' '}
+                          <span className={styles.itemDescription}>{option.description}</span>
+                        </>
+                      )}
+                    </span>
                     {option.value === value && (
                       <svg
                         width="10"

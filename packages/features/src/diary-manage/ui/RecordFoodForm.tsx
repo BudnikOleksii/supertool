@@ -2,76 +2,134 @@
 
 import type { FC } from 'react';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import { useFocusAfterPending } from '@supertool/lib/src/focus-after-pending/use-focus-after-pending';
+import type { DishResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
-import { Button } from '@supertool/ui/src/button/Button';
+import { RadioGroup, RadioGroupItem } from '@supertool/ui/src/radio-group/RadioGroup';
 
+import type { RecordDishAction } from '../api/create-record-dish-action';
 import type { RecordFoodAction } from '../api/create-record-food-action';
-import type { FoodFormValues } from '../model/food-form-schema';
+import type { RecordNewDishAction } from '../api/create-record-new-dish-action';
 import type { ShownDay } from '../model/shown-day';
+import type { RecordProps } from './record-food-form/record-props';
 
 import { buildDayHref } from '../model/build-day-href';
-import { foodFormSchema } from '../model/food-form-schema';
-import { ChangeError } from './change-error/ChangeError';
+import { getRecordErrorKey } from '../model/get-record-error-key';
 import { useDiaryChange } from './change-error/use-diary-change';
-import { FoodFields } from './entry-field/FoodFields';
+import { DishEntryForm } from './record-food-form/DishEntryForm';
+import { FoodForm } from './record-food-form/FoodForm';
+import { NewDishForm } from './record-food-form/NewDishForm';
+import { RECORD_WAY, RECORD_WAY_LIST } from './record-food-form/record-way';
+import { useRecordWay } from './record-food-form/use-record-way';
 import styles from './RecordFoodForm.module.scss';
 
-const EMPTY_VALUES: FoodFormValues = { calories: '', name: '' };
+const EMPTY_LENGTH = 0;
 
 interface Props {
+  dishList: DishResponseDto[];
   shownDay: ShownDay;
-  recordAction: RecordFoodAction;
+  recordFoodAction: RecordFoodAction;
+  recordDishAction: RecordDishAction;
+  recordNewDishAction: RecordNewDishAction;
 }
 
-export const RecordFoodForm: FC<Props> = ({ shownDay, recordAction }) => {
+export const RecordFoodForm: FC<Props> = ({
+  dishList,
+  shownDay,
+  recordFoodAction,
+  recordDishAction,
+  recordNewDishAction,
+}) => {
   const translate = useTranslations(`${I18N_NAMESPACE.diaryManage}.form`);
   const router = useRouter();
+  const { errorCode, isPending, clearError, requestChange } = useDiaryChange();
   const {
-    register,
-    handleSubmit,
-    reset,
-    setFocus,
-    formState: { errors },
-  } = useForm<FoodFormValues>({
-    resolver: zodResolver(foodFormSchema),
-    defaultValues: EMPTY_VALUES,
-  });
-  const { errorCode, isPending, requestChange } = useDiaryChange({
-    onChanged: (isDayOver) => {
-      setFocus('calories');
-      reset();
+    way,
+    dishFormStart,
+    availableDishList,
+    isDishStored,
+    forgetStoredDish,
+    chooseWay,
+    openEmptyDishForm,
+    openFormOfStoredDish,
+  } = useRecordWay(dishList);
 
-      if (isDayOver) {
-        router.replace(buildDayHref(shownDay.date), { scroll: false });
-      }
-    },
-  });
-  const submitRef = useFocusAfterPending(isPending);
+  const handleRecord: RecordProps['onRecord'] = ({ request, onRecorded, onFailed }) => {
+    requestChange({
+      request,
+      onChanged: (isDayOver) => {
+        forgetStoredDish();
+        onRecorded();
 
-  const handleRecord = (values: FoodFormValues): void => {
-    requestChange(async () => recordAction({ values, shownDay }));
+        if (isDayOver) {
+          router.replace(buildDayHref(shownDay.date), { scroll: false });
+        }
+      },
+      onFailed: (failure) => {
+        if (failure.code === ErrorCode.NotFound) {
+          forgetStoredDish();
+        }
+
+        onFailed?.(failure);
+      },
+    });
   };
 
+  const handleWayChange = (value: string): void => {
+    const nextWay = RECORD_WAY_LIST.find((item) => item === value);
+
+    if (nextWay !== undefined) {
+      clearError();
+      chooseWay(nextWay);
+    }
+  };
+
+  const recordProps: RecordProps = {
+    isPending,
+    errorKey: getRecordErrorKey({ errorCode, isDishStored }),
+    onRecord: handleRecord,
+  };
+  const isDishWayShown = availableDishList.length > EMPTY_LENGTH || way === RECORD_WAY.dish;
+  const wayList = RECORD_WAY_LIST.filter((item) => isDishWayShown || item !== RECORD_WAY.dish);
+
   return (
-    <form
-      onSubmit={handleSubmit(handleRecord)}
-      className={styles.form}
-      aria-label={translate('recordTitle')}
-      noValidate
-    >
-      <div className={styles.fields}>
-        <FoodFields register={register} errors={errors} />
-      </div>
-      <ChangeError code={errorCode} />
-      <Button ref={submitRef} type="submit" className={styles.submit} disabled={isPending}>
-        {translate('record')}
-      </Button>
-    </form>
+    <div className={styles.container}>
+      <RadioGroup
+        value={way}
+        onValueChange={handleWayChange}
+        disabled={isPending}
+        aria-label={translate('wayLabel')}
+      >
+        {wayList.map((item) => (
+          <RadioGroupItem key={item} value={item} className={styles.way}>
+            {translate(`way.${item}`)}
+          </RadioGroupItem>
+        ))}
+      </RadioGroup>
+      {way === RECORD_WAY.dish && (
+        <DishEntryForm
+          {...recordProps}
+          dishList={availableDishList}
+          start={dishFormStart}
+          shownDay={shownDay}
+          recordAction={recordDishAction}
+        />
+      )}
+      {way === RECORD_WAY.newDish && (
+        <NewDishForm
+          {...recordProps}
+          shownDay={shownDay}
+          recordAction={recordNewDishAction}
+          onNewDishRecorded={openEmptyDishForm}
+          onOnlyDishStored={openFormOfStoredDish}
+        />
+      )}
+      {way === RECORD_WAY.food && (
+        <FoodForm {...recordProps} shownDay={shownDay} recordAction={recordFoodAction} />
+      )}
+    </div>
   );
 };

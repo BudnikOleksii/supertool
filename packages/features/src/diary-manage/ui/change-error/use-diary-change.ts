@@ -2,13 +2,15 @@ import { useState, useTransition } from 'react';
 
 import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 
-import type { ChangeDiaryResult } from '../../model/change-diary-result';
+import type { ChangeDiaryFailure, ChangeDiaryResult } from '../../model/change-diary-result';
 
-interface UseDiaryChangeParams {
+interface DiaryChange {
+  request: () => Promise<ChangeDiaryResult>;
   onChanged: (isDayOver: boolean) => void;
+  onFailed?: (failure: ChangeDiaryFailure) => void;
 }
 
-export const useDiaryChange = ({ onChanged }: UseDiaryChangeParams) => {
+export const useDiaryChange = () => {
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -16,13 +18,14 @@ export const useDiaryChange = ({ onChanged }: UseDiaryChangeParams) => {
     setErrorCode(null);
   };
 
-  const requestChange = (request: () => Promise<ChangeDiaryResult>): void => {
+  const requestChange = ({ request, onChanged, onFailed }: DiaryChange): void => {
     clearError();
     startTransition(async () => {
       const result = await requestAction(request);
 
       if (result.status === 'error') {
         setErrorCode(result.code);
+        onFailed?.(result);
         return;
       }
 

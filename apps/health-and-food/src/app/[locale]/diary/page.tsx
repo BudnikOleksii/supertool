@@ -6,7 +6,9 @@ import { preparePageMetadata } from '@supertool/app-shell/src/document/prepare-p
 import { loadDiaryPage } from '@supertool/app-shell/src/page-loaders/load-diary-page';
 import {
   deleteEntry,
+  recordDish,
   recordFood,
+  recordNewDish,
   updateEntry,
 } from '@supertool/app-shell/src/server-actions/diary-manage';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
@@ -24,7 +26,7 @@ const DiaryPage: FC<Props> = async (props) => {
 
   setRequestLocale(locale);
 
-  const { foodDiaryApi, date } = await loadDiaryPage({
+  const { foodDiaryApi, dishesApi, date } = await loadDiaryPage({
     locale,
     searchParams: await props.searchParams,
   });
@@ -32,9 +34,12 @@ const DiaryPage: FC<Props> = async (props) => {
   return (
     <DiaryScreen
       foodDiaryApi={foodDiaryApi}
+      dishesApi={dishesApi}
       date={date}
       locale={locale}
       recordFoodAction={recordFood}
+      recordDishAction={recordDish}
+      recordNewDishAction={recordNewDish}
       updateEntryAction={updateEntry}
       deleteEntryAction={deleteEntry}
     />

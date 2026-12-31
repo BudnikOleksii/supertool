@@ -19,7 +19,7 @@
   },
   "empty": {
     "title": "Записів ще немає",
-    "description": "Введіть калорії з’їденого й натисніть Enter."
+    "description": "Запишіть страву, нову чи зі свого списку, або лише калорії."
   },
   "error": {
     "title": "Не вдалося завантажити день",
@@ -27,6 +27,32 @@
   },
   "form": {
     "recordTitle": "Запис їжі",
+    "way": {
+      "dish": "Страва",
+      "newDish": "Нова страва",
+      "food": "Калорії"
+    },
+    "wayLabel": "Що записати",
+    "dishLabel": "Страва",
+    "dishPlaceholder": "Оберіть страву",
+    "dishSearch": "Пошук страви за назвою",
+    "dishNoMatches": "Страв не знайдено",
+    "dishCalories": {
+      "portion": "{calories, number} ккал на порцію",
+      "hundredGrams": "{calories, number} ккал на 100 г"
+    },
+    "newDishNameLabel": "Назва страви",
+    "newDishNamePlaceholder": "напр. Борщ",
+    "measureLabel": "Міра",
+    "measure": {
+      "portion": "На порцію",
+      "hundredGrams": "На 100 г"
+    },
+    "newDishCaloriesLabel": {
+      "portion": "Калорії на порцію, ккал",
+      "hundredGrams": "Калорії на 100 г, ккал"
+    },
+    "preview": "Це {calories, number} ккал",
     "record": "Записати",
     "caloriesLabel": "Калорії, ккал",
     "caloriesPlaceholder": "напр. 250",
@@ -48,6 +74,10 @@
     "cancel": "Скасувати"
   },
   "errors": {
+    "nameRequired": "Введіть назву.",
+    "dishRequired": "Оберіть страву.",
+    "dishNotFound": "Цієї страви більше не існує.",
+    "dishStored": "Страву збережено, але ще не записано в щоденник. Натисніть «Записати», щоб спробувати ще раз.",
     "nameTooLong": "Не більше ніж {maxLength} символів.",
     "caloriesRequired": "Введіть калорії.",
     "caloriesInvalid": "Введіть ціле число від {min, number} до {max, number}.",

@@ -29,15 +29,7 @@ export const EditEntryDialog: FC<Props> = ({ entry, isOpen, shownDay, updateActi
   const translate = useTranslations(I18N_NAMESPACE.diaryManage);
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
-  const { errorCode, isPending, clearError, requestChange } = useDiaryChange({
-    onChanged: (isDayOver) => {
-      onClose();
-
-      if (isDayOver) {
-        router.replace(buildDayHref(shownDay.date), { scroll: false });
-      }
-    },
-  });
+  const { errorCode, isPending, clearError, requestChange } = useDiaryChange();
 
   const handleClose = (): void => {
     if (!isPending) {
@@ -47,7 +39,16 @@ export const EditEntryDialog: FC<Props> = ({ entry, isOpen, shownDay, updateActi
   };
 
   const handleSave = (change: EntryChange): void => {
-    requestChange(async () => updateAction({ id: entry.id, change, shownDay }));
+    requestChange({
+      request: async () => updateAction({ id: entry.id, change, shownDay }),
+      onChanged: (isDayOver) => {
+        onClose();
+
+        if (isDayOver) {
+          router.replace(buildDayHref(shownDay.date), { scroll: false });
+        }
+      },
+    });
   };
 
   const formProps = {

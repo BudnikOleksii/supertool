@@ -1,7 +1,7 @@
 import type { SQL } from 'drizzle-orm';
 
 import { Inject, Injectable } from '@nestjs/common';
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, between, count, eq, max, sql } from 'drizzle-orm';
 
 import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 
@@ -13,13 +13,20 @@ import type { UpdateDishDto } from './dtos/update-dish.dto';
 import { buildSearchCondition } from '../../database/build-search-condition';
 import { DRIZZLE } from '../../database/database.constants';
 import { generateId } from '../../database/generate-id';
+import { diaryEntries } from '../../database/schemas/diary-entries';
 import { dishes } from '../../database/schemas/dishes';
+
+export interface UsePeriod {
+  dateFrom: string;
+  dateTo: string;
+}
 
 interface FindAllByUserIdInput {
   userId: string;
   page: number;
   limit: number;
   search?: string | undefined;
+  usePeriod: UsePeriod | null;
 }
 
 interface FindAllByUserIdResult {
@@ -61,14 +68,23 @@ export class DishesRepository {
     page,
     limit,
     search,
+    usePeriod,
   }: FindAllByUserIdInput): Promise<FindAllByUserIdResult> {
     const condition = and(eq(dishes.userId, userId), buildSearchCondition(dishes.name, search));
+    const use = this.prepareUseQuery(userId, usePeriod);
     const [rowList, totalList] = await Promise.all([
       this.db
         .select(DISH_COLUMNS)
         .from(dishes)
+        .leftJoin(use, eq(use.dishId, dishes.id))
         .where(condition)
-        .orderBy(NAME_IN_ALPHABETICAL_ORDER, dishes.id)
+        .orderBy(
+          sql`${use.entryCount} desc nulls last`,
+          sql`${use.latestDate} desc nulls last`,
+          sql`${use.latestCreatedAt} desc nulls last`,
+          NAME_IN_ALPHABETICAL_ORDER,
+          dishes.id,
+        )
         .limit(limit)
         .offset((page - FIRST_PAGE) * limit),
       this.db.select({ total: count() }).from(dishes).where(condition),
@@ -128,5 +144,26 @@ export class DishesRepository {
       .returning({ id: dishes.id });
 
     return deletedList.length > 0;
+  }
+
+  private prepareUseQuery(userId: string, usePeriod: UsePeriod | null) {
+    return this.db
+      .select({
+        dishId: diaryEntries.dishId,
+        entryCount: count().as('entry_count'),
+        latestDate: max(diaryEntries.date).as('latest_date'),
+        latestCreatedAt: max(diaryEntries.createdAt).as('latest_created_at'),
+      })
+      .from(diaryEntries)
+      .where(
+        usePeriod === null
+          ? sql`false`
+          : and(
+              eq(diaryEntries.userId, userId),
+              between(diaryEntries.date, usePeriod.dateFrom, usePeriod.dateTo),
+            ),
+      )
+      .groupBy(diaryEntries.dishId)
+      .as('dish_use');
   }
 }

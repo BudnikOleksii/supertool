@@ -157,6 +157,21 @@
   }
 }
 
+.itemText {
+  display: flex;
+
+  flex-direction: column;
+
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+.itemDescription {
+  font-size: var(--font-body-s-size);
+  color: var(--on-surface-variant);
+}
+
 .selected {
   font-weight: var(--font-weight-medium);
 }
