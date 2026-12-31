@@ -31,6 +31,7 @@ import {
   SAMPLE_PERIOD_LABEL,
   SAMPLE_TRANSPORT_AMOUNT_LIST,
 } from '../support/sample-transactions';
+import { clickWithPressTime, countSaves, getFieldMessageList } from '../support/save-click';
 import { expectSmallSpaces, expectSmallSpaceBetweenChildren } from '../support/small-space';
 
 const TWO_SUBCATEGORIES_FILE = {
@@ -66,6 +67,9 @@ const INCOME_ROWS_OVER_ONE_PAGE = PAGE_SIZE + ONE_ROW - SAMPLE_INCOME_AMOUNT_LIS
 const TWO_ROWS = 2;
 const NONE = 0;
 const WHOLE = 1;
+const AMOUNT_ERROR_TEXT = 'Enter a positive amount with up to two decimals.';
+const CATEGORY_ERROR_TEXT = 'Choose a category.';
+const DATE_ERROR_TEXT = 'Enter a date from January 2000 to December of next year.';
 const DATE_OUT_OF_BOUNDS = '2205-03-25';
 const PARTIAL_TEXT = 'Deleted 1 transaction. 1 could not be deleted.';
 const FIRST_SELECTED_AMOUNT = 'UAH 30.00';
@@ -857,7 +861,7 @@ const getFormFieldList = (page: Page): FormField[] => [
   {
     field: getFormField(page, 'Amount'),
     control: getFormField(page, 'Amount').locator('input'),
-    message: 'Enter a positive amount with up to two decimals.',
+    message: AMOUNT_ERROR_TEXT,
   },
   {
     field: getFormField(page, 'Currency'),
@@ -867,12 +871,12 @@ const getFormFieldList = (page: Page): FormField[] => [
   {
     field: getFormField(page, 'Category'),
     control: getFormField(page, 'Category').locator('button'),
-    message: 'Choose a category.',
+    message: CATEGORY_ERROR_TEXT,
   },
   {
     field: getFormField(page, 'Date'),
     control: getFormField(page, 'Date').locator('input'),
-    message: 'Enter a date from January 2000 to December of next year.',
+    message: DATE_ERROR_TEXT,
   },
 ];
 
@@ -984,4 +988,165 @@ test.describe('transactions: the look of the form', () => {
       });
     }
   }
+});
+
+const WRONG_AMOUNT = '0';
+const SAVED_AMOUNT = '199.99';
+const SAVED_AMOUNT_TEXT = 'UAH 199.99';
+
+const NEW_FORM = {
+  submitName: 'Add transaction',
+  open: async (page: Page): Promise<void> => {
+    await page.goto('/transactions/new');
+    await expect(page.getByLabel('Date')).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+  },
+};
+
+const EDIT_FORM = {
+  submitName: 'Save changes',
+  open: async (page: Page): Promise<void> => {
+    await openSampleTransactionList(page);
+    await getRowByAmount(page, 'UAH 45.25').getByRole('link', { name: 'Edit' }).click();
+    await expect(page.getByLabel('Amount')).toHaveValue('45.25');
+  },
+};
+
+const WRONG_VALUE_CLICK_LIST = [
+  {
+    title: 'a wrong amount in the new form on a desktop',
+    form: NEW_FORM,
+    viewport: DESKTOP_VIEWPORT,
+    label: 'Amount',
+    value: WRONG_AMOUNT,
+    messageList: [AMOUNT_ERROR_TEXT, CATEGORY_ERROR_TEXT],
+    focusedLabel: 'Amount',
+  },
+  ...Object.entries(VIEWPORT_BY_NAME).map(([name, viewport]) => ({
+    title: `a wrong date in the new form on a ${name}`,
+    form: NEW_FORM,
+    viewport,
+    label: 'Date',
+    value: DATE_OUT_OF_BOUNDS,
+    messageList: [AMOUNT_ERROR_TEXT, CATEGORY_ERROR_TEXT, DATE_ERROR_TEXT],
+    focusedLabel: 'Amount',
+  })),
+  {
+    title: 'a wrong amount in the edit form on a desktop',
+    form: EDIT_FORM,
+    viewport: DESKTOP_VIEWPORT,
+    label: 'Amount',
+    value: WRONG_AMOUNT,
+    messageList: [AMOUNT_ERROR_TEXT],
+    focusedLabel: 'Amount',
+  },
+  {
+    title: 'a wrong date in the edit form on a desktop',
+    form: EDIT_FORM,
+    viewport: DESKTOP_VIEWPORT,
+    label: 'Date',
+    value: DATE_OUT_OF_BOUNDS,
+    messageList: [DATE_ERROR_TEXT],
+    focusedLabel: 'Date',
+  },
+];
+
+const RIGHT_VALUE_CLICK_LIST = [
+  {
+    title: 'new',
+    submitName: NEW_FORM.submitName,
+    openFilled: async (page: Page): Promise<void> => {
+      await NEW_FORM.open(page);
+      await fillExpense(page, {
+        amount: '1.00',
+        category: 'Transport',
+        subcategory: 'Taxi',
+        date: '2024-03-25',
+        note: 'typed note',
+      });
+    },
+    savedAmountList: [SAVED_AMOUNT_TEXT, ...SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING],
+  },
+  {
+    title: 'edit',
+    submitName: EDIT_FORM.submitName,
+    openFilled: EDIT_FORM.open,
+    savedAmountList: SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING.map((amount) =>
+      amount === 'UAH 45.25' ? SAVED_AMOUNT_TEXT : amount,
+    ),
+  },
+];
+
+test.describe('transactions: the first click on the save button', () => {
+  test.beforeEach(async ({ page }) => {
+    await importSampleTransactions(page);
+  });
+
+  for (const {
+    title,
+    form,
+    viewport,
+    label,
+    value,
+    messageList,
+    focusedLabel,
+  } of WRONG_VALUE_CLICK_LIST) {
+    test(`submits once from ${title}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await form.open(page);
+      await page.getByLabel(label).fill(value);
+      const saveCounter = await countSaves(page);
+
+      await clickWithPressTime(page, form.submitName);
+
+      await expect(getFieldMessageList(page)).toHaveText(messageList);
+      await expect(page.getByLabel(focusedLabel)).toBeFocused();
+      await saveCounter.expectOneSubmitWithoutRequest();
+    });
+  }
+
+  for (const { title, submitName, openFilled, savedAmountList } of RIGHT_VALUE_CLICK_LIST) {
+    test(`saves right values once from the amount of the ${title} form`, async ({ page }) => {
+      await openFilled(page);
+      await page.getByLabel('Amount').fill(SAVED_AMOUNT);
+      const saveCounter = await countSaves(page);
+
+      await clickWithPressTime(page, submitName);
+
+      await expect(getAmountList(page)).toHaveText(savedAmountList);
+      saveCounter.expectOneRequest();
+    });
+
+    test(`saves a corrected amount once in the ${title} form`, async ({ page }) => {
+      await openFilled(page);
+      await page.getByLabel('Amount').fill(WRONG_AMOUNT);
+      await page.getByLabel('Note').focus();
+      await expect(getFieldMessageList(page)).toHaveText([AMOUNT_ERROR_TEXT]);
+      await page.getByLabel('Amount').fill(SAVED_AMOUNT);
+      const saveCounter = await countSaves(page);
+
+      await clickWithPressTime(page, submitName);
+
+      await expect(getAmountList(page)).toHaveText(savedAmountList);
+      saveCounter.expectOneRequest();
+    });
+  }
+
+  test('does nothing when the mouse is released outside the button', async ({ page }) => {
+    await NEW_FORM.open(page);
+    await page.getByLabel('Amount').fill(WRONG_AMOUNT);
+    const saveCounter = await countSaves(page);
+
+    await page.getByRole('button', { name: NEW_FORM.submitName }).hover();
+    await page.mouse.down();
+    await page.getByRole('heading', { name: 'Add transaction' }).hover();
+    await page.mouse.up();
+
+    await expect(page.getByLabel('Amount')).toBeFocused();
+    await expect(getFieldMessageList(page)).toHaveCount(NONE);
+    await saveCounter.expectNoSubmit();
+
+    await page.getByLabel('Note').click();
+    await expect(getFieldMessageList(page)).toHaveText([AMOUNT_ERROR_TEXT]);
+    await saveCounter.expectNoSubmit();
+  });
 });
