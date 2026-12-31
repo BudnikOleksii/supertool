@@ -1,6 +1,6 @@
 # apps/health-and-food — Next.js tool app
 
-The Health and Food tool: a food diary, empty until its first story (PRD: `docs/product/prds/004-food-diary/prd.md`). It has the shape of [apps/money-tracker](../money-tracker/AGENTS.md): read "Next.js is newer than your training data", "RSC data fetching", "Reads and mutations", "State" and "Routing" there; all of it holds here. This file says only what differs.
+The Health and Food tool: the list of dishes, and a food diary that is empty until its first story (PRD: `docs/product/prds/004-food-diary/prd.md`). It has the shape of [apps/money-tracker](../money-tracker/AGENTS.md): read "Next.js is newer than your training data", "RSC data fetching", "Reads and mutations", "State" and "Routing" there; all of it holds here. This file says only what differs.
 
 ## Commands
 
