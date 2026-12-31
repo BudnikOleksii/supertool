@@ -27,7 +27,10 @@ describe('checkIsCategoryNameTaken', () => {
     ['with another code', buildRefusal('23503', NAME_CONSTRAINT)],
     ['without a database error', new DrizzleQueryError('update', [], new Error('lost'))],
     ['without a cause', new DrizzleQueryError('update', [])],
-    ['that is no failed query', buildDatabaseError('23505', NAME_CONSTRAINT)],
+    [
+      'that is no failed query of Drizzle',
+      new Error('other', { cause: buildDatabaseError('23505', NAME_CONSTRAINT) }),
+    ],
   ])('refuses an error %s', (_name, error) => {
     expect(checkIsCategoryNameTaken(error)).toBe(false);
   });
