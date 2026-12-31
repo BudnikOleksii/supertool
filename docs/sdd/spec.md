@@ -63,7 +63,7 @@ One story moves through these phases. Each tick performs exactly one phase trans
 | `pr` | model | open the PR with `closes #N` | `gate` |
 | `gate` | **script only** | `gates.mjs` on the PR: pending means sleep; failing means `fix`; passing means `merge` (auto-merge on) or a wait for the human merge (auto-merge off, section 10) | `merge`, `fix`, or stay |
 | `fix` | implementer subagent | address must-fix findings, CI failures and open review threads of a human (T-78); at most 3 rounds. On a merge conflict: merge `origin/main` into the branch, at most 3 conflict rounds (T-124) | `gate` |
-| `merge` | **script only** | squash merge at the reviewed head SHA (only with auto-merge on), close the story, run `unblock.mjs`, release the claim, remove the worktree | done |
+| `merge` | **script only** | squash merge at the reviewed head SHA (only with auto-merge on), close the story, run `unblock.mjs`, release the claim, remove the worktree and the entries of the scratch worktrees that were inside it (#440) | done |
 
 The role skill is `.claude/skills/afk-team-lead/SKILL.md`; the phase subagents are `.claude/agents/afk-spec-writer.md`, `afk-spec-reviewer.md`, `afk-implementer.md` (modes `implement` and `fix`) and `afk-reviewer.md`. A subagent takes the model of the tick, which the runner picks from `phaseModels`. The model never runs `gate` or `merge` and never merges.
 

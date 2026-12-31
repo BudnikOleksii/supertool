@@ -429,6 +429,20 @@ const loseFirstWorktreeEntry = (deps) => {
     (isWorktreeCall(call, 'add') && failureList.shift()) || runProcess(call);
 };
 
+const keepLostScratch = (deps, lostPath) => {
+  const { runProcess } = deps;
+
+  deps.runProcess = async (call) => {
+    if (isWorktreeCall(call, 'list')) {
+      return { exitCode: 0, stdout: `worktree ${lostPath}\n`, stderr: '' };
+    }
+
+    return isWorktreeCall(call, 'remove') && call.argList.includes(lostPath)
+      ? { exitCode: 128, stdout: '', stderr: 'fatal' }
+      : runProcess(call);
+  };
+};
+
 const touchRiskyPath = (ctx, pr) => {
   ctx.gh.store.pullMap.get(pr).fileList = [{ filename: RISKY_FILE }];
 };
@@ -2139,11 +2153,14 @@ describe('runLoop: gate and merge phases run without a model', () => {
     expect(await getIssueState(harness.ctx, story)).toBe('closed');
     expect(harness.ctx.gh.getLabelNameList(dependent)).toEqual(['story', 'ready']);
     expect(harness.ctx.gh.getLabelNameList(story)).not.toContain('in progress');
-    expect(harness.gitCallList().at(-1)).toEqual({
-      command: 'git',
-      argList: ['worktree', 'remove', harness.paths.worktreePath],
-      cwd: harness.root,
-    });
+    expect(harness.gitCallList().slice(-2)).toEqual([
+      {
+        command: 'git',
+        argList: ['worktree', 'remove', harness.paths.worktreePath],
+        cwd: harness.root,
+      },
+      { command: 'git', argList: ['worktree', 'list', '--porcelain'], cwd: harness.root },
+    ]);
     expect(harness.logList()[0]).toMatchObject({
       costUsd: 0,
       directive: 'AFK-NEXT: continue',
@@ -2156,6 +2173,19 @@ describe('runLoop: gate and merge phases run without a model', () => {
       },
     });
     expect(harness.claudeCallList()).toEqual([]);
+  });
+
+  it('names the lost scratch worktrees that git kept in the run log (#440)', async () => {
+    const { harness } = createMergeScene(createAutoMergeHarness());
+    const lostPath = join(harness.paths.worktreePath, '.afk/scratch/old');
+
+    keepLostScratch(harness.deps, lostPath);
+    await harness.run({ once: true });
+
+    expect(harness.logList()[0].merge.worktree).toEqual({
+      removed: true,
+      leftScratchList: [lostPath],
+    });
   });
 
   it('releases the claim and the worktree when the blocked list is stale (#290)', async () => {
