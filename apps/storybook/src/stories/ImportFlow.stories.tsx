@@ -59,11 +59,24 @@ const MESSAGES = {
         'The file could not be imported. Review the issues below, fix the file, and try again.',
       UNKNOWN: 'Something went wrong. Please try again.',
     },
+    rowErrors: {
+      INVALID_DATE:
+        'Row {rowNumber}: "Date" must be a day that exists, as MM/DD/YYYY or YYYY-MM-DD, with or without a time after a space',
+      INVALID_CATEGORY: 'Row {rowNumber}: "Category" must be a non-empty string',
+      INVALID_TYPE: 'Row {rowNumber}: "Type" must be "Expense" or "Income"',
+      INVALID_AMOUNT:
+        'Row {rowNumber}: "Amount" must be a number greater than 0 after rounding to two decimal places',
+      INVALID_CURRENCY: 'Row {rowNumber}: "Currency" must be a known ISO 4217 currency code',
+      INVALID_SUBCATEGORY: 'Row {rowNumber}: "Subcategory" must be a string when present',
+      NOT_AN_OBJECT:
+        'Row {rowNumber}: must be an object with Date, Category, Type, Amount and Currency fields',
+    },
   },
 };
 
 const LISTED_ERROR_COUNT = 50;
 const TOTAL_ERROR_COUNT = 60;
+const ROW_NUMBER_OFFSET = 1;
 
 const PREVIEW_STATE: PreviewState = {
   status: 'success',
@@ -94,10 +107,11 @@ const NEW_PREVIEW_STATE: PreviewState = {
 const ROW_ERRORS_STATE: PreviewState = {
   status: 'error',
   code: 'VALIDATION_ERROR',
-  rowErrorList: Array.from(
-    { length: LISTED_ERROR_COUNT },
-    (_item, index) => `Row ${index}: "Type" must be "Expense" or "Income"`,
-  ),
+  rowErrorList: Array.from({ length: LISTED_ERROR_COUNT }, (_item, index) => ({
+    rowNumber: index + ROW_NUMBER_OFFSET,
+    reason: 'INVALID_TYPE',
+    message: `Row ${index + ROW_NUMBER_OFFSET}: "Type" must be "Expense" or "Income"`,
+  })),
   rowErrorCount: TOTAL_ERROR_COUNT,
 };
 

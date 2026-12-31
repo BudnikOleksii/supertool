@@ -32,6 +32,7 @@ interface Props {
 export const ImportErrorPanel: FC<Props> = ({ error }) => {
   const translate = useTranslations(I18N_NAMESPACE.transactionsImport);
   const translateError = useTranslations(`${I18N_NAMESPACE.transactionsImport}.errors`);
+  const translateRowError = useTranslations(`${I18N_NAMESPACE.transactionsImport}.rowErrors`);
   const locale = useLocale();
   const rowErrorsTitleId = useId();
   const { code, missingColumnList = [], rowErrorList = [] } = error;
@@ -73,8 +74,12 @@ export const ImportErrorPanel: FC<Props> = ({ error }) => {
           >
             <ul className={styles.rowErrorList}>
               {rowErrorList.map((rowError) => (
-                <li key={rowError}>
-                  <Typography variant="body-s">{rowError}</Typography>
+                <li key={rowError.message}>
+                  <Typography variant="body-s">
+                    {rowError.reason === undefined
+                      ? rowError.message
+                      : translateRowError(rowError.reason, { rowNumber: rowError.rowNumber })}
+                  </Typography>
                 </li>
               ))}
             </ul>

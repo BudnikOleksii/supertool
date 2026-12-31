@@ -249,12 +249,12 @@ describe('ImportFlow: the preview', () => {
     previewAction.mockResolvedValue({
       status: 'error',
       code: 'VALIDATION_ERROR',
-      rowErrorList: ['Row 1: amount is invalid'],
+      rowErrorList: [{ rowNumber: 1, reason: 'INVALID_TYPE', message: 'The text of the API' }],
     });
     renderFlow();
     runPreview();
 
-    await screen.findByText('Row 1: amount is invalid');
+    await screen.findByText('Row 1: "Type" must be "Expense" or "Income"');
     await screen.findByRole('button', { name: 'Preview import' });
   });
 
@@ -269,6 +269,22 @@ describe('ImportFlow: the preview', () => {
 });
 
 describe('ImportFlow: the import', () => {
+  it('shows the errors of the rows in the language of the user when the import is refused', async () => {
+    previewAction.mockResolvedValue({ status: 'success', preview: PREVIEW });
+    executeAction.mockResolvedValue({
+      status: 'error',
+      code: 'VALIDATION_ERROR',
+      rowErrorList: [{ rowNumber: 4, reason: 'INVALID_DATE', message: 'The text of the API' }],
+    });
+    renderFlow();
+    runPreview();
+
+    fireEvent.click(await findImportButton());
+
+    await screen.findByText(/^Row 4: "Date" must be a day that exists/u);
+    expect(screen.queryByText('The text of the API')).toBeNull();
+  });
+
   it('hands the report to its host', async () => {
     previewAction.mockResolvedValue({ status: 'success', preview: PREVIEW });
     executeAction.mockResolvedValue({ status: 'success', report: REPORT });

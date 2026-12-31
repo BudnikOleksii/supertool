@@ -18,6 +18,18 @@ const previewTransactionImport = createPreviewTransactionImportAction(
 
 const SINGLE_BYTE = 1;
 
+const TYPE_ROW_ERROR = {
+  rowNumber: 1,
+  reason: 'INVALID_TYPE',
+  message: 'Row 1: "Type" must be "Expense" or "Income"',
+};
+const AMOUNT_ROW_ERROR = {
+  rowNumber: 2,
+  reason: 'INVALID_AMOUNT',
+  message: 'Row 2: "Amount" must be a number greater than 0 after rounding to two decimal places',
+};
+const NOTE_MESSAGE = 'Row 1: "Note" is too long';
+
 const prepareFormDataWithFile = (file: File): FormData => {
   const formData = new FormData();
 
@@ -76,7 +88,7 @@ describe('createPreviewTransactionImportAction', () => {
         code: ErrorCode.ValidationError,
         message: 'Import validation failed',
         statusCode: HTTP_STATUS_CODE.BadRequest,
-        details: { rowErrorList: ['Row 1: amount is invalid', 'Row 2: date is invalid'] },
+        details: { rowErrorList: [TYPE_ROW_ERROR, AMOUNT_ROW_ERROR] },
       }),
     );
 
@@ -87,7 +99,7 @@ describe('createPreviewTransactionImportAction', () => {
     expect(actual).toEqual({
       status: 'error',
       code: 'VALIDATION_ERROR',
-      rowErrorList: ['Row 1: amount is invalid', 'Row 2: date is invalid'],
+      rowErrorList: [TYPE_ROW_ERROR, AMOUNT_ROW_ERROR],
     });
   });
 
@@ -97,7 +109,7 @@ describe('createPreviewTransactionImportAction', () => {
         code: ErrorCode.ValidationError,
         message: 'Import validation failed',
         statusCode: HTTP_STATUS_CODE.BadRequest,
-        details: { rowErrorList: ['Row 1: amount is invalid'], rowErrorCount: 60 },
+        details: { rowErrorList: [TYPE_ROW_ERROR], rowErrorCount: 60 },
       }),
     );
 
@@ -108,7 +120,7 @@ describe('createPreviewTransactionImportAction', () => {
     expect(actual).toEqual({
       status: 'error',
       code: 'VALIDATION_ERROR',
-      rowErrorList: ['Row 1: amount is invalid'],
+      rowErrorList: [TYPE_ROW_ERROR],
       rowErrorCount: 60,
     });
   });
@@ -119,7 +131,7 @@ describe('createPreviewTransactionImportAction', () => {
         code: ErrorCode.ValidationError,
         message: 'Import validation failed',
         statusCode: HTTP_STATUS_CODE.BadRequest,
-        details: { rowErrorList: ['Row 1: amount is invalid'], rowErrorCount: '60' },
+        details: { rowErrorList: [TYPE_ROW_ERROR], rowErrorCount: '60' },
       }),
     );
 
@@ -130,25 +142,8 @@ describe('createPreviewTransactionImportAction', () => {
     expect(actual).toEqual({
       status: 'error',
       code: 'VALIDATION_ERROR',
-      rowErrorList: ['Row 1: amount is invalid'],
+      rowErrorList: [TYPE_ROW_ERROR],
     });
-  });
-
-  it('ignores a malformed rowErrorList payload', async () => {
-    importPreview.mockRejectedValue(
-      new AppError({
-        code: ErrorCode.ValidationError,
-        message: 'Import validation failed',
-        statusCode: HTTP_STATUS_CODE.BadRequest,
-        details: { rowErrorList: [{ row: 1 }] },
-      }),
-    );
-
-    const actual = await previewTransactionImport(
-      prepareFormDataWithFile(new File(['[]'], 'transactions.json')),
-    );
-
-    expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
   });
 
   it('maps a 413 response to fileTooLarge by status, not by body code', async () => {
@@ -250,5 +245,62 @@ describe('createPreviewTransactionImportAction: the reason of a refusal', () => 
       code: 'MISSING_COLUMNS',
       missingColumnList: ['Type', 'Amount'],
     });
+  });
+});
+
+const getRefusedState = async (rowErrorList: unknown): Promise<unknown> => {
+  importPreview.mockRejectedValue(
+    new AppError({
+      code: ErrorCode.ValidationError,
+      message: 'Import validation failed',
+      statusCode: HTTP_STATUS_CODE.BadRequest,
+      details: { rowErrorList, rowErrorCount: 60 },
+    }),
+  );
+
+  return previewTransactionImport(prepareFormDataWithFile(new File(['[]'], 'transactions.json')));
+};
+
+describe('createPreviewTransactionImportAction: the errors of rows', () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([
+    ['with an unknown reason', { rowNumber: 1, reason: 'INVALID_NOTE', message: NOTE_MESSAGE }],
+    ['without a reason', { rowNumber: 1, message: NOTE_MESSAGE }],
+    [
+      'whose reason is the name of an object property',
+      { rowNumber: 1, reason: 'constructor', message: NOTE_MESSAGE },
+    ],
+    [
+      'whose row number is no number',
+      { rowNumber: '1', reason: 'INVALID_TYPE', message: NOTE_MESSAGE },
+    ],
+    ['without a row number', { reason: 'INVALID_TYPE', message: NOTE_MESSAGE }],
+  ])('keeps only the message of an error %s', async (_name, rowError) => {
+    const actual = await getRefusedState([TYPE_ROW_ERROR, rowError, AMOUNT_ROW_ERROR]);
+
+    expect(actual).toEqual({
+      status: 'error',
+      code: 'VALIDATION_ERROR',
+      rowErrorList: [TYPE_ROW_ERROR, { message: NOTE_MESSAGE }, AMOUNT_ROW_ERROR],
+      rowErrorCount: 60,
+    });
+  });
+
+  it.each([
+    ['is no list', TYPE_ROW_ERROR],
+    ['has a text in place of an error', [TYPE_ROW_ERROR, 'Row 2: amount is invalid']],
+    ['has null in place of an error', [TYPE_ROW_ERROR, null]],
+    ['has an error without a message', [TYPE_ROW_ERROR, { rowNumber: 2, reason: 'INVALID_TYPE' }]],
+    [
+      'has an error whose message is no text',
+      [TYPE_ROW_ERROR, { rowNumber: 2, reason: 'INVALID_TYPE', message: 7 }],
+    ],
+  ])('ignores a list that %s', async (_name, rowErrorList) => {
+    const actual = await getRefusedState(rowErrorList);
+
+    expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
   });
 });

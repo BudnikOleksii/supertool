@@ -22,3 +22,17 @@ export const TRANSACTION_IMPORT_REFUSAL_REASON = {
 export type TransactionImportRefusalReason = ObjectValuesUnion<
   typeof TRANSACTION_IMPORT_REFUSAL_REASON
 >;
+
+export const TRANSACTION_IMPORT_ROW_ERROR_REASON = {
+  invalidDate: 'INVALID_DATE',
+  invalidCategory: 'INVALID_CATEGORY',
+  invalidType: 'INVALID_TYPE',
+  invalidAmount: 'INVALID_AMOUNT',
+  invalidCurrency: 'INVALID_CURRENCY',
+  invalidSubcategory: 'INVALID_SUBCATEGORY',
+  notAnObject: 'NOT_AN_OBJECT',
+} as const;
+
+export type TransactionImportRowErrorReason = ObjectValuesUnion<
+  typeof TRANSACTION_IMPORT_ROW_ERROR_REASON
+>;

@@ -95,6 +95,55 @@ const MANY_ERRORS_FILE = {
   ),
 };
 
+const EVERY_ERROR_FILE = {
+  name: 'every-error.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from(
+    JSON.stringify([
+      {
+        Date: '02/30/2025',
+        Category: ' ',
+        Type: 'Transfer',
+        Amount: 0,
+        Currency: 'ZZZ',
+        Subcategory: 7,
+      },
+      'not-a-row',
+    ]),
+  ),
+};
+
+const EVERY_ERROR_COPY_LIST = [
+  {
+    path: '/transactions/import',
+    previewButton: 'Preview import',
+    title: 'Row errors',
+    errorList: [
+      'Row 1: "Date" must be a day that exists, as MM/DD/YYYY or YYYY-MM-DD, with or without a time after a space',
+      'Row 1: "Category" must be a non-empty string',
+      'Row 1: "Type" must be "Expense" or "Income"',
+      'Row 1: "Amount" must be a number greater than 0 after rounding to two decimal places',
+      'Row 1: "Currency" must be a known ISO 4217 currency code',
+      'Row 1: "Subcategory" must be a string when present',
+      'Row 2: must be an object with Date, Category, Type, Amount and Currency fields',
+    ],
+  },
+  {
+    path: '/uk/transactions/import',
+    previewButton: 'Попередній перегляд',
+    title: 'Помилки в рядках',
+    errorList: [
+      'Рядок 1: у стовпці «Date» має бути день, який існує, у форматі MM/DD/YYYY або YYYY-MM-DD, з часом після пробілу або без нього',
+      'Рядок 1: у стовпці «Category» має бути непорожній текст',
+      'Рядок 1: у стовпці «Type» має бути «Expense» або «Income»',
+      'Рядок 1: у стовпці «Amount» має бути число, більше за 0 після округлення до двох знаків після коми',
+      'Рядок 1: у стовпці «Currency» має бути відомий код валюти за ISO 4217',
+      'Рядок 1: у стовпці «Subcategory» має бути текст, якщо значення вказано',
+      'Рядок 2: має бути обʼєктом із полями Date, Category, Type, Amount і Currency',
+    ],
+  },
+];
+
 const FILE_WITHOUT_TRANSACTIONS_LIST = [
   {
     name: 'only-header.csv',
@@ -290,6 +339,18 @@ test.describe('import', () => {
       page.getByRole('region', { name: 'Row errors' }).getByRole('listitem'),
     ).toHaveCount(LISTED_ERROR_COUNT);
   });
+
+  for (const { path, previewButton, title, errorList } of EVERY_ERROR_COPY_LIST) {
+    test(`lists every kind of row error in the language of ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await page.locator('input[type="file"]').setInputFiles(EVERY_ERROR_FILE);
+      await page.getByRole('button', { name: previewButton, exact: true }).click();
+
+      await expect(page.getByRole('region', { name: title }).getByRole('listitem')).toHaveText(
+        errorList,
+      );
+    });
+  }
 
   for (const { path, previewButton, message, issuesBelow } of NO_TRANSACTIONS_COPY_LIST) {
     for (const file of FILE_WITHOUT_TRANSACTIONS_LIST) {

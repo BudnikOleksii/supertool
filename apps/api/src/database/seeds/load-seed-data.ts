@@ -18,7 +18,9 @@ export const loadSeedData = (dataDir: string): SeedSourceRecord[] => {
   const { recordList, rowErrorList } = parseImportRows(rawRowList);
 
   if (rowErrorList.length > 0) {
-    throw new Error([`Seed file ${filePath} has wrong rows:`, ...rowErrorList].join('\n'));
+    const messageList = rowErrorList.map(({ message }) => message);
+
+    throw new Error([`Seed file ${filePath} has wrong rows:`, ...messageList].join('\n'));
   }
 
   return recordList;

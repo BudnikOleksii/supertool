@@ -3,6 +3,8 @@ import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { ImportRowError } from '../../model/import-result';
+
 import { TestMessages } from '../test-support/TestMessages';
 import { ImportErrorPanel } from './ImportErrorPanel';
 
@@ -13,11 +15,16 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
 const LISTED_ERROR_COUNT = 50;
 const TOTAL_ERROR_COUNT = 60;
 const FEW_ERROR_COUNT = 2;
+const ROW_NUMBER_OFFSET = 1;
 
-const prepareRowErrorList = (length: number): string[] =>
-  Array.from({ length }, (_item, index) => `Row ${index}: amount is invalid`);
+const prepareRowErrorList = (length: number): ImportRowError[] =>
+  Array.from({ length }, (_item, index) => ({
+    rowNumber: index + ROW_NUMBER_OFFSET,
+    reason: 'INVALID_AMOUNT',
+    message: `The text of the API for row ${index + ROW_NUMBER_OFFSET}`,
+  }));
 
-const renderRowErrors = (rowErrorList: string[], rowErrorCount?: number): void => {
+const renderRowErrors = (rowErrorList: ImportRowError[], rowErrorCount?: number): void => {
   render(
     <ImportErrorPanel
       error={{ status: 'error', code: 'VALIDATION_ERROR', rowErrorList, rowErrorCount }}
@@ -105,22 +112,18 @@ describe('ImportErrorPanel', () => {
     expect(screen.getByRole('alert').textContent).toBe('Something went wrong. Please try again.');
   });
 
-  it('lists the errors of the rows word for word under a heading', () => {
-    render(
-      <ImportErrorPanel
-        error={{
-          status: 'error',
-          code: 'VALIDATION_ERROR',
-          rowErrorList: ['Row 1: amount is invalid', 'Row 7: unknown category'],
-        }}
-      />,
-      { wrapper: TestMessages },
-    );
+  it('lists the translated errors of the rows under a heading, and the text of the API for an unknown kind', () => {
+    renderRowErrors([
+      { rowNumber: 1, reason: 'INVALID_TYPE', message: 'The text of the API for row 1' },
+      { message: 'Row 1: "Note" is too long' },
+      { rowNumber: 2999, reason: 'NOT_AN_OBJECT', message: 'The text of the API for row 2999' },
+    ]);
 
     screen.getByText('Row errors');
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'Row 1: amount is invalid',
-      'Row 7: unknown category',
+      'Row 1: "Type" must be "Expense" or "Income"',
+      'Row 1: "Note" is too long',
+      'Row 2999: must be an object with Date, Category, Type, Amount and Currency fields',
     ]);
   });
 

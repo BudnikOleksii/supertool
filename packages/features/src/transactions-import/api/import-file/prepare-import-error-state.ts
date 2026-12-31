@@ -1,23 +1,51 @@
 import 'server-only';
-import { TRANSACTION_IMPORT_REFUSAL_REASON } from '@supertool/config/src/api-limits/transaction-import';
+import {
+  TRANSACTION_IMPORT_REFUSAL_REASON,
+  TRANSACTION_IMPORT_ROW_ERROR_REASON,
+} from '@supertool/config/src/api-limits/transaction-import';
 import { AppError } from '@supertool/core/src/app-error/app-error';
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 import { parseRefusalReason } from '@supertool/core/src/app-error/parse-refusal-reason';
 
-import type { ImportActionError } from '../../model/import-result';
+import type { ImportActionError, ImportRowError } from '../../model/import-result';
 
 const EMPTY_LIST_LENGTH = 0;
 const REFUSAL_REASON_LIST = Object.values(TRANSACTION_IMPORT_REFUSAL_REASON);
+const ROW_ERROR_REASON_LIST = Object.values(TRANSACTION_IMPORT_ROW_ERROR_REASON);
 
 const checkIsStringList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
-const getRowErrorList = (details: unknown): string[] | undefined => {
+interface RowErrorPayload {
+  message: string;
+  rowNumber?: unknown;
+  reason?: unknown;
+}
+
+const checkIsRowErrorPayload = (value: unknown): value is RowErrorPayload =>
+  typeof value === 'object' &&
+  value !== null &&
+  'message' in value &&
+  typeof value.message === 'string';
+
+const parseRowError = ({ message, rowNumber, reason }: RowErrorPayload): ImportRowError => {
+  const knownReason = ROW_ERROR_REASON_LIST.find((rowErrorReason) => rowErrorReason === reason);
+
+  return knownReason === undefined || typeof rowNumber !== 'number'
+    ? { message }
+    : { rowNumber, reason: knownReason, message };
+};
+
+const getRowErrorList = (details: unknown): ImportRowError[] | undefined => {
   if (typeof details !== 'object' || details === null || !('rowErrorList' in details)) {
     return undefined;
   }
 
-  return checkIsStringList(details.rowErrorList) ? details.rowErrorList : undefined;
+  const { rowErrorList } = details;
+
+  return Array.isArray(rowErrorList) && rowErrorList.every(checkIsRowErrorPayload)
+    ? rowErrorList.map(parseRowError)
+    : undefined;
 };
 
 const getRowErrorCount = (details: unknown): number | undefined => {

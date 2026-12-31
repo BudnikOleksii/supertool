@@ -44,5 +44,14 @@
     "VALIDATION_ERROR": "Не вдалося імпортувати файл. Перевірте файл і спробуйте ще раз.",
     "invalidRows": "Не вдалося імпортувати файл. Перегляньте проблеми нижче, виправте файл і спробуйте ще раз.",
     "UNKNOWN": "Щось пішло не так. Спробуйте ще раз."
+  },
+  "rowErrors": {
+    "INVALID_DATE": "Рядок {rowNumber}: у стовпці «Date» має бути день, який існує, у форматі MM/DD/YYYY або YYYY-MM-DD, з часом після пробілу або без нього",
+    "INVALID_CATEGORY": "Рядок {rowNumber}: у стовпці «Category» має бути непорожній текст",
+    "INVALID_TYPE": "Рядок {rowNumber}: у стовпці «Type» має бути «Expense» або «Income»",
+    "INVALID_AMOUNT": "Рядок {rowNumber}: у стовпці «Amount» має бути число, більше за 0 після округлення до двох знаків після коми",
+    "INVALID_CURRENCY": "Рядок {rowNumber}: у стовпці «Currency» має бути відомий код валюти за ISO 4217",
+    "INVALID_SUBCATEGORY": "Рядок {rowNumber}: у стовпці «Subcategory» має бути текст, якщо значення вказано",
+    "NOT_AN_OBJECT": "Рядок {rowNumber}: має бути обʼєктом із полями Date, Category, Type, Amount і Currency"
   }
 }
