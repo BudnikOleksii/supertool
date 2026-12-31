@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { StartedTestContainer } from 'testcontainers';
 
+import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -68,6 +69,8 @@ const CSV_CONTENT = [
 
 const CSV_ROW_COUNT = 2;
 
+const HEADER_ONLY_CSV_CONTENT = 'Date,Category,Subcategory,Type,Amount,Currency,Note\n';
+
 const SECOND_BATCH_ROW_LIST = [
   {
     Date: '03/01/2025',
@@ -100,7 +103,7 @@ interface ErrorBody {
   statusCode: number;
   code: string;
   message: string;
-  details?: { rowErrorList?: string[]; rowErrorCount?: number };
+  details?: { rowErrorList?: string[]; rowErrorCount?: number; reason?: string };
 }
 
 let container: StartedTestContainer | undefined = undefined;
@@ -546,6 +549,29 @@ describe('the row check of the import (Testcontainers Postgres)', () => {
         expect(body.details?.rowErrorList).toHaveLength(listedCount);
         expect(body.details?.rowErrorCount).toBe(errorCount);
       });
+    },
+  );
+});
+
+describe('a file without transactions (Testcontainers Postgres)', () => {
+  it.each([
+    { path: PREVIEW_PATH, filename: 'import.csv', content: HEADER_ONLY_CSV_CONTENT },
+    { path: PREVIEW_PATH, filename: 'import.json', content: '[]' },
+    { path: IMPORT_PATH, filename: 'import.csv', content: HEADER_ONLY_CSV_CONTENT },
+    { path: IMPORT_PATH, filename: 'import.json', content: '[]' },
+  ])(
+    'refuses $filename with its reason and writes nothing, for $path',
+    async ({ path, filename, content }) => {
+      const { cookie, userId } = await signInNewUser(randomUUID());
+
+      const response = await postImportFile({ path, filename, content, cookie });
+      const body = await readBody<ErrorBody>(response);
+
+      expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
+      expect(body.code).toBe(ErrorCode.ValidationError);
+      expect(body.details).toEqual({ reason: 'NO_TRANSACTIONS' });
+      expect(await countTransactions(userId)).toBe(NO_ROWS);
+      expect(await countCategories(userId)).toBe(NO_ROWS);
     },
   );
 });

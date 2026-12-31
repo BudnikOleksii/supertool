@@ -341,6 +341,42 @@ Before an import the system SHALL show what the file would change: the number of
 - WHEN the user starts it
 - THEN a general message is shown and the preview can be started again
 
+### Requirement: A file without transactions is refused with its reason
+
+When a CSV or JSON file is not empty but holds no row, the system SHALL refuse its preview and its import and change no data. The API SHALL answer with the status 400, the code `VALIDATION_ERROR` and the reason `NO_TRANSACTIONS` in the details. The screen SHALL say in the language of the user that the file has no transactions, and SHALL NOT point to a list of issues.
+
+#### Scenario: A CSV file with only a header line
+
+- GIVEN a CSV file whose only line is `Date,Category,Subcategory,Type,Amount,Currency,Note`
+- WHEN the user starts the preview
+- THEN the screen says "The file has no transactions. Choose a file with at least one transaction."
+- AND it shows no list of errors and no text that points to one
+
+#### Scenario: A JSON file with an empty list
+
+- GIVEN a JSON file with the content `[]`
+- WHEN the user starts the preview
+- THEN the screen says "The file has no transactions. Choose a file with at least one transaction."
+- AND it shows no list of errors and no text that points to one
+
+#### Scenario: The message in Ukrainian
+
+- GIVEN the import page in Ukrainian, and a CSV file with only a header line or a JSON file with an empty list
+- WHEN the user starts the preview
+- THEN the screen says "У файлі немає транзакцій. Оберіть файл, у якому є принаймні одна транзакція."
+
+#### Scenario: The answer of the API
+
+- GIVEN a CSV file with only a header line, or a JSON file with an empty list
+- WHEN the preview or the import of the file is requested
+- THEN the API answers with the code `VALIDATION_ERROR` and the reason `NO_TRANSACTIONS`, and nothing is written
+
+#### Scenario: A file that is refused for another reason
+
+- GIVEN a file with a wrong row
+- WHEN the user starts the preview
+- THEN the API gives no reason `NO_TRANSACTIONS`, and the screen lists the errors of the rows as before
+
 ### Requirement: The screen says when it does not list every error of a file
 
 Under the errors of the rows, the system SHALL list the errors that the API returns, at most 50. When the file has more errors than the list, the system SHALL say how many errors the list shows and how many the file has. When the list holds every error, it SHALL show no total. The keyboard SHALL reach the list, so that it can be scrolled.
