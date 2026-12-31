@@ -4,7 +4,7 @@
 
 This document applies decision T-06 (FSD layers as workspace packages + a Ports & Adapters wing, server-first, no barrel files, enforced by lint) to supertool. It is the pattern authority for the frontend. The NestJS API keeps its own layering (T-24) and is covered only by the lint rules in [§14](#14-lint-rules-arch-02-and-arch-11).
 
-Scale that the design is sized for: one tool app today (`apps/money-tracker`, about 250 source files), more tools later, one API, local-only runtime, one human and several agents as contributors. pdfaid is the example of the pattern (T-19); where its scale-driven machinery buys nothing here, this document leaves it out and says so in [§13](#13-deviations).
+Scale that the design is sized for: two tool apps (`apps/money-tracker` and `apps/health-and-food`), more tools later, one API, local-only runtime, one human and several agents as contributors. pdfaid is the example of the pattern (T-19); where its scale-driven machinery buys nothing here, this document leaves it out and says so in [§13](#13-deviations).
 
 ## 1. Layers and package map
 
@@ -12,6 +12,7 @@ Seven layers stacked vertically, plus one wing outside the stack. A layer import
 
 ```txt
 apps/money-tracker                 thin tool app: route files, tool config, messages
+apps/health-and-food               thin tool app: route files, tool config, messages
 │
 packages/
 ├── app-shell/      @supertool/app-shell       providers, composition roots, proxy, i18n mechanics, guards, page loaders
@@ -53,7 +54,7 @@ packages/
 
 Package granularity follows purpose, not symmetry: one package per layer where path-based lint rules hold the slice boundaries anyway; one package per `shared` segment because `core` is the entry edge of the adapter wing and must be a package boundary; one package per adapter because that is the one place where `package.json` enforces something lint cannot — the vendor dependency is declared in exactly one manifest.
 
-**More tools later (T-42).** There is one set of layer packages for all tools and a flat slice namespace. Tool-specific values travel as `tool.config.ts` data, not as code forks. `entities/session` and `features/auth` are written with no Money Tracker knowledge, because they are the obvious platform slices. The decision was to be reopened when the first slice of a second tool is planned. The owner looked at it again for Health and Food (concept #458, `docs/product/prds/004-food-diary/prd.md`) and keeps it: the second tool gets no layer packages of its own. Considered and rejected for now: per-tool layer packages (a boundary nobody can cross yet) and tool-prefixed slice names (no enforcement behind the prefix).
+**More tools later (T-42).** There is one set of layer packages for all tools and a flat slice namespace. Tool-specific values travel as `tool.config.ts` data, not as code forks. `entities/session` and `features/auth` are written with no Money Tracker knowledge, because they are the obvious platform slices. The decision was to be reopened when the first slice of a second tool is planned. The owner looked at it again for Health and Food (concept #458, `docs/product/prds/004-food-diary/prd.md`) and keeps it: the second tool gets no layer packages of its own. Considered and rejected for now: per-tool layer packages (a boundary nobody can cross yet) and tool-prefixed slice names (no enforcement behind the prefix). What differs today is data: `ToolConfig` (name, navigation, whether the tool has an onboarding and settings), the public paths that an app gives to `createProxy()`, and the page after a sign-up. A tool finds the address of another one in `EnvConfig` (T-165).
 
 **Shared with `apps/api` (T-44).** `apps/api` imports constants and helpers from `@supertool/config` and `@supertool/core` — the only two frontend-stack packages it may touch (rule `api-boundaries/shared-imports`). Those two are dual packages: built with `tsc` to `dist`, free of React, with an `exports` map that resolves the one import shape `@supertool/core/src/<path>` to source types and built JavaScript. The map is `"./src/*": { "types": "./src/*.ts", "default": "./dist/*.js" }` (T-110, proven by the ARCH-04 spike). Considered and rejected: a separate `@supertool/contract` package (a second home for the same values) and keeping a slimmed `@supertool/shared` (the old package would never die).
 
@@ -227,6 +228,7 @@ One surface per screen group; a route file points at one public `ui` entry of a 
 | `landing` | `LandingScreen` (+ its private sections); `LandingFooter`, which the root layout passes to `AppFrame` of `app-shell` for the footer slot of `app-frame` (T-150) |
 | `auth` | `SignInScreen`, `SignUpScreen` |
 | `onboarding` | `OnboardingScreen` |
+| `diary` | `DiaryScreen`, the start page of Health and Food |
 | `dashboard` | `DashboardScreen` |
 | `transactions` | `TransactionsScreen`, `TransactionNewScreen`, `TransactionEditScreen`, `TransactionsByCategoryScreen`, `CategoryTransactionsScreen`, `TransactionsImportScreen` |
 | `recurring-transactions` | `RecurringTransactionsScreen`, `RecurringTransactionNewScreen`, `RecurringTransactionEditScreen` |
@@ -264,6 +266,8 @@ Sketches fix the shape, not the final signatures. All money amounts in every typ
 // @supertool/core/src/ports/env-config.ts
 export interface EnvConfig {
   apiUrl: string;
+  moneyTrackerUrl: string;
+  healthAndFoodUrl: string;
 }
 ```
 
@@ -377,7 +381,7 @@ Port rules:
 
 | Adapter | Implements | Vendor / global | Notes |
 | --- | --- | --- | --- |
-| `adapter-env` | `EnvConfig` | `process.env` | Factory `createEnvConfig()`: zod-parsed on every call, never at module load, so `next build` needs no value and a missing one fails at the entry that asks for it. No default. New variables also go to turbo `globalEnv` and the CI placeholders |
+| `adapter-env` | `EnvConfig` | `process.env` | Factory `createEnvConfig()`: zod-parsed on every call, never at module load, so `next build` needs no value and a missing `API_URL` fails at the entry that asks for it. Only the addresses of the tools have a default, the local ones (T-165). New variables also go to turbo `globalEnv` and the CI placeholders |
 | `adapter-backend-api` | `BackendApi` | `@hey-api/*`, generated `sdk.gen.ts` + fetch client | Factory `createBackendApi({ apiUrl, cookieHeader, errorReporter })`. Owns `openapi-ts.config.ts`; the `client-drift` CI job keeps working. Converts every non-2xx and network failure to `AppError` |
 | `adapter-auth` | `AuthGateway`, `ServerSession`, `ProxyPorts['checkHasSessionCookie']` | `better-auth/react`, `better-auth/client/plugins`, `better-auth/cookies` | The only place that knows the `better-auth` cookie prefix. `ServerSession` receives the cookie store from the composition root; the adapter does not import `next/headers`. One file per runtime |
 | `adapter-error-reporter` | `ErrorReporter` | `console` | Factory `createConsoleErrorReporter()`. No external telemetry (project rule); a second sink would be a new adapter |
@@ -433,7 +437,7 @@ The target allow-list, per module:
 
 Never, in any form: `@supertool/core`, `@supertool/config`, `@supertool/ui`, any `model` segment, any `lib` segment, any adapter. `@supertool/lib` may import Next.js and next-intl only inside `i18n-navigation/`, the locale-aware `Link` / `redirect` / `useRouter` wrapper that 41 source files use today.
 
-**`process.env` (T-48).** It is read in `adapter-env` and in root-level `*.config.ts` files only; `next.config.ts` keeps a local parse of the one variable it needs, because build-time config is not application code. A `createToolNextConfig()` factory in `app-shell` is recorded as a later idea for when a second tool app exists.
+**`process.env` (T-48).** It is read in `adapter-env` and in root-level `*.config.ts` files only; `next.config.ts` keeps a local parse of the one variable it needs, because build-time config is not application code. A `createToolNextConfig()` factory in `app-shell` was recorded for when a second tool app exists. It exists, and the factory is still not worth it: the two files share about 20 lines, and `next.config.ts` loads before the packages are transpiled. The next tool is the moment to look again.
 
 **UI libraries (T-50).** They get allow-lists, not wrappers: `@base-ui/*` and `sonner` only in `@supertool/ui`; `recharts` only in `features/*/ui`; `next-themes` only in `app-shell` and `widgets/*/ui`; `react-hook-form` only in `ui` segments; `lucide-react` in any `ui` segment and `@supertool/ui`; the tool config names an icon by a key of `widgets/app-frame/ui/nav-icon`. Wrapping `recharts` as chart primitives of `@supertool/ui` is recorded as a later idea; it would be a redesign, not a migration step.
 
@@ -788,6 +792,7 @@ The current behaviour of the product is written down per **capability** in `docs
 | --- | --- | --- |
 | `auth` | `auth` (sign-in, sign-up, sign-out) | `auth`: `SignInScreen`, `SignUpScreen` |
 | `onboarding` | `onboarding` | `onboarding`: `OnboardingScreen` |
+| `diary` | — (empty until its first story) | `diary`: `DiaryScreen` |
 | `dashboard` | `analytics` (the cards, recent transactions, the dashboard's period and type filters) | `dashboard`: `DashboardScreen` |
 | `transactions` | `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete`, `bulk-delete`, `period-select` | `transactions`: `TransactionsScreen`, `TransactionNewScreen`, `TransactionEditScreen`, `TransactionsByCategoryScreen`, `CategoryTransactionsScreen` |
 | `import-export` | `transactions-import`, `transactions-export` | `transactions`: `TransactionsImportScreen`; the export menu on the list screens |

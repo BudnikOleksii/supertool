@@ -1,0 +1,30 @@
+{
+  "label": "Tools",
+  "primaryNav": "Primary navigation",
+  "labels": {
+    "diary": "Diary"
+  },
+  "actions": {
+    "openMenu": "Open menu",
+    "expand": "Expand sidebar",
+    "collapse": "Collapse sidebar"
+  },
+  "tools": {
+    "moneyTracker": "Money Tracker",
+    "healthAndFood": "Health and Food"
+  },
+  "userMenu": {
+    "signOut": "Sign out"
+  },
+  "localeSwitcher": {
+    "label": "Language",
+    "en": "English",
+    "uk": "Ukrainian"
+  },
+  "themeSwitcher": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  }
+}

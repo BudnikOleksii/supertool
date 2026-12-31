@@ -28,7 +28,7 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
 }));
 
 const renderScreen = (): void => {
-  render(<SignUpScreen />, { wrapper: TestMessages });
+  render(<SignUpScreen successPath="/start" />, { wrapper: TestMessages });
 };
 
 afterEach(() => {
@@ -46,7 +46,7 @@ describe('SignUpScreen', () => {
     expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in');
   });
 
-  it('opens the onboarding after the account was created', async () => {
+  it('opens the page of its host after the account was created', async () => {
     signUp.mockResolvedValue({ ok: true });
     renderScreen();
 
@@ -58,6 +58,6 @@ describe('SignUpScreen', () => {
     await waitFor(() => {
       expect(refresh).toHaveBeenCalledOnce();
     });
-    expect(replace.mock.calls).toEqual([['/onboarding']]);
+    expect(replace.mock.calls).toEqual([['/start']]);
   });
 });

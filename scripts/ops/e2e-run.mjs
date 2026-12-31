@@ -19,18 +19,13 @@ import {
 
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const E2E_DIR = join(REPO_ROOT, 'apps', 'e2e');
-const WEB_BUILD_MANIFEST_PATH = join(
-  REPO_ROOT,
-  'apps',
-  'money-tracker',
-  '.next',
-  'routes-manifest.json',
-);
+const WEB_APP_NAME_LIST = ['money-tracker', 'health-and-food'];
 const FIRST_SLOT = '1';
 const SLOT_NAME_LIST = [FIRST_SLOT, '2'];
 const SLOT_PORT_STEP = 100;
 const WEB_PORT = 3000;
 const API_PORT = 3001;
+const HEALTH_AND_FOOD_PORT = 3002;
 const STACK_POSTGRES_PORT = 5433;
 const STACK_PLAYWRIGHT_SERVER_PORT = 3200;
 const COMPOSE_PROJECT_NAME = 'supertool-e2e';
@@ -55,7 +50,7 @@ export const BUILD_ENVIRONMENT_DEFAULTS = {
   DATABASE_URL: 'postgres://supertool:supertool@localhost:5432/supertool',
   BETTER_AUTH_SECRET: 'e2e-build-placeholder-not-a-real-secret',
   BETTER_AUTH_URL: 'http://localhost:3000',
-  AUTH_TRUSTED_ORIGINS: 'http://localhost:3000',
+  AUTH_TRUSTED_ORIGINS: 'http://localhost:3000,http://localhost:3002',
   SEED_OPERATOR_EMAIL: 'operator@supertool.local',
   SEED_OPERATOR_PASSWORD: 'e2e-build-placeholder-operator-password',
   SEED_OPERATOR_NAME: 'Operator',
@@ -85,6 +80,7 @@ const buildPortSlot = (name) => {
   const suffix = name === FIRST_SLOT ? '' : `-${name}`;
   const web = WEB_PORT + offset;
   const api = API_PORT + offset;
+  const healthAndFood = HEALTH_AND_FOOD_PORT + offset;
   const postgres = STACK_POSTGRES_PORT + offset;
   const browser = STACK_PLAYWRIGHT_SERVER_PORT + offset;
 
@@ -93,11 +89,12 @@ const buildPortSlot = (name) => {
     lockName: `${DEVSERVER_LOCK_NAME}${suffix}`,
     projectName: `${COMPOSE_PROJECT_NAME}${suffix}`,
     apiUrl: `http://localhost:${api}`,
-    appPortList: [web, api],
+    appPortList: [web, api, healthAndFood],
     stackPortList: [postgres, browser],
     portEnvironment: {
       E2E_WEB_PORT: String(web),
       E2E_API_PORT: String(api),
+      E2E_HEALTH_AND_FOOD_PORT: String(healthAndFood),
       E2E_POSTGRES_PORT: String(postgres),
       E2E_BROWSER_PORT: String(browser),
     },
@@ -114,10 +111,10 @@ export const formatUnknownSlotReason = (value) =>
   `${ENV_NAME.PORT_SLOT}="${value}" is not a port slot; use ${SLOT_NAME_LIST.join(' or ')}`;
 
 // Next.js writes the address of the API into the build, so a build of another slot calls its API.
-export const getForeignBuildReason = ({ manifest, slot }) =>
+export const getForeignBuildReason = ({ appName, manifest, slot }) =>
   manifest?.includes(`"${slot.apiUrl}/api/`)
     ? undefined
-    : `the web app is not built for the API of port slot ${slot.name} (${slot.apiUrl})`;
+    : `${appName} is not built for the API of port slot ${slot.name} (${slot.apiUrl})`;
 
 export const prepareBuildEnvironment = (currentEnvironment) => ({
   ...BUILD_ENVIRONMENT_DEFAULTS,
@@ -360,9 +357,9 @@ const runUnderMachineLock = async ({ slot, keepStack, playwrightArgumentList }) 
   }
 };
 
-const readWebBuildManifest = () => {
+const readWebBuildManifest = (appName) => {
   try {
-    return readFileSync(WEB_BUILD_MANIFEST_PATH, 'utf8');
+    return readFileSync(join(REPO_ROOT, 'apps', appName, '.next', 'routes-manifest.json'), 'utf8');
   } catch {
     return undefined;
   }
@@ -374,10 +371,12 @@ const prepareRun = async ({ slot, build }) => {
   }
 
   if (build && (await buildAppsUnderTest(slot)) !== EXIT_CODE.OK) {
-    return formatFailure('building the API and the web app failed');
+    return formatFailure('building the API and the web apps failed');
   }
 
-  const foreignBuildReason = getForeignBuildReason({ manifest: readWebBuildManifest(), slot });
+  const foreignBuildReason = WEB_APP_NAME_LIST.map((appName) =>
+    getForeignBuildReason({ appName, manifest: readWebBuildManifest(appName), slot }),
+  ).find((reason) => reason !== undefined);
 
   return foreignBuildReason === undefined
     ? undefined

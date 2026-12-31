@@ -16,7 +16,7 @@ import { UserMenu } from './user-menu/UserMenu';
 interface Props {
   userName: string;
   onLocaleChange: (locale: LocaleCode) => void;
-  onOpenSettings: () => void;
+  onOpenSettings: (() => void) | undefined;
   onSignOut: () => void;
 }
 

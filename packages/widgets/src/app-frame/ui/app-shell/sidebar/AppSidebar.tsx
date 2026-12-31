@@ -7,12 +7,12 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useRef } from 'react';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import type { ToolRegistryEntry } from '@supertool/config/src/tools-registry/tools';
 import { usePathname } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { cn } from '@supertool/ui/src/lib/utils';
 
 import type { NavItem } from '../../nav-item';
+import type { ToolLink } from '../../tool-link';
 
 import { checkHasActiveChild, getActiveHref } from '../../../model/active-route';
 import { ToolNav } from '../ToolNav';
@@ -25,7 +25,7 @@ import { useDrawerEscapeClose } from './use-drawer-escape-close';
 import { useDrawerModal } from './use-drawer-modal';
 
 interface Props {
-  tools: ToolRegistryEntry[];
+  tools: ToolLink[];
   navItemList: NavItem[];
 }
 

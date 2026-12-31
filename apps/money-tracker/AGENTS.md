@@ -11,7 +11,7 @@ Next 16 changed APIs, conventions and file names (`proxy.ts` instead of `middlew
 ## Commands
 
 ```bash
-pnpm --filter @supertool/money-tracker dev          # next dev on :3000 (auth trusts only this origin)
+pnpm --filter @supertool/money-tracker dev          # next dev on :3000 (auth trusts the origins in AUTH_TRUSTED_ORIGINS)
 pnpm --filter @supertool/money-tracker build
 pnpm --filter @supertool/money-tracker test         # vitest + jsdom, src/**/*.test.{ts,tsx}
 pnpm --filter @supertool/money-tracker type-check
@@ -19,18 +19,18 @@ pnpm --filter @supertool/money-tracker type-check
 
 ## Layout
 
-- `src/` holds the route files in `app/[locale]/` with their tests, the entries `proxy.ts` and `i18n/request.ts`, `tool.config.ts` (the name of the tool and its navigation items, plain data) and the loading of the messages. No component, hook or server action lives here.
+- `src/` holds the route files in `app/[locale]/` with their tests, the entries `proxy.ts` and `i18n/request.ts`, `tool.config.ts` (`ToolConfig`, plain data) and the loading of the messages. No component, hook or server action lives here.
 - Every screen lives in `packages/surfaces` ([packages/surfaces/AGENTS.md](../../packages/surfaces/AGENTS.md)): the page awaits the params, sets the locale, calls its page loader, passes the bound actions and renders the screen.
 - What a page reads, parses or redirects on before it renders is a loader in `packages/app-shell/src/page-loaders/` (T-152). The app may import only `surfaces`, `app-shell` and `config` (`package-boundaries/layer-direction`), in tests too.
 - A user scenario lives in `packages/features` ([packages/features/AGENTS.md](../../packages/features/AGENTS.md)): a screen renders its `ui` entry; the page passes in the action bound in `@supertool/app-shell/src/server-actions/`.
 - The app holds no server read of its own: reads are in the `api/` segment of a slice in `packages/features`, or in `packages/entities` when two or more slices use them. `src/i18n/` holds the namespace → file map, the loading of the messages and the entry `request.ts`, which passes the loader to `createRequestConfig` of `packages/app-shell`.
-- The document, the providers, the host of the frame, the proxy and the guard are in `packages/app-shell` ([packages/app-shell/AGENTS.md](../../packages/app-shell/AGENTS.md)). `layout.tsx` gets the profile from `loadRootLayout` and passes in the navigation items and the footer of the landing page.
+- The document, the providers, the host of the frame, the proxy and the guard are in `packages/app-shell` ([packages/app-shell/AGENTS.md](../../packages/app-shell/AGENTS.md)). `layout.tsx` gets the profile from `loadRootLayout` and passes in the tool config, the addresses of the tools and the footer of the landing page.
 - Every page exports ``generateMetadata = preparePageMetadata(`${I18N_NAMESPACE.<ns>}.title`)`` of `packages/app-shell/src/document/`; the layout adds the name of the tool. `page-titles.test.ts` fails on a page without a title of its own in both locales. The screen renders the one `h1`.
 - `error.tsx` shows `ErrorScreen` inside the frame when a page throws while it renders, and reports the error (T-151). An error of `layout.tsx` itself is not covered: that needs a `global-error.tsx`, which has no frame, no styles and no messages (T-151 names what starts that work).
-- The route map is `@supertool/config/src/routes/routes`; `src/proxy.ts` is the entry of the auth and locale proxy, `createProxy()` of `packages/app-shell`; only `config.matcher` is written here. The proxy redirects a page request without a session cookie to sign-in, but lets a server action through: the API answers it with `UNAUTHORIZED` and the form keeps its values.
+- The route map is `@supertool/config/src/routes/routes`; `src/proxy.ts` is the entry of the auth and locale proxy, `createProxy({ publicPathList })` of `packages/app-shell`; only `config.matcher` is written here. The proxy redirects a page request without a session cookie to sign-in, but lets a server action through: the API answers it with `UNAUTHORIZED` and the form keeps its values.
 - `next.config.ts` parses `API_URL` itself for the `/api/*` rewrite, with a localhost default (T-48). Code under `src/` never reads `process.env`; see [docs/ai/knowledge/ports.md](../../docs/ai/knowledge/ports.md).
 - Sign-in, sign-up, change-password and sign-out go through `usePorts().auth`; `AppDocument` mounts `PortsProvider`. The app never imports better-auth.
-- `messages/{en,uk}/<namespace>.json` are the message files; the rules are in `.claude/rules/i18n.md`.
+- `messages/{en,uk}/<namespace>.json` are the message files; the rules are in `.claude/rules/i18n.md`. A text that Health and Food shows too must be the same there: `pnpm i18n:parity` compares the files with the same name.
 
 ## RSC data fetching
 

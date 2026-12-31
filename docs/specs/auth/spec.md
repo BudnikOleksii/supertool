@@ -16,6 +16,12 @@ The system SHALL send a visitor without a session from every protected page to s
 - WHEN the visitor opens the dashboard
 - THEN the sign-in page is shown
 
+#### Scenario: A signed-out visitor opens Health and Food
+
+- GIVEN a visitor without a session
+- WHEN the visitor opens the start address or another page of Health and Food
+- THEN the sign-in page of Health and Food is shown, because this tool has no landing page
+
 #### Scenario: The language of the address is kept
 
 - GIVEN a visitor without a session
@@ -30,13 +36,19 @@ The system SHALL send a visitor without a session from every protected page to s
 
 ### Requirement: A visitor creates an account
 
-The sign-up form SHALL ask for a first name, a last name, an email and a password. The last name is optional. The form SHALL remove the spaces around both names, SHALL accept names of 1 to 100 characters after that, a valid email and a password of at least 8 characters, and SHALL show a message under every field that breaks a rule, without a request. After a sign-up the user is signed in and onboarding is shown.
+The sign-up form SHALL ask for a first name, a last name, an email and a password. The last name is optional. The form SHALL remove the spaces around both names, SHALL accept names of 1 to 100 characters after that, a valid email and a password of at least 8 characters, and SHALL show a message under every field that breaks a rule, without a request. After a sign-up the user is signed in; Money Tracker then shows its onboarding, Health and Food the diary.
 
 #### Scenario: An account is created
 
 - GIVEN a visitor with an email that is not registered
-- WHEN the visitor submits a valid sign-up form
+- WHEN the visitor submits a valid sign-up form of Money Tracker
 - THEN the user is signed in and onboarding is shown
+
+#### Scenario: An account is created in Health and Food
+
+- GIVEN a visitor with an email that is not registered
+- WHEN the visitor submits a valid sign-up form of Health and Food
+- THEN the user is signed in and the diary is shown
 
 #### Scenario: The form is empty
 
@@ -156,6 +168,12 @@ The system SHALL sign a user in with the email and the password of the account a
 - WHEN the user signs in with its email and password
 - THEN the app is opened
 
+#### Scenario: The user signs in to Health and Food
+
+- GIVEN an account, also one that has not finished the onboarding of Money Tracker
+- WHEN the user signs in on the sign-in page of Health and Food
+- THEN the diary is shown
+
 #### Scenario: The password is wrong
 
 - GIVEN an account
@@ -247,7 +265,7 @@ The system SHALL NOT show a typed password on the page, write it to the console 
 
 ### Requirement: A user signs out
 
-The system SHALL end the session and show the sign-in page when the user chooses "Sign out" in the user menu.
+The system SHALL end the session and show the sign-in page of the open tool when the user chooses "Sign out" in the user menu. The tools share one session, so it SHALL end in all of them.
 
 #### Scenario: The user signs out
 
@@ -255,3 +273,9 @@ The system SHALL end the session and show the sign-in page when the user chooses
 - WHEN the user chooses "Sign out"
 - THEN the sign-in page is shown
 - AND the dashboard leads to sign-in
+
+#### Scenario: The other tool after a sign-out
+
+- GIVEN a user who signed out in one tool
+- WHEN the user opens a page of the other tool
+- THEN the sign-in page of that tool is shown

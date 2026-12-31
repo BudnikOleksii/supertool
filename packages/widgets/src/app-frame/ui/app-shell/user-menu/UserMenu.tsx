@@ -25,7 +25,7 @@ import { useThemeRadio } from './use-theme-radio';
 interface Props {
   userName: string;
   onLocaleChange: (locale: LocaleCode) => void;
-  onOpenSettings: () => void;
+  onOpenSettings: (() => void) | undefined;
   onSignOut: () => void;
 }
 
@@ -70,13 +70,15 @@ export const UserMenu: FC<Props> = ({ userName, onLocaleChange, onOpenSettings, 
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem
-          onSelect={() => {
-            onOpenSettings();
-          }}
-        >
-          {translate('userMenu.settings')}
-        </DropdownMenuItem>
+        {onOpenSettings !== undefined && (
+          <DropdownMenuItem
+            onSelect={() => {
+              onOpenSettings();
+            }}
+          >
+            {translate('userMenu.settings')}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           onSelect={() => {
             onSignOut();

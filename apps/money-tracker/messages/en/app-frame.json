@@ -17,7 +17,8 @@
     "collapse": "Collapse sidebar"
   },
   "tools": {
-    "moneyTracker": "Money Tracker"
+    "moneyTracker": "Money Tracker",
+    "healthAndFood": "Health and Food"
   },
   "userMenu": {
     "settings": "Settings",

@@ -18,7 +18,11 @@ import { UnderlineLink } from '@supertool/ui/src/underline-link/UnderlineLink';
 import { SignUpFormSection } from './sign-up-screen/SignUpFormSection';
 import styles from './SignUpScreen.module.scss';
 
-export const SignUpScreen: FC = () => {
+interface Props {
+  successPath: string;
+}
+
+export const SignUpScreen: FC<Props> = ({ successPath }) => {
   const translate = useTranslations(`${I18N_NAMESPACE.authSurface}.signUp`);
 
   return (
@@ -29,7 +33,7 @@ export const SignUpScreen: FC = () => {
           <CardDescription>{translate('description')}</CardDescription>
         </CardHeader>
         <CardContent className={styles.content}>
-          <SignUpFormSection submitLabel={translate('submit')} />
+          <SignUpFormSection submitLabel={translate('submit')} successPath={successPath} />
           <Typography>
             {translate('haveAccount')}{' '}
             <UnderlineLink component={Link} href={ROUTES.signIn}>

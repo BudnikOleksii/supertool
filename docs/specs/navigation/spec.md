@@ -8,7 +8,7 @@ The frame around every screen: the sidebar with the pages of the tool, the same 
 
 ### Requirement: The frame depends on whether the user has finished the onboarding
 
-The system SHALL show the sidebar, the top bar and the user menu to a signed-in user who has finished the onboarding. Everybody else, a user in the onboarding included, SHALL see a plain header with the link of the tool, a select for the theme and a select for the language.
+In Money Tracker the system SHALL show the sidebar, the top bar and the user menu to a signed-in user who has finished the onboarding. Health and Food has no onboarding: there the system SHALL show them to every signed-in user. Everybody else SHALL see a plain header with the links of the tools, a select for the theme and a select for the language.
 
 #### Scenario: A user who finished the onboarding
 
@@ -16,11 +16,17 @@ The system SHALL show the sidebar, the top bar and the user menu to a signed-in 
 - WHEN a page opens
 - THEN the page shows the sidebar and a user menu with the name of the user
 
+#### Scenario: A user in the onboarding opens Health and Food
+
+- GIVEN a signed-in user who has not finished the onboarding of Money Tracker
+- WHEN the user opens Health and Food
+- THEN the page shows the sidebar and a user menu with the name of the user
+
 #### Scenario: A visitor
 
 - GIVEN a visitor without a session
 - WHEN a public page opens
-- THEN the header shows the link of the tool, the theme and the language
+- THEN the header shows the links of the tools, the theme and the language
 - AND there is no sidebar, no menu button and no user menu
 
 ### Requirement: The landing page has a footer beside its content
@@ -38,6 +44,29 @@ The plain frame of the landing page SHALL end with a footer that is a landmark o
 - GIVEN a visitor on the landing page
 - WHEN the visitor opens the sign-in page from the footer
 - THEN the sign-in page has no footer
+
+### Requirement: The list of tools leads from one tool to the other
+
+Every page SHALL list the tools, Money Tracker and Health and Food, and SHALL mark the one that is open and no other. The link of the open tool SHALL lead to its start. The link of another tool SHALL open the start of that tool in the same tab and in the language of the page. A signed-in user SHALL NOT have to sign in again.
+
+#### Scenario: The user opens the other tool
+
+- GIVEN a signed-in user on a page of Money Tracker
+- WHEN the user chooses "Health and Food" in the list of tools
+- THEN the diary opens in the same tab, without a second sign-in
+- AND "Health and Food" is the marked tool
+
+#### Scenario: The user goes back
+
+- GIVEN a signed-in user on the diary
+- WHEN the user chooses "Money Tracker"
+- THEN the dashboard opens, or the onboarding when the user has not finished it
+
+#### Scenario: The page is in Ukrainian
+
+- GIVEN a page of one tool in Ukrainian
+- WHEN the user chooses the other tool
+- THEN the other tool opens in Ukrainian
 
 ### Requirement: The sidebar leads to the pages of the tool
 
@@ -57,7 +86,7 @@ The sidebar SHALL show a link for every page and a button for every group of pag
 
 ### Requirement: The sidebar marks the page that is open
 
-The sidebar SHALL mark one item as the current page: the one whose address is the open page, or the closest one above it. A disabled item SHALL NOT be marked. The link of the tool SHALL be marked only on its own page. The group of the marked item SHALL open when the user comes to it, and SHALL stay closed when the user closes it and stays on that page.
+The sidebar SHALL mark one item as the current page: the one whose address is the open page, or the closest one above it. A disabled item SHALL NOT be marked. The group of the marked item SHALL open when the user comes to it, and SHALL stay closed when the user closes it and stays on that page.
 
 #### Scenario: The page is an item
 
@@ -156,13 +185,19 @@ On a narrow screen the navigation SHALL be off screen until the user opens it wi
 
 ### Requirement: The user menu leads to the settings and to the sign-out
 
-The user menu SHALL carry the name of the user and SHALL offer the settings page and the sign-out.
+The user menu SHALL carry the name of the user and SHALL offer the sign-out and, in a tool that has a settings page, that page. Health and Food has none yet.
 
 #### Scenario: The settings are opened
 
 - GIVEN the open user menu
 - WHEN the user chooses "Settings"
 - THEN the settings page opens
+
+#### Scenario: A tool without settings
+
+- GIVEN a signed-in user in Health and Food
+- WHEN the user opens the user menu
+- THEN it offers the theme, the language and the sign-out, and no settings
 
 #### Scenario: The user signs out
 
@@ -248,6 +283,12 @@ Every page SHALL set a document title in the language of the page, which no othe
 - GIVEN a user on the dashboard in English
 - WHEN the page is open
 - THEN the document title is "Dashboard — Money Tracker"
+
+#### Scenario: The title of a page of the other tool
+
+- GIVEN a user on the diary in English
+- WHEN the page is open
+- THEN the document title is "Diary — Health and Food"
 
 #### Scenario: The title in Ukrainian
 

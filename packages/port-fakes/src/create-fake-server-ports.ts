@@ -15,7 +15,11 @@ export const createFakeServerPorts = ({
   ...overrides
 }: FakeServerPortsOverrides = {}): ServerPorts => ({
   backendApi: createFakeBackendApi(backendApi),
-  env: { apiUrl: FAKE_API_URL },
+  env: {
+    apiUrl: FAKE_API_URL,
+    moneyTrackerUrl: 'http://money-tracker.test',
+    healthAndFoodUrl: 'http://health-and-food.test',
+  },
   errorReporter: { report: () => undefined },
   session: { clearSessionCookies: async () => undefined },
   ...overrides,

@@ -1,0 +1,30 @@
+{
+  "label": "Інструменти",
+  "primaryNav": "Основна навігація",
+  "labels": {
+    "diary": "Щоденник"
+  },
+  "actions": {
+    "openMenu": "Відкрити меню",
+    "expand": "Розгорнути панель",
+    "collapse": "Згорнути панель"
+  },
+  "tools": {
+    "moneyTracker": "Трекер грошей",
+    "healthAndFood": "Здоров'я та харчування"
+  },
+  "userMenu": {
+    "signOut": "Вийти"
+  },
+  "localeSwitcher": {
+    "label": "Мова",
+    "en": "Англійська",
+    "uk": "Українська"
+  },
+  "themeSwitcher": {
+    "label": "Тема",
+    "light": "Світла",
+    "dark": "Темна",
+    "system": "Системна"
+  }
+}

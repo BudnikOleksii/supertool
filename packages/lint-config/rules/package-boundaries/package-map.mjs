@@ -40,6 +40,7 @@ export const ADAPTER_NAME_PREFIX = '@supertool/adapter-';
 
 export const PACKAGE_TYPE_BY_NAME = {
   '@supertool/money-tracker': APP,
+  '@supertool/health-and-food': APP,
   '@supertool/app-shell': APP_SHELL,
   '@supertool/surfaces': SURFACES,
   '@supertool/widgets': WIDGETS,
