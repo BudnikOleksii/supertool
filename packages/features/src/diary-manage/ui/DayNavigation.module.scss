@@ -1,0 +1,12 @@
+.container {
+  display: flex;
+
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.date {
+  flex: 0 1 11rem;
+
+  min-width: 0;
+}

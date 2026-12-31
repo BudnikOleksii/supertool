@@ -4,6 +4,7 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 export const LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE: Record<
   Exclude<
     I18Namespace,
+    | typeof I18N_NAMESPACE.diaryManage
     | typeof I18N_NAMESPACE.diarySurface
     | typeof I18N_NAMESPACE.dishesManage
     | typeof I18N_NAMESPACE.dishesSurface

@@ -10,12 +10,12 @@ import type { TransactionType } from '@supertool/core/src/api-contract/types.gen
 import { MIN_SELECTABLE_DATE } from '@supertool/entities/src/period/model/period';
 import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
 import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
+import { DateField } from '@supertool/ui/src/date-field/DateField';
 import { Select } from '@supertool/ui/src/select/Select';
 
 import type { DashboardQueryChange } from '../model/build-dashboard-query';
 
 import { getNextDashboardFilter } from '../model/dashboard-filter';
-import { DateField } from './dashboard-filters/DateField';
 import { useShownFilter } from './dashboard-filters/use-shown-filter';
 import styles from './DashboardFilters.module.scss';
 

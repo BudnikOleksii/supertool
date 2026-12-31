@@ -1,7 +1,6 @@
 import type { FC } from 'react';
 
-import { Input } from '@supertool/ui/src/input/Input';
-
+import { Input } from '../input/Input';
 import { useDateDraft } from './use-date-draft';
 
 interface Props {

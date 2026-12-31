@@ -1,0 +1,66 @@
+{
+  "today": "Сьогодні, {date}",
+  "unnamed": "Їжа без назви",
+  "calories": "{calories, number} ккал",
+  "quantity": {
+    "portion": "{quantity, plural, one {# порція} few {# порції} many {# порцій} other {# порції}}",
+    "hundredGrams": "{quantity, number} г"
+  },
+  "actions": {
+    "edit": "Редагувати «{name}»",
+    "delete": "Видалити «{name}»"
+  },
+  "navigation": {
+    "label": "День",
+    "previous": "Попередній день",
+    "date": "Дата",
+    "next": "Наступний день",
+    "today": "Сьогодні"
+  },
+  "empty": {
+    "title": "Записів ще немає",
+    "description": "Введіть калорії з’їденого й натисніть Enter."
+  },
+  "error": {
+    "title": "Не вдалося завантажити день",
+    "description": "Щось пішло не так. Спробуйте ще раз."
+  },
+  "form": {
+    "recordTitle": "Запис їжі",
+    "record": "Записати",
+    "caloriesLabel": "Калорії, ккал",
+    "caloriesPlaceholder": "напр. 250",
+    "nameLabel": "Назва (необов’язково)",
+    "namePlaceholder": "напр. Яблуко",
+    "quantityLabel": {
+      "portion": "Порції",
+      "hundredGrams": "Грами"
+    },
+    "editTitle": "Редагування запису",
+    "close": "Закрити",
+    "cancel": "Скасувати",
+    "save": "Зберегти"
+  },
+  "delete": {
+    "title": "Видалити запис?",
+    "description": "«{name}» зникне з цього дня. Цю дію не можна скасувати.",
+    "confirm": "Видалити",
+    "cancel": "Скасувати"
+  },
+  "errors": {
+    "nameTooLong": "Не більше ніж {maxLength} символів.",
+    "caloriesRequired": "Введіть калорії.",
+    "caloriesInvalid": "Введіть ціле число від {min, number} до {max, number}.",
+    "quantityRequired": {
+      "portion": "Введіть кількість порцій.",
+      "hundredGrams": "Введіть кількість грамів."
+    },
+    "quantityInvalid": {
+      "portion": "Введіть число, більше за 0 і не більше ніж {max, number}, щонайбільше з двома знаками після коми.",
+      "hundredGrams": "Введіть ціле число від {min, number} до {max, number}."
+    },
+    "NOT_FOUND": "Цього запису більше не існує.",
+    "VALIDATION_ERROR": "Перевірте значення та спробуйте ще раз.",
+    "UNKNOWN": "Щось пішло не так. Спробуйте ще раз."
+  }
+}

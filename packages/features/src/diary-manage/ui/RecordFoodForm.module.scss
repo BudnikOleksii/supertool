@@ -1,0 +1,26 @@
+@use "@supertool/ui/src/styles/breakpoints";
+
+.form {
+  display: flex;
+
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.fields {
+  display: grid;
+
+  gap: var(--spacing-4);
+
+  @include breakpoints.media-m {
+    grid-template-columns: 1fr 2fr;
+
+    align-items: start;
+  }
+}
+
+.submit {
+  @include breakpoints.media-m {
+    align-self: flex-start;
+  }
+}
