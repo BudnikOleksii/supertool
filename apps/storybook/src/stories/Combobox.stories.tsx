@@ -36,11 +36,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const expectOptionInView = async (option: HTMLElement): Promise<void> => {
-  const optionBox = option.getBoundingClientRect();
-  const listBox = screen.getByRole('listbox').getBoundingClientRect();
+  await waitFor(async () => {
+    const optionBox = option.getBoundingClientRect();
+    const listBox = screen.getByRole('listbox').getBoundingClientRect();
 
-  await expect(optionBox.top).toBeGreaterThanOrEqual(listBox.top);
-  await expect(optionBox.bottom).toBeLessThanOrEqual(listBox.bottom);
+    await expect(optionBox.top).toBeGreaterThanOrEqual(listBox.top);
+    await expect(optionBox.bottom).toBeLessThanOrEqual(listBox.bottom);
+  });
 };
 
 const ComboboxDemo = () => {
