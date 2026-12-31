@@ -247,10 +247,8 @@ Label names live in `afk.config.json`; scripts and skills refer to them by key, 
   "backpressure": { "ideas": 5, "bugs": 10 },
   "focusAreas": ["ux", "accessibility", "performance", "features", "competitors"],
   "riskyPaths": [
-    "apps/api/src/database/migrations/**",
     "apps/api/src/auth/**",
     "packages/adapters/auth/**",
-    "**/openapi.json",
     "scripts/afk/**",
     "afk.config.json",
     ".claude/**",
@@ -280,7 +278,6 @@ The numbers are starting values, recalibrated from the prototype checks and the 
 - **`labelDetails`** holds the colour and description of each label, keyed like `labels`, so `labels` keeps its `key: name` shape. `pnpm afk:bootstrap-labels` creates or updates the labels from both maps.
 - **`tickBudgetUsd` is optional in the schema, required to run.** `team-lead` (15) and `code-reviewer` (5) have a decided value (T-37); `product-manager` (8) and `prd-reviewer` (5) keep their starting values after the first PRD: its most expensive ticks cost 1.71 and 1.36 USD, and one PRD is too few to lower them (SDD-07); `bug-hunter` (5) has a decided value (T-161); `researcher` (6) and `concept-reviewer` (4) are starting values (T-162). The runner refuses to start a role without `tickBudgetUsd`.
 - **`evals`** (optional) is the directory of the eval cases and records (section 3.4). Without it `pnpm afk:evals check` says so and passes, so a repository without reviewed pull requests needs no cases.
-- **`riskyPaths`** includes `**/openapi.json` for "the OpenAPI output" of T-22. `apps/api/openapi.json` is git-ignored today, so the entry matters only if that changes.
 
 ### 5.1 Model per role (T-33, T-89, T-92)
 
@@ -452,7 +449,7 @@ There is no architecture phase per PRD. Every PRD has a mandatory "Architecture 
 | `open`: the PR is open (closed fails, draft is pending) | yes | yes |
 | `author`: the author is in `humans` and the head is not a fork (section 11) | yes | yes |
 
-- **Risky paths (T-22, T-58).** The list covers data and access (migrations, auth, the OpenAPI output) and the framework's own guard rails (`scripts/afk/**`, `afk.config.json`, `.claude/**`, `.mcp.json`, `.github/**`, `.husky/**` and five scripts, below), so an agent can never merge a change to the rules that constrain it. When the diff matches `riskyPaths`, `gates.mjs` adds `needs human`. The human reviews and adds `approved`; the agent then merges once the other gates pass. A new push removes `approved`. `.mcp.json` is in the list because each of its entries is a command that the runner starts with every tick (T-129, section 12).
+- **Risky paths (T-22, T-58, T-167).** Migrations are not on the list while the databases hold test data (T-167). The list covers access (auth) and the framework's own guard rails (`scripts/afk/**`, `afk.config.json`, `.claude/**`, `.mcp.json`, `.github/**`, `.husky/**` and five scripts, below), so an agent can never merge a change to the rules that constrain it. When the diff matches `riskyPaths`, `gates.mjs` adds `needs human`. The human reviews and adds `approved`; the agent then merges once the other gates pass. A new push removes `approved`. `.mcp.json` is in the list because each of its entries is a command that the runner starts with every tick (T-129, section 12).
 - **The generated API client is not a risky path (T-140).** `packages/shared/core/src/api-contract/**` and `packages/adapters/backend-api/src/generated/**` hold only what the generator writes from the API. The CI job `client-drift` generates them again and fails on any difference: a stale file, an edit by hand, or an added file, because the generator empties both directories first. `changed-areas.mjs` starts the job for every change in them, and `ci-ok` fails when it is red. What decides their content is ordinary code that the code reviewer reads: the DTOs, `openapi-ts.config.ts`, and the `generate:client` script of `packages/adapters/backend-api` with its task in `turbo.json`, because the job proves nothing when that script generates nothing.
 - **Which gate scripts are risky paths.** Scripts that a PR could weaken with every check still green: `scripts/ops/ci-ok.mjs` and `scripts/ops/changed-areas.mjs` decide which red or skipped jobs count, so no job can catch a change to them; `scripts/check-architecture.mjs` and `scripts/check-fixtures.mjs` start the architecture rules and have no test; `scripts/ops/guard-bash.mjs` guards the roles while they run, not in CI. A script whose own tests turn the `test` job red is not listed (`scripts/check-i18n-parity.mjs`, `scripts/ops/check-pinned-versions.mjs`), and neither are the push scripts, because CI repeats their checks. The root `package.json` is not in the list either, because it changes with every root dependency; the next item covers it.
 - **Scripts of the root `package.json` that CI runs (T-58).** When the diff has the file, `gates.mjs` compares it at the merge base and at the head SHA. A PR that changes, adds or deletes one of these scripts is treated like one that touches a risky path, and `changedCiScriptList` names them: every script that `.github/workflows/ci.yml` calls through `pnpm`, its `pre` and `post` script, and the scripts that `pnpm install` runs. The names are read from the workflow of the checkout that runs the gates, not from the PR. A change of a dependency or of another script needs no approval. A file that is missing or is not JSON makes the PR risky (`changedCiScriptList: null`). Not covered: the scripts of the workspace packages, and `turbo.json`; they stay with the code reviewer.

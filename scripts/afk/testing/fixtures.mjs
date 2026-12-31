@@ -33,14 +33,14 @@ export const GATE_SCRIPT_LIST = [
   'scripts/check-fixtures.mjs',
 ];
 export const RISKY_PATH_CASE_LIST = [
-  ['apps/api/src/database/migrations/0007_add.sql', true],
-  ['apps/api/src/database/migrations/meta/_journal.json', true],
+  ['apps/api/src/database/migrations/0007_add.sql', false],
+  ['apps/api/src/database/migrations/meta/_journal.json', false],
   ['apps/api/src/auth/auth.module.ts', true],
   ['apps/api/src/auth/guards/session.guard.ts', true],
   ['packages/adapters/auth/src/index.ts', true],
   ['packages/shared/core/src/api-contract/types.gen.ts', false],
   ['packages/adapters/backend-api/src/generated/sdk.gen.ts', false],
-  ['apps/api/openapi.json', true],
+  ['apps/api/openapi.json', false],
   ['.mcp.json', true],
   ['apps/api/src/authors/authors.service.ts', false],
   ['apps/money-tracker/src/app/page.tsx', false],
