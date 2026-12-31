@@ -70,11 +70,26 @@ describe('removeLostScratch (#440)', () => {
     expect(listRegistered()).toContain('.afk/scratch/live');
     expect(listRegistered()).toContain(lostElsewhere);
   });
+});
+
+describe('removeLostScratch when git fails (#440)', () => {
+  const tickPath = '/repo/tick';
+  const target = { worktreePath: tickPath, cwd: '/repo' };
+
+  it('returns the entries that git did not remove', async () => {
+    const lostPath = join(tickPath, '.afk/scratch/old');
+    const runProcess = vi
+      .fn()
+      .mockResolvedValueOnce({ exitCode: 0, stdout: `worktree ${lostPath}\n`, stderr: '' })
+      .mockResolvedValueOnce({ exitCode: 128, stdout: '', stderr: 'fatal' });
+
+    expect(await removeLostScratch({ runProcess }, target)).toEqual([lostPath]);
+  });
 
   it('does nothing when git cannot list the worktrees', async () => {
     const runProcess = vi.fn().mockResolvedValue({ exitCode: 128, stdout: '', stderr: 'fatal' });
 
-    await removeLostScratch({ runProcess }, { worktreePath: tickPath, cwd: root });
+    await removeLostScratch({ runProcess }, target);
 
     expect(runProcess).toHaveBeenCalledOnce();
   });

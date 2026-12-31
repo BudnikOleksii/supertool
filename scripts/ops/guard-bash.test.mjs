@@ -39,6 +39,15 @@ const rootList = [];
 const runGit = (root, argList) =>
   execFileSync('git', ['-C', root, ...argList], { stdio: 'ignore' });
 
+const prepareDecide = (root) => (command) =>
+  evaluateCommand({
+    command,
+    cwd: root,
+    home: HOME,
+    getToplevel,
+    getCurrentBranch: () => 'TOOLS-1/x',
+  }).decision;
+
 const createScratchRepository = () => {
   const directory = mkdtempSync(join(tmpdir(), 'guard-scratch-'));
   const root = realpathSync(directory);
@@ -418,14 +427,7 @@ describe('evaluateCommand: removing a scratch worktree (T-93)', () => {
 
     it('passes only a registered scratch worktree, never a plain directory or a link', () => {
       const root = createScratchRepository();
-      const decide = (command) =>
-        evaluateCommand({
-          command,
-          cwd: root,
-          home: HOME,
-          getToplevel,
-          getCurrentBranch: () => 'TOOLS-1/x',
-        }).decision;
+      const decide = prepareDecide(root);
 
       expect(decide('git worktree remove --force .afk/scratch/old-dto')).toBe(DECISION.NONE);
       expect(decide('git worktree remove --force .afk/scratch/plain')).toBe(DECISION.ASK);
@@ -434,6 +436,16 @@ describe('evaluateCommand: removing a scratch worktree (T-93)', () => {
 
       rmSync(join(root, '.afk/scratch/old-dto'), { recursive: true });
       expect(decide('git worktree remove --force .afk/scratch/old-dto')).toBe(DECISION.NONE);
+    });
+
+    it('passes the registered entry when the whole scratch directory is gone (#440)', () => {
+      const root = createScratchRepository();
+      const decide = prepareDecide(root);
+
+      rmSync(join(root, '.afk/scratch'), { recursive: true });
+
+      expect(decide('git worktree remove --force .afk/scratch/old-dto')).toBe(DECISION.NONE);
+      expect(decide('git worktree remove --force .afk/scratch/missing')).toBe(DECISION.ASK);
     });
   });
 

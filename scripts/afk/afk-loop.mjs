@@ -467,12 +467,12 @@ const removeWorktree = async (deps) => {
     return { removed: false, error: result.stderr.trim() };
   }
 
-  await removeLostScratch(deps, {
+  const leftScratchList = await removeLostScratch(deps, {
     worktreePath: deps.paths.worktreePath,
     cwd: deps.paths.mainRoot,
   });
 
-  return { removed: true };
+  return { removed: true, ...(leftScratchList.length > EMPTY_LENGTH ? { leftScratchList } : {}) };
 };
 
 const postStatus = (ctx, { number, role, agent, phase, round, conflict, body }) =>

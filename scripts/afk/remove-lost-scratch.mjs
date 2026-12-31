@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
+import { EXIT_CODE } from './cli.mjs';
+
 const SCRATCH_PATH = join('.afk', 'scratch');
 const WORKTREE_LINE_PREFIX = 'worktree ';
 
@@ -20,7 +22,15 @@ export const removeLostScratch = async (deps, { worktreePath, cwd }) => {
     .map((line) => line.slice(WORKTREE_LINE_PREFIX.length))
     .filter((path) => !existsSync(path));
 
+  const leftPathList = [];
+
   for (const path of lostPathList) {
-    await runGit(deps, ['worktree', 'remove', '--force', path], cwd);
+    const { exitCode } = await runGit(deps, ['worktree', 'remove', '--force', path], cwd);
+
+    if (exitCode !== EXIT_CODE.OK) {
+      leftPathList.push(path);
+    }
   }
+
+  return leftPathList;
 };
