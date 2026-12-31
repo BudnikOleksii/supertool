@@ -83,7 +83,7 @@ describe('record a dish', () => {
   it('sends the dish and the quantity for the shown day', async () => {
     expect(await recordRice('150')).toEqual(DONE);
     expect(createEntry).toHaveBeenCalledExactlyOnceWith(ENTRY_BODY);
-    expect(getRefreshedPathList()).toEqual(['/diary']);
+    expect(getRefreshedPathList()).toEqual(['/diary', '/week']);
   });
 
   it('refreshes the list when the dish no longer exists', async () => {

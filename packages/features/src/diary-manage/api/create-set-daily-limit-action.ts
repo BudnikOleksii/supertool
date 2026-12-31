@@ -1,7 +1,4 @@
 import 'server-only';
-import { revalidatePath } from 'next/cache';
-
-import { ROUTES } from '@supertool/config/src/routes/routes';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
 import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
@@ -10,6 +7,7 @@ import type { ChangeDiaryResult } from '../model/change-diary-result';
 import type { DailyLimitFormValues } from '../model/daily-limit-form-schema';
 
 import { dailyLimitFormSchema } from '../model/daily-limit-form-schema';
+import { revalidateDiary } from './change-diary/revalidate-diary';
 
 export interface SetDailyLimitInput {
   values: DailyLimitFormValues;
@@ -30,7 +28,7 @@ export const createSetDailyLimitAction =
         calories: Number(parsed.data.calories),
       });
 
-      revalidatePath(ROUTES.diary);
+      revalidateDiary();
 
       return { status: 'success', isDayOver: startDate !== shownDate };
     } catch (error) {

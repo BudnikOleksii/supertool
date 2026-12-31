@@ -18,6 +18,7 @@ import type {
   DailyLimitResponseDto,
   DiaryDayResponseDto,
   DiaryEntryResponseDto,
+  DiaryWeekResponseDto,
   DishesFindAllData,
   DishListResponseDto,
   DishResponseDto,
@@ -100,6 +101,8 @@ export interface DishesApi {
 export interface FoodDiaryApi {
   getToday: () => Promise<DiaryDayResponseDto>;
   getDay: (date: string) => Promise<DiaryDayResponseDto>;
+  getCurrentWeek: () => Promise<DiaryWeekResponseDto>;
+  getWeek: (date: string) => Promise<DiaryWeekResponseDto>;
   createEntry: (body: CreateDiaryEntryDto) => Promise<DiaryEntryResponseDto>;
   updateEntry: (id: string, body: UpdateDiaryEntryDto) => Promise<DiaryEntryResponseDto>;
   removeEntry: (id: string) => Promise<void>;

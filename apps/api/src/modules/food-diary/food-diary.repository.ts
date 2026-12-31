@@ -1,9 +1,10 @@
 import type { SQL } from 'drizzle-orm';
 
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, lte } from 'drizzle-orm';
+import { and, asc, between, desc, eq, lte } from 'drizzle-orm';
 
 import type { DishMeasure } from '@supertool/config/src/api-limits/dish';
+import { getInclusiveDaySpan } from '@supertool/core/src/primitives/date/calendar-date';
 
 import type { Database } from '../../database/database.types';
 import type { DailyLimitResponseDto } from './dtos/daily-limit-response.dto';
@@ -28,6 +29,11 @@ export interface CreateEntryInput {
   name: string | null;
   calories: number;
   dishValues: DishValues | null;
+}
+
+export interface DayRange {
+  dateFrom: string;
+  dateTo: string;
 }
 
 export interface EntryChange {
@@ -63,11 +69,14 @@ const buildOwnEntryCondition = (userId: string, id: string): SQL | undefined =>
 export class FoodDiaryRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
-  async findAllByUserIdAndDate(userId: string, date: string): Promise<DiaryEntryResponseDto[]> {
+  async findAllByUserIdAndDateRange(
+    userId: string,
+    { dateFrom, dateTo }: DayRange,
+  ): Promise<DiaryEntryResponseDto[]> {
     const rowList = await this.db
       .select()
       .from(diaryEntries)
-      .where(and(eq(diaryEntries.userId, userId), eq(diaryEntries.date, date)))
+      .where(and(eq(diaryEntries.userId, userId), between(diaryEntries.date, dateFrom, dateTo)))
       .orderBy(asc(diaryEntries.createdAt), asc(diaryEntries.id));
 
     return rowList.map(mapRowToResponse);
@@ -135,15 +144,16 @@ export class FoodDiaryRepository {
     return deletedList.length > 0;
   }
 
-  async findDailyLimitByUserIdAndDate(userId: string, date: string): Promise<number | null> {
-    const [row] = await this.db
+  async findDailyLimitsByUserIdAndDateRange(
+    userId: string,
+    { dateFrom, dateTo }: DayRange,
+  ): Promise<DailyLimitResponseDto[]> {
+    return this.db
       .select(LIMIT_COLUMNS)
       .from(dailyCalorieLimits)
-      .where(and(eq(dailyCalorieLimits.userId, userId), lte(dailyCalorieLimits.startDate, date)))
+      .where(and(eq(dailyCalorieLimits.userId, userId), lte(dailyCalorieLimits.startDate, dateTo)))
       .orderBy(desc(dailyCalorieLimits.startDate))
-      .limit(1);
-
-    return row?.calories ?? null;
+      .limit(getInclusiveDaySpan(dateFrom, dateTo));
   }
 
   async saveDailyLimit(

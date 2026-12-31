@@ -445,6 +445,32 @@ export type DiaryDayResponseDto = {
     dailyLimit: number | null;
 };
 
+export type DiaryWeekDayResponseDto = {
+    date: string;
+    isToday: boolean;
+    /**
+     * False for a day after today or before the first day of the diary
+     */
+    isOpen: boolean;
+    entryCount: number;
+    /**
+     * The total of the entries
+     */
+    calories: number;
+    /**
+     * The limit in force on this day; null before the first limit
+     */
+    dailyLimit: number | null;
+};
+
+export type DiaryWeekResponseDto = {
+    todayDate: string;
+    /**
+     * The seven days from Monday to Sunday
+     */
+    dayList: Array<DiaryWeekDayResponseDto>;
+};
+
 export type SetDailyLimitDto = {
     calories: number;
 };
@@ -1412,6 +1438,47 @@ export type DiaryDaysFindOneResponses = {
 };
 
 export type DiaryDaysFindOneResponse = DiaryDaysFindOneResponses[keyof DiaryDaysFindOneResponses];
+
+export type DiaryWeeksFindCurrentData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/diary-weeks/current';
+};
+
+export type DiaryWeeksFindCurrentErrors = {
+    401: ErrorResponseDto;
+};
+
+export type DiaryWeeksFindCurrentError = DiaryWeeksFindCurrentErrors[keyof DiaryWeeksFindCurrentErrors];
+
+export type DiaryWeeksFindCurrentResponses = {
+    200: DiaryWeekResponseDto;
+};
+
+export type DiaryWeeksFindCurrentResponse = DiaryWeeksFindCurrentResponses[keyof DiaryWeeksFindCurrentResponses];
+
+export type DiaryWeeksFindOneData = {
+    body?: never;
+    path: {
+        date: string;
+    };
+    query?: never;
+    url: '/api/v1/diary-weeks/{date}';
+};
+
+export type DiaryWeeksFindOneErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+};
+
+export type DiaryWeeksFindOneError = DiaryWeeksFindOneErrors[keyof DiaryWeeksFindOneErrors];
+
+export type DiaryWeeksFindOneResponses = {
+    200: DiaryWeekResponseDto;
+};
+
+export type DiaryWeeksFindOneResponse = DiaryWeeksFindOneResponses[keyof DiaryWeeksFindOneResponses];
 
 export type DailyLimitSetData = {
     body: SetDailyLimitDto;

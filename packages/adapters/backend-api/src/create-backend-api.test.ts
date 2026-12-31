@@ -66,6 +66,18 @@ const DATA_REQUEST_CASE_LIST: RequestCase[] = [
     url: '/api/v1/diary-days/2026-12-31',
   },
   {
+    name: 'foodDiary.getCurrentWeek',
+    call: (api) => api.foodDiary.getCurrentWeek(),
+    method: 'GET',
+    url: '/api/v1/diary-weeks/current',
+  },
+  {
+    name: 'foodDiary.getWeek',
+    call: (api) => api.foodDiary.getWeek('2026-12-28'),
+    method: 'GET',
+    url: '/api/v1/diary-weeks/2026-12-28',
+  },
+  {
     name: 'foodDiary.createEntry',
     call: (api) => api.foodDiary.createEntry(FOOD_BODY),
     method: 'POST',

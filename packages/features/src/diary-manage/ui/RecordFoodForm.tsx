@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { DishResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { buildDayHref } from '@supertool/entities/src/diary-day/model/build-day-href';
 import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { RadioGroup, RadioGroupItem } from '@supertool/ui/src/radio-group/RadioGroup';
 
@@ -16,7 +17,6 @@ import type { RecordNewDishAction } from '../api/create-record-new-dish-action';
 import type { ShownDay } from '../model/shown-day';
 import type { RecordProps } from './record-food-form/record-props';
 
-import { buildDayHref } from '../model/build-day-href';
 import { getRecordErrorKey } from '../model/get-record-error-key';
 import { useDiaryChange } from './change-error/use-diary-change';
 import { DishEntryForm } from './record-food-form/DishEntryForm';

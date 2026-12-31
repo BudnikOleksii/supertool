@@ -1,13 +1,12 @@
 import 'server-only';
-import { revalidatePath } from 'next/cache';
-
-import { ROUTES } from '@supertool/config/src/routes/routes';
 import { AppError } from '@supertool/core/src/app-error/app-error';
 import type { FoodDiaryApi } from '@supertool/core/src/ports/backend-api';
 import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
 
 import type { ChangeDiaryResult } from '../../model/change-diary-result';
 import type { ShownDay } from '../../model/shown-day';
+
+import { revalidateDiary } from './revalidate-diary';
 
 interface ChangeDiaryParams {
   foodDiaryApi: FoodDiaryApi;
@@ -47,7 +46,7 @@ export const changeDiary = async ({
     return toActionState(error);
   }
 
-  revalidatePath(ROUTES.diary);
+  revalidateDiary();
 
   return { status: 'success', isDayOver: await checkIsDayOver(foodDiaryApi, shownDay) };
 };

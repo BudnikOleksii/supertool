@@ -7,12 +7,16 @@ import {
   DailyLimitApiService,
   DiaryDaysApiService,
   DiaryEntriesApiService,
+  DiaryWeeksApiService,
 } from './generated/sdk.gen';
 
 export const createFoodDiaryApi = (client: Client, reader: ResponseReader): FoodDiaryApi => ({
   getToday: () => reader.readContent(DiaryDaysApiService.diaryDaysFindToday({ client })),
   getDay: (date) =>
     reader.readContent(DiaryDaysApiService.diaryDaysFindOne({ client, path: { date } })),
+  getCurrentWeek: () => reader.readContent(DiaryWeeksApiService.diaryWeeksFindCurrent({ client })),
+  getWeek: (date) =>
+    reader.readContent(DiaryWeeksApiService.diaryWeeksFindOne({ client, path: { date } })),
   createEntry: (body) =>
     reader.readContent(DiaryEntriesApiService.diaryEntriesCreate({ client, body })),
   updateEntry: (id, body) =>

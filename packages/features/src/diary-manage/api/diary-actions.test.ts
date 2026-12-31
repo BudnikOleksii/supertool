@@ -93,7 +93,7 @@ describe.each(CASE_LIST)('$name', ({ run, request, requestArgumentList }) => {
   it('sends the request once and refreshes the page', async () => {
     expect(await run(SHOWN_DAY)).toEqual({ status: 'success', isDayOver: false });
     expect(request).toHaveBeenCalledExactlyOnceWith(...requestArgumentList);
-    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/diary');
+    expect(revalidatePath.mock.calls).toEqual([['/diary'], ['/week']]);
   });
 
   it.each([

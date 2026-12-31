@@ -6,8 +6,10 @@ export const LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE: Record<
     I18Namespace,
     | typeof I18N_NAMESPACE.diaryManage
     | typeof I18N_NAMESPACE.diarySurface
+    | typeof I18N_NAMESPACE.diaryWeek
     | typeof I18N_NAMESPACE.dishesManage
     | typeof I18N_NAMESPACE.dishesSurface
+    | typeof I18N_NAMESPACE.weekSurface
   >,
   string
 > = {
