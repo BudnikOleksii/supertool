@@ -22,11 +22,11 @@ import {
   buildMainCategoryKey,
   buildSubcategoryKey,
 } from '../../shared/transaction-import/category-key';
-import { checkIsRecord } from '../../shared/transaction-import/check-is-record';
 import { deriveCategoryHierarchy } from '../../shared/transaction-import/derive-category-hierarchy';
 import { findNearDuplicateCategories } from '../../shared/transaction-import/find-near-duplicate-categories';
 import { parseImportRows } from '../../shared/transaction-import/parse-import-rows';
 import { planImport } from '../../shared/transaction-import/plan-import';
+import { checkIsRecord } from '../../shared/type-guards/check-is-record';
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';
 import { buildPreviewToken } from './build-preview-token';
 import { removeFormulaGuard } from './csv-formula-guard';

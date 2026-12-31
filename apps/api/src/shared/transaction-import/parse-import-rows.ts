@@ -3,7 +3,7 @@ import { POSITIVE_AMOUNT_PATTERN } from '@supertool/config/src/api-limits/transa
 
 import type { SeedSourceRecord } from './seed.types';
 
-import { checkIsRecord } from './check-is-record';
+import { checkIsRecord } from '../type-guards/check-is-record';
 import { convertAmountToString } from './convert-amount';
 import { parseSeedDate } from './parse-seed-date';
 

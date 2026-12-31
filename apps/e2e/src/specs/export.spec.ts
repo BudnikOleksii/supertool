@@ -61,6 +61,7 @@ test.describe('export', () => {
   test('keeps the list while the connection is lost, and then exports', async ({ page }) => {
     const address = page.url();
     const main = page.getByRole('main');
+    await expect(main.getByRole('listitem').first()).toBeVisible();
     const rowTextList = await main.getByRole('listitem').allTextContents();
     expect(rowTextList).not.toHaveLength(NONE);
 

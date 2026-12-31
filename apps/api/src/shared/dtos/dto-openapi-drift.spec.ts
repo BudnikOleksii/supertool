@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 import type { DtoClass } from '../../../test/helpers/load-dto-classes';
 
 import { loadDtoClassList } from '../../../test/helpers/load-dto-classes';
+import { checkIsRecord } from '../type-guards/check-is-record';
 
 type SchemaConstraints = Record<string, unknown>;
 
@@ -46,9 +47,6 @@ const EXPECTED_CONSTRAINTS_BY_VALIDATOR: Record<string, ConstraintMapper> = {
   isUuid: () => ({ format: 'uuid' }),
   isUrl: () => ({ format: 'uri' }),
 };
-
-const checkIsRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 const getSchemaOptions = (dtoClass: DtoClass, propertyName: string): unknown =>
   Reflect.getMetadata(DECORATORS.API_MODEL_PROPERTIES, dtoClass.prototype, propertyName);

@@ -107,7 +107,13 @@ export class TransactionCategoriesRepository {
 
   async runDeleteTransaction<T>(
     callback: (repository: TransactionCategoriesRepository) => Promise<T>,
-    runsLeft = DELETE_MAX_RUN_COUNT,
+  ): Promise<T> {
+    return this.runDeleteWithRunsLeft(callback, DELETE_MAX_RUN_COUNT);
+  }
+
+  private async runDeleteWithRunsLeft<T>(
+    callback: (repository: TransactionCategoriesRepository) => Promise<T>,
+    runsLeft: number,
   ): Promise<T> {
     try {
       return await this.runInTransaction(callback);
@@ -117,7 +123,7 @@ export class TransactionCategoriesRepository {
       }
     }
 
-    return this.runDeleteTransaction(callback, runsLeft - 1);
+    return this.runDeleteWithRunsLeft(callback, runsLeft - 1);
   }
 
   async createDefaults(userId: string): Promise<DefaultCategoriesResponseDto> {

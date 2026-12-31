@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { MAX_BULK_DELETE_IDS } from '@supertool/config/src/api-limits/transaction-bulk';
+import { ErrorCatcher } from '@supertool/port-fakes/src/ErrorCatcher';
 import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { BulkDeleteTransactionsAction } from '../api/create-bulk-delete-transactions-action';
@@ -13,7 +14,6 @@ import type { BulkDeleteResult, BulkDeleteView } from '../model/bulk-delete-resu
 
 import { BulkDeleteNotice } from './BulkDeleteNotice';
 import { BulkDeleteProvider } from './BulkDeleteProvider';
-import { ErrorCatcher } from './test-support/ErrorCatcher';
 import { TransactionSelectCheckbox } from './TransactionSelectCheckbox';
 
 const { refresh, replace, searchParams } = vi.hoisted(() => ({

@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { ErrorCatcher } from '@supertool/port-fakes/src/ErrorCatcher';
 import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { DeleteRecurringTransactionAction } from '../api/create-delete-recurring-transaction-action';
@@ -11,7 +12,6 @@ import type { PauseRecurringTransactionAction } from '../api/create-pause-recurr
 import type { ResumeRecurringTransactionAction } from '../api/create-resume-recurring-transaction-action';
 
 import { RecurringTransactionRowActions } from './RecurringTransactionRowActions';
-import { ErrorCatcher } from './test-support/ErrorCatcher';
 import { TestMessages } from './test-support/TestMessages';
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {

@@ -1,6 +1,6 @@
 # packages/port-fakes — `@supertool/port-fakes`
 
-Typed fakes of every port of `@supertool/core`, and the test helper `prepareDeferred`, for tests and stories only (T-52). It depends on `@supertool/core` only. Its users list it in `devDependencies`: the layer packages in their test files, Storybook in its stories (`package-boundaries/layer-direction`, `package-boundaries/declared-dependencies`). Source package: no build, no `exports` map, no barrel file.
+Typed fakes of every port of `@supertool/core`, and the test helpers `prepareDeferred` and `ErrorCatcher`, for tests and stories only (T-52). Of the workspace it depends on `@supertool/core` only, and React is its only library (a peer dependency, for `ErrorCatcher`). Its users list it in `devDependencies`: the layer packages in their test files, Storybook in its stories (`package-boundaries/layer-direction`, `package-boundaries/declared-dependencies`). Source package: no build, no `exports` map, no barrel file.
 
 ## Commands
 
@@ -17,10 +17,11 @@ pnpm --filter @supertool/port-fakes lint
 - `src/create-fake-proxy-ports.ts`: `createFakeProxyPorts({ checkHasSessionCookie })`.
 - `src/create-fake-backend-api.ts`, `src/create-fake-auth-gateway.ts`: the fakes of the single ports.
 - `src/prepare-deferred.ts`: `prepareDeferred<T>()` returns `{ promise, resolve }`, for a request that a test keeps pending until it calls `resolve(value)`.
+- `src/ErrorCatcher.tsx`: `ErrorCatcher`, an error boundary that shows the `digest` of the error it caught, or `no digest`, for a test of what a component lets through (a redirect, a defect).
 
 ## Facts that are not obvious
 
 - A `BackendApi` method without an answer rejects with an `Error` that names it. It is not an `AppError`, so an action or a reader lets it through and the test fails.
 - The other ports have a harmless default: auth requests succeed, `report` and `clearSessionCookies` do nothing, the proxy sees a session cookie.
-- The fakes and `prepareDeferred` do not import vitest, because Storybook runs them in a browser. A test that checks calls passes its own `vi.fn<BackendApi['users']['me']>()`.
+- The fakes and the helpers do not import vitest, because Storybook runs them in a browser. A test that checks calls passes its own `vi.fn<BackendApi['users']['me']>()`.
 - A new port, or a new method of a port, gets its fake in the same PR; the type check fails without it.

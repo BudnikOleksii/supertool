@@ -6,6 +6,8 @@ import { Logger } from 'nestjs-pino';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
+import { checkIsRecord } from '../type-guards/check-is-record';
+
 const STATUS_CODE_MAP: Readonly<Record<number, ErrorCode>> = {
   [HTTP_STATUS_CODE.BadRequest]: ErrorCode.ValidationError,
   [HTTP_STATUS_CODE.Unauthorized]: ErrorCode.Unauthorized,
@@ -22,9 +24,6 @@ const SANITIZED_INTERNAL_ERROR_MESSAGE = 'Internal server error';
 
 const checkIsClientErrorStatus = (statusCode: number): boolean =>
   statusCode >= HTTP_STATUS_CODE.BadRequest && statusCode < HTTP_STATUS_CODE.InternalServerError;
-
-const checkIsRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const checkIsErrorCode = (value: unknown): value is ErrorCode =>
   typeof value === 'string' && ERROR_CODE_SET.has(value);
