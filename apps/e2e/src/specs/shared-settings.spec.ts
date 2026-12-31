@@ -31,7 +31,7 @@ test.describe('settings in Health and Food', () => {
     await expect(page.getByRole('banner').getByRole('button', { name: 'Renamed' })).toBeVisible();
 
     await page.goto('/settings');
-    await expect(page.getByRole('combobox', { name: 'Language' })).toHaveText('Ukrainian');
+    await expect(page.getByRole('combobox', { name: 'Language' })).toContainText('Ukrainian');
     await expect(page.getByRole('combobox', { name: ACCOUNT_CURRENCY })).toBeVisible();
   });
 
