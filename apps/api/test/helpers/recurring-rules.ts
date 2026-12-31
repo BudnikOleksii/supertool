@@ -1,4 +1,4 @@
-import { expect, onTestFinished, vi } from 'vitest';
+import { expect, onTestFinished } from 'vitest';
 
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
@@ -9,6 +9,7 @@ import {
   authClient,
   httpClient,
   requirePool,
+  setNow,
   startApiWithoutTimer,
   STORED_ON,
 } from './fixed-date-api.js';
@@ -209,10 +210,6 @@ export const holdRule = async (id: string): Promise<{ release: () => Promise<voi
       client.release();
     },
   };
-};
-
-export const setNow = (moment: string): void => {
-  vi.setSystemTime(new Date(moment));
 };
 
 export const signInOn = async (moment: string, account: Account): Promise<Account> => {

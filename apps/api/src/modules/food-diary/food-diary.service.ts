@@ -8,8 +8,10 @@ import { checkIsCalendarDate } from '@supertool/core/src/primitives/date/calenda
 
 import type { Env } from '../../app/env.schema';
 import type { CreateDiaryEntryDto } from './dtos/create-diary-entry.dto';
+import type { DailyLimitResponseDto } from './dtos/daily-limit-response.dto';
 import type { DiaryDayResponseDto } from './dtos/diary-day-response.dto';
 import type { DiaryEntryResponseDto } from './dtos/diary-entry-response.dto';
+import type { SetDailyLimitDto } from './dtos/set-daily-limit.dto';
 import type { UpdateDiaryEntryDto } from './dtos/update-diary-entry.dto';
 import type { CreateEntryInput, EntryChange } from './food-diary.repository';
 import type { DishEntryInput, FoodEntryInput } from './parse-entry-input';
@@ -153,18 +155,29 @@ export class FoodDiaryService {
     }
   }
 
+  async setDailyLimit(
+    userId: string,
+    { calories }: SetDailyLimitDto,
+  ): Promise<DailyLimitResponseDto> {
+    return this.repository.saveDailyLimit(userId, { calories, startDate: this.getToday() });
+  }
+
   private getToday(): string {
     return getDateInTimeZone({ now: new Date(), timeZone: this.env.APP_TIME_ZONE });
   }
 
   private async readDay({ userId, date, today }: ReadDayInput): Promise<DiaryDayResponseDto> {
-    const entryList = await this.repository.findAllByUserIdAndDate(userId, date);
+    const [entryList, dailyLimit] = await Promise.all([
+      this.repository.findAllByUserIdAndDate(userId, date),
+      this.repository.findDailyLimitByUserIdAndDate(userId, date),
+    ]);
 
     return {
       date,
       isToday: date === today,
       entryList,
       calories: entryList.reduce((total, { calories }) => total + calories, 0),
+      dailyLimit,
     };
   }
 

@@ -45,6 +45,7 @@ const TODAY: DiaryDayResponseDto = {
   isToday: true,
   entryList: [],
   calories: 0,
+  dailyLimit: null,
 };
 const YESTERDAY = {
   ...TODAY,
@@ -65,6 +66,7 @@ const { foodDiary: API, dishes: DISHES_API } = createFakeBackendApi({
 });
 const recordAction = vi.fn<Props['recordFoodAction']>();
 const recordDishAction = vi.fn<Props['recordDishAction']>();
+const setLimitAction = vi.fn<Props['setDailyLimitAction']>();
 const updateAction = vi.fn<Props['updateEntryAction']>();
 const deleteAction = vi.fn<Props['deleteEntryAction']>();
 
@@ -83,6 +85,7 @@ const renderScreen = async (date?: string) =>
         recordFoodAction={recordAction}
         recordDishAction={recordDishAction}
         recordNewDishAction={vi.fn()}
+        setDailyLimitAction={setLimitAction}
         updateEntryAction={updateAction}
         deleteEntryAction={deleteAction}
       />,
@@ -104,6 +107,7 @@ beforeEach(() => {
   getDay.mockResolvedValue(YESTERDAY);
   answerDishes([]);
   recordAction.mockResolvedValue(DONE);
+  setLimitAction.mockResolvedValue(DONE);
   updateAction.mockResolvedValue(DONE);
   deleteAction.mockResolvedValue(DONE);
 });
@@ -129,10 +133,42 @@ describe('DiaryScreen', () => {
     await renderScreen(YESTERDAY.date);
 
     expect(getHeadingList()).toEqual(['Diary', 'Wednesday, December 30, 2026']);
-    expect(screen.getByRole('status').textContent).toBe('80 kcal');
+    expect(screen.getByRole('status').textContent).toBe('80 kcalNo limit');
+    expect(screen.queryByRole('button', { name: 'Set a daily limit' })).toBeNull();
     expect(screen.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
       'Apple80 kcal',
     ]);
+  });
+
+  it.each([
+    { calories: 600, text: '600 of 2,000 kcal1,400 left' },
+    { calories: 2000, text: '2,000 of 2,000 kcal0 left' },
+    { calories: 2150, text: '2,150 of 2,000 kcal150 kcal over the limit' },
+  ])('compares $calories kcal with the limit of the day', async ({ calories, text }) => {
+    getToday.mockResolvedValue({ ...TODAY, calories, dailyLimit: 2000 });
+    await renderScreen();
+
+    expect(screen.getByRole('status').textContent).toBe(text);
+  });
+
+  it('shows the limit of a past day, but does not let it change', async () => {
+    getDay.mockResolvedValue({ ...YESTERDAY, dailyLimit: 1800 });
+    await renderScreen(YESTERDAY.date);
+
+    expect(screen.getByRole('status').textContent).toBe('80 of 1,800 kcal1,720 left');
+    expect(screen.queryByRole('button', { name: 'Change the daily limit' })).toBeNull();
+  });
+
+  it('sets the limit of today with the action of its host', async () => {
+    await renderScreen();
+    await press('Set a daily limit');
+    fireEvent.change(screen.getByLabelText('Limit for a day, kcal'), { target: { value: '2000' } });
+    await press('Save');
+
+    expect(setLimitAction).toHaveBeenCalledExactlyOnceWith({
+      values: { calories: '2000' },
+      shownDate: TODAY.date,
+    });
   });
 
   it('shows an error and no form when the day cannot be read', async () => {

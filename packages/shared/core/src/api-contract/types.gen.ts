@@ -439,6 +439,22 @@ export type DiaryDayResponseDto = {
      * The total of the entries
      */
     calories: number;
+    /**
+     * The limit in force on this day; null before the first limit
+     */
+    dailyLimit: number | null;
+};
+
+export type SetDailyLimitDto = {
+    calories: number;
+};
+
+export type DailyLimitResponseDto = {
+    calories: number;
+    /**
+     * The first day with this limit
+     */
+    startDate: string;
 };
 
 export type HealthCheckData = {
@@ -1396,3 +1412,23 @@ export type DiaryDaysFindOneResponses = {
 };
 
 export type DiaryDaysFindOneResponse = DiaryDaysFindOneResponses[keyof DiaryDaysFindOneResponses];
+
+export type DailyLimitSetData = {
+    body: SetDailyLimitDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/daily-limit';
+};
+
+export type DailyLimitSetErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+};
+
+export type DailyLimitSetError = DailyLimitSetErrors[keyof DailyLimitSetErrors];
+
+export type DailyLimitSetResponses = {
+    200: DailyLimitResponseDto;
+};
+
+export type DailyLimitSetResponse = DailyLimitSetResponses[keyof DailyLimitSetResponses];

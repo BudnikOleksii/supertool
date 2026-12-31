@@ -42,6 +42,8 @@ const repository = {
   create: vi.fn(),
   update: vi.fn(),
   delete: vi.fn(),
+  findDailyLimitByUserIdAndDate: vi.fn(),
+  saveDailyLimit: vi.fn(),
 };
 const dishesService = { findOne: vi.fn() };
 
@@ -63,6 +65,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(MOMENT), toFake: ['Date'] });
   dishesService.findOne.mockResolvedValue(DISH);
   repository.create.mockResolvedValue(DISH_ENTRY);
+  repository.findDailyLimitByUserIdAndDate.mockResolvedValue(null);
   repository.update.mockResolvedValue(DISH_ENTRY);
 });
 
@@ -83,6 +86,7 @@ describe('FoodDiaryService: a day', () => {
       isToday: true,
       entryList: [DISH_ENTRY, FOOD_ENTRY],
       calories: DISH_ENTRY.calories + FOOD_ENTRY.calories,
+      dailyLimit: null,
     });
     expect(repository.findAllByUserIdAndDate).toHaveBeenCalledWith(USER_ID, date);
   });
@@ -96,6 +100,7 @@ describe('FoodDiaryService: a day', () => {
       isToday: false,
       entryList: [],
       calories: 0,
+      dailyLimit: null,
     });
   });
 
@@ -108,6 +113,25 @@ describe('FoodDiaryService: a day', () => {
       expect(repository.findAllByUserIdAndDate).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('FoodDiaryService: the daily limit', () => {
+  it.each([
+    ['Europe/Kyiv', '2026-12-29'],
+    ['America/New_York', '2026-12-28'],
+  ])('starts today in the time zone %s', async (timeZone, startDate) => {
+    const service = await createService(timeZone);
+    repository.saveDailyLimit.mockResolvedValue({ calories: 2000, startDate });
+
+    await expect(service.setDailyLimit(USER_ID, { calories: 2000 })).resolves.toEqual({
+      calories: 2000,
+      startDate,
+    });
+    expect(repository.saveDailyLimit).toHaveBeenCalledExactlyOnceWith(USER_ID, {
+      calories: 2000,
+      startDate,
+    });
+  });
 });
 
 describe('FoodDiaryService: a new entry', () => {

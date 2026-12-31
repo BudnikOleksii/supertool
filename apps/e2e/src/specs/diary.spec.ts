@@ -88,6 +88,7 @@ test.describe('the diary of a day', () => {
     await expect(page).toHaveURL(DAY_URL_PATTERN);
     await expect(page.getByRole('button', { name: 'Next day' })).toBeEnabled();
 
+    await expect(getTotal(page)).toHaveText('0 kcalNo limit');
     await recordFood(page, '300', 'Pizza');
     await expect(getRows(page)).toHaveText(['Pizza300 kcal']);
     await page.reload();
@@ -199,5 +200,28 @@ test.describe('the dishes in the diary', () => {
     await expect(getTotal(page)).toHaveText('125 kcal');
     await getDish(page).click();
     await expect(page.getByText('No dishes found')).toBeVisible();
+  });
+});
+
+test.describe('the daily limit', () => {
+  test('shows what is left and then what is over it', async ({ page }) => {
+    await page.goto(DIARY_URL);
+    await page.getByRole('button', { name: 'Set a daily limit' }).click();
+    await page.getByLabel('Limit for a day, kcal').fill('500');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(getTotal(page)).toHaveText('0 of 500 kcal500 left');
+
+    await recordFood(page, '500', '');
+    await expect(getTotal(page)).toHaveText('500 of 500 kcal0 left');
+    await recordFood(page, '150', '');
+    await expect(getTotal(page)).toHaveText('650 of 500 kcal150 kcal over the limit');
+
+    await page.getByRole('button', { name: 'Change the daily limit' }).click();
+    await page.getByLabel('Limit for a day, kcal').fill('700');
+    await page.keyboard.press('Enter');
+    await expect(getTotal(page)).toHaveText('650 of 700 kcal50 left');
+
+    await page.getByRole('button', { name: 'Previous day' }).click();
+    await expect(getTotal(page)).toHaveText('0 kcalNo limit');
   });
 });

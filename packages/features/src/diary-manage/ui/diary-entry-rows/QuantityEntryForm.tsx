@@ -9,8 +9,8 @@ import type { QuantityFormValues } from '../../model/quantity-form-schema';
 import type { EntryFormProps } from './entry-form-props';
 
 import { QUANTITY_FORM_SCHEMA_BY_MEASURE } from '../../model/quantity-form-schema';
+import { EntryFormFrame } from '../entry-field/EntryFormFrame';
 import { QuantityField } from '../entry-field/QuantityField';
-import { EntryFormFrame } from './EntryFormFrame';
 
 interface Props extends EntryFormProps {
   measure: DishMeasure;

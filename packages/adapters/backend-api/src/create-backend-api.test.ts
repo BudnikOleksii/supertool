@@ -80,6 +80,13 @@ const DATA_REQUEST_CASE_LIST: RequestCase[] = [
     body: { quantity: 1.5 },
   },
   {
+    name: 'foodDiary.setDailyLimit',
+    call: (api) => api.foodDiary.setDailyLimit({ calories: 2000 }),
+    method: 'PUT',
+    url: '/api/v1/daily-limit',
+    body: { calories: 2000 },
+  },
+  {
     name: 'dishes.findAll',
     call: (api) => api.dishes.findAll({ page: 2, limit: 50, search: 'a&b ї' }),
     method: 'GET',

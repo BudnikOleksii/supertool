@@ -49,7 +49,7 @@ const changeEntry = createUpdateEntryAction(PORTS);
 const deleteEntry = createDeleteEntryAction(PORTS);
 
 const answerToday = (date: string): void => {
-  getToday.mockResolvedValue({ date, isToday: true, entryList: [], calories: 0 });
+  getToday.mockResolvedValue({ date, isToday: true, entryList: [], calories: 0, dailyLimit: null });
 };
 
 beforeEach(() => {

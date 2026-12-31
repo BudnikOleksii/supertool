@@ -53,6 +53,7 @@ export const createFakeBackendApi = (overrides: FakeBackendApiOverrides = {}): B
     createEntry: createUnansweredMethod('foodDiary.createEntry'),
     updateEntry: createUnansweredMethod('foodDiary.updateEntry'),
     removeEntry: createUnansweredMethod('foodDiary.removeEntry'),
+    setDailyLimit: createUnansweredMethod('foodDiary.setDailyLimit'),
     ...overrides.foodDiary,
   },
   analytics: {

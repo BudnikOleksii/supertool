@@ -197,7 +197,7 @@ Entities never import each other. Where a transaction row needs a category label
 | `transactions-export` | Export menu, download helper, export action, result and filter types | `ui`, `api`, `model` |
 | `period-select` | Month navigator | `ui` |
 | `categories-manage` | Category tree, form, delete dialog, create/update/delete actions, form schema | `ui`, `api`, `model` |
-| `diary-manage` | One day of the food diary: the way to another day, the total, the form for a dish, a new dish or one-off food, the entries with their edit and delete dialogs, record/update/delete actions, search-param parsing | `ui`, `api`, `model` |
+| `diary-manage` | One day of the food diary: the way to another day, the total and the daily limit, the form for a dish, a new dish or one-off food, the entries with their edit and delete dialogs, record/update/delete actions, search-param parsing | `ui`, `api`, `model` |
 | `dishes-manage` | One page of the dishes with the search and the paging, the row with its delete dialog, one form for a new and a stored dish in a dialog above the list, create/update/delete actions, search-param parsing | `ui`, `api`, `model` |
 | `profile` | Profile form (names), update-profile, update-locale | `ui`, `api`, `model` |
 | `delete-account` | Danger-zone section, type-to-confirm schema, delete-account action | `ui`, `api`, `model` |
@@ -328,6 +328,7 @@ export interface FoodDiaryApi {
   createEntry: (body: CreateDiaryEntryDto) => Promise<DiaryEntryResponseDto>;
   updateEntry: (id: string, body: UpdateDiaryEntryDto) => Promise<DiaryEntryResponseDto>;
   removeEntry: (id: string) => Promise<void>;
+  setDailyLimit: (body: SetDailyLimitDto) => Promise<DailyLimitResponseDto>;
 }
 
 export interface AnalyticsApi {

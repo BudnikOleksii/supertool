@@ -9,8 +9,8 @@ import type { FoodFormValues } from '../../model/food-form-schema';
 import type { EntryFormProps } from './entry-form-props';
 
 import { foodFormSchema } from '../../model/food-form-schema';
+import { EntryFormFrame } from '../entry-field/EntryFormFrame';
 import { FoodFields } from '../entry-field/FoodFields';
-import { EntryFormFrame } from './EntryFormFrame';
 
 interface Props extends EntryFormProps {
   entry: DiaryEntryResponseDto;

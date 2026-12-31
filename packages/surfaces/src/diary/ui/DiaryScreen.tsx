@@ -9,6 +9,7 @@ import type { DeleteEntryAction } from '@supertool/features/src/diary-manage/api
 import type { RecordDishAction } from '@supertool/features/src/diary-manage/api/create-record-dish-action';
 import type { RecordFoodAction } from '@supertool/features/src/diary-manage/api/create-record-food-action';
 import type { RecordNewDishAction } from '@supertool/features/src/diary-manage/api/create-record-new-dish-action';
+import type { SetDailyLimitAction } from '@supertool/features/src/diary-manage/api/create-set-daily-limit-action';
 import type { UpdateEntryAction } from '@supertool/features/src/diary-manage/api/create-update-entry-action';
 import { DiaryDay } from '@supertool/features/src/diary-manage/ui/DiaryDay';
 import { DiaryDaySkeleton } from '@supertool/features/src/diary-manage/ui/DiaryDaySkeleton';
@@ -24,6 +25,7 @@ interface Props {
   recordFoodAction: RecordFoodAction;
   recordDishAction: RecordDishAction;
   recordNewDishAction: RecordNewDishAction;
+  setDailyLimitAction: SetDailyLimitAction;
   updateEntryAction: UpdateEntryAction;
   deleteEntryAction: DeleteEntryAction;
 }
@@ -38,6 +40,7 @@ export const DiaryScreen: FC<Props> = ({
   recordFoodAction,
   recordDishAction,
   recordNewDishAction,
+  setDailyLimitAction,
   updateEntryAction,
   deleteEntryAction,
 }) => {
@@ -57,6 +60,7 @@ export const DiaryScreen: FC<Props> = ({
           recordFoodAction={recordFoodAction}
           recordDishAction={recordDishAction}
           recordNewDishAction={recordNewDishAction}
+          setLimitAction={setDailyLimitAction}
           updateAction={updateEntryAction}
           deleteAction={deleteEntryAction}
         />
