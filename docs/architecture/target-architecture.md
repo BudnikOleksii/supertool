@@ -22,7 +22,7 @@ packages/
 ├── entities/       @supertool/entities        one slice per domain concept
 ├── shared/                                    the shared layer: one package per segment
 │   ├── ui/         @supertool/ui              design-system components, tokens
-│   ├── lib/        @supertool/lib             strict-context, ports-context, action-state, i18n-navigation, debounce, focus-after-pending
+│   ├── lib/        @supertool/lib             strict-context, ports-context, action-state, i18n-navigation, debounce, focus-after-pending, search-field
 │   ├── config/     @supertool/config          constants, routes, tools registry, API limits
 │   └── core/       @supertool/core            ports, app-error, primitives, api-contract
 │
@@ -314,6 +314,13 @@ export interface CategoriesApi {
   remove: (id: string, body: DeleteCategoryDto) => Promise<void>;
 }
 
+export interface DishesApi {
+  findAll: (query: DishListQuery) => Promise<DishListResponseDto>;
+  create: (body: CreateDishDto) => Promise<DishResponseDto>;
+  update: (id: string, body: UpdateDishDto) => Promise<DishResponseDto>;
+  remove: (id: string) => Promise<void>;
+}
+
 export interface AnalyticsApi {
   getMonthlySummary: (query: DateRangeQuery) => Promise<MonthlySummaryResponseDto>;
   getCategoryBreakdown: (query: DateRangeQuery) => Promise<CategoryBreakdownResponseDto>;
@@ -333,6 +340,7 @@ export interface BackendApi {
   transactions: TransactionsApi;
   recurringTransactions: RecurringTransactionsApi;
   categories: CategoriesApi;
+  dishes: DishesApi;
   analytics: AnalyticsApi;
   users: UsersApi;
 }
