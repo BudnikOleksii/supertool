@@ -39,7 +39,6 @@ const TOOL: ToolConfig = {
   nameKey: 'appFrame.tools.moneyTracker',
   navItemList: [{ href: '/dashboard', labelKey: 'dashboard' }],
   hasOnboarding: true,
-  hasSettings: true,
 };
 
 const TOOL_URL_MAP = {

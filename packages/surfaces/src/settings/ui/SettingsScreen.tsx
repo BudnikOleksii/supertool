@@ -22,12 +22,14 @@ import styles from './SettingsScreen.module.scss';
 
 interface Props {
   profile: UserResponseDto;
+  hasCurrency: boolean;
   updateProfileAction: UpdateProfileAction;
   deleteAccountAction: DeleteAccountAction;
 }
 
 export const SettingsScreen: FC<Props> = ({
   profile,
+  hasCurrency,
   updateProfileAction,
   deleteAccountAction,
 }) => {
@@ -38,10 +40,16 @@ export const SettingsScreen: FC<Props> = ({
       <Card className={styles.card}>
         <CardHeader>
           <CardTitle tag="h1">{translate('title')}</CardTitle>
-          <CardDescription>{translate('description')}</CardDescription>
+          <CardDescription>
+            {translate(hasCurrency ? 'description' : 'descriptionWithoutCurrency')}
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <ProfileForm profile={profile} updateAction={updateProfileAction} />
+          <ProfileForm
+            profile={profile}
+            hasCurrency={hasCurrency}
+            updateAction={updateProfileAction}
+          />
         </CardContent>
       </Card>
       <Card className={styles.card}>

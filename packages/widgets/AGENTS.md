@@ -24,8 +24,7 @@ pnpm --filter @supertool/widgets lint
 
 ## Rules
 
-- **The list of tools** (`ToolNav`): the open tool has `aria-current="true"` on all of its pages and a client-side link to its start. Another tool is another origin, so its link is a plain `<a>`, with the locale prefix added by hand. `aria-current="page"` stays for the one page link.
-- **`onOpenSettings`** is optional: without it the user menu has no settings.
+- **The list of tools** (`ToolNav`): the open tool has `aria-current="true"` on all of its pages and a client-side link to its start. Another tool is another origin, so its link is a plain `<a>`, with the locale prefix added by hand, for the default language too: an address without a prefix opens in the language of the cookie, which another tab may have changed. `aria-current="page"` stays for the one page link.
 - **The active item** of the sidebar comes from `getActiveHref`: the longest `href` that is the page or a page above it.
 - **`SidebarContext`** is private to the slice (T-53): `ui/app-shell/sidebar/sidebar-context`. Nothing outside the frame reads whether the sidebar is open.
 - **The language switch** lives in `AppShell`, for both places that offer it: it waits for `onLocaleChange`, then opens the same path with its query in the new language, also when `onLocaleChange` rejects. It reads the query from `location` at the moment of the choice: `useSearchParams` would render the whole frame again on every filter.

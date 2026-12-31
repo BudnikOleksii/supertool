@@ -24,7 +24,7 @@ export interface AppShellProps extends PropsWithChildren {
   userName?: string | undefined;
   footer?: ReactNode;
   onLocaleChange: (locale: LocaleCode) => void | Promise<void>;
-  onOpenSettings?: (() => void) | undefined;
+  onOpenSettings: () => void;
   onSignOut: () => void;
 }
 

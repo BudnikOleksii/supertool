@@ -68,6 +68,12 @@ Every page SHALL list the tools, Money Tracker and Health and Food, and SHALL ma
 - WHEN the user chooses the other tool
 - THEN the other tool opens in Ukrainian
 
+#### Scenario: Another tab is in another language
+
+- GIVEN a page in English, and a page in Ukrainian that was opened later in another tab
+- WHEN the user chooses the other tool on the English page
+- THEN the other tool opens in English
+
 ### Requirement: The sidebar leads to the pages of the tool
 
 The sidebar SHALL show a link for every page and a button for every group of pages. A group SHALL open and close with its button. A page that does not exist yet SHALL be shown as disabled and SHALL NOT be a link.
@@ -185,19 +191,13 @@ On a narrow screen the navigation SHALL be off screen until the user opens it wi
 
 ### Requirement: The user menu leads to the settings and to the sign-out
 
-The user menu SHALL carry the name of the user and SHALL offer the sign-out and, in a tool that has a settings page, that page. Health and Food has none yet.
+The user menu SHALL carry the name of the user and SHALL offer the settings page of the open tool and the sign-out.
 
 #### Scenario: The settings are opened
 
 - GIVEN the open user menu
 - WHEN the user chooses "Settings"
 - THEN the settings page opens
-
-#### Scenario: A tool without settings
-
-- GIVEN a signed-in user in Health and Food
-- WHEN the user opens the user menu
-- THEN it offers the theme, the language and the sign-out, and no settings
 
 #### Scenario: The user signs out
 

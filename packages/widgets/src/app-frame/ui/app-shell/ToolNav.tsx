@@ -5,7 +5,6 @@ import type { FC } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
-import { DEFAULT_LOCALE } from '@supertool/config/src/i18n/locales';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 
@@ -17,8 +16,8 @@ export interface ToolNavProps {
   tools: ToolLink[];
 }
 
-const getLocalizedToolUrl = (url: string, locale: string): string =>
-  locale === DEFAULT_LOCALE ? url : `${url}/${locale}`;
+// Without a prefix the other tool takes the language of the cookie, which another tab may have changed.
+const getLocalizedToolUrl = (url: string, locale: string): string => `${url}/${locale}`;
 
 export const ToolNav: FC<ToolNavProps> = ({ tools }) => {
   const translate = useTranslations();

@@ -68,7 +68,7 @@ const renderWithMessages = (ui: ReactNode): RenderResult =>
   });
 
 const renderForm = (profile: UserResponseDto = PROFILE): RenderResult =>
-  renderWithMessages(<ProfileForm profile={profile} updateAction={updateProfile} />);
+  renderWithMessages(<ProfileForm profile={profile} hasCurrency updateAction={updateProfile} />);
 
 const typeInto = (label: string, value: string): void => {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -247,6 +247,37 @@ describe('ProfileForm: the currency field', () => {
         .getAttribute('aria-activedescendant'),
     ).toBe(screen.getByRole('option', { name: 'USD' }).id);
   });
+});
+
+describe('ProfileForm: a tool without a currency', () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it.each([null, 'USD'] as const)(
+    'shows no currency and sends none when the stored one is %j',
+    async (defaultCurrency) => {
+      updateProfile.mockResolvedValue({ status: 'success' });
+      renderWithMessages(
+        <ProfileForm
+          profile={{ ...PROFILE, defaultCurrency }}
+          hasCurrency={false}
+          updateAction={updateProfile}
+        />,
+      );
+
+      expect(document.body.textContent).not.toMatch(/currenc|USD/iu);
+      typeInto('First name', 'Anna');
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+      await screen.findByText('Your profile has been updated.');
+      expect(updateProfile).toHaveBeenCalledExactlyOnceWith({
+        firstName: 'Anna',
+        lastName: 'Smith',
+        locale: 'en',
+      });
+    },
+  );
 });
 
 describe('ProfileForm: name limit', () => {

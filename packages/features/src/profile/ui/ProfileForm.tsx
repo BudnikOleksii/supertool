@@ -34,10 +34,11 @@ import styles from './ProfileForm.module.scss';
 
 interface Props {
   profile: UserResponseDto;
+  hasCurrency: boolean;
   updateAction: UpdateProfileAction;
 }
 
-export const ProfileForm: FC<Props> = ({ profile, updateAction }) => {
+export const ProfileForm: FC<Props> = ({ profile, hasCurrency, updateAction }) => {
   const translate = useTranslations(I18N_NAMESPACE.profile);
   const translateError = useTranslations(`${I18N_NAMESPACE.profile}.errors`);
   const {
@@ -49,7 +50,7 @@ export const ProfileForm: FC<Props> = ({ profile, updateAction }) => {
     visibleState,
     dismissMessage,
     handleFormSubmit,
-  } = useProfileForm({ profile, updateAction });
+  } = useProfileForm({ profile, hasCurrency, updateAction });
 
   const localeOptionList = LOCALE_CODE_LIST.map((code) => ({
     value: code,
@@ -149,38 +150,42 @@ export const ProfileForm: FC<Props> = ({ profile, updateAction }) => {
             )}
           </Field>
 
-          <Field>
-            <FieldLabel>
-              <FieldTitle>{translate('defaultCurrencyLabel')}</FieldTitle>
-            </FieldLabel>
-            <FieldContent>
-              <Controller
-                name="defaultCurrency"
-                control={control}
-                render={({ field }) => (
-                  <Combobox
-                    optionList={CURRENCY_OPTION_LIST}
-                    value={field.value ?? ''}
-                    onValueChange={(value) => {
-                      if (value === '') {
-                        return;
-                      }
+          {hasCurrency && (
+            <Field>
+              <FieldLabel>
+                <FieldTitle>{translate('defaultCurrencyLabel')}</FieldTitle>
+              </FieldLabel>
+              <FieldContent>
+                <Controller
+                  name="defaultCurrency"
+                  control={control}
+                  render={({ field }) => (
+                    <Combobox
+                      optionList={CURRENCY_OPTION_LIST}
+                      value={field.value ?? ''}
+                      onValueChange={(value) => {
+                        if (value === '') {
+                          return;
+                        }
 
-                      field.onChange(value);
-                    }}
-                    placeholder={translate('defaultCurrencyPlaceholder')}
-                    searchLabel={translate('defaultCurrencySearchLabel')}
-                    emptyMessage={translate('defaultCurrencyEmptyMessage')}
-                    error={Boolean(errors.defaultCurrency)}
-                  />
-                )}
-              />
-            </FieldContent>
-            <FieldDescription>{translate('defaultCurrencyDescription')}</FieldDescription>
-            {errors.defaultCurrency?.message && (
-              <FieldError errors={[{ message: translateError(errors.defaultCurrency.message) }]} />
-            )}
-          </Field>
+                        field.onChange(value);
+                      }}
+                      placeholder={translate('defaultCurrencyPlaceholder')}
+                      searchLabel={translate('defaultCurrencySearchLabel')}
+                      emptyMessage={translate('defaultCurrencyEmptyMessage')}
+                      error={Boolean(errors.defaultCurrency)}
+                    />
+                  )}
+                />
+              </FieldContent>
+              <FieldDescription>{translate('defaultCurrencyDescription')}</FieldDescription>
+              {errors.defaultCurrency?.message && (
+                <FieldError
+                  errors={[{ message: translateError(errors.defaultCurrency.message) }]}
+                />
+              )}
+            </Field>
+          )}
         </FieldGroup>
       </FieldSet>
 

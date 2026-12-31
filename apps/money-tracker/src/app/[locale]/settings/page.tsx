@@ -27,6 +27,7 @@ const SettingsPage: FC<Props> = async (props) => {
   return (
     <SettingsScreen
       profile={profile}
+      hasCurrency
       updateProfileAction={updateProfile}
       deleteAccountAction={deleteAccount}
     />
