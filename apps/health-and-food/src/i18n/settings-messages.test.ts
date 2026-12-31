@@ -21,7 +21,6 @@ describe('the texts of the settings', () => {
     expect(textList.filter((text) => /currenc|валют/iu.test(text))).toEqual([]);
   });
 
-  // Money Tracker shows the same two texts: `pnpm i18n:parity` compares them.
   it.each(['en', 'uk'] as const)('name both tools before a deletion in %s', async (locale) => {
     const messages = await getMessagesByLocale(locale);
 

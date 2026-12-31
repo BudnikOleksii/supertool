@@ -16,7 +16,6 @@ export interface ToolNavProps {
   tools: ToolLink[];
 }
 
-// Without a prefix the other tool takes the language of the cookie, which another tab may have changed.
 const getLocalizedToolUrl = (url: string, locale: string): string => `${url}/${locale}`;
 
 export const ToolNav: FC<ToolNavProps> = ({ tools }) => {
