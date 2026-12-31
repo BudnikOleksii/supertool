@@ -28,11 +28,9 @@ vi.mock('@supertool/widgets/src/app-frame/ui/AppShell', () => ({
       <button type="button" onClick={onSignOut}>
         sign out
       </button>
-      {onOpenSettings !== undefined && (
-        <button type="button" onClick={onOpenSettings}>
-          open the settings
-        </button>
-      )}
+      <button type="button" onClick={onOpenSettings}>
+        open the settings
+      </button>
       <button
         type="button"
         onClick={() => {
@@ -68,13 +66,7 @@ describe('AppShellSection', () => {
   it('signs out through the auth port, then goes to sign-in and refreshes', async () => {
     signOut.mockResolvedValue(undefined);
     render(
-      <AppShellSection
-        tools={[]}
-        hasSettings
-        navItemList={NAV_ITEM_FIXTURE_LIST}
-        isSignedIn
-        userName="Ada"
-      />,
+      <AppShellSection tools={[]} navItemList={NAV_ITEM_FIXTURE_LIST} isSignedIn userName="Ada" />,
       {
         wrapper: PortsWrapper,
       },
@@ -93,13 +85,7 @@ describe('AppShellSection', () => {
 
   it('opens the settings page', () => {
     render(
-      <AppShellSection
-        tools={[]}
-        hasSettings
-        navItemList={NAV_ITEM_FIXTURE_LIST}
-        isSignedIn
-        userName="Ada"
-      />,
+      <AppShellSection tools={[]} navItemList={NAV_ITEM_FIXTURE_LIST} isSignedIn userName="Ada" />,
       {
         wrapper: PortsWrapper,
       },
@@ -110,28 +96,10 @@ describe('AppShellSection', () => {
     expect(router.push).toHaveBeenCalledExactlyOnceWith('/settings');
   });
 
-  it('offers no settings in a tool without a settings page', () => {
-    render(
-      <AppShellSection
-        tools={[]}
-        hasSettings={false}
-        navItemList={NAV_ITEM_FIXTURE_LIST}
-        isSignedIn
-        userName="Ada"
-      />,
-      { wrapper: PortsWrapper },
-    );
-
-    expect(screen.queryByRole('button', { name: 'open the settings' })).toBeNull();
-  });
-
   it('saves the chosen locale of a signed-in user who has not finished the onboarding', () => {
-    render(
-      <AppShellSection tools={[]} hasSettings navItemList={NAV_ITEM_FIXTURE_LIST} isSignedIn />,
-      {
-        wrapper: PortsWrapper,
-      },
-    );
+    render(<AppShellSection tools={[]} navItemList={NAV_ITEM_FIXTURE_LIST} isSignedIn />, {
+      wrapper: PortsWrapper,
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'switch to Ukrainian' }));
 
@@ -139,17 +107,9 @@ describe('AppShellSection', () => {
   });
 
   it('sends no request for the chosen locale of a visitor', () => {
-    render(
-      <AppShellSection
-        tools={[]}
-        hasSettings
-        navItemList={NAV_ITEM_FIXTURE_LIST}
-        isSignedIn={false}
-      />,
-      {
-        wrapper: PortsWrapper,
-      },
-    );
+    render(<AppShellSection tools={[]} navItemList={NAV_ITEM_FIXTURE_LIST} isSignedIn={false} />, {
+      wrapper: PortsWrapper,
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'switch to Ukrainian' }));
 
@@ -161,7 +121,6 @@ describe('AppShellSection', () => {
     render(
       <AppShellSection
         tools={[]}
-        hasSettings
         navItemList={NAV_ITEM_FIXTURE_LIST}
         isSignedIn={false}
         landingFooter={LANDING_FOOTER}
@@ -179,7 +138,6 @@ describe('AppShellSection', () => {
     render(
       <AppShellSection
         tools={[]}
-        hasSettings
         navItemList={NAV_ITEM_FIXTURE_LIST}
         isSignedIn={false}
         landingFooter={LANDING_FOOTER}

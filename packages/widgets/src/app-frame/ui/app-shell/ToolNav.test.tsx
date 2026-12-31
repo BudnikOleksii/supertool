@@ -44,7 +44,7 @@ const renderToolNav = (locale: string): void => {
 
 describe('ToolNav', () => {
   it.each([
-    { locale: 'en', href: 'http://food.test' },
+    { locale: 'en', href: 'http://food.test/en' },
     { locale: 'uk', href: 'http://food.test/uk' },
   ])('opens the other tool in the same tab and in $locale', ({ locale, href }) => {
     renderToolNav(locale);

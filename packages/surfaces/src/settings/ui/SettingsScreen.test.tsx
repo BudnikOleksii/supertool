@@ -28,6 +28,7 @@ const MESSAGES = {
   settingsSurface: {
     title: 'Profile settings',
     description: 'Update your name, language, and default currency.',
+    descriptionWithoutCurrency: 'Update your name and language.',
     changePasswordTitle: 'Change password',
     changePasswordDescription: 'Update the password you use to sign in.',
     dangerZoneTitle: 'Danger zone',
@@ -84,11 +85,12 @@ const PROFILE: UserResponseDto = {
 const updateProfile = vi.fn<UpdateProfileAction>();
 const deleteAccount = vi.fn<DeleteAccountAction>();
 
-const renderScreen = (): void => {
+const renderScreen = (hasCurrency = true): void => {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <SettingsScreen
         profile={PROFILE}
+        hasCurrency={hasCurrency}
         updateProfileAction={updateProfile}
         deleteAccountAction={deleteAccount}
       />
@@ -109,6 +111,13 @@ describe('SettingsScreen', () => {
     expect(document.body.textContent).toMatch(
       /Profile settings.*Save changes.*Change password.*Save the password.*Danger zone.*Delete account/u,
     );
+  });
+
+  it('mentions no currency in a tool without one', () => {
+    renderScreen(false);
+
+    screen.getByText('Update your name and language.');
+    expect(document.body.textContent).not.toMatch(/currenc/iu);
   });
 
   it('saves the profile with the action of its host', async () => {

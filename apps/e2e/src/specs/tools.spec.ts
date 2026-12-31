@@ -63,7 +63,7 @@ test.describe('two tools with one session', () => {
     await expect(page).toHaveURL(DIARY_URL);
     await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toBeVisible();
     await page.getByRole('button', { name: account.firstName }).click();
-    await expect(page.getByRole('menuitem')).toHaveText(['Sign out']);
+    await expect(page.getByRole('menuitem')).toHaveText(['Settings', 'Sign out']);
     await page.keyboard.press('Escape');
 
     await page.getByRole('link', { name: 'Money Tracker' }).click();
@@ -76,6 +76,19 @@ test.describe('two tools with one session', () => {
 
     await expect(page).toHaveURL(`${HEALTH_AND_FOOD_URL}/uk/sign-in`);
     await expect(page).toHaveTitle("Вхід — Здоров'я та харчування");
+  });
+
+  test('keeps English on the way when another tab was in Ukrainian', async ({ page, context }) => {
+    await page.goto('/sign-in');
+
+    const otherTab = await context.newPage();
+    await otherTab.goto('/uk/sign-in');
+    await expect(otherTab).toHaveTitle(/^Вхід/u);
+
+    await page.getByRole('link', { name: 'Health and Food' }).click();
+
+    await expect(page).toHaveURL(`${HEALTH_AND_FOOD_URL}/sign-in`);
+    await expect(page).toHaveTitle('Sign in — Health and Food');
   });
 
   test('opens the diary after a sign-in in Health and Food', async ({ page }) => {

@@ -29,7 +29,6 @@ export const AppFrame: FC<Props> = ({ tool, toolUrlMap, profile, landingFooter, 
     isSignedIn={profile !== null}
     userName={getUserName(profile, tool)}
     navItemList={tool.navItemList}
-    hasSettings={tool.hasSettings}
     landingFooter={profile === null ? landingFooter : undefined}
   >
     {children}

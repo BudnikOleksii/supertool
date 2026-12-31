@@ -6,7 +6,9 @@ import { TOOL_ID } from '@supertool/config/src/tools-registry/tools';
 export const TOOL_CONFIG: ToolConfig = {
   id: TOOL_ID.HealthAndFood,
   nameKey: `${I18N_NAMESPACE.appFrame}.tools.healthAndFood`,
-  navItemList: [{ href: ROUTES.diary, labelKey: 'diary', icon: 'book' }],
+  navItemList: [
+    { href: ROUTES.diary, labelKey: 'diary', icon: 'book' },
+    { href: ROUTES.settings, labelKey: 'settings', icon: 'gear' },
+  ],
   hasOnboarding: false,
-  hasSettings: false,
 };

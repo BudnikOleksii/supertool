@@ -36,6 +36,14 @@ export const signIn = async (page: Page, account: Account): Promise<void> => {
   await page.getByRole('button', { name: 'Sign in' }).click();
 };
 
+export const deleteAccount = async (page: Page, account: Account): Promise<void> => {
+  await page.getByRole('button', { name: 'Delete account' }).click();
+
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByLabel(`Type ${account.email} to confirm`).fill(account.email);
+  await dialog.getByRole('button', { name: 'Delete my account' }).click();
+};
+
 export const signOut = async (page: Page, account: Account): Promise<void> => {
   await page.getByRole('button', { name: account.firstName }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();

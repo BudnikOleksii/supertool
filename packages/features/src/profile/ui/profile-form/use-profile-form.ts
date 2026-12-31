@@ -17,20 +17,24 @@ import { createProfileFormSchema, toUpdateProfileInput } from '../../model/profi
 
 interface UseProfileFormParams {
   profile: UserResponseDto;
+  hasCurrency: boolean;
   updateAction: UpdateProfileAction;
 }
 
-const getDefaultValues = (profile: UserResponseDto): ProfileFormValues => ({
+const getDefaultValues = ({
+  profile,
+  hasCurrency,
+}: Pick<UseProfileFormParams, 'profile' | 'hasCurrency'>): ProfileFormValues => ({
   firstName: profile.firstName ?? '',
   lastName: profile.lastName ?? '',
   locale: checkIsLocaleCode(profile.locale) ? profile.locale : DEFAULT_LOCALE,
   defaultCurrency:
-    profile.defaultCurrency && checkIsCurrencyCode(profile.defaultCurrency)
+    hasCurrency && profile.defaultCurrency && checkIsCurrencyCode(profile.defaultCurrency)
       ? profile.defaultCurrency
       : undefined,
 });
 
-export const useProfileForm = ({ profile, updateAction }: UseProfileFormParams) => {
+export const useProfileForm = ({ profile, hasCurrency, updateAction }: UseProfileFormParams) => {
   const { firstName, lastName } = profile;
   const schema = useMemo(
     () => createProfileFormSchema({ firstName, lastName }),
@@ -44,7 +48,7 @@ export const useProfileForm = ({ profile, updateAction }: UseProfileFormParams) 
     formState: { errors },
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: getDefaultValues(profile),
+    defaultValues: getDefaultValues({ profile, hasCurrency }),
     mode: 'onBlur',
   });
 

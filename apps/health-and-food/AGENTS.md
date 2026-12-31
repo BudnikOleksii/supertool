@@ -16,7 +16,8 @@ The app needs `API_URL`, and the API has to trust its origin: `AUTH_TRUSTED_ORIG
 ## What differs from Money Tracker
 
 - **No landing page.** `proxy.ts` gives `createProxy()` an empty `publicPathList`, so a visitor gets the sign-in at `/` too. For a signed-in user `/` redirects to `/diary` (`openDiary`). The diary has a path of its own because Next.js does not apply the title template of a layout to the page of the same segment.
-- **No onboarding and no settings** (`tool.config.ts`). A page loader calls `requireProfile`, not `requireOnboardedProfile`: the onboarding belongs to Money Tracker, and a user may open this tool first. After a sign-up the diary opens.
+- **No onboarding** (`tool.config.ts`). A page loader calls `requireProfile`, not `requireOnboardedProfile`: the onboarding belongs to Money Tracker, and a user may open this tool first. After a sign-up the diary opens.
+- **Settings without a currency.** The page is the shared `SettingsScreen` with `hasCurrency={false}`: the currency belongs to Money Tracker. `src/i18n/settings-messages.test.ts` fails when a text of the page mentions one.
 - **Messages.** `src/i18n/constants/` lists only the namespaces that this app shows. A text that Money Tracker shows too is a copy, and `pnpm i18n:parity` fails when the copies differ (T-165).
 
 The user goes to the other tool through the list of tools in the frame; its address is in `EnvConfig` (T-165). Both tools share the session: the cookie of `localhost` does not depend on the port.

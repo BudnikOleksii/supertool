@@ -31,5 +31,4 @@ export const TOOL_CONFIG: ToolConfig = {
     { href: ROUTES.settings, labelKey: 'settings', icon: 'gear' },
   ],
   hasOnboarding: true,
-  hasSettings: true,
 };

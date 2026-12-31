@@ -6,5 +6,4 @@ export interface ToolConfig {
   nameKey: string;
   navItemList: NavItem[];
   hasOnboarding: boolean;
-  hasSettings: boolean;
 }

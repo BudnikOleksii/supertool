@@ -4,5 +4,5 @@
   "changePasswordTitle": "Change password",
   "changePasswordDescription": "Update the password you use to sign in.",
   "dangerZoneTitle": "Danger zone",
-  "dangerZoneDescription": "Permanently delete your account and all associated data. This action cannot be undone."
+  "dangerZoneDescription": "Permanently delete your account and all of your data in Money Tracker and in Health and Food. This action cannot be undone."
 }

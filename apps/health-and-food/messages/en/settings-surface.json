@@ -1,0 +1,8 @@
+{
+  "title": "Profile settings",
+  "descriptionWithoutCurrency": "Update your name and language.",
+  "changePasswordTitle": "Change password",
+  "changePasswordDescription": "Update the password you use to sign in.",
+  "dangerZoneTitle": "Danger zone",
+  "dangerZoneDescription": "Permanently delete your account and all of your data in Money Tracker and in Health and Food. This action cannot be undone."
+}

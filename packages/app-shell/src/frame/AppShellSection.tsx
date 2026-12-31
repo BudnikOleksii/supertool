@@ -17,7 +17,6 @@ interface Props extends PropsWithChildren {
   isSignedIn: boolean;
   userName?: string | undefined;
   navItemList: NavItem[];
-  hasSettings: boolean;
   landingFooter?: ReactNode;
 }
 
@@ -26,7 +25,6 @@ export const AppShellSection: FC<Props> = ({
   isSignedIn,
   userName,
   navItemList,
-  hasSettings,
   landingFooter,
   children,
 }) => {
@@ -62,7 +60,7 @@ export const AppShellSection: FC<Props> = ({
       userName={userName}
       footer={pathname === ROUTES.home ? landingFooter : undefined}
       onLocaleChange={handleLocaleChange}
-      onOpenSettings={hasSettings ? handleOpenSettings : undefined}
+      onOpenSettings={handleOpenSettings}
       onSignOut={handleSignOut}
     >
       {children}
