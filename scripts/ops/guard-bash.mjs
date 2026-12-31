@@ -78,8 +78,12 @@ const PUSH_VALUE_OPTION_SET = new Set([
 // Each of these makes git work on another checkout than the one of the current directory.
 const GIT_LOCATION_ASSIGNMENT_PATTERN = /^GIT_(?:DIR|WORK_TREE|COMMON_DIR)=/;
 const GIT_LOCATION_OPTION_PATTERN = /^--(?:git-dir|work-tree)(?:=|$)/;
-// GNU `env` takes every unique start of a long option: `--c` is `--chdir`.
-const ENV_DIRECTORY_OPTION_PATTERN = /^(?:-C|--c)/;
+// GNU `env` takes every unique start of a long option: `--c` is `--chdir`. `--ch…` of `sudo` is
+// `--chdir` or `--chroot`; its `-C` closes file descriptors.
+const DIRECTORY_OPTION_PATTERN_MAP = new Map([
+  ['env', /^(?:-C|--c)/],
+  ['sudo', /^(?:-[DR]|--ch)/],
+]);
 // `env -S <text>` splits the text into a new command line. `--s…` is short for `--split-string`.
 const ENV_SPLIT_OPTION_PATTERN = /^(?:-S|--s)/;
 const LONG_OPTION_PREFIX = '--';
@@ -741,7 +745,7 @@ const skipWrapper = (remainingList) => {
 };
 
 const checkChangesDirectory = ({ program, optionList }) =>
-  program === 'env' && optionList.some((option) => ENV_DIRECTORY_OPTION_PATTERN.test(option));
+  optionList.some((option) => DIRECTORY_OPTION_PATTERN_MAP.get(program)?.test(option));
 
 const checkSplitsString = ({ program, optionList }) =>
   program === 'env' && optionList.some((option) => ENV_SPLIT_OPTION_PATTERN.test(option));
@@ -943,20 +947,29 @@ const listPathWordList = (subArgList) => {
 const checkIsLiteralPath = ({ value, isDynamic }) =>
   !isDynamic && !value.startsWith('~') && !value.split('/').includes('..');
 
+// A path that is gone has no real path, so its parent has to show that no link leads elsewhere.
+const checkIsUnlinked = ({ target, expectedPath, getRealPath }) => {
+  const realTarget = getRealPath(target);
+
+  return realTarget === null
+    ? [null, dirname(expectedPath)].includes(getRealPath(dirname(target)))
+    : realTarget === expectedPath;
+};
+
 const checkIsRegisteredWorktree = ({ target, toplevel, gitCwd, context }) => {
   const { getRealPath, listWorktreePaths } = context;
   const realToplevel = getRealPath(toplevel);
-  const realTarget = getRealPath(target);
 
-  if (
-    realToplevel === null ||
-    realTarget === null ||
-    realTarget !== resolve(realToplevel, relative(toplevel, target))
-  ) {
+  if (realToplevel === null) {
     return false;
   }
 
-  return (listWorktreePaths(gitCwd) ?? []).some((path) => getRealPath(path) === realTarget);
+  const expectedPath = resolve(realToplevel, relative(toplevel, target));
+
+  return (
+    checkIsUnlinked({ target, expectedPath, getRealPath }) &&
+    (listWorktreePaths(gitCwd) ?? []).some((path) => (getRealPath(path) ?? path) === expectedPath)
+  );
 };
 
 /*

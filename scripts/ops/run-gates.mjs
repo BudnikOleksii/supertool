@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { createWriteStream, mkdirSync, readFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { argv, env, exit, stdout } from 'node:process';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
@@ -16,6 +16,7 @@ const ENV_LINE_PATTERN = /^ {2}(?<name>[A-Z][A-Z\d_]*): (?<value>[^\s'"#$][^\s'"
 const TASK_PATTERN = /^\S+?:(?<task>[a-z][a-z:-]*): /u;
 const FILTER_PREFIX = '--filter=';
 const FORCE_FLAG = '--force';
+const LOG_EXTENSION_PATTERN = /\.log$/u;
 const TAIL_LINE_COUNT = 60;
 const NAME_COLUMN_WIDTH = 13;
 const DURATION_COLUMN_WIDTH = 5;
@@ -135,10 +136,20 @@ const checkHasRun = ({ gate, logPath }) =>
     .split('\n')
     .some((line) => TASK_PATTERN.exec(line)?.groups.task === gate.name);
 
+// A second run must not erase what the first one said about a failure.
+const keepPreviousLog = (logPath) => {
+  if (existsSync(logPath)) {
+    renameSync(logPath, logPath.replace(LOG_EXTENSION_PATTERN, '.previous.log'));
+  }
+};
+
 const runGate = async ({ gate, filterList, childEnv, runCommand, logDirectory }) => {
   const argumentList = buildGateArgumentList({ gate, filterList });
   const logPath = join(logDirectory, `${gate.name.replaceAll(':', '-')}.log`);
   const startedAt = Date.now();
+
+  keepPreviousLog(logPath);
+
   const exitCode = await runCommand({ argumentList, logPath, childEnv });
   const isEmpty = exitCode === EXIT_CODE.OK && !checkHasRun({ gate, logPath });
   const isGreen = exitCode === EXIT_CODE.OK && !isEmpty;

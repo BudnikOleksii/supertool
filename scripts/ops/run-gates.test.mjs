@@ -196,3 +196,36 @@ describe('runGates', () => {
     expect(output).toContain('usage: pnpm gates');
   });
 });
+
+describe('runGates: the logs (#440)', () => {
+  let logDirectory = '';
+
+  const runWithLog = (text) =>
+    runGates({
+      argumentList: ['lint:arch'],
+      runCommand: async ({ logPath }) => {
+        writeFileSync(logPath, text);
+
+        return EXIT_CODE.OK;
+      },
+      logDirectory,
+    });
+
+  beforeEach(() => {
+    logDirectory = mkdtempSync(join(tmpdir(), 'gates-'));
+    vi.spyOn(stdout, 'write').mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    rmSync(logDirectory, { recursive: true, force: true });
+  });
+
+  it('keeps the log of the run before', async () => {
+    await runWithLog('first');
+    await runWithLog('second');
+
+    expect(readFileSync(join(logDirectory, 'lint-arch.log'), 'utf8')).toBe('second');
+    expect(readFileSync(join(logDirectory, 'lint-arch.previous.log'), 'utf8')).toBe('first');
+  });
+});

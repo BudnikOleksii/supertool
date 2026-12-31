@@ -42,6 +42,7 @@ import { checkHasLabelKey, moveLabel, NO_LABEL } from './labels.mjs';
 import { assertAgentId, listAgentCommentList } from './markers.mjs';
 import { createPrdStories, INVALID_PRD_CODE, readPullPrd } from './prds.mjs';
 import { getQueue, ROLE_QUEUE_MAP } from './queue.mjs';
+import { removeLostScratch } from './remove-lost-scratch.mjs';
 import { getStoryBranchPrefix, readStoryRequirements } from './requirements.mjs';
 import {
   appendLogEntry,
@@ -462,9 +463,16 @@ const removeWorktree = async (deps) => {
     cwd: deps.paths.mainRoot,
   });
 
-  return result.exitCode === EXIT_CODE.OK
-    ? { removed: true }
-    : { removed: false, error: result.stderr.trim() };
+  if (result.exitCode !== EXIT_CODE.OK) {
+    return { removed: false, error: result.stderr.trim() };
+  }
+
+  await removeLostScratch(deps, {
+    worktreePath: deps.paths.worktreePath,
+    cwd: deps.paths.mainRoot,
+  });
+
+  return { removed: true };
 };
 
 const postStatus = (ctx, { number, role, agent, phase, round, conflict, body }) =>

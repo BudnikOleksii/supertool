@@ -2139,11 +2139,14 @@ describe('runLoop: gate and merge phases run without a model', () => {
     expect(await getIssueState(harness.ctx, story)).toBe('closed');
     expect(harness.ctx.gh.getLabelNameList(dependent)).toEqual(['story', 'ready']);
     expect(harness.ctx.gh.getLabelNameList(story)).not.toContain('in progress');
-    expect(harness.gitCallList().at(-1)).toEqual({
-      command: 'git',
-      argList: ['worktree', 'remove', harness.paths.worktreePath],
-      cwd: harness.root,
-    });
+    expect(harness.gitCallList().slice(-2)).toEqual([
+      {
+        command: 'git',
+        argList: ['worktree', 'remove', harness.paths.worktreePath],
+        cwd: harness.root,
+      },
+      { command: 'git', argList: ['worktree', 'list', '--porcelain'], cwd: harness.root },
+    ]);
     expect(harness.logList()[0]).toMatchObject({
       costUsd: 0,
       directive: 'AFK-NEXT: continue',

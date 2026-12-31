@@ -431,6 +431,38 @@ describe('evaluateCommand: removing a scratch worktree (T-93)', () => {
       expect(decide('git worktree remove --force .afk/scratch/plain')).toBe(DECISION.ASK);
       expect(decide('git worktree remove --force .afk/scratch/link')).toBe(DECISION.ASK);
       expect(decide('git worktree remove --force .afk/scratch/missing')).toBe(DECISION.ASK);
+
+      rmSync(join(root, '.afk/scratch/old-dto'), { recursive: true });
+      expect(decide('git worktree remove --force .afk/scratch/old-dto')).toBe(DECISION.NONE);
+    });
+  });
+
+  describe('when the directory is already gone (#440)', () => {
+    const GONE = '/repo/.afk/scratch/gone';
+    const getGoneDecision = (command, { registeredList = [GONE], realPathMap = {} } = {}) =>
+      evaluateCommand({
+        ...prepareContext(),
+        getRealPath: (path) => (path.startsWith(GONE) ? null : (realPathMap[path] ?? path)),
+        listWorktreePaths: () => [REPO, ...registeredList],
+        command,
+      }).decision;
+
+    it('allows the removal of the entry that git still has', () => {
+      expect(getGoneDecision('git worktree remove --force .afk/scratch/gone')).toBe(DECISION.NONE);
+    });
+
+    it('asks when git has no such entry', () => {
+      expect(
+        getGoneDecision('git worktree remove --force .afk/scratch/gone', { registeredList: [] }),
+      ).toBe(DECISION.ASK);
+    });
+
+    it('asks when the scratch directory is a link to another place', () => {
+      expect(
+        getGoneDecision('git worktree remove --force .afk/scratch/gone', {
+          realPathMap: { '/repo/.afk/scratch': '/tmp/away' },
+        }),
+      ).toBe(DECISION.ASK);
     });
   });
 
@@ -490,6 +522,11 @@ describe('evaluateCommand: git on another checkout (T-132)', () => {
     ['env -C', 'env -C /other git worktree remove --force .afk/scratch/old-dto'],
     ['env --chdir=', 'env --chdir=/other git worktree remove --force .afk/scratch/old-dto'],
     ['env --chdir', 'env --chdir /other git worktree remove --force .afk/scratch/old-dto'],
+    ['sudo -D', 'sudo -D /other git worktree remove --force .afk/scratch/old-dto'],
+    ['sudo -nD', 'sudo -nD /other git worktree remove --force .afk/scratch/old-dto'],
+    ['sudo --chdir=', 'sudo --chdir=/other git worktree remove --force .afk/scratch/old-dto'],
+    ['sudo -R', 'sudo -R /other git worktree remove --force .afk/scratch/old-dto'],
+    ['sudo --chroot', 'sudo --chroot /other git worktree remove --force .afk/scratch/old-dto'],
     ['env --chd', 'env --chd /other git worktree remove --force .afk/scratch/old-dto'],
     ['env --c=', 'env --c=/other git worktree remove --force .afk/scratch/old-dto'],
     ['GIT_DIR', 'GIT_DIR=/other/.git git worktree remove --force .afk/scratch/old-dto'],
@@ -510,6 +547,7 @@ describe('evaluateCommand: git on another checkout (T-132)', () => {
   it.each([
     ['a bare push', 'GIT_DIR=/other/.git git push'],
     ['a bare push after env -C', 'env -C /other git push'],
+    ['a bare push after sudo -D', 'sudo -D /other git push'],
     ['a push behind a shortened --unset', 'env --uns HOME git push --no-verify'],
     ['a bare push after env with grouped options', 'env -iC /other git push'],
     ['a push behind grouped options of sudo', 'sudo -iu dev git push --no-verify'],
