@@ -43,7 +43,7 @@ const ERROR_ID_BY_FIELD: Record<FieldNameInScreenOrder, string> = {
   date: 'transaction-date-error',
 };
 
-const keepFocusInField: MouseEventHandler = (event) => {
+const handleSaveMouseDown: MouseEventHandler = (event) => {
   event.preventDefault();
 };
 
@@ -276,7 +276,7 @@ export const TransactionForm: FC<Props> = ({
         >
           {translate('cancel')}
         </Button>
-        <Button type="submit" disabled={isPending} onMouseDown={keepFocusInField}>
+        <Button type="submit" disabled={isPending} onMouseDown={handleSaveMouseDown}>
           {isEditing ? translate('save') : translate('submit')}
         </Button>
       </div>
