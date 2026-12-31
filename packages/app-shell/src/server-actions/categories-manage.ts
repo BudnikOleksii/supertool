@@ -6,6 +6,7 @@ import { createDeleteCategoryAction } from '@supertool/features/src/categories-m
 import type { UpdateCategoryInput } from '@supertool/features/src/categories-manage/api/create-update-category-action';
 import { createUpdateCategoryAction } from '@supertool/features/src/categories-manage/api/create-update-category-action';
 import type { CategoryFormValues } from '@supertool/features/src/categories-manage/model/category-form-schema';
+import type { DeleteCategoryState } from '@supertool/features/src/categories-manage/model/delete-category-state';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 
 import { createServerPorts } from '../composition/create-server-ports';
@@ -16,5 +17,5 @@ export const createCategory = async (values: CategoryFormValues): Promise<Action
 export const updateCategory = async (input: UpdateCategoryInput): Promise<ActionState> =>
   createUpdateCategoryAction(await createServerPorts())(input);
 
-export const deleteCategory = async (input: DeleteCategoryInput): Promise<ActionState> =>
+export const deleteCategory = async (input: DeleteCategoryInput): Promise<DeleteCategoryState> =>
   createDeleteCategoryAction(await createServerPorts())(input);

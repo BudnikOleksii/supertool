@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Database } from '../../database/database.types';
 
+import { CategoryNameTakenError } from '../../shared/errors/category-name-taken-error';
 import { TransactionCategoriesRepository } from './transaction-categories.repository';
 
 const MESSAGE_LENGTH = 100;
@@ -61,6 +62,7 @@ describe('TransactionCategoriesRepository.runDeleteTransaction', () => {
   it.each([
     ['a lost connection', new Error('lost')],
     ['a 422 of the callback', new UnprocessableEntityException()],
+    ['a name that is taken', new CategoryNameTakenError()],
   ])('does not run again after %s', async (_name, error) => {
     const { repository, transaction } = buildRepository();
     const callback = vi.fn().mockRejectedValue(error);
@@ -68,5 +70,41 @@ describe('TransactionCategoriesRepository.runDeleteTransaction', () => {
     await expect(repository.runDeleteTransaction(callback)).rejects.toBe(error);
 
     expect(transaction).toHaveBeenCalledTimes(1);
+  });
+});
+
+const runWithFailure = async (error: Error): Promise<void> => {
+  const update = () => ({ set: () => ({ where: vi.fn().mockRejectedValue(error) }) });
+
+  return new TransactionCategoriesRepository({
+    update,
+  } as unknown as Database).reassignChildren({
+    fromParentId: 'c1',
+    toParentId: null,
+    userId: 'user-id',
+  });
+};
+
+describe('TransactionCategoriesRepository.reassignChildren', () => {
+  it('names the refusal of a name that is taken and keeps its cause', async () => {
+    const refusal = new DrizzleQueryError(
+      'update',
+      [],
+      Object.assign(new DatabaseError('refused', MESSAGE_LENGTH, 'error'), {
+        code: '23505',
+        constraint: 'transaction_categories_user_id_name_type_parent_id_unique',
+      }),
+    );
+
+    const moving = runWithFailure(refusal);
+
+    await expect(moving).rejects.toBeInstanceOf(CategoryNameTakenError);
+    await expect(moving).rejects.toHaveProperty('cause', refusal);
+  });
+
+  it('passes another refusal on unchanged', async () => {
+    const refusal = buildLinkRefusal();
+
+    await expect(runWithFailure(refusal)).rejects.toBe(refusal);
   });
 });

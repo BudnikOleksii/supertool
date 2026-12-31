@@ -4,6 +4,7 @@ import type { StartedTestContainer } from 'testcontainers';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { CATEGORY_DELETE_REFUSAL_REASON } from '@supertool/config/src/api-limits/category';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import { HTTP_STATUS_CODE } from '@supertool/core/src/app-error/http-status-code';
 
@@ -79,6 +80,9 @@ const holdRuleInFood: HoldItem = async ({ account: { userId }, foodId }) =>
 
 const holdLunchInFood: HoldItem = async ({ account: { userId }, foodId }) =>
   holdCategory(getPool(), { userId, name: LUNCH, parentId: foodId });
+
+const holdLunchInPets: HoldItem = async ({ account: { userId }, petsId }) =>
+  holdCategory(getPool(), { userId, name: LUNCH, parentId: petsId });
 
 const createCategory = async (
   { cookie }: ImportAccount,
@@ -304,5 +308,35 @@ describe(
         });
       },
     );
+
+    it('moves nothing when the name of a subcategory is taken in the target meanwhile', async () => {
+      const prepared = await prepareAccount('race-name-taken');
+      await createCategory(prepared.account, { name: LUNCH, parentId: prepared.foodId });
+      await createTransactionInFood(prepared);
+
+      const response = await deleteFoodWhileAdding(prepared, {
+        holdItem: holdLunchInPets,
+        body: {
+          reassignTransactionsToCategoryId: prepared.petsId,
+          reassignChildrenToParentId: prepared.petsId,
+        },
+      });
+
+      expect(response.status).toBe(HTTP_STATUS_CODE.UnprocessableEntity);
+      expect(await httpClient.readJson(response)).toMatchObject({
+        code: ErrorCode.UnprocessableEntity,
+        details: { reason: CATEGORY_DELETE_REFUSAL_REASON.subcategoryNameTaken },
+      });
+      const { categoryList, ...itemLists } = await loadItems(prepared);
+      expect(new Set(categoryList)).toEqual(
+        new Set([
+          { name: FOOD, parent: null },
+          { name: PETS, parent: null },
+          { name: LUNCH, parent: FOOD },
+          { name: LUNCH, parent: PETS },
+        ]),
+      );
+      expect(itemLists).toEqual({ transactionCategoryList: [FOOD], recurringCategoryList: [] });
+    });
   },
 );

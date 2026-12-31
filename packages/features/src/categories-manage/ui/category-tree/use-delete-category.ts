@@ -6,11 +6,11 @@ import type {
 } from '@supertool/core/src/api-contract/types.gen';
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
-import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 import type { ComboboxOption } from '@supertool/ui/src/combobox/Combobox';
 
 import type { DeleteCategoryAction } from '../../api/create-delete-category-action';
+import type { DeleteCategoryState } from '../../model/delete-category-state';
 
 import { getChildrenTargetList } from '../../model/category-parents';
 
@@ -152,7 +152,7 @@ interface DialogState {
   errorCode: string | null;
 }
 
-const getFailureChanges = (result: ActionState, mode: DeleteMode): Partial<DialogState> => {
+const getFailureChanges = (result: DeleteCategoryState, mode: DeleteMode): Partial<DialogState> => {
   const failureCode = result.status === 'error' ? result.code : UNKNOWN_ERROR_CODE;
 
   if (failureCode !== ErrorCode.UnprocessableEntity) {
@@ -165,12 +165,17 @@ const getFailureChanges = (result: ActionState, mode: DeleteMode): Partial<Dialo
   };
 };
 
+const checkHasChildren = (
+  category: CategoryResponseDto | null,
+  categoryList: CategoryResponseDto[],
+): boolean => categoryList.some((candidate) => candidate.parentId === category?.id);
+
 const prepareDialogState = (
   category: CategoryResponseDto | null,
   categoryList: CategoryResponseDto[],
 ): DialogState => ({
   openedCategory: category,
-  hasChildren: categoryList.some((candidate) => candidate.parentId === category?.id),
+  hasChildren: checkHasChildren(category, categoryList),
   mode: 'confirm',
   transactionTargetId: '',
   childrenTargetId: '',
@@ -191,6 +196,8 @@ const useDialogState = (
     if (category !== null) {
       setDialogState(prepareDialogState(category, categoryList));
     }
+  } else if (!dialogState.hasChildren && checkHasChildren(category, categoryList)) {
+    setDialogState({ ...dialogState, hasChildren: true });
   }
 
   const updateDialogState = useCallback((changes: Partial<DialogState>) => {

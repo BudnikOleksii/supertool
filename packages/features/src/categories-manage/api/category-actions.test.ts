@@ -30,6 +30,9 @@ const VALUES = { name: 'Їжа', type: 'expense', parentId: '' } as const;
 const CONFLICT = new AppError({ code: ErrorCode.Conflict, message: 'Already exists' });
 const CONFLICT_STATE = { status: 'error', code: 'CONFLICT', message: 'Already exists' };
 
+const buildRefusal = (details?: { reason: string }): AppError =>
+  new AppError({ code: ErrorCode.UnprocessableEntity, message: 'Refused', details });
+
 describe('category actions', () => {
   afterEach(() => {
     vi.clearAllMocks();
@@ -84,5 +87,35 @@ describe('category actions', () => {
     expect(await updateCategory({ id: 'category-1', values: VALUES })).toEqual(CONFLICT_STATE);
     expect(await deleteCategory({ id: 'category-1', reassignment: {} })).toEqual(CONFLICT_STATE);
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('returns a delete that needs a target and revalidates the list, which may be out of date', async () => {
+    remove.mockRejectedValueOnce(buildRefusal());
+
+    expect(await deleteCategory({ id: 'category-1', reassignment: {} })).toEqual({
+      status: 'error',
+      code: 'UNPROCESSABLE_ENTITY',
+      message: 'Refused',
+    });
+    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/categories');
+  });
+
+  it('returns the reason of a taken name as the code and revalidates the list', async () => {
+    remove.mockRejectedValueOnce(buildRefusal({ reason: 'SUBCATEGORY_NAME_TAKEN' }));
+
+    expect(await deleteCategory({ id: 'category-1', reassignment: {} })).toEqual({
+      status: 'error',
+      code: 'SUBCATEGORY_NAME_TAKEN',
+    });
+    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/categories');
+  });
+
+  it('returns the code of a refused delete whose reason it does not know', async () => {
+    remove.mockRejectedValueOnce(buildRefusal({ reason: 'SOMETHING_NEW' }));
+
+    expect(await deleteCategory({ id: 'category-1', reassignment: {} })).toMatchObject({
+      status: 'error',
+      code: 'UNPROCESSABLE_ENTITY',
+    });
   });
 });

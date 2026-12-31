@@ -532,3 +532,116 @@ describe('DeleteCategoryDialog: a delete without an answer', () => {
     expect(deleteAction.mock.calls).toEqual([[expectedInput], [expectedInput]]);
   });
 });
+
+const refuseChosenTransactionTarget = async () => {
+  deleteAction
+    .mockResolvedValueOnce({ status: 'error', code: 'UNPROCESSABLE_ENTITY' })
+    .mockResolvedValueOnce({ status: 'error', code: 'UNPROCESSABLE_ENTITY' })
+    .mockResolvedValueOnce({ status: 'success' });
+  const dialog = renderDialog({ category: LEAF });
+  clickConfirm();
+  await waitForOnlyMessage('This category has linked items.');
+  chooseTarget(TRANSACTION_TARGET_INDEX, 'Travel');
+  clickConfirm();
+  await waitForOnlyMessage('The items cannot be moved this way.');
+
+  return dialog;
+};
+
+describe('DeleteCategoryDialog: a subcategory that was added after the page had loaded', () => {
+  const NEW_CHILD = buildCategory({ id: 'n1', name: 'Beans', parentId: 'l1' });
+  const LIST_WITH_NEW_CHILD = [...CATEGORY_LIST, NEW_CHILD];
+  const LIST_AFTER_DELETE = CATEGORY_LIST.filter(({ id }) => id !== LEAF.id);
+
+  afterEach(() => {
+    deleteAction.mockReset();
+    Reflect.deleteProperty(globalThis.HTMLElement.prototype, 'getAnimations');
+  });
+
+  const refuseForNewChild = async () => {
+    deleteAction
+      .mockResolvedValueOnce({ status: 'error', code: 'UNPROCESSABLE_ENTITY' })
+      .mockResolvedValueOnce({ status: 'success' });
+    const dialog = renderDialog({ category: LEAF });
+    clickConfirm();
+    await waitForOnlyMessage('This category has linked items.');
+    dialog.showDialog({ category: LEAF, categoryList: LIST_WITH_NEW_CHILD });
+
+    return dialog;
+  };
+
+  it('asks where to move it and finishes the delete with the choice', async () => {
+    const { onClose } = await refuseForNewChild();
+    screen.getByText('Move subcategories to');
+
+    clickConfirm();
+    await waitForOnlyMessage('Choose where to move the subcategories.');
+    expect(deleteAction).toHaveBeenCalledOnce();
+
+    chooseTarget(CHILDREN_TARGET_INDEX, 'Top level (no parent)');
+    clickConfirm();
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+    expect(deleteAction).toHaveBeenLastCalledWith({
+      id: 'l1',
+      reassignment: { reassignChildrenToParentId: null },
+    });
+  });
+
+  it('keeps the target of the transactions that was chosen before and sends it too', async () => {
+    const { onClose, showDialog } = await refuseChosenTransactionTarget();
+
+    showDialog({ category: LEAF, categoryList: LIST_WITH_NEW_CHILD });
+
+    expect(getTargetTextList()).toEqual(['Travel', TARGET_PLACEHOLDER]);
+    chooseTarget(CHILDREN_TARGET_INDEX, 'Bills');
+    clickConfirm();
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+    expect(deleteAction).toHaveBeenLastCalledWith({
+      id: 'l1',
+      reassignment: { reassignTransactionsToCategoryId: 'p2', reassignChildrenToParentId: 'p1' },
+    });
+  });
+
+  it('keeps the field in the closing popup when the list has neither category any more', async () => {
+    holdPopupMounted();
+    const { showDialog } = await refuseForNewChild();
+
+    showDialog({ category: LEAF, categoryList: LIST_AFTER_DELETE });
+    screen.getByText('Move subcategories to');
+    showDialog({ category: null, categoryList: LIST_AFTER_DELETE });
+
+    screen.getByText('Move subcategories to');
+  });
+});
+
+describe('DeleteCategoryDialog: a name that is taken in the chosen place', () => {
+  afterEach(() => {
+    deleteAction.mockReset();
+  });
+
+  it('names the collision, keeps the targets and deletes after another choice', async () => {
+    deleteAction
+      .mockResolvedValueOnce({ status: 'error', code: 'SUBCATEGORY_NAME_TAKEN' })
+      .mockResolvedValueOnce({ status: 'success' });
+    const { onClose } = renderDialog({ category: PARENT });
+    confirmWithBothTargets('Coffee', 'Travel');
+
+    await waitForOnlyMessage('A subcategory has a name that is taken there.');
+    expect(getTargetTextList()).toEqual(['Coffee', 'Travel']);
+    expect(onClose).not.toHaveBeenCalled();
+
+    chooseTarget(CHILDREN_TARGET_INDEX, 'Top level (no parent)');
+    clickConfirm();
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+    expect(deleteAction).toHaveBeenLastCalledWith({
+      id: 'p1',
+      reassignment: { reassignTransactionsToCategoryId: 'l1', reassignChildrenToParentId: null },
+    });
+  });
+});

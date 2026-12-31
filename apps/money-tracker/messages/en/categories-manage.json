@@ -47,6 +47,7 @@
       "reassignTargetRejected": "The items cannot be moved this way. Fill in every field, or reload the page and choose again.",
       "VALIDATION_ERROR": "Some details are invalid. Check the fields and try again.",
       "UNPROCESSABLE_ENTITY": "This category has linked items. Choose where to move them first.",
+      "SUBCATEGORY_NAME_TAKEN": "A subcategory has the same name as a category in the chosen place. Choose another place, or rename one of them first.",
       "NOT_FOUND": "This category no longer exists.",
       "UNKNOWN": "Something went wrong. Please try again."
     }
