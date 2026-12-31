@@ -50,19 +50,7 @@ const MESSAGES = {
     skipButton: 'Skip for now',
     errors: {
       currencyRequired: 'Choose a currency to continue.',
-      NO_TRANSACTIONS: 'The file has no transactions. Choose a file with at least one transaction.',
-      INVALID_JSON: 'The file is not valid JSON. Check its content or export it again.',
-      NOT_A_LIST:
-        'The JSON file does not hold a list of transactions. Choose a file whose content is a list.',
-      INVALID_CSV:
-        'The file is not valid CSV. Check that every row has the same number of columns and that every quote is closed.',
-      MISSING_COLUMNS:
-        'The first line of the file must name every required column. Missing: {missingColumns}.',
-      TOO_MANY_ROWS:
-        'The file has too many rows. The limit is {maxRows, number}. Choose a file with fewer rows.',
-      VALIDATION_ERROR: 'The file could not be imported. Check the file and try again.',
-      invalidRows:
-        'The file could not be imported. Review the issues below, fix the file, and try again.',
+      VALIDATION_ERROR: 'Please check your input and try again.',
       NOT_FOUND: 'Your account could not be found. Please sign in again.',
       CONFLICT: 'Some of these categories already exist.',
       UNKNOWN: 'Something went wrong. Please try again.',
@@ -108,7 +96,18 @@ const MESSAGES = {
       unsupportedFileType: 'Unsupported file type. Only .json and .csv files are accepted.',
       fileEmpty: 'The file is empty.',
       fileTooLarge: 'The file is larger than {maxSize}. Choose a smaller file.',
-      VALIDATION_ERROR:
+      NO_TRANSACTIONS: 'The file has no transactions. Choose a file with at least one transaction.',
+      INVALID_JSON: 'The file is not valid JSON. Check its content or export it again.',
+      NOT_A_LIST:
+        'The JSON file does not hold a list of transactions. Choose a file whose content is a list.',
+      INVALID_CSV:
+        'The file is not valid CSV. Check that every row has the same number of columns and that every quote is closed.',
+      MISSING_COLUMNS:
+        'The first line of the file must name every required column. Missing: {missingColumns}.',
+      TOO_MANY_ROWS:
+        'The file has too many rows. The limit is {maxRows, number}. Choose a file with fewer rows.',
+      VALIDATION_ERROR: 'The file could not be imported. Check the file and try again.',
+      invalidRows:
         'The file could not be imported. Review the issues below, fix the file, and try again.',
       UNKNOWN: 'Something went wrong. Please try again.',
     },
@@ -355,6 +354,33 @@ describe('CategoriesStepWithImport: the message of a failed preview or import', 
 
     execution.resolve({ status: 'error', code: 'UNKNOWN' });
     await expectOnlyNewFailure();
+  });
+});
+
+const REFUSAL_CASE_LIST: { state: PreviewState; message: string }[] = [
+  {
+    state: { status: 'error', code: 'MISSING_COLUMNS', missingColumnList: ['Type', 'Amount'] },
+    message: 'The first line of the file must name every required column. Missing: Type, Amount.',
+  },
+  {
+    state: { status: 'error', code: 'VALIDATION_ERROR' },
+    message: 'The file could not be imported. Check the file and try again.',
+  },
+];
+
+describe('CategoriesStepWithImport: a file that is refused as a whole', () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it.each(REFUSAL_CASE_LIST)('shows the text of $state.code', async ({ state, message }) => {
+    previewImportAction.mockResolvedValueOnce(state);
+    renderStep();
+    selectValidFile();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview import' }));
+
+    await screen.findByText(message);
+    expect(getAlertTextList()).toEqual([message]);
   });
 });
 

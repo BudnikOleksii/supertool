@@ -387,6 +387,8 @@ When the content of a file cannot be read as a list of transactions, or the file
 - `MISSING_COLUMNS`: a CSV file with at least one row lacks a required column (Date, Category, Type, Amount, Currency); the details also hold the names of the missing columns;
 - `TOO_MANY_ROWS`: the file has more than 3,000 rows.
 
+A CSV file that lacks a required column and also has too many rows SHALL get the reason `MISSING_COLUMNS`.
+
 The screen SHALL name the reason in the language of the user, and SHALL NOT point to a list of issues. The message about missing columns SHALL name them as the file has to hold them, in every language, and the message about too many rows SHALL name the limit.
 
 #### Scenario: A file that is not valid JSON
@@ -440,7 +442,7 @@ The screen SHALL name the reason in the language of the user, and SHALL NOT poin
 
 ### Requirement: A refusal without a known reason shows a general message
 
-When the API refuses a file with a reason that the screen does not know, or without a reason and without errors of rows, the screen SHALL show a general message in the language of the user that does not point to a list. The screen SHALL point to a list of issues only when it shows one.
+When the API refuses a file with a reason that the screen does not know, with the reason `MISSING_COLUMNS` but without the names of the columns, or without a reason and without errors of rows, the screen SHALL show a general message in the language of the user that does not point to a list. The screen SHALL point to a list of issues only when it shows one.
 
 #### Scenario: A reason that the screen does not know
 

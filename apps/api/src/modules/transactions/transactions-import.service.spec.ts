@@ -506,21 +506,19 @@ describe('TransactionsImportService', () => {
       },
     );
 
-    it.each([['a wrong row', buildJsonFile([{ ...VALID_IMPORT_ROW, Amount: 'abc' }])]])(
-      'gives no reason for %s',
-      async (_label, inputFile) => {
-        const service = buildService(buildRepositoryDouble());
+    it('gives no reason for a wrong row', async () => {
+      const service = buildService(buildRepositoryDouble());
+      const inputFile = buildJsonFile([{ ...VALID_IMPORT_ROW, Amount: 'abc' }]);
 
-        const bodyList = await Promise.all([
-          getBadRequestBody(service.previewImport('user-id', inputFile)),
-          getBadRequestBody(service.importTransactions('user-id', inputFile)),
-        ]);
+      const bodyList = await Promise.all([
+        getBadRequestBody(service.previewImport('user-id', inputFile)),
+        getBadRequestBody(service.importTransactions('user-id', inputFile)),
+      ]);
 
-        bodyList.forEach((body) => {
-          expect(body['details'] ?? {}).not.toHaveProperty('reason');
-        });
-      },
-    );
+      bodyList.forEach((body) => {
+        expect(body['details'] ?? {}).not.toHaveProperty('reason');
+      });
+    });
 
     it.each([
       ['a broken JSON file', buildFile('import.json', '{nope'), { reason: 'INVALID_JSON' }],
@@ -543,6 +541,14 @@ describe('TransactionsImportService', () => {
           reason: 'MISSING_COLUMNS',
           missingColumnList: ['Date', 'Category', 'Type', 'Amount', 'Currency'],
         },
+      ],
+      [
+        'a CSV that lacks a column and has a row more than the limit',
+        buildFile(
+          'import.csv',
+          `Date,Category,Currency\n${'02/03/2025,Food,UAH\n'.repeat(TRANSACTION_IMPORT_MAX_ROWS + SINGLE_ROW)}`,
+        ),
+        { reason: 'MISSING_COLUMNS', missingColumnList: ['Type', 'Amount'] },
       ],
       [
         'a header without rows that lacks a column',
