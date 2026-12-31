@@ -33,6 +33,10 @@
       "source": "homegrown (afk retro, SDD-10)",
       "sourceType": "local"
     },
+    "afk-setup": {
+      "source": "homegrown (interview for the brief of a new tool, #365)",
+      "sourceType": "local"
+    },
     "afk-team-lead": {
       "source": "homegrown (afk team-lead role, SDD-05)",
       "sourceType": "local"
