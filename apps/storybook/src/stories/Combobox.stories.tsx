@@ -78,6 +78,21 @@ export const Open: Story = {
   },
 };
 
+export const Descriptions: Story = {
+  args: {
+    optionList: [
+      { value: 'soup', label: 'Soup', description: '125 kcal per portion' },
+      { value: 'large-soup', label: 'Soup', description: '300 kcal per portion' },
+      { value: 'water', label: 'Water' },
+    ],
+    placeholder: 'Choose a dish',
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('combobox'));
+    await screen.findByRole('option', { name: 'Soup 300 kcal per portion' });
+  },
+};
+
 export const Error: Story = {
   render: () => (
     <div style={{ display: 'grid', gap: 12, width: 280 }}>

@@ -1,0 +1,14 @@
+@use "@supertool/ui/src/styles/breakpoints";
+
+.form {
+  display: flex;
+
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.submit {
+  @include breakpoints.media-m {
+    align-self: flex-start;
+  }
+}

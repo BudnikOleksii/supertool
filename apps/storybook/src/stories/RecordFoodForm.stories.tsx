@@ -2,11 +2,32 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps } from 'react';
 
 import { NextIntlClientProvider } from 'next-intl';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, screen, userEvent, within } from 'storybook/test';
 
 import { RecordFoodForm } from '@supertool/features/src/diary-manage/ui/RecordFoodForm';
 
-type RecordAction = ComponentProps<typeof RecordFoodForm>['recordAction'];
+type Props = ComponentProps<typeof RecordFoodForm>;
+type RecordAction = Props['recordFoodAction'];
+
+const TIMESTAMP = '2026-12-31T00:00:00.000Z';
+const SOUP: Props['dishList'][number] = {
+  id: 'soup',
+  name: 'Soup',
+  measure: 'portion',
+  calories: 125,
+  createdAt: TIMESTAMP,
+  updatedAt: TIMESTAMP,
+};
+const DISH_LIST: Props['dishList'] = [
+  SOUP,
+  { ...SOUP, id: 'rice', name: 'Rice', measure: 'hundredGrams', calories: 85 },
+  {
+    ...SOUP,
+    id: 'oatmeal',
+    name: 'Oatmeal with blueberries, walnuts, honey and a spoon of peanut butter',
+    calories: 480,
+  },
+];
 
 const MESSAGES = {
   diaryManage: {
@@ -17,10 +38,7 @@ const MESSAGES = {
       portion: '{quantity, plural, one {# portion} other {# portions}}',
       hundredGrams: '{quantity, number} g',
     },
-    actions: {
-      edit: 'Edit “{name}”',
-      delete: 'Delete “{name}”',
-    },
+    actions: { edit: 'Edit “{name}”', delete: 'Delete “{name}”' },
     navigation: {
       label: 'Day',
       previous: 'Previous day',
@@ -30,7 +48,7 @@ const MESSAGES = {
     },
     empty: {
       title: 'Nothing recorded yet',
-      description: 'Type the calories of what you ate and press Enter.',
+      description: 'Record a dish, a new one or one from your list, or only the calories.',
     },
     error: {
       title: 'The day could not be loaded',
@@ -38,15 +56,31 @@ const MESSAGES = {
     },
     form: {
       recordTitle: 'Record food',
+      way: { dish: 'Dish', newDish: 'New dish', food: 'Calories' },
+      wayLabel: 'What to record',
+      dishLabel: 'Dish',
+      dishPlaceholder: 'Choose a dish',
+      dishSearch: 'Search dishes by name',
+      dishNoMatches: 'No dishes found',
+      dishCalories: {
+        portion: '{calories, number} kcal per portion',
+        hundredGrams: '{calories, number} kcal per 100 g',
+      },
+      newDishNameLabel: 'Name of the dish',
+      newDishNamePlaceholder: 'e.g. Borscht',
+      measureLabel: 'Measure',
+      measure: { portion: 'Per portion', hundredGrams: 'Per 100 g' },
+      newDishCaloriesLabel: {
+        portion: 'Calories per portion, kcal',
+        hundredGrams: 'Calories per 100 g, kcal',
+      },
+      preview: 'This is {calories, number} kcal',
       record: 'Record',
       caloriesLabel: 'Calories, kcal',
       caloriesPlaceholder: 'e.g. 250',
       nameLabel: 'Name (optional)',
       namePlaceholder: 'e.g. Apple',
-      quantityLabel: {
-        portion: 'Portions',
-        hundredGrams: 'Grams',
-      },
+      quantityLabel: { portion: 'Portions', hundredGrams: 'Grams' },
       editTitle: 'Edit entry',
       close: 'Close',
       cancel: 'Cancel',
@@ -59,6 +93,11 @@ const MESSAGES = {
       cancel: 'Cancel',
     },
     errors: {
+      nameRequired: 'Enter a name.',
+      dishRequired: 'Choose a dish.',
+      dishNotFound: 'This dish no longer exists.',
+      dishStored:
+        'The dish is saved, but not recorded in the diary yet. Press “Record” to try again.',
       nameTooLong: 'Use at most {maxLength} characters.',
       caloriesRequired: 'Enter the calories.',
       caloriesInvalid: 'Enter a whole number from {min, number} to {max, number}.',
@@ -85,7 +124,16 @@ const meta = {
   parameters: { layout: 'centered' },
   args: {
     shownDay: { date: '2026-12-31', isInAddress: false },
-    recordAction: fn<RecordAction>(async () => ({ status: 'success', isDayOver: false })),
+    dishList: [],
+    recordFoodAction: fn<RecordAction>(async () => ({ status: 'success', isDayOver: false })),
+    recordDishAction: fn<Props['recordDishAction']>(async () => ({
+      status: 'success',
+      isDayOver: false,
+    })),
+    recordNewDishAction: fn<Props['recordNewDishAction']>(async () => ({
+      status: 'success',
+      isDayOver: false,
+    })),
   },
   decorators: [
     (Story) => (
@@ -111,12 +159,12 @@ export const WrongValue: Story = {
     await userEvent.type(canvas.getByLabelText('Calories, kcal'), '10001{Enter}');
 
     await canvas.findByText('Enter a whole number from 0 to 10,000.');
-    await expect(args.recordAction).not.toHaveBeenCalled();
+    await expect(args.recordFoodAction).not.toHaveBeenCalled();
   },
 };
 
 export const FailedSave: Story = {
-  args: { recordAction: fn<RecordAction>(async () => ({ status: 'error', code: 'UNKNOWN' })) },
+  args: { recordFoodAction: fn<RecordAction>(async () => ({ status: 'error', code: 'UNKNOWN' })) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
@@ -124,5 +172,40 @@ export const FailedSave: Story = {
 
     await canvas.findByText('Something went wrong. Please try again.');
     await expect(canvas.getByLabelText('Calories, kcal')).toHaveValue('80');
+  },
+};
+
+export const ChosenDish: Story = {
+  args: { dishList: DISH_LIST },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.click(canvas.getByRole('combobox'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Rice 85 kcal per 100 g' }));
+    await userEvent.type(await canvas.findByLabelText('Grams'), '150');
+
+    await canvas.findByText('This is 128 kcal');
+  },
+};
+
+export const OnlyDishStored: Story = {
+  args: {
+    recordNewDishAction: fn<Props['recordNewDishAction']>(async () => ({
+      status: 'error',
+      code: 'UNKNOWN',
+      storedDish: SOUP,
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.click(canvas.getByRole('radio', { name: 'New dish' }));
+    await userEvent.type(canvas.getByLabelText('Name of the dish'), 'Soup');
+    await userEvent.type(canvas.getByLabelText('Calories per portion, kcal'), '125{Enter}');
+
+    await canvas.findByText(/^The dish is saved, but not recorded/u);
+    await expect(canvas.getByRole('combobox')).toHaveAccessibleName(
+      'Dish, Soup · 125 kcal per portion',
+    );
   },
 };

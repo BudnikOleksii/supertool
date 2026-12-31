@@ -3,6 +3,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import type { DishMeasure } from '@supertool/config/src/api-limits/dish';
 import { DIARY_MIN_DATE } from '@supertool/config/src/api-limits/food-diary';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { calculateEntryCalories } from '@supertool/core/src/primitives/calories/calculate-entry-calories';
 import { checkIsCalendarDate } from '@supertool/core/src/primitives/date/calendar-date';
 
 import type { Env } from '../../app/env.schema';
@@ -16,7 +17,6 @@ import type { DishEntryInput, FoodEntryInput } from './parse-entry-input';
 import { ENV } from '../../app/env.schema';
 import { getDateInTimeZone } from '../../shared/dates/get-date-in-time-zone';
 import { DishesService } from '../dishes/dishes.service';
-import { calculateEntryCalories } from './calculate-entry-calories';
 import { findQuantityProblem } from './find-quantity-problem';
 import { FoodDiaryRepository } from './food-diary.repository';
 import { parseEntryInput } from './parse-entry-input';

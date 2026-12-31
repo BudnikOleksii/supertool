@@ -18,12 +18,19 @@ export const buildFoodBody = (
   return parsed.success ? { calories: Number(parsed.data.calories), name: parsed.data.name } : null;
 };
 
+export const buildQuantityBody = (
+  measure: DishMeasure,
+  values: QuantityFormValues,
+): { quantity: number } | null => {
+  const parsed = QUANTITY_FORM_SCHEMA_BY_MEASURE[measure].safeParse(values);
+
+  return parsed.success ? { quantity: Number(parsed.data.quantity) } : null;
+};
+
 export const buildEntryChangeBody = (change: EntryChange): UpdateDiaryEntryDto | null => {
   if (change.measure === null) {
     return buildFoodBody(change.values);
   }
 
-  const parsed = QUANTITY_FORM_SCHEMA_BY_MEASURE[change.measure].safeParse(change.values);
-
-  return parsed.success ? { quantity: Number(parsed.data.quantity) } : null;
+  return buildQuantityBody(change.measure, change.values);
 };

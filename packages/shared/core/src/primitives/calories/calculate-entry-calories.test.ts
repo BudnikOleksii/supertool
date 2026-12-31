@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DishMeasure } from '@supertool/config/src/api-limits/dish';
+import type { DishMeasure } from '../../api-contract/types.gen';
 
 import { calculateEntryCalories } from './calculate-entry-calories';
 

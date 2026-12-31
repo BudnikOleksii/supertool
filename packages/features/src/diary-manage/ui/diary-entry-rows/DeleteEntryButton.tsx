@@ -38,15 +38,7 @@ export const DeleteEntryButton: FC<Props> = ({ id, name, shownDay, deleteAction 
   const translate = useTranslations(I18N_NAMESPACE.diaryManage);
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
-  const { errorCode, isPending, clearError, requestChange } = useDiaryChange({
-    onChanged: (isDayOver) => {
-      setIsOpen(false);
-
-      if (isDayOver) {
-        router.replace(buildDayHref(shownDay.date), { scroll: false });
-      }
-    },
-  });
+  const { errorCode, isPending, clearError, requestChange } = useDiaryChange();
   const confirmRef = useFocusAfterPending(isPending);
 
   const handleOpenChange = (isNextOpen: boolean): void => {
@@ -54,6 +46,19 @@ export const DeleteEntryButton: FC<Props> = ({ id, name, shownDay, deleteAction 
       clearError();
       setIsOpen(isNextOpen);
     }
+  };
+
+  const handleDelete = (): void => {
+    requestChange({
+      request: async () => deleteAction({ id, shownDay }),
+      onChanged: (isDayOver) => {
+        setIsOpen(false);
+
+        if (isDayOver) {
+          router.replace(buildDayHref(shownDay.date), { scroll: false });
+        }
+      },
+    });
   };
 
   return (
@@ -81,7 +86,7 @@ export const DeleteEntryButton: FC<Props> = ({ id, name, shownDay, deleteAction 
             ref={confirmRef}
             onClick={(event) => {
               event.preventDefault();
-              requestChange(async () => deleteAction({ id, shownDay }));
+              handleDelete();
             }}
           >
             <Button variant="destructive" disabled={isPending}>

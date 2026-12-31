@@ -11,10 +11,7 @@ const MESSAGES = {
       portion: '{quantity, plural, one {# portion} other {# portions}}',
       hundredGrams: '{quantity, number} g',
     },
-    actions: {
-      edit: 'Edit “{name}”',
-      delete: 'Delete “{name}”',
-    },
+    actions: { edit: 'Edit “{name}”', delete: 'Delete “{name}”' },
     navigation: {
       label: 'Day',
       previous: 'Previous day',
@@ -24,7 +21,7 @@ const MESSAGES = {
     },
     empty: {
       title: 'Nothing recorded yet',
-      description: 'Type the calories of what you ate and press Enter.',
+      description: 'Record a dish, a new one or one from your list, or only the calories.',
     },
     error: {
       title: 'The day could not be loaded',
@@ -32,15 +29,31 @@ const MESSAGES = {
     },
     form: {
       recordTitle: 'Record food',
+      way: { dish: 'Dish', newDish: 'New dish', food: 'Calories' },
+      wayLabel: 'What to record',
+      dishLabel: 'Dish',
+      dishPlaceholder: 'Choose a dish',
+      dishSearch: 'Search dishes by name',
+      dishNoMatches: 'No dishes found',
+      dishCalories: {
+        portion: '{calories, number} kcal per portion',
+        hundredGrams: '{calories, number} kcal per 100 g',
+      },
+      newDishNameLabel: 'Name of the dish',
+      newDishNamePlaceholder: 'e.g. Borscht',
+      measureLabel: 'Measure',
+      measure: { portion: 'Per portion', hundredGrams: 'Per 100 g' },
+      newDishCaloriesLabel: {
+        portion: 'Calories per portion, kcal',
+        hundredGrams: 'Calories per 100 g, kcal',
+      },
+      preview: 'This is {calories, number} kcal',
       record: 'Record',
       caloriesLabel: 'Calories, kcal',
       caloriesPlaceholder: 'e.g. 250',
       nameLabel: 'Name (optional)',
       namePlaceholder: 'e.g. Apple',
-      quantityLabel: {
-        portion: 'Portions',
-        hundredGrams: 'Grams',
-      },
+      quantityLabel: { portion: 'Portions', hundredGrams: 'Grams' },
       editTitle: 'Edit entry',
       close: 'Close',
       cancel: 'Cancel',
@@ -53,6 +66,11 @@ const MESSAGES = {
       cancel: 'Cancel',
     },
     errors: {
+      nameRequired: 'Enter a name.',
+      dishRequired: 'Choose a dish.',
+      dishNotFound: 'This dish no longer exists.',
+      dishStored:
+        'The dish is saved, but not recorded in the diary yet. Press “Record” to try again.',
       nameTooLong: 'Use at most {maxLength} characters.',
       caloriesRequired: 'Enter the calories.',
       caloriesInvalid: 'Enter a whole number from {min, number} to {max, number}.',

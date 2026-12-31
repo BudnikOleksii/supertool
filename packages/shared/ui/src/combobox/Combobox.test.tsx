@@ -86,6 +86,25 @@ const closeByOutsidePress = async (trigger: HTMLElement): Promise<void> => {
   });
 };
 
+describe('the description of an option', () => {
+  it('shows the description of an option, but searches only in the label', () => {
+    renderCombobox({
+      optionList: [
+        { value: 'soup', label: 'Soup', description: '125 kcal' },
+        { value: 'rice', label: 'Rice' },
+      ],
+    });
+    fireEvent.click(screen.getByRole('combobox'));
+    expect(screen.getAllByRole('option').map(({ textContent }) => textContent)).toEqual([
+      'Soup 125 kcal',
+      'Rice',
+    ]);
+
+    fireEvent.change(getSearchInput(), { target: { value: 'kcal' } });
+    expect(screen.queryByRole('option')).toBeNull();
+  });
+});
+
 describe('Combobox', () => {
   it('renders a closed trigger showing the placeholder', () => {
     render(

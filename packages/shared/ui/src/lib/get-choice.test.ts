@@ -12,6 +12,12 @@ describe('getChoice', () => {
     expect(getChoice(OPTION_LIST, 'uk')).toEqual({ status: 'known', label: 'Ukrainian' });
   });
 
+  it('adds the description of the option to its label', () => {
+    const optionList = [{ value: 'soup', label: 'Soup', description: '250 kcal' }];
+
+    expect(getChoice(optionList, 'soup')).toEqual({ status: 'known', label: 'Soup · 250 kcal' });
+  });
+
   it('knows an empty value that an option has', () => {
     expect(getChoice([{ value: '', label: 'All' }], '')).toEqual({ status: 'known', label: 'All' });
   });

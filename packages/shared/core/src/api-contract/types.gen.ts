@@ -320,6 +320,8 @@ export type ByCategoryResponseDto = {
     currency: string;
 };
 
+export type DishSortBy = 'name' | 'mostRecorded';
+
 export type DishMeasure = 'portion' | 'hundredGrams';
 
 export type DishResponseDto = {
@@ -1177,6 +1179,10 @@ export type DishesFindAllData = {
         page?: number;
         limit?: number;
         search?: string;
+        /**
+         * By name, or first the dishes with the most diary entries dated today or in the 30 days before it
+         */
+        sortBy?: DishSortBy;
     };
     url: '/api/v1/dishes';
 };

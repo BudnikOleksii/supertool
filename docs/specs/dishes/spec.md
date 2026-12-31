@@ -68,6 +68,17 @@ The system SHALL answer `GET /api/v1/dishes` with one page of the dishes of the 
 - WHEN the search text is longer than 200 characters or holds U+0000
 - THEN the response is 400 with `VALIDATION_ERROR`
 
+### Requirement: A person reads the dishes they record most first
+
+With `sortBy=mostRecorded` the system SHALL answer `GET /api/v1/dishes` with the dishes in the order of their use: first the dishes with diary entries dated today or in the 30 days before it, the one with the most entries at the top and, when equal, the one with the latest entry; then all others by name. Today is the date in the time zone of the API. The search and the pages SHALL work as in the order by name, which stays the default. An unknown order SHALL be refused with 400.
+
+#### Scenario: The edge of the 30 days
+
+- GIVEN a dish with one entry of 30 days ago, and a dish with two entries of 31 days ago
+- WHEN the person reads the dishes in the order of their use
+- THEN the first dish is at the top
+- AND the second one is among the others, by name
+
 ### Requirement: A person changes a dish
 
 The system SHALL change the name, the measure or the calories of a dish on `PATCH /api/v1/dishes/:id` and answer with the changed dish. A field that is left out SHALL keep its value.

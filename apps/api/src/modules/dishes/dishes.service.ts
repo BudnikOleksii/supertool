@@ -1,14 +1,20 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 
+import { DISH_SORT_BY, DISH_USE_PERIOD_DAYS } from '@supertool/config/src/api-limits/dish';
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
+import { addCalendarDays } from '@supertool/core/src/primitives/date/add-calendar-days';
 
+import type { Env } from '../../app/env.schema';
+import type { UsePeriod } from './dishes.repository';
 import type { CreateDishDto } from './dtos/create-dish.dto';
 import type { DishListResponseDto } from './dtos/dish-list-response.dto';
 import type { DishResponseDto } from './dtos/dish-response.dto';
 import type { FindDishesQueryDto } from './dtos/find-dishes-query.dto';
 import type { UpdateDishDto } from './dtos/update-dish.dto';
 
+import { ENV } from '../../app/env.schema';
+import { getDateInTimeZone } from '../../shared/dates/get-date-in-time-zone';
 import { DishesRepository } from './dishes.repository';
 
 const buildNotFound = (): NotFoundException =>
@@ -16,7 +22,10 @@ const buildNotFound = (): NotFoundException =>
 
 @Injectable()
 export class DishesService {
-  constructor(@Inject(DishesRepository) private readonly repository: DishesRepository) {}
+  constructor(
+    @Inject(DishesRepository) private readonly repository: DishesRepository,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
 
   async findAll(userId: string, query: FindDishesQueryDto): Promise<DishListResponseDto> {
     const page = query.page ?? FIRST_PAGE;
@@ -26,6 +35,7 @@ export class DishesService {
       page,
       limit,
       search: query.search,
+      usePeriod: query.sortBy === DISH_SORT_BY.mostRecorded ? this.getUsePeriod() : null,
     });
 
     return { data, meta: { page, limit, total } };
@@ -61,5 +71,11 @@ export class DishesService {
     if (!isDeleted) {
       throw buildNotFound();
     }
+  }
+
+  private getUsePeriod(): UsePeriod {
+    const today = getDateInTimeZone({ now: new Date(), timeZone: this.env.APP_TIME_ZONE });
+
+    return { dateFrom: addCalendarDays(today, -DISH_USE_PERIOD_DAYS), dateTo: today };
   }
 }

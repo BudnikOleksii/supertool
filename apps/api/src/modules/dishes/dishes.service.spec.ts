@@ -1,9 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 
+import { ENV } from '../../app/env.schema';
 import { DishesRepository } from './dishes.repository';
 import { DishesService } from './dishes.service';
 
@@ -26,7 +27,11 @@ const repository = {
 
 const createService = async (): Promise<DishesService> => {
   const moduleRef = await Test.createTestingModule({
-    providers: [DishesService, { provide: DishesRepository, useValue: repository }],
+    providers: [
+      DishesService,
+      { provide: DishesRepository, useValue: repository },
+      { provide: ENV, useValue: { APP_TIME_ZONE: 'Europe/Kyiv' } },
+    ],
   }).compile();
 
   return moduleRef.get(DishesService);
@@ -34,6 +39,10 @@ const createService = async (): Promise<DishesService> => {
 
 beforeEach(() => {
   vi.resetAllMocks();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('DishesService', () => {
@@ -50,6 +59,7 @@ describe('DishesService', () => {
       page: FIRST_PAGE,
       limit: DEFAULT_PAGE_SIZE,
       search: undefined,
+      usePeriod: null,
     });
   });
 
@@ -62,7 +72,23 @@ describe('DishesService', () => {
       data: [],
       meta: { page: 3, limit: 5, total: 7 },
     });
-    expect(repository.findAllByUserId).toHaveBeenCalledWith({ userId: 'user-id', ...query });
+    expect(repository.findAllByUserId).toHaveBeenCalledWith({
+      userId: 'user-id',
+      ...query,
+      usePeriod: null,
+    });
+  });
+
+  it('counts the entries of today and the 30 days before it in the time zone of the API', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-28T22:30:00Z'), toFake: ['Date'] });
+    const service = await createService();
+    repository.findAllByUserId.mockResolvedValue({ data: [], total: 0 });
+
+    await service.findAll('user-id', { sortBy: 'mostRecorded' });
+
+    expect(repository.findAllByUserId.mock.calls).toMatchObject([
+      [{ usePeriod: { dateFrom: '2026-11-29', dateTo: '2026-12-29' } }],
+    ]);
   });
 
   it('returns the dish that the repository finds, stores or changes', async () => {

@@ -1,28 +1,16 @@
 import type { FC } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
-import {
-  DIARY_MAX_GRAMS,
-  DIARY_MAX_PORTIONS,
-  DIARY_MIN_GRAMS,
-} from '@supertool/config/src/api-limits/food-diary';
-import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { DishMeasure } from '@supertool/core/src/api-contract/types.gen';
 
 import type { QuantityFormValues } from '../../model/quantity-form-schema';
 import type { EntryFormProps } from './entry-form-props';
 
 import { QUANTITY_FORM_SCHEMA_BY_MEASURE } from '../../model/quantity-form-schema';
-import { EntryField } from '../entry-field/EntryField';
+import { QuantityField } from '../entry-field/QuantityField';
 import { EntryFormFrame } from './EntryFormFrame';
-
-const BOUNDS_BY_MEASURE: Record<DishMeasure, Record<string, number>> = {
-  portion: { max: DIARY_MAX_PORTIONS },
-  hundredGrams: { min: DIARY_MIN_GRAMS, max: DIARY_MAX_GRAMS },
-};
 
 interface Props extends EntryFormProps {
   measure: DishMeasure;
@@ -36,8 +24,6 @@ export const QuantityEntryForm: FC<Props> = ({
   onSave,
   ...frameProps
 }) => {
-  const translate = useTranslations(`${I18N_NAMESPACE.diaryManage}.form`);
-  const translateError = useTranslations(`${I18N_NAMESPACE.diaryManage}.errors`);
   const {
     register,
     handleSubmit,
@@ -55,13 +41,9 @@ export const QuantityEntryForm: FC<Props> = ({
         onSave({ measure, values });
       })}
     >
-      <EntryField
-        label={translate(`quantityLabel.${measure}`)}
-        inputMode="decimal"
-        errorMessage={
-          errors.quantity?.message &&
-          translateError(`${errors.quantity.message}.${measure}`, BOUNDS_BY_MEASURE[measure])
-        }
+      <QuantityField
+        measure={measure}
+        errorKey={errors.quantity?.message}
         {...quantityField}
         ref={(element) => {
           registerQuantity(element);
