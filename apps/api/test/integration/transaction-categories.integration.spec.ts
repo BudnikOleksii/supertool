@@ -905,7 +905,7 @@ const expectNameTaken = async (
   { cookie, food, pets }: NameTakenScenario,
   reassignChildrenToParentId: string | null,
 ): Promise<void> => {
-  const before = await listCategories(cookie);
+  const categoryListBefore = await listCategories(cookie);
 
   const response = await deleteJson(
     `${CATEGORIES_PATH}/${food.id}`,
@@ -918,7 +918,7 @@ const expectNameTaken = async (
     code: ErrorCode.UnprocessableEntity,
     details: { reason: CATEGORY_DELETE_REFUSAL_REASON.subcategoryNameTaken },
   });
-  expect(await listCategories(cookie)).toEqual(before);
+  expect(await listCategories(cookie)).toEqual(categoryListBefore);
   expect(await countTransactionsForCategory(food.id)).toBe(ONE_TRANSACTION);
   expect(await countTransactionsForCategory(pets.id)).toBe(NO_ROWS);
 };
