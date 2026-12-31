@@ -576,6 +576,7 @@ test.describe('categories', () => {
     const confirmButton = dialog.getByRole('button', { name: 'Delete' });
     await dialog.getByRole('combobox').click();
     await page.getByRole('option', { name: 'Pets' }).click();
+    await expect(dialog.getByRole('combobox')).toBeFocused();
 
     await loseConnection(page);
     await confirmButton.press('Enter');
