@@ -890,3 +890,72 @@ describe('a field that the user leaves', () => {
     expect(getAlertTextList()).toEqual(ALL_MESSAGE_LIST);
   });
 });
+
+const LOST_CONNECTION = new TypeError('Failed to fetch');
+
+const expectLostSave = (submitName: string, amount: string): void => {
+  expect(getAlertTextList()).toEqual(['Something went wrong.']);
+  expect(getInputValue('Amount')).toBe(amount);
+  expect(getInputValue('Note')).toBe('typed note');
+  screen.getByRole('combobox', { name: 'Currency, UAH' });
+  screen.getByRole('combobox', { name: 'Category, Rent' });
+  expect(screen.getByRole('button', { name: submitName })).toHaveProperty('disabled', false);
+};
+
+const saveAndLoseHeldRequest = async (
+  action: typeof createAction | typeof updateAction,
+  submitName: string,
+): Promise<void> => {
+  const request = prepareDeferred<void>();
+  action.mockImplementationOnce(async () => {
+    await request.promise;
+    throw LOST_CONNECTION;
+  });
+
+  await saveAndRunTimers(submitName);
+  expect(getAlertTextList()).toEqual([]);
+  expect(screen.getByRole('button', { name: submitName })).toHaveProperty('disabled', true);
+
+  request.resolve();
+  await runTimers();
+};
+
+describe('a save without an answer', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  it.each([
+    {
+      form: 'a new',
+      action: createAction,
+      renderTarget: renderFilledNewForm,
+      submitName: 'Add rule',
+      amount: '10',
+    },
+    {
+      form: 'an edited',
+      action: updateAction,
+      renderTarget: () => {
+        renderEditForm();
+      },
+      submitName: 'Save changes',
+      amount: '1234.56',
+    },
+  ])(
+    'keeps the values of $form rule, and can be tried again',
+    async ({ action, renderTarget, submitName, amount }) => {
+      action.mockRejectedValueOnce(LOST_CONNECTION);
+      renderTarget();
+      changeInput('Note', 'typed note');
+
+      await saveAndRunTimers(submitName);
+      expectLostSave(submitName, amount);
+
+      await saveAndLoseHeldRequest(action, submitName);
+      expectLostSave(submitName, amount);
+      const [firstCall, ...laterCallList] = action.mock.calls;
+      expect(laterCallList).toEqual([firstCall]);
+    },
+  );
+});

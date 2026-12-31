@@ -1,17 +1,6 @@
-import { unstable_rethrow } from 'next/navigation';
-
 import { UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-error';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
-
-const requestAction = async (action: () => Promise<ActionState>): Promise<ActionState> => {
-  try {
-    return await action();
-  } catch (error) {
-    unstable_rethrow(error);
-
-    return { status: 'error', code: UNKNOWN_ERROR_CODE };
-  }
-};
+import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 
 export const fetchActionErrorCode = async (
   action: () => Promise<ActionState>,

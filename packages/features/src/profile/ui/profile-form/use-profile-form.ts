@@ -8,6 +8,7 @@ import type { UserResponseDto } from '@supertool/core/src/api-contract/types.gen
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
 import { useDismissibleState } from '@supertool/lib/src/action-state/use-dismissible-state';
+import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 
 import type { UpdateProfileAction } from '../../api/create-update-profile-action';
 import type { ProfileFormValues } from '../../model/profile-form-schema';
@@ -50,7 +51,7 @@ export const useProfileForm = ({ profile, updateAction }: UseProfileFormParams) 
   const [isPending, startTransition] = useTransition();
   const [state, submitAction] = useActionState(
     async (_previousState: ActionState, values: ProfileFormValues): Promise<ActionState> =>
-      updateAction(toUpdateProfileInput(values)),
+      requestAction(async () => updateAction(toUpdateProfileInput(values))),
     INITIAL_ACTION_STATE,
   );
   const { visibleState, dismissMessage } = useDismissibleState(state);

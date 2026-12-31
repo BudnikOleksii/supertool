@@ -69,12 +69,15 @@ const clickButton = (name: string): void => {
   fireEvent.click(screen.getByRole('button', { name }));
 };
 
-const waitForSubmitButton = async ({ isDisabled }: { isDisabled: boolean }): Promise<void> => {
+const waitForSubmitButton = async ({
+  isDisabled,
+  name = 'Create category',
+}: {
+  isDisabled: boolean;
+  name?: string;
+}): Promise<void> => {
   await waitFor(() => {
-    expect(screen.getByRole('button', { name: 'Create category' })).toHaveProperty(
-      'disabled',
-      isDisabled,
-    );
+    expect(screen.getByRole('button', { name })).toHaveProperty('disabled', isDisabled);
   });
 };
 
@@ -352,6 +355,78 @@ describe('CategoryForm: a new submit after a failed one', () => {
       expect(getAlertTextList()).toEqual([text]);
       expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Food');
       expect(createAction.mock.calls.map(([{ name }]) => name)).toEqual(['Food', 'Food']);
+    },
+  );
+});
+
+const LOST_CONNECTION = new TypeError('Failed to fetch');
+
+const waitForLostSave = async (submitName: string): Promise<void> => {
+  await screen.findByText('Something went wrong.');
+  await waitForSubmitButton({ isDisabled: false, name: submitName });
+  expect(getAlertTextList()).toEqual(['Something went wrong.']);
+  expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Groceries');
+  expect(router.push).not.toHaveBeenCalled();
+};
+
+const saveAndLoseHeldRequest = async (
+  action: typeof createAction | typeof updateAction,
+  submitName: string,
+): Promise<void> => {
+  const request = prepareDeferred<void>();
+  action.mockImplementationOnce(async () => {
+    await request.promise;
+    throw LOST_CONNECTION;
+  });
+
+  clickButton(submitName);
+  await waitForSubmitButton({ isDisabled: true, name: submitName });
+  expect(getAlertTextList()).toEqual([]);
+
+  request.resolve();
+  await waitForLostSave(submitName);
+};
+
+const saveAndWaitForList = async (submitName: string): Promise<void> => {
+  clickButton(submitName);
+  await waitFor(() => {
+    expect(router.push).toHaveBeenCalledExactlyOnceWith('/categories');
+  });
+};
+
+describe('CategoryForm: a save without an answer', () => {
+  it.each([
+    {
+      form: 'a new',
+      action: createAction,
+      renderTarget: () => {
+        renderCreateForm();
+      },
+      submitName: 'Create category',
+    },
+    {
+      form: 'an edited',
+      action: updateAction,
+      renderTarget: () => {
+        renderEditForm(FOOD);
+      },
+      submitName: 'Save changes',
+    },
+  ])(
+    'keeps the name of $form category, and opens the list only after a save',
+    async ({ action, renderTarget, submitName }) => {
+      action.mockRejectedValueOnce(LOST_CONNECTION);
+      renderTarget();
+      typeName('Groceries');
+
+      clickButton(submitName);
+      await waitForLostSave(submitName);
+      await saveAndLoseHeldRequest(action, submitName);
+      action.mockResolvedValueOnce({ status: 'success' });
+      await saveAndWaitForList(submitName);
+
+      const [firstCall, ...laterCallList] = action.mock.calls;
+      expect(laterCallList).toEqual([firstCall, firstCall]);
     },
   );
 });

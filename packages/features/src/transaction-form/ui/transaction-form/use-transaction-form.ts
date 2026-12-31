@@ -16,6 +16,7 @@ import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/tran
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
 import { useDismissibleState } from '@supertool/lib/src/action-state/use-dismissible-state';
+import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 
 import type { CreateTransactionAction } from '../../api/create-create-transaction-action';
 import type { UpdateTransactionAction } from '../../api/create-update-transaction-action';
@@ -124,9 +125,11 @@ export const useTransactionForm = ({
 
   const [state, submitAction] = useActionState(
     async (_previousState: ActionState, values: TransactionFormValues): Promise<ActionState> =>
-      'transaction' in target
-        ? target.updateAction({ id: target.transaction.id, values, view, locale })
-        : target.createAction({ values, view, locale }),
+      requestAction(async () =>
+        'transaction' in target
+          ? target.updateAction({ id: target.transaction.id, values, view, locale })
+          : target.createAction({ values, view, locale }),
+      ),
     INITIAL_ACTION_STATE,
   );
   const { visibleState, dismissMessage } = useDismissibleState(state);
