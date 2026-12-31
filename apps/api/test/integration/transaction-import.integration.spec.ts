@@ -71,6 +71,28 @@ const CSV_ROW_COUNT = 2;
 
 const HEADER_ONLY_CSV_CONTENT = 'Date,Category,Subcategory,Type,Amount,Currency,Note\n';
 
+const TOO_MANY_ROWS_COUNT = 3001;
+
+const REFUSED_FILE_LIST = [
+  { filename: 'import.json', content: '{nope', details: { reason: 'INVALID_JSON' } },
+  { filename: 'import.json', content: '{"Date":"02/03/2025"}', details: { reason: 'NOT_A_LIST' } },
+  {
+    filename: 'import.csv',
+    content: 'Date,Category,Type,Amount,Currency\n02/03/2025,"Food,Expense,1,UAH',
+    details: { reason: 'INVALID_CSV' },
+  },
+  {
+    filename: 'import.csv',
+    content: 'Date,Category,Currency\n02/03/2025,Food,UAH',
+    details: { reason: 'MISSING_COLUMNS', missingColumnList: ['Type', 'Amount'] },
+  },
+  {
+    filename: 'import.json',
+    content: JSON.stringify(Array.from({ length: TOO_MANY_ROWS_COUNT }, () => JSON_ROW_LIST[0])),
+    details: { reason: 'TOO_MANY_ROWS' },
+  },
+];
+
 const SECOND_BATCH_ROW_LIST = [
   {
     Date: '03/01/2025',
@@ -103,7 +125,12 @@ interface ErrorBody {
   statusCode: number;
   code: string;
   message: string;
-  details?: { rowErrorList?: string[]; rowErrorCount?: number; reason?: string };
+  details?: {
+    rowErrorList?: string[];
+    rowErrorCount?: number;
+    reason?: string;
+    missingColumnList?: string[];
+  };
 }
 
 let container: StartedTestContainer | undefined = undefined;
@@ -574,4 +601,24 @@ describe('a file without transactions (Testcontainers Postgres)', () => {
       expect(await countCategories(userId)).toBe(NO_ROWS);
     },
   );
+});
+
+describe('a file that is refused as a whole (Testcontainers Postgres)', () => {
+  describe.each([PREVIEW_PATH, IMPORT_PATH])('for %s', (path) => {
+    it.each(REFUSED_FILE_LIST)(
+      'refuses $filename with $details.reason and writes nothing',
+      async ({ filename, content, details }) => {
+        const { cookie, userId } = await signInNewUser(randomUUID());
+
+        const response = await postImportFile({ path, filename, content, cookie });
+        const body = await readBody<ErrorBody>(response);
+
+        expect(response.status).toBe(HTTP_STATUS_CODE.BadRequest);
+        expect(body.code).toBe(ErrorCode.ValidationError);
+        expect(body.details).toEqual(details);
+        expect(await countTransactions(userId)).toBe(NO_ROWS);
+        expect(await countCategories(userId)).toBe(NO_ROWS);
+      },
+    );
+  });
 });

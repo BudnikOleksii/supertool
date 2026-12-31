@@ -12,6 +12,11 @@ export const TRANSACTION_IMPORT_MAX_FILE_SIZE_BYTES =
 
 export const TRANSACTION_IMPORT_REFUSAL_REASON = {
   noTransactions: 'NO_TRANSACTIONS',
+  invalidJson: 'INVALID_JSON',
+  notAList: 'NOT_A_LIST',
+  invalidCsv: 'INVALID_CSV',
+  missingColumns: 'MISSING_COLUMNS',
+  tooManyRows: 'TOO_MANY_ROWS',
 } as const;
 
 export type TransactionImportRefusalReason = ObjectValuesUnion<

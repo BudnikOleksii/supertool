@@ -156,8 +156,55 @@ describe('createExecuteTransactionImportAction', () => {
     });
   });
 
+  it('maps an API error code without revalidating', async () => {
+    importExecute.mockRejectedValue(
+      new AppError({
+        code: ErrorCode.Unauthorized,
+        message: 'Unauthorized',
+        statusCode: HTTP_STATUS_CODE.Unauthorized,
+      }),
+    );
+
+    const actual = await executeTransactionImport(
+      prepareImportFormData(new File(['[]'], 'transactions.json')),
+    );
+
+    expect(actual).toEqual({ status: 'error', code: 'UNAUTHORIZED' });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe('createExecuteTransactionImportAction: the reason of a refusal', () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
   it.each([
     ['the reason of a file without transactions', { reason: 'NO_TRANSACTIONS' }, 'NO_TRANSACTIONS'],
+    ['the reason of a broken JSON file', { reason: 'INVALID_JSON' }, 'INVALID_JSON'],
+    ['the reason of a JSON file without a list', { reason: 'NOT_A_LIST' }, 'NOT_A_LIST'],
+    ['the reason of a broken CSV file', { reason: 'INVALID_CSV' }, 'INVALID_CSV'],
+    ['the reason of a file with too many rows', { reason: 'TOO_MANY_ROWS' }, 'TOO_MANY_ROWS'],
+    [
+      'the code for missing columns without names',
+      { reason: 'MISSING_COLUMNS' },
+      'VALIDATION_ERROR',
+    ],
+    [
+      'the code for missing columns with an empty list',
+      { reason: 'MISSING_COLUMNS', missingColumnList: [] },
+      'VALIDATION_ERROR',
+    ],
+    [
+      'the code for missing columns that are not a list',
+      { reason: 'MISSING_COLUMNS', missingColumnList: 'Type' },
+      'VALIDATION_ERROR',
+    ],
+    [
+      'the code for missing columns that are not texts',
+      { reason: 'MISSING_COLUMNS', missingColumnList: ['Type', null] },
+      'VALIDATION_ERROR',
+    ],
     ['the code for an unknown reason', { reason: 'OTHER_REASON' }, 'VALIDATION_ERROR'],
     [
       'the code for a reason that is not a text',
@@ -183,12 +230,13 @@ describe('createExecuteTransactionImportAction', () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it('maps an API error code without revalidating', async () => {
+  it('returns the names of the missing columns with their reason', async () => {
     importExecute.mockRejectedValue(
       new AppError({
-        code: ErrorCode.Unauthorized,
-        message: 'Unauthorized',
-        statusCode: HTTP_STATUS_CODE.Unauthorized,
+        code: ErrorCode.ValidationError,
+        message: 'Missing required CSV headers: Type, Amount',
+        statusCode: HTTP_STATUS_CODE.BadRequest,
+        details: { reason: 'MISSING_COLUMNS', missingColumnList: ['Type', 'Amount'] },
       }),
     );
 
@@ -196,7 +244,10 @@ describe('createExecuteTransactionImportAction', () => {
       prepareImportFormData(new File(['[]'], 'transactions.json')),
     );
 
-    expect(actual).toEqual({ status: 'error', code: 'UNAUTHORIZED' });
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(actual).toEqual({
+      status: 'error',
+      code: 'MISSING_COLUMNS',
+      missingColumnList: ['Type', 'Amount'],
+    });
   });
 });

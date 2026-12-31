@@ -45,7 +45,18 @@ const MESSAGES = {
       fileEmpty: 'The file is empty.',
       fileTooLarge: 'The file is larger than {maxSize}. Choose a smaller file.',
       NO_TRANSACTIONS: 'The file has no transactions. Choose a file with at least one transaction.',
-      VALIDATION_ERROR: 'The file could not be imported.',
+      INVALID_JSON: 'The file is not valid JSON. Check its content or export it again.',
+      NOT_A_LIST:
+        'The JSON file does not hold a list of transactions. Choose a file whose content is a list.',
+      INVALID_CSV:
+        'The file is not valid CSV. Check that every row has the same number of columns and that every quote is closed.',
+      MISSING_COLUMNS:
+        'The first line of the file must name every required column. Missing: {missingColumns}.',
+      TOO_MANY_ROWS:
+        'The file has too many rows. The limit is {maxRows, number}. Choose a file with fewer rows.',
+      VALIDATION_ERROR: 'The file could not be imported. Check the file and try again.',
+      invalidRows:
+        'The file could not be imported. Review the issues below, fix the file, and try again.',
       UNKNOWN: 'Something went wrong. Please try again.',
     },
   },

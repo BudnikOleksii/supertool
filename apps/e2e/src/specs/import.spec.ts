@@ -119,6 +119,85 @@ const NO_TRANSACTIONS_COPY_LIST = [
   },
 ];
 
+const TOO_MANY_ROWS_COUNT = 3001;
+
+const REFUSED_FILE_LIST = [
+  {
+    file: { name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{nope') },
+    message: 'The file is not valid JSON. Check its content or export it again.',
+    ukrainianMessage: 'Файл не є коректним JSON. Перевірте його вміст або експортуйте його ще раз.',
+  },
+  {
+    file: {
+      name: 'object.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('{"Date":"03/01/2024"}'),
+    },
+    message:
+      'The JSON file does not hold a list of transactions. Choose a file whose content is a list.',
+    ukrainianMessage:
+      'JSON-файл не містить списку транзакцій. Оберіть файл, вміст якого є списком.',
+  },
+  {
+    file: {
+      name: 'open-quote.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('Date,Category,Type,Amount,Currency\n03/01/2024,"Food,Expense,1,UAH\n'),
+    },
+    message:
+      'The file is not valid CSV. Check that every row has the same number of columns and that every quote is closed.',
+    ukrainianMessage:
+      'Файл не є коректним CSV. Перевірте, що в кожному рядку однакова кількість стовпців і що всі лапки закриті.',
+  },
+  {
+    file: {
+      name: 'missing-columns.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('Date,Category,Currency\n03/01/2024,Food,UAH\n'),
+    },
+    message: 'The first line of the file must name every required column. Missing: Type, Amount.',
+    ukrainianMessage:
+      'У першому рядку файлу мають бути назви всіх обовʼязкових стовпців. Бракує: Type, Amount.',
+  },
+  {
+    file: {
+      name: 'too-many-rows.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(
+        JSON.stringify(
+          Array.from({ length: TOO_MANY_ROWS_COUNT }, () => ({
+            Date: '03/01/2024',
+            Category: 'Food',
+            Type: 'Expense',
+            Amount: '1.00',
+            Currency: 'UAH',
+          })),
+        ),
+      ),
+    },
+    message: 'The file has too many rows. The limit is 3,000. Choose a file with fewer rows.',
+    ukrainianMessage:
+      'У файлі забагато рядків. Обмеження: 3\u00A0000. Оберіть файл із меншою кількістю рядків.',
+  },
+];
+
+const REFUSED_FILE_CASE_LIST = REFUSED_FILE_LIST.flatMap(({ file, message, ukrainianMessage }) => [
+  {
+    file,
+    message,
+    path: '/transactions/import',
+    previewButton: 'Preview import',
+    issuesBelow: 'Review the issues below',
+  },
+  {
+    file,
+    message: ukrainianMessage,
+    path: '/uk/transactions/import',
+    previewButton: 'Попередній перегляд',
+    issuesBelow: 'Перегляньте проблеми нижче',
+  },
+]);
+
 const FIRST_ROW_INDEX = 0;
 const OTHER_TAB_ROW_COUNT = 2;
 const OTHER_TAB_AMOUNT_LIST = ['UAH 80.00', 'UAH 120.50'];
@@ -223,6 +302,17 @@ test.describe('import', () => {
         await expect(page.getByText(issuesBelow)).toBeHidden();
       });
     }
+  }
+
+  for (const { file, message, path, previewButton, issuesBelow } of REFUSED_FILE_CASE_LIST) {
+    test(`says why it refuses ${file.name} on ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await page.locator('input[type="file"]').setInputFiles(file);
+      await page.getByRole('button', { name: previewButton }).click();
+
+      await expect(page.getByText(message, { exact: true })).toBeVisible();
+      await expect(page.getByText(issuesBelow)).toBeHidden();
+    });
   }
 
   test('rejects an unsupported file type', async ({ page }) => {

@@ -41,6 +41,9 @@ const buildFile = (originalname: string, content: string): Express.Multer.File =
 const buildJsonFile = (rowList: unknown[]): Express.Multer.File =>
   buildFile('import.json', JSON.stringify(rowList));
 
+const prepareRowList = (length: number): unknown[] =>
+  Array.from({ length }, () => VALID_IMPORT_ROW);
+
 const buildCsvFile = (lineList: string[]): Express.Multer.File =>
   buildFile('import.csv', [CSV_HEADER_LINE, ...lineList].join('\n'));
 
@@ -503,28 +506,88 @@ describe('TransactionsImportService', () => {
       },
     );
 
+    it.each([['a wrong row', buildJsonFile([{ ...VALID_IMPORT_ROW, Amount: 'abc' }])]])(
+      'gives no reason for %s',
+      async (_label, inputFile) => {
+        const service = buildService(buildRepositoryDouble());
+
+        const bodyList = await Promise.all([
+          getBadRequestBody(service.previewImport('user-id', inputFile)),
+          getBadRequestBody(service.importTransactions('user-id', inputFile)),
+        ]);
+
+        bodyList.forEach((body) => {
+          expect(body['details'] ?? {}).not.toHaveProperty('reason');
+        });
+      },
+    );
+
     it.each([
-      ['a wrong row', buildJsonFile([{ ...VALID_IMPORT_ROW, Amount: 'abc' }])],
-      ['invalid JSON', buildFile('import.json', '{nope')],
-    ])('gives no reason for %s', async (_label, inputFile) => {
-      const service = buildService(buildRepositoryDouble());
+      ['a broken JSON file', buildFile('import.json', '{nope'), { reason: 'INVALID_JSON' }],
+      ['a JSON object', buildFile('import.json', '{"Date":"x"}'), { reason: 'NOT_A_LIST' }],
+      [
+        'an open quote',
+        buildCsvFile(['02/03/2025,"Food,Expense,1,UAH,']),
+        { reason: 'INVALID_CSV' },
+      ],
+      ['a row with a field too few', buildCsvFile(['02/03/2025,Food']), { reason: 'INVALID_CSV' }],
+      [
+        'a CSV without two columns',
+        buildFile('import.csv', 'Currency,Category,Date\nUAH,Food,02/03/2025'),
+        { reason: 'MISSING_COLUMNS', missingColumnList: ['Type', 'Amount'] },
+      ],
+      [
+        'a CSV without any known column',
+        buildFile('import.csv', 'a,b\n1,2'),
+        {
+          reason: 'MISSING_COLUMNS',
+          missingColumnList: ['Date', 'Category', 'Type', 'Amount', 'Currency'],
+        },
+      ],
+      [
+        'a header without rows that lacks a column',
+        buildFile('import.csv', 'Date,Category\n'),
+        { reason: 'NO_TRANSACTIONS' },
+      ],
+      [
+        'a row more than the limit',
+        buildJsonFile(prepareRowList(TRANSACTION_IMPORT_MAX_ROWS + SINGLE_ROW)),
+        { reason: 'TOO_MANY_ROWS' },
+      ],
+    ])(
+      'names the reason for %s, in the preview and the import',
+      async (_label, inputFile, expectedDetails) => {
+        const repositoryDouble = buildRepositoryDouble();
+        const service = buildService(repositoryDouble);
 
-      const bodyList = await Promise.all([
-        getBadRequestBody(service.previewImport('user-id', inputFile)),
-        getBadRequestBody(service.importTransactions('user-id', inputFile)),
-      ]);
+        const bodyList = await Promise.all([
+          getBadRequestBody(service.previewImport('user-id', inputFile)),
+          getBadRequestBody(service.importTransactions('user-id', inputFile)),
+        ]);
 
-      bodyList.forEach((body) => {
-        expect(body['details'] ?? {}).not.toHaveProperty('reason');
-      });
+        bodyList.forEach((body) => {
+          expect(body['code']).toBe(ErrorCode.ValidationError);
+          expect(body['details']).toEqual(expectedDetails);
+        });
+        expect(repositoryDouble.runImport).not.toHaveBeenCalled();
+      },
+    );
+
+    it('accepts a file with as many rows as the limit', async () => {
+      const repositoryDouble = buildRepositoryDouble();
+      const service = buildService(repositoryDouble);
+      const file = buildJsonFile(prepareRowList(TRANSACTION_IMPORT_MAX_ROWS));
+
+      const preview = await service.previewImport('user-id', file);
+      await service.importTransactions('user-id', file);
+
+      expect(preview.totalRows).toBe(TRANSACTION_IMPORT_MAX_ROWS);
+      expect(repositoryDouble.runImport).toHaveBeenCalledTimes(SINGLE_CALL);
     });
 
     it('rejects a file above the row cap', async () => {
       const service = buildService(buildRepositoryDouble());
-      const overflowRowList = Array.from(
-        { length: TRANSACTION_IMPORT_MAX_ROWS + 1 },
-        () => VALID_IMPORT_ROW,
-      );
+      const overflowRowList = prepareRowList(TRANSACTION_IMPORT_MAX_ROWS + SINGLE_ROW);
 
       const body = await getBadRequestBody(
         service.importTransactions('user-id', buildJsonFile(overflowRowList)),
