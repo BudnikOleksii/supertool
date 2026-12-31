@@ -29,6 +29,7 @@ src/styles/                              tokens, mixins, breakpoints: @use "@sup
 
 - `Select` and `Combobox` show a value that no option has as unknown, not as empty (`src/lib/get-choice.ts`). `Select` then gives Base UI `null` instead of the value: Base UI resets a value whose option leaves the mounted list, through `onValueChange`, although the user picked nothing.
 - The texts of these states have English defaults. A caller passes a translated `unknownValueLabel` or `emptyMessage` (of `Select`) when a user can reach the state.
+- `DateField` reports a date only inside its bounds, and `undefined` when it is cleared. A half-typed date is a draft that goes away with the focus.
 - `BreadcrumbEllipsis` is read as the text of its `label`, English `More` by default: a caller passes a translated one. A text only for assistive technology takes the mixin `visually-hidden` (`src/styles/_mixins.scss`); its parent needs `position: relative`.
 - The trigger of `Combobox` is its only `combobox`; the search input in the popup is a `searchbox`. One function, `changeOpen` in `use-combobox-search.ts`, opens and closes the popup: it also decides whether the focus returns to the trigger.
 - `error` of `Combobox` is only the look. `errorId`, the id of the message on the screen, marks the trigger as invalid and described by it, and `fieldLabel` puts the name of the field before the value in the name of the trigger.

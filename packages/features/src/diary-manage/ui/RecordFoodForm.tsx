@@ -44,8 +44,8 @@ export const RecordFoodForm: FC<Props> = ({ shownDay, recordAction }) => {
   });
   const { errorCode, isPending, requestChange } = useDiaryChange({
     onChanged: (isDayOver) => {
-      reset();
       setFocus('calories');
+      reset();
 
       if (isDayOver) {
         router.replace(buildDayHref(shownDay.date), { scroll: false });
