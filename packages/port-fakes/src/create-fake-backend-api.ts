@@ -47,6 +47,12 @@ export const createFakeBackendApi = (overrides: FakeBackendApiOverrides = {}): B
     remove: createUnansweredMethod('dishes.remove'),
     ...overrides.dishes,
   },
+  recipes: {
+    findAll: createUnansweredMethod('recipes.findAll'),
+    findOne: createUnansweredMethod('recipes.findOne'),
+    create: createUnansweredMethod('recipes.create'),
+    ...overrides.recipes,
+  },
   foodDiary: {
     getToday: createUnansweredMethod('foodDiary.getToday'),
     getDay: createUnansweredMethod('foodDiary.getDay'),

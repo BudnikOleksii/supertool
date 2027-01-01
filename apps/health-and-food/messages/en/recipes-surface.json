@@ -1,0 +1,22 @@
+{
+  "list": {
+    "title": "Recipes",
+    "add": "New recipe"
+  },
+  "new": {
+    "title": "New recipe"
+  },
+  "view": {
+    "title": "Recipe"
+  },
+  "notFound": {
+    "title": "Recipe not found",
+    "description": "It does not exist, or it belongs to another person.",
+    "back": "All recipes"
+  },
+  "error": {
+    "title": "The recipe could not be loaded",
+    "description": "Something went wrong. Please try again.",
+    "back": "All recipes"
+  }
+}

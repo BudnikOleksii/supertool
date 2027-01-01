@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { findIngredientProblemList } from './find-ingredient-problem';
 
 describe('findIngredientProblemList', () => {
-  it('accepts an quantity with its unit and no quantity at all', () => {
+  it('accepts a quantity with its unit and no quantity at all', () => {
     expect(
       findIngredientProblemList([
         { name: 'Flour', quantity: 10_000, unit: 'grams' },

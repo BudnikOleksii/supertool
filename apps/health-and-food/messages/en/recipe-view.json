@@ -1,0 +1,9 @@
+{
+  "saved": "The recipe was saved.",
+  "ingredients": "Ingredients",
+  "steps": "Steps",
+  "quantity": {
+    "grams": "{quantity, number} g",
+    "portions": "{quantity, plural, one {# portion} other {# portions}}"
+  }
+}

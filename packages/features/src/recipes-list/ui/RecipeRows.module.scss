@@ -1,0 +1,43 @@
+@use "@supertool/ui/src/styles/mixins";
+
+.list {
+  display: flex;
+
+  flex-direction: column;
+
+  overflow: hidden;
+
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-xl);
+}
+
+.row {
+  border-bottom: 1px solid var(--outline-variant);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.link {
+  display: block;
+
+  padding: var(--spacing-4);
+
+  font-size: var(--font-body-m-size);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  line-height: var(--font-body-m-line-height);
+  color: var(--on-surface);
+  overflow-wrap: anywhere;
+
+  @include mixins.hover {
+    background-color: var(--surface-container);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+}

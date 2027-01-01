@@ -1,0 +1,14 @@
+@use "@supertool/ui/src/styles/breakpoints";
+
+.container {
+  display: flex;
+
+  flex-shrink: 0;
+  align-self: flex-end;
+
+  @include breakpoints.media-m {
+    align-self: flex-start;
+
+    padding-top: var(--spacing-8);
+  }
+}

@@ -1,0 +1,22 @@
+@use "@supertool/ui/src/styles/breakpoints";
+
+.row {
+  display: grid;
+
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  align-items: start;
+  gap: var(--spacing-4);
+
+  @include breakpoints.media-m {
+    grid-template-columns: minmax(0, 1fr) 7rem 8rem;
+  }
+}
+
+.name.name {
+  grid-column: 1 / -1;
+
+  @include breakpoints.media-m {
+    grid-column: auto;
+  }
+}

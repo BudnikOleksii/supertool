@@ -45,7 +45,7 @@ vi.mock('next-intl/server', () => ({
 
 vi.mock('next-intl/navigation', () => ({ createNavigation: () => ({}) }));
 
-const PAGE_LOADER_BY_PATH = import.meta.glob<PageModule>('./*/page.tsx');
+const PAGE_LOADER_BY_PATH = import.meta.glob<PageModule>('./*/**/page.tsx');
 const PAGE_MODULE_BY_PATH = new Map(
   await Promise.all(
     Object.entries(PAGE_LOADER_BY_PATH).map(
@@ -70,6 +70,7 @@ describe('document titles', () => {
     );
 
     expect(PAGE_PATH_LIST).toContain('./diary/page.tsx');
+    expect(PAGE_PATH_LIST).toContain('./recipes/[id]/page.tsx');
     expect(titleList).toEqual(PAGE_PATH_LIST.map(() => expect.stringMatching(/\S/u)));
     expect(new Set(titleList).size).toBe(PAGE_PATH_LIST.length);
   });

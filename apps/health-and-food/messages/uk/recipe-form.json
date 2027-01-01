@@ -1,0 +1,44 @@
+{
+  "nameLabel": "Назва",
+  "namePlaceholder": "напр. Борщ",
+  "ingredients": {
+    "title": "Інгредієнти",
+    "label": "Інгредієнт {number}",
+    "quantityLabel": "Кількість",
+    "quantityOf": "Кількість інгредієнта {number}",
+    "unitLabel": "Одиниця",
+    "unitOf": "Одиниця інгредієнта {number}",
+    "unit": {
+      "grams": "грами",
+      "portions": "порції"
+    },
+    "add": "Додати інгредієнт",
+    "limit": "У рецепті може бути не більше ніж {max} інгредієнтів.",
+    "moveUp": "Перемістити інгредієнт {number} вище",
+    "moveDown": "Перемістити інгредієнт {number} нижче",
+    "remove": "Прибрати інгредієнт {number}"
+  },
+  "steps": {
+    "title": "Кроки",
+    "label": "Крок {number}",
+    "add": "Додати крок",
+    "limit": "У рецепті може бути не більше ніж {max} кроків.",
+    "moveUp": "Перемістити крок {number} вище",
+    "moveDown": "Перемістити крок {number} нижче",
+    "remove": "Прибрати крок {number}"
+  },
+  "cancel": "Скасувати",
+  "submit": "Зберегти",
+  "errors": {
+    "nameRequired": "Введіть назву.",
+    "nameTooLong": "Не більше ніж {maxLength} символів.",
+    "quantityInvalid": {
+      "grams": "Введіть ціле число від {min, number} до {max, number}.",
+      "portions": "Введіть число, більше за 0 і не більше ніж {max, number}, щонайбільше з двома знаками після коми."
+    },
+    "stepTooLong": "Не більше ніж {maxLength, number} символів.",
+    "contentRequired": "Додайте хоча б один інгредієнт або один крок.",
+    "VALIDATION_ERROR": "Перевірте значення та спробуйте ще раз.",
+    "UNKNOWN": "Щось пішло не так. Спробуйте ще раз."
+  }
+}

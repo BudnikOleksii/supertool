@@ -17,6 +17,7 @@ export interface SelectOption {
 }
 
 export interface SelectProps {
+  id?: string;
   value: string;
   onValueChange: (value: string) => void;
   optionList: SelectOption[];
@@ -30,6 +31,7 @@ export interface SelectProps {
 }
 
 export const Select: FC<SelectProps> = ({
+  id,
   value,
   onValueChange,
   optionList,
@@ -62,6 +64,7 @@ export const Select: FC<SelectProps> = ({
       disabled={disabled}
     >
       <SelectPrimitive.Trigger
+        id={id}
         data-slot="select-trigger"
         data-unknown={isUnknown || undefined}
         aria-invalid={error || undefined}

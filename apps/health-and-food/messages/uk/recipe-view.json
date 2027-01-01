@@ -1,0 +1,9 @@
+{
+  "saved": "Рецепт збережено.",
+  "ingredients": "Інгредієнти",
+  "steps": "Кроки",
+  "quantity": {
+    "grams": "{quantity, number} г",
+    "portions": "{quantity, plural, one {# порція} few {# порції} many {# порцій} other {# порції}}"
+  }
+}
