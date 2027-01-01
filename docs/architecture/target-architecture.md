@@ -174,6 +174,7 @@ An entity is admitted when two or more slices use its types, rules or reads. Wit
 | `category` | Two-level hierarchy helpers, label lookup, the `fetch-category-list` reader, the two-pane `CategoryPicker` | `CategoryPicker` is used by `transaction-form`, `recurring-transaction-form` and `transactions-list`; the hierarchy by `categories-manage` and `transactions-by-category`; the label by the lists, `recurring-transactions-list` included |
 | `diary-day` | The comparison of a total with the limit of its day, the link to a day | Used by `diary-manage` and `diary-week` |
 | `dish` | The schema of the form of a dish and the request body built from its values | Used by `dishes-manage`; `diary-manage` checks and stores a new dish with them |
+| `quantity` | The bounds of an amount of food as a typed text, in portions and in grams | Used by `diary-manage` and `recipe-form` |
 | `period` | Month model (`parsePeriod`, `getMonthDateRange`, …) with its bounds (T-115), period label, period search-param names, first-run auto-fit (`resolve-default-period` + `fetch-latest-transaction-date`) | Read by `period-select`, `analytics`, `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete`, `bulk-delete`; `recurring-transaction-form` uses the bounds of a day |
 | `session` | The current profile read (`fetch-profile`, `fetch-profile-locale`), the profile type | Read by `app-shell` (layout, guards), `onboarding`, `profile`, the landing and auth surfaces |
 
@@ -201,6 +202,9 @@ Entities never import each other. Where a transaction row needs a category label
 | `diary-manage` | One day of the food diary: the way to another day, the total and the daily limit, the form for a dish, a new dish or one-off food, the entries with their edit and delete dialogs, record/update/delete actions, search-param parsing | `ui`, `api`, `model` |
 | `diary-week` | Seven days of the food diary with the total and the state of each, the way to another week, search-param parsing | `ui`, `api`, `model` |
 | `dishes-manage` | One page of the dishes with the search and the paging, the row with its delete dialog, one form for a new and a stored dish in a dialog above the list, create/update/delete actions, search-param parsing | `ui`, `api`, `model` |
+| `recipes-list` | One page of the recipes with their links, the empty and error texts, the paging, search-param parsing | `ui`, `api`, `model` |
+| `recipe-view` | One recipe for reading, the message after its save, the single-recipe reader | `ui`, `api` |
+| `recipe-form` | The form of a recipe with its lists of ingredients and steps, its schema, request-body builder, create action, redirect to the stored recipe | `ui`, `api`, `model` |
 | `profile` | Profile form (names), update-profile, update-locale | `ui`, `api`, `model` |
 | `delete-account` | Danger-zone section, type-to-confirm schema, delete-account action | `ui`, `api`, `model` |
 
@@ -236,6 +240,7 @@ One surface per screen group; a route file points at one public `ui` entry of a 
 | `diary` | `DiaryScreen`, the start page of Health and Food |
 | `week` | `WeekScreen`: a week of the food diary |
 | `dishes` | `DishesScreen` |
+| `recipes` | `RecipesScreen`, `RecipeNewScreen`, `RecipeScreen`, `RecipeNotFoundScreen` |
 | `dashboard` | `DashboardScreen` |
 | `transactions` | `TransactionsScreen`, `TransactionNewScreen`, `TransactionEditScreen`, `TransactionsByCategoryScreen`, `CategoryTransactionsScreen`, `TransactionsImportScreen` |
 | `recurring-transactions` | `RecurringTransactionsScreen`, `RecurringTransactionNewScreen`, `RecurringTransactionEditScreen` |
@@ -356,6 +361,7 @@ export interface BackendApi {
   recurringTransactions: RecurringTransactionsApi;
   categories: CategoriesApi;
   dishes: DishesApi;
+  recipes: RecipesApi;
   foodDiary: FoodDiaryApi;
   analytics: AnalyticsApi;
   users: UsersApi;
@@ -821,7 +827,7 @@ The current behaviour of the product is written down per **capability** in `docs
 | `onboarding` | `onboarding` | `onboarding`: `OnboardingScreen` |
 | `diary` | — (the start page; its day is `food-diary`) | `diary`: `DiaryScreen` |
 | `dishes` | `dishes-manage` | `dishes`: `DishesScreen` |
-| `recipes` | — (only the API so far) | — |
+| `recipes` | `recipes-list`, `recipe-view`, `recipe-form` | `recipes`: `RecipesScreen`, `RecipeNewScreen`, `RecipeScreen`, `RecipeNotFoundScreen` |
 | `food-diary` | `diary-manage`, `diary-week` | `diary`: `DiaryScreen`, `week`: `WeekScreen` |
 | `dashboard` | `analytics` (the cards, recent transactions, the dashboard's period and type filters) | `dashboard`: `DashboardScreen` |
 | `transactions` | `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete`, `bulk-delete`, `period-select` | `transactions`: `TransactionsScreen`, `TransactionNewScreen`, `TransactionEditScreen`, `TransactionsByCategoryScreen`, `CategoryTransactionsScreen` |

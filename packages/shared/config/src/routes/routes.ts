@@ -4,6 +4,8 @@ export const ROUTES = {
   diary: '/diary',
   week: '/week',
   dishes: '/dishes',
+  recipes: '/recipes',
+  recipesNew: '/recipes/new',
   onboarding: '/onboarding',
   signIn: '/sign-in',
   signUp: '/sign-up',
@@ -28,4 +30,8 @@ export const getRecurringTransactionEditPath = (id: string): string =>
 export const getTransactionsByCategoryDetailPath = (id: string): string =>
   `${ROUTES.transactionsByCategory}/${id}`;
 
+export const getRecipePath = (id: string): string => `${ROUTES.recipes}/${id}`;
+
 export const COPY_FROM_SEARCH_PARAM = 'copyFrom';
+
+export const SAVED_SEARCH_PARAM = 'saved';

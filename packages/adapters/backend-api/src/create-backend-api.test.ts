@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   CreateDiaryEntryDto,
   CreateDishDto,
+  CreateRecipeDto,
   CreateRecurringTransactionDto,
   CreateTransactionDto,
 } from '@supertool/core/src/api-contract/types.gen';
@@ -40,6 +41,11 @@ const RECURRING_TRANSACTION_BODY: CreateRecurringTransactionDto = {
   step: 2,
 };
 
+const RECIPE_BODY: CreateRecipeDto = {
+  name: 'Борщ',
+  ingredientList: [{ name: 'Сіль' }],
+  stepList: ['Посолити'],
+};
 const DISH_BODY: CreateDishDto = { name: 'Борщ', measure: 'portion', calories: 250 };
 
 const FOOD_BODY: CreateDiaryEntryDto = { date: '2026-12-31', calories: 80, name: 'Яблуко' };
@@ -103,6 +109,25 @@ const DATA_REQUEST_CASE_LIST: RequestCase[] = [
     call: (api) => api.dishes.findAll({ page: 2, limit: 50, search: 'a&b ї' }),
     method: 'GET',
     url: '/api/v1/dishes?page=2&limit=50&search=a%26b%20%D1%97',
+  },
+  {
+    name: 'recipes.findAll',
+    call: (api) => api.recipes.findAll({ page: 2, limit: 50 }),
+    method: 'GET',
+    url: '/api/v1/recipes?page=2&limit=50',
+  },
+  {
+    name: 'recipes.findOne',
+    call: (api) => api.recipes.findOne(ID),
+    method: 'GET',
+    url: `/api/v1/recipes/${ID}`,
+  },
+  {
+    name: 'recipes.create',
+    call: (api) => api.recipes.create(RECIPE_BODY),
+    method: 'POST',
+    url: '/api/v1/recipes',
+    body: RECIPE_BODY,
   },
   {
     name: 'dishes.create',

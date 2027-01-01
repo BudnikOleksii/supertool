@@ -10,6 +10,7 @@ import type {
   CreateCategoryDto,
   CreateDiaryEntryDto,
   CreateDishDto,
+  CreateRecipeDto,
   CreateRecurringTransactionDto,
   CreateTransactionDto,
   DailySpendingResponseDto,
@@ -23,6 +24,9 @@ import type {
   DishListResponseDto,
   DishResponseDto,
   MonthlySummaryResponseDto,
+  RecipeListResponseDto,
+  RecipeResponseDto,
+  RecipesFindAllData,
   RecurringTransactionListResponseDto,
   RecurringTransactionResponseDto,
   RecurringTransactionsFindAllData,
@@ -48,6 +52,7 @@ export type TransactionListQuery = NonNullable<TransactionsFindAllData['query']>
 export type TransactionExportQuery = TransactionsExportData['query'];
 export type RecurringTransactionListQuery = NonNullable<RecurringTransactionsFindAllData['query']>;
 export type DishListQuery = NonNullable<DishesFindAllData['query']>;
+export type RecipeListQuery = NonNullable<RecipesFindAllData['query']>;
 export type DateRangeQuery = AnalyticsGetMonthlySummaryData['query'];
 export type TopCategoriesQuery = AnalyticsGetTopCategoriesData['query'];
 
@@ -98,6 +103,12 @@ export interface DishesApi {
   remove: (id: string) => Promise<void>;
 }
 
+export interface RecipesApi {
+  findAll: (query: RecipeListQuery) => Promise<RecipeListResponseDto>;
+  findOne: (id: string) => Promise<RecipeResponseDto>;
+  create: (body: CreateRecipeDto) => Promise<RecipeResponseDto>;
+}
+
 export interface FoodDiaryApi {
   getToday: () => Promise<DiaryDayResponseDto>;
   getDay: (date: string) => Promise<DiaryDayResponseDto>;
@@ -129,6 +140,7 @@ export interface BackendApi {
   recurringTransactions: RecurringTransactionsApi;
   categories: CategoriesApi;
   dishes: DishesApi;
+  recipes: RecipesApi;
   foodDiary: FoodDiaryApi;
   analytics: AnalyticsApi;
   users: UsersApi;

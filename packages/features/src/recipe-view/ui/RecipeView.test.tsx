@@ -1,0 +1,54 @@
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import type { RecipeResponseDto } from '@supertool/core/src/api-contract/types.gen';
+
+import { RecipeView } from './RecipeView';
+import { TestMessages } from './test-support/TestMessages';
+
+const RECIPE: RecipeResponseDto = {
+  id: 'recipe-1',
+  name: 'Borscht',
+  ingredientList: [
+    { id: 'beetroot', name: 'Beetroot', quantity: 1300, unit: 'grams' },
+    { id: 'egg', name: 'Egg', quantity: 0.5, unit: 'portions' },
+    { id: 'bread', name: 'Bread', quantity: 1, unit: 'portions' },
+    { id: 'salt', name: 'Salt', quantity: null, unit: null },
+  ],
+  stepList: ['Chop the beetroot.\nKeep the juice.', 'Boil', 'Boil'],
+  createdAt: '2027-01-01T00:00:00.000Z',
+  updatedAt: '2027-01-01T00:00:00.000Z',
+};
+
+const getItemTextList = (name: string): (string | null)[] =>
+  within(screen.getByRole('region', { name }))
+    .getAllByRole('listitem')
+    .map(({ textContent }) => textContent);
+
+describe('RecipeView', () => {
+  it('shows the name, the ingredients with their amounts and the steps in order', () => {
+    render(<RecipeView recipe={RECIPE} />, { wrapper: TestMessages });
+
+    screen.getByRole('heading', { level: 1, name: 'Borscht' });
+    expect(getItemTextList('Ingredients')).toEqual([
+      'Beetroot1,300 g',
+      'Egg0.5 portions',
+      'Bread1 portion',
+      'Salt',
+    ]);
+    expect(getItemTextList('Steps')).toEqual(RECIPE.stepList);
+    expect(within(screen.getByRole('region', { name: 'Steps' })).getByRole('list').tagName).toBe(
+      'OL',
+    );
+  });
+
+  it.each([
+    ['Ingredients', { ingredientList: [] }],
+    ['Steps', { stepList: [] }],
+  ])('leaves out the part “%s” when it is empty', (name, change) => {
+    render(<RecipeView recipe={{ ...RECIPE, ...change }} />, { wrapper: TestMessages });
+
+    expect(screen.queryByRole('heading', { name })).toBeNull();
+    expect(screen.getByRole('list')).toBeDefined();
+  });
+});

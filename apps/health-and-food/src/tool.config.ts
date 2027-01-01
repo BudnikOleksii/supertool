@@ -10,6 +10,7 @@ export const TOOL_CONFIG: ToolConfig = {
     { href: ROUTES.diary, labelKey: 'diary', icon: 'book' },
     { href: ROUTES.week, labelKey: 'week', icon: 'calendar' },
     { href: ROUTES.dishes, labelKey: 'dishes', icon: 'utensils' },
+    { href: ROUTES.recipes, labelKey: 'recipes', icon: 'chef' },
     { href: ROUTES.settings, labelKey: 'settings', icon: 'gear' },
   ],
   hasOnboarding: false,

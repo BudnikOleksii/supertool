@@ -244,7 +244,7 @@ describe('recipes: store and read', () => {
     expect(await readRecipe(cookie, created.id)).toEqual(created);
   });
 
-  it('accepts the longest texts, the longest lists and the bounds of the quantitys', async () => {
+  it('accepts the longest texts, the longest lists and the bounds of the quantities', async () => {
     const cookie = await createAccount();
     const name = 'ї'.repeat(NAME_MAX_LENGTH);
     const quantityList = [
@@ -345,6 +345,7 @@ describe('recipes: the list', () => {
       await createRecipe(cookie, { name: 'salad' }),
       await createRecipe(cookie, { name: 'Salad' }),
     ];
+    await patchJson(`${RECIPES_PATH}/${sameNameList[0]?.id}`, {}, cookie);
     const pageList = [
       await readList(cookie, { page: '1', limit: '3' }),
       await readList(cookie, { page: '2', limit: '3' }),

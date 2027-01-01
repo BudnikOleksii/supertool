@@ -1,0 +1,60 @@
+.container {
+  display: flex;
+
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.section {
+  display: flex;
+
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.text {
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+.ingredient {
+  display: flex;
+
+  justify-content: space-between;
+  gap: var(--spacing-4);
+
+  padding-block: var(--spacing-2);
+
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.quantity {
+  flex-shrink: 0;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.steps {
+  display: flex;
+
+  flex-direction: column;
+  gap: var(--spacing-6);
+
+  padding-inline-start: 2.25rem;
+
+  font-size: var(--font-title-m-size);
+  line-height: var(--font-title-m-line-height);
+
+  list-style: decimal;
+
+  li::marker {
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.stepText {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
