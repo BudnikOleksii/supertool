@@ -1593,6 +1593,138 @@ test.describe('transactions: the header of the list', () => {
   }
 });
 
+const JANUARY_AMOUNT = 'UAH 64.00';
+const SEARCH_IN_ALL_MONTHS = 'Search in all months';
+const EMPTY_RESULT_TEXT_LIST = [
+  {
+    language: 'English',
+    prefix: '',
+    searchInAllMonths: SEARCH_IN_ALL_MONTHS,
+    clearSearch: 'Clear search',
+    clearFilters: 'Clear filters',
+  },
+  {
+    language: 'Ukrainian',
+    prefix: '/uk',
+    searchInAllMonths: 'Шукати в усіх місяцях',
+    clearSearch: 'Очистити пошук',
+    clearFilters: 'Очистити фільтри',
+  },
+];
+
+const getSearchField = (page: Page): Locator =>
+  page.getByRole('searchbox', { name: 'Search transactions by note' });
+
+const getQuery = (page: Page): Record<string, string> =>
+  Object.fromEntries(new URL(page.url()).searchParams);
+
+test.describe('transactions: a search goes on in all months', () => {
+  test('with the keyboard alone, and returns to the month from before', async ({ page }) => {
+    await importSampleTransactions(page);
+    await addExpensesInTwoMonths(page);
+    await openSampleTransactionList(page);
+    await getSearchField(page).fill('honey');
+    await expect(page.getByText('No transactions match your search')).toBeVisible();
+
+    await pressTabUntilFocused(
+      page,
+      page.getByRole('link', { name: SEARCH_IN_ALL_MONTHS }),
+      TAB_COUNT_LIMIT,
+    );
+    await page.keyboard.press('Enter');
+
+    await expect(getAmountList(page)).toHaveText([JANUARY_AMOUNT]);
+    await expectAllMonths(page);
+    await expect(getSearchField(page)).toHaveValue('honey');
+
+    await returnToSamplePeriod(page);
+    await expect(page.getByText('No transactions match your search')).toBeVisible();
+    await expect(getSearchField(page)).toHaveValue('honey');
+    expect(getQuery(page)).toEqual({
+      period: SAMPLE_PERIOD,
+      sortBy: 'date',
+      sortOrder: 'desc',
+      search: 'honey',
+    });
+  });
+
+  test('with the type, the category and the sort', async ({ page }) => {
+    await importSampleTransactions(page);
+    await addExpensesInTwoMonths(page);
+    await openSampleTransactionList(page);
+    await page.getByRole('combobox', { name: 'Filter by type' }).click();
+    await page.getByRole('option', { name: 'Expense' }).click();
+    await expect(page).toHaveURL(/type=expense/);
+    await page.getByRole('button', { name: 'All categories' }).click();
+    await page
+      .getByRole('listbox', { name: 'All categories' })
+      .getByRole('option', { name: 'Groceries' })
+      .click();
+    await page
+      .getByRole('listbox', { name: 'Groceries' })
+      .getByRole('option', { name: 'Market' })
+      .click();
+    await expect(page).toHaveURL(/categoryId=/);
+    await page.getByRole('combobox', { name: 'Sort by' }).click();
+    await page.getByRole('option', { name: 'Amount' }).click();
+    await expect(page).toHaveURL(/sortBy=amount/);
+    await page.getByRole('combobox', { name: 'Sort order' }).click();
+    await page.getByRole('option', { name: 'Ascending' }).click();
+    await expect(page).toHaveURL(/sortOrder=asc/);
+    await getSearchField(page).fill('honey');
+    await expect(page).toHaveURL(/search=honey/);
+    const monthQuery = getQuery(page);
+    expect(monthQuery).toEqual({
+      period: SAMPLE_PERIOD,
+      type: 'expense',
+      categoryId: expect.stringMatching(/./),
+      sortBy: 'amount',
+      sortOrder: 'asc',
+      search: 'honey',
+    });
+
+    await page.getByRole('link', { name: SEARCH_IN_ALL_MONTHS }).click();
+
+    await expect(getAmountList(page)).toHaveText([JANUARY_AMOUNT]);
+    await expectAllMonths(page);
+    expect(getQuery(page)).toEqual({ ...monthQuery, allMonths: 'true' });
+
+    await returnToSamplePeriod(page);
+    await expect(page.getByText('No transactions match your search')).toBeVisible();
+    expect(getQuery(page)).toEqual(monthQuery);
+  });
+
+  for (const text of EMPTY_RESULT_TEXT_LIST) {
+    for (const { clearName, query } of [
+      { clearName: text.clearSearch, query: 'search=honey' },
+      { clearName: text.clearFilters, query: 'type=income' },
+    ]) {
+      test(`has both links whole at ${NARROW_PHONE_VIEWPORT.width} px in ${text.language} for ${query}`, async ({
+        page,
+      }, testInfo) => {
+        await page.setViewportSize(NARROW_PHONE_VIEWPORT);
+        await page.goto(`${text.prefix}/transactions?period=${SAMPLE_PERIOD}&${query}`);
+        const clear = page.getByRole('link', { name: clearName, exact: true });
+        const searchInAllMonths = page.getByRole('link', {
+          name: text.searchInAllMonths,
+          exact: true,
+        });
+        await expect(searchInAllMonths).toBeVisible();
+        await page.evaluate(async () => document.fonts.ready);
+
+        await testInfo.attach('empty-result', {
+          body: await page.screenshot({ fullPage: true }),
+          contentType: 'image/png',
+        });
+        await expectWholeInside(clear, NARROW_PHONE_VIEWPORT.width);
+        await expectWholeInside(searchInAllMonths, NARROW_PHONE_VIEWPORT.width);
+        expect(await checkIsOverlapping(clear, searchInAllMonths)).toBe(false);
+        expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
+      });
+    }
+  }
+});
+
 const DECEMBER_2024_AMOUNT = 'UAH 900.00';
 const DECEMBER_2023_AMOUNT = 'UAH 500.00';
 const DECEMBER_2024_DATE = 'Dec 31, 2024';

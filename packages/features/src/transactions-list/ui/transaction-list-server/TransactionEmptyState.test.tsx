@@ -33,6 +33,9 @@ const renderEmptyState = async (filters: Partial<TransactionsSearchParams>): Pro
   render(await renderServerComponent({ params: { ...PARAMS, ...filters } }));
 };
 
+const getLinkNameList = (): (string | null)[] =>
+  screen.getAllByRole('link').map(({ textContent }) => textContent);
+
 describe('TransactionEmptyState', () => {
   it('says that the month is empty and offers nothing to clear', async () => {
     await renderEmptyState({});
@@ -63,6 +66,37 @@ describe('TransactionEmptyState', () => {
     expect(screen.getByRole('link', { name: 'noSearchMatches.clear' }).getAttribute('href')).toBe(
       '/transactions?period=2025-03&sortBy=amount&sortOrder=asc&type=expense&categoryId=food',
     );
+  });
+
+  it('offers the first page of all months with the same search, filters and sort', async () => {
+    await renderEmptyState({ search: 'coffee', type: 'expense', categoryId: 'food' });
+
+    expect(getLinkNameList()).toEqual(['noSearchMatches.clear', 'searchInAllMonths']);
+    expect(screen.getByRole('link', { name: 'searchInAllMonths' }).getAttribute('href')).toBe(
+      '/transactions?period=2025-03&allMonths=true&sortBy=amount&sortOrder=asc&type=expense&categoryId=food&search=coffee',
+    );
+  });
+
+  it.each([
+    { filters: { type: 'expense' as const }, filterQuery: 'type=expense' },
+    { filters: { categoryId: 'food' }, filterQuery: 'categoryId=food' },
+  ])('offers all months with only $filterQuery set', async ({ filters, filterQuery }) => {
+    await renderEmptyState(filters);
+
+    expect(getLinkNameList()).toEqual(['noMatches.clear', 'searchInAllMonths']);
+    expect(screen.getByRole('link', { name: 'searchInAllMonths' }).getAttribute('href')).toBe(
+      `/transactions?period=2025-03&allMonths=true&sortBy=amount&sortOrder=asc&${filterQuery}`,
+    );
+  });
+
+  it.each([
+    { filters: { search: 'coffee' }, clearName: 'noSearchMatches.clear' },
+    { filters: { type: 'expense' as const }, clearName: 'noMatches.clear' },
+    { filters: { categoryId: 'food' }, clearName: 'noMatches.clear' },
+  ])('offers only the clear in all months with $filters', async ({ filters, clearName }) => {
+    await renderEmptyState({ isAllMonths: true, ...filters });
+
+    expect(getLinkNameList()).toEqual([clearName]);
   });
 
   it('speaks of no month when there is nothing in all months', async () => {
