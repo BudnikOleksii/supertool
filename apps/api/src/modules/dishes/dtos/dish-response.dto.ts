@@ -18,6 +18,18 @@ export class DishResponseDto {
   @ApiProperty({ type: 'integer', description: 'The calories of one measure of the dish' })
   calories!: number;
 
+  @ApiProperty({
+    type: 'string',
+    nullable: true,
+    description: 'The recipe that the dish belongs to',
+  })
+  recipeId!: string | null;
+
+  @ApiProperty({
+    description: 'Whether the calories come from that recipe, so they cannot be changed here',
+  })
+  areCaloriesFromRecipe!: boolean;
+
   @ApiProperty()
   createdAt!: string;
 

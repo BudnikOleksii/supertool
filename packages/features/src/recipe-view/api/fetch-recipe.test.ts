@@ -4,6 +4,7 @@ import { AppError, UNKNOWN_ERROR_CODE } from '@supertool/core/src/app-error/app-
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { RecipesApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
+import { UNKNOWN_RECIPE_CALORIES } from '@supertool/port-fakes/src/unknown-recipe-calories';
 
 import type { FetchRecipeResult } from './fetch-recipe';
 
@@ -20,6 +21,7 @@ const RECIPE = {
   name: 'Borscht',
   ingredientList: [],
   stepList: ['Boil'],
+  ...UNKNOWN_RECIPE_CALORIES,
   createdAt: '2027-01-01T00:00:00.000Z',
   updatedAt: '2027-01-01T00:00:00.000Z',
 };

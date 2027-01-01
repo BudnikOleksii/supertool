@@ -29,6 +29,8 @@ const DISH: DishResponseDto = {
   name: 'Borscht',
   measure: 'portion',
   calories: 250,
+  recipeId: null,
+  areCaloriesFromRecipe: false,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
 };

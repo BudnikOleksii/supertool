@@ -3,6 +3,8 @@ import type { ComponentProps } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { UNKNOWN_RECIPE_CALORIES } from '@supertool/port-fakes/src/unknown-recipe-calories';
+
 import { RecipeEditScreen } from './RecipeEditScreen';
 import { RecipeNotFoundScreen } from './RecipeNotFoundScreen';
 import { RecipeScreen } from './RecipeScreen';
@@ -24,6 +26,7 @@ const RECIPE_RESULT: Props['recipeResult'] = {
     name: 'Borscht',
     ingredientList: [],
     stepList: ['Boil'],
+    ...UNKNOWN_RECIPE_CALORIES,
     createdAt: '2027-01-01T00:00:00.000Z',
     updatedAt: '2027-01-01T00:00:00.000Z',
   },

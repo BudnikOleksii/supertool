@@ -78,10 +78,21 @@ const createCategory = async (
 };
 
 const seedDiary = async (cookie: string): Promise<void> => {
-  await postJson('/api/v1/dishes', { name: 'Borscht', measure: 'portion', calories: 250 }, cookie);
+  const beetroot = await readJson<{ id: string }>(
+    await postJson(
+      '/api/v1/dishes',
+      { name: 'Beetroot', measure: 'portion', calories: 250 },
+      cookie,
+    ),
+  );
   await postJson(
     '/api/v1/recipes',
-    { name: 'Borscht', ingredientList: [{ name: 'Beetroot' }], stepList: ['Boil'] },
+    {
+      name: 'Borscht',
+      ingredientList: [{ dishId: beetroot.id, quantity: 1, unit: 'portions' }],
+      stepList: ['Boil'],
+      yield: { quantity: 2, unit: 'portions' },
+    },
     cookie,
   );
   await postJson('/api/v1/diary-entries', { date: '2026-01-15', calories: 80 }, cookie);
@@ -157,7 +168,7 @@ const expectFullyPresent = (counts: OwnedDataCounts): void => {
   expect(counts).toMatchObject({
     dailyLimits: 1,
     diaryEntries: 1,
-    dishes: 1,
+    dishes: 2,
     recipes: 1,
     recurringTransactions: 1,
     transactions: 2,

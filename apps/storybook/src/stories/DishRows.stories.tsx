@@ -88,6 +88,8 @@ const PLACE = { search: undefined, page: 1 };
 const LONG_NAME = 'Oatmeal with walnuts, honey and baked apples from the garden';
 
 const buildDish = (override: Pick<Dish, 'id' | 'name' | 'measure' | 'calories'>): Dish => ({
+  recipeId: null,
+  areCaloriesFromRecipe: false,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
   ...override,

@@ -1,12 +1,9 @@
 import type { DishMeasure } from '../../api-contract/types.gen';
 
+import { DISH_MEASURE_UNIT_COUNT } from './dish-measure-unit-count';
+
 const QUANTITY_SCALE = 100;
 const HALF_DIVISOR = 2;
-
-const UNIT_COUNT_BY_MEASURE: Readonly<Record<DishMeasure, number>> = {
-  portion: 1,
-  hundredGrams: 100,
-};
 
 interface CalculateEntryCaloriesInput {
   measure: DishMeasure;
@@ -20,7 +17,7 @@ export const calculateEntryCalories = ({
   quantity,
 }: CalculateEntryCaloriesInput): number => {
   const scaledCalories = caloriesPerMeasure * Math.round(quantity * QUANTITY_SCALE);
-  const scale = QUANTITY_SCALE * UNIT_COUNT_BY_MEASURE[measure];
+  const scale = QUANTITY_SCALE * DISH_MEASURE_UNIT_COUNT[measure];
 
   return Math.floor((scaledCalories + scale / HALF_DIVISOR) / scale);
 };

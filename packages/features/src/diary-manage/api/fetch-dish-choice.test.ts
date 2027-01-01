@@ -20,6 +20,8 @@ const DISH_LIST = Array.from({ length: DISH_COUNT }, (_item, index): DishRespons
   name: 'Soup',
   measure: 'portion',
   calories: 100,
+  recipeId: null,
+  areCaloriesFromRecipe: false,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
 }));

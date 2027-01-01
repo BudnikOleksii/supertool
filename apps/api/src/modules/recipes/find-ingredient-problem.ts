@@ -1,16 +1,7 @@
-import { DISH_MEASURE } from '@supertool/config/src/api-limits/dish';
-import type { DishMeasure } from '@supertool/config/src/api-limits/dish';
-import { RECIPE_QUANTITY_UNIT } from '@supertool/config/src/api-limits/recipe';
-import type { RecipeQuantityUnit } from '@supertool/config/src/api-limits/recipe';
-
 import type { RecipeIngredientDto } from './dtos/recipe-ingredient.dto';
 
 import { findQuantityProblem } from '../../shared/quantities/find-quantity-problem';
-
-const MEASURE_BY_UNIT: Readonly<Record<RecipeQuantityUnit, DishMeasure>> = {
-  [RECIPE_QUANTITY_UNIT.grams]: DISH_MEASURE.hundredGrams,
-  [RECIPE_QUANTITY_UNIT.portions]: DISH_MEASURE.portion,
-};
+import { MEASURE_BY_UNIT } from '../../shared/recipe-calories/measure-by-unit';
 
 const findProblem = ({ quantity, unit }: RecipeIngredientDto, index: number): string | null => {
   const path = `ingredientList.${index}`;
@@ -30,5 +21,13 @@ const findProblem = ({ quantity, unit }: RecipeIngredientDto, index: number): st
   });
 };
 
-export const findIngredientProblemList = (ingredientList: RecipeIngredientDto[]): string[] =>
-  ingredientList.map(findProblem).filter((problem) => problem !== null);
+export const findIngredientProblemList = (ingredientList: RecipeIngredientDto[]): string[] => {
+  const idList = ingredientList.map(({ id }) => id).filter((id) => id !== undefined);
+  const repeatProblemList =
+    new Set(idList).size === idList.length ? [] : ['ingredientList must not repeat an id'];
+
+  return [
+    ...ingredientList.map(findProblem).filter((problem) => problem !== null),
+    ...repeatProblemList,
+  ];
+};

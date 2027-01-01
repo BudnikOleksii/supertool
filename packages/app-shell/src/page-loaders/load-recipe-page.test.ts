@@ -5,6 +5,7 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { RecipesApi, UsersApi } from '@supertool/core/src/ports/backend-api';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
+import { UNKNOWN_RECIPE_CALORIES } from '@supertool/port-fakes/src/unknown-recipe-calories';
 
 import { loadRecipePage } from './load-recipe-page';
 import {
@@ -35,6 +36,7 @@ const RECIPE = {
   name: 'Borscht',
   ingredientList: [],
   stepList: ['Boil'],
+  ...UNKNOWN_RECIPE_CALORIES,
   createdAt: '2027-01-01T00:00:00.000Z',
   updatedAt: '2027-01-01T00:00:00.000Z',
 };

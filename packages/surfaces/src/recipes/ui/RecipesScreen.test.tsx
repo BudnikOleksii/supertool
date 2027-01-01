@@ -40,7 +40,7 @@ const prepareScreen = (page: number, search = 'bor'): ReactElement => (
 
 beforeEach(() => {
   findAll.mockResolvedValue({
-    data: [{ id: 'recipe-1', name: 'Borscht' }],
+    data: [{ id: 'recipe-1', name: 'Borscht', calories: null, measure: null }],
     meta: { page: 1, limit: 50, total: 1 },
   });
 });

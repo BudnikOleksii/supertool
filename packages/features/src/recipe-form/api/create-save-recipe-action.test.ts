@@ -4,6 +4,7 @@ import { AppError } from '@supertool/core/src/app-error/app-error';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { RecipesApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
+import { UNKNOWN_RECIPE_CALORIES } from '@supertool/port-fakes/src/unknown-recipe-calories';
 
 import { createSaveRecipeAction } from './create-save-recipe-action';
 
@@ -31,6 +32,7 @@ const RECIPE = {
   name: 'Борщ',
   ingredientList: [],
   stepList: [],
+  ...UNKNOWN_RECIPE_CALORIES,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
 };

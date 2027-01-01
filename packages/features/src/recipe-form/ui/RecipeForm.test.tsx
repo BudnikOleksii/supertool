@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RecipeResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { buildRecipeIngredient } from '@supertool/port-fakes/src/build-recipe-ingredient';
 import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
+import { UNKNOWN_RECIPE_CALORIES } from '@supertool/port-fakes/src/unknown-recipe-calories';
 
 import type { SaveRecipeAction } from '../api/create-save-recipe-action';
 
@@ -292,8 +294,11 @@ describe('the form of a stored recipe', () => {
     renderForm({
       id: 'recipe-1',
       name: 'Borscht',
-      ingredientList: [{ id: 'egg', name: 'Egg', quantity: 0.5, unit: 'portions' }],
+      ingredientList: [
+        buildRecipeIngredient({ id: 'egg', name: 'Egg', quantity: 0.5, unit: 'portions' }),
+      ],
       stepList: ['Chop', 'Boil'],
+      ...UNKNOWN_RECIPE_CALORIES,
       createdAt: '2027-01-01T00:00:00.000Z',
       updatedAt: '2027-01-01T00:00:00.000Z',
     });

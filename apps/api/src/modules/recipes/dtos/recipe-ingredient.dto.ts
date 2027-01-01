@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsIn,
@@ -26,13 +26,33 @@ import { trimValue } from '../../../shared/transforms/trim-value';
 import { IsNulFree } from '../../../shared/validators/is-nul-free.decorator';
 
 export class RecipeIngredientDto {
-  @ApiProperty({ minLength: NAME_MIN_LENGTH, maxLength: NAME_MAX_LENGTH })
+  @ApiPropertyOptional({
+    description:
+      'The id of an ingredient that the recipe has already. It keeps the calories of a dish that is gone, as long as the name stays',
+  })
+  @ValidateIf((_dto, value) => value !== undefined)
+  @IsString()
+  @IsNulFree()
+  id?: string;
+
+  @ApiPropertyOptional({ description: 'A dish of the list, which gives the name and the calories' })
+  @ValidateIf((_dto, value) => value !== undefined)
+  @IsString()
+  @IsNulFree()
+  dishId?: string;
+
+  @ApiPropertyOptional({
+    minLength: NAME_MIN_LENGTH,
+    maxLength: NAME_MAX_LENGTH,
+    description: 'Needed without dishId',
+  })
   @Transform(trimValue)
+  @ValidateIf((_dto, value) => value !== undefined)
   @IsString()
   @MinLength(NAME_MIN_LENGTH)
   @MaxLength(NAME_MAX_LENGTH)
   @IsNulFree()
-  name!: string;
+  name?: string;
 
   @ApiPropertyOptional({
     minimum: DIARY_MIN_PORTIONS,
