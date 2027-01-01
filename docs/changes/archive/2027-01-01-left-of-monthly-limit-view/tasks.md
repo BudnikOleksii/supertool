@@ -45,22 +45,22 @@ Story: #521
 
 Each step starts with its failing test.
 
-- [ ] 1. `apps/api/src/shared/dates/get-month-date-range.ts`: the first and the last day of the month of a `YYYY-MM-DD` date, without a time zone of the process. Tests: `month`, with 31, 30, 28 and 29 days and December.
-- [ ] 2. `dtos/by-category-node.dto.ts` and the DTOs of the limit and the comparison (`result` with a name in `OPENAPI_ENUM_NAME`). `getByCategoryTotals` answers with `monthlyLimit` by the decisions above: `null` for every node when the service does not ask for limits. Update the callers in `analytics-by-category.integration.spec.ts`.
-- [ ] 3. `getByCategory` of `analytics.service.ts`: `ENV` is injected into the new `analytics-scope.service.ts`; the clock is read once; limits are asked for when `dateFrom` and `dateTo` are the range of the month of `getDateInTimeZone`; the endpoint name of the cache key. Tests: `service`, with a fake clock. Update the places that build the service by hand.
-- [ ] 4. `api`: every row of the table that names it, with A3 (limit 0.30, expenses 0.10 and 0.20) and A4 (two expenses of 999999999999.99, limit 999999999999.99).
-- [ ] 5. `pnpm generate:client`. Add `monthlyLimit` to the nodes in the tests of `packages/features` and `packages/surfaces` that `pnpm type-check` names.
-- [ ] 6. Move the rows to `ui/CategoryTotalList.tsx` without a change of what is shown. `ByCategoryAccordion` keeps the request and the messages for an error, no currency and no categories. The styles and the private directory `by-category-accordion/` go with the rows, under the name of the new file. `ByCategoryAccordion.test.tsx` keeps its cases.
-- [ ] 7. The three texts in `apps/money-tracker/messages/{en,uk}/transactions-by-category.json`, and in the messages of the tests that render them.
-- [ ] 8. The line of the limit in a top-level row: what is left, over, another currency, nothing for `null`. `toHierarchyNode` passes `monthlyLimit` on. Subcategories get no line. Tests: `list`.
-- [ ] 9. `CategoryTotalList.stories.tsx`: one row with something left, one over the limit, one with another currency, and one without a limit, with and without subcategories.
-- [ ] 10. `e2e`:
+- [x] 1. `apps/api/src/shared/dates/get-month-date-range.ts`: the first and the last day of the month of a `YYYY-MM-DD` date, without a time zone of the process. Tests: `month`, with 31, 30, 28 and 29 days and December.
+- [x] 2. `dtos/by-category-node.dto.ts` and the DTOs of the limit and the comparison (`result` with a name in `OPENAPI_ENUM_NAME`). `getByCategoryTotals` answers with `monthlyLimit` by the decisions above: `null` for every node when the service does not ask for limits. Update the callers in `analytics-by-category.integration.spec.ts`.
+- [x] 3. `getByCategory` of `analytics.service.ts`: `ENV` is injected into the new `analytics-scope.service.ts`; the clock is read once; limits are asked for when `dateFrom` and `dateTo` are the range of the month of `getDateInTimeZone`; the endpoint name of the cache key. Tests: `service`, with a fake clock. Update the places that build the service by hand.
+- [x] 4. `api`: every row of the table that names it, with A3 (limit 0.30, expenses 0.10 and 0.20) and A4 (two expenses of 999999999999.99, limit 999999999999.99).
+- [x] 5. `pnpm generate:client`. Add `monthlyLimit` to the nodes in the tests of `packages/features` and `packages/surfaces` that `pnpm type-check` names.
+- [x] 6. Move the rows to `ui/CategoryTotalList.tsx` without a change of what is shown. `ByCategoryAccordion` keeps the request and the messages for an error, no currency and no categories. The styles and the private directory `by-category-accordion/` go with the rows, under the name of the new file. `ByCategoryAccordion.test.tsx` keeps its cases.
+- [x] 7. The three texts in `apps/money-tracker/messages/{en,uk}/transactions-by-category.json`, and in the messages of the tests that render them.
+- [x] 8. The line of the limit in a top-level row: what is left, over, another currency, nothing for `null`. `toHierarchyNode` passes `monthlyLimit` on. Subcategories get no line. Tests: `list`.
+- [x] 9. `CategoryTotalList.stories.tsx`: one row with something left, one over the limit, one with another currency, and one without a limit, with and without subcategories.
+- [x] 10. `e2e`:
   - Create a category with a limit in the form, record an expense of today below it, open the view from the menu and read what is left. Record another one that exceeds the limit and read by how much. "Previous month" shows the row without a text about a limit (A2).
   - With the view opened before each change: change the limit, then the default currency in the settings and back, and open the view from the menu each time, without `goto` or `reload` (B5, B8).
   - 360 pixels wide, in both languages, in the current month: a category with two subcategories of 999999999999.99 each and the limit 999999999999.99 (over), a category without subcategories and without an expense with the same limit (left), and one without a limit. The text lies inside its row and ends before the link to the transactions, also when it wraps; the page does not scroll sideways; the totals end on the same vertical line (A6). `large-totals.spec.ts` and `support/element-box.ts` have the measurements; `checkIsOnOneLine` is for the totals, not for the text.
   - The name of the button of the category with subcategories holds the category and the text (A7).
-- [ ] 11. Run `large-totals.spec.ts`, `transactions.spec.ts` and `visual.spec.ts`. The screen is one of the visual baselines, and no baseline changes.
-- [ ] 12. Visual QA of the view in both themes, on a wide screen and on a phone, also in Ukrainian.
-- [ ] 13. Living docs: the entry `transactions-by-category/` in `packages/features/AGENTS.md` (`ui/CategoryTotalList`, public for its story; the limit comes from the API, which decides about the month) and `apps/api/AGENTS.md` (the comparison belongs to the current month, so the cache key of `by-category` says whether the answer holds limits).
-- [ ] 14. Archive the change folder (`docs/sdd/spec.md` §9.3).
-- [ ] 15. `pnpm gates`.
+- [x] 11. Run `large-totals.spec.ts`, `transactions.spec.ts` and `visual.spec.ts`. The screen is one of the visual baselines, and no baseline changes.
+- [x] 12. Visual QA of the view in both themes, on a wide screen and on a phone, also in Ukrainian.
+- [x] 13. Living docs: the entry `transactions-by-category/` in `packages/features/AGENTS.md` (`ui/CategoryTotalList`, public for its story; the limit comes from the API, which decides about the month) and `apps/api/AGENTS.md` (the comparison belongs to the current month, so the cache key of `by-category` says whether the answer holds limits).
+- [x] 14. Archive the change folder (`docs/sdd/spec.md` §9.3).
+- [x] 15. `pnpm gates`.
