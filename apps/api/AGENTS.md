@@ -33,7 +33,7 @@ The conventions below are machine-checked by the `api-boundaries/*` rules of the
 - `shared-imports`: no `@supertool/*` import except `@supertool/core` and `@supertool/config` (T-44). Tests are not exempt. In a test, import a constant such as `NAME_MAX_LENGTH` from `@supertool/config` instead of reading it back from Swagger metadata.
 - `openapi-enum-name`, `process-env`, `no-dto-jsdoc`: see "DTOs and the generated client" and "Configuration and environment". They do not see an enum without `enumName`, nor a fallback literal.
 
-There are no violations and no limits (ARCH-10). How the code keeps to the rules where it is not obvious: a service that needs a transaction calls `runInTransaction` of its repository and gets a repository bound to that transaction, never the Drizzle executor (`transaction-categories.repository.ts`); a module that needs data of another one calls its service (`UsersService.findDefaultCurrency` in `analytics.service.ts`); the pure rules that the import and the boot seed share are in `src/shared/transaction-import/`; `createDatabase(pool)` in `src/database/` builds the client for `src/auth/auth.ts`.
+There are no violations and no limits (ARCH-10). How the code keeps to the rules where it is not obvious: a service that needs a transaction calls `runInTransaction` of its repository and gets a repository bound to that transaction, never the Drizzle executor (`transaction-categories.repository.ts`); a module that needs data of another one calls its service (`UsersService.findDefaultCurrency` in `analytics-scope.service.ts`); the pure rules that the import and the boot seed share are in `src/shared/transaction-import/`; `createDatabase(pool)` in `src/database/` builds the client for `src/auth/auth.ts`.
 
 ## HTTP contract
 
