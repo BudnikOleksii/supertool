@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import type { DishMeasure } from '@supertool/config/src/api-limits/dish';
 import type { RecipeCaloriesIngredient } from '@supertool/core/src/primitives/calories/calculate-recipe-calories';
@@ -12,12 +12,15 @@ import { recipeIngredients } from '../../database/schemas/recipe-ingredients';
 import { recipes } from '../../database/schemas/recipes';
 import { users } from '../../database/schemas/users';
 
+export const IS_INGREDIENT_COLUMN = sql<boolean>`exists (select 1 from ${recipeIngredients} where ${eq(recipeIngredients.dishId, dishes.id)})`;
+
 export interface IngredientDish {
   id: string;
   name: string;
   measure: DishMeasure;
   calories: number;
   recipeId: string | null;
+  isIngredient: boolean;
 }
 
 export interface CaloriesSource {
@@ -57,6 +60,7 @@ export class RecipeCaloriesRepository {
         measure: dishes.measure,
         calories: dishes.calories,
         recipeId: recipes.id,
+        isIngredient: IS_INGREDIENT_COLUMN,
       })
       .from(dishes)
       .leftJoin(recipes, eq(recipes.dishId, dishes.id))

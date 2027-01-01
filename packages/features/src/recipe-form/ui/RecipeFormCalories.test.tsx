@@ -394,6 +394,26 @@ describe('the yield and the calories of the form', () => {
     expect(getCaloriesText()).toBe('CaloriesCheck the ingredients to see the calories.');
   });
 
+  it.each([
+    [false, /now 250 kcal per portion, after the save 40 kcal per portion/u],
+    [true, null],
+  ])(
+    'shows the change of the dish of a stored recipe: its calories are from the recipe %s',
+    (areCaloriesFromRecipe, text) => {
+      const dish = buildDish({
+        id: 'borscht',
+        measure: 'portion',
+        calories: 250,
+        recipeId: 'recipe-1',
+        areCaloriesFromRecipe,
+      });
+      renderForm(buildRecipe([KEPT_EGG]), [...DISH_LIST, dish]);
+      type('Yield', '4');
+
+      expect(getCaloriesText()).toMatch(text ?? /40 kcal per portion$/u);
+    },
+  );
+
   it('sends the yield', async () => {
     await fillIngredients();
     type('Name', 'Omelette');

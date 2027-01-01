@@ -16,7 +16,10 @@ import { generateId } from '../../database/generate-id';
 import { diaryEntries } from '../../database/schemas/diary-entries';
 import { dishes } from '../../database/schemas/dishes';
 import { recipes } from '../../database/schemas/recipes';
-import { RecipeCaloriesRepository } from '../../shared/recipe-calories/recipe-calories.repository';
+import {
+  IS_INGREDIENT_COLUMN,
+  RecipeCaloriesRepository,
+} from '../../shared/recipe-calories/recipe-calories.repository';
 
 export interface UsePeriod {
   dateFrom: string;
@@ -43,6 +46,7 @@ const DISH_COLUMNS = {
   calories: dishes.calories,
   recipeId: recipes.id,
   recipeCalories: recipes.calories,
+  isIngredient: IS_INGREDIENT_COLUMN,
   createdAt: dishes.createdAt,
   updatedAt: dishes.updatedAt,
 };

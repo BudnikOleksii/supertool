@@ -16,6 +16,7 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBody,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
@@ -61,6 +62,7 @@ export class RecipesController {
   @UseGuards(AuthGuard)
   @ApiBody({ type: CreateRecipeDto })
   @ApiCreatedResponse({ type: RecipeResponseDto })
+  @ApiConflictResponse({ type: ErrorResponseDto })
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   @ApiBadRequestResponse({ type: ErrorResponseDto })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto })

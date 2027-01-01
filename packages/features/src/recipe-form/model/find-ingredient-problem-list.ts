@@ -5,6 +5,7 @@ import type { IngredientProblem } from './ingredient-problem';
 import type { RecipeFormValues } from './recipe-form-schema';
 
 import { checkIsIngredientEmpty } from './check-is-item-empty';
+import { getMessageList } from './get-message-list';
 import { INGREDIENT_PROBLEM } from './ingredient-problem';
 
 const PATH_PATTERN = /^ingredientList\.(?<index>\d+)\.(?<field>dishId|unit)\b/u;
@@ -12,18 +13,6 @@ const PROBLEM_BY_CODE_AND_FIELD: Readonly<Record<string, IngredientProblem['prob
   [`${ErrorCode.NotFound}.dishId`]: INGREDIENT_PROBLEM.dishGone,
   [`${ErrorCode.ValidationError}.dishId`]: INGREDIENT_PROBLEM.dishOfRecipe,
   [`${ErrorCode.ValidationError}.unit`]: INGREDIENT_PROBLEM.measureChanged,
-};
-
-const getMessageList = (details: unknown): string[] => {
-  if (typeof details !== 'object' || details === null || !('messages' in details)) {
-    return [];
-  }
-
-  const { messages } = details;
-
-  return Array.isArray(messages)
-    ? messages.filter((message): message is string => typeof message === 'string')
-    : [];
 };
 
 export const findIngredientProblemList = (

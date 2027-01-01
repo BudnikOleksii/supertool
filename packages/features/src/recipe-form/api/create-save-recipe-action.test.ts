@@ -66,7 +66,7 @@ describe('createSaveRecipeAction', () => {
   it('stores the recipe and opens it with the message about the save', async () => {
     create.mockResolvedValue(RECIPE);
 
-    await saveRecipe({ id: null, values: VALUES, locale: 'uk' });
+    await saveRecipe({ id: null, dishId: null, values: VALUES, locale: 'uk' });
 
     expect(create).toHaveBeenCalledExactlyOnceWith(BODY);
     expectRecipeOpened();
@@ -75,7 +75,7 @@ describe('createSaveRecipeAction', () => {
   it('changes a stored recipe and opens it the same way', async () => {
     update.mockResolvedValue(RECIPE);
 
-    await saveRecipe({ id: 'recipe-1', values: VALUES, locale: 'uk' });
+    await saveRecipe({ id: 'recipe-1', dishId: null, values: VALUES, locale: 'uk' });
 
     expect(update).toHaveBeenCalledExactlyOnceWith('recipe-1', BODY);
     expect(create).not.toHaveBeenCalled();
@@ -83,7 +83,9 @@ describe('createSaveRecipeAction', () => {
   });
 
   it('refuses wrong values without a request', async () => {
-    expect(await saveRecipe({ id: null, values: { ...VALUES, name: ' ' }, locale: 'en' })).toEqual({
+    expect(
+      await saveRecipe({ id: null, dishId: null, values: { ...VALUES, name: ' ' }, locale: 'en' }),
+    ).toEqual({
       status: 'error',
       code: 'VALIDATION_ERROR',
     });
@@ -93,7 +95,9 @@ describe('createSaveRecipeAction', () => {
   it('answers with the code of a refusal and opens nothing', async () => {
     create.mockRejectedValue(new AppError({ code: ErrorCode.Unauthorized, message: 'None' }));
 
-    expect(await saveRecipe({ id: null, values: VALUES, locale: 'en' })).toMatchObject({
+    expect(
+      await saveRecipe({ id: null, dishId: null, values: VALUES, locale: 'en' }),
+    ).toMatchObject({
       status: 'error',
       code: 'UNAUTHORIZED',
     });
@@ -109,7 +113,9 @@ describe('createSaveRecipeAction', () => {
     const details = { messages: [`ingredientList.0.${text}`] };
     create.mockRejectedValue(new AppError({ code, message: 'Validation failed', details }));
 
-    expect(await saveRecipe({ id: null, values: VALUES, locale: 'en' })).toMatchObject({
+    expect(
+      await saveRecipe({ id: null, dishId: null, values: VALUES, locale: 'en' }),
+    ).toMatchObject({
       status: 'error',
       ingredientProblemList: [{ index: 1, problem }],
     });
@@ -119,10 +125,34 @@ describe('createSaveRecipeAction', () => {
   it('names no ingredient when the recipe itself is gone', async () => {
     update.mockRejectedValue(new AppError({ code: ErrorCode.NotFound, message: 'None' }));
 
-    expect(await saveRecipe({ id: 'recipe-1', values: VALUES, locale: 'en' })).toEqual({
+    expect(
+      await saveRecipe({ id: 'recipe-1', dishId: null, values: VALUES, locale: 'en' }),
+    ).toEqual({
       status: 'error',
       code: 'NOT_FOUND',
       message: 'None',
     });
+  });
+
+  it('stores a new recipe for a dish of the list', async () => {
+    create.mockRejectedValue(new AppError({ code: ErrorCode.InternalError, message: 'None' }));
+    await saveRecipe({ id: null, dishId: 'dish-1', values: VALUES, locale: 'en' });
+
+    expect(create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ dishId: 'dish-1' }));
+  });
+
+  it.each([
+    [ErrorCode.NotFound, 'dishId was not found', 'dishMissing'],
+    [ErrorCode.Conflict, 'dishId must not have a recipe', 'dishHasRecipe'],
+    [ErrorCode.Conflict, 'dishId must not be an ingredient', 'dishIsIngredient'],
+  ])('says why the dish cannot get a recipe: %s %s', async (code, text, dishProblem) => {
+    create.mockRejectedValue(
+      new AppError({ code, message: 'Refused', details: { messages: [text] } }),
+    );
+
+    expect(
+      await saveRecipe({ id: null, dishId: 'dish-1', values: VALUES, locale: 'en' }),
+    ).toMatchObject({ status: 'error', dishProblem });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

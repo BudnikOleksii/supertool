@@ -166,6 +166,7 @@ describe('dishes: store and read', () => {
       calories: VALID_DISH.calories,
       recipeId: null,
       areCaloriesFromRecipe: false,
+      isIngredient: false,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     });

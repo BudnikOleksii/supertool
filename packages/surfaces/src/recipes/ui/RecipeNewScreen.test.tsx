@@ -18,6 +18,7 @@ it('saves a recipe with the action of its host', async () => {
   const saveAction = vi.fn<Props['saveRecipeAction']>().mockResolvedValue({ status: 'idle' });
   render(
     <RecipeNewScreen
+      dishId={null}
       dishChoice={{ status: 'success', dishList: [] }}
       saveRecipeAction={saveAction}
       addProductAction={vi.fn()}
@@ -34,6 +35,7 @@ it('saves a recipe with the action of its host', async () => {
 
   expect(saveAction).toHaveBeenCalledExactlyOnceWith({
     id: null,
+    dishId: null,
     values: {
       name: 'Borscht',
       ingredientList: [{ ingredientId: null, name: '', quantity: '', unit: 'grams', link: null }],
@@ -47,6 +49,7 @@ it('saves a recipe with the action of its host', async () => {
 it('says when the dishes could not be read and leaves the form', () => {
   render(
     <RecipeNewScreen
+      dishId={null}
       dishChoice={{ status: 'error' }}
       saveRecipeAction={vi.fn()}
       addProductAction={vi.fn()}

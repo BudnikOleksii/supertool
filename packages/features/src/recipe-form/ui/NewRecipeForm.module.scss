@@ -1,0 +1,14 @@
+.container {
+  display: flex;
+
+  flex-direction: column;
+  gap: var(--spacing-6);
+
+  > a {
+    align-self: flex-start;
+  }
+}
+
+.name {
+  overflow-wrap: anywhere;
+}

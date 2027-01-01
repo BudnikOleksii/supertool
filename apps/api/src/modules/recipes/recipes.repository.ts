@@ -38,6 +38,10 @@ export interface RecipeValues {
   recipeYield: RecipeYield | null;
 }
 
+interface NewRecipeValues extends RecipeValues {
+  dishId: string | null;
+}
+
 type RecipeChange = { [Key in keyof RecipeValues]?: RecipeValues[Key] | undefined };
 type RecipeRow = typeof recipes.$inferSelect;
 type IngredientRow = typeof recipeIngredients.$inferSelect;
@@ -155,12 +159,12 @@ export class RecipesRepository {
 
   async create(
     userId: string,
-    { name, ingredientList, stepList, recipeYield }: RecipeValues,
+    { name, ingredientList, stepList, recipeYield, dishId }: NewRecipeValues,
   ): Promise<string> {
     const id = generateId();
     await this.db
       .insert(recipes)
-      .values({ id, userId, name, stepList, ...buildYieldColumns(recipeYield) });
+      .values({ id, userId, name, stepList, dishId, ...buildYieldColumns(recipeYield) });
     await this.insertIngredients(id, ingredientList);
 
     return id;

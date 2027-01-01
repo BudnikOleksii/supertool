@@ -27,6 +27,13 @@ const MESSAGES = {
     },
   },
   recipeForm: {
+    dish: {
+      ready: 'This recipe is for the dish “{name}” of your list.',
+      unavailable:
+        'This dish cannot get a recipe: it no longer exists, has a recipe already, or is an ingredient of another one.',
+      error: 'The dish could not be loaded. Reload the page to try again.',
+      back: 'All dishes',
+    },
     nameLabel: 'Name',
     namePlaceholder: 'e.g. Borscht',
     ingredients: {
@@ -89,6 +96,9 @@ const MESSAGES = {
         'This item has its own recipe now and cannot be an ingredient. Remove the link.',
       measureChanged:
         'The measure of this item was changed. Remove the link and choose the item again.',
+      dishMissing: 'This dish no longer exists, so it cannot get a recipe.',
+      dishHasRecipe: 'This dish has a recipe already.',
+      dishIsIngredient: 'This dish is an ingredient of a recipe now, so it cannot have its own.',
       ingredientsRefused: 'The recipe was not saved. Check the marked ingredients.',
     },
     product: {
@@ -115,6 +125,11 @@ const MESSAGES = {
     calories: {
       title: 'Calories',
       unfinished: 'Check the ingredients to see the calories.',
+      dishChange: 'In your list of dishes: now {before}, after the save {after}.',
+      perMeasure: {
+        portion: '{calories, number} kcal per portion',
+        hundredGrams: '{calories, number} kcal per 100 g',
+      },
     },
   },
   session: { expired: 'The session is over. <link>Sign in</link> again.' },

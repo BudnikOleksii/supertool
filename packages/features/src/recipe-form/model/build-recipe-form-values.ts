@@ -38,8 +38,11 @@ const buildYieldValues = (recipeYield: RecipeResponseDto['yield']): RecipeFormVa
 const fillEmpty = <TItem>(itemList: TItem[], emptyItem: TItem): TItem[] =>
   itemList.length === EMPTY_COUNT ? [emptyItem] : itemList;
 
-export const buildRecipeFormValues = (recipe: RecipeResponseDto | null): RecipeFormValues => ({
-  name: recipe?.name ?? '',
+export const buildRecipeFormValues = (
+  recipe: RecipeResponseDto | null,
+  newName = '',
+): RecipeFormValues => ({
+  name: recipe?.name ?? newName,
   ingredientList: fillEmpty(
     recipe?.ingredientList.map(buildIngredientValues) ?? [],
     EMPTY_INGREDIENT,

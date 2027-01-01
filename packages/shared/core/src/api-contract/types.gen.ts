@@ -340,6 +340,10 @@ export type DishResponseDto = {
      * Whether the calories come from that recipe, so they cannot be changed here
      */
     areCaloriesFromRecipe: boolean;
+    /**
+     * Whether it is an ingredient of a recipe, so it cannot get a recipe of its own
+     */
+    isIngredient: boolean;
     createdAt: string;
     updatedAt: string;
 };
@@ -550,6 +554,10 @@ export type CreateRecipeDto = {
      * null, or a new recipe without it, when nobody knows how much comes out
      */
     yield?: RecipeYieldDto | null;
+    /**
+     * A dish of the list that becomes the dish of this recipe and takes its name. It must not have a recipe or be an ingredient of one
+     */
+    dishId?: string;
 };
 
 export type RecipeIngredientResponseDto = {
@@ -1687,6 +1695,7 @@ export type RecipesCreateErrors = {
     400: ErrorResponseDto;
     401: ErrorResponseDto;
     404: ErrorResponseDto;
+    409: ErrorResponseDto;
 };
 
 export type RecipesCreateError = RecipesCreateErrors[keyof RecipesCreateErrors];

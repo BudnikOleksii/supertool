@@ -28,6 +28,9 @@ const MESSAGES = {
       link: 'From a recipe',
       open: 'From a recipe, open “{name}”',
       deleteHint: 'To delete the dish, delete its recipe first.',
+      add: 'Add recipe',
+      addFor: 'Add recipe for “{name}”',
+      ingredientHint: 'It is an ingredient of a recipe, so it cannot have its own.',
     },
     search: {
       label: 'Search dishes by name',
@@ -101,6 +104,7 @@ const buildDish = (
 ): Dish => ({
   recipeId: null,
   areCaloriesFromRecipe: false,
+  isIngredient: false,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
   ...override,
@@ -153,7 +157,13 @@ export const FromRecipes: Story = {
         recipeId: 'recipe-1',
         areCaloriesFromRecipe: true,
       }),
-      buildDish({ id: 'cheese', name: 'Cheese', measure: 'hundredGrams', calories: 350 }),
+      buildDish({
+        id: 'cheese',
+        name: 'Cheese',
+        measure: 'hundredGrams',
+        calories: 350,
+        isIngredient: true,
+      }),
       buildDish({
         id: 'oatmeal',
         name: LONG_NAME,

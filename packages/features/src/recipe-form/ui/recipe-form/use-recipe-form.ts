@@ -10,8 +10,11 @@ import type { RecipeFormValues } from '../../model/recipe-form-schema';
 import { buildRecipeFormValues } from '../../model/build-recipe-form-values';
 import { recipeFormSchema } from '../../model/recipe-form-schema';
 
-export const useRecipeForm = (recipe: RecipeResponseDto | null): UseFormReturn<RecipeFormValues> =>
+export const useRecipeForm = (
+  recipe: RecipeResponseDto | null,
+  newName: string | undefined,
+): UseFormReturn<RecipeFormValues> =>
   useForm<RecipeFormValues>({
     resolver: zodResolver(recipeFormSchema),
-    defaultValues: buildRecipeFormValues(recipe),
+    defaultValues: buildRecipeFormValues(recipe, newName),
   });

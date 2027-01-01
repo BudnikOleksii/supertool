@@ -9,6 +9,7 @@ export const SOUP_DISH: DishResponseDto = {
   calories: 125,
   recipeId: null,
   areCaloriesFromRecipe: false,
+  isIngredient: false,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
 };

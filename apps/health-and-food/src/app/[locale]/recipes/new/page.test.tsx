@@ -25,9 +25,12 @@ it('opens the form only for a person with a session', async () => {
   getServerPorts.mockResolvedValue({ backendApi });
   requireProfile.mockRejectedValue(REDIRECT_SIGNAL);
 
-  await expect(renderNewRecipePage({ params: Promise.resolve({ locale: 'en' }) })).rejects.toBe(
-    REDIRECT_SIGNAL,
-  );
+  const props = {
+    params: Promise.resolve({ locale: 'en' }),
+    searchParams: Promise.resolve({}),
+  };
+
+  await expect(renderNewRecipePage(props)).rejects.toBe(REDIRECT_SIGNAL);
   expect(requireProfile).toHaveBeenCalledExactlyOnceWith({
     backendApi,
     locale: 'en',

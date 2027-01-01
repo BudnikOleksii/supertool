@@ -205,6 +205,7 @@ describe('a save of a recipe', () => {
 
     expect(saveAction).toHaveBeenCalledExactlyOnceWith({
       id: null,
+      dishId: null,
       values: {
         name: 'Borscht',
         ingredientList: [
@@ -328,6 +329,7 @@ describe('the form of a stored recipe', () => {
 
     expect(saveAction).toHaveBeenCalledExactlyOnceWith({
       id: 'recipe-1',
+      dishId: null,
       values: {
         name: 'Borscht',
         ingredientList: [

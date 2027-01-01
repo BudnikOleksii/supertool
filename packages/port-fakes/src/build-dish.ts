@@ -7,6 +7,7 @@ export const buildDish = (override: Partial<DishResponseDto> = {}): DishResponse
   calories: 50,
   recipeId: null,
   areCaloriesFromRecipe: false,
+  isIngredient: false,
   createdAt: '2027-01-01T00:00:00.000Z',
   updatedAt: '2027-01-01T00:00:00.000Z',
   ...override,

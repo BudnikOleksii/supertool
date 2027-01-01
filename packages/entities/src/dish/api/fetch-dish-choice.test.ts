@@ -22,6 +22,7 @@ const DISH_LIST = Array.from({ length: DISH_COUNT }, (_item, index): DishRespons
   calories: 100,
   recipeId: null,
   areCaloriesFromRecipe: false,
+  isIngredient: false,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
 }));

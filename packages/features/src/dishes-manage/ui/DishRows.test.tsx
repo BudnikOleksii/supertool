@@ -60,8 +60,8 @@ describe('DishRows', () => {
     renderRows();
 
     expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
-      'Borscht250 kcal per portion',
-      'Cheese1,200 kcal per 100 g',
+      'Borscht250 kcal per portionAdd recipe',
+      'Cheese1,200 kcal per 100 gAdd recipe',
     ]);
   });
 
@@ -74,6 +74,19 @@ describe('DishRows', () => {
     screen.getByText('To delete the dish, delete its recipe first.');
     screen.getByRole('button', { name: 'Edit “Borscht”' });
     expect(screen.queryByRole('button', { name: 'Delete “Borscht”' })).toBeNull();
+  });
+
+  it('offers a recipe for a dish, but not for an ingredient of a recipe', () => {
+    renderRows([
+      buildDish(),
+      buildDish({ id: 'dish-2', name: 'Cheese', isIngredient: true }),
+      buildDish({ id: 'dish-3', name: 'Soup', recipeId: 'recipe-1' }),
+    ]);
+
+    const link = screen.getByRole('link', { name: /^Add recipe/u });
+    expect(link.getAttribute('aria-label')).toBe('Add recipe for “Borscht”');
+    expect(link.getAttribute('href')).toBe('/recipes/new?dishId=dish-1');
+    screen.getByText('It is an ingredient of a recipe, so it cannot have its own.');
   });
 
   it('names the dish before it deletes it', async () => {

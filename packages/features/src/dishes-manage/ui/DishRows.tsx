@@ -13,6 +13,7 @@ import { Typography } from '@supertool/ui/src/typography/Typography';
 import type { DeleteDishAction } from '../api/create-delete-dish-action';
 import type { DishListPlace } from '../model/parse-dishes-search-params';
 
+import { AddRecipe } from './dish-rows/AddRecipe';
 import { DeleteDishButton } from './dish-rows/DeleteDishButton';
 import { RecipeOrigin } from './dish-rows/RecipeOrigin';
 import styles from './DishRows.module.scss';
@@ -41,7 +42,11 @@ export const DishRows: FC<Props> = ({ dishList, place, deleteAction }) => {
             <Typography variant="body-s" className={styles.calories}>
               {translate(`calories.${dish.measure}`, { calories: dish.calories })}
             </Typography>
-            {dish.recipeId !== null && <RecipeOrigin name={dish.name} recipeId={dish.recipeId} />}
+            {dish.recipeId === null ? (
+              <AddRecipe dish={dish} />
+            ) : (
+              <RecipeOrigin name={dish.name} recipeId={dish.recipeId} />
+            )}
           </div>
           <Button
             variant="ghost"
