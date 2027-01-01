@@ -1,7 +1,7 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactElement } from 'react';
 
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { CreateTransactionAction } from '@supertool/features/src/transaction-form/api/create-create-transaction-action';
 
@@ -25,20 +25,26 @@ const COPIED_TRANSACTION = buildTransaction();
 
 const createTransaction = vi.fn<CreateTransactionAction>();
 
-const renderScreen = (override: Partial<ComponentProps<typeof TransactionNewScreen>> = {}) => {
-  render(
-    <TransactionNewScreen
-      categoryListResult={{ status: 'success', categoryList: [FOOD_CATEGORY] }}
-      copyFromResult={null}
-      defaultCurrency="USD"
-      view={VIEW}
-      listQuery={LIST_QUERY}
-      createTransactionAction={createTransaction}
-      {...override}
-    />,
-    { wrapper: TestMessages },
-  );
-};
+const buildScreen = (
+  override: Partial<ComponentProps<typeof TransactionNewScreen>> = {},
+): ReactElement => (
+  <TransactionNewScreen
+    categoryListResult={{ status: 'success', categoryList: [FOOD_CATEGORY] }}
+    copyFromResult={null}
+    defaultCurrency="USD"
+    view={VIEW}
+    listQuery={LIST_QUERY}
+    createTransactionAction={createTransaction}
+    {...override}
+  />
+);
+
+const renderScreen = (override: Partial<ComponentProps<typeof TransactionNewScreen>> = {}) =>
+  render(buildScreen(override), { wrapper: TestMessages });
+
+beforeAll(() => {
+  globalThis.HTMLElement.prototype.scrollIntoView = () => {};
+});
 
 afterEach(() => {
   vi.resetAllMocks();
@@ -68,6 +74,7 @@ describe('TransactionNewScreen', () => {
       view: VIEW,
       listPeriod: { isAllMonths: false, period: '2025-02' },
       locale: 'en',
+      afterSave: 'openList',
     });
   });
 
@@ -97,4 +104,30 @@ describe('TransactionNewScreen', () => {
     expect(screen.getByRole('alert').textContent).toBe('The data could not be read.');
     expect(screen.queryByLabelText('Amount')).toBeNull();
   });
+
+  it.each([
+    ['the categories', { categoryListResult: { status: 'error' } }],
+    ['the transaction to copy', { copyFromResult: { status: 'error' } }],
+  ] as const)(
+    'keeps the form and its message when %s cannot be read again after a save',
+    async (_name, override) => {
+      const copy = {
+        copyFromResult: { status: 'success', transaction: COPIED_TRANSACTION },
+      } as const;
+      createTransaction.mockResolvedValue({
+        status: 'saved',
+        transaction: { amountText: 'UAH 250.00', categoryLabel: 'Food', date: '2026-12-30' },
+      });
+      const { rerender } = renderScreen(copy);
+      fireEvent.click(screen.getByRole('button', { name: 'Save and add another' }));
+      await screen.findByText(/^Saved: /u);
+      fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '20' } });
+
+      rerender(buildScreen({ ...copy, ...override }));
+
+      expect(screen.getByRole('status').textContent).toBe('Saved: UAH 250.00, Food, Dec 30, 2026');
+      expect(screen.getByLabelText<HTMLInputElement>('Amount').value).toBe('20');
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
 });

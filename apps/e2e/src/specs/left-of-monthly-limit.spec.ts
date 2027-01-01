@@ -12,6 +12,7 @@ import {
   checkIsTextInsideContentBox,
   getBox,
 } from '../support/element-box';
+import { openFromMenu, openFromTransactionsMenu } from '../support/menu';
 import { saveDefaultCurrency, waitForSavedFirstName } from '../support/profile-form';
 
 const NARROW_PHONE_VIEWPORT = { width: 360, height: 740 };
@@ -55,23 +56,6 @@ const getToday = (): string => new Date().toISOString().slice(DATE_START, DATE_L
 
 const getRow = (page: Page, category: string): Locator =>
   page.locator('[data-slot="accordion-item"]').filter({ hasText: category });
-
-const getMenu = (page: Page): Locator =>
-  page.getByRole('navigation', { name: 'Primary navigation' });
-
-const openFromMenu = async (page: Page, name: string): Promise<void> => {
-  await getMenu(page).getByRole('link', { name, exact: true }).click();
-};
-
-const openFromTransactionsMenu = async (page: Page, name: string): Promise<void> => {
-  const group = getMenu(page).getByRole('button', { name: 'Transactions' });
-
-  if ((await group.getAttribute('aria-expanded')) !== 'true') {
-    await group.click();
-  }
-
-  await openFromMenu(page, name);
-};
 
 const openView = async (page: Page): Promise<void> => {
   await openFromTransactionsMenu(page, 'By category');

@@ -48,7 +48,9 @@ describe('the actions of the transaction form', () => {
       createFakeServerPorts({ backendApi: { transactions: { create, update } } }),
     );
 
-    expect(await createTransaction(INPUT)).toMatchObject({ code: 'NOT_FOUND' });
+    expect(await createTransaction({ ...INPUT, afterSave: 'openList' })).toMatchObject({
+      code: 'NOT_FOUND',
+    });
     expect(await updateTransaction({ id: 'transaction-1', ...INPUT })).toMatchObject({
       code: 'NOT_FOUND',
     });

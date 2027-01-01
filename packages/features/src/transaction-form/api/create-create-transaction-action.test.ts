@@ -42,6 +42,23 @@ const INPUT: CreateTransactionInput = {
   view: { type: 'expense', sortBy: 'amount', sortOrder: 'asc' },
   listPeriod: { isAllMonths: false, period: '2024-11' },
   locale: 'en',
+  afterSave: 'openList',
+};
+
+const STAY_INPUT: CreateTransactionInput = { ...INPUT, afterSave: 'stayInForm' };
+
+const CREATED_TRANSACTION: TransactionResponseDto = {
+  id: 'transaction-1',
+  type: 'expense',
+  amount: '12.50',
+  currency: 'UAH',
+  date: '2025-02-03',
+  note: '',
+  categoryId: 'category-id',
+  categoryName: 'Taxi',
+  categoryParentName: 'Transport',
+  createdAt: '2025-02-03T00:00:00.000Z',
+  updatedAt: '2025-02-03T00:00:00.000Z',
 };
 
 const mockSavedList = (): void => {
@@ -153,5 +170,80 @@ describe('createCreateTransactionAction', () => {
       },
       locale: 'en',
     });
+  });
+});
+
+describe('a create that stays in the form', () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('saves one transaction, refreshes the pages and opens no other', async () => {
+    create.mockResolvedValue(CREATED_TRANSACTION);
+
+    await createTransaction({ ...STAY_INPUT, values: { ...VALID_VALUES, amount: '12,5' } });
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(create.mock.calls).toMatchObject([[{ amount: '12.50' }]]);
+    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/transactions');
+    expect(redirect).not.toHaveBeenCalled();
+    expect(findAll).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      locale: 'en',
+      categoryParentName: null,
+      amountText: 'UAH\u00A012.50',
+      categoryLabel: 'Taxi',
+    },
+    {
+      locale: 'en',
+      categoryParentName: 'Transport',
+      amountText: 'UAH\u00A012.50',
+      categoryLabel: 'Transport / Taxi',
+    },
+    {
+      locale: 'uk',
+      categoryParentName: 'Transport',
+      amountText: '12,50\u00A0₴',
+      categoryLabel: 'Transport / Taxi',
+    },
+  ])(
+    'names the saved transaction as the list does ($locale, $categoryParentName)',
+    async ({ locale, categoryParentName, amountText, categoryLabel }) => {
+      create.mockResolvedValue({ ...CREATED_TRANSACTION, categoryParentName });
+
+      expect(await createTransaction({ ...STAY_INPUT, locale })).toStrictEqual({
+        status: 'saved',
+        transaction: { amountText, categoryLabel, date: '2025-02-03' },
+      });
+    },
+  );
+
+  it('refuses invalid input without calling the API', async () => {
+    const actual = await createTransaction({
+      ...STAY_INPUT,
+      values: { ...VALID_VALUES, amount: '0' },
+    });
+
+    expect(actual).toEqual({ status: 'error', code: 'VALIDATION_ERROR' });
+    expect(create).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('returns the error of the API without a refresh', async () => {
+    create.mockRejectedValue(
+      new AppError({ code: ErrorCode.NotFound, message: 'Category not found' }),
+    );
+
+    const actual = await createTransaction(STAY_INPUT);
+
+    expect(actual).toEqual({
+      status: 'error',
+      code: 'NOT_FOUND',
+      message: 'Category not found',
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

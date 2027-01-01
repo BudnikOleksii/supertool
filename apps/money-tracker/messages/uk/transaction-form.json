@@ -13,8 +13,10 @@
   "noteLabel": "Нотатка",
   "notePlaceholder": "Необовʼязкова нотатка",
   "cancel": "Скасувати",
+  "submitAndAddAnother": "Зберегти й додати ще",
   "submit": "Додати транзакцію",
   "save": "Зберегти зміни",
+  "saved": "Збережено: {amount}, {category}, {date}",
   "errors": {
     "typeInvalid": "Оберіть дійсний тип.",
     "amountInvalid": "Введіть додатну суму з не більш ніж двома знаками після коми.",

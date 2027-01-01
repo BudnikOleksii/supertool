@@ -262,7 +262,7 @@ After a transaction is created or copied with "Add transaction" or with Enter in
 
 ### Requirement: The first click on the save button of the transaction form counts
 
-One mouse click on a save button of the form of a new, a copied or an edited transaction SHALL submit the form exactly once, also when the amount or the date still has the focus and its value is wrong or was just corrected. "Save and add another" is a save button too. While the mouse button is down on a save button, no message of a field SHALL appear or go away, and the focus SHALL stay in the field. When the user leaves the amount or the date with a wrong value in another way, its message SHALL appear without a save.
+One mouse click on a save button of the form of a new, a copied or an edited transaction SHALL submit the form exactly once, also when the amount or the date still has the focus and its value is wrong or was just corrected. "Save and add another" is a save button too. One mouse click on "Cancel" SHALL open the list, also when the amount is empty and has the focus. While the mouse button is down on a save button or on "Cancel", no message of a field SHALL appear or go away, and the focus SHALL stay in the field. When the user leaves the amount or the date with a wrong value in another way, its message SHALL appear without a save.
 
 #### Scenario: One click with a wrong value in the field that has the focus
 
@@ -301,3 +301,9 @@ One mouse click on a save button of the form of a new, a copied or an edited tra
 - WHEN the user clicks "Save and add another" once
 - THEN a corrected value is saved once
 - AND a wrong value sends no request, every wrong field has its message, and the focus is on the first wrong field
+
+#### Scenario: One click on "Cancel" after a save for the next transaction
+
+- GIVEN the form after a save with "Save and add another", with the focus in the empty amount
+- WHEN the user clicks "Cancel" once
+- THEN the list is shown

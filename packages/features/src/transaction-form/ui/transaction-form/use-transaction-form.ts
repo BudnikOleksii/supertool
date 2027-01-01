@@ -1,8 +1,7 @@
 import type { DefaultValues, FieldErrors } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLocale } from 'next-intl';
-import { useActionState, useCallback, useEffect, useMemo, useTransition } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { checkIsCurrencyCode } from '@supertool/config/src/api-limits/currency';
@@ -13,33 +12,17 @@ import type {
 import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
 import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
-import type { ActionState } from '@supertool/lib/src/action-state/action-state';
-import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
-import { useDismissibleState } from '@supertool/lib/src/action-state/use-dismissible-state';
-import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 
-import type { CreateTransactionAction } from '../../api/create-create-transaction-action';
-import type { UpdateTransactionAction } from '../../api/create-update-transaction-action';
 import type { TransactionFormValues } from '../../model/transaction-form-schema';
+import type { TransactionFormTarget } from './use-transaction-save';
 
-import { parseListPeriod } from '../../model/parse-list-period';
 import { transactionFormSchema } from '../../model/transaction-form-schema';
+import { useNextTransaction } from './use-next-transaction';
+import { useTransactionSave } from './use-transaction-save';
 
 const FIELD_NAME_LIST_IN_SCREEN_ORDER = ['amount', 'currency', 'categoryId', 'date'] as const;
 
 export type FieldNameInScreenOrder = (typeof FIELD_NAME_LIST_IN_SCREEN_ORDER)[number];
-
-interface CreateTarget {
-  createAction: CreateTransactionAction;
-  copyFrom?: TransactionResponseDto | undefined;
-}
-
-interface UpdateTarget {
-  updateAction: UpdateTransactionAction;
-  transaction: TransactionResponseDto;
-}
-
-export type TransactionFormTarget = CreateTarget | UpdateTarget;
 
 interface UseTransactionFormParams {
   categoryList: CategoryResponseDto[];
@@ -92,7 +75,6 @@ export const useTransactionForm = ({
   listQuery,
   target,
 }: UseTransactionFormParams) => {
-  const locale = useLocale();
   const {
     register,
     handleSubmit,
@@ -100,6 +82,7 @@ export const useTransactionForm = ({
     getValues,
     setValue,
     setFocus,
+    reset,
     formState: { errors },
   } = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
@@ -128,33 +111,17 @@ export const useTransactionForm = ({
     }
   }, [validCategoryIdSet, getValues, setValue]);
 
-  const [state, submitAction] = useActionState(
-    async (_previousState: ActionState, values: TransactionFormValues): Promise<ActionState> => {
-      const input = { values, view, listPeriod: parseListPeriod(listQuery), locale };
-
-      return requestAction(async () =>
-        'transaction' in target
-          ? target.updateAction({ id: target.transaction.id, ...input })
-          : target.createAction(input),
-      );
-    },
-    INITIAL_ACTION_STATE,
-  );
-  const { visibleState, dismissMessage } = useDismissibleState(state);
-
-  const [isPending, startTransition] = useTransition();
-
-  const handleFormSubmit = useCallback(
-    (values: TransactionFormValues) => {
-      startTransition(() => {
-        submitAction(values);
-      });
-    },
-    [submitAction, startTransition],
-  );
+  const { state, visibleState, isPending, dismissMessage, handleFormSubmit } = useTransactionSave({
+    view,
+    listQuery,
+    target,
+  });
+  const { statusRef, amountField } = useNextTransaction({ state, register, getValues, reset });
 
   return {
     register,
+    statusRef,
+    amountField,
     handleSubmit,
     control,
     errors,
