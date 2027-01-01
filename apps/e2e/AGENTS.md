@@ -76,6 +76,7 @@ What a run does:
 - No fixed waits (`waitForTimeout`). Wait on a URL, a role or a text.
 - **An open modal dialog hides the page behind it from `getByRole`.** `toBeHidden()` on a row then passes at once, so it does not prove that the row is gone. Wait for something that exists only after the change, for example the full remaining list.
 - **A form field with a saved value is empty until React hydrates the page.** After a `goto`, wait for that value (`toHaveValue`) before `fill()`, or the typed text can land behind it (`src/support/profile-form.ts`). No wait is needed for an empty field or for a date field (`fill()` sets it in one step).
+- **`focus()` does not wait until a field is visible.** A streamed form is in the page but hidden for a moment, `getByLabel` finds it there, and the focus and the typed keys are lost. After a `goto`, check `toBeVisible()` before `getByLabel(…).focus()`. `getByRole` skips hidden elements, so it waits by itself.
 - The package has no unit tests, and `turbo.json` keeps `pnpm test` from building both apps for it. Remove that override when a `test` script that needs the builds is added.
 - Mobile-only specs are listed in `MOBILE_SPEC_PATTERN` in `playwright.config.ts`.
 

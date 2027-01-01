@@ -109,6 +109,7 @@ test.describe('the diary of a day', () => {
 
   test('is filled in with the keyboard alone', async ({ page }) => {
     await page.goto(DIARY_URL);
+    await expect(getCalories(page)).toBeVisible();
     await getCalories(page).focus();
     await page.keyboard.type('80');
     await page.keyboard.press('Enter');
