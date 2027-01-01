@@ -17,7 +17,7 @@ describe('findQuantityProblem', () => {
     { measure: 'hundredGrams', quantity: 1 },
     { measure: 'hundredGrams', quantity: 10_000 },
   ])('accepts for $measure the quantity $quantity', ({ measure, quantity }) => {
-    expect(findQuantityProblem(measure, quantity)).toBeNull();
+    expect(findQuantityProblem({ measure, quantity })).toBeNull();
   });
 
   it.each<QuantityCase>([
@@ -30,6 +30,16 @@ describe('findQuantityProblem', () => {
     { measure: 'hundredGrams', quantity: 150.5 },
     { measure: 'hundredGrams', quantity: 10_001 },
   ])('refuses for $measure the quantity $quantity', ({ measure, quantity }) => {
-    expect(findQuantityProblem(measure, quantity)).toMatch(/^quantity /u);
+    expect(findQuantityProblem({ measure, quantity })).toMatch(/^quantity /u);
+  });
+
+  it('names the field that it is asked about', () => {
+    expect(
+      findQuantityProblem({
+        measure: 'portion',
+        quantity: 0,
+        fieldName: 'ingredientList.1.quantity',
+      }),
+    ).toMatch(/^ingredientList\.1\.quantity must be /u);
   });
 });

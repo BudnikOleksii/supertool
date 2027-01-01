@@ -34,6 +34,7 @@ interface OwnedDataCounts {
   dailyLimits: number;
   diaryEntries: number;
   dishes: number;
+  recipes: number;
   recurringTransactions: number;
   transactions: number;
   categories: number;
@@ -78,6 +79,11 @@ const createCategory = async (
 
 const seedDiary = async (cookie: string): Promise<void> => {
   await postJson('/api/v1/dishes', { name: 'Borscht', measure: 'portion', calories: 250 }, cookie);
+  await postJson(
+    '/api/v1/recipes',
+    { name: 'Borscht', ingredientList: [{ name: 'Beetroot' }], stepList: ['Boil'] },
+    cookie,
+  );
   await postJson('/api/v1/diary-entries', { date: '2026-01-15', calories: 80 }, cookie);
   await putJson('/api/v1/daily-limit', { calories: 2000 }, cookie);
 };
@@ -126,10 +132,19 @@ const countRows = async (table: string, userColumn: string, userId: string): Pro
   return Number(result.rows[0]?.count ?? 0);
 };
 
+const countRecipeIngredients = async (): Promise<number> => {
+  const result = await requirePool().query<{ count: number }>(
+    'SELECT count(*)::int AS count FROM recipe_ingredients',
+  );
+
+  return result.rows[0]?.count ?? 0;
+};
+
 const readOwnedDataCounts = async (userId: string): Promise<OwnedDataCounts> => ({
   dailyLimits: await countRows('daily_calorie_limits', 'user_id', userId),
   diaryEntries: await countRows('diary_entries', 'user_id', userId),
   dishes: await countRows('dishes', 'user_id', userId),
+  recipes: await countRows('recipes', 'user_id', userId),
   recurringTransactions: await countRows('recurring_transactions', 'user_id', userId),
   transactions: await countRows('transactions', 'user_id', userId),
   categories: await countRows('transaction_categories', 'user_id', userId),
@@ -143,6 +158,7 @@ const expectFullyPresent = (counts: OwnedDataCounts): void => {
     dailyLimits: 1,
     diaryEntries: 1,
     dishes: 1,
+    recipes: 1,
     recurringTransactions: 1,
     transactions: 2,
     categories: 2,
@@ -188,6 +204,7 @@ describe('delete account cascade (Testcontainers Postgres)', () => {
       dailyLimits: 0,
       diaryEntries: 0,
       dishes: 0,
+      recipes: 0,
       recurringTransactions: 0,
       transactions: 0,
       categories: 0,
@@ -196,6 +213,7 @@ describe('delete account cascade (Testcontainers Postgres)', () => {
       users: 0,
     });
     expectFullyPresent(await readOwnedDataCounts(userBId));
+    expect(await countRecipeIngredients()).toBe(1);
 
     const staleSessionResponse = await getJson('/api/v1/users/me', cookieA);
     expect(staleSessionResponse.status).toBe(HTTP_STATUS_CODE.Unauthorized);

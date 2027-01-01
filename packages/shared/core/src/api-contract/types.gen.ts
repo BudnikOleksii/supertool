@@ -483,6 +483,73 @@ export type DailyLimitResponseDto = {
     startDate: string;
 };
 
+export type RecipeSummaryResponseDto = {
+    id: string;
+    name: string;
+};
+
+export type RecipeListResponseDto = {
+    data: Array<RecipeSummaryResponseDto>;
+    meta: PaginationMetaDto;
+};
+
+export type RecipeQuantityUnit = 'grams' | 'portions';
+
+export type RecipeIngredientDto = {
+    name: string;
+    /**
+     * Together with unit: portions, at most 100 with 2 decimals, or whole grams. Without both the recipe names no quantity, like salt to taste
+     */
+    quantity?: number;
+    unit?: RecipeQuantityUnit;
+};
+
+export type CreateRecipeDto = {
+    name: string;
+    /**
+     * In the order in which the recipe shows them
+     */
+    ingredientList: Array<RecipeIngredientDto>;
+    /**
+     * The steps of cooking in their order
+     */
+    stepList: Array<string>;
+};
+
+export type RecipeIngredientResponseDto = {
+    id: string;
+    name: string;
+    /**
+     * null, like the unit, when the recipe names no quantity
+     */
+    quantity: number | null;
+    unit: RecipeQuantityUnit | null;
+};
+
+export type RecipeResponseDto = {
+    id: string;
+    name: string;
+    ingredientList: Array<RecipeIngredientResponseDto>;
+    /**
+     * The steps of cooking in their order
+     */
+    stepList: Array<string>;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type UpdateRecipeDto = {
+    name?: string;
+    /**
+     * In the order in which the recipe shows them
+     */
+    ingredientList?: Array<RecipeIngredientDto>;
+    /**
+     * The steps of cooking in their order
+     */
+    stepList?: Array<string>;
+};
+
 export type HealthCheckData = {
     body?: never;
     path?: never;
@@ -1499,3 +1566,116 @@ export type DailyLimitSetResponses = {
 };
 
 export type DailyLimitSetResponse = DailyLimitSetResponses[keyof DailyLimitSetResponses];
+
+export type RecipesFindAllData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        limit?: number;
+        search?: string;
+    };
+    url: '/api/v1/recipes';
+};
+
+export type RecipesFindAllErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+};
+
+export type RecipesFindAllError = RecipesFindAllErrors[keyof RecipesFindAllErrors];
+
+export type RecipesFindAllResponses = {
+    200: RecipeListResponseDto;
+};
+
+export type RecipesFindAllResponse = RecipesFindAllResponses[keyof RecipesFindAllResponses];
+
+export type RecipesCreateData = {
+    body: CreateRecipeDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/recipes';
+};
+
+export type RecipesCreateErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+};
+
+export type RecipesCreateError = RecipesCreateErrors[keyof RecipesCreateErrors];
+
+export type RecipesCreateResponses = {
+    201: RecipeResponseDto;
+};
+
+export type RecipesCreateResponse = RecipesCreateResponses[keyof RecipesCreateResponses];
+
+export type RecipesRemoveData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/recipes/{id}';
+};
+
+export type RecipesRemoveErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+};
+
+export type RecipesRemoveError = RecipesRemoveErrors[keyof RecipesRemoveErrors];
+
+export type RecipesRemoveResponses = {
+    204: void;
+};
+
+export type RecipesRemoveResponse = RecipesRemoveResponses[keyof RecipesRemoveResponses];
+
+export type RecipesFindOneData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/recipes/{id}';
+};
+
+export type RecipesFindOneErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+};
+
+export type RecipesFindOneError = RecipesFindOneErrors[keyof RecipesFindOneErrors];
+
+export type RecipesFindOneResponses = {
+    200: RecipeResponseDto;
+};
+
+export type RecipesFindOneResponse = RecipesFindOneResponses[keyof RecipesFindOneResponses];
+
+export type RecipesUpdateData = {
+    body: UpdateRecipeDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/recipes/{id}';
+};
+
+export type RecipesUpdateErrors = {
+    400: ErrorResponseDto;
+    401: ErrorResponseDto;
+    404: ErrorResponseDto;
+};
+
+export type RecipesUpdateError = RecipesUpdateErrors[keyof RecipesUpdateErrors];
+
+export type RecipesUpdateResponses = {
+    200: RecipeResponseDto;
+};
+
+export type RecipesUpdateResponse = RecipesUpdateResponses[keyof RecipesUpdateResponses];

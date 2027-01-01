@@ -32,10 +32,20 @@ const QUANTITY_RULE_BY_MEASURE: Readonly<Record<DishMeasure, QuantityRule>> = {
   },
 };
 
-export const findQuantityProblem = (measure: DishMeasure, quantity: number): string | null => {
+interface FindQuantityProblemInput {
+  measure: DishMeasure;
+  quantity: number;
+  fieldName?: string;
+}
+
+export const findQuantityProblem = ({
+  measure,
+  quantity,
+  fieldName = 'quantity',
+}: FindQuantityProblemInput): string | null => {
   const { kind, min, max, maxDecimals } = QUANTITY_RULE_BY_MEASURE[measure];
   const isAllowed =
     quantity >= min && quantity <= max && new Decimal(quantity).decimalPlaces() <= maxDecimals;
 
-  return isAllowed ? null : `quantity must be ${kind} from ${min} to ${max}`;
+  return isAllowed ? null : `${fieldName} must be ${kind} from ${min} to ${max}`;
 };

@@ -13,6 +13,7 @@ import { AnalyticsModule } from '../modules/analytics/analytics.module';
 import { DishesModule } from '../modules/dishes/dishes.module';
 import { FoodDiaryModule } from '../modules/food-diary/food-diary.module';
 import { HealthModule } from '../modules/health/health.module';
+import { RecipesModule } from '../modules/recipes/recipes.module';
 import { RecurringTransactionsModule } from '../modules/recurring-transactions/recurring-transactions.module';
 import { TransactionCategoriesModule } from '../modules/transaction-categories/transaction-categories.module';
 import { TransactionsModule } from '../modules/transactions/transactions.module';
@@ -49,6 +50,7 @@ const BODY_PARSER_LIMIT = '2mb';
     AnalyticsModule,
     DishesModule,
     FoodDiaryModule,
+    RecipesModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: GlobalExceptionFilter }, AuthDatabaseLifecycle],
 })

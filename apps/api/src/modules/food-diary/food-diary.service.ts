@@ -22,9 +22,9 @@ import type { DishEntryInput, FoodEntryInput } from './parse-entry-input';
 import { ENV } from '../../app/env.schema';
 import { getDateInTimeZone } from '../../shared/dates/get-date-in-time-zone';
 import { getWeekStartDate } from '../../shared/dates/get-week-start-date';
+import { findQuantityProblem } from '../../shared/quantities/find-quantity-problem';
 import { DishesService } from '../dishes/dishes.service';
 import { buildDay, buildWeekDay } from './build-day';
-import { findQuantityProblem } from './find-quantity-problem';
 import { FoodDiaryRepository } from './food-diary.repository';
 import { parseEntryInput } from './parse-entry-input';
 
@@ -70,7 +70,7 @@ const parseWeekStartDate = (date: string, today: string): string => {
 };
 
 const checkQuantity = (measure: DishMeasure, quantity: number): void => {
-  const problem = findQuantityProblem(measure, quantity);
+  const problem = findQuantityProblem({ measure, quantity });
 
   if (problem !== null) {
     throw buildRefusal(problem);
