@@ -635,12 +635,17 @@ Where a context is declared depends on who reads it:
 | Readers | Declaration | Value built in |
 | --- | --- | --- |
 | Design-system components | `@supertool/ui`, next to the component | The component itself |
-| Two or more slices | `@supertool/lib` (today: only `ports-context`) | `app-shell/src/providers` |
+| Two or more slices, one value for the whole app | `@supertool/lib` (today: `PortsContext` in `ports-context`) | `app-shell/src/providers` |
+| Two or more slices of one screen | `@supertool/lib` (today: `LatestQueryContext` in `i18n-navigation`) | A provider component next to the declaration (`LatestQueryProvider`); each screen in `surfaces` that uses those slices mounts it around its content |
 | Exactly one slice | A private directory of that slice's `ui` segment; never exported (T-53) | The slice's own provider component |
 
 Shape follows the value: dependencies that never change (ports) share one container; state that changes gets one narrow context per concept, with state and actions split when consumers differ.
 
-The three contexts that exist today: `BulkDeleteContext` (ARCH-08) and `BulkDeleteNoticeContext` (#377, #412) are private strict contexts of `features/bulk-delete/ui`; `SidebarContext` is a private strict context of `widgets/app-frame/ui` (ARCH-09).
+The contexts that exist today:
+
+- `@supertool/lib`, read by several slices: `PortsContext`, and `LatestQueryContext` (#505), the pending address that the month navigator, the switch "All months", the filters and the pagination share.
+- Private to one slice: `BulkDeleteContext` (ARCH-08) and `BulkDeleteNoticeContext` (#377, #412) of `features/bulk-delete/ui`, `DishFormContext` (#464) of `features/dishes-manage/ui`, `SidebarContext` (ARCH-09) of `widgets/app-frame/ui`.
+- Private to one component of `@supertool/ui`: one each in `AlertDialog` and `DropdownMenu`.
 
 The provider tree (`NextIntlClientProvider`, the theme provider, `PortsProvider`) lives in `app-shell/src/providers` (`AppProviders`). `AppDocument` of `app-shell/src/document` mounts it inside `<body>`, and the app's root layout renders `AppDocument`.
 
