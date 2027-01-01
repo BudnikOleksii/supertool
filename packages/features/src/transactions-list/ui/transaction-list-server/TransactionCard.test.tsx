@@ -38,6 +38,7 @@ const renderCard = (transaction: TransactionResponseDto): void => {
       <TransactionCard
         transaction={transaction}
         locale={LOCALE}
+        hasDate={false}
         typeLabel={TYPE_LABEL}
         renderSelect={renderSelect}
         renderRowActions={renderRowActions}

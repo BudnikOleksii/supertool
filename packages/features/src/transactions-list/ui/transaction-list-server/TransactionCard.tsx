@@ -14,6 +14,7 @@ import styles from './TransactionCard.module.scss';
 interface Props {
   transaction: TransactionResponseDto;
   locale: string;
+  hasDate: boolean;
   typeLabel: string;
   renderSelect: RenderSelect;
   renderRowActions: RenderRowActions;
@@ -22,6 +23,7 @@ interface Props {
 export const TransactionCard: FC<Props> = ({
   transaction,
   locale,
+  hasDate,
   typeLabel,
   renderSelect,
   renderRowActions,
@@ -40,6 +42,11 @@ export const TransactionCard: FC<Props> = ({
           <Badge variant={transaction.type === 'income' ? 'success' : 'secondary'}>
             {typeLabel}
           </Badge>
+          {hasDate && (
+            <Typography variant="body-s" className={styles.date}>
+              {formattedDate}
+            </Typography>
+          )}
         </div>
         <div className={styles.secondary}>
           <Typography variant="body-s" className={styles.category}>
