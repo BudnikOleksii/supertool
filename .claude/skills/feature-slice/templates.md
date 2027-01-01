@@ -315,7 +315,7 @@ describe('__Component__', () => {
 });
 ```
 
-## `apps/money-tracker/messages/en/__slice__.json`
+## `apps/<app>/messages/en/__slice__.json`
 
 ```json
 {
@@ -327,7 +327,7 @@ describe('__Component__', () => {
 }
 ```
 
-## `apps/money-tracker/messages/uk/__slice__.json`
+## `apps/<app>/messages/uk/__slice__.json`
 
 ```json
 {
