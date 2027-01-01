@@ -75,7 +75,7 @@ export const TransactionForm: FC<Props> = ({
     dismissMessage,
     handleFormSubmit,
     handleInvalidSubmit,
-  } = useTransactionForm({ categoryList, defaultCurrency, view, target });
+  } = useTransactionForm({ categoryList, defaultCurrency, view, listQuery, target });
 
   const typeOptionList = TRANSACTION_TYPE_LIST.map((type) => ({
     value: type,

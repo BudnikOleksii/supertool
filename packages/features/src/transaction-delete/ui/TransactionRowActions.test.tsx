@@ -182,8 +182,8 @@ describe('TransactionRowActions', () => {
     );
   });
 
-  it('hands the forms the first page of the month while all months are shown', () => {
-    const formQuery = LIST_QUERY.replace('&page=2', '');
+  it('hands the forms the place in all months, with the month from before', () => {
+    const formQuery = LIST_QUERY.replace('&page=2', '&allMonths=true&page=2');
     renderActions({ isAllMonths: true });
 
     expect(screen.getByRole('link', { name: 'Duplicate' }).getAttribute('href')).toBe(

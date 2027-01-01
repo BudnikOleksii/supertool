@@ -5,14 +5,13 @@ import type { FC } from 'react';
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import {
   COPY_FROM_SEARCH_PARAM,
   getTransactionEditPath,
   ROUTES,
 } from '@supertool/config/src/routes/routes';
-import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
+import { buildPeriodQuery } from '@supertool/entities/src/period/model/list-period';
 import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
 import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { buildTransactionsRedirectQuery } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
@@ -63,8 +62,8 @@ export const TransactionRowActions: FC<Props> = ({
   const translate = useTranslations(I18N_NAMESPACE.transactionDelete);
   const translateError = useTranslations(`${I18N_NAMESPACE.transactionDelete}.errors`);
   const formQuery = {
-    [PERIOD_SEARCH_PARAM]: period,
-    ...buildTransactionsRedirectQuery(isAllMonths ? FIRST_PAGE : page, view),
+    ...buildPeriodQuery({ period, isAllMonths }),
+    ...buildTransactionsRedirectQuery(page, view),
   };
   const { confirmRef, isOpen, isPending, errorCode, handleOpenChange, handleConfirm } =
     useDeleteTransaction({

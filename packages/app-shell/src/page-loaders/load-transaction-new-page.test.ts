@@ -51,6 +51,7 @@ const LIST_QUERY = {
   sortBy: 'amount',
   sortOrder: 'asc',
 };
+const ALL_MONTHS_QUERY = { ...LIST_QUERY, allMonths: 'true' };
 const VIEW = {
   type: 'expense',
   categoryId: undefined,
@@ -82,6 +83,12 @@ describe('loadTransactionNewPage', () => {
       view: VIEW,
       listQuery: LIST_QUERY,
     });
+  });
+
+  it('keeps the place in all months', async () => {
+    expect(
+      await loadTransactionNewPage({ locale: LOCALE, searchParams: ALL_MONTHS_QUERY }),
+    ).toMatchObject({ view: VIEW, listQuery: ALL_MONTHS_QUERY });
   });
 
   it('has no default currency when the profile has none', async () => {

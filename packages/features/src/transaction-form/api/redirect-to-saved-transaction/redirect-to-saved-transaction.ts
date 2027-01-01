@@ -1,81 +1,141 @@
 import 'server-only';
 import { revalidatePath } from 'next/cache';
 
-import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
+import {
+  DEFAULT_PAGE_SIZE,
+  FIRST_PAGE,
+  MAX_PAGE_SIZE,
+} from '@supertool/config/src/api-limits/pagination';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { TransactionType } from '@supertool/core/src/api-contract/types.gen';
 import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
+import { addCalendarDays } from '@supertool/core/src/primitives/date/add-calendar-days';
+import type { ListPeriodFromAddress } from '@supertool/entities/src/period/model/list-period';
 import {
-  getMonthDateRange,
-  getPeriodFromDate,
-  parsePeriod,
-} from '@supertool/entities/src/period/model/period';
-import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
+  buildPeriodQuery,
+  getListDateRange,
+} from '@supertool/entities/src/period/model/list-period';
+import type { MonthDateRange } from '@supertool/entities/src/period/model/period';
+import { getPeriodFromDate } from '@supertool/entities/src/period/model/period';
 import { fetchTransactions } from '@supertool/entities/src/transaction/api/fetch-transactions';
 import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { buildTransactionsRedirectQuery } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
 const NEXT_PAGE_STEP = 1;
+const ONE_DAY = 1;
+const COUNT_LIMIT = 1;
+const NOT_FOUND_INDEX = -1;
+
+type DateRange = Partial<MonthDateRange>;
 
 interface TransactionInView {
   transactionsApi: TransactionsApi;
   id: string;
-  period: string;
   view: TransactionViewParams;
   locale: string;
 }
 
-const fetchPageOfTransaction = async (
-  params: TransactionInView,
+interface TransactionInRange extends TransactionInView {
+  range: DateRange;
+}
+
+interface TransactionOfDate extends TransactionInView {
+  date: string;
+}
+
+const fetchPositionInRange = async (
+  params: TransactionInRange,
   page = FIRST_PAGE,
-): Promise<number> => {
-  const { transactionsApi, id, period, view, locale } = params;
+): Promise<number | null> => {
+  const { transactionsApi, id, range, view, locale } = params;
   const result = await fetchTransactions(
     transactionsApi,
-    { ...getMonthDateRange(parsePeriod(period)), ...view, page, limit: DEFAULT_PAGE_SIZE },
+    { ...range, ...view, page, limit: MAX_PAGE_SIZE },
     locale,
   );
 
   if (result.status === 'error') {
-    return FIRST_PAGE;
+    return null;
   }
 
   const { data, meta } = result.transactions;
+  const index = data.findIndex((transaction) => transaction.id === id);
 
-  if (data.some((transaction) => transaction.id === id)) {
-    return page;
+  if (index !== NOT_FOUND_INDEX) {
+    return (page - FIRST_PAGE) * MAX_PAGE_SIZE + index;
   }
 
-  return page * DEFAULT_PAGE_SIZE < meta.total
-    ? fetchPageOfTransaction(params, page + NEXT_PAGE_STEP)
-    : FIRST_PAGE;
+  return page * MAX_PAGE_SIZE < meta.total
+    ? fetchPositionInRange(params, page + NEXT_PAGE_STEP)
+    : null;
 };
 
-interface SavedTransactionParams extends Omit<TransactionInView, 'period'> {
-  date: string;
+const getRangeBeforeDay = (date: string, { sortOrder }: TransactionViewParams): DateRange =>
+  sortOrder === 'asc'
+    ? { dateTo: addCalendarDays(date, -ONE_DAY) }
+    : { dateFrom: addCalendarDays(date, ONE_DAY) };
+
+const fetchPositionInAllMonths = async ({
+  date,
+  ...target
+}: TransactionOfDate): Promise<number | null> => {
+  const { transactionsApi, view, locale } = target;
+  const indexInDay = await fetchPositionInRange({
+    ...target,
+    range: { dateFrom: date, dateTo: date },
+  });
+
+  if (indexInDay === null) {
+    return null;
+  }
+
+  if (view.sortBy !== 'date') {
+    return fetchPositionInRange({ ...target, range: {} });
+  }
+
+  const result = await fetchTransactions(
+    transactionsApi,
+    { ...getRangeBeforeDay(date, view), ...view, page: FIRST_PAGE, limit: COUNT_LIMIT },
+    locale,
+  );
+
+  return result.status === 'error' ? null : result.transactions.meta.total + indexInDay;
+};
+
+const getPageOfPosition = (position: number | null): number =>
+  position === null ? FIRST_PAGE : Math.floor(position / DEFAULT_PAGE_SIZE) + FIRST_PAGE;
+
+interface SavedTransactionParams extends TransactionOfDate {
   type: TransactionType;
+  listPeriod: ListPeriodFromAddress;
 }
 
 export const redirectToSavedTransaction = async ({
-  date,
   type,
-  view,
-  locale,
+  listPeriod,
   ...target
 }: SavedTransactionParams): Promise<never> => {
-  const period = getPeriodFromDate(date);
+  const { date, view, locale } = target;
+  const periodOfDate = { period: getPeriodFromDate(date), isAllMonths: false };
   const isHiddenByType = view.type !== undefined && view.type !== type;
-  const page = isHiddenByType
-    ? FIRST_PAGE
-    : await fetchPageOfTransaction({ ...target, period, view, locale });
+
+  const fetchPosition = async (): Promise<number | null> =>
+    listPeriod.isAllMonths
+      ? fetchPositionInAllMonths(target)
+      : fetchPositionInRange({ ...target, range: getListDateRange(periodOfDate) });
+
+  const page = isHiddenByType ? FIRST_PAGE : getPageOfPosition(await fetchPosition());
 
   revalidatePath(ROUTES.transactions);
 
   return redirect({
     href: {
       pathname: ROUTES.transactions,
-      query: { [PERIOD_SEARCH_PARAM]: period, ...buildTransactionsRedirectQuery(page, view) },
+      query: {
+        ...buildPeriodQuery(listPeriod.isAllMonths ? listPeriod : periodOfDate),
+        ...buildTransactionsRedirectQuery(page, view),
+      },
     },
     locale,
   });

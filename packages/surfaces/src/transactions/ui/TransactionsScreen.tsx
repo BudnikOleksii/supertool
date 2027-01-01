@@ -99,9 +99,6 @@ export const TransactionsScreen: FC<Props> = ({
   exportTransactionsAction,
 }) => {
   const translate = useTranslations(`${I18N_NAMESPACE.transactionsSurface}.list`);
-  const formParams = params.isAllMonths
-    ? { ...params, isAllMonths: false, page: FIRST_PAGE }
-    : params;
   const categoryList =
     categoryListResult.status === 'success' ? categoryListResult.categoryList : [];
 
@@ -129,7 +126,7 @@ export const TransactionsScreen: FC<Props> = ({
               component={Link}
               href={{
                 pathname: ROUTES.transactionsNew,
-                query: buildListQuery(formParams),
+                query: buildListQuery(params),
               }}
             >
               {translate('addTransaction')}

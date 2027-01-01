@@ -41,6 +41,7 @@ const INPUT: UpdateTransactionInput = {
   id: 'transaction-1',
   values: VALID_VALUES,
   view: { type: 'expense', sortBy: 'amount', sortOrder: 'asc' },
+  listPeriod: { isAllMonths: false, period: '2024-11' },
   locale: 'en',
 };
 
@@ -144,6 +145,26 @@ describe('createUpdateTransactionAction', () => {
       href: {
         pathname: '/transactions',
         query: { period: '2025-02', type: 'expense', sortBy: 'amount', sortOrder: 'asc' },
+      },
+      locale: 'en',
+    });
+  });
+
+  it('opens all months with the month from before when the form was opened from there', async () => {
+    mockSavedList();
+
+    await updateTransaction({ ...INPUT, listPeriod: { isAllMonths: true, period: '2024-11' } });
+
+    expect(redirect).toHaveBeenCalledExactlyOnceWith({
+      href: {
+        pathname: '/transactions',
+        query: {
+          period: '2024-11',
+          allMonths: 'true',
+          type: 'expense',
+          sortBy: 'amount',
+          sortOrder: 'asc',
+        },
       },
       locale: 'en',
     });

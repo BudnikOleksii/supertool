@@ -51,6 +51,7 @@ const LIST_QUERY = {
   sortBy: 'amount',
   sortOrder: 'asc',
 };
+const ALL_MONTHS_QUERY = { ...LIST_QUERY, allMonths: 'true' };
 const VIEW = {
   type: 'expense',
   categoryId: undefined,
@@ -98,6 +99,24 @@ describe('loadTransactionEditPage', () => {
     await expect(loadTransactionEditPage(PARAMS)).rejects.toBe(REDIRECT_SIGNAL);
     expect(redirect).toHaveBeenCalledExactlyOnceWith({
       href: { pathname: '/transactions', query: LIST_QUERY },
+      locale: LOCALE,
+    });
+  });
+
+  it('keeps the place in all months', async () => {
+    expect(
+      await loadTransactionEditPage({ ...PARAMS, searchParams: ALL_MONTHS_QUERY }),
+    ).toMatchObject({ view: VIEW, listQuery: ALL_MONTHS_QUERY });
+  });
+
+  it('goes back to the place in all months when the transaction does not exist', async () => {
+    findOne.mockRejectedValue(NOT_FOUND_ERROR);
+
+    await expect(
+      loadTransactionEditPage({ ...PARAMS, searchParams: ALL_MONTHS_QUERY }),
+    ).rejects.toBe(REDIRECT_SIGNAL);
+    expect(redirect).toHaveBeenCalledExactlyOnceWith({
+      href: { pathname: '/transactions', query: ALL_MONTHS_QUERY },
       locale: LOCALE,
     });
   });

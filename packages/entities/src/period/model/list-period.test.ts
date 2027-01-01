@@ -44,4 +44,12 @@ describe('buildPeriodQuery', () => {
       allMonths: 'true',
     });
   });
+
+  it.each([
+    { isAllMonths: true, query: { allMonths: 'true' } },
+    { isAllMonths: false, query: {} },
+  ])('names no month when none is known, with the mode $isAllMonths', ({ isAllMonths, query }) => {
+    expect(buildPeriodQuery({ isAllMonths })).toStrictEqual(query);
+    expect(buildPeriodQuery({ period: undefined, isAllMonths })).toStrictEqual(query);
+  });
 });

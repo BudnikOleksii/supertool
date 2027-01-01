@@ -1,6 +1,7 @@
 import 'server-only';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
+import type { ListPeriodFromAddress } from '@supertool/entities/src/period/model/list-period';
 import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
@@ -15,12 +16,19 @@ export interface UpdateTransactionInput {
   id: string;
   values: TransactionFormValues;
   view: TransactionViewParams;
+  listPeriod: ListPeriodFromAddress;
   locale: string;
 }
 
 export const createUpdateTransactionAction =
   ({ backendApi }: Pick<ServerPorts, 'backendApi'>) =>
-  async ({ id, values, view, locale }: UpdateTransactionInput): Promise<ActionState> => {
+  async ({
+    id,
+    values,
+    view,
+    listPeriod,
+    locale,
+  }: UpdateTransactionInput): Promise<ActionState> => {
     const parsed = transactionFormSchema.safeParse(values);
 
     if (!parsed.success) {
@@ -36,7 +44,15 @@ export const createUpdateTransactionAction =
       return toActionState(error);
     }
 
-    return redirectToSavedTransaction({ transactionsApi, id, date, type, view, locale });
+    return redirectToSavedTransaction({
+      transactionsApi,
+      id,
+      date,
+      type,
+      view,
+      listPeriod,
+      locale,
+    });
   };
 
 export type UpdateTransactionAction = ReturnType<typeof createUpdateTransactionAction>;

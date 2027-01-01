@@ -331,15 +331,16 @@ describe('the list of all months', () => {
     expect(exportTransactions.mock.calls).toStrictEqual([[{ format: 'json', ...VIEW }]]);
   });
 
-  it('hands the forms the first page of the month from before', async () => {
+  it('hands the forms the place in all months, with the month from before', async () => {
+    const formQuery = LIST_QUERY.replace('&sortBy', '&allMonths=true&page=2&sortBy');
     await openAllMonths();
 
     expect(screen.getByRole('link', { name: 'New transaction' }).getAttribute('href')).toBe(
-      `/transactions/new?${LIST_QUERY}`,
+      `/transactions/new?${formQuery}`,
     );
     expect(
       getRow(SECOND_AMOUNT).getByRole('link', { name: 'Duplicate' }).getAttribute('href'),
-    ).toBe(`/transactions/new?copyFrom=b&${LIST_QUERY}`);
+    ).toBe(`/transactions/new?copyFrom=b&${formQuery}`);
   });
 
   it('hands the mode to the delete of one row', async () => {
