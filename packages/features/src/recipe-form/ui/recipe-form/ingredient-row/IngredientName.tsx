@@ -6,6 +6,7 @@ import { Controller, useFormContext } from 'react-hook-form';
 import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { DishResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { CaloriesPerMeasure } from '@supertool/entities/src/recipe/ui/CaloriesPerMeasure';
 import { Autocomplete } from '@supertool/ui/src/autocomplete/Autocomplete';
 import { Button } from '@supertool/ui/src/button/Button';
 
@@ -25,7 +26,6 @@ interface Props {
 
 export const IngredientName: FC<Props> = ({ index, dishList, onChoose, onProductOpen }) => {
   const translate = useTranslations(`${I18N_NAMESPACE.recipeForm}.ingredients`);
-  const translateCalories = useTranslations(`${I18N_NAMESPACE.recipeCalories}.perMeasure`);
   const translateError = useTranslations(`${I18N_NAMESPACE.recipeForm}.errors`);
   const { control, formState } = useFormContext<RecipeFormValues>();
   const number = index + FIRST_NUMBER;
@@ -56,7 +56,7 @@ export const IngredientName: FC<Props> = ({ index, dishList, onChoose, onProduct
                 optionList={dishList.map(({ id, name, measure, calories }) => ({
                   value: id,
                   label: name,
-                  description: translateCalories(measure, { calories }),
+                  description: <CaloriesPerMeasure calories={calories} measure={measure} />,
                 }))}
                 listLabel={translate('suggestions')}
                 onValueChange={handleChange}

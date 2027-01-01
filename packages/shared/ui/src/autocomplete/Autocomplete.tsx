@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC, Ref } from 'react';
+import type { FC, ReactNode, Ref } from 'react';
 
 import { Autocomplete as AutocompletePrimitive } from '@base-ui/react/autocomplete';
 import { useState } from 'react';
@@ -15,7 +15,7 @@ const TYPED_REASON = 'input-change';
 export interface AutocompleteOption {
   value: string;
   label: string;
-  description?: string;
+  description?: ReactNode;
 }
 
 export interface AutocompleteProps {

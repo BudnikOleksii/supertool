@@ -10,6 +10,7 @@ import { UNKNOWN_RECIPE_CALORIES } from '@supertool/port-fakes/src/unknown-recip
 
 import { loadRecipeEditPage, loadRecipeNewPage } from './load-recipe-form-page';
 import {
+  FAILED_REQUEST_ERROR,
   LOCALE,
   NEW_USER_PROFILE,
   REDIRECT_SIGNAL,
@@ -80,6 +81,28 @@ describe('the pages with the form of a recipe', () => {
       dishChoice: DISH_CHOICE,
     });
     expect(findOne).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
+  it('keep the form and the recipe when the dishes cannot be read', async () => {
+    findAll.mockRejectedValue(FAILED_REQUEST_ERROR);
+    findOne.mockResolvedValue(RECIPE);
+
+    expect(await loadRecipeNewPage({ locale: LOCALE })).toEqual({
+      dishChoice: { status: 'error' },
+    });
+    expect(await loadRecipeEditPage({ locale: LOCALE, id: ID })).toEqual({
+      recipeResult: { status: 'success', recipe: RECIPE },
+      dishChoice: { status: 'error' },
+    });
+  });
+
+  it('keep the page when the recipe cannot be read', async () => {
+    findOne.mockRejectedValue(FAILED_REQUEST_ERROR);
+
+    expect(await loadRecipeEditPage({ locale: LOCALE, id: ID })).toEqual({
+      recipeResult: { status: 'error' },
+      dishChoice: DISH_CHOICE,
+    });
   });
 
   it('open the page “not found” for an unknown recipe', async () => {

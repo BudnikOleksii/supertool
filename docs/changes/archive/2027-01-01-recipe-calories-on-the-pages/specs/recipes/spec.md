@@ -44,7 +44,7 @@ The form SHALL have an optional yield in portions or in grams of the cooked food
 
 ### Requirement: A refused ingredient is shown in its place
 
-When a save fails because the dish of an ingredient was deleted, got another measure or got a recipe of its own, the form SHALL show the reason at that ingredient and keep everything that was typed.
+When a save fails because the dish of an ingredient was deleted, got another measure or got a recipe of its own, the form SHALL show the reason at that ingredient and keep everything that was typed. An ingredient without an amount counts no calories, so another measure of its dish SHALL NOT refuse the save.
 
 #### Scenario: The dish was deleted in another tab
 
