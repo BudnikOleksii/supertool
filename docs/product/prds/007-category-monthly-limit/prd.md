@@ -58,7 +58,7 @@ Nobody was asked about these details:
 
 **Another default currency.** The row says "Limit set in UAH" and compares nothing, so 5,000 UAH never become 5,000 USD. When the person returns to UAH, the comparison is back.
 
-**Changes of categories.** A category that becomes a subcategory loses its limit, and it does not come back when the category returns to the top level. A delete removes the limit with the category. Subcategories and transactions that move into a category with a limit count there from then on.
+**Changes of categories.** A category that becomes a subcategory loses its limit, and it does not come back when the category returns to the top level. A subcategory can move to the top level and get a limit in one save. A delete removes the limit with the category. Subcategories and transactions that move into a category with a limit count there from then on.
 
 **Existing data.** No category has a limit until the person sets one. No transaction and no total changes.
 

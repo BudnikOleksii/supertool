@@ -16,7 +16,7 @@ In the current month, the view by category says for each category with a monthly
 6. In a past or a future month no row says anything about a limit. Rows of income, of subcategories and of categories without a limit never do.
 7. The API answers with the limit, its currency and the amount left or over, as strings, in the answer that holds the totals by category. It does so only when the requested range is the whole current month in the time zone of the API, and it says "no limit" with `null`, not with 0.
 8. After a limit, a transaction or the default currency was changed, the view shows the new result when it is opened next, without a reload.
-9. When a new month begins, the month that has ended shows no comparison any more, also when its totals were read shortly before.
+9. When a new month begins, the month that has ended shows no comparison any more, also when its totals were read shortly before. The month that has begun shows the comparison at once, also when its totals were read while it was still the next month.
 
 ## Acceptance criteria
 
@@ -43,7 +43,7 @@ In the current month, the view by category says for each category with a monthly
 - No risky path of `afk.config.json` is touched.
 - The totals come from `getByCategoryTotals` in `apps/api/src/modules/analytics/analytics.repository.ts`, which already includes subcategories and counts only the default currency.
 - `getDateInTimeZone` with `APP_TIME_ZONE` gives the current day of the API (T-157).
-- Trap for behaviour 9: the answer is cached for five minutes (`ANALYTICS_CACHE_TTL_MS`) under a key made of the dates and the currency. An answer with a comparison must not outlive its month.
+- Trap for behaviour 9: the answer is cached for five minutes (`ANALYTICS_CACHE_TTL_MS`) under a key made of the dates and the currency. An answer with a comparison must not outlive its month, and an answer for the next month without one must not be served after that month has begun.
 - A change of a category or a transaction clears that cache, and the currency is part of its key.
 - The row of a category with subcategories is the button that opens it (`ByCategoryAccordion.tsx`), so a text inside it becomes a part of the name of the button.
 - The visual baselines show December 2024 and seeded categories without limits, so they should not change.
