@@ -320,6 +320,31 @@ export type DailySpendingResponseDto = {
     currency: string;
 };
 
+/**
+ * A total that is equal to the limit gives "left"
+ */
+export type MonthlyLimitResult = 'left' | 'over';
+
+export type MonthlyLimitComparisonDto = {
+    /**
+     * A total that is equal to the limit gives "left"
+     */
+    result: MonthlyLimitResult;
+    /**
+     * How much is left of the limit or over it, never negative
+     */
+    amount: string;
+};
+
+export type ByCategoryMonthlyLimitDto = {
+    amount: string;
+    currency: CurrencyCode;
+    /**
+     * The limit compared with the total of the category; null when the limit has another currency than the totals
+     */
+    comparison: MonthlyLimitComparisonDto | null;
+};
+
 export type ByCategoryNodeDto = {
     categoryId: string;
     categoryName: string;
@@ -327,6 +352,10 @@ export type ByCategoryNodeDto = {
     type: TransactionType;
     total: string;
     transactionCount: number;
+    /**
+     * null when the category has no monthly limit, or when the requested range is not the whole current month of the API
+     */
+    monthlyLimit: ByCategoryMonthlyLimitDto | null;
 };
 
 export type ByCategoryResponseDto = {

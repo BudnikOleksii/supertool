@@ -26,6 +26,7 @@ const RESPONSE: ByCategoryResponseDto = {
       type: 'expense',
       total: '420.00',
       transactionCount: 12,
+      monthlyLimit: null,
     },
   ],
   currency: 'USD',

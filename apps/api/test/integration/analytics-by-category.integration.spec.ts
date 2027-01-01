@@ -8,8 +8,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { ByCategoryNodeDto } from '../../src/modules/analytics/dtos/by-category-node.dto.js';
 
+import { parseEnv } from '../../src/app/env.schema.js';
 import { generateId } from '../../src/database/generate-id.js';
 import { AnalyticsCacheService } from '../../src/modules/analytics/analytics-cache.service.js';
+import { AnalyticsScopeService } from '../../src/modules/analytics/analytics-scope.service.js';
 import { AnalyticsRepository } from '../../src/modules/analytics/analytics.repository.js';
 import { AnalyticsService } from '../../src/modules/analytics/analytics.service.js';
 import { UsersRepository } from '../../src/modules/users/users.repository.js';
@@ -273,6 +275,20 @@ const loadSeedModules = async (): Promise<void> => {
   ({ authDatabasePool } = await import('../../src/auth/auth.js'));
 };
 
+const createAnalyticsService = (
+  db: NodePgDatabase,
+  repository: AnalyticsRepository,
+): AnalyticsService => {
+  const analyticsCache = new AnalyticsCacheService();
+  const usersService = new UsersService(new UsersRepository(db), analyticsCache);
+
+  return new AnalyticsService(
+    repository,
+    new AnalyticsScopeService(usersService, parseEnv()),
+    analyticsCache,
+  );
+};
+
 beforeAll(async () => {
   container = await startPostgresContainer();
   const databaseUrl = buildDatabaseUrl(container);
@@ -283,12 +299,7 @@ beforeAll(async () => {
   pool = new Pool({ connectionString: databaseUrl });
   database = drizzle(pool);
   analyticsRepository = new AnalyticsRepository(database);
-  const analyticsCache = new AnalyticsCacheService();
-  analyticsService = new AnalyticsService(
-    analyticsRepository,
-    new UsersService(new UsersRepository(database), analyticsCache),
-    analyticsCache,
-  );
+  analyticsService = createAnalyticsService(database, analyticsRepository);
 
   await prepareDatabase({ databaseUrl, migrationsFolder: MIGRATIONS_FOLDER });
 }, BOOT_TIMEOUT_MS);
@@ -306,6 +317,7 @@ describe('AnalyticsRepository by-category totals (Testcontainers Postgres)', () 
       currency: SEED_CURRENCY,
       dateFrom: WINDOW.dateFrom,
       dateTo: WINDOW.dateTo,
+      hasMonthlyLimits: false,
     });
 
     expect(result.categories).toHaveLength(EXPECTED_CATEGORY_COUNT);
@@ -338,6 +350,7 @@ describe('AnalyticsRepository by-category totals (Testcontainers Postgres)', () 
       currency: SEED_CURRENCY,
       dateFrom: WINDOW.dateFrom,
       dateTo: WINDOW.dateTo,
+      hasMonthlyLimits: false,
     });
 
     const food = findNode(result.categories, fixture.foodId);
@@ -362,6 +375,7 @@ describe('AnalyticsRepository by-category totals (Testcontainers Postgres)', () 
       currency: SEED_CURRENCY,
       dateFrom: WINDOW.dateFrom,
       dateTo: WINDOW.dateTo,
+      hasMonthlyLimits: false,
     });
 
     const salary = findNode(result.categories, fixture.salaryId);
@@ -381,6 +395,7 @@ describe('AnalyticsRepository by-category totals (Testcontainers Postgres)', () 
       currency: SEED_CURRENCY,
       dateFrom: WINDOW.dateFrom,
       dateTo: WINDOW.dateTo,
+      hasMonthlyLimits: false,
     });
     const breakdown = await getAnalyticsRepository().getCategoryBreakdown({
       userId: fixture.userId,
@@ -403,6 +418,7 @@ describe('AnalyticsRepository by-category totals (Testcontainers Postgres)', () 
       currency: SEED_CURRENCY,
       dateFrom: WINDOW.dateFrom,
       dateTo: WINDOW.dateTo,
+      hasMonthlyLimits: false,
     });
 
     const food = findNode(result.categories, fixture.foodId);
@@ -418,6 +434,7 @@ describe('AnalyticsRepository by-category totals (Testcontainers Postgres)', () 
       currency: SEED_CURRENCY,
       dateFrom: WINDOW.dateFrom,
       dateTo: WINDOW.dateTo,
+      hasMonthlyLimits: false,
     });
 
     const idList = result.categories.map((entry) => entry.categoryId);
@@ -434,6 +451,7 @@ describe('AnalyticsRepository by-category totals (Testcontainers Postgres)', () 
       currency: SEED_CURRENCY,
       dateFrom: EMPTY_WINDOW.dateFrom,
       dateTo: EMPTY_WINDOW.dateTo,
+      hasMonthlyLimits: false,
     });
 
     expect(result.categories).toHaveLength(EXPECTED_CATEGORY_COUNT);

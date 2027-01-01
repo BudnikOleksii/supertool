@@ -4,6 +4,11 @@
   "viewCategory": "Переглянути транзакції категорії {category}",
   "typeIncome": "Дохід",
   "typeExpense": "Витрата",
+  "monthlyLimit": {
+    "left": "Залишилось {amount} з {limit}",
+    "over": "Понад ліміт на {amount} (ліміт {limit})",
+    "otherCurrency": "Ліміт встановлено в {currency}"
+  },
   "empty": {
     "title": "Ще немає категорій",
     "description": "Щойно ви додасте категорію, вона з’явиться тут із підсумком за місяць."

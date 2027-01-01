@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 
 import type { Database } from '../../database/database.types';
 import type { TransactionType } from '../../database/schemas/enums';
+import type { ByCategoryMonthlyLimitDto } from './dtos/by-category-monthly-limit.dto';
 import type { ByCategoryResponseDto } from './dtos/by-category-response.dto';
 import type { CategoryBreakdownResponseDto } from './dtos/category-breakdown-response.dto';
 import type { DailySpendingResponseDto } from './dtos/daily-spending-response.dto';
@@ -13,6 +14,7 @@ import type { TrendResponseDto } from './dtos/trend-response.dto';
 import { DRIZZLE } from '../../database/database.constants';
 import { transactionTypeEnum } from '../../database/schemas/enums';
 import { transactions } from '../../database/schemas/transactions';
+import { MONTHLY_LIMIT_RESULT } from './monthly-limit-result';
 
 const [INCOME_TYPE, EXPENSE_TYPE] = transactionTypeEnum.enumValues;
 
@@ -64,7 +66,36 @@ interface ByCategoryTotalsQuery {
   currency: string;
   dateFrom: string;
   dateTo: string;
+  hasMonthlyLimits: boolean;
 }
+
+interface MonthlyLimitRow extends Record<string, unknown> {
+  limitAmount: string | null;
+  limitCurrency: string | null;
+  limitDifference: string | null;
+  isOverLimit: boolean | null;
+}
+
+const toMonthlyLimit = (
+  { limitAmount, limitCurrency, limitDifference, isOverLimit }: MonthlyLimitRow,
+  totalCurrency: string,
+): ByCategoryMonthlyLimitDto | null => {
+  if (limitAmount === null || limitCurrency === null || limitDifference === null) {
+    return null;
+  }
+
+  return {
+    amount: limitAmount,
+    currency: limitCurrency,
+    comparison:
+      limitCurrency === totalCurrency
+        ? {
+            result: isOverLimit ? MONTHLY_LIMIT_RESULT.over : MONTHLY_LIMIT_RESULT.left,
+            amount: limitDifference,
+          }
+        : null,
+  };
+};
 
 @Injectable()
 export class AnalyticsRepository {
@@ -277,14 +308,16 @@ export class AnalyticsRepository {
   }
 
   async getByCategoryTotals(query: ByCategoryTotalsQuery): Promise<ByCategoryResponseDto> {
-    const result = await this.db.execute<{
-      categoryId: string;
-      categoryName: string;
-      parentId: string | null;
-      type: TransactionType;
-      total: string;
-      transactionCount: number;
-    }>(sql`
+    const result = await this.db.execute<
+      {
+        categoryId: string;
+        categoryName: string;
+        parentId: string | null;
+        type: TransactionType;
+        total: string;
+        transactionCount: number;
+      } & MonthlyLimitRow
+    >(sql`
       WITH RECURSIVE category_subtree AS (
         SELECT id AS node_id, id AS descendant_id
         FROM transaction_categories
@@ -301,7 +334,11 @@ export class AnalyticsRepository {
         c.parent_id AS "parentId",
         c.type::text AS type,
         COALESCE(SUM(t.amount), 0)${moneyCast()} AS total,
-        COUNT(t.id)::int AS "transactionCount"
+        COUNT(t.id)::int AS "transactionCount",
+        c.monthly_limit_amount${moneyCast()} AS "limitAmount",
+        c.monthly_limit_currency AS "limitCurrency",
+        ABS(c.monthly_limit_amount - COALESCE(SUM(t.amount), 0))${moneyCast()} AS "limitDifference",
+        COALESCE(SUM(t.amount), 0) > c.monthly_limit_amount AS "isOverLimit"
       FROM transaction_categories c
       LEFT JOIN category_subtree cs ON cs.node_id = c.id
       LEFT JOIN transactions t
@@ -312,7 +349,7 @@ export class AnalyticsRepository {
         AND t.date >= ${query.dateFrom}
         AND t.date <= ${query.dateTo}
       WHERE c.user_id = ${query.userId}
-      GROUP BY c.id, c.name, c.parent_id, c.type
+      GROUP BY c.id, c.name, c.parent_id, c.type, c.monthly_limit_amount, c.monthly_limit_currency
       ORDER BY c.name ASC
     `);
 
@@ -324,6 +361,7 @@ export class AnalyticsRepository {
         type: row.type,
         total: row.total,
         transactionCount: row.transactionCount,
+        monthlyLimit: query.hasMonthlyLimits ? toMonthlyLimit(row, query.currency) : null,
       })),
       currency: query.currency,
     };

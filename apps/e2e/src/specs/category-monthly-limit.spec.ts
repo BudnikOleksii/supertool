@@ -6,7 +6,7 @@ import type { Account } from '../support/account';
 
 import { accountTest as test } from '../support/account-test';
 import { chooseParent, createCategory } from '../support/categories';
-import { openProfileForm } from '../support/profile-form';
+import { openProfileForm, saveDefaultCurrency } from '../support/profile-form';
 import { clickWithPressTime, getFieldMessageList } from '../support/save-click';
 
 const LIMIT_LABEL = 'Monthly limit';
@@ -51,11 +51,7 @@ const changeDefaultCurrency = async (
 ): Promise<void> => {
   const settingsPage = await page.context().newPage();
   await openProfileForm(settingsPage, account);
-  await settingsPage.getByRole('combobox', { name: 'UAH' }).click();
-  await settingsPage.getByRole('searchbox', { name: 'Search currencies' }).fill(currency);
-  await settingsPage.getByRole('option', { name: currency, exact: true }).click();
-  await settingsPage.getByRole('button', { name: SAVE_BUTTON }).click();
-  await expect(settingsPage.getByText('Your profile has been updated.')).toBeVisible();
+  await saveDefaultCurrency(settingsPage, { current: 'UAH', next: currency });
   await settingsPage.close();
 };
 

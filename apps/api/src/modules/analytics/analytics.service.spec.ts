@@ -1,9 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { Env } from '../../app/env.schema';
 import type { UsersService } from '../users/users.service';
 import type { AnalyticsRepository } from './analytics.repository';
 
 import { AnalyticsCacheService } from './analytics-cache.service';
+import { AnalyticsScopeService } from './analytics-scope.service';
 import { AnalyticsService } from './analytics.service';
 
 const EXPECTED_TWO_CALLS = 2;
@@ -20,9 +22,16 @@ const buildAnalyticsService = (
 ): AnalyticsService =>
   new AnalyticsService(
     analyticsRepository as unknown as AnalyticsRepository,
-    usersService as unknown as UsersService,
+    new AnalyticsScopeService(
+      usersService as unknown as UsersService,
+      { APP_TIME_ZONE: 'Europe/Kyiv' } as unknown as Env,
+    ),
     analyticsCache,
   );
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('AnalyticsService', () => {
   it('scopes the summary to the user default currency and forwards the date window', async () => {
@@ -242,6 +251,7 @@ describe('AnalyticsService', () => {
             type: 'expense',
             total: '120.50',
             transactionCount: 3,
+            monthlyLimit: null,
           },
         ],
         currency: 'UAH',
@@ -258,6 +268,7 @@ describe('AnalyticsService', () => {
         currency: 'UAH',
         dateFrom: '2025-02-01',
         dateTo: '2025-02-28',
+        hasMonthlyLimits: false,
       });
       expect(actual).toEqual(expectedByCategory);
     });
@@ -272,6 +283,34 @@ describe('AnalyticsService', () => {
       expect(actual).toEqual({ categories: [], currency: '' });
       expect(getByCategoryTotals).not.toHaveBeenCalled();
     });
+
+    it.each([
+      { title: 'the month that has ended', month: '2027-01', lastDay: '31', hasLimits: true },
+      { title: 'the month that has begun', month: '2027-02', lastDay: '28', hasLimits: false },
+    ])(
+      'does not serve totals of $title when their query ran over the turn of the month',
+      async ({ month, lastDay, hasLimits }) => {
+        vi.useFakeTimers({ now: new Date('2027-01-31T21:59:59Z'), toFake: ['Date'] });
+        const emptyTotals = { categories: [], currency: 'UAH' };
+        const getByCategoryTotals = vi.fn().mockImplementation(async () => {
+          vi.setSystemTime(new Date('2027-01-31T22:00:01Z'));
+
+          return emptyTotals;
+        });
+        const findDefaultCurrency = vi.fn().mockResolvedValue('UAH');
+        const service = buildAnalyticsService({ getByCategoryTotals }, { findDefaultCurrency });
+        const query = { dateFrom: `${month}-01`, dateTo: `${month}-${lastDay}` };
+
+        await service.getByCategory('user-id', query);
+        await service.getByCategory('user-id', query);
+
+        const expectedCall = { userId: 'user-id', currency: 'UAH', ...query };
+        expect(getByCategoryTotals.mock.calls).toEqual([
+          [{ ...expectedCall, hasMonthlyLimits: hasLimits }],
+          [{ ...expectedCall, hasMonthlyLimits: !hasLimits }],
+        ]);
+      },
+    );
   });
 
   describe('cache-through behaviour', () => {

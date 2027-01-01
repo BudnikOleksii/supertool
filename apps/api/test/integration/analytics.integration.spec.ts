@@ -11,6 +11,7 @@ import { NO_CURRENCY } from '@supertool/config/src/api-limits/currency';
 import { parseEnv } from '../../src/app/env.schema.js';
 import { generateId } from '../../src/database/generate-id.js';
 import { AnalyticsCacheService } from '../../src/modules/analytics/analytics-cache.service.js';
+import { AnalyticsScopeService } from '../../src/modules/analytics/analytics-scope.service.js';
 import { AnalyticsRepository } from '../../src/modules/analytics/analytics.repository.js';
 import { AnalyticsService } from '../../src/modules/analytics/analytics.service.js';
 import { UsersRepository } from '../../src/modules/users/users.repository.js';
@@ -345,9 +346,10 @@ const connectDatabase = (databaseUrl: string): void => {
   database = drizzle(pool);
   analyticsRepository = new AnalyticsRepository(database);
   const analyticsCache = new AnalyticsCacheService();
+  const usersService = new UsersService(new UsersRepository(database), analyticsCache);
   analyticsService = new AnalyticsService(
     analyticsRepository,
-    new UsersService(new UsersRepository(database), analyticsCache),
+    new AnalyticsScopeService(usersService, parseEnv()),
     analyticsCache,
   );
 };

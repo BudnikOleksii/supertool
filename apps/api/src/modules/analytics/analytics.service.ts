@@ -16,8 +16,12 @@ import type { MonthlySummaryResponseDto } from './dtos/monthly-summary-response.
 import type { TopCategoriesResponseDto } from './dtos/top-categories-response.dto';
 import type { TrendResponseDto } from './dtos/trend-response.dto';
 
-import { UsersService } from '../users/users.service';
-import { AnalyticsCacheService, getAnalyticsCacheKey } from './analytics-cache.service';
+import {
+  ANALYTICS_ENDPOINT,
+  AnalyticsCacheService,
+  getAnalyticsCacheKey,
+} from './analytics-cache.service';
+import { AnalyticsScopeService } from './analytics-scope.service';
 import { AnalyticsRepository } from './analytics.repository';
 
 const ZERO_AMOUNT = '0.00';
@@ -26,7 +30,7 @@ const ZERO_AMOUNT = '0.00';
 export class AnalyticsService {
   constructor(
     @Inject(AnalyticsRepository) private readonly analyticsRepository: AnalyticsRepository,
-    @Inject(UsersService) private readonly usersService: UsersService,
+    @Inject(AnalyticsScopeService) private readonly analyticsScope: AnalyticsScopeService,
     @Inject(AnalyticsCacheService) private readonly analyticsCache: AnalyticsCacheService,
   ) {}
 
@@ -34,7 +38,7 @@ export class AnalyticsService {
     userId: string,
     query: FindSummaryQueryDto,
   ): Promise<MonthlySummaryResponseDto> {
-    const currency = await this.usersService.findDefaultCurrency(userId);
+    const currency = await this.analyticsScope.findDefaultCurrency(userId);
 
     if (currency === null) {
       return { income: ZERO_AMOUNT, expense: ZERO_AMOUNT, net: ZERO_AMOUNT, currency: NO_CURRENCY };
@@ -63,7 +67,7 @@ export class AnalyticsService {
     userId: string,
     query: FindBreakdownQueryDto,
   ): Promise<CategoryBreakdownResponseDto> {
-    const currency = await this.usersService.findDefaultCurrency(userId);
+    const currency = await this.analyticsScope.findDefaultCurrency(userId);
 
     if (currency === null) {
       return { breakdown: [], totalExpense: ZERO_AMOUNT, currency: NO_CURRENCY };
@@ -89,7 +93,7 @@ export class AnalyticsService {
   }
 
   async getMonthlyTrend(userId: string, query: FindTrendQueryDto): Promise<TrendResponseDto> {
-    const currency = await this.usersService.findDefaultCurrency(userId);
+    const currency = await this.analyticsScope.findDefaultCurrency(userId);
 
     if (currency === null) {
       return { trend: [], currency: NO_CURRENCY };
@@ -118,7 +122,7 @@ export class AnalyticsService {
     userId: string,
     query: FindTopCategoriesQueryDto,
   ): Promise<TopCategoriesResponseDto> {
-    const currency = await this.usersService.findDefaultCurrency(userId);
+    const currency = await this.analyticsScope.findDefaultCurrency(userId);
 
     if (currency === null) {
       return { categories: [], totalExpense: ZERO_AMOUNT, currency: NO_CURRENCY };
@@ -150,7 +154,7 @@ export class AnalyticsService {
     userId: string,
     query: FindDailySpendingQueryDto,
   ): Promise<DailySpendingResponseDto> {
-    const currency = await this.usersService.findDefaultCurrency(userId);
+    const currency = await this.analyticsScope.findDefaultCurrency(userId);
 
     if (currency === null) {
       return { days: [], totalExpense: ZERO_AMOUNT, currency: NO_CURRENCY };
@@ -179,7 +183,8 @@ export class AnalyticsService {
     userId: string,
     query: FindByCategoryQueryDto,
   ): Promise<ByCategoryResponseDto> {
-    const currency = await this.usersService.findDefaultCurrency(userId);
+    const hasMonthlyLimits = this.analyticsScope.checkIsCurrentMonth(query);
+    const currency = await this.analyticsScope.findDefaultCurrency(userId);
 
     if (currency === null) {
       return { categories: [], currency: NO_CURRENCY };
@@ -188,7 +193,9 @@ export class AnalyticsService {
     return this.analyticsCache.getOrCompute(
       userId,
       getAnalyticsCacheKey({
-        endpoint: 'by-category',
+        endpoint: hasMonthlyLimits
+          ? ANALYTICS_ENDPOINT.byCategoryWithLimits
+          : ANALYTICS_ENDPOINT.byCategory,
         dateFrom: query.dateFrom,
         dateTo: query.dateTo,
         limit: undefined,
@@ -200,6 +207,7 @@ export class AnalyticsService {
           currency,
           dateFrom: query.dateFrom,
           dateTo: query.dateTo,
+          hasMonthlyLimits,
         }),
     );
   }
