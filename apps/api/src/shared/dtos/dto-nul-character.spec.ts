@@ -8,6 +8,7 @@ import {
   IsString,
   Matches,
   MaxLength,
+  ValidateNested,
   getMetadataStorage,
 } from 'class-validator';
 import { describe, expect, it } from 'vitest';
@@ -31,6 +32,7 @@ const NUL_REJECTING_VALIDATOR_SET: ReadonlySet<string> = new Set([
   'isInt',
   'isNumber',
   'isBoolean',
+  'nestedValidation',
 ]);
 
 const checkRejectsNul = (validatorList: AppliedValidator[]): boolean => {
@@ -109,6 +111,10 @@ class ProtectedFixtureDto {
 
   @IsBoolean()
   isActive!: boolean;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  partList!: object[];
 }
 
 describe('DTO fields and the character U+0000', () => {

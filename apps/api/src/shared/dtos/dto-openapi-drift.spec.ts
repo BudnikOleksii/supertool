@@ -52,11 +52,11 @@ const getSchemaOptions = (dtoClass: DtoClass, propertyName: string): unknown =>
   Reflect.getMetadata(DECORATORS.API_MODEL_PROPERTIES, dtoClass.prototype, propertyName);
 
 const getDocumentedValue = (schemaOptions: Record<string, unknown>, keyword: string): unknown => {
-  if (keyword === 'enum' && checkIsRecord(schemaOptions.items)) {
-    return schemaOptions.items.enum;
+  if (keyword in schemaOptions || !checkIsRecord(schemaOptions.items)) {
+    return schemaOptions[keyword];
   }
 
-  return schemaOptions[keyword];
+  return schemaOptions.items[keyword];
 };
 
 const checkSkipsUndefined = (condition: unknown): boolean =>
@@ -161,6 +161,16 @@ class DriftedFixtureDto {
   undocumented!: string;
 }
 
+class TextListFixtureDto {
+  @ApiProperty({ type: 'array', items: { type: 'string', maxLength: FIXTURE_MAX_LENGTH } })
+  @MaxLength(FIXTURE_MAX_LENGTH, { each: true })
+  alignedList!: string[];
+
+  @ApiProperty({ type: 'array', items: { type: 'string' } })
+  @MaxLength(FIXTURE_MAX_LENGTH, { each: true })
+  driftedList!: string[];
+}
+
 class OptionalValidateIfFixtureDto {
   @ApiPropertyOptional()
   @ValidateIf((_dto, value) => value !== undefined)
@@ -186,6 +196,12 @@ describe('DTO validation and OpenAPI constraints', () => {
       'DriftedFixtureDto.amount: the validators treat it as optional but @ApiProperty documents it as required',
       'DriftedFixtureDto.amount: min expects minimum=1 but @ApiProperty has minimum=2',
       'DriftedFixtureDto.undocumented: validated by class-validator but has no @ApiProperty',
+    ]);
+  });
+
+  it('compares a constraint on every text of a list with the schema of its items', () => {
+    expect(getDriftList(TextListFixtureDto)).toEqual([
+      'TextListFixtureDto.driftedList: maxLength expects maxLength=5 but @ApiProperty has maxLength=undefined',
     ]);
   });
 
