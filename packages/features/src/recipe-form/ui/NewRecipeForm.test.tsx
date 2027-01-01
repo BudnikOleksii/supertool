@@ -74,11 +74,12 @@ it('is filled in with the name of the dish and is sent with its id', async () =>
 
 it('does not offer the dish as an ingredient of its own recipe', async () => {
   render(buildForm(READY), { wrapper: TestMessages });
-  type('Ingredient 1', 'bo');
-  expect(screen.queryByRole('option')).toBeNull();
+  type('Ingredient 1', 'b');
 
-  type('Ingredient 1', 'bee');
-  await screen.findByRole('option', { name: 'Beetroot 310 kcal per portion' });
+  const optionList = await screen.findAllByRole('option');
+  expect(optionList.map(({ textContent }) => textContent)).toEqual([
+    'Beetroot 310 kcal per portion',
+  ]);
 });
 
 it('shows the calories of the dish before and after the save', async () => {

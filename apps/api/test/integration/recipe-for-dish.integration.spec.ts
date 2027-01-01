@@ -41,7 +41,6 @@ const TODAY = '2026-12-29';
 const TWO_PORTIONS = { quantity: 2, unit: 'portions' };
 const TYPED = { measure: 'hundredGrams', calories: 250 };
 const CALCULATED = { measure: 'portion', calories: 310 };
-const BOTH_COUNT = 2;
 
 const { readJson, getJson, postJson, patchJson, deleteJson } = httpClient;
 
@@ -217,25 +216,33 @@ describe('a recipe for a dish that cannot have one', () => {
     );
   });
 
-  it.each<[text: string, buildSecond: (prepared: PreparedDishes) => object]>([
-    ['the same recipe', buildRecipe],
+  it.each<[text: string, secondRefusal: number, buildSecond: (prepared: PreparedDishes) => object]>(
     [
-      'a recipe with the dish as an ingredient',
-      ({ borscht }) => ({ name: 'Soup', ingredientList: [{ dishId: borscht.id }], stepList: [] }),
+      ['the same recipe', HTTP_STATUS_CODE.Conflict, buildRecipe],
+      [
+        'a recipe with the dish as an ingredient',
+        HTTP_STATUS_CODE.BadRequest,
+        ({ borscht }) => ({ name: 'Soup', ingredientList: [{ dishId: borscht.id }], stepList: [] }),
+      ],
     ],
-  ])('is stored once when %s comes at the same moment', async (_text, buildSecond) => {
-    const prepared = await prepareDishes();
-    const { cookie, borscht } = prepared;
-    const responseList = await Promise.all(
-      [buildRecipe(prepared), buildSecond(prepared)].map(async (body) =>
-        postJson(RECIPES_PATH, body, cookie),
-      ),
-    );
+  )(
+    'is stored once when %s comes at the same moment',
+    async (_text, secondRefusal, buildSecond) => {
+      const prepared = await prepareDishes();
+      const { cookie, borscht } = prepared;
+      const responseList = await Promise.all(
+        [buildRecipe(prepared), buildSecond(prepared)].map(async (body) =>
+          postJson(RECIPES_PATH, body, cookie),
+        ),
+      );
 
-    expect(responseList).toHaveLength(BOTH_COUNT);
-    expect(responseList.filter(({ ok }) => ok)).toHaveLength(1);
-    const dishList = await readDishList(cookie);
-    const dish = dishList.find(({ id }) => id === borscht.id);
-    expect(dish?.isIngredient).toBe(dish?.recipeId === null);
-  });
+      expect([
+        [HTTP_STATUS_CODE.Created, secondRefusal],
+        [HTTP_STATUS_CODE.Conflict, HTTP_STATUS_CODE.Created],
+      ]).toContainEqual(responseList.map(({ status }) => status));
+      const dishList = await readDishList(cookie);
+      const dish = dishList.find(({ id }) => id === borscht.id);
+      expect(dish?.isIngredient).toBe(dish?.recipeId === null);
+    },
+  );
 });

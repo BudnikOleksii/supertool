@@ -3,6 +3,8 @@ import type { ComponentProps } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
+import { buildDish } from '@supertool/port-fakes/src/build-dish';
+
 import { RecipeNewScreen } from './RecipeNewScreen';
 import { TestMessages } from './test-support/TestMessages';
 
@@ -44,6 +46,29 @@ it('saves a recipe with the action of its host', async () => {
     },
     locale: 'en',
   });
+});
+
+it('saves a recipe for the dish of the address', async () => {
+  const dish = buildDish({ id: 'borscht', name: 'Borscht' });
+  const saveAction = vi.fn<Props['saveRecipeAction']>().mockResolvedValue({ status: 'idle' });
+  render(
+    <RecipeNewScreen
+      dishId={dish.id}
+      dishChoice={{ status: 'success', dishList: [dish] }}
+      saveRecipeAction={saveAction}
+      addProductAction={vi.fn()}
+    />,
+    { wrapper: TestMessages },
+  );
+
+  fireEvent.change(screen.getByLabelText('Step 1'), { target: { value: 'Boil' } });
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  });
+
+  expect(saveAction).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ id: null, dishId: dish.id }),
+  );
 });
 
 it('says when the dishes could not be read and leaves the form', () => {
