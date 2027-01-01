@@ -33,9 +33,9 @@ const CLOSED_DAY = { ...OPEN_DAY, isOpen: false, entryCount: 0, calories: 0 };
 const DAY_LIST = [
   { ...OPEN_DAY, date: '2026-12-28', entryCount: 1, calories: 900, dailyLimit: null },
   { ...OPEN_DAY, date: '2026-12-29', entryCount: 0, calories: 0, dailyLimit: 2000 },
-  { ...OPEN_DAY, date: '2026-12-30', entryCount: 2, calories: 2150, dailyLimit: 2000 },
-  { ...OPEN_DAY, date: '2026-12-31', isToday: true, entryCount: 1, calories: 1900 },
-  { ...CLOSED_DAY, date: '2027-01-01' },
+  { ...OPEN_DAY, date: '2026-12-30', entryCount: 2, calories: 2000, dailyLimit: 2000 },
+  { ...OPEN_DAY, date: '2026-12-31', entryCount: 2, calories: 2150, dailyLimit: 2000 },
+  { ...OPEN_DAY, date: '2027-01-01', isToday: true, entryCount: 1, calories: 1900 },
   { ...CLOSED_DAY, date: '2027-01-02' },
   { ...CLOSED_DAY, date: '2027-01-03' },
 ];

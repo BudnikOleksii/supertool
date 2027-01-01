@@ -6,6 +6,7 @@ import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-ser
 
 import { loadWeekPage } from './load-week-page';
 import {
+  FAILED_REQUEST_ERROR,
   LOCALE,
   NEW_USER_PROFILE,
   REDIRECT_SIGNAL,
@@ -38,8 +39,11 @@ afterEach(() => {
 });
 
 describe('loadWeekPage', () => {
-  it('opens the sign-in when the session has ended', async () => {
-    me.mockRejectedValue(SIGNED_OUT_ERROR);
+  it.each([
+    ['the session has ended', SIGNED_OUT_ERROR],
+    ['the profile cannot be read', FAILED_REQUEST_ERROR],
+  ])('opens the sign-in when %s', async (_name, error) => {
+    me.mockRejectedValue(error);
 
     await expect(loadWeekPage({ locale: LOCALE, searchParams: {} })).rejects.toBe(REDIRECT_SIGNAL);
     expect(redirect).toHaveBeenCalledExactlyOnceWith({ href: '/sign-in', locale: LOCALE });

@@ -3,7 +3,6 @@ import type { FC, PropsWithChildren } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 
 const MESSAGES = {
-  weekSurface: { title: 'Week' },
   diaryWeek: {
     range: '{from} – {to}',
     calories: '{calories, number} kcal',
