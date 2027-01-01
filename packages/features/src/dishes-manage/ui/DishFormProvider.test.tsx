@@ -169,6 +169,7 @@ describe('the dish of a recipe', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Edit dish' });
     expect(dialog.textContent).toContain('120 kcal per 100 g');
+    screen.getByText('The name changes in the dish and in its recipe.');
     screen.getByText('The calories come from the recipe and change with it.');
     expect(screen.getAllByRole('textbox')).toEqual([screen.getByLabelText('Name')]);
     expect(screen.queryByRole('radio')).toBeNull();
