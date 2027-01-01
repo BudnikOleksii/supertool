@@ -38,7 +38,7 @@ In this order. These parts become sections of the same tool, not tools of their 
 
 | Part | Why not now | What has to be true first |
 |---|---|---|
-| Recipes, with calories from the ingredients | The diary is useful without them | The diary has been kept for a month |
+| Recipes: how to cook, with calories from the ingredients | The diary is useful without them | Nothing any more: the owner started them on 2027-01-01, before a month of the diary (PRD 006) |
 | PWA for the phone | Needs HTTPS and access away from home | It is decided where the app runs |
 | Reminders near and over the limit | They have to reach the phone | The PWA exists |
 | Recipes saved through Claude or an AI chat | An outside service, and nowhere to save to yet | Recipes exist |
