@@ -22,7 +22,7 @@ packages/
 ├── entities/       @supertool/entities        one slice per domain concept
 ├── shared/                                    the shared layer: one package per segment
 │   ├── ui/         @supertool/ui              design-system components, tokens
-│   ├── lib/        @supertool/lib             strict-context, ports-context, action-state, i18n-navigation, debounce, focus-after-pending, search-field
+│   ├── lib/        @supertool/lib             strict-context, ports-context, action-state, i18n-navigation, debounce, focus-after-pending, search-field, search-param
 │   ├── config/     @supertool/config          constants, routes, tools registry, API limits
 │   └── core/       @supertool/core            ports, app-error, primitives, api-contract
 │

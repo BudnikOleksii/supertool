@@ -29,10 +29,10 @@ const DELETED_TEXT = 'The recipe was deleted.';
 const findAll = vi.fn<RecipesApi['findAll']>();
 const { recipes: API } = createFakeBackendApi({ recipes: { findAll } });
 
-const prepareScreen = (page: number): ReactElement => (
+const prepareScreen = (page: number, search = 'bor'): ReactElement => (
   <RecipesScreen
     recipesApi={API}
-    place={{ search: 'bor', page }}
+    place={{ search, page }}
     locale="en"
     isDeleted={page === FIRST_PAGE}
   />
@@ -71,5 +71,18 @@ it('says that a recipe was deleted only after that, and shows a placeholder whil
   });
 
   expect(screen.queryByText(DELETED_TEXT)).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Borscht' })).toBeNull();
+});
+
+it('shows a placeholder instead of the old rows while another search loads', async () => {
+  const { rerender } = await renderScreen();
+  findAll.mockReturnValue(prepareDeferred<RecipeListResponseDto>().promise);
+
+  await act(async () => {
+    startTransition(() => {
+      rerender(prepareScreen(FIRST_PAGE, 'pie'));
+    });
+  });
+
   expect(screen.queryByRole('link', { name: 'Borscht' })).toBeNull();
 });
