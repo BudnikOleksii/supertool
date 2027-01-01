@@ -16,8 +16,8 @@ Health and Food gets the page "Recipes". A person writes a recipe down with its 
 6. Every ingredient and every step can be removed, and moved up or down by one place with a button. The numbers of the steps follow the order. After a move the focus stays on the moved item.
 7. An ingredient or a step that is completely empty is left out when the recipe is saved. When nothing is left, the form says that a recipe needs at least one ingredient or one step.
 8. After the save the recipe opens for reading, and a message says that it was saved.
-9. The page of a recipe shows its name, the ingredients with their amounts, and the numbered steps. Line breaks inside a step are kept. An ingredient without an amount shows only its name.
-10. A wrong value shows its message at its field and no request is sent: a missing name or one of more than 100 characters, an ingredient with an amount but no name, grams that are not a whole number from 1 to 10000, portions that are not more than 0 and at most 100 with at most two decimals, a step of more than 1000 characters. At 50 ingredients or 50 steps the button to add one more is disabled, and the page says why.
+9. The page of a recipe shows its name, the ingredients with their amounts, and the numbered steps. Line breaks inside a step are kept. An ingredient without an amount shows only its name. The steps are in a larger text than the body text of the other pages, and all ingredients and steps are visible without a press: nothing is collapsed or on a second tab.
+10. A wrong value shows its message at its field and no request is sent: a missing name or one of more than 100 characters, an ingredient with an amount but no name or with a name of more than 100 characters, grams that are not a whole number from 1 to 10000, portions that are not more than 0 and at most 100 with at most two decimals, a step of more than 1000 characters. At 50 ingredients or 50 steps the button to add one more is disabled, and the page says why.
 11. When the save fails, a message says so, everything typed stays, and the person can try again. While the request runs its button is disabled, so a double click stores one recipe.
 12. The address of a recipe that does not exist, or that belongs to another person, shows the page "not found".
 
@@ -35,7 +35,7 @@ Health and Food gets the page "Recipes". A person writes a recipe down with its 
 ## Not part of this story
 
 - Changing, deleting and searching: `03-change-and-find-recipes`.
-- The yield, calories and the diary: `05-recipe-calories-on-the-pages`.
+- The yield, calories and the diary: `06-recipe-calories-on-the-pages`.
 - Photos, timers, ticking off steps and dragging items with the mouse: not planned now.
 
 ## Notes

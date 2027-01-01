@@ -1,6 +1,6 @@
 # A person adds a recipe to a dish they already have
 
-Depends on: 05-recipe-calories-on-the-pages
+Depends on: 06-recipe-calories-on-the-pages
 
 ## What
 
@@ -14,8 +14,8 @@ A person who has recorded "Borscht" for weeks can write its recipe down without 
 4. When the calories can be worked out, they and their measure replace the typed ones. Before the save the form shows both, for example "now 250 kcal per portion, after the save 310 kcal per portion".
 5. The dish keeps its place among the ones recorded most in the diary, and its past entries stay as they are.
 6. A name that is changed in the form changes the name of the dish too.
-7. A dish that is an ingredient of a recipe cannot get one. "Add recipe" is not offered for it, and the row says why. The API refuses it with 409.
-8. The API refuses a second recipe for the same dish with 409, also when two requests come at the same moment, and answers 404 for a dish that is unknown or belongs to another person. The form then says that the dish has a recipe already, or no longer exists, and keeps everything typed.
+7. A dish that is an ingredient of a recipe cannot get one. "Add recipe" is not offered for it, and the row says why. The API refuses it with 409. The other way round, the form does not offer the dish as an ingredient of its own recipe, and the API refuses such a recipe with 400.
+8. The API refuses a second recipe for the same dish with 409, also when two requests come at the same moment, and answers 404 for a dish that is unknown or belongs to another person. The form then says that the dish has a recipe already, became an ingredient of another recipe (behaviour 7), or no longer exists, and keeps everything typed.
 9. Deleting the recipe leaves the dish with its last calories and measure, and "Add recipe" is offered again.
 
 ## Acceptance criteria

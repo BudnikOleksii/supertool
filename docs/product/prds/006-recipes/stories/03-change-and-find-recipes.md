@@ -29,7 +29,7 @@ A recipe gets better every time it is cooked, and the list gets longer. A person
 ## Not part of this story
 
 - A search by ingredient, tags and favourites: not planned now.
-- Calories: `05-recipe-calories-on-the-pages`.
+- Calories: `06-recipe-calories-on-the-pages`.
 - Two tabs that change the same recipe: the last save wins, as for dishes.
 
 ## Notes

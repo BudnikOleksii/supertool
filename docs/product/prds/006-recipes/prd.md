@@ -59,13 +59,13 @@ Details that follow from the decisions. The owner was not asked about them one b
 - **A change of the measure** of an item, from "per portion" to "per 100 g" or back, makes the amounts in recipes meaningless. Those recipes keep the old measure and calories, as after a deletion.
 - **Bounds.** A name: 1 to 100 characters. At most 50 ingredients and 50 steps; a step has 1 to 1000 characters. Grams: 1 to 10000, whole. Portions: more than 0 and at most 100, with at most two decimals. The cooked weight: 1 to 100000 g, whole. A recipe has a name and at least one ingredient or step.
 - **A result above 10000 kcal** per portion or per 100 g counts as "cannot be worked out", because a dish cannot hold it. The page says so.
-- **Half a calorie** is rounded up, as in the diary.
+- **Half a calorie** is rounded up, as in the diary. The calories of one ingredient and the total are shown rounded too, so the shown ones may add up to slightly more than the shown total. The calories of the recipe always come from the exact sum.
 
 ## How it works
 
 **Writing down.** "Recipes" is a page in the sidebar. "New recipe" opens a page with a name, a list of ingredients and a list of steps. Both lists grow one field at a time, and their items can be moved up and down.
 
-**Cooking.** A press on a recipe opens it for reading: the ingredients with their amounts, then the numbered steps in large, calm text. Nothing has to be pressed while cooking.
+**Cooking.** A press on a recipe opens it for reading: the ingredients with their amounts, then the numbered steps in text larger than on the other pages. Nothing has to be pressed while cooking.
 
 **Calories.** An ingredient can be taken from the list of dishes and products, or added to that list on the spot. With an amount for each and the yield, the recipe shows its calories in total and per portion or per 100 g, already while it is written. When something is missing, the page says what.
 
@@ -83,7 +83,7 @@ Small: no new layer, adapter, vendor or pattern. The API gets a module `recipes`
 
 ## Stories
 
-No story touches a risky path of `afk.config.json`. Stories 01, 04 and 06 may bring a migration.
+No story touches a risky path of `afk.config.json`. Stories 01, 04 and 07 may bring a migration.
 
 | Story | Result | Depends on |
 |---|---|---|
@@ -91,5 +91,6 @@ No story touches a risky path of `afk.config.json`. Stories 01, 04 and 06 may br
 | `02-write-and-read-a-recipe` | A person writes a recipe down and cooks from it | 01 |
 | `03-change-and-find-recipes` | A person changes, deletes and finds recipes | 02 |
 | `04-recipe-calories-api` | The API works out the calories of a recipe and makes its dish | 01 |
-| `05-recipe-calories-on-the-pages` | A person sees the calories of a recipe and records it in the diary | 03, 04 |
-| `06-recipe-for-an-existing-dish` | A person adds a recipe to a dish they already have | 05 |
+| `05-dish-of-a-recipe` | The page "Dishes" shows which dishes come from a recipe | 02, 04 |
+| `06-recipe-calories-on-the-pages` | A person sees the calories of a recipe and records it in the diary | 03, 05 |
+| `07-recipe-for-an-existing-dish` | A person adds a recipe to a dish they already have | 06 |
