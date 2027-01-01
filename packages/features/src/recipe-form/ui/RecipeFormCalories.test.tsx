@@ -206,8 +206,10 @@ describe('an ingredient from the list of dishes', () => {
 
     expect(getField('Ingredient 1').value).toBe('Flour');
     expect(getField('Amount of ingredient 1').value).toBe('150');
-    expect(document.activeElement).toBe(getField('Ingredient 1'));
     expect(screen.queryByText('128 kcal')).toBeNull();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(getField('Ingredient 1'));
+    });
   });
 
   it('moves with its amount and its calories', async () => {
