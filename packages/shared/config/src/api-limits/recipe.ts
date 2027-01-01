@@ -10,6 +10,10 @@ export const RECIPE_STEP_MIN_LENGTH = 1;
 
 export const RECIPE_STEP_MAX_LENGTH = 1000;
 
+export const RECIPE_YIELD_MIN_GRAMS = 1;
+
+export const RECIPE_YIELD_MAX_GRAMS = 100_000;
+
 export const RECIPE_QUANTITY_UNIT = {
   grams: 'grams',
   portions: 'portions',

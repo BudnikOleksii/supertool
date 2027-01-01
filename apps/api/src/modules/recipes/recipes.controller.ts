@@ -61,6 +61,7 @@ export class RecipesController {
   @UseGuards(AuthGuard)
   @ApiBody({ type: CreateRecipeDto })
   @ApiCreatedResponse({ type: RecipeResponseDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
   @ApiBadRequestResponse({ type: ErrorResponseDto })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto })
   async create(

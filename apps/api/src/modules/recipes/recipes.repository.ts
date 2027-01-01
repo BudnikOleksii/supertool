@@ -6,17 +6,18 @@ import { and, asc, count, eq, sql } from 'drizzle-orm';
 import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 
 import type { DatabaseExecutor } from '../../database/database.types';
-import type { CreateRecipeDto } from './dtos/create-recipe.dto';
-import type { RecipeIngredientDto } from './dtos/recipe-ingredient.dto';
+import type { RecipeYield } from '../../shared/recipe-calories/calculate-stored-calories';
+import type { StoredRecipe } from './build-recipe-response';
 import type { RecipeSummaryResponseDto } from './dtos/recipe-list-response.dto';
-import type { RecipeIngredientResponseDto, RecipeResponseDto } from './dtos/recipe-response.dto';
-import type { UpdateRecipeDto } from './dtos/update-recipe.dto';
+import type { IngredientValues, StoredIngredient } from './resolve-ingredient-list';
 
 import { buildSearchCondition } from '../../database/build-search-condition';
 import { DRIZZLE } from '../../database/database.constants';
 import { generateId } from '../../database/generate-id';
 import { recipeIngredients } from '../../database/schemas/recipe-ingredients';
 import { recipes } from '../../database/schemas/recipes';
+import { MEASURE_BY_UNIT } from '../../shared/recipe-calories/measure-by-unit';
+import { RecipeCaloriesRepository } from '../../shared/recipe-calories/recipe-calories.repository';
 
 interface FindAllByUserIdInput {
   userId: string;
@@ -30,6 +31,15 @@ interface FindAllByUserIdResult {
   total: number;
 }
 
+export interface RecipeValues {
+  name: string;
+  ingredientList: IngredientValues[];
+  stepList: string[];
+  recipeYield: RecipeYield | null;
+}
+
+type RecipeChange = { [Key in keyof RecipeValues]?: RecipeValues[Key] | undefined };
+type RecipeRow = typeof recipes.$inferSelect;
 type IngredientRow = typeof recipeIngredients.$inferSelect;
 
 const NAME_IN_ALPHABETICAL_ORDER = sql`lower(${recipes.name}) collate "uk-x-icu"`;
@@ -42,19 +52,42 @@ const mapIngredientRow = ({
   name,
   quantity,
   unit,
-}: IngredientRow): RecipeIngredientResponseDto => ({
+  dishId,
+  measure,
+  caloriesPerMeasure,
+}: IngredientRow): StoredIngredient => ({
   id,
   name,
   quantity: quantity === null ? null : Number(quantity),
   unit,
+  dishId,
+  measure,
+  caloriesPerMeasure,
+});
+
+const mapYield = ({
+  yieldQuantity,
+  yieldUnit,
+}: Pick<RecipeRow, 'yieldQuantity' | 'yieldUnit'>): RecipeYield | null =>
+  yieldQuantity === null || yieldUnit === null
+    ? null
+    : { quantity: Number(yieldQuantity), unit: yieldUnit };
+
+const buildYieldColumns = (recipeYield: RecipeYield | null) => ({
+  yieldQuantity: recipeYield && String(recipeYield.quantity),
+  yieldUnit: recipeYield && recipeYield.unit,
 });
 
 @Injectable()
 export class RecipesRepository {
   constructor(@Inject(DRIZZLE) private readonly db: DatabaseExecutor) {}
 
-  async runInTransaction<T>(callback: (repository: RecipesRepository) => Promise<T>): Promise<T> {
-    return this.db.transaction(async (tx) => callback(new RecipesRepository(tx)));
+  async runInTransaction<T>(
+    callback: (repository: RecipesRepository, links: RecipeCaloriesRepository) => Promise<T>,
+  ): Promise<T> {
+    return this.db.transaction(async (tx) =>
+      callback(new RecipesRepository(tx), new RecipeCaloriesRepository(tx)),
+    );
   }
 
   async findAllByUserId({
@@ -64,9 +97,14 @@ export class RecipesRepository {
     search,
   }: FindAllByUserIdInput): Promise<FindAllByUserIdResult> {
     const condition = and(eq(recipes.userId, userId), buildSearchCondition(recipes.name, search));
-    const [data, totalList] = await Promise.all([
+    const [rowList, totalList] = await Promise.all([
       this.db
-        .select({ id: recipes.id, name: recipes.name })
+        .select({
+          id: recipes.id,
+          name: recipes.name,
+          calories: recipes.calories,
+          yieldUnit: recipes.yieldUnit,
+        })
         .from(recipes)
         .where(condition)
         .orderBy(NAME_IN_ALPHABETICAL_ORDER, recipes.id)
@@ -75,10 +113,18 @@ export class RecipesRepository {
       this.db.select({ total: count() }).from(recipes).where(condition),
     ]);
 
-    return { data, total: totalList[0]?.total ?? 0 };
+    return {
+      data: rowList.map(({ id, name, calories, yieldUnit }) => ({
+        id,
+        name,
+        calories,
+        measure: calories === null || yieldUnit === null ? null : MEASURE_BY_UNIT[yieldUnit],
+      })),
+      total: totalList[0]?.total ?? 0,
+    };
   }
 
-  async findOneByUserIdAndId(userId: string, id: string): Promise<RecipeResponseDto | null> {
+  async findOneByUserIdAndId(userId: string, id: string): Promise<StoredRecipe | null> {
     const rowList = await this.db
       .select({ recipe: recipes, ingredient: recipeIngredients })
       .from(recipes)
@@ -91,7 +137,7 @@ export class RecipesRepository {
       return null;
     }
 
-    const { name, stepList, createdAt, updatedAt } = firstRow.recipe;
+    const { name, stepList, dishId, createdAt, updatedAt } = firstRow.recipe;
 
     return {
       id,
@@ -100,52 +146,44 @@ export class RecipesRepository {
         ingredient === null ? [] : [mapIngredientRow(ingredient)],
       ),
       stepList,
+      recipeYield: mapYield(firstRow.recipe),
+      dishId,
       createdAt: createdAt.toISOString(),
       updatedAt: updatedAt.toISOString(),
     };
   }
 
-  async lockOne(userId: string, id: string): Promise<boolean> {
-    const lockedList = await this.db
-      .select({ id: recipes.id })
-      .from(recipes)
-      .where(buildOwnRecipeCondition(userId, id))
-      .for('update');
-
-    return lockedList.length > 0;
-  }
-
   async create(
     userId: string,
-    { name, ingredientList, stepList }: CreateRecipeDto,
-  ): Promise<RecipeResponseDto> {
+    { name, ingredientList, stepList, recipeYield }: RecipeValues,
+  ): Promise<string> {
     const id = generateId();
-    await this.db.insert(recipes).values({ id, userId, name, stepList });
+    await this.db
+      .insert(recipes)
+      .values({ id, userId, name, stepList, ...buildYieldColumns(recipeYield) });
     await this.insertIngredients(id, ingredientList);
 
-    return this.readWritten(userId, id);
+    return id;
   }
 
   async update(
-    userId: string,
     id: string,
-    { name, ingredientList, stepList }: UpdateRecipeDto,
-  ): Promise<RecipeResponseDto> {
+    { name, ingredientList, stepList, recipeYield }: RecipeChange,
+  ): Promise<void> {
     await this.db
       .update(recipes)
       .set({
         updatedAt: new Date(),
         ...(name !== undefined && { name }),
         ...(stepList !== undefined && { stepList }),
+        ...(recipeYield !== undefined && { ...buildYieldColumns(recipeYield), calories: null }),
       })
-      .where(buildOwnRecipeCondition(userId, id));
+      .where(eq(recipes.id, id));
 
     if (ingredientList !== undefined) {
       await this.db.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id));
       await this.insertIngredients(id, ingredientList);
     }
-
-    return this.readWritten(userId, id);
   }
 
   async delete(userId: string, id: string): Promise<boolean> {
@@ -159,31 +197,26 @@ export class RecipesRepository {
 
   private async insertIngredients(
     recipeId: string,
-    ingredientList: RecipeIngredientDto[],
+    ingredientList: IngredientValues[],
   ): Promise<void> {
     if (ingredientList.length === 0) {
       return;
     }
 
     await this.db.insert(recipeIngredients).values(
-      ingredientList.map(({ name, quantity, unit }, position) => ({
-        id: generateId(),
-        recipeId,
-        position,
-        name,
-        quantity: quantity === undefined ? null : String(quantity),
-        unit: unit ?? null,
-      })),
+      ingredientList.map(
+        ({ id, name, quantity, unit, dishId, measure, caloriesPerMeasure }, position) => ({
+          id: id ?? generateId(),
+          recipeId,
+          position,
+          name,
+          quantity: quantity === null ? null : String(quantity),
+          unit,
+          dishId,
+          measure,
+          caloriesPerMeasure,
+        }),
+      ),
     );
-  }
-
-  private async readWritten(userId: string, id: string): Promise<RecipeResponseDto> {
-    const recipe = await this.findOneByUserIdAndId(userId, id);
-
-    if (!recipe) {
-      throw new Error('The written recipe was not found');
-    }
-
-    return recipe;
   }
 }

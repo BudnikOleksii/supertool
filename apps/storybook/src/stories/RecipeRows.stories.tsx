@@ -11,9 +11,9 @@ const meta = {
   parameters: { layout: 'centered' },
   args: {
     recipeList: [
-      { id: 'pie', name: 'Apple pie' },
-      { id: 'borscht', name: 'Borscht' },
-      { id: 'long', name: 'W'.repeat(NAME_MAX_LENGTH) },
+      { id: 'pie', name: 'Apple pie', calories: null, measure: null },
+      { id: 'borscht', name: 'Borscht', calories: null, measure: null },
+      { id: 'long', name: 'W'.repeat(NAME_MAX_LENGTH), calories: null, measure: null },
     ],
   },
   decorators: [

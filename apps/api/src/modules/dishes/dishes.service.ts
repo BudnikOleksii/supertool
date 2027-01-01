@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 
 import { DISH_SORT_BY, DISH_USE_PERIOD_DAYS } from '@supertool/config/src/api-limits/dish';
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
@@ -15,10 +15,19 @@ import type { UpdateDishDto } from './dtos/update-dish.dto';
 
 import { ENV } from '../../app/env.schema';
 import { getDateInTimeZone } from '../../shared/dates/get-date-in-time-zone';
+import { followDishChange } from '../../shared/recipe-calories/sync-recipe-calories';
 import { DishesRepository } from './dishes.repository';
 
 const buildNotFound = (): NotFoundException =>
   new NotFoundException({ code: ErrorCode.NotFound, message: 'Dish not found' });
+
+const buildConflict = (message: string): ConflictException =>
+  new ConflictException({ code: ErrorCode.Conflict, message });
+
+const checkChangesCalories = (
+  dish: DishResponseDto,
+  { measure = dish.measure, calories = dish.calories }: UpdateDishDto,
+): boolean => measure !== dish.measure || calories !== dish.calories;
 
 @Injectable()
 export class DishesService {
@@ -56,21 +65,40 @@ export class DishesService {
   }
 
   async update(userId: string, id: string, dto: UpdateDishDto): Promise<DishResponseDto> {
-    const dish = await this.repository.update(userId, id, dto);
+    return this.repository.runInTransaction(async (repository, links) => {
+      await links.lockPerson(userId);
+      const dish = await repository.findOneByUserIdAndId(userId, id);
 
-    if (!dish) {
-      throw buildNotFound();
-    }
+      if (!dish) {
+        throw buildNotFound();
+      }
 
-    return dish;
+      if (dish.areCaloriesFromRecipe && checkChangesCalories(dish, dto)) {
+        throw buildConflict('The calories and the measure of this dish come from its recipe');
+      }
+
+      const changed = await repository.update(userId, id, dto);
+      await followDishChange(links, dish, changed);
+
+      return changed;
+    });
   }
 
   async delete(userId: string, id: string): Promise<void> {
-    const isDeleted = await this.repository.delete(userId, id);
+    await this.repository.runInTransaction(async (repository, links) => {
+      await links.lockPerson(userId);
+      const dish = await repository.findOneByUserIdAndId(userId, id);
 
-    if (!isDeleted) {
-      throw buildNotFound();
-    }
+      if (!dish) {
+        throw buildNotFound();
+      }
+
+      if (dish.recipeId !== null) {
+        throw buildConflict('This dish belongs to a recipe, which has to be deleted first');
+      }
+
+      await repository.delete(userId, id);
+    });
   }
 
   private getUsePeriod(): UsePeriod {

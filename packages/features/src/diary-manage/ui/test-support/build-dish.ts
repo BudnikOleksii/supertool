@@ -7,6 +7,8 @@ export const SOUP_DISH: DishResponseDto = {
   name: 'Soup',
   measure: 'portion',
   calories: 125,
+  recipeId: null,
+  areCaloriesFromRecipe: false,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
 };

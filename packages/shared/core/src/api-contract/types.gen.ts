@@ -332,6 +332,14 @@ export type DishResponseDto = {
      * The calories of one measure of the dish
      */
     calories: number;
+    /**
+     * The recipe that the dish belongs to
+     */
+    recipeId: string | null;
+    /**
+     * Whether the calories come from that recipe, so they cannot be changed here
+     */
+    areCaloriesFromRecipe: boolean;
     createdAt: string;
     updatedAt: string;
 };
@@ -486,6 +494,11 @@ export type DailyLimitResponseDto = {
 export type RecipeSummaryResponseDto = {
     id: string;
     name: string;
+    /**
+     * Of one portion or of 100 g. null, like the measure, when they are not known
+     */
+    calories: number | null;
+    measure: DishMeasure | null;
 };
 
 export type RecipeListResponseDto = {
@@ -496,12 +509,31 @@ export type RecipeListResponseDto = {
 export type RecipeQuantityUnit = 'grams' | 'portions';
 
 export type RecipeIngredientDto = {
-    name: string;
+    /**
+     * The id of an ingredient that the recipe has already. It keeps the calories of a dish that is gone, as long as the name stays
+     */
+    id?: string;
+    /**
+     * A dish of the list, which gives the name and the calories
+     */
+    dishId?: string;
+    /**
+     * Needed without dishId
+     */
+    name?: string;
     /**
      * Together with unit: portions, at most 100 with 2 decimals, or whole grams. Without both the recipe names no quantity, like salt to taste
      */
     quantity?: number;
     unit?: RecipeQuantityUnit;
+};
+
+export type RecipeYieldDto = {
+    /**
+     * How much comes out: portions, at most 100 with 2 decimals, or the cooked weight in whole grams
+     */
+    quantity: number;
+    unit: RecipeQuantityUnit;
 };
 
 export type CreateRecipeDto = {
@@ -514,6 +546,10 @@ export type CreateRecipeDto = {
      * The steps of cooking in their order
      */
     stepList: Array<string>;
+    /**
+     * null, or a new recipe without it, when nobody knows how much comes out
+     */
+    yield?: RecipeYieldDto | null;
 };
 
 export type RecipeIngredientResponseDto = {
@@ -524,6 +560,43 @@ export type RecipeIngredientResponseDto = {
      */
     quantity: number | null;
     unit: RecipeQuantityUnit | null;
+    /**
+     * The dish that the ingredient follows
+     */
+    dishId: string | null;
+    /**
+     * Of its dish, also when that is gone. null for an ingredient without a dish
+     */
+    measure: DishMeasure | null;
+    /**
+     * The calories of one measure
+     */
+    caloriesPerMeasure: number | null;
+    /**
+     * The calories of the quantity. null without a quantity or without a dish
+     */
+    calories: number | null;
+};
+
+/**
+ * Why perMeasure is null. An ingredient without calories has a quantity and calories null
+ */
+export type RecipeCaloriesProblem = 'noYield' | 'noCountedIngredient' | 'ingredientWithoutCalories' | 'tooManyCalories';
+
+export type RecipeCaloriesResponseDto = {
+    /**
+     * Of all ingredients, rounded from the exact sum. Known also without a yield
+     */
+    wholeRecipe: number | null;
+    /**
+     * The calories of one portion or of 100 g, by the yield
+     */
+    perMeasure: number | null;
+    measure: DishMeasure | null;
+    /**
+     * Why perMeasure is null. An ingredient without calories has a quantity and calories null
+     */
+    problemList: Array<RecipeCaloriesProblem>;
 };
 
 export type RecipeResponseDto = {
@@ -534,6 +607,12 @@ export type RecipeResponseDto = {
      * The steps of cooking in their order
      */
     stepList: Array<string>;
+    yield: RecipeYieldDto | null;
+    calories: RecipeCaloriesResponseDto;
+    /**
+     * The dish of the recipe, from the first time its calories are known
+     */
+    dishId: string | null;
     createdAt: string;
     updatedAt: string;
 };
@@ -548,6 +627,10 @@ export type UpdateRecipeDto = {
      * The steps of cooking in their order
      */
     stepList?: Array<string>;
+    /**
+     * null, or a new recipe without it, when nobody knows how much comes out
+     */
+    yield?: RecipeYieldDto | null;
 };
 
 export type HealthCheckData = {
@@ -1342,6 +1425,7 @@ export type DishesRemoveErrors = {
     400: ErrorResponseDto;
     401: ErrorResponseDto;
     404: ErrorResponseDto;
+    409: ErrorResponseDto;
 };
 
 export type DishesRemoveError = DishesRemoveErrors[keyof DishesRemoveErrors];
@@ -1388,6 +1472,7 @@ export type DishesUpdateErrors = {
     400: ErrorResponseDto;
     401: ErrorResponseDto;
     404: ErrorResponseDto;
+    409: ErrorResponseDto;
 };
 
 export type DishesUpdateError = DishesUpdateErrors[keyof DishesUpdateErrors];
@@ -1601,6 +1686,7 @@ export type RecipesCreateData = {
 export type RecipesCreateErrors = {
     400: ErrorResponseDto;
     401: ErrorResponseDto;
+    404: ErrorResponseDto;
 };
 
 export type RecipesCreateError = RecipesCreateErrors[keyof RecipesCreateErrors];

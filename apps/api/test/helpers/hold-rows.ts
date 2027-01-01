@@ -62,3 +62,6 @@ export const holdRecurringTransaction = async (
 
 export const holdDeletedDish = async (pool: Pool, dishId: string): Promise<HeldRow> =>
   holdRow(pool, 'DELETE FROM dishes WHERE id = $1', [dishId]);
+
+export const holdPerson = async (pool: Pool, userId: string): Promise<HeldRow> =>
+  holdRow(pool, 'SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE', [userId]);

@@ -118,6 +118,8 @@ export const StoredDish: Story = {
       name: 'Cheese',
       measure: 'hundredGrams',
       calories: 350,
+      recipeId: null,
+      areCaloriesFromRecipe: false,
       createdAt: TIMESTAMP,
       updatedAt: TIMESTAMP,
     },

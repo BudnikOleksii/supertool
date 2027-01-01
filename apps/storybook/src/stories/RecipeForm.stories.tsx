@@ -5,6 +5,8 @@ import { NextIntlClientProvider } from 'next-intl';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { RecipeForm } from '@supertool/features/src/recipe-form/ui/RecipeForm';
+import { buildRecipeIngredient } from '@supertool/port-fakes/src/build-recipe-ingredient';
+import { UNKNOWN_RECIPE_CALORIES } from '@supertool/port-fakes/src/unknown-recipe-calories';
 
 type SaveRecipeAction = ComponentProps<typeof RecipeForm>['saveAction'];
 
@@ -83,10 +85,11 @@ export const StoredRecipe: Story = {
       id: 'recipe-1',
       name: 'Borscht',
       ingredientList: [
-        { id: 'beetroot', name: 'Beetroot', quantity: 300, unit: 'grams' },
-        { id: 'salt', name: 'Salt', quantity: null, unit: null },
+        buildRecipeIngredient({ id: 'beetroot', name: 'Beetroot', quantity: 300, unit: 'grams' }),
+        buildRecipeIngredient({ id: 'salt', name: 'Salt', quantity: null, unit: null }),
       ],
       stepList: ['Chop the beetroot.\nKeep the juice.', 'Boil it for an hour.'],
+      ...UNKNOWN_RECIPE_CALORIES,
       createdAt: '2027-01-01T00:00:00.000Z',
       updatedAt: '2027-01-01T00:00:00.000Z',
     },

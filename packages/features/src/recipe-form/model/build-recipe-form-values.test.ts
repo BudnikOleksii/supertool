@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { buildRecipeFormValues } from './build-recipe-form-values';
 
+const WITHOUT_DISH = {
+  dishId: null,
+  measure: null,
+  caloriesPerMeasure: null,
+  calories: null,
+};
 const EMPTY_INGREDIENT = { name: '', quantity: '', unit: 'grams' };
 
 describe('the first values of the form of a recipe', () => {
@@ -18,10 +24,13 @@ describe('the first values of the form of a recipe', () => {
       id: 'recipe-1',
       name: 'Borscht',
       ingredientList: [
-        { id: 'egg', name: 'Egg', quantity: 0.5, unit: 'portions' as const },
-        { id: 'salt', name: 'Salt', quantity: null, unit: null },
+        { ...WITHOUT_DISH, id: 'egg', name: 'Egg', quantity: 0.5, unit: 'portions' as const },
+        { ...WITHOUT_DISH, id: 'salt', name: 'Salt', quantity: null, unit: null },
       ],
       stepList: ['Chop\nand boil', 'Serve'],
+      yield: null,
+      calories: { wholeRecipe: null, perMeasure: null, measure: null, problemList: [] },
+      dishId: null,
       createdAt: '2027-01-01T00:00:00.000Z',
       updatedAt: '2027-01-01T00:00:00.000Z',
     };

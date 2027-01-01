@@ -17,6 +17,8 @@ import {
   RECIPE_MAX_STEPS,
   RECIPE_SEARCH_MAX_LENGTH,
   RECIPE_STEP_MAX_LENGTH,
+  RECIPE_YIELD_MAX_GRAMS,
+  RECIPE_YIELD_MIN_GRAMS,
 } from '@supertool/config/src/api-limits/recipe';
 import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
@@ -74,6 +76,13 @@ const VALID_RECIPE = {
   ],
   stepList: ['Chop the beetroot', 'Boil it\nfor an hour', 'Add salt'],
 };
+const PLAIN_INGREDIENT = {
+  id: expect.any(String),
+  dishId: null,
+  measure: null,
+  caloriesPerMeasure: null,
+  calories: null,
+};
 const UNKNOWN_ID = 'unknown-id';
 const REFUSED_INGREDIENT_NAME = 'Refused by the database';
 const WRONG_NAME_LIST = ['', '   ', 'a'.repeat(NAME_MAX_LENGTH + 1), 'a\u0000b', ['Salt'], null];
@@ -96,6 +105,20 @@ const WRONG_QUANTITY_LIST = [
   { name: 'Flour', unit: RECIPE_QUANTITY_UNIT.grams },
   { name: 'Flour', quantity: 300, unit: 'spoons' },
 ];
+const WRONG_YIELD_LIST: unknown[] = [
+  'two portions',
+  {},
+  { quantity: 2 },
+  { unit: RECIPE_QUANTITY_UNIT.portions },
+  { quantity: '2', unit: RECIPE_QUANTITY_UNIT.portions },
+  { quantity: 2, unit: 'spoons' },
+  { quantity: 0, unit: RECIPE_QUANTITY_UNIT.portions },
+  { quantity: 0.125, unit: RECIPE_QUANTITY_UNIT.portions },
+  { quantity: DIARY_MAX_PORTIONS + DIARY_MIN_PORTIONS, unit: RECIPE_QUANTITY_UNIT.portions },
+  { quantity: RECIPE_YIELD_MIN_GRAMS - 1, unit: RECIPE_QUANTITY_UNIT.grams },
+  { quantity: 1.5, unit: RECIPE_QUANTITY_UNIT.grams },
+  { quantity: RECIPE_YIELD_MAX_GRAMS + 1, unit: RECIPE_QUANTITY_UNIT.grams },
+];
 const WRONG_INGREDIENT_LIST: unknown[] = [
   null,
   'Salt',
@@ -113,6 +136,7 @@ const WRONG_VALUE_LIST: WrongValue[] = [
     'ingredientList',
     [{ name: 'Water' }, ingredient],
   ]),
+  ...WRONG_YIELD_LIST.map((recipeYield): WrongValue => ['yield', recipeYield]),
   ['stepList', null],
   ['stepList', 'Boil'],
   ['stepList', Array(RECIPE_MAX_STEPS + 1).fill('Boil')],
@@ -232,12 +256,20 @@ describe('recipes: store and read', () => {
       id: expect.any(String),
       name: 'Борщ',
       ingredientList: [
-        { id: expect.any(String), name: 'Сіль', quantity: null, unit: null },
-        { id: expect.any(String), name: 'Beetroot', quantity: 300, unit: 'grams' },
-        { id: expect.any(String), name: 'Egg', quantity: 0.5, unit: 'portions' },
-        { id: expect.any(String), name: 'Salt', quantity: null, unit: null },
+        { ...PLAIN_INGREDIENT, name: 'Сіль', quantity: null, unit: null },
+        { ...PLAIN_INGREDIENT, name: 'Beetroot', quantity: 300, unit: 'grams' },
+        { ...PLAIN_INGREDIENT, name: 'Egg', quantity: 0.5, unit: 'portions' },
+        { ...PLAIN_INGREDIENT, name: 'Salt', quantity: null, unit: null },
       ],
       stepList: ['Посолити', ...VALID_RECIPE.stepList],
+      yield: null,
+      calories: {
+        wholeRecipe: null,
+        perMeasure: null,
+        measure: null,
+        problemList: ['noYield', 'noCountedIngredient', 'ingredientWithoutCalories'],
+      },
+      dishId: null,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     });
@@ -264,6 +296,17 @@ describe('recipes: store and read', () => {
       ingredientList,
       stepList,
     });
+  });
+
+  it.each([
+    { quantity: 0.01, unit: 'portions' },
+    { quantity: 100, unit: 'portions' },
+    { quantity: 1, unit: 'grams' },
+    { quantity: 100_000, unit: 'grams' },
+  ])('stores the yield $quantity $unit at the edge of its bounds', async (recipeYield) => {
+    const recipe = await createRecipe(await createAccount(), { yield: recipeYield });
+
+    expect(recipe).toMatchObject({ yield: recipeYield });
   });
 
   it('stores a recipe with only ingredients or only steps', async () => {
@@ -323,7 +366,7 @@ describe('recipes: the list', () => {
     const cookie = await createAccount();
     const { id, name } = await createRecipe(cookie);
 
-    expect(await readRecipeList(cookie)).toEqual([{ id, name }]);
+    expect(await readRecipeList(cookie)).toEqual([{ id, name, calories: null, measure: null }]);
   });
 
   it('sorts by the alphabet without a difference between capital and small letters', async () => {
@@ -413,8 +456,8 @@ describe('recipes: change', () => {
     expect(changed).toEqual({
       ...created,
       ingredientList: [
-        { id: expect.any(String), name: 'Salt', quantity: null, unit: null },
-        { id: expect.any(String), name: 'Salt', quantity: 5, unit: 'grams' },
+        { ...PLAIN_INGREDIENT, name: 'Salt', quantity: null, unit: null },
+        { ...PLAIN_INGREDIENT, name: 'Salt', quantity: 5, unit: 'grams' },
       ],
       updatedAt: expect.any(String),
     });
@@ -500,7 +543,7 @@ describe('recipes: delete', () => {
 
     expect(response.status).toBe(HTTP_STATUS_CODE.NoContent);
     expect(rows).toEqual([]);
-    expect(await readRecipeList(cookie)).toEqual([{ id: kept.id, name: kept.name }]);
+    expect(await readRecipeList(cookie)).toMatchObject([{ id: kept.id }]);
     expect(await readRecipe(cookie, kept.id)).toEqual(kept);
     await expectRefusal(
       await getJson(`${RECIPES_PATH}/${deleted.id}`, cookie),

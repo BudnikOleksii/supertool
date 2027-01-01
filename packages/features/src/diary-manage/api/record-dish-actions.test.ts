@@ -26,6 +26,8 @@ const DISH: DishResponseDto = {
   name: 'Rice',
   measure: 'hundredGrams',
   calories: 85,
+  recipeId: null,
+  areCaloriesFromRecipe: false,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
 };

@@ -39,6 +39,8 @@ const buildDish = (id: string, name = id): DishResponseDto => ({
   name,
   measure: 'portion',
   calories: 250,
+  recipeId: null,
+  areCaloriesFromRecipe: false,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
 });

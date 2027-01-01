@@ -4,6 +4,8 @@ import type { ComponentProps } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 
 import { RecipeView } from '@supertool/features/src/recipe-view/ui/RecipeView';
+import { buildRecipeIngredient } from '@supertool/port-fakes/src/build-recipe-ingredient';
+import { UNKNOWN_RECIPE_CALORIES } from '@supertool/port-fakes/src/unknown-recipe-calories';
 
 const MESSAGES = {
   recipeView: {
@@ -24,12 +26,13 @@ const RECIPE: ComponentProps<typeof RecipeView>['recipe'] = {
   id: 'recipe-1',
   name: 'Borscht',
   ingredientList: [
-    { id: 'beetroot', name: 'Beetroot', quantity: 1300, unit: 'grams' },
-    { id: 'egg', name: 'Egg', quantity: 0.5, unit: 'portions' },
-    { id: 'bread', name: 'Bread', quantity: 1, unit: 'portions' },
-    { id: 'salt', name: 'Salt', quantity: null, unit: null },
+    buildRecipeIngredient({ id: 'beetroot', name: 'Beetroot', quantity: 1300, unit: 'grams' }),
+    buildRecipeIngredient({ id: 'egg', name: 'Egg', quantity: 0.5, unit: 'portions' }),
+    buildRecipeIngredient({ id: 'bread', name: 'Bread', quantity: 1, unit: 'portions' }),
+    buildRecipeIngredient({ id: 'salt', name: 'Salt', quantity: null, unit: null }),
   ],
   stepList: ['Chop the beetroot.\nKeep the juice.', 'Boil', 'Boil'],
+  ...UNKNOWN_RECIPE_CALORIES,
   createdAt: '2027-01-01T00:00:00.000Z',
   updatedAt: '2027-01-01T00:00:00.000Z',
 };
@@ -63,7 +66,12 @@ export const LongTexts: Story = {
       ...RECIPE,
       name: 'W'.repeat(NAME_MAX_LENGTH),
       ingredientList: [
-        { id: 'long', name: 'W'.repeat(NAME_MAX_LENGTH), quantity: 99.99, unit: 'portions' },
+        buildRecipeIngredient({
+          id: 'long',
+          name: 'W'.repeat(NAME_MAX_LENGTH),
+          quantity: 99.99,
+          unit: 'portions',
+        }),
       ],
       stepList: ['w'.repeat(STEP_MAX_LENGTH)],
     },

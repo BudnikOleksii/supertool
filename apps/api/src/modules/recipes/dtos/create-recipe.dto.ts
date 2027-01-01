@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -7,6 +7,7 @@ import {
   IsString,
   MaxLength,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -22,6 +23,7 @@ import { trimValue } from '../../../shared/transforms/trim-value';
 import { trimValueList } from '../../../shared/transforms/trim-value-list';
 import { IsNulFree } from '../../../shared/validators/is-nul-free.decorator';
 import { RecipeIngredientDto } from './recipe-ingredient.dto';
+import { RecipeYieldDto } from './recipe-yield.dto';
 
 export class CreateRecipeDto {
   @ApiProperty({ minLength: NAME_MIN_LENGTH, maxLength: NAME_MAX_LENGTH })
@@ -62,4 +64,15 @@ export class CreateRecipeDto {
   @MaxLength(RECIPE_STEP_MAX_LENGTH, { each: true })
   @IsNulFree({ each: true })
   stepList!: string[];
+
+  @ApiPropertyOptional({
+    type: RecipeYieldDto,
+    nullable: true,
+    description: 'null, or a new recipe without it, when nobody knows how much comes out',
+  })
+  @Type(() => RecipeYieldDto)
+  @ValidateIf((_dto, value) => value !== undefined && value !== null)
+  @IsObject()
+  @ValidateNested()
+  yield?: RecipeYieldDto | null;
 }

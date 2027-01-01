@@ -47,7 +47,7 @@ const renderList = async (place = FIRST_PLACE): Promise<void> => {
 
 const answerWithNames = (nameList: string[], total = nameList.length): void => {
   findAll.mockResolvedValue({
-    data: nameList.map((name) => ({ id: `id-${name}`, name })),
+    data: nameList.map((name) => ({ id: `id-${name}`, name, calories: null, measure: null })),
     meta: { page: 1, limit: PAGE_SIZE, total },
   });
 };

@@ -221,7 +221,7 @@ describe('a dish of the list', () => {
     press('Record');
 
     await waitFor(() => {
-      expect(document.activeElement).toBe(getDish());
+      expect(getDish().getAttribute('aria-label')).toBe('Dish, Choose a dish');
     });
     expect(recordDishAction).toHaveBeenCalledExactlyOnceWith({
       dishId: SECOND_SOUP.id,
@@ -229,7 +229,7 @@ describe('a dish of the list', () => {
       values: { quantity: '1.5' },
       shownDay: SHOWN_DAY,
     });
-    expect(getDish().getAttribute('aria-label')).toBe('Dish, Choose a dish');
+    expect(document.activeElement).toBe(getDish());
     expect(screen.queryByLabelText('Portions')).toBeNull();
   });
 

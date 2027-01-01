@@ -5,7 +5,7 @@ import { and, between, count, eq, max, sql } from 'drizzle-orm';
 
 import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 
-import type { Database } from '../../database/database.types';
+import type { DatabaseExecutor } from '../../database/database.types';
 import type { CreateDishDto } from './dtos/create-dish.dto';
 import type { DishResponseDto } from './dtos/dish-response.dto';
 import type { UpdateDishDto } from './dtos/update-dish.dto';
@@ -15,6 +15,8 @@ import { DRIZZLE } from '../../database/database.constants';
 import { generateId } from '../../database/generate-id';
 import { diaryEntries } from '../../database/schemas/diary-entries';
 import { dishes } from '../../database/schemas/dishes';
+import { recipes } from '../../database/schemas/recipes';
+import { RecipeCaloriesRepository } from '../../shared/recipe-calories/recipe-calories.repository';
 
 export interface UsePeriod {
   dateFrom: string;
@@ -39,21 +41,33 @@ const DISH_COLUMNS = {
   name: dishes.name,
   measure: dishes.measure,
   calories: dishes.calories,
+  recipeId: recipes.id,
+  recipeCalories: recipes.calories,
   createdAt: dishes.createdAt,
   updatedAt: dishes.updatedAt,
 };
 
-interface DishRow extends Omit<DishResponseDto, 'createdAt' | 'updatedAt'> {
+interface DishRow extends Omit<
+  DishResponseDto,
+  'areCaloriesFromRecipe' | 'createdAt' | 'updatedAt'
+> {
+  recipeCalories: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
 const NAME_IN_ALPHABETICAL_ORDER = sql`lower(${dishes.name}) collate "uk-x-icu"`;
 
-const mapRowToResponse = (row: DishRow): DishResponseDto => ({
-  ...row,
-  createdAt: row.createdAt.toISOString(),
-  updatedAt: row.updatedAt.toISOString(),
+const mapRowToResponse = ({
+  recipeCalories,
+  createdAt,
+  updatedAt,
+  ...dish
+}: DishRow): DishResponseDto => ({
+  ...dish,
+  areCaloriesFromRecipe: recipeCalories !== null,
+  createdAt: createdAt.toISOString(),
+  updatedAt: updatedAt.toISOString(),
 });
 
 const buildOwnDishCondition = (userId: string, id: string): SQL | undefined =>
@@ -61,7 +75,15 @@ const buildOwnDishCondition = (userId: string, id: string): SQL | undefined =>
 
 @Injectable()
 export class DishesRepository {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@Inject(DRIZZLE) private readonly db: DatabaseExecutor) {}
+
+  async runInTransaction<T>(
+    callback: (repository: DishesRepository, links: RecipeCaloriesRepository) => Promise<T>,
+  ): Promise<T> {
+    return this.db.transaction(async (tx) =>
+      callback(new DishesRepository(tx), new RecipeCaloriesRepository(tx)),
+    );
+  }
 
   async findAllByUserId({
     userId,
@@ -76,6 +98,7 @@ export class DishesRepository {
       this.db
         .select(DISH_COLUMNS)
         .from(dishes)
+        .leftJoin(recipes, eq(recipes.dishId, dishes.id))
         .leftJoin(use, eq(use.dishId, dishes.id))
         .where(condition)
         .orderBy(
@@ -97,6 +120,7 @@ export class DishesRepository {
     const [row] = await this.db
       .select(DISH_COLUMNS)
       .from(dishes)
+      .leftJoin(recipes, eq(recipes.dishId, dishes.id))
       .where(buildOwnDishCondition(userId, id));
 
     return row ? mapRowToResponse(row) : null;
@@ -106,24 +130,18 @@ export class DishesRepository {
     userId: string,
     { name, measure, calories }: CreateDishDto,
   ): Promise<DishResponseDto> {
-    const [row] = await this.db
-      .insert(dishes)
-      .values({ id: generateId(), userId, name, measure, calories })
-      .returning(DISH_COLUMNS);
+    const id = generateId();
+    await this.db.insert(dishes).values({ id, userId, name, measure, calories });
 
-    if (!row) {
-      throw new Error('The created dish was not returned');
-    }
-
-    return mapRowToResponse(row);
+    return this.readWritten(userId, id);
   }
 
   async update(
     userId: string,
     id: string,
     { name, measure, calories }: UpdateDishDto,
-  ): Promise<DishResponseDto | null> {
-    const [row] = await this.db
+  ): Promise<DishResponseDto> {
+    await this.db
       .update(dishes)
       .set({
         updatedAt: new Date(),
@@ -131,19 +149,23 @@ export class DishesRepository {
         ...(measure !== undefined && { measure }),
         ...(calories !== undefined && { calories }),
       })
-      .where(buildOwnDishCondition(userId, id))
-      .returning(DISH_COLUMNS);
+      .where(buildOwnDishCondition(userId, id));
 
-    return row ? mapRowToResponse(row) : null;
+    return this.readWritten(userId, id);
   }
 
-  async delete(userId: string, id: string): Promise<boolean> {
-    const deletedList = await this.db
-      .delete(dishes)
-      .where(buildOwnDishCondition(userId, id))
-      .returning({ id: dishes.id });
+  async delete(userId: string, id: string): Promise<void> {
+    await this.db.delete(dishes).where(buildOwnDishCondition(userId, id));
+  }
 
-    return deletedList.length > 0;
+  private async readWritten(userId: string, id: string): Promise<DishResponseDto> {
+    const dish = await this.findOneByUserIdAndId(userId, id);
+
+    if (!dish) {
+      throw new Error('The written dish was not found');
+    }
+
+    return dish;
   }
 
   private prepareUseQuery(userId: string, usePeriod: UsePeriod | null) {
