@@ -899,7 +899,9 @@ test.describe('transactions: the first wrong field of the form', () => {
     const address = page.url();
     const category = page.getByRole('combobox', { name: 'Category, Select a category' });
     const note = page.getByLabel('Note');
-    await page.getByLabel('Amount').focus();
+    const amount = page.getByLabel('Amount');
+    await expect(amount).toBeVisible();
+    await amount.focus();
 
     await page.keyboard.type('12.50');
     await pressTabUntilFocused(page, note);
