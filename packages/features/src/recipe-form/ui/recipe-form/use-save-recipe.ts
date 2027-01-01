@@ -11,11 +11,17 @@ const INGREDIENTS_REFUSED_KEY = 'ingredientsRefused';
 
 interface UseSaveRecipeParams {
   id: string | null;
+  dishId: string | null;
   saveAction: SaveRecipeAction;
   onIngredientsRefused: (problemList: IngredientProblem[]) => void;
 }
 
-export const useSaveRecipe = ({ id, saveAction, onIngredientsRefused }: UseSaveRecipeParams) => {
+export const useSaveRecipe = ({
+  id,
+  dishId,
+  saveAction,
+  onIngredientsRefused,
+}: UseSaveRecipeParams) => {
   const locale = useLocale();
   const isSavingRef = useRef(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -32,7 +38,7 @@ export const useSaveRecipe = ({ id, saveAction, onIngredientsRefused }: UseSaveR
 
     isSavingRef.current = true;
     startTransition(async () => {
-      const result = await requestAction(async () => saveAction({ id, values, locale }));
+      const result = await requestAction(async () => saveAction({ id, dishId, values, locale }));
       isSavingRef.current = false;
 
       if (result.status !== 'error') {
@@ -45,7 +51,7 @@ export const useSaveRecipe = ({ id, saveAction, onIngredientsRefused }: UseSaveR
         return;
       }
 
-      setErrorCode(result.code);
+      setErrorCode('dishProblem' in result ? (result.dishProblem ?? result.code) : result.code);
     });
   };
 

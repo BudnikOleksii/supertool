@@ -324,7 +324,7 @@ describe('recipe calories: the dish of a recipe', () => {
       yield: null,
     });
     expect(recipe.dishId).toBeNull();
-    expect(await readList(cookie, DISHES_PATH)).toEqual([egg]);
+    expect(await readList(cookie, DISHES_PATH)).toEqual([{ ...egg, isIngredient: true }]);
 
     const { dishId } = await changeRecipe(cookie, recipe.id, { yield: TWO_PORTIONS });
 
@@ -455,7 +455,7 @@ describe('recipe calories: a dish that is an ingredient', () => {
     );
 
     expect(response.status).toBe(HTTP_STATUS_CODE.InternalServerError);
-    expect(await readDish(cookie, egg.id)).toEqual(egg);
+    expect(await readDish(cookie, egg.id)).toEqual({ ...egg, isIngredient: true });
     expect(await readRecipe(cookie, recipe.id)).toEqual(recipe);
   });
 

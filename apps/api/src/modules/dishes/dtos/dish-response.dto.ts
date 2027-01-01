@@ -30,6 +30,11 @@ export class DishResponseDto {
   })
   areCaloriesFromRecipe!: boolean;
 
+  @ApiProperty({
+    description: 'Whether it is an ingredient of a recipe, so it cannot get a recipe of its own',
+  })
+  isIngredient!: boolean;
+
   @ApiProperty()
   createdAt!: string;
 

@@ -17,6 +17,7 @@ const SOUP: Props['dishList'][number] = {
   calories: 125,
   recipeId: null,
   areCaloriesFromRecipe: false,
+  isIngredient: false,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
 };

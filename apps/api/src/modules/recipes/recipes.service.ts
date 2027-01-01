@@ -1,4 +1,10 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
@@ -16,6 +22,7 @@ import type { IngredientValues, StoredIngredient } from './resolve-ingredient-li
 import { syncRecipeCalories } from '../../shared/recipe-calories/sync-recipe-calories';
 import { buildRecipeResponse } from './build-recipe-response';
 import { findIngredientProblemList } from './find-ingredient-problem';
+import { findOwnDishProblemList } from './find-own-dish-problem-list';
 import { findYieldProblem } from './find-yield-problem';
 import { RecipesRepository } from './recipes.repository';
 import { resolveIngredientList } from './resolve-ingredient-list';
@@ -28,17 +35,26 @@ interface RecipeContent {
 const buildNotFound = (): NotFoundException =>
   new NotFoundException({ code: ErrorCode.NotFound, message: 'Recipe not found' });
 
+const buildConflict = (message: string): ConflictException =>
+  new ConflictException({ code: ErrorCode.Conflict, message: [message] });
+
 const buildRefusal = (messageList: string[]): BadRequestException =>
   new BadRequestException({ code: ErrorCode.ValidationError, message: messageList });
 
 interface CheckedValues {
   ingredientList?: RecipeIngredientDto[];
   yield?: RecipeYieldDto | null;
+  dishId?: string;
 }
 
-const checkValues = ({ ingredientList = [], yield: recipeYield = null }: CheckedValues): void => {
+const checkValues = ({
+  ingredientList = [],
+  yield: recipeYield = null,
+  dishId,
+}: CheckedValues): void => {
   const problemList = [
     ...findIngredientProblemList(ingredientList),
+    ...findOwnDishProblemList({ dishId, ingredientList }),
     findYieldProblem(recipeYield),
   ].filter((problem) => problem !== null);
 
@@ -80,6 +96,26 @@ const fetchIngredientValues = async ({
   return valuesList;
 };
 
+const checkIsDishFree = async (
+  links: RecipeCaloriesRepository,
+  userId: string,
+  dishId: string,
+): Promise<void> => {
+  const [dish] = await links.findDishList(userId, [dishId]);
+
+  if (!dish) {
+    throw new NotFoundException({ code: ErrorCode.NotFound, message: ['dishId was not found'] });
+  }
+
+  if (dish.recipeId !== null) {
+    throw buildConflict('dishId must not have a recipe');
+  }
+
+  if (dish.isIngredient) {
+    throw buildConflict('dishId must not be an ingredient');
+  }
+};
+
 const checkHasContent = ({ ingredientList, stepList }: RecipeContent): void => {
   if (ingredientList.length === 0 && stepList.length === 0) {
     throw buildRefusal(['ingredientList and stepList must not both be empty']);
@@ -106,17 +142,28 @@ export class RecipesService {
   async create(userId: string, dto: CreateRecipeDto): Promise<RecipeResponseDto> {
     checkHasContent(dto);
     checkValues(dto);
+    const { name, stepList, yield: recipeYield = null, dishId = null } = dto;
 
     return this.repository.runInTransaction(async (repository, links) => {
       await links.lockPerson(userId);
-      const { name, stepList, yield: recipeYield = null } = dto;
+
+      if (dishId !== null) {
+        await checkIsDishFree(links, userId, dishId);
+      }
+
       const ingredientList = await fetchIngredientValues({
         links,
         userId,
         ingredientList: dto.ingredientList,
         storedList: [],
       });
-      const id = await repository.create(userId, { name, ingredientList, stepList, recipeYield });
+      const id = await repository.create(userId, {
+        name,
+        ingredientList,
+        stepList,
+        recipeYield,
+        dishId,
+      });
       await syncRecipeCalories(links, id);
 
       return this.readRecipe(repository, userId, id);

@@ -10,19 +10,21 @@ import { RecipeNewScreen } from '@supertool/surfaces/src/recipes/ui/RecipeNewScr
 
 interface Props {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export const generateMetadata = preparePageMetadata(`${I18N_NAMESPACE.recipesSurface}.new.title`);
 
 const NewRecipePage: FC<Props> = async (props) => {
-  const { locale } = await props.params;
+  const [{ locale }, searchParams] = await Promise.all([props.params, props.searchParams]);
 
   setRequestLocale(locale);
 
-  const { dishChoice } = await loadRecipeNewPage({ locale });
+  const { dishId, dishChoice } = await loadRecipeNewPage({ locale, searchParams });
 
   return (
     <RecipeNewScreen
+      dishId={dishId}
       dishChoice={dishChoice}
       saveRecipeAction={saveRecipe}
       addProductAction={addProduct}

@@ -34,18 +34,35 @@ import styles from './RecipeForm.module.scss';
 
 interface Props {
   recipe: RecipeResponseDto | null;
+  newRecipeDish?: DishResponseDto | null;
   dishList: DishResponseDto[] | null;
   saveAction: SaveRecipeAction;
   addProductAction: AddProductAction;
 }
 
-export const RecipeForm: FC<Props> = ({ recipe, dishList, saveAction, addProductAction }) => {
+const getCancelPath = ({ id, newDishId }: Record<'id' | 'newDishId', string | null>): string => {
+  if (id !== null) {
+    return getRecipePath(id);
+  }
+
+  return newDishId === null ? ROUTES.recipes : ROUTES.dishes;
+};
+
+export const RecipeForm: FC<Props> = ({
+  recipe,
+  newRecipeDish = null,
+  dishList,
+  saveAction,
+  addProductAction,
+}) => {
   const translate = useTranslations(I18N_NAMESPACE.recipeForm);
   const translateError = useTranslations(`${I18N_NAMESPACE.recipeForm}.errors`);
-  const form = useRecipeForm(recipe);
+  const form = useRecipeForm(recipe, newRecipeDish?.name);
   const id = recipe?.id ?? null;
+  const newDishId = newRecipeDish?.id ?? null;
   const { errorCode, isPending, dismissError, save } = useSaveRecipe({
     id,
+    dishId: newDishId,
     saveAction,
     onIngredientsRefused: (problemList) => {
       problemList.forEach(({ index, problem }) => {
@@ -83,9 +100,18 @@ export const RecipeForm: FC<Props> = ({ recipe, dishList, saveAction, addProduct
             <AlertDescription>{translate('ingredients.listFailed')}</AlertDescription>
           </Alert>
         )}
-        <IngredientFields loadedDishList={dishList ?? []} addProductAction={addProductAction} />
+        <IngredientFields
+          loadedDishList={(dishList ?? []).filter((dish) => dish.id !== newDishId)}
+          addProductAction={addProductAction}
+        />
         <YieldFields />
-        <CaloriesPreview />
+        <CaloriesPreview
+          dish={
+            newRecipeDish ??
+            dishList?.find((dish) => recipe !== null && dish.recipeId === recipe.id) ??
+            null
+          }
+        />
         <StepFields />
         <ContentError />
 
@@ -98,11 +124,7 @@ export const RecipeForm: FC<Props> = ({ recipe, dishList, saveAction, addProduct
         )}
 
         <div className={styles.actions}>
-          <Button
-            component={Link}
-            href={id === null ? ROUTES.recipes : getRecipePath(id)}
-            variant="outline"
-          >
+          <Button component={Link} href={getCancelPath({ id, newDishId })} variant="outline">
             {translate('cancel')}
           </Button>
           <Button ref={submitRef} type="submit" disabled={isPending}>

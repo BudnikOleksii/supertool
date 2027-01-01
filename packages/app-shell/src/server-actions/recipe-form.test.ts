@@ -29,6 +29,7 @@ it('saves a recipe with the ports of the request', async () => {
   expect(
     await saveRecipe({
       id: null,
+      dishId: null,
       values: {
         name: 'Borscht',
         ingredientList: [],

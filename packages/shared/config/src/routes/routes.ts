@@ -34,6 +34,11 @@ export const getRecipePath = (id: string): string => `${ROUTES.recipes}/${id}`;
 
 export const getRecipeEditPath = (id: string): string => `${getRecipePath(id)}/edit`;
 
+export const DISH_SEARCH_PARAM = 'dishId';
+
+export const getNewRecipeForDishPath = (dishId: string): string =>
+  `${ROUTES.recipesNew}?${DISH_SEARCH_PARAM}=${encodeURIComponent(dishId)}`;
+
 export const COPY_FROM_SEARCH_PARAM = 'copyFrom';
 
 export const SAVED_SEARCH_PARAM = 'saved';

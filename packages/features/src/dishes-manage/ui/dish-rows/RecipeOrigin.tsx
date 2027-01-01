@@ -9,7 +9,7 @@ import { getRecipePath } from '@supertool/config/src/routes/routes';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
-import styles from './RecipeOrigin.module.scss';
+import styles from './DishRecipe.module.scss';
 
 interface Props {
   name: string;

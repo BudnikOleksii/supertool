@@ -75,4 +75,13 @@ export class CreateRecipeDto {
   @IsObject()
   @ValidateNested()
   yield?: RecipeYieldDto | null;
+
+  @ApiPropertyOptional({
+    description:
+      'A dish of the list that becomes the dish of this recipe and takes its name. It must not have a recipe or be an ingredient of one',
+  })
+  @ValidateIf((_dto, value) => value !== undefined)
+  @IsString()
+  @IsNulFree()
+  dishId?: string;
 }

@@ -20,6 +20,9 @@ const MESSAGES = {
       link: 'From a recipe',
       open: 'From a recipe, open “{name}”',
       deleteHint: 'To delete the dish, delete its recipe first.',
+      add: 'Add recipe',
+      addFor: 'Add recipe for “{name}”',
+      ingredientHint: 'It is an ingredient of a recipe, so it cannot have its own.',
     },
     search: {
       label: 'Search dishes by name',

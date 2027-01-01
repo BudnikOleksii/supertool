@@ -28,6 +28,7 @@ const DISH: DishResponseDto = {
   calories: 85,
   recipeId: null,
   areCaloriesFromRecipe: false,
+  isIngredient: false,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
 };

@@ -70,7 +70,18 @@ afterEach(() => {
 
 describe('the pages with the form of a recipe', () => {
   it('read the dishes for a new recipe', async () => {
-    expect(await loadRecipeNewPage({ locale: LOCALE })).toEqual({ dishChoice: DISH_CHOICE });
+    expect(await loadRecipeNewPage({ locale: LOCALE, searchParams: {} })).toEqual({
+      dishId: null,
+      dishChoice: DISH_CHOICE,
+    });
+  });
+
+  it('take the dish of a new recipe from the address', async () => {
+    const searchParams = { dishId: 'dish-1' };
+
+    expect(await loadRecipeNewPage({ locale: LOCALE, searchParams })).toMatchObject({
+      dishId: 'dish-1',
+    });
   });
 
   it('read the recipe and the dishes for a change', async () => {
@@ -87,7 +98,8 @@ describe('the pages with the form of a recipe', () => {
     findAll.mockRejectedValue(FAILED_REQUEST_ERROR);
     findOne.mockResolvedValue(RECIPE);
 
-    expect(await loadRecipeNewPage({ locale: LOCALE })).toEqual({
+    expect(await loadRecipeNewPage({ locale: LOCALE, searchParams: {} })).toEqual({
+      dishId: null,
       dishChoice: { status: 'error' },
     });
     expect(await loadRecipeEditPage({ locale: LOCALE, id: ID })).toEqual({
@@ -114,7 +126,9 @@ describe('the pages with the form of a recipe', () => {
   it('open the sign-in without a session and read nothing', async () => {
     me.mockRejectedValue(SIGNED_OUT_ERROR);
 
-    await expect(loadRecipeNewPage({ locale: LOCALE })).rejects.toBe(REDIRECT_SIGNAL);
+    await expect(loadRecipeNewPage({ locale: LOCALE, searchParams: {} })).rejects.toBe(
+      REDIRECT_SIGNAL,
+    );
     await expect(loadRecipeEditPage({ locale: LOCALE, id: ID })).rejects.toBe(REDIRECT_SIGNAL);
     expect(findAll).not.toHaveBeenCalled();
     expect(findOne).not.toHaveBeenCalled();
