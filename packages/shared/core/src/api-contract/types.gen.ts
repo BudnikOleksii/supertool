@@ -628,7 +628,7 @@ export type UpdateRecipeDto = {
      */
     stepList?: Array<string>;
     /**
-     * null, or a new recipe without it, when nobody knows how much comes out
+     * null removes the stored yield; without the field it stays
      */
     yield?: RecipeYieldDto | null;
 };

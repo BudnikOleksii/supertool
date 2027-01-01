@@ -71,7 +71,7 @@ export class UpdateRecipeDto {
   @ApiPropertyOptional({
     type: RecipeYieldDto,
     nullable: true,
-    description: 'null, or a new recipe without it, when nobody knows how much comes out',
+    description: 'null removes the stored yield; without the field it stays',
   })
   @Type(() => RecipeYieldDto)
   @ValidateIf((_dto, value) => value !== undefined && value !== null)
