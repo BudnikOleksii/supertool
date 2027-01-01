@@ -16,7 +16,7 @@ vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn() }));
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {
   const { TestLink } = await import('./test-support/TestLink');
 
-  return { Link: TestLink };
+  return { Link: TestLink, useRouter: () => ({ push: vi.fn() }) };
 });
 
 const VIEW = { type: 'expense', sortBy: 'amount', sortOrder: 'asc' } as const;

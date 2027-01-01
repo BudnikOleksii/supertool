@@ -10,11 +10,11 @@ import type {
   TransactionResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
 import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
-import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
 
 import type { TransactionFormValues } from '../../model/transaction-form-schema';
-import type { TransactionFormTarget } from './use-transaction-save';
+import type { TransactionFormTarget } from './send-form-request';
+import type { UseTransactionSaveParams } from './use-transaction-save';
 
 import { transactionFormSchema } from '../../model/transaction-form-schema';
 import { useNextTransaction } from './use-next-transaction';
@@ -24,12 +24,9 @@ const FIELD_NAME_LIST_IN_SCREEN_ORDER = ['amount', 'currency', 'categoryId', 'da
 
 export type FieldNameInScreenOrder = (typeof FIELD_NAME_LIST_IN_SCREEN_ORDER)[number];
 
-interface UseTransactionFormParams {
+interface UseTransactionFormParams extends UseTransactionSaveParams {
   categoryList: CategoryResponseDto[];
   defaultCurrency: string | null;
-  view: TransactionViewParams;
-  listQuery: Record<string, string>;
-  target: TransactionFormTarget;
 }
 
 const getPrefillValues = (
@@ -71,9 +68,8 @@ const getDefaultValues = (
 export const useTransactionForm = ({
   categoryList,
   defaultCurrency,
-  view,
-  listQuery,
   target,
+  ...saveParams
 }: UseTransactionFormParams) => {
   const {
     register,
@@ -111,12 +107,8 @@ export const useTransactionForm = ({
     }
   }, [validCategoryIdSet, getValues, setValue]);
 
-  const { state, visibleState, isPending, dismissMessage, handleFormSubmit } = useTransactionSave({
-    view,
-    listQuery,
-    target,
-  });
-  const { statusRef, amountField } = useNextTransaction({ state, register, getValues, reset });
+  const { result, ...transactionSave } = useTransactionSave({ target, ...saveParams });
+  const { statusRef, amountField } = useNextTransaction({ result, register, getValues, reset });
 
   return {
     register,
@@ -126,11 +118,8 @@ export const useTransactionForm = ({
     control,
     errors,
     isEditing: 'transaction' in target,
-    isPending,
-    visibleState,
     selectedType,
-    dismissMessage,
-    handleFormSubmit,
+    ...transactionSave,
     handleInvalidSubmit: (submitErrors: FieldErrors<TransactionFormValues>) => {
       const firstWrongName = FIELD_NAME_LIST_IN_SCREEN_ORDER.find((name) => submitErrors[name]);
 

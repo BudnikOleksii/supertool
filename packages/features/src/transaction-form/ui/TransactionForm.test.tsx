@@ -11,15 +11,20 @@ import type {
 } from '@supertool/core/src/api-contract/types.gen';
 import { getTodayDate } from '@supertool/core/src/primitives/date/get-today-date';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { ErrorCatcher } from '@supertool/port-fakes/src/ErrorCatcher';
 import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
 import type { CreateTransactionAction } from '../api/create-create-transaction-action';
+import type { OpenSavedTransactionAction } from '../api/create-open-saved-transaction-action';
 import type { UpdateTransactionAction } from '../api/create-update-transaction-action';
 import type { SavedTransaction, TransactionFormState } from '../model/transaction-form-state';
 
 import { TransactionForm } from './TransactionForm';
 
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
+  useRouter: () => ({ push }),
   Link: ({
     href,
     children,
@@ -56,6 +61,7 @@ const MESSAGES = {
     noteLabel: 'Note',
     notePlaceholder: 'Optional note',
     cancel: 'Cancel',
+    done: 'Done',
     submitAndAddAnother: 'Save and add another',
     submit: 'Add transaction',
     save: 'Save changes',
@@ -77,6 +83,7 @@ const UKRAINIAN_MESSAGES = {
   ...MESSAGES,
   transactionForm: {
     ...MESSAGES.transactionForm,
+    done: 'Готово',
     submitAndAddAnother: 'Зберегти й додати ще',
     saved: 'Збережено: {amount}, {category}, {date}',
   },
@@ -98,6 +105,7 @@ const REFUSED_AMOUNT_LIST = ['1,234.50', '1.234,50', '1,2,3', '1,234'];
 
 const createAction = vi.fn<CreateTransactionAction>();
 const updateAction = vi.fn<UpdateTransactionAction>();
+const openSavedAction = vi.fn<OpenSavedTransactionAction>();
 
 const TIMESTAMP = '2025-02-03T00:00:00.000Z';
 
@@ -145,6 +153,7 @@ const renderCreateForm = (locale?: string, defaultCurrency: string | null = 'USD
   renderForm(
     <TransactionForm
       createAction={createAction}
+      openSavedAction={openSavedAction}
       categoryList={CATEGORY_LIST}
       defaultCurrency={defaultCurrency}
       view={VIEW}
@@ -158,6 +167,7 @@ const renderCopyForm = (locale?: string): void => {
   renderForm(
     <TransactionForm
       createAction={createAction}
+      openSavedAction={openSavedAction}
       categoryList={CATEGORY_LIST}
       defaultCurrency={null}
       view={VIEW}
@@ -652,7 +662,13 @@ describe.each(PLACE_LIST)('a form opened from $place', ({ listQuery, listPeriod 
 
   it('sends its place with a new transaction', async () => {
     createAction.mockResolvedValue({ status: 'success' });
-    renderForm(<TransactionForm {...formProps} createAction={createAction} />);
+    renderForm(
+      <TransactionForm
+        {...formProps}
+        createAction={createAction}
+        openSavedAction={openSavedAction}
+      />,
+    );
     typeAmount('10');
     chooseOption(getCategoryField(), 'Food');
 
@@ -669,6 +685,7 @@ describe.each(PLACE_LIST)('a form opened from $place', ({ listQuery, listPeriod 
       <TransactionForm
         {...formProps}
         createAction={createAction}
+        openSavedAction={openSavedAction}
         copyFrom={EXISTING_TRANSACTION}
       />,
     );
@@ -698,7 +715,13 @@ describe.each(PLACE_LIST)('a form opened from $place', ({ listQuery, listPeriod 
   });
 
   it('leads back to its place with "Cancel"', () => {
-    renderForm(<TransactionForm {...formProps} createAction={createAction} />);
+    renderForm(
+      <TransactionForm
+        {...formProps}
+        createAction={createAction}
+        openSavedAction={openSavedAction}
+      />,
+    );
 
     expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe(
       `/transactions?${new URLSearchParams(listQuery).toString()}`,
@@ -999,9 +1022,12 @@ describe('a save without an answer', () => {
 const ADD_ANOTHER_NAME = 'Save and add another';
 const ADD_ANOTHER_NAME_BY_LOCALE = { en: ADD_ANOTHER_NAME, uk: 'Зберегти й додати ще' };
 const ADD_NAME = 'Add transaction';
+const DONE_NAME = 'Done';
 const TWICE = 2;
 
 const SAVED_TRANSACTION: SavedTransaction = {
+  id: 'saved-1',
+  type: 'expense',
   amountText: 'UAH 250.00',
   categoryLabel: 'Food / Groceries',
   date: '2026-12-30',
@@ -1437,11 +1463,303 @@ describe('a press of the mouse on an action of the form', () => {
     { action: '"Cancel"', role: 'link', name: 'Cancel' },
     { action: '"Save and add another"', role: 'button', name: ADD_ANOTHER_NAME },
     { action: '"Add transaction"', role: 'button', name: ADD_NAME },
-  ])('leaves the focus in the field: $action', ({ role, name }) => {
-    renderCreateForm();
+    { action: '"Done"', role: 'button', name: DONE_NAME, renderTarget: saveFirstTransaction },
+  ])('leaves the focus in the field: $action', async ({ role, name, renderTarget }) => {
+    vi.useFakeTimers();
+    await (renderTarget ?? renderCreateForm)();
 
     const isFocusMoved = fireEvent.mouseDown(screen.getByRole(role, { name }));
 
     expect(isFocusMoved).toBe(false);
+  });
+});
+
+const UKRAINIAN_DONE_NAME = 'Готово';
+const NEW_FORM_LIST = [
+  { form: 'a new', renderTarget: renderFilledCreateForm },
+  { form: 'a copied', renderTarget: renderCopyForm },
+];
+const MARCH_TRANSACTION = { id: 'march', date: '2024-03-08', type: 'expense' } as const;
+const JANUARY_TRANSACTION = { id: 'january', date: '2024-01-05', type: 'income' } as const;
+const FIRST_PAGE_QUERY = { period: '2024-03', ...VIEW };
+
+const getActionTextList = (addAnotherName: string): (string | null)[] =>
+  [...(screen.getByRole('button', { name: addAnotherName }).parentElement?.children ?? [])].map(
+    ({ textContent }) => textContent,
+  );
+
+const saveNext = async (transaction: Partial<SavedTransaction>): Promise<void> => {
+  createAction.mockResolvedValueOnce(answerSaved(transaction));
+  fillNextTransaction();
+  await saveAndRunTimers(ADD_ANOTHER_NAME);
+};
+
+const saveMarchTransaction = async (): Promise<void> => {
+  renderFilledCreateForm();
+  await saveNext(MARCH_TRANSACTION);
+};
+
+const holdDone = (): (() => Promise<void>) => {
+  const request = prepareDeferred<void>();
+  openSavedAction.mockImplementationOnce(async () => {
+    await request.promise;
+    throw LOST_CONNECTION;
+  });
+  const loseRequest = async (): Promise<void> => {
+    request.resolve();
+    await runTimers();
+  };
+  onTestFinished(async () => {
+    await act(async () => {
+      request.resolve();
+      await request.promise;
+    });
+  });
+
+  return loseRequest;
+};
+
+const getOpenedTransactionList = (): unknown[] =>
+  openSavedAction.mock.calls.map(([{ transaction }]) => transaction);
+
+describe('the way out of the form after "Save and add another"', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  describe.each(NEW_FORM_LIST)('in the form of $form transaction', ({ renderTarget }) => {
+    it('is "Done" in place of "Cancel" after a successful save', async () => {
+      createAction.mockResolvedValueOnce(answerSaved());
+      renderTarget();
+
+      await saveAndRunTimers(ADD_ANOTHER_NAME);
+
+      expect(getActionTextList(ADD_ANOTHER_NAME)).toEqual([DONE_NAME, ADD_ANOTHER_NAME, ADD_NAME]);
+      screen.getByRole('button', { name: DONE_NAME });
+      expect(screen.queryByText('Cancel')).toBeNull();
+    });
+
+    it('stays "Cancel" after a first save that fails', async () => {
+      createAction.mockResolvedValueOnce({ status: 'error', code: 'NOT_FOUND' });
+      renderTarget();
+
+      await saveAndRunTimers(ADD_ANOTHER_NAME);
+
+      expect(getAlertTextList()).toEqual(['It could not be found.']);
+      screen.getByRole('link', { name: 'Cancel' });
+      expect(screen.queryByText(DONE_NAME)).toBeNull();
+    });
+
+    it('stays "Cancel" after a first save with a wrong value', async () => {
+      renderTarget();
+      typeAmount('');
+
+      await saveAndRunTimers(ADD_ANOTHER_NAME);
+
+      expect(getAlertTextList()).toEqual(['Enter a positive amount.']);
+      screen.getByRole('link', { name: 'Cancel' });
+      expect(screen.queryByText(DONE_NAME)).toBeNull();
+    });
+  });
+
+  it('is called "Готово" in Ukrainian', async () => {
+    createAction.mockResolvedValueOnce(answerSaved());
+    renderCopyForm('uk');
+
+    await saveAndRunTimers(ADD_ANOTHER_NAME_BY_LOCALE.uk);
+
+    screen.getByRole('button', { name: UKRAINIAN_DONE_NAME });
+    expect(screen.queryByText('Cancel')).toBeNull();
+  });
+
+  it('is always "Cancel" in the form of an edited transaction', async () => {
+    updateAction.mockResolvedValueOnce({ status: 'success' });
+    renderEditForm();
+
+    await saveAndRunTimers('Save changes');
+
+    screen.getByRole('link', { name: 'Cancel' });
+    expect(screen.queryByText(DONE_NAME)).toBeNull();
+  });
+});
+
+describe('"Done"', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  it.each([
+    {
+      failure: 'is refused',
+      fail: () => createAction.mockResolvedValueOnce({ status: 'error', code: 'NOT_FOUND' }),
+    },
+    {
+      failure: 'gets no answer',
+      fail: () => createAction.mockRejectedValueOnce(LOST_CONNECTION),
+    },
+    {
+      failure: 'finds the session over',
+      fail: () => createAction.mockResolvedValueOnce({ status: 'error', code: 'UNAUTHORIZED' }),
+    },
+  ])('leads to the earlier transaction when a later save $failure', async ({ fail }) => {
+    openSavedAction.mockRejectedValueOnce(LOST_CONNECTION);
+    await saveMarchTransaction();
+    fail();
+    fillNextTransaction();
+    await saveAndRunTimers(ADD_ANOTHER_NAME);
+
+    await saveAndRunTimers(DONE_NAME);
+
+    expect(getOpenedTransactionList()).toEqual([MARCH_TRANSACTION]);
+  });
+
+  it('opens the one saved last, not the latest date, and saves nothing', async () => {
+    openSavedAction.mockRejectedValueOnce(LOST_CONNECTION);
+    await saveMarchTransaction();
+    await saveNext(JANUARY_TRANSACTION);
+    fillNextTransaction();
+    typeDate('2024-02-02');
+
+    await saveAndRunTimers(DONE_NAME);
+
+    expect(openSavedAction).toHaveBeenCalledExactlyOnceWith({
+      transaction: JANUARY_TRANSACTION,
+      view: VIEW,
+      listPeriod: LIST_PERIOD,
+      locale: 'en',
+    });
+    expect(createAction).toHaveBeenCalledTimes(TWICE);
+  });
+
+  it.each([
+    { place: 'the month', listQuery: LIST_QUERY, query: FIRST_PAGE_QUERY },
+    {
+      place: 'all months',
+      listQuery: ALL_MONTHS_QUERY,
+      query: { period: '2025-02', allMonths: 'true', ...VIEW },
+    },
+  ])('opens the first page of $place when it gets no answer', async ({ listQuery, query }) => {
+    createAction.mockResolvedValueOnce(answerSaved(MARCH_TRANSACTION));
+    openSavedAction.mockRejectedValueOnce(LOST_CONNECTION);
+    renderForm(
+      <TransactionForm
+        createAction={createAction}
+        openSavedAction={openSavedAction}
+        categoryList={CATEGORY_LIST}
+        defaultCurrency={null}
+        view={VIEW}
+        listQuery={listQuery}
+        copyFrom={EXISTING_TRANSACTION}
+      />,
+    );
+    await saveAndRunTimers(ADD_ANOTHER_NAME);
+
+    await saveAndRunTimers(DONE_NAME);
+
+    expect(push).toHaveBeenCalledExactlyOnceWith({ pathname: '/transactions', query });
+    expect(getAlertTextList()).toEqual([]);
+  });
+
+  it('follows the redirect of its action, and opens no other page', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => {
+      consoleSpy.mockRestore();
+    });
+    const digest = 'NEXT_REDIRECT;push;/transactions?page=2;307;';
+    createAction.mockResolvedValueOnce(answerSaved());
+    openSavedAction.mockRejectedValueOnce(Object.assign(new Error('NEXT_REDIRECT'), { digest }));
+    renderForm(
+      <ErrorCatcher>
+        <TransactionForm
+          createAction={createAction}
+          openSavedAction={openSavedAction}
+          categoryList={CATEGORY_LIST}
+          defaultCurrency={null}
+          view={VIEW}
+          listQuery={LIST_QUERY}
+          copyFrom={EXISTING_TRANSACTION}
+        />
+      </ErrorCatcher>,
+    );
+    await saveAndRunTimers(ADD_ANOTHER_NAME);
+
+    await saveAndRunTimers(DONE_NAME);
+
+    screen.getByText(digest);
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+
+const pressDoneAndThen = async (press: () => void): Promise<void> => {
+  act(() => {
+    screen.getByRole('button', { name: DONE_NAME }).click();
+    press();
+  });
+  await runTimers();
+};
+
+describe('"Done" and a save at the same time', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  it.each<{ end: string; answer: TransactionFormState; opened: unknown }>([
+    { end: 'is saved', answer: answerSaved(JANUARY_TRANSACTION), opened: JANUARY_TRANSACTION },
+    { end: 'fails', answer: { status: 'error', code: 'NOT_FOUND' }, opened: MARCH_TRANSACTION },
+  ])('waits for the save that runs, which $end', async ({ answer, opened }) => {
+    openSavedAction.mockRejectedValueOnce(LOST_CONNECTION);
+    await saveMarchTransaction();
+    const answerRequest = holdNextRequest();
+    fillNextTransaction();
+    await saveAndRunTimers(ADD_ANOTHER_NAME);
+
+    await saveAndRunTimers(DONE_NAME);
+    expect(openSavedAction).not.toHaveBeenCalled();
+    await answerRequest(answer);
+
+    expect(getOpenedTransactionList()).toEqual([opened]);
+  });
+
+  it('asks once with two presses, and can be pressed again after the end', async () => {
+    const loseRequest = holdDone();
+    await saveMarchTransaction();
+
+    await pressWithoutWait(DONE_NAME, DONE_NAME);
+    await loseRequest();
+    expect(openSavedAction).toHaveBeenCalledOnce();
+
+    openSavedAction.mockRejectedValueOnce(LOST_CONNECTION);
+    await saveAndRunTimers(DONE_NAME);
+    expect(openSavedAction).toHaveBeenCalledTimes(TWICE);
+  });
+
+  it.each([ADD_ANOTHER_NAME, ADD_NAME])(
+    'sends nothing with "%s" after the press, and keeps the values and the message',
+    async (name) => {
+      const loseRequest = holdDone();
+      await saveMarchTransaction();
+      fillNextTransaction();
+
+      await pressDoneAndThen(() => {
+        screen.getByRole('button', { name }).click();
+      });
+      expectSaveButtons({ isDisabled: true });
+      expect(screen.getByRole('button', { name: DONE_NAME })).toHaveProperty('disabled', false);
+      await loseRequest();
+
+      expect(createAction).toHaveBeenCalledOnce();
+      expect(getStatusText()).not.toBe('');
+      expectNextTransaction(getTodayDate());
+    },
+  );
+
+  it('does not let the browser submit the form while it runs', async () => {
+    holdDone();
+    await saveMarchTransaction();
+    await saveAndRunTimers(DONE_NAME);
+    const form = screen.getByLabelText('Amount').closest('form');
+
+    expect(form !== null && fireEvent.submit(form)).toBe(false);
+    expect(getAlertTextList()).toEqual([]);
   });
 });

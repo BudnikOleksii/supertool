@@ -216,7 +216,13 @@ describe('a create that stays in the form', () => {
 
       expect(await createTransaction({ ...STAY_INPUT, locale })).toStrictEqual({
         status: 'saved',
-        transaction: { amountText, categoryLabel, date: '2025-02-03' },
+        transaction: {
+          id: 'transaction-1',
+          type: 'expense',
+          amountText,
+          categoryLabel,
+          date: '2025-02-03',
+        },
       });
     },
   );

@@ -10,7 +10,7 @@ The action is `createOpenSavedTransactionAction` in `api/create-open-saved-trans
 
 ## The address of the first page has one home
 
-When the action itself gets no answer, the browser has to open the first page of the month (behaviour 5). The query of the redirect moves out of `redirect-to-saved-transaction.ts` into `model/build-saved-transaction-query.ts` (`date`, `listPeriod`, `view`, `page`), without `server-only`. The redirect uses it with the page it found, the browser with `FIRST_PAGE` and `router.push`. `requestAction` lets the redirect through and turns a lost request into an error state, so any returned state means "open the first page".
+When the action itself gets no answer, the browser has to open the first page of the month (behaviour 5). The query of the redirect moves out of `redirect-to-saved-transaction.ts` into `model/build-saved-transaction-query.ts` (`date`, `listPeriod`, `view`, `page`), without `server-only`. The redirect uses it with the page it found, the browser with `FIRST_PAGE` and `router.push` (in `TransactionForm.tsx`, because a hook does not navigate: `slice-boundaries/hook-reactions`). `requestAction` lets the redirect through and turns a lost request into an error state, so any returned state means "open the first page".
 
 ## Saves and "Done" share one queue
 

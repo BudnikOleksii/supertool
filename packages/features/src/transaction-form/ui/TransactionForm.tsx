@@ -13,7 +13,7 @@ import { CategoryPicker } from '@supertool/entities/src/category/ui/CategoryPick
 import { ActionErrorMessage } from '@supertool/entities/src/session/ui/ActionErrorMessage';
 import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { TRANSACTION_TYPE_LIST } from '@supertool/entities/src/transaction/model/transaction-type';
-import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
+import { Link, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Alert, AlertDescription } from '@supertool/ui/src/alert/Alert';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Combobox } from '@supertool/ui/src/combobox/Combobox';
@@ -29,8 +29,8 @@ import {
 import { Input } from '@supertool/ui/src/input/Input';
 
 import type { AfterSave } from '../api/create-create-transaction-action';
+import type { TransactionFormTarget } from './transaction-form/send-form-request';
 import type { FieldNameInScreenOrder } from './transaction-form/use-transaction-form';
-import type { TransactionFormTarget } from './transaction-form/use-transaction-save';
 
 import { SavedTransactionMessage } from './transaction-form/SavedTransactionMessage';
 import { useTransactionForm } from './transaction-form/use-transaction-form';
@@ -63,6 +63,7 @@ export const TransactionForm: FC<Props> = ({
 }) => {
   const translate = useTranslations(I18N_NAMESPACE.transactionForm);
   const translateError = useTranslations(`${I18N_NAMESPACE.transactionForm}.errors`);
+  const router = useRouter();
   const {
     register,
     amountField,
@@ -72,12 +73,24 @@ export const TransactionForm: FC<Props> = ({
     errors,
     isEditing,
     isPending,
+    hasSaved,
     visibleState,
     selectedType,
     dismissMessage,
+    checkIsLeaving,
     handleFormSubmit,
+    handleDoneClick,
     handleInvalidSubmit,
-  } = useTransactionForm({ categoryList, defaultCurrency, view, listQuery, target });
+  } = useTransactionForm({
+    categoryList,
+    defaultCurrency,
+    view,
+    listQuery,
+    target,
+    onDoneWithoutAnswer: (query) => {
+      router.push({ pathname: ROUTES.transactions, query });
+    },
+  });
 
   const typeOptionList = TRANSACTION_TYPE_LIST.map((type) => ({
     value: type,
@@ -88,6 +101,12 @@ export const TransactionForm: FC<Props> = ({
     errors[name]?.message ? ERROR_ID_BY_FIELD[name] : undefined;
 
   const save = async (event: SyntheticEvent, afterSave: AfterSave): Promise<void> => {
+    event.preventDefault();
+
+    if (checkIsLeaving()) {
+      return;
+    }
+
     dismissMessage();
 
     await handleSubmit((values) => {
@@ -288,14 +307,20 @@ export const TransactionForm: FC<Props> = ({
       )}
 
       <div className={styles.actions}>
-        <Button
-          component={Link}
-          href={{ pathname: ROUTES.transactions, query: listQuery }}
-          variant="outline"
-          onMouseDown={handleActionMouseDown}
-        >
-          {translate('cancel')}
-        </Button>
+        {hasSaved ? (
+          <Button variant="outline" onMouseDown={handleActionMouseDown} onClick={handleDoneClick}>
+            {translate('done')}
+          </Button>
+        ) : (
+          <Button
+            component={Link}
+            href={{ pathname: ROUTES.transactions, query: listQuery }}
+            variant="outline"
+            onMouseDown={handleActionMouseDown}
+          >
+            {translate('cancel')}
+          </Button>
+        )}
         {!isEditing && (
           <Button
             disabled={isPending}

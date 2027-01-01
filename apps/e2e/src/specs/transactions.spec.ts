@@ -4,6 +4,7 @@ import { expect } from '@playwright/test';
 
 import type { TransactionDraft } from '../support/fill-expense';
 import type { FormField } from '../support/form-field';
+import type { ImportRow } from '../support/import-rows';
 
 import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
 import { ACCOUNT_CURRENCY } from '../support/account';
@@ -24,6 +25,7 @@ import {
   expectMessageUnderField,
   getFormField,
 } from '../support/form-field';
+import { buildIncomeRow, importRows } from '../support/import-rows';
 import {
   chooseLongCategory,
   createLongCategory,
@@ -336,39 +338,10 @@ const getSpaceBeforeText = (icon: Locator): Promise<number> =>
     return range.getBoundingClientRect().left - element.getBoundingClientRect().right;
   });
 
-interface ImportRow {
-  Date: string;
-  Category: string;
-  Subcategory?: string;
-  Type: string;
-  Amount: string;
-  Currency: string;
-}
-
-const buildIncomeRow = (day: string, amount: string): ImportRow => ({
-  Date: `${day} 09:00:00`,
-  Category: 'Salary',
-  Type: 'Income',
-  Amount: amount,
-  Currency: 'UAH',
-});
-
 const buildMarchRowList = (rowCount: number) =>
   Array.from({ length: rowCount }, (_row, index) =>
     buildIncomeRow('03/01/2024', `${index + ONE_ROW}.00`),
   );
-
-const importRows = async (page: Page, rowList: ImportRow[]): Promise<void> => {
-  await page.goto('/transactions/import');
-  await page.locator('input[type="file"]').setInputFiles({
-    name: 'income.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(rowList)),
-  });
-  await page.getByRole('button', { name: 'Preview import' }).click();
-  await page.getByRole('button', { name: `Import ${rowList.length} transactions` }).click();
-  await expect(page.getByText(`Transactions imported: ${rowList.length}`)).toBeVisible();
-};
 
 const importIncomeRows = async (page: Page, rowCount: number): Promise<void> => {
   await importRows(page, buildMarchRowList(rowCount));

@@ -1,6 +1,9 @@
+import type { TransactionType } from '@supertool/core/src/api-contract/types.gen';
 import type { AppErrorCode } from '@supertool/core/src/app-error/app-error';
 
 export interface SavedTransaction {
+  id: string;
+  type: TransactionType;
   amountText: string;
   categoryLabel: string;
   date: string;

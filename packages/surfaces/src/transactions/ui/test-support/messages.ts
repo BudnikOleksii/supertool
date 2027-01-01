@@ -117,6 +117,7 @@ export const MESSAGES = {
     noteLabel: 'Note',
     notePlaceholder: 'Optional note',
     cancel: 'Cancel',
+    done: 'Done',
     submitAndAddAnother: 'Save and add another',
     submit: 'Save the new transaction',
     save: 'Save changes',

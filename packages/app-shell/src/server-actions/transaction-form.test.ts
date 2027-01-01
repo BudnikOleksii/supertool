@@ -6,17 +6,20 @@ import type { BackendApi } from '@supertool/core/src/ports/backend-api';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { createTransaction, updateTransaction } from './transaction-form';
+import { createTransaction, openSavedTransaction, updateTransaction } from './transaction-form';
 
-const { createServerPorts } = vi.hoisted(() => ({
+const { createServerPorts, redirect } = vi.hoisted(() => ({
+  redirect: vi.fn(),
   createServerPorts: vi.fn<() => Promise<Pick<ServerPorts, 'backendApi'>>>(),
 }));
 
 vi.mock('server-only', () => ({}));
 
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+
 vi.mock('../composition/create-server-ports', () => ({ createServerPorts }));
 
-vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect: vi.fn() }));
+vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 
 const NOT_FOUND = new AppError({ code: ErrorCode.NotFound, message: 'Not found' });
 const BODY = {
@@ -35,6 +38,7 @@ const INPUT = {
 
 const create = vi.fn<BackendApi['transactions']['create']>();
 const update = vi.fn<BackendApi['transactions']['update']>();
+const findAll = vi.fn<BackendApi['transactions']['findAll']>();
 
 describe('the actions of the transaction form', () => {
   afterEach(() => {
@@ -56,5 +60,25 @@ describe('the actions of the transaction form', () => {
     });
     expect(create).toHaveBeenCalledExactlyOnceWith(BODY);
     expect(update).toHaveBeenCalledExactlyOnceWith('transaction-1', BODY);
+  });
+
+  it('opens a saved transaction with the ports of the request', async () => {
+    findAll.mockResolvedValue({ data: [], meta: { page: 1, limit: 100, total: 0 } });
+    createServerPorts.mockResolvedValue(
+      createFakeServerPorts({ backendApi: { transactions: { findAll } } }),
+    );
+
+    await openSavedTransaction({
+      transaction: { id: 'transaction-1', date: BODY.date, type: BODY.type },
+      view: INPUT.view,
+      listPeriod: INPUT.listPeriod,
+      locale: INPUT.locale,
+    });
+
+    expect(findAll).toHaveBeenCalledOnce();
+    expect(redirect).toHaveBeenCalledExactlyOnceWith({
+      href: { pathname: '/transactions', query: { period: '2025-02', ...INPUT.view } },
+      locale: 'en',
+    });
   });
 });
