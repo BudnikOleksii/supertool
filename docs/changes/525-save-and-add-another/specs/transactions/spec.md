@@ -61,7 +61,7 @@ The form of a new or a copied transaction SHALL offer "Save and add another" bet
 
 ### Requirement: The transaction form names the transaction saved last
 
-After a save with "Save and add another" a message at the start of the form, above the type, SHALL name the amount with the currency, the category and the date with day, month and year of the saved transaction, in the formats of the list and in the language of the user. It SHALL name only the transaction saved last, and SHALL go away as soon as the user saves again, also when that save fails or a value is wrong. A screen reader SHALL announce it after every such save. The message and the amount SHALL both be visible after the save without scrolling by the user. The message and the form SHALL stay when the data of the page cannot be read again after the save.
+After a save with "Save and add another" a message at the start of the form, above the type, SHALL name the amount with the currency, the category and the date with day, month and year of the saved transaction, in the formats of the list and in the language of the user. It SHALL name only the transaction saved last, and SHALL go away as soon as the user saves again, also when that save fails or a value is wrong. A screen reader SHALL announce it after every such save. The message and the amount SHALL both be visible after the save without scrolling by the user. The message and the form SHALL stay when the categories or the source of the copy cannot be read again after the save.
 
 #### Scenario: The message after a save
 
@@ -95,10 +95,10 @@ After a save with "Save and add another" a message at the start of the form, abo
 - WHEN a transaction of it is saved with "Save and add another"
 - THEN the name wraps inside the message, and the page does not scroll sideways
 
-#### Scenario: The source of a copy cannot be read after the save
+#### Scenario: The source of a copy or the categories cannot be read after the save
 
 - GIVEN a form opened by "Duplicate"
-- WHEN the copy is saved with "Save and add another" and the source cannot be read again at that moment
+- WHEN the copy is saved with "Save and add another" and the source or the categories cannot be read again at that moment
 - THEN the form for the next transaction and the message stay
 
 ### Requirement: A transaction saved for the next one is in every view opened next

@@ -8,11 +8,11 @@ The input of the create action gets `afterSave: 'openList' | 'stayInForm'`. With
 
 Enter presses the first submit button of the document, and the new button stands before "Add transaction". So it has `type="button"` and an `onClick` that runs the same steps as the submit of the form: dismiss the message, validate, save or focus the first wrong field. It has the same `onMouseDown` as "Add transaction".
 
-`isPending` disables the buttons only after the validation, which is asynchronous. A ref, set when the first valid save starts and cleared when its request ends, drops a second press that comes before that.
+`isPending` disables the buttons only after the validation, which is asynchronous. A ref, set when the first valid save starts and cleared when its request ends, drops a second press that comes before that. It guards the edit form too, which shares the hook.
 
 ## The form after the save
 
-An effect on the new `saved` state does, in this order: `reset` with the current type, currency and date and with `''` for the rest (never `undefined`), `setFocus('amount')`, and `scrollIntoView({ block: 'nearest' })` of the message. `nearest` after the focus brings the message back when the browser scrolled only as far as the amount. Nothing remounts the form with a `key`: the date would fall back to today.
+An effect on the new `saved` state does, in this order: `reset` with the current type, currency and date and with `''` for the rest (never `undefined`), `setFocus('amount')`, and `scrollIntoView({ block: 'nearest' })` of the message. `nearest` after the focus brings the message back when the browser scrolled only as far as the amount. The fields stay open while a save runs, as today. The `reset` is intended for a value changed in that time too: a changed type, currency or date is kept, because the current value is read when the answer comes, and a changed amount, category or note is emptied. The message names what was saved. Nothing remounts the form with a `key`: the date would fall back to today.
 
 ## The live region is always there
 

@@ -5,7 +5,7 @@ Story: #525
 Files that change:
 
 - `packages/features/src/transaction-form/`: `api/create-create-transaction-action.ts`, `model/transaction-form-state.ts` (new), `ui/TransactionForm.tsx`, `ui/TransactionForm.module.scss`, `ui/transaction-form/use-transaction-form.ts`, a private component for the message in `ui/transaction-form/`, and the tests
-- `packages/app-shell/src/server-actions/transaction-form.ts` (the type of the result)
+- `packages/app-shell/src/server-actions/`: `transaction-form.ts` (the type of the result), `transaction-form.test.ts` (its `INPUT` needs `afterSave`)
 - `packages/surfaces/src/transactions/ui/`: `TransactionNewScreen.tsx`, its test, `transaction-new-screen/` (new), `test-support/messages.ts`
 - `apps/money-tracker/messages/{en,uk}/transaction-form.json`
 - `apps/e2e/src/specs/save-and-add-another.spec.ts` (new), `apps/e2e/src/support/` (`fillExpense` moves there from `transactions.spec.ts`)
@@ -23,13 +23,13 @@ Nothing changes in `apps/api`, in the contract types, in `redirect-to-saved-tran
 | B2 | form test (2.2), action test (1.2), e2e (4.2) |
 | B3 | form test (2.2, the copy), e2e (4.4) |
 | B4 | form test (2.3), both languages; e2e (4.2) |
-| B5 | form test (2.4); Enter: e2e (4.5) |
+| B5 | form test (2.4): either button and Enter; Enter with a wrong value while the form stays open: e2e (4.5) |
 | B6 | form test (2.3, 2.4): one `role="status"` element is in the form before, during and after a save, is empty while a save runs, and is filled again with the same text |
 | B7 | e2e (4.5); action test (the existing tests of the redirect, with `openList`); form test (2.5) |
 | B8 | form test (2.6), e2e (4.6) |
 | B9 | form test (2.7), e2e (4.6) |
 | B10 | form test (2.8), e2e (4.7); "Add transaction": "a save without an answer" and `expired-session.spec.ts` (exist) |
-| B11 | e2e (4.3, 4.4) |
+| B11 | opened again after a save dated in the past: e2e (4.3); reloaded after a save dated in the past, and the copy filled in again: e2e (4.4) |
 | B12 | action test (1.2), e2e (4.3, 4.8) |
 | A1 | this table |
 | A2 | 4.2 |
@@ -44,7 +44,7 @@ Nothing changes in `apps/api`, in the contract types, in `redirect-to-saved-tran
 
 ## 1. The action
 
-- [ ] 1.1 `afterSave` in `CreateTransactionInput` and the type of the result (`design.md`). The existing action tests send `openList` and stay green.
+- [ ] 1.1 `afterSave` in `CreateTransactionInput` and the type of the result (`design.md`). The existing action tests and `transaction-form.test.ts` of `app-shell` send `openList` and stay green.
 - [ ] 1.2 Test, then code: with `stayInForm` one transaction is created, `revalidatePath('/transactions')` is called, `redirect` and `findAll` are not, and the result names the saved amount (`'12.50'` for the typed `12,5`), currency, date and category with its parent.
 - [ ] 1.3 Test: with `stayInForm` invalid input and an API error give the same error states as with `openList`, without `revalidatePath`.
 
@@ -55,9 +55,9 @@ The tests stub `HTMLElement.prototype.scrollIntoView`: jsdom has none.
 - [ ] 2.1 The button and its texts: "Save and add another" / "Зберегти й додати ще". Test: the order "Cancel", "Save and add another", "Add transaction" in the new and the copied form; the edit form has no such button and no status element.
 - [ ] 2.2 After a successful save: type, currency and date are kept (test with income, a currency that is not the default, and a past date), amount, category and note are empty, no field is invalid, the focus is on the amount. As a table: a new and a copied form.
 - [ ] 2.3 The message above the type: `Saved: {amount}, {category}, {date}` / `Збережено: {amount}, {category}, {date}`, with `formatAmount`, `getCategoryLabel` and `formatTransactionDate`. Test the full text in both languages, a main category and a subcategory, and that it has no `role="alert"`.
-- [ ] 2.4 The message goes away on a new save with either button: while the request runs, after an error, and with a wrong value. Two equal saves in a row: empty in between, then the same text. After a different second save only the new one is named.
+- [ ] 2.4 The message goes away on a new save, as a table of "Save and add another", "Add transaction" and Enter in the amount: while the request runs, after an error, and with a wrong value (no action is called). Two equal saves in a row: empty in between, then the same text. After a different second save only the new one is named.
 - [ ] 2.5 After a save with the second button, "Add transaction" sends the new values with `openList` and the same `view` and `listPeriod`.
-- [ ] 2.6 Both buttons are disabled while a save of either one runs. Two presses without a wait between them, in all four orders of the two buttons, call the action once. After an answer with an error the next press is sent.
+- [ ] 2.6 Both buttons are disabled while a save of either one runs. Two presses without a wait between them, in all four orders of the two buttons, call the action once. After an answer with an error the next press is sent. The edit form: two presses on "Save changes" without a wait between them call the update action once.
 - [ ] 2.7 With wrong values the second button calls no action, shows the messages and focuses the first wrong field.
 - [ ] 2.8 As a table: refused, no answer, session ended. After one successful save, the second save keeps every value and shows the message (the link to sign-in for the ended session).
 - [ ] 2.9 Styles: the message wraps (`overflow-wrap: anywhere`), the empty status element takes no space, the row of buttons wraps.
@@ -73,8 +73,8 @@ The tests stub `HTMLElement.prototype.scrollIntoView`: jsdom has none.
 - [ ] 4.1 Move `fillExpense` and its draft type to `src/support/`, used by both specs.
 - [ ] 4.2 Open the form from the list. Three transactions dated yesterday; the date is set once. The first two with the second button (check the message, the kept date, the empty fields and the focus), the last with "Add transaction". The list shows all three under yesterday. Yesterday can be in the month before: do not expect the current month.
 - [ ] 4.3 Open the form from the list of March 2024 (sample transactions), save one of that month with the second button, "Cancel": the list holds it, without a reload. Then open the form from the dashboard: the date is today and the second button is there.
-- [ ] 4.4 "Duplicate", save with the second button: the amount, category and note are empty. Reload: the copy is filled in again, dated today. The list holds the source and one copy.
-- [ ] 4.5 Enter in the amount and Enter in the note, each on a fresh form and after a save with the second button: the list opens with the transaction. After the save with the second button the old message is not shown any more.
+- [ ] 4.4 "Duplicate" a transaction of March 2024 from the list of that month. Set the date to another day of March 2024, save with the second button: the amount, category and note are empty and the date is still the one that was set. Reload: the copy is filled in again, and the date is today, not the one that was set. "Cancel": the list of March 2024 holds the source and one copy.
+- [ ] 4.5 Enter in the amount and Enter in the note, each on a fresh form and after a save with the second button: the list opens with the transaction. A further case, where the form stays open: after a save with the second button the message is shown; press Enter in the empty amount. The message is gone, the messages of the fields appear, the form is still there and no request is sent.
 - [ ] 4.6 The second button, as in "the first click on the save button" of `transactions.spec.ts`: one click with a wrong amount and with a wrong date still focused gives the messages, the focus on the first wrong field and no request; one click after a corrected amount sends one request; a double click with right values sends one request.
 - [ ] 4.7 Save one with the second button, lose the connection, save another: the values and the error stay (`failToSave`). Restore, "Cancel": the list holds the first and not the second.
 - [ ] 4.8 Visit the dashboard, the view by category and the list, open the form, save one dated today with the second button. Go back with the browser: the list holds it. The view by category and the dashboard, opened through links, hold it too. No `goto` and no `reload` after the save.
@@ -83,7 +83,7 @@ The tests stub `HTMLElement.prototype.scrollIntoView`: jsdom has none.
 
 ## 5. Docs, archive and gates
 
-- [ ] 5.1 `docs/architecture/target-architecture.md`, the line of `transaction-form` in the slice table: a create can also stay in the form for the next transaction.
+- [ ] 5.1 `docs/architecture/target-architecture.md`, the line of `transaction-form` in the slice table: a create can also stay in the form for the next transaction. The two examples of this action under "Mutations" show `Promise<ActionState>`: give them the new type of the result and `afterSave`.
 - [ ] 5.2 `packages/features/AGENTS.md`, the line of `transaction-form/`: `afterSave`, why the second button is no submit button, the status element that is always there. `packages/surfaces/AGENTS.md`, the line of `transactions/`: what keeps the form when a refresh cannot read its data.
 - [ ] 5.3 Apply the delta to `docs/specs/transactions/spec.md` and move this folder to `docs/changes/archive/<YYYY-MM-DD>-save-and-add-another/`.
 - [ ] 5.4 `pnpm --filter @supertool/e2e test:e2e --build src/specs/save-and-add-another.spec.ts src/specs/transactions.spec.ts` is green.
