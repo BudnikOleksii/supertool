@@ -130,6 +130,13 @@ const DATA_REQUEST_CASE_LIST: RequestCase[] = [
     body: RECIPE_BODY,
   },
   {
+    name: 'recipes.update',
+    call: (api) => api.recipes.update(ID, { name: 'Борщ' }),
+    method: 'PATCH',
+    url: `/api/v1/recipes/${ID}`,
+    body: { name: 'Борщ' },
+  },
+  {
     name: 'dishes.create',
     call: (api) => api.dishes.create(DISH_BODY),
     method: 'POST',
@@ -304,6 +311,12 @@ const DELETE_REQUEST_CASE_LIST: RequestCase[] = [
     call: (api) => api.foodDiary.removeEntry(ID),
     method: 'DELETE',
     url: `/api/v1/diary-entries/${ID}`,
+  },
+  {
+    name: 'recipes.remove',
+    call: (api) => api.recipes.remove(ID),
+    method: 'DELETE',
+    url: `/api/v1/recipes/${ID}`,
   },
   {
     name: 'dishes.remove',

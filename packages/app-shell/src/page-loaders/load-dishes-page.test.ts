@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DISH_SEARCH_MAX_LENGTH } from '@supertool/config/src/api-limits/dish';
 import type { UsersApi } from '@supertool/core/src/ports/backend-api';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
@@ -25,6 +26,7 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 vi.mock('../composition/get-server-ports', () => ({ getServerPorts }));
 
 const me = vi.fn<UsersApi['me']>();
+const LONGEST_SEARCH = 'x'.repeat(DISH_SEARCH_MAX_LENGTH);
 const PORTS = createFakeServerPorts({ backendApi: { users: { me } } });
 
 beforeEach(() => {
@@ -46,6 +48,17 @@ describe('loadDishesPage', () => {
       await loadDishesPage({ locale: LOCALE, searchParams: { search: 'борщ', page: '2' } }),
     ).toEqual({ dishesApi: PORTS.backendApi.dishes, place: { search: 'борщ', page: 2 } });
     expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it('cuts a search that the API would refuse', async () => {
+    me.mockResolvedValue(NEW_USER_PROFILE);
+
+    const { place } = await loadDishesPage({
+      locale: LOCALE,
+      searchParams: { search: `${LONGEST_SEARCH}x` },
+    });
+
+    expect(place.search).toBe(LONGEST_SEARCH);
   });
 
   it.each([

@@ -40,6 +40,7 @@ const MESSAGES = {
       },
       stepTooLong: 'Use at most {maxLength, number} characters.',
       contentRequired: 'Add at least one ingredient or one step.',
+      NOT_FOUND: 'This recipe no longer exists.',
       VALIDATION_ERROR: 'Check the values and try again.',
       UNKNOWN: 'Something went wrong. Please try again.',
     },

@@ -5,7 +5,7 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { RecipesApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { createCreateRecipeAction } from './create-create-recipe-action';
+import { createSaveRecipeAction } from './create-save-recipe-action';
 
 const { revalidatePath, redirect } = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
@@ -26,38 +26,55 @@ const VALUES = {
 };
 const BODY = { name: 'Борщ', ingredientList: [{ name: 'Сіль' }], stepList: ['Посолити'] };
 
+const RECIPE = {
+  id: 'recipe-1',
+  name: 'Борщ',
+  ingredientList: [],
+  stepList: [],
+  createdAt: TIMESTAMP,
+  updatedAt: TIMESTAMP,
+};
+
 const create = vi.fn<RecipesApi['create']>();
-const createRecipe = createCreateRecipeAction(
-  createFakeServerPorts({ backendApi: { recipes: { create } } }),
+const update = vi.fn<RecipesApi['update']>();
+const saveRecipe = createSaveRecipeAction(
+  createFakeServerPorts({ backendApi: { recipes: { create, update } } }),
 );
+
+const expectRecipeOpened = (): void => {
+  expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/recipes');
+  expect(redirect).toHaveBeenCalledExactlyOnceWith({
+    href: { pathname: '/recipes/recipe-1', query: { saved: 'true' } },
+    locale: 'uk',
+  });
+};
 
 afterEach(() => {
   vi.resetAllMocks();
 });
 
-describe('createCreateRecipeAction', () => {
+describe('createSaveRecipeAction', () => {
   it('stores the recipe and opens it with the message about the save', async () => {
-    create.mockResolvedValue({
-      id: 'recipe-1',
-      name: 'Борщ',
-      ingredientList: [],
-      stepList: [],
-      createdAt: TIMESTAMP,
-      updatedAt: TIMESTAMP,
-    });
+    create.mockResolvedValue(RECIPE);
 
-    await createRecipe({ values: VALUES, locale: 'uk' });
+    await saveRecipe({ id: null, values: VALUES, locale: 'uk' });
 
     expect(create).toHaveBeenCalledExactlyOnceWith(BODY);
-    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/recipes');
-    expect(redirect).toHaveBeenCalledExactlyOnceWith({
-      href: { pathname: '/recipes/recipe-1', query: { saved: 'true' } },
-      locale: 'uk',
-    });
+    expectRecipeOpened();
+  });
+
+  it('changes a stored recipe and opens it the same way', async () => {
+    update.mockResolvedValue(RECIPE);
+
+    await saveRecipe({ id: 'recipe-1', values: VALUES, locale: 'uk' });
+
+    expect(update).toHaveBeenCalledExactlyOnceWith('recipe-1', BODY);
+    expect(create).not.toHaveBeenCalled();
+    expectRecipeOpened();
   });
 
   it('refuses wrong values without a request', async () => {
-    expect(await createRecipe({ values: { ...VALUES, name: ' ' }, locale: 'en' })).toEqual({
+    expect(await saveRecipe({ id: null, values: { ...VALUES, name: ' ' }, locale: 'en' })).toEqual({
       status: 'error',
       code: 'VALIDATION_ERROR',
     });
@@ -67,7 +84,7 @@ describe('createCreateRecipeAction', () => {
   it('answers with the code of a refusal and opens nothing', async () => {
     create.mockRejectedValue(new AppError({ code: ErrorCode.Unauthorized, message: 'None' }));
 
-    expect(await createRecipe({ values: VALUES, locale: 'en' })).toMatchObject({
+    expect(await saveRecipe({ id: null, values: VALUES, locale: 'en' })).toMatchObject({
       status: 'error',
       code: 'UNAUTHORIZED',
     });

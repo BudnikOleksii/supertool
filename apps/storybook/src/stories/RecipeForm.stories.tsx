@@ -6,7 +6,7 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { RecipeForm } from '@supertool/features/src/recipe-form/ui/RecipeForm';
 
-type CreateRecipeAction = ComponentProps<typeof RecipeForm>['createAction'];
+type SaveRecipeAction = ComponentProps<typeof RecipeForm>['saveAction'];
 
 const MESSAGES = {
   recipeForm: {
@@ -46,6 +46,7 @@ const MESSAGES = {
       },
       stepTooLong: 'Use at most {maxLength, number} characters.',
       contentRequired: 'Add at least one ingredient or one step.',
+      NOT_FOUND: 'This recipe no longer exists.',
       VALIDATION_ERROR: 'Check the values and try again.',
       UNKNOWN: 'Something went wrong. Please try again.',
     },
@@ -58,7 +59,7 @@ const meta = {
   component: RecipeForm,
   tags: ['autodocs'],
   parameters: { layout: 'centered' },
-  args: { createAction: fn<CreateRecipeAction>() },
+  args: { recipe: null, saveAction: fn<SaveRecipeAction>() },
   decorators: [
     (Story) => (
       <NextIntlClientProvider locale="en" messages={MESSAGES}>
@@ -75,6 +76,22 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NewRecipe: Story = {};
+
+export const StoredRecipe: Story = {
+  args: {
+    recipe: {
+      id: 'recipe-1',
+      name: 'Borscht',
+      ingredientList: [
+        { id: 'beetroot', name: 'Beetroot', quantity: 300, unit: 'grams' },
+        { id: 'salt', name: 'Salt', quantity: null, unit: null },
+      ],
+      stepList: ['Chop the beetroot.\nKeep the juice.', 'Boil it for an hour.'],
+      createdAt: '2027-01-01T00:00:00.000Z',
+      updatedAt: '2027-01-01T00:00:00.000Z',
+    },
+  },
+};
 
 export const WithIngredients: Story = {
   play: async ({ canvasElement }) => {
@@ -112,7 +129,7 @@ export const WrongValues: Story = {
 
     await canvas.findByText('Enter a whole number from 1 to 10,000.');
     await expect(canvas.getByLabelText('Name')).toHaveFocus();
-    await expect(args.createAction).not.toHaveBeenCalled();
+    await expect(args.saveAction).not.toHaveBeenCalled();
   },
 };
 
@@ -129,7 +146,7 @@ export const WithoutContent: Story = {
 
 export const FailedSave: Story = {
   args: {
-    createAction: fn<CreateRecipeAction>(async () => ({ status: 'error', code: 'UNKNOWN' })),
+    saveAction: fn<SaveRecipeAction>(async () => ({ status: 'error', code: 'UNKNOWN' })),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

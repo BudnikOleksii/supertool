@@ -32,6 +32,10 @@ export const getTransactionsByCategoryDetailPath = (id: string): string =>
 
 export const getRecipePath = (id: string): string => `${ROUTES.recipes}/${id}`;
 
+export const getRecipeEditPath = (id: string): string => `${getRecipePath(id)}/edit`;
+
 export const COPY_FROM_SEARCH_PARAM = 'copyFrom';
 
 export const SAVED_SEARCH_PARAM = 'saved';
+
+export const DELETED_SEARCH_PARAM = 'deleted';

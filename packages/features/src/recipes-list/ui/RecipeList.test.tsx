@@ -8,6 +8,8 @@ import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { RecipesApi } from '@supertool/core/src/ports/backend-api';
 import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
+import type { RecipeListPlace } from '../model/parse-recipes-search-params';
+
 import { RecipeList } from './RecipeList';
 import { TestMessages } from './test-support/TestMessages';
 
@@ -34,11 +36,13 @@ const findAll = vi.fn<RecipesApi['findAll']>();
 const { recipes: API } = createFakeBackendApi({ recipes: { findAll } });
 const renderRecipeList = RecipeList;
 
-const prepareList = async (page = FIRST_PAGE): Promise<ReactNode> =>
-  renderRecipeList({ recipesApi: API, place: { page }, locale: 'en' });
+const FIRST_PLACE: RecipeListPlace = { search: undefined, page: FIRST_PAGE };
 
-const renderList = async (): Promise<void> => {
-  render(await prepareList(), { wrapper: TestMessages });
+const prepareList = async (place = FIRST_PLACE): Promise<ReactNode> =>
+  renderRecipeList({ recipesApi: API, place, locale: 'en' });
+
+const renderList = async (place = FIRST_PLACE): Promise<void> => {
+  render(await prepareList(place), { wrapper: TestMessages });
 };
 
 const answerWithNames = (nameList: string[], total = nameList.length): void => {
@@ -56,9 +60,9 @@ describe('RecipeList', () => {
   it('leads from the names, in the order of the API, to the recipes and to the next page', async () => {
     answerWithNames(['Borscht', 'Apple pie'], RECIPES_OF_TWO_PAGES);
 
-    await renderList();
+    await renderList({ search: 'p', page: FIRST_PAGE });
 
-    expect(findAll).toHaveBeenCalledExactlyOnceWith({ page: 1, limit: PAGE_SIZE });
+    expect(findAll).toHaveBeenCalledExactlyOnceWith({ search: 'p', page: 1, limit: PAGE_SIZE });
     expect(
       screen.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
@@ -68,7 +72,7 @@ describe('RecipeList', () => {
     screen.getByText('Page 1 of 2');
     screen.getByRole('button', { name: 'Next page' }).click();
     expect(replace).toHaveBeenCalledExactlyOnceWith(
-      { pathname: '/recipes', query: { page: '2' } },
+      { pathname: '/recipes', query: { search: 'p', page: '2' } },
       { scroll: false },
     );
   });
@@ -82,6 +86,16 @@ describe('RecipeList', () => {
     expect(screen.getByRole('link', { name: 'Write the first recipe' }).getAttribute('href')).toBe(
       '/recipes/new',
     );
+  });
+
+  it('says that the search finds nothing, and offers no first recipe', async () => {
+    answerWithNames([]);
+
+    await renderList({ search: 'zzz', page: FIRST_PAGE });
+
+    screen.getByRole('heading', { level: 2, name: 'No recipes found' });
+    expect(screen.queryByText(EMPTY_TITLE)).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('shows an error, and no empty list, when the recipes cannot be read', async () => {
@@ -106,10 +120,10 @@ describe('RecipeList', () => {
   it('opens the last page instead of one after it', async () => {
     answerWithNames([], RECIPES_OF_TWO_PAGES);
 
-    await prepareList(PAGE_AFTER_LAST);
+    await prepareList({ search: 'p', page: PAGE_AFTER_LAST });
 
     expect(redirect).toHaveBeenCalledExactlyOnceWith({
-      href: { pathname: '/recipes', query: { page: '2' } },
+      href: { pathname: '/recipes', query: { search: 'p', page: '2' } },
       locale: 'en',
     });
   });

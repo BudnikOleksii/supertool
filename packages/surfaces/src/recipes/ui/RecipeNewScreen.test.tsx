@@ -15,8 +15,8 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ Link: 'a', red
 type Props = ComponentProps<typeof RecipeNewScreen>;
 
 it('saves a recipe with the action of its host', async () => {
-  const createAction = vi.fn<Props['createRecipeAction']>().mockResolvedValue({ status: 'idle' });
-  render(<RecipeNewScreen createRecipeAction={createAction} />, { wrapper: TestMessages });
+  const saveAction = vi.fn<Props['saveRecipeAction']>().mockResolvedValue({ status: 'idle' });
+  render(<RecipeNewScreen saveRecipeAction={saveAction} />, { wrapper: TestMessages });
 
   screen.getByRole('heading', { level: 1, name: 'New recipe' });
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Borscht' } });
@@ -25,7 +25,8 @@ it('saves a recipe with the action of its host', async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   });
 
-  expect(createAction).toHaveBeenCalledExactlyOnceWith({
+  expect(saveAction).toHaveBeenCalledExactlyOnceWith({
+    id: null,
     values: {
       name: 'Borscht',
       ingredientList: [{ name: '', quantity: '', unit: 'grams' }],

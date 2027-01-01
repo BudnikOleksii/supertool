@@ -35,6 +35,13 @@ const save = async (page: Page): Promise<void> => {
 const getFontSize = (text: Locator): Promise<number> =>
   text.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
 
+const writeRecipe = async (page: Page, name: string): Promise<void> => {
+  await openNewRecipe(page);
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByLabel('Step 1', { exact: true }).fill('Boil it');
+  await save(page);
+};
+
 test.describe('the recipes', () => {
   test('are written with the keyboard, read in their order and found in the list', async ({
     page,
@@ -129,6 +136,40 @@ test.describe('the recipes', () => {
     await restoreConnection(page);
     await save(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Soup' })).toBeVisible();
+  });
+
+  test('are found, changed and deleted', async ({ page }) => {
+    await writeRecipe(page, 'Apple pie');
+    await writeRecipe(page, 'Borscht');
+
+    await page.goto(RECIPES_URL);
+    await page.getByLabel('Search recipes by name').fill('bor');
+    await expect(page).toHaveURL(`${RECIPES_URL}?search=bor`);
+    await page.reload();
+    await expect(page.getByLabel('Search recipes by name')).toHaveValue('bor');
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveText(['Borscht']);
+    await page.getByRole('link', { name: 'Borscht' }).click();
+
+    await page.getByRole('link', { name: 'Edit' }).click();
+    await expect(page.getByLabel('Step 1', { exact: true })).toHaveValue('Boil it');
+    await expectNoSkippedHeadingLevel(page);
+    await page.getByLabel('Step 1', { exact: true }).fill('Boil it for an hour');
+    await page.getByRole('textbox', { name: 'Ingredient 1', exact: true }).fill('Salt');
+    await save(page);
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Ingredients' })).toContainText('Salt');
+    await expect(page.getByRole('region', { name: 'Steps' })).toContainText('Boil it for an hour');
+
+    await page.getByRole('button', { name: 'Delete' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('“Borscht”');
+    await dialog.getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByText('The recipe was deleted.')).toBeVisible();
+    await expect(page).toHaveURL(RECIPES_URL);
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveText(['Apple pie']);
+
+    await page.getByLabel('Search recipes by name').fill('bor');
+    await expect(page.getByRole('heading', { name: 'No recipes found' })).toBeVisible();
   });
 
   for (const id of [UNKNOWN_RECIPE_ID, 'no-such-recipe']) {

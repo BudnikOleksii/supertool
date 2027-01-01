@@ -22,6 +22,7 @@ export const I18N_NAMESPACE = {
   onboardingSurface: 'onboardingSurface',
   periodSelect: 'periodSelect',
   profile: 'profile',
+  recipeDelete: 'recipeDelete',
   recipeForm: 'recipeForm',
   recipeView: 'recipeView',
   recipesList: 'recipesList',

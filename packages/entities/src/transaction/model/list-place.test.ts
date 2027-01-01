@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildDishListQuery } from './build-dish-list-query';
-import { parseDishesSearchParams } from './parse-dishes-search-params';
+import { buildListPlaceQuery, parseListPlace } from './list-place';
 
 const MAX_SEARCH_LENGTH = 200;
 const TOO_LONG_SEARCH = `${'x'.repeat(MAX_SEARCH_LENGTH)}x`;
 
-describe('the place in the list of dishes', () => {
+describe('the place in a list', () => {
   it.each([
     [{}, { search: undefined, page: 1 }],
     [
@@ -22,11 +21,11 @@ describe('the place in the list of dishes', () => {
       { search: 'first', page: 1 },
     ],
   ])('reads %o from the address', (searchParams, place) => {
-    expect(parseDishesSearchParams(searchParams)).toEqual(place);
+    expect(parseListPlace(searchParams, MAX_SEARCH_LENGTH)).toEqual(place);
   });
 
   it('cuts a search that the API would refuse', () => {
-    const { search } = parseDishesSearchParams({ search: TOO_LONG_SEARCH });
+    const { search } = parseListPlace({ search: TOO_LONG_SEARCH }, MAX_SEARCH_LENGTH);
 
     expect(search).toHaveLength(MAX_SEARCH_LENGTH);
   });
@@ -39,6 +38,6 @@ describe('the place in the list of dishes', () => {
       { search: 'борщ', page: '2' },
     ],
   ])('writes %o into the address', (place, query) => {
-    expect(buildDishListQuery(place)).toEqual(query);
+    expect(buildListPlaceQuery(place)).toEqual(query);
   });
 });

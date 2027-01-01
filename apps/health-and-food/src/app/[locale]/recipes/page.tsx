@@ -19,12 +19,14 @@ const RecipesPage: FC<Props> = async (props) => {
 
   setRequestLocale(locale);
 
-  const { recipesApi, place } = await loadRecipesPage({
+  const { recipesApi, place, isDeleted } = await loadRecipesPage({
     locale,
     searchParams: await props.searchParams,
   });
 
-  return <RecipesScreen recipesApi={recipesApi} place={place} locale={locale} />;
+  return (
+    <RecipesScreen recipesApi={recipesApi} place={place} locale={locale} isDeleted={isDeleted} />
+  );
 };
 
 export default RecipesPage;

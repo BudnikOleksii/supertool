@@ -5,13 +5,13 @@ import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '@supertool/config/src/api-limits/
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { DishesApi } from '@supertool/core/src/ports/backend-api';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
+import { buildListPlaceQuery } from '@supertool/entities/src/transaction/model/list-place';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
 import type { DishListPlace } from '../model/parse-dishes-search-params';
 
-import { buildDishListQuery } from '../model/build-dish-list-query';
 import { fetchDishes } from './fetch-dishes';
 
 const COUNT_PROBE_LIMIT = 1;
@@ -60,7 +60,7 @@ export const createDeleteDishAction =
     }
 
     return redirect({
-      href: { pathname: ROUTES.dishes, query: buildDishListQuery({ ...place, page }) },
+      href: { pathname: ROUTES.dishes, query: buildListPlaceQuery({ ...place, page }) },
       locale,
     });
   };

@@ -6,10 +6,9 @@ import { useTranslations } from 'next-intl';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
+import { buildListPlaceQuery } from '@supertool/entities/src/transaction/model/list-place';
 import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Pagination } from '@supertool/ui/src/pagination/Pagination';
-
-import { buildDishListQuery } from '../../model/build-dish-list-query';
 
 interface Props {
   search: string | undefined;
@@ -29,7 +28,7 @@ export const DishPagination: FC<Props> = ({ search, page, limit, total }) => {
       total={total}
       onPageChange={(nextPage) => {
         router.replace(
-          { pathname: ROUTES.dishes, query: buildDishListQuery({ search, page: nextPage }) },
+          { pathname: ROUTES.dishes, query: buildListPlaceQuery({ search, page: nextPage }) },
           { scroll: false },
         );
       }}

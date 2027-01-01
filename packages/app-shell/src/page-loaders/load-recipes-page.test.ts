@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { RECIPE_SEARCH_MAX_LENGTH } from '@supertool/config/src/api-limits/recipe';
 import type { UsersApi } from '@supertool/core/src/ports/backend-api';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
@@ -25,6 +26,7 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect }));
 vi.mock('../composition/get-server-ports', () => ({ getServerPorts }));
 
 const me = vi.fn<UsersApi['me']>();
+const LONGEST_SEARCH = 'x'.repeat(RECIPE_SEARCH_MAX_LENGTH);
 const PORTS = createFakeServerPorts({ backendApi: { users: { me } } });
 
 beforeEach(() => {
@@ -42,11 +44,28 @@ describe('loadRecipesPage', () => {
   it('reads the place from the address, also before the onboarding of Money Tracker', async () => {
     me.mockResolvedValue(NEW_USER_PROFILE);
 
-    expect(await loadRecipesPage({ locale: LOCALE, searchParams: { page: '2' } })).toEqual({
+    expect(
+      await loadRecipesPage({
+        locale: LOCALE,
+        searchParams: { search: 'борщ', page: '2', deleted: 'true' },
+      }),
+    ).toEqual({
       recipesApi: PORTS.backendApi.recipes,
-      place: { page: 2 },
+      place: { search: 'борщ', page: 2 },
+      isDeleted: true,
     });
     expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it('cuts a search that the API would refuse', async () => {
+    me.mockResolvedValue(NEW_USER_PROFILE);
+
+    const { place } = await loadRecipesPage({
+      locale: LOCALE,
+      searchParams: { search: `${LONGEST_SEARCH}x` },
+    });
+
+    expect(place.search).toBe(LONGEST_SEARCH);
   });
 
   it.each([
