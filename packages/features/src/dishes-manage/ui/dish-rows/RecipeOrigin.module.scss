@@ -1,0 +1,12 @@
+.link {
+  align-self: flex-start;
+
+  text-decoration: underline;
+  color: var(--primary);
+
+  border-radius: var(--radius-sm);
+}
+
+.hint {
+  color: var(--on-surface-variant);
+}

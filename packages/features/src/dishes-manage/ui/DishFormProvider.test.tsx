@@ -31,16 +31,18 @@ const FAILED: SaveResult = { status: 'error', code: 'UNKNOWN' };
 const FAILURE_TEXT = 'Something went wrong. Please try again.';
 const DISH = buildDish({ measure: 'hundredGrams', calories: 120 });
 
+const DISH_OF_RECIPE = { ...DISH, recipeId: 'recipe-1', areCaloriesFromRecipe: true };
+
 const createAction = vi.fn<CreateDishAction>();
 const updateAction = vi.fn<UpdateDishAction>();
 const deleteAction = vi.fn<DeleteDishAction>();
 
-const renderDishes = (): void => {
+const renderDishes = (dish = DISH): void => {
   render(
     <DishFormProvider createAction={createAction} updateAction={updateAction} place={PLACE}>
       <AddDishButton />
       <DishSavedNotice />
-      <DishRows dishList={[DISH]} place={PLACE} deleteAction={deleteAction} />
+      <DishRows dishList={[dish]} place={PLACE} deleteAction={deleteAction} />
     </DishFormProvider>,
     { wrapper: TestMessages },
   );
@@ -152,10 +154,62 @@ describe('a change of a dish', () => {
     expect(updateAction).toHaveBeenCalledExactlyOnceWith({
       id: DISH.id,
       values: { name: 'Borscht', measure: 'hundredGrams', calories: '130' },
+      isNameOnly: false,
       place: PLACE,
       locale: 'en',
     });
     expect(createAction).not.toHaveBeenCalled();
+  });
+});
+
+describe('the dish of a recipe', () => {
+  it('offers its name alone and says where the calories come from', () => {
+    renderDishes(DISH_OF_RECIPE);
+    press('Edit “Borscht”');
+
+    const dialog = screen.getByRole('dialog', { name: 'Edit dish' });
+    expect(dialog.textContent).toContain('120 kcal per 100 g');
+    screen.getByText('The calories come from the recipe and change with it.');
+    expect(screen.getAllByRole('textbox')).toEqual([screen.getByLabelText('Name')]);
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('sends its new name alone', async () => {
+    renderDishes(DISH_OF_RECIPE);
+    press('Edit “Borscht”');
+    type('Name', 'Green borscht');
+    press('Save');
+    await waitUntilClosed();
+    expect(updateAction).toHaveBeenCalledExactlyOnceWith({
+      id: DISH.id,
+      values: { name: 'Green borscht', measure: 'hundredGrams', calories: '120' },
+      isNameOnly: true,
+      place: PLACE,
+      locale: 'en',
+    });
+  });
+
+  it('offers every field while the recipe does not know its calories', async () => {
+    renderDishes({ ...DISH_OF_RECIPE, areCaloriesFromRecipe: false });
+    press('Edit “Borscht”');
+    type('Calories, kcal', '130');
+    press('Save');
+    await waitUntilClosed();
+
+    expect(updateAction.mock.calls).toMatchObject([
+      [{ values: { calories: '130' }, isNameOnly: false }],
+    ]);
+  });
+
+  it('explains a refused change and keeps the typed values', async () => {
+    updateAction.mockResolvedValue({ status: 'error', code: 'CONFLICT' });
+    renderDishes();
+    press('Edit “Borscht”');
+    type('Calories, kcal', '130');
+    press('Save');
+
+    await screen.findByText(/^The calories of this dish now come from its recipe/u);
+    expect(screen.getByLabelText<HTMLInputElement>('Calories, kcal').value).toBe('130');
   });
 });
 

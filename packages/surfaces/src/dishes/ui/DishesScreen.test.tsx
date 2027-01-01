@@ -117,6 +117,7 @@ describe('DishesScreen', () => {
     expect(updateAction).toHaveBeenCalledExactlyOnceWith({
       id: DISH.id,
       values: VALUES,
+      isNameOnly: false,
       place: PLACE,
       locale: 'en',
     });

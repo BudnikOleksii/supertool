@@ -34,7 +34,7 @@ packages/
 │
 └── tooling, outside the stack
     ├── lint-config/  stylelint-config/  typescript-config/
-    ├── port-fakes/   @supertool/port-fakes    typed fakes of every port, prepareDeferred, ErrorCatcher; test-only (T-52)
+    ├── port-fakes/   @supertool/port-fakes    typed fakes of every port, test data, prepareDeferred, ErrorCatcher; test-only (T-52)
     └── (apps/storybook, apps/e2e are tooling apps)
 ```
 

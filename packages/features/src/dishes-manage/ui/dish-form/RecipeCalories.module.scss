@@ -1,0 +1,14 @@
+.container {
+  display: flex;
+
+  flex-direction: column;
+  gap: var(--spacing);
+}
+
+.calories {
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  color: var(--on-surface-variant);
+}

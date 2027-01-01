@@ -10,6 +10,11 @@
     "edit": "Edit “{name}”",
     "delete": "Delete “{name}”"
   },
+  "recipe": {
+    "link": "From a recipe",
+    "open": "From a recipe, open “{name}”",
+    "deleteHint": "To delete the dish, delete its recipe first."
+  },
   "search": {
     "label": "Search dishes by name",
     "placeholder": "Search dishes…"
@@ -35,6 +40,7 @@
     "createTitle": "Add dish",
     "editTitle": "Edit dish",
     "description": "Enter the calories of one portion or of 100 g.",
+    "recipeDescription": "The name changes in the dish and in its recipe.",
     "close": "Close",
     "nameLabel": "Name",
     "namePlaceholder": "e.g. Borscht",
@@ -45,6 +51,7 @@
     },
     "caloriesLabel": "Calories, kcal",
     "caloriesPlaceholder": "e.g. 250",
+    "recipeCalories": "The calories come from the recipe and change with it.",
     "cancel": "Cancel",
     "submit": "Save"
   },
@@ -59,7 +66,9 @@
     "nameTooLong": "Use at most {maxLength} characters.",
     "caloriesRequired": "Enter the calories.",
     "caloriesInvalid": "Enter a whole number from {min, number} to {max, number}.",
+    "deleteRefused": "This dish belongs to a recipe now. Delete the recipe first.",
     "NOT_FOUND": "This dish no longer exists.",
+    "CONFLICT": "The calories of this dish now come from its recipe. Change them there.",
     "VALIDATION_ERROR": "Check the values and try again.",
     "UNKNOWN": "Something went wrong. Please try again."
   }
