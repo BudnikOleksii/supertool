@@ -10,6 +10,7 @@ import {
   FAILED_REQUEST_ERROR,
   LOCALE,
   PROFILE,
+  PROFILE_WITHOUT_CURRENCY,
   REDIRECT_SIGNAL,
 } from './test-support/page-loader-fixtures';
 
@@ -51,6 +52,7 @@ describe('loadCategoryEditPage', () => {
     expect(await loadCategoryEditPage({ locale: LOCALE, id: CATEGORY.id })).toEqual({
       category: CATEGORY,
       categoryListResult: { status: 'success', categoryList: [OTHER_CATEGORY, CATEGORY] },
+      defaultCurrency: 'UAH',
     });
   });
 
@@ -69,7 +71,18 @@ describe('loadCategoryEditPage', () => {
     expect(await loadCategoryEditPage({ locale: LOCALE, id: CATEGORY.id })).toEqual({
       category: undefined,
       categoryListResult: { status: 'error' },
+      defaultCurrency: 'UAH',
     });
     expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it('has no default currency when the profile has none', async () => {
+    me.mockResolvedValue(PROFILE_WITHOUT_CURRENCY);
+    findAllCategories.mockResolvedValue([CATEGORY]);
+
+    expect(await loadCategoryEditPage({ locale: LOCALE, id: CATEGORY.id })).toHaveProperty(
+      'defaultCurrency',
+      null,
+    );
   });
 });

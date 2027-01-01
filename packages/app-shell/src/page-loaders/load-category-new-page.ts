@@ -11,15 +11,16 @@ interface LoadCategoryNewPageParams {
 
 export interface CategoryNewPageData {
   categoryListResult: FetchCategoryListResult;
+  defaultCurrency: string | null;
 }
 
 export const loadCategoryNewPage = async ({
   locale,
 }: LoadCategoryNewPageParams): Promise<CategoryNewPageData> => {
   const { backendApi } = await getServerPorts();
-  await requireOnboardedProfile({ backendApi, locale });
+  const profile = await requireOnboardedProfile({ backendApi, locale });
 
   const categoryListResult = await fetchCategoryList(backendApi.categories, locale);
 
-  return { categoryListResult };
+  return { categoryListResult, defaultCurrency: profile.defaultCurrency ?? null };
 };

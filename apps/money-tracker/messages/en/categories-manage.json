@@ -17,6 +17,11 @@
     "parentEmptyMessage": "No matching categories",
     "unknownCategoryLabel": "Unknown category",
     "parentLockedMessage": "A category that has subcategories cannot move under a parent.",
+    "monthlyLimitLabel": "Monthly limit",
+    "monthlyLimitHelp": "Only expenses in {currency} count towards this limit.",
+    "monthlyLimitOtherCurrency": "The saved limit is in {storedCurrency}. A changed amount will be saved in {defaultCurrency}.",
+    "monthlyLimitNoCurrency": "To set a limit, choose a default currency in the settings.",
+    "monthlyLimitRemoved": "The monthly limit of this category will be removed when you save: a subcategory cannot have a limit.",
     "submitCreate": "Create category",
     "submitSave": "Save changes",
     "cancel": "Cancel",
@@ -24,9 +29,11 @@
       "nameRequired": "Enter a category name.",
       "nameTooLong": "Use at most {maxLength} characters.",
       "typeRequired": "Choose a type.",
+      "monthlyLimitInvalid": "Enter an amount above 0 and up to 999,999,999,999.99 with at most two decimals, or leave the field empty.",
       "VALIDATION_ERROR": "Some details are invalid. Check the fields and try again.",
       "CONFLICT": "A category with this name already exists in this place.",
       "UNPROCESSABLE_ENTITY": "This parent category cannot be used. Choose a main category of the same type. A category that has subcategories cannot have a parent.",
+      "LIMIT_CURRENCY_NOT_DEFAULT": "Your default currency has changed. Reload the page and set the limit again.",
       "NOT_FOUND": "This category no longer exists.",
       "UNKNOWN": "Something went wrong. Please try again."
     }

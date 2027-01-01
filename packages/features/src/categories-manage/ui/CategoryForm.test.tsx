@@ -36,13 +36,19 @@ const createAction = vi.fn<CreateCategoryAction>();
 const updateAction = vi.fn<UpdateCategoryAction>();
 
 const renderCreateForm = (categoryList = CATEGORY_LIST): RenderResult =>
-  render(<CategoryForm createAction={createAction} categoryList={categoryList} />, {
-    wrapper: TestMessages,
-  });
+  render(
+    <CategoryForm createAction={createAction} categoryList={categoryList} defaultCurrency="UAH" />,
+    { wrapper: TestMessages },
+  );
 
 const renderEditForm = (category: CategoryResponseDto): void => {
   render(
-    <CategoryForm updateAction={updateAction} category={category} categoryList={CATEGORY_LIST} />,
+    <CategoryForm
+      updateAction={updateAction}
+      category={category}
+      categoryList={CATEGORY_LIST}
+      defaultCurrency="UAH"
+    />,
     { wrapper: TestMessages },
   );
 };
@@ -257,6 +263,7 @@ describe('CategoryForm: a chosen parent', () => {
       <CategoryForm
         createAction={createAction}
         categoryList={CATEGORY_WITH_INCOME_LIST.filter(({ id }) => id !== FOOD.id)}
+        defaultCurrency="UAH"
       />,
     );
     screen.getByRole('combobox', { name: 'Unknown category' });

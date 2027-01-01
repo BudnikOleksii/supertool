@@ -119,3 +119,70 @@ describe('category actions', () => {
     });
   });
 });
+
+const LIMIT = { amount: '5000.00', currency: 'UAH' } as const;
+
+const UPDATE_LIMIT_CASE_LIST = [
+  {
+    name: 'a limit together with the move to the top level',
+    monthlyLimit: { amount: '5000', currency: 'UAH' },
+    body: { name: 'Їжа', parentId: null, monthlyLimit: LIMIT },
+  },
+  {
+    name: 'null for a removed limit',
+    monthlyLimit: null,
+    body: { name: 'Їжа', parentId: null, monthlyLimit: null },
+  },
+  {
+    name: 'no limit when the form did not change it',
+    monthlyLimit: undefined,
+    body: { name: 'Їжа', parentId: null },
+  },
+] as const;
+
+describe('the monthly limit in the category actions', () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('creates a category with the amount as a string', async () => {
+    await createCategory({ ...VALUES, monthlyLimit: { amount: '5000', currency: 'UAH' } });
+
+    expect(create.mock.calls).toStrictEqual([
+      [{ name: 'Їжа', type: 'expense', monthlyLimit: LIMIT }],
+    ]);
+  });
+
+  it.each([null, undefined])('creates a category without a limit for %s', async (monthlyLimit) => {
+    await createCategory({ ...VALUES, monthlyLimit });
+
+    expect(create.mock.calls).toStrictEqual([[{ name: 'Їжа', type: 'expense' }]]);
+  });
+
+  it.each(UPDATE_LIMIT_CASE_LIST)('updates with $name', async ({ monthlyLimit, body }) => {
+    await updateCategory({ id: 'category-1', values: { ...VALUES, monthlyLimit } });
+
+    expect(update.mock.calls).toStrictEqual([['category-1', body]]);
+  });
+
+  it('returns the reason of a limit in an old currency as the code', async () => {
+    const refusal = buildRefusal({ reason: 'LIMIT_CURRENCY_NOT_DEFAULT' });
+    create.mockRejectedValueOnce(refusal);
+    update.mockRejectedValueOnce(refusal);
+    const values = { ...VALUES, monthlyLimit: LIMIT };
+    const state = { status: 'error', code: 'LIMIT_CURRENCY_NOT_DEFAULT' };
+
+    expect(await createCategory(values)).toEqual(state);
+    expect(await updateCategory({ id: 'category-1', values })).toEqual(state);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('keeps the code of another refusal', async () => {
+    create.mockRejectedValueOnce(buildRefusal());
+    update.mockRejectedValueOnce(buildRefusal({ reason: 'SOMETHING_NEW' }));
+    const state = { status: 'error', code: 'UNPROCESSABLE_ENTITY', message: 'Refused' };
+
+    expect(await createCategory(VALUES)).toEqual(state);
+    expect(await updateCategory({ id: 'category-1', values: VALUES })).toEqual(state);
+  });
+});

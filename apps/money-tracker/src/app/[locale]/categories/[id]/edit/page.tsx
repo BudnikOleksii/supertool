@@ -21,12 +21,16 @@ const EditCategoryPage: FC<Props> = async (props) => {
 
   setRequestLocale(locale);
 
-  const { category, categoryListResult } = await loadCategoryEditPage({ locale, id });
+  const { category, categoryListResult, defaultCurrency } = await loadCategoryEditPage({
+    locale,
+    id,
+  });
 
   return (
     <CategoryEditScreen
       category={category}
       categoryListResult={categoryListResult}
+      defaultCurrency={defaultCurrency}
       updateCategoryAction={updateCategory}
     />
   );

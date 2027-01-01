@@ -2,19 +2,22 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useActionState, useCallback, useEffect, useMemo, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { checkIsCurrencyCode } from '@supertool/config/src/api-limits/currency';
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
-import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { INITIAL_ACTION_STATE } from '@supertool/lib/src/action-state/action-state';
 import { useDismissibleState } from '@supertool/lib/src/action-state/use-dismissible-state';
 import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 
 import type { CreateCategoryAction } from '../../api/create-create-category-action';
 import type { UpdateCategoryAction } from '../../api/create-update-category-action';
-import type { CategoryFormValues } from '../../model/category-form-schema';
+import type { CategoryFormValues, CategoryInput } from '../../model/category-form-schema';
+import type { CategoryFormState } from '../../model/category-form-state';
+import type { LimitSource } from '../../model/monthly-limit';
 
 import { categoryFormSchema } from '../../model/category-form-schema';
 import { checkHasChildren, getParentCandidateList } from '../../model/category-parents';
+import { getLimitChange } from '../../model/monthly-limit';
 
 interface CreateTarget {
   createAction: CreateCategoryAction;
@@ -29,14 +32,29 @@ export type CategoryFormTarget = CreateTarget | UpdateTarget;
 
 interface UseCategoryFormParams {
   categoryList: CategoryResponseDto[];
+  defaultCurrency: string | null;
   target: CategoryFormTarget;
   onSuccess: () => void;
 }
 
 const getDefaultValues = (category: CategoryResponseDto | null): CategoryFormValues =>
   category === null
-    ? { name: '', type: TRANSACTION_TYPE.expense, parentId: '' }
-    : { name: category.name, type: category.type, parentId: category.parentId ?? '' };
+    ? { name: '', type: TRANSACTION_TYPE.expense, parentId: '', monthlyLimit: '' }
+    : {
+        name: category.name,
+        type: category.type,
+        parentId: category.parentId ?? '',
+        monthlyLimit: category.monthlyLimit?.amount ?? '',
+      };
+
+const getLimitSource = (
+  category: CategoryResponseDto | null,
+  defaultCurrency: string | null,
+): LimitSource => ({
+  storedLimit: category?.monthlyLimit ?? null,
+  defaultCurrency:
+    defaultCurrency !== null && checkIsCurrencyCode(defaultCurrency) ? defaultCurrency : null,
+});
 
 const useCategoryFields = (category: CategoryResponseDto | null) => {
   const {
@@ -63,8 +81,17 @@ const useCategoryFields = (category: CategoryResponseDto | null) => {
   return { register, handleSubmit, control, errors, selectedType, removeParentOfOtherType };
 };
 
-export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategoryFormParams) => {
+export const useCategoryForm = ({
+  categoryList,
+  defaultCurrency,
+  target,
+  onSuccess,
+}: UseCategoryFormParams) => {
   const category = 'category' in target ? target.category : null;
+  const limitSource = useMemo(
+    () => getLimitSource(category, defaultCurrency),
+    [category, defaultCurrency],
+  );
   const { selectedType, ...fields } = useCategoryFields(category);
 
   const parentOptionList = useMemo(
@@ -77,7 +104,7 @@ export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategory
   );
 
   const [state, submitAction] = useActionState(
-    async (_previousState: ActionState, values: CategoryFormValues): Promise<ActionState> =>
+    async (_previousState: CategoryFormState, values: CategoryInput): Promise<CategoryFormState> =>
       requestAction(async () =>
         'category' in target
           ? target.updateAction({ id: target.category.id, values })
@@ -91,11 +118,14 @@ export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategory
 
   const handleFormSubmit = useCallback(
     (values: CategoryFormValues) => {
+      const { monthlyLimit: _typedLimit, ...input } = values;
+      const monthlyLimit = getLimitChange({ values, ...limitSource });
+
       startTransition(() => {
-        submitAction(values);
+        submitAction(monthlyLimit === undefined ? input : { ...input, monthlyLimit });
       });
     },
-    [submitAction, startTransition],
+    [submitAction, startTransition, limitSource],
   );
 
   useEffect(() => {
@@ -110,6 +140,7 @@ export const useCategoryForm = ({ categoryList, target, onSuccess }: UseCategory
     isParentLocked: category !== null && checkHasChildren(category, categoryList),
     isPending,
     visibleState,
+    limitSource,
     parentOptionList,
     dismissMessage,
     handleFormSubmit,

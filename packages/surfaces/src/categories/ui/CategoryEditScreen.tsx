@@ -14,12 +14,14 @@ import { CategoryReadFailure } from './category-form-layout/CategoryReadFailure'
 interface Props {
   category: CategoryResponseDto | undefined;
   categoryListResult: FetchCategoryListResult;
+  defaultCurrency: string | null;
   updateCategoryAction: UpdateCategoryAction;
 }
 
 export const CategoryEditScreen: FC<Props> = ({
   category,
   categoryListResult,
+  defaultCurrency,
   updateCategoryAction,
 }) => {
   const translate = useTranslations(`${I18N_NAMESPACE.categoriesSurface}.edit`);
@@ -31,6 +33,7 @@ export const CategoryEditScreen: FC<Props> = ({
           updateAction={updateCategoryAction}
           category={category}
           categoryList={categoryListResult.categoryList}
+          defaultCurrency={defaultCurrency}
         />
       ) : (
         <CategoryReadFailure />

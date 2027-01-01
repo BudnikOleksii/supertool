@@ -21,11 +21,12 @@ const NewCategoryPage: FC<Props> = async (props) => {
 
   setRequestLocale(locale);
 
-  const { categoryListResult } = await loadCategoryNewPage({ locale });
+  const { categoryListResult, defaultCurrency } = await loadCategoryNewPage({ locale });
 
   return (
     <CategoryNewScreen
       categoryListResult={categoryListResult}
+      defaultCurrency={defaultCurrency}
       createCategoryAction={createCategory}
     />
   );

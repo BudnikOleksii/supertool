@@ -24,6 +24,7 @@ const renderScreen = (categoryListResult: FetchCategoryListResult): void => {
     <CategoryEditScreen
       category={categoryListResult.status === 'success' ? FOOD : undefined}
       categoryListResult={categoryListResult}
+      defaultCurrency="UAH"
       updateCategoryAction={updateCategory}
     />,
     { wrapper: TestMessages },
@@ -43,6 +44,7 @@ describe('CategoryEditScreen', () => {
       '/categories',
     );
     expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Food');
+    screen.getByText('Only expenses in UAH count towards this limit.');
   });
 
   it('saves the category with the action of its host', async () => {
