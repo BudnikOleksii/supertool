@@ -24,6 +24,11 @@ const MESSAGES = {
       edit: 'Edit “{name}”',
       delete: 'Delete “{name}”',
     },
+    recipe: {
+      link: 'From a recipe',
+      open: 'From a recipe, open “{name}”',
+      deleteHint: 'To delete the dish, delete its recipe first.',
+    },
     search: {
       label: 'Search dishes by name',
       placeholder: 'Search dishes…',
@@ -49,6 +54,7 @@ const MESSAGES = {
       createTitle: 'Add dish',
       editTitle: 'Edit dish',
       description: 'Enter the calories of one portion or of 100 g.',
+      recipeDescription: 'The name changes in the dish and in its recipe.',
       close: 'Close',
       nameLabel: 'Name',
       namePlaceholder: 'e.g. Borscht',
@@ -59,6 +65,7 @@ const MESSAGES = {
       },
       caloriesLabel: 'Calories, kcal',
       caloriesPlaceholder: 'e.g. 250',
+      recipeCalories: 'The calories come from the recipe and change with it.',
       cancel: 'Cancel',
       submit: 'Save',
     },
@@ -73,7 +80,9 @@ const MESSAGES = {
       nameTooLong: 'Use at most {maxLength} characters.',
       caloriesRequired: 'Enter the calories.',
       caloriesInvalid: 'Enter a whole number from {min, number} to {max, number}.',
+      deleteRefused: 'This dish belongs to a recipe now. Delete the recipe first.',
       NOT_FOUND: 'This dish no longer exists.',
+      CONFLICT: 'The calories of this dish now come from its recipe. Change them there.',
       VALIDATION_ERROR: 'Check the values and try again.',
       UNKNOWN: 'Something went wrong. Please try again.',
     },
@@ -87,7 +96,9 @@ const TIMESTAMP = '2026-12-31T00:00:00.000Z';
 const PLACE = { search: undefined, page: 1 };
 const LONG_NAME = 'Oatmeal with walnuts, honey and baked apples from the garden';
 
-const buildDish = (override: Pick<Dish, 'id' | 'name' | 'measure' | 'calories'>): Dish => ({
+const buildDish = (
+  override: Pick<Dish, 'id' | 'name' | 'measure' | 'calories'> & Partial<Dish>,
+): Dish => ({
   recipeId: null,
   areCaloriesFromRecipe: false,
   createdAt: TIMESTAMP,
@@ -130,6 +141,39 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const FromRecipes: Story = {
+  args: {
+    dishList: [
+      buildDish({
+        id: 'borscht',
+        name: 'Borscht',
+        measure: 'portion',
+        calories: 250,
+        recipeId: 'recipe-1',
+        areCaloriesFromRecipe: true,
+      }),
+      buildDish({ id: 'cheese', name: 'Cheese', measure: 'hundredGrams', calories: 350 }),
+      buildDish({
+        id: 'oatmeal',
+        name: LONG_NAME,
+        measure: 'portion',
+        calories: 1200,
+        recipeId: 'recipe-2',
+      }),
+    ],
+  },
+};
+
+export const RecipeNameDialog: Story = {
+  ...FromRecipes,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Edit “Borscht”' }));
+
+    const dialog = within(await screen.findByRole('dialog', { name: 'Edit dish' }));
+    await expect(dialog.getByRole('textbox')).toHaveValue('Borscht');
+  },
+};
 
 export const EditDialog: Story = {
   play: async ({ canvasElement }) => {

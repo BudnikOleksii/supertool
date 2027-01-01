@@ -24,10 +24,10 @@ const DISH_LIST = [
 ];
 const deleteAction = vi.fn<DeleteDishAction>();
 
-const renderRows = (): void => {
+const renderRows = (dishList = DISH_LIST): void => {
   render(
     <DishFormProvider createAction={vi.fn()} updateAction={vi.fn()} place={PLACE}>
-      <DishRows dishList={DISH_LIST} place={PLACE} deleteAction={deleteAction} />
+      <DishRows dishList={dishList} place={PLACE} deleteAction={deleteAction} />
     </DishFormProvider>,
     { wrapper: TestMessages },
   );
@@ -65,6 +65,17 @@ describe('DishRows', () => {
     ]);
   });
 
+  it('leads from the dish of a recipe to the recipe instead of a deletion', () => {
+    renderRows([buildDish({ recipeId: 'recipe-1' })]);
+
+    expect(
+      screen.getByRole('link', { name: 'From a recipe, open “Borscht”' }).getAttribute('href'),
+    ).toBe('/recipes/recipe-1');
+    screen.getByText('To delete the dish, delete its recipe first.');
+    screen.getByRole('button', { name: 'Edit “Borscht”' });
+    expect(screen.queryByRole('button', { name: 'Delete “Borscht”' })).toBeNull();
+  });
+
   it('names the dish before it deletes it', async () => {
     deleteAction.mockResolvedValue({ status: 'success' });
     renderRows();
@@ -93,6 +104,11 @@ describe('DishRows', () => {
 
   it.each([
     ['an unknown dish', { status: 'error', code: 'NOT_FOUND' }, 'This dish no longer exists.'],
+    [
+      'a dish that got a recipe in the meantime',
+      { status: 'error', code: 'CONFLICT' },
+      'This dish belongs to a recipe now. Delete the recipe first.',
+    ],
     [
       'a failed request',
       { status: 'error', code: 'UNKNOWN' },

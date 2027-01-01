@@ -33,7 +33,9 @@ export const useSaveDish = ({
     startTransition(async () => {
       const input = { values, place, locale };
       const result = await requestAction(async () =>
-        dish === null ? createAction(input) : updateAction({ ...input, id: dish.id }),
+        dish === null
+          ? createAction(input)
+          : updateAction({ ...input, id: dish.id, isNameOnly: dish.areCaloriesFromRecipe }),
       );
 
       if (result.status === 'error') {

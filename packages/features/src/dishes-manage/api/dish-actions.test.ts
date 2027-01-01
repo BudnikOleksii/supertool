@@ -85,7 +85,7 @@ const SAVE_CASE_LIST = [
   { name: 'create', save: createDish, request: create, requestArgumentList: [BODY] },
   {
     name: 'update',
-    save: async (input: CreateDishInput) => updateDish({ ...input, id: 'new' }),
+    save: async (input: CreateDishInput) => updateDish({ ...input, id: 'new', isNameOnly: false }),
     request: update,
     requestArgumentList: ['new', BODY],
   },
@@ -147,6 +147,20 @@ describe.each(SAVE_CASE_LIST)('$name a dish', ({ save, request, requestArgumentL
       NOT_FOUND_STATE,
     );
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe('a change of the name alone', () => {
+  it('sends no calories, which the API would compare with those of the recipe', async () => {
+    await updateDish({
+      id: 'new',
+      values: VALUES,
+      isNameOnly: true,
+      place: FIRST_PLACE,
+      locale: 'en',
+    });
+
+    expect(update).toHaveBeenCalledExactlyOnceWith('new', { name: 'Борщ' });
   });
 });
 

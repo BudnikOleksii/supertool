@@ -15,19 +15,22 @@ import { findDishPlace } from './find-dish-place/find-dish-place';
 
 export interface UpdateDishInput extends CreateDishInput {
   id: string;
+  isNameOnly: boolean;
 }
 
 export const createUpdateDishAction =
   ({ backendApi: { dishes } }: Pick<ServerPorts, 'backendApi'>) =>
-  async ({ id, values, place, locale }: UpdateDishInput): Promise<SaveDishResult> => {
+  async ({ id, values, isNameOnly, place, locale }: UpdateDishInput): Promise<SaveDishResult> => {
     const parsed = dishFormSchema.safeParse(values);
 
     if (!parsed.success) {
       return { status: 'error', code: ErrorCode.ValidationError };
     }
 
+    const body = buildDishRequestBody(parsed.data);
+
     try {
-      await dishes.update(id, buildDishRequestBody(parsed.data));
+      await dishes.update(id, isNameOnly ? { name: body.name } : body);
     } catch (error) {
       return toActionState(error);
     }

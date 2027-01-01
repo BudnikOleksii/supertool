@@ -3,13 +3,7 @@
 import type { FC, RefObject } from 'react';
 
 import { useTranslations } from 'next-intl';
-import { Controller } from 'react-hook-form';
 
-import {
-  DISH_MAX_CALORIES,
-  DISH_MEASURE_LIST,
-  DISH_MIN_CALORIES,
-} from '@supertool/config/src/api-limits/dish';
 import { NAME_MAX_LENGTH } from '@supertool/config/src/api-limits/validation';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { DishResponseDto } from '@supertool/core/src/api-contract/types.gen';
@@ -27,13 +21,13 @@ import {
   FieldTitle,
 } from '@supertool/ui/src/field/Field';
 import { Input } from '@supertool/ui/src/input/Input';
-import { RadioGroup, RadioGroupItem } from '@supertool/ui/src/radio-group/RadioGroup';
 
+import { CaloriesFields } from './dish-form/CaloriesFields';
+import { RecipeCalories } from './dish-form/RecipeCalories';
 import { useDishForm } from './dish-form/use-dish-form';
 import styles from './DishForm.module.scss';
 
 const NAME_ERROR_ID = 'dish-name-error';
-const CALORIES_ERROR_ID = 'dish-calories-error';
 
 interface Props {
   dish: DishResponseDto | null;
@@ -85,63 +79,15 @@ export const DishForm: FC<Props> = ({ dish, isPending, errorCode, nameRef, onSav
           )}
         </Field>
 
-        <Field>
-          <FieldLabel>
-            <FieldTitle>{translate('measureLabel')}</FieldTitle>
-          </FieldLabel>
-          <FieldContent>
-            <Controller
-              name="measure"
-              control={control}
-              render={({ field }) => (
-                <RadioGroup
-                  value={field.value}
-                  onValueChange={(measure) => {
-                    field.onChange(measure);
-                  }}
-                  aria-label={translate('measureLabel')}
-                >
-                  {DISH_MEASURE_LIST.map((measure) => (
-                    <RadioGroupItem key={measure} value={measure}>
-                      {translate(`measure.${measure}`)}
-                    </RadioGroupItem>
-                  ))}
-                </RadioGroup>
-              )}
-            />
-          </FieldContent>
-        </Field>
-
-        <Field>
-          <FieldLabel htmlFor="dish-calories">
-            <FieldTitle>{translate('caloriesLabel')}</FieldTitle>
-          </FieldLabel>
-          <FieldContent>
-            <Input
-              id="dish-calories"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder={translate('caloriesPlaceholder')}
-              error={Boolean(errors.calories)}
-              aria-invalid={Boolean(errors.calories)}
-              aria-describedby={errors.calories ? CALORIES_ERROR_ID : undefined}
-              {...register('calories')}
-            />
-          </FieldContent>
-          {errors.calories?.message && (
-            <FieldError
-              id={CALORIES_ERROR_ID}
-              errors={[
-                {
-                  message: translateError(errors.calories.message, {
-                    min: DISH_MIN_CALORIES,
-                    max: DISH_MAX_CALORIES,
-                  }),
-                },
-              ]}
-            />
-          )}
-        </Field>
+        {dish?.areCaloriesFromRecipe ? (
+          <RecipeCalories measure={dish.measure} calories={dish.calories} />
+        ) : (
+          <CaloriesFields
+            register={register}
+            control={control}
+            errorKey={errors.calories?.message}
+          />
+        )}
       </FieldGroup>
 
       {errorCode !== null && (

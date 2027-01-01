@@ -44,7 +44,7 @@ describe('the actions of the dishes', () => {
   it('run with the ports of the request', async () => {
     const resultList = await Promise.all([
       createDish({ values: VALUES, place: PLACE, locale: 'en' }),
-      updateDish({ id: 'dish-1', values: VALUES, place: PLACE, locale: 'en' }),
+      updateDish({ id: 'dish-1', isNameOnly: false, values: VALUES, place: PLACE, locale: 'en' }),
       deleteDish({ id: 'dish-1', place: PLACE, locale: 'en' }),
     ]);
 

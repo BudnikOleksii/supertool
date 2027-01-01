@@ -60,7 +60,7 @@ export const DishFormProvider: FC<PropsWithChildren<Props>> = ({
         onOpenChange={handleClose}
         initialFocusRef={nameRef}
         title={translate(dish === null ? 'createTitle' : 'editTitle')}
-        description={translate('description')}
+        description={translate(dish?.areCaloriesFromRecipe ? 'recipeDescription' : 'description')}
         closeLabel={translate('close')}
       >
         <DishForm

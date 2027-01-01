@@ -43,3 +43,9 @@
   font-variant-numeric: tabular-nums;
   color: var(--on-surface-variant);
 }
+
+.noDelete {
+  flex-shrink: 0;
+
+  width: 40px;
+}
