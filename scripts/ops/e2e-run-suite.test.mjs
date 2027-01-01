@@ -34,10 +34,19 @@ const SLOT_2_PORTS = {
 const releaseLock = vi.fn();
 let output = '';
 
+const formatManifest = (apiUrl) =>
+  JSON.stringify({ rewrites: [{ destination: `${apiUrl}/api/:path*` }] });
+
 const stubWebBuildFor = (apiUrl) => {
-  vi.mocked(readFileSync).mockReturnValue(
-    JSON.stringify({ rewrites: [{ destination: `${apiUrl}/api/:path*` }] }),
-  );
+  vi.mocked(readFileSync).mockReturnValue(formatManifest(apiUrl));
+};
+
+const stubWebBuildByApp = (apiUrlByApp) => {
+  vi.mocked(readFileSync).mockImplementation((path) => {
+    const [, apiUrl] = Object.entries(apiUrlByApp).find(([appName]) => path.includes(appName));
+
+    return formatManifest(apiUrl);
+  });
 };
 
 const listSpawnedCommandList = () =>
@@ -83,6 +92,15 @@ describe('a run of the e2e suite in port slot 2 (#312)', () => {
       'e2e: money-tracker is not built for the API of port slot 2 (http://localhost:3101). By hand: SUPERTOOL_PORT_SLOT=2 pnpm --filter @supertool/e2e test:e2e --build\n',
     );
     expect(acquireLock).not.toHaveBeenCalled();
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it('stops when only the second app has a build of slot 1', async () => {
+    stubWebBuildByApp({ 'money-tracker': SLOT_2_API_URL, 'health-and-food': SLOT_1_API_URL });
+
+    await expect(runE2eSuite([])).resolves.toBe(1);
+
+    expect(output).toContain('health-and-food is not built for the API of port slot 2');
     expect(spawn).not.toHaveBeenCalled();
   });
 

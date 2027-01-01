@@ -43,7 +43,7 @@ Write them into the plan of the task (for a story `tasks.md` or `design.md` of t
 
 Take the files you need from [templates.md](templates.md) and replace the placeholders. Skip a template whose segment is not in the decisions; do not create an empty segment or a placeholder file. Order:
 
-1. The namespace: the entry in `packages/shared/config/src/i18n/i18n-namespace.ts`, the file name in `apps/money-tracker/src/i18n/constants/localization-messages-file-name-by-namespace.ts`, both message files. Then `pnpm turbo run build --filter=@supertool/core --filter=@supertool/config`: tests and types read the built constant.
+1. The namespace: the entry in `packages/shared/config/src/i18n/i18n-namespace.ts`, the file name in `apps/<app>/src/i18n/constants/localization-messages-file-name-by-namespace.ts`, both message files, in every tool app that shows the slice. Then `pnpm turbo run build --filter=@supertool/core --filter=@supertool/config`: tests and types read the built constant.
 2. `model/` with its test.
 3. `api/` with its test; then the binding with its test.
 4. `ui/` with its test and its private directory.
