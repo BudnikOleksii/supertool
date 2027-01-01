@@ -78,7 +78,7 @@ Before it deletes a transaction, the system SHALL ask for a confirmation in a di
 
 ### Requirement: After a delete the user stays in the same view of the list
 
-After a delete the system SHALL show the list with the same month, type, category, text search and sort order. It SHALL show the same page when that page still has rows in this view, and the last page of the view otherwise. When the rows cannot be counted, it SHALL show the first page.
+After a delete the system SHALL show the list with the same month or all months, and with the same type, category, text search and sort order. It SHALL show the same page when that page still has rows in this view, and the last page of the view otherwise. When the rows cannot be counted, it SHALL show the first page.
 
 #### Scenario: The page still has rows
 
@@ -103,6 +103,13 @@ After a delete the system SHALL show the list with the same month, type, categor
 - GIVEN an API that deletes the transaction and then fails to answer
 - WHEN the user confirms the delete
 - THEN the first page of the same view is shown
+
+#### Scenario: A delete in all months
+
+- GIVEN page 2 of a filtered list of all months that holds one row
+- WHEN the user deletes it, with its own button or as a selection
+- THEN page 1 of all months is shown with the same filters
+- AND turning "All months" off opens the month from before
 
 ### Requirement: The transaction form accepts only dates that a list can show
 
@@ -136,7 +143,7 @@ The form that creates or edits a transaction SHALL accept a date only from 1 Jan
 
 ### Requirement: The month navigator moves a list by a month or a year
 
-On the lists of transactions, by date and by category, the system SHALL show the month of the list with four steps: to the previous and the next month, and to the same month of the previous and the next year. A step SHALL keep the filters and the sort order and SHALL open the first page. A step that would leave January 2000 to December of the next calendar year SHALL be disabled and SHALL stay reachable with the keyboard. The name of the month SHALL start with a capital letter, and nothing else in the label SHALL be changed.
+On the lists of transactions, by date and by category, the system SHALL show the month of the list, unless the list shows all months, with four steps: to the previous and the next month, and to the same month of the previous and the next year. A step SHALL keep the filters and the sort order, also a change of them that is still loading, and SHALL open the first page. A step that would leave January 2000 to December of the next calendar year SHALL be disabled and SHALL stay reachable with the keyboard. The name of the month SHALL start with a capital letter, and nothing else in the label SHALL be changed.
 
 #### Scenario: A step keeps the view
 
@@ -173,6 +180,73 @@ On the lists of transactions, by date and by category, the system SHALL show the
 - GIVEN the list of December 2024
 - WHEN it is shown in English and in Ukrainian
 - THEN the label says "December 2024" and "Грудень 2024 р."
+
+#### Scenario: A step while a filter still loads
+
+- GIVEN the list of March 2025 with a filter that is still loading
+- WHEN the user chooses "Previous month"
+- THEN the list of February 2025 has the filter
+
+### Requirement: The switch "All months" widens the list to every month
+
+On the list of transactions by date the system SHALL show a switch "All months" ("Усі місяці" in Ukrainian) next to the month. It SHALL be off when the address does not ask for all months, so the menu opens the list on one month. While it is on, the list SHALL show the transactions of every month, also those dated before January 2000 or after December of the next calendar year, and SHALL NOT show the name of the month or its steps. A use of the switch SHALL open the first page and SHALL keep the type, the category, the search and the sort order, also a change of them or of the month that is still loading. The address SHALL hold the mode and the month that was shown before, also when the address had no month; turning the switch off SHALL open that month. The switch SHALL have its text as its accessible name, SHALL say whether it is on, SHALL work with the keyboard and SHALL keep the focus after it is used. On a phone 360 pixels wide nothing in the header of the list SHALL be cut off, and the page SHALL NOT scroll sideways. The view by category and the page of one category SHALL NOT have the switch.
+
+#### Scenario: The list is opened from the menu
+
+- GIVEN a list with "All months" on
+- WHEN the user opens the list from the menu
+- THEN one month is shown and the switch is off
+
+#### Scenario: The switch is turned on
+
+- GIVEN page 2 of a month with a type, a category, a search and a sort order
+- WHEN the user turns "All months" on
+- THEN the first page of the transactions of every month is shown with the same type, category, search and sort order
+- AND the name of the month and the steps of the month and the year are not shown
+
+#### Scenario: The switch is turned off
+
+- GIVEN page 2 of all months, turned on from March 2024, with a search
+- WHEN the user turns "All months" off
+- THEN the first page of March 2024 is shown with the same search
+
+#### Scenario: The address had no month
+
+- GIVEN a list that was opened from an address without a month and shows March 2024
+- WHEN the user turns "All months" on
+- THEN the address holds the mode and March 2024
+
+#### Scenario: The address is opened again
+
+- GIVEN all months, turned on from March 2024, with a filter
+- WHEN the page is reloaded, its address is opened as a link, or the language is changed
+- THEN the same list is shown with "All months" on
+- AND turning it off opens March 2024
+
+#### Scenario: A change is still loading
+
+- GIVEN a step of the month, a filter or a search that is still loading
+- WHEN the user turns "All months" on
+- THEN the list of all months has the new filter or search
+- AND turning it off opens the month of the step
+
+#### Scenario: A transaction outside the bounds of the month
+
+- GIVEN imported transactions dated December 1999 and in the year after the next one
+- WHEN the user turns "All months" on
+- THEN both are shown and can be deleted
+
+#### Scenario: The switch is used with the keyboard
+
+- GIVEN a focus on the switch
+- WHEN the user presses Space or Enter
+- THEN the switch says that it is on and keeps the focus
+
+#### Scenario: The header on a narrow phone
+
+- GIVEN a phone 360 pixels wide, in English or in Ukrainian
+- WHEN the list is shown with the switch off or on
+- THEN nothing in the header is cut off and the page does not scroll sideways
 
 ### Requirement: The transaction form creates, copies and edits a transaction
 
@@ -356,7 +430,7 @@ On the lists of transactions, by date and inside one category, the user SHALL be
 
 ### Requirement: A bulk delete says what it could not delete
 
-A transaction that no longer exists cannot be deleted. When only a part of the selection was deleted, the system SHALL close the dialog and show how many were deleted and how many were not. This message SHALL be visible also when the page has changed or the list has become empty through the delete, and SHALL go away when the user opens the confirmation again, clears the selection or changes the month, a filter, the search or the sort order; a change of the page by hand SHALL leave it. When none was deleted, the dialog SHALL stay open and say so. In both cases nothing SHALL stay selected, because a second try cannot succeed. When the request itself fails or gets no answer, for example because the connection is lost, the page SHALL stay, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended, and the rows SHALL stay selected. A message in the dialog SHALL go away as soon as the user confirms again, before the new request ends; when the new request fails as well, its message SHALL be shown, also when it is the same as before. The message SHALL be gone when the dialog is opened again. When the dialog stays open after a bulk delete that failed, the focus SHALL be on its confirm button again, unless the user moved it in the meantime.
+A transaction that no longer exists cannot be deleted. When only a part of the selection was deleted, the system SHALL close the dialog and show how many were deleted and how many were not. This message SHALL be visible also when the page has changed or the list has become empty through the delete, and SHALL go away when the user opens the confirmation again, clears the selection or changes the month, the switch "All months", a filter, the search or the sort order; a change of the page by hand SHALL leave it. When none was deleted, the dialog SHALL stay open and say so. In both cases nothing SHALL stay selected, because a second try cannot succeed. When the request itself fails or gets no answer, for example because the connection is lost, the page SHALL stay, the dialog SHALL stay open with a message, or with a link to sign-in when the session has ended, and the rows SHALL stay selected. A message in the dialog SHALL go away as soon as the user confirms again, before the new request ends; when the new request fails as well, its message SHALL be shown, also when it is the same as before. The message SHALL be gone when the dialog is opened again. When the dialog stays open after a bulk delete that failed, the focus SHALL be on its confirm button again, unless the user moved it in the meantime.
 
 #### Scenario: A part was deleted
 
@@ -381,7 +455,7 @@ A transaction that no longer exists cannot be deleted. When only a part of the s
 #### Scenario: The view is changed after a message
 
 - GIVEN a list with the message of a bulk delete
-- WHEN the user opens another month or changes a filter
+- WHEN the user opens another month, uses the switch "All months" or changes a filter
 - THEN the message is gone
 
 #### Scenario: None was deleted
@@ -438,7 +512,7 @@ A transaction that no longer exists cannot be deleted. When only a part of the s
 
 ### Requirement: The list shows the transactions of one month
 
-The list of transactions SHALL show the transactions of the chosen month, at most 50 on a page, with the amount and its currency, the type, the category with its parent and the note of each. Sorted by date, the rows SHALL stand in groups under their date; sorted by amount, they SHALL stand in one list. A page after the last one SHALL lead to the last page of the same view. When the list cannot be read, the system SHALL say so and SHALL NOT show an empty month.
+The list of transactions SHALL show the transactions of the chosen month, or of every month while "All months" is on, at most 50 on a page, with the amount and its currency, the type, the category with its parent and the note of each. Sorted by date, the rows SHALL stand in groups under their date; sorted by amount, they SHALL stand in one list. A page after the last one SHALL lead to the last page of the same view. When the list cannot be read, the system SHALL say so and SHALL NOT show an empty month. While "All months" is on, this message SHALL NOT speak of a month.
 
 #### Scenario: Sorted by date
 
@@ -464,9 +538,21 @@ The list of transactions SHALL show the transactions of the chosen month, at mos
 - WHEN the list is opened
 - THEN an error is shown, and not the text of an empty month
 
+#### Scenario: A page after the last one of all months
+
+- GIVEN a filtered list of all months with 80 matching transactions
+- WHEN page 5 of this view is opened
+- THEN page 2 of all months is shown with the same filters
+
+#### Scenario: All months cannot be read
+
+- GIVEN an API that does not answer
+- WHEN the list of all months is opened
+- THEN an error is shown that does not speak of a month
+
 ### Requirement: The list is filtered, searched and sorted through its address
 
-The user SHALL be able to filter the list by type and by category, to search in the notes, and to sort by date or amount in both directions. The address SHALL hold every choice, so that a link and a reload show the same list. A change SHALL open the first page and SHALL keep the month and all other choices, also a choice that is still loading. A change of the type SHALL drop the category, and so SHALL a category that does not exist or belongs to the other type. "Clear filters" SHALL remove the type, the category and the search, and keep the month and the sort order.
+The user SHALL be able to filter the list by type and by category, to search in the notes, and to sort by date or amount in both directions. The address SHALL hold every choice, so that a link and a reload show the same list. A change SHALL open the first page and SHALL keep the month, the switch "All months" and all other choices, also a choice that is still loading. A change of the type SHALL drop the category, and so SHALL a category that does not exist or belongs to the other type. "Clear filters" SHALL remove the type, the category and the search, and keep the month, the switch "All months" and the sort order. A step to another page SHALL keep every choice.
 
 #### Scenario: A filter
 
@@ -498,6 +584,12 @@ The user SHALL be able to filter the list by type and by category, to search in 
 - WHEN the user chooses "Clear filters"
 - THEN all transactions of the month are shown, sorted by amount
 
+#### Scenario: A change in all months
+
+- GIVEN a list with "All months" on
+- WHEN the user changes the search, the type, the category or the sort order, clears the filters, or opens another page
+- THEN "All months" stays on
+
 ### Requirement: The search field never loses typed text to its own update
 
 The system SHALL send the search when the user pauses typing, without the spaces around it. While searches of the field still load, the arrival of one of them SHALL NOT change the text in the field. The field then no longer waits for that text or for any sent before its last sending; once it sends a search equal to the loaded one, it waits for none. A search that the field does not wait for counts as one from outside. A search that comes from outside, through a link, "back" or "forward", SHALL replace the text, unless the field holds the same text already, with or without spaces around it.
@@ -528,7 +620,7 @@ The system SHALL send the search when the user pauses typing, without the spaces
 
 ### Requirement: An empty list says why it is empty
 
-When no transaction can be shown, the system SHALL tell an empty month, filters without a match and a search without a match apart. For a search it SHALL offer to clear only the search, and for filters to clear all of them.
+When no transaction can be shown, the system SHALL tell an empty month, filters without a match and a search without a match apart. For a search it SHALL offer to clear only the search, and for filters to clear all of them. While "All months" is on, the texts SHALL NOT speak of a month or a period, and a clear SHALL keep "All months" on.
 
 #### Scenario: An empty month
 
@@ -549,6 +641,18 @@ When no transaction can be shown, the system SHALL tell an empty month, filters 
 - WHEN the list is opened
 - THEN it says that nothing matches the search
 - AND its link opens the first page with the same type and sort order, without the search
+
+#### Scenario: No transactions in all months
+
+- GIVEN a user without transactions and a list with "All months" on
+- WHEN the list is opened
+- THEN it says that there are no transactions yet and offers nothing to clear
+
+#### Scenario: Nothing matches in all months
+
+- GIVEN a list of all months with a search or filters that match nothing
+- WHEN the user chooses "Clear search" or "Clear filters" under the text
+- THEN "All months" stays on and the address keeps the month from before
 
 ### Requirement: The selection holds only rows of the list
 
@@ -575,7 +679,7 @@ The selection for a bulk delete SHALL hold only rows that the list shows. A sele
 
 ### Requirement: The transaction form leads back to the same place in the list
 
-"Cancel" in the form that creates, copies or edits a transaction SHALL open the list with the month, page, type, category, text search and sort order that it had when the form was opened. The same place SHALL be shown when the transaction to edit no longer exists.
+"Cancel" in the form that creates, copies or edits a transaction SHALL open the list with the month, page, type, category, text search and sort order that it had when the form was opened. When it was opened from all months, "Cancel" SHALL open the first page of the month from before the switch was turned on, with the same type, category, text search and sort order. The same place SHALL be shown when the transaction to edit no longer exists.
 
 #### Scenario: The form is cancelled
 
@@ -588,6 +692,12 @@ The selection for a bulk delete SHALL hold only rows that the list shows. A sele
 - GIVEN a filtered month with a row that was deleted elsewhere
 - WHEN the user chooses "Edit" on this row
 - THEN the same filtered month is shown
+
+#### Scenario: The form is cancelled after all months
+
+- GIVEN page 2 of all months, turned on from March 2024, with a filter
+- WHEN the user opens the form from "Add transaction", "Duplicate" or "Edit" and cancels it
+- THEN the first page of March 2024 is shown with the same filter
 
 ### Requirement: The view by category shows what every category adds up to
 

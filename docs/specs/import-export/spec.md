@@ -8,7 +8,7 @@ Importing transactions from a CSV or JSON file and exporting them to one. The ba
 
 ### Requirement: The list of a month can be exported as a CSV or a JSON file
 
-On the list of transactions and on the list of one category, the system SHALL offer an export as CSV and as JSON. The export SHALL cover the month that the list shows. On the list of transactions it SHALL also apply the chosen type, category, text search and sort order, and hold the same transactions that the list finds with them on all its pages, up to the limit of an export; on the list of one category it SHALL hold that category only. The browser SHALL save the file under the name the API gives it, or as `transactions.csv` or `transactions.json` when the API gives none.
+On the list of transactions and on the list of one category, the system SHALL offer an export as CSV and as JSON. The export SHALL cover the month that the list shows, or every month while "All months" is on. On the list of transactions it SHALL also apply the chosen type, category, text search and sort order, and hold the same transactions that the list finds with them on all its pages, up to the limit of an export; on the list of one category it SHALL hold that category only. The browser SHALL save the file under the name the API gives it, or as `transactions.csv` or `transactions.json` when the API gives none.
 
 #### Scenario: The formats of the export
 
@@ -52,6 +52,13 @@ On the list of transactions and on the list of one category, the system SHALL of
 - WHEN the user chooses a format
 - THEN a message under the export button says that the export could not be created
 - AND no file is downloaded
+
+#### Scenario: The export of all months
+
+- GIVEN a list with "All months" on, a search, filters and a sort order
+- WHEN the user exports it as CSV or as JSON
+- THEN the request has no start date and no end date
+- AND the file holds the transactions of every month that the list finds, in the order of the list, up to the limit of an export
 
 ### Requirement: An export without an answer can be tried again
 

@@ -1,9 +1,7 @@
-import type { Download, Page, TestInfo } from '@playwright/test';
-
 import { expect, test } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
 
 import { getInset } from '../support/element-box';
+import { exportAs, readDownload } from '../support/export-file';
 import { loseConnection, restoreConnection } from '../support/lost-connection';
 import { expectSmallSpaces } from '../support/small-space';
 
@@ -14,23 +12,6 @@ const EXPORT_FAILED_TEXT = 'The export couldn’t be created. Please try again.'
 const NONE = 0;
 const OPAQUE = '1';
 const BYTE_ORDER_MARK = '\uFEFF';
-
-const exportAs = async (page: Page, optionName: string): Promise<Download> => {
-  const downloadPromise = page.waitForEvent('download');
-
-  await page.getByRole('button', { name: 'Export' }).click();
-  await page.getByRole('menuitem', { name: optionName }).click();
-
-  return downloadPromise;
-};
-
-const readDownload = async (download: Download, testInfo: TestInfo): Promise<string> => {
-  const path = testInfo.outputPath(download.suggestedFilename());
-
-  await download.saveAs(path);
-
-  return readFile(path, 'utf8');
-};
 
 test.describe('export', () => {
   test.beforeEach(async ({ page }) => {

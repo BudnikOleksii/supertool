@@ -1,8 +1,8 @@
-import type { ComponentProps, ReactElement } from 'react';
+import type { ComponentProps, FC, ReactElement } from 'react';
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { startTransition } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { startTransition, use, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import type { BulkDeleteTransactionsAction } from '@supertool/features/src/bulk-delete/api/create-bulk-delete-transactions-action';
@@ -14,6 +14,11 @@ import { buildTransaction, FOOD_CATEGORY } from './test-support/build-transactio
 import { TestMessages } from './test-support/TestMessages';
 import { TransactionsScreen } from './TransactionsScreen';
 
+const { replace, searchParams } = vi.hoisted(() => ({
+  replace: vi.fn(),
+  searchParams: { value: new URLSearchParams() },
+}));
+
 vi.mock('server-only', () => ({}));
 
 vi.mock('next-intl/server', async () => {
@@ -24,7 +29,7 @@ vi.mock('next-intl/server', async () => {
 
 vi.mock('next/navigation', () => ({
   unstable_rethrow: vi.fn(),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => searchParams.value,
 }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {
@@ -34,7 +39,7 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {
     Link: TestLink,
     redirect: vi.fn(),
     usePathname: () => '/transactions',
-    useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
+    useRouter: () => ({ replace, refresh: vi.fn() }),
   };
 });
 
@@ -43,6 +48,7 @@ type Props = ComponentProps<typeof TransactionsScreen>;
 const ROW_COUNT = 2;
 const PARAMS: Props['params'] = {
   period: '2025-02',
+  isAllMonths: false,
   page: 1,
   type: 'expense',
   categoryId: FOOD_CATEGORY.id,
@@ -96,6 +102,7 @@ const getRow = (amount: string) => within(screen.getByText(amount).closest('li')
 
 afterEach(() => {
   vi.resetAllMocks();
+  searchParams.value = new URLSearchParams();
 });
 
 describe('TransactionsScreen', () => {
@@ -138,6 +145,7 @@ describe('TransactionsScreen', () => {
             view: {
               kind: 'byDate',
               period: '2025-02',
+              isAllMonths: false,
               page: 1,
               locale: 'en',
               type: 'expense',
@@ -160,7 +168,7 @@ describe('TransactionsScreen', () => {
 
     await screen.findByText('This transaction no longer exists.');
     expect(deleteTransaction.mock.calls).toEqual([
-      [{ id: 'b', period: '2025-02', page: 2, locale: 'en', view: VIEW }],
+      [{ id: 'b', period: '2025-02', isAllMonths: false, page: 2, locale: 'en', view: VIEW }],
     ]);
     expect(bulkDelete).not.toHaveBeenCalled();
   });
@@ -278,6 +286,7 @@ describe('the message about a part that a bulk delete left', () => {
 
   it.each<[string, Partial<Props>]>([
     ['month', { params: { ...PARAMS, page: 2, period: '2025-01' } }],
+    ['switch', { params: { ...PARAMS, page: 2, isAllMonths: true } }],
     ['type', { params: { ...PARAMS, page: 2, type: 'income' } }],
     ['category', { params: { ...PARAMS, page: 2, categoryId: 'transport' } }],
     ['search', { params: { ...PARAMS, page: 2, search: 'tea' } }],
@@ -290,5 +299,203 @@ describe('the message about a part that a bulk delete left', () => {
 
     screen.getByText(FIRST_AMOUNT);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+const ALL_MONTHS: Partial<Props> = { params: { ...PARAMS, isAllMonths: true, page: 2 } };
+
+const openAllMonths = async (): Promise<void> => {
+  searchParams.value = new URLSearchParams(`${LIST_QUERY}&allMonths=true&page=2`);
+  await renderScreen(ALL_MONTHS);
+};
+
+describe('the list of all months', () => {
+  it('shows the switch on, without the month, and reads without dates', async () => {
+    await openAllMonths();
+
+    expect(screen.getByRole('button', { name: 'All months' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.queryByText('February 2025')).toBeNull();
+    expect(findAll.mock.lastCall).toStrictEqual([{ page: 2, limit: 50, ...VIEW }]);
+  });
+
+  it('exports without dates, with every filter and the sort order', async () => {
+    exportTransactions.mockResolvedValue({ status: 'error', code: 'UNKNOWN' });
+    await openAllMonths();
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Export' }), { key: 'ArrowDown' });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'As JSON' }));
+
+    await screen.findByText('The export failed.');
+    expect(exportTransactions.mock.calls).toStrictEqual([[{ format: 'json', ...VIEW }]]);
+  });
+
+  it('hands the forms the first page of the month from before', async () => {
+    await openAllMonths();
+
+    expect(screen.getByRole('link', { name: 'New transaction' }).getAttribute('href')).toBe(
+      `/transactions/new?${LIST_QUERY}`,
+    );
+    expect(
+      getRow(SECOND_AMOUNT).getByRole('link', { name: 'Duplicate' }).getAttribute('href'),
+    ).toBe(`/transactions/new?copyFrom=b&${LIST_QUERY}`);
+  });
+
+  it('hands the mode to the delete of one row', async () => {
+    deleteTransaction.mockResolvedValue({ status: 'error', code: 'NOT_FOUND' });
+    await openAllMonths();
+
+    fireEvent.click(getRow(SECOND_AMOUNT).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await screen.findByText('This transaction no longer exists.');
+    expect(deleteTransaction.mock.calls).toEqual([
+      [{ id: 'b', period: '2025-02', isAllMonths: true, page: 2, locale: 'en', view: VIEW }],
+    ]);
+  });
+
+  it('hands the mode to the delete of a selection', async () => {
+    bulkDelete.mockResolvedValue({ status: 'success', deletedCount: 1, failedList: [], page: 2 });
+    await openAllMonths();
+
+    fireEvent.click(getRow(SECOND_AMOUNT).getByRole('checkbox', { name: 'Select transaction' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+    await press('Confirm');
+
+    expect(bulkDelete).toHaveBeenCalledExactlyOnceWith({
+      idList: ['b'],
+      view: expect.objectContaining({ period: '2025-02', isAllMonths: true, page: 2 }),
+    });
+  });
+});
+
+const PendingLoad: FC = () => {
+  const [load, setLoad] = useState<Promise<void> | null>(null);
+
+  replace.mockImplementation(() => {
+    startTransition(() => {
+      setLoad(new Promise<void>(() => {}));
+    });
+  });
+
+  if (load !== null) {
+    use(load);
+  }
+
+  return null;
+};
+
+const MONTH_QUERY = { period: '2025-02', sortBy: 'amount', sortOrder: 'asc' };
+const SEARCH_PAUSE_MS = 300;
+
+const openLoadingScreen = async (): Promise<void> => {
+  searchParams.value = new URLSearchParams(MONTH_QUERY);
+  findAll.mockResolvedValue({
+    data: [buildTransaction()],
+    meta: { page: 1, limit: 50, total: 60 },
+  });
+  await act(async () =>
+    render(
+      <>
+        {prepareScreen({
+          params: { ...PARAMS, type: undefined, categoryId: undefined, search: undefined },
+        })}
+        <PendingLoad />
+      </>,
+      { wrapper: TestMessages },
+    ),
+  );
+  vi.useFakeTimers();
+};
+
+const typeSearch = (value: string): void => {
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value } });
+};
+
+const waitForSearchPause = async (): Promise<void> => {
+  await act(async () => {
+    vi.advanceTimersByTime(SEARCH_PAUSE_MS);
+  });
+};
+
+const chooseIncome = async (): Promise<void> => {
+  fireEvent.click(screen.getByRole('combobox', { name: 'Filter by type' }));
+  const option = screen.getByRole('option', { name: 'Income' });
+  fireEvent.pointerDown(option);
+  await act(async () => {
+    fireEvent.click(option);
+  });
+};
+
+const expectLastQuery = (query: Record<string, string>): void => {
+  expect(replace).toHaveBeenLastCalledWith({ pathname: '/transactions', query }, { scroll: false });
+};
+
+describe('the switch while a change still loads', () => {
+  beforeEach(async () => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    HTMLElement.prototype.hasPointerCapture = vi.fn(() => false);
+    await openLoadingScreen();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    {
+      name: 'the step of the month',
+      change: () => press('Previous month'),
+      kept: { period: '2025-01' },
+    },
+    { name: 'the type', change: chooseIncome, kept: { type: 'income' } },
+    {
+      name: 'the search',
+      change: async () => {
+        typeSearch('tea');
+        await waitForSearchPause();
+      },
+      kept: { search: 'tea' },
+    },
+  ])('keeps $name', async ({ change, kept }) => {
+    await change();
+    expectLastQuery({ ...MONTH_QUERY, ...kept });
+
+    await press('All months');
+    expectLastQuery({ ...MONTH_QUERY, ...kept, allMonths: 'true' });
+
+    await press('All months');
+    expectLastQuery({ ...MONTH_QUERY, ...kept });
+  });
+
+  it('keeps a typed search that is sent after it', async () => {
+    typeSearch('tea');
+    await press('All months');
+    expectLastQuery({ ...MONTH_QUERY, allMonths: 'true' });
+
+    await waitForSearchPause();
+
+    expectLastQuery({ ...MONTH_QUERY, allMonths: 'true', search: 'tea' });
+  });
+
+  it('stays on with a step to another page', async () => {
+    await press('All months');
+    await press('Next page');
+
+    expectLastQuery({ ...MONTH_QUERY, allMonths: 'true', page: '2' });
+  });
+});
+
+describe('a step of the month while a filter still loads', () => {
+  it('keeps the filter', async () => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    await openLoadingScreen();
+    vi.useRealTimers();
+
+    await chooseIncome();
+    await press('Previous month');
+
+    expectLastQuery({ ...MONTH_QUERY, period: '2025-01', type: 'income' });
   });
 });

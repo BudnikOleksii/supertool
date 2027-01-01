@@ -1,7 +1,9 @@
 import 'server-only';
 import { getTransactionsByCategoryDetailPath, ROUTES } from '@supertool/config/src/routes/routes';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
+import { getListDateRange } from '@supertool/entities/src/period/model/list-period';
 import { getMonthDateRange, parsePeriod } from '@supertool/entities/src/period/model/period';
+import type { FindNearestTransactionPageParams } from '@supertool/entities/src/transaction/api/find-nearest-transaction-page';
 import { findNearestTransactionPage } from '@supertool/entities/src/transaction/api/find-nearest-transaction-page';
 
 import type { BulkDeleteResult, BulkDeleteView } from '../model/bulk-delete-result';
@@ -18,12 +20,24 @@ const getShownPath = (view: BulkDeleteView): string =>
     ? getTransactionsByCategoryDetailPath(view.categoryId)
     : ROUTES.transactions;
 
-export const createBulkDeleteTransactionsAction =
-  ({ backendApi: { transactions } }: Pick<ServerPorts, 'backendApi'>) =>
-  async ({ idList, view }: BulkDeleteTransactionsInput): Promise<BulkDeleteResult> => {
+type CountedRows = Omit<FindNearestTransactionPageParams, 'transactionsApi'>;
+
+const getCountedRows = (view: BulkDeleteView): CountedRows => {
+  if (view.kind === 'byCategory') {
     const { kind: _kind, period, ...place } = view;
 
-    return runBulkDelete({
+    return { ...getMonthDateRange(parsePeriod(period)), ...place };
+  }
+
+  const { kind: _kind, period, isAllMonths, ...place } = view;
+
+  return { ...getListDateRange({ period, isAllMonths }), ...place };
+};
+
+export const createBulkDeleteTransactionsAction =
+  ({ backendApi: { transactions } }: Pick<ServerPorts, 'backendApi'>) =>
+  async ({ idList, view }: BulkDeleteTransactionsInput): Promise<BulkDeleteResult> =>
+    runBulkDelete({
       idList,
       currentPage: view.page,
       shownPathList: [getShownPath(view)],
@@ -31,10 +45,8 @@ export const createBulkDeleteTransactionsAction =
       findNearestPage: () =>
         findNearestTransactionPage({
           transactionsApi: transactions,
-          ...getMonthDateRange(parsePeriod(period)),
-          ...place,
+          ...getCountedRows(view),
         }),
     });
-  };
 
 export type BulkDeleteTransactionsAction = ReturnType<typeof createBulkDeleteTransactionsAction>;

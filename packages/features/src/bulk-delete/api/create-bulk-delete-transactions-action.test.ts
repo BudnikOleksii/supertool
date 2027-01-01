@@ -27,6 +27,7 @@ const FAILED_LIST = [{ id: 'b', reason: 'NOT_FOUND' }] as const;
 const BY_DATE_VIEW: BulkDeleteView = {
   kind: 'byDate',
   period: '2025-02',
+  isAllMonths: false,
   type: 'expense',
   categoryId: 'food',
   search: 'coffee',
@@ -123,6 +124,26 @@ describe.each(VIEW_LIST)('a bulk delete in $name', ({ view, path, filters }) => 
       await bulkDeleteTransactions({ idList: ID_LIST, view: { ...view, page: 1 } }),
     ).toMatchObject({ status: 'success', page: 1 });
     expect(revalidatePath.mock.calls).toEqual([[path]]);
+  });
+});
+
+describe('a bulk delete in all months', () => {
+  const ALL_MONTHS_VIEW: BulkDeleteView = { ...BY_DATE_VIEW, isAllMonths: true };
+
+  it.each([
+    { name: 'stays on the page while it has rows', total: ONE_ROW_AFTER_A_PAGE, page: 2 },
+    { name: 'names the page before when the last page is empty', total: FULL_PAGE, page: 1 },
+  ])('$name, counted over every month with the filters', async ({ total, page }) => {
+    bulkDelete.mockResolvedValue({ deletedCount: 2, failedList: [] });
+    answerWithRemaining(total);
+
+    expect(await bulkDeleteTransactions({ idList: ID_LIST, view: ALL_MONTHS_VIEW })).toMatchObject({
+      status: 'success',
+      page,
+    });
+    expect(findAll.mock.calls).toStrictEqual([
+      [{ page: 1, limit: 1, type: 'expense', categoryId: 'food', search: 'coffee' }],
+    ]);
   });
 });
 

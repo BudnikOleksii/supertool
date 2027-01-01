@@ -26,6 +26,7 @@ import type { RenderPagination } from '@supertool/features/src/recurring-transac
 import { RecurringTransactionListServer } from '@supertool/features/src/recurring-transactions-list/ui/RecurringTransactionListServer';
 import { TransactionListSkeleton } from '@supertool/features/src/transactions-list/ui/TransactionListSkeleton';
 import { TransactionPagination } from '@supertool/features/src/transactions-list/ui/TransactionPagination';
+import { LatestQueryProvider } from '@supertool/lib/src/i18n-navigation/LatestQueryProvider';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
@@ -88,38 +89,40 @@ export const RecurringTransactionsScreen: FC<Props> = ({
   );
 
   return (
-    <section className={styles.container}>
-      <header className={styles.header}>
-        <Typography variant="title-l" tag="h1">
-          {translate('title')}
-        </Typography>
-        <Button
-          component={Link}
-          href={{
-            pathname: ROUTES.transactionsRecurringNew,
-            query: buildRecurringListQuery(params),
-          }}
-        >
-          {translate('addRecurringTransaction')}
-        </Button>
-      </header>
-      <RecurringStatusFilter status={params.status} />
-      <BulkDeleteNotice key={params.status ?? ''} itemKind="recurringTransaction">
-        <Suspense key={`${params.status ?? ''}-${params.page}`} fallback={listFallback}>
-          <RecurringTransactionListServer
-            recurringTransactionsApi={recurringTransactionsApi}
-            params={params}
-            locale={locale}
-            renderPagination={renderPagination}
-            renderSelectionArea={prepareRenderSelectionArea(
-              bulkDeleteRecurringTransactionsAction,
-              params,
-            )}
-            renderSelect={renderSelect}
-            renderRowActions={renderRowActions}
-          />
-        </Suspense>
-      </BulkDeleteNotice>
-    </section>
+    <LatestQueryProvider>
+      <section className={styles.container}>
+        <header className={styles.header}>
+          <Typography variant="title-l" tag="h1">
+            {translate('title')}
+          </Typography>
+          <Button
+            component={Link}
+            href={{
+              pathname: ROUTES.transactionsRecurringNew,
+              query: buildRecurringListQuery(params),
+            }}
+          >
+            {translate('addRecurringTransaction')}
+          </Button>
+        </header>
+        <RecurringStatusFilter status={params.status} />
+        <BulkDeleteNotice key={params.status ?? ''} itemKind="recurringTransaction">
+          <Suspense key={`${params.status ?? ''}-${params.page}`} fallback={listFallback}>
+            <RecurringTransactionListServer
+              recurringTransactionsApi={recurringTransactionsApi}
+              params={params}
+              locale={locale}
+              renderPagination={renderPagination}
+              renderSelectionArea={prepareRenderSelectionArea(
+                bulkDeleteRecurringTransactionsAction,
+                params,
+              )}
+              renderSelect={renderSelect}
+              renderRowActions={renderRowActions}
+            />
+          </Suspense>
+        </BulkDeleteNotice>
+      </section>
+    </LatestQueryProvider>
   );
 };

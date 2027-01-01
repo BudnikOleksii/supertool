@@ -22,6 +22,7 @@ vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
 
 const PARAMS: TransactionsSearchParams = {
   period: '2025-03',
+  isAllMonths: false,
   page: 2,
   sortBy: 'amount',
   sortOrder: 'asc',
@@ -61,6 +62,33 @@ describe('TransactionEmptyState', () => {
     screen.getByText('noSearchMatches.description');
     expect(screen.getByRole('link', { name: 'noSearchMatches.clear' }).getAttribute('href')).toBe(
       '/transactions?period=2025-03&sortBy=amount&sortOrder=asc&type=expense&categoryId=food',
+    );
+  });
+
+  it('speaks of no month when there is nothing in all months', async () => {
+    await renderEmptyState({ isAllMonths: true });
+
+    screen.getByRole('heading', { level: 2, name: 'empty.allMonthsTitle' });
+    screen.getByText('empty.allMonthsDescription');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('keeps all months and the month when the filters are cleared', async () => {
+    await renderEmptyState({ isAllMonths: true, type: 'expense' });
+
+    screen.getByText('noMatches.description');
+    expect(screen.getByRole('link', { name: 'noMatches.clear' }).getAttribute('href')).toBe(
+      '/transactions?period=2025-03&allMonths=true',
+    );
+  });
+
+  it('keeps all months, the month and the filters when the search is cleared', async () => {
+    await renderEmptyState({ isAllMonths: true, search: 'coffee', type: 'expense' });
+
+    screen.getByRole('heading', { level: 2, name: 'noSearchMatches.title' });
+    screen.getByText('noSearchMatches.allMonthsDescription');
+    expect(screen.getByRole('link', { name: 'noSearchMatches.clear' }).getAttribute('href')).toBe(
+      '/transactions?period=2025-03&allMonths=true&sortBy=amount&sortOrder=asc&type=expense',
     );
   });
 });

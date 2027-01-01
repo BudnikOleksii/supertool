@@ -56,6 +56,20 @@ describe('findNearestTransactionPage', () => {
     expect(findAll).toHaveBeenCalledExactlyOnceWith({ ...MONTH, ...filters, page: 1, limit: 1 });
   });
 
+  it('counts the rows of all months that match the filters when it gets no dates', async () => {
+    answerWithTotal(ROWS_OF_THREE_PAGES);
+    const filters = { type: 'expense', categoryId: 'food', search: 'coffee' } as const;
+
+    await findNearestTransactionPage({
+      transactionsApi: API,
+      ...filters,
+      page: CURRENT_PAGE,
+      locale: 'en',
+    });
+
+    expect(findAll.mock.calls).toStrictEqual([[{ ...filters, page: 1, limit: 1 }]]);
+  });
+
   it('answers with the first page when the rows cannot be counted', async () => {
     findAll.mockRejectedValue(new AppError({ code: UNKNOWN_ERROR_CODE, message: 'Down' }));
 

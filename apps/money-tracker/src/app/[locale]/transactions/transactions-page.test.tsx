@@ -47,7 +47,9 @@ vi.mock('@supertool/app-shell/src/composition/create-error-reporter', () => ({
 }));
 
 const EXPORT_PATH = '/api/v1/transactions/export';
+const LIST_PATH = '/api/v1/transactions';
 const HTTP_INTERNAL_ERROR = 500;
+const LAST_INDEX = -1;
 const ONE_REQUEST = 1;
 
 const BODY_BY_PATH = new Map<string, unknown>([
@@ -64,7 +66,7 @@ const BODY_BY_PATH = new Map<string, unknown>([
     },
   ],
   ['/api/v1/transaction-categories', []],
-  ['/api/v1/transactions', { data: [], meta: { page: 1, limit: 50, total: 0 } }],
+  [LIST_PATH, { data: [], meta: { page: 1, limit: 50, total: 0 } }],
 ]);
 
 const answerRequest = (url: URL): Response =>
@@ -83,6 +85,11 @@ const renderPage = async (searchParams: Record<string, string>): Promise<void> =
 
 const getExportUrlList = (): URL[] =>
   fetchAnswer.mock.calls.map(([url]) => url).filter(({ pathname }) => pathname === EXPORT_PATH);
+
+const getQueryList = (path: string): Record<string, string>[] =>
+  fetchAnswer.mock.calls
+    .filter(([url]) => url.pathname === path)
+    .map(([url]) => Object.fromEntries(url.searchParams));
 
 describe('the export of the transactions page', () => {
   beforeAll(() => {
@@ -133,6 +140,37 @@ describe('the export of the transactions page', () => {
         search: 'morning coffee',
       });
       await screen.findByText('transactionsExport.errors.UNKNOWN');
+    },
+  );
+
+  it.each([
+    { isAllMonths: false, mode: {}, dates: { dateFrom: '2025-02-01', dateTo: '2025-02-28' } },
+    { isAllMonths: true, mode: { allMonths: 'true' }, dates: {} },
+  ])(
+    'asks for the list and the export with the dates of the mode, all months: $isAllMonths',
+    async ({ mode, dates }) => {
+      const view = {
+        type: 'expense',
+        categoryId: 'food',
+        sortBy: 'amount',
+        sortOrder: 'asc',
+        search: 'coffee',
+      };
+      await renderPage({ period: '2025-02', ...mode, ...view });
+
+      fireEvent.keyDown(screen.getByRole('button', { name: 'transactionsExport.trigger' }), {
+        key: 'ArrowDown',
+      });
+      fireEvent.click(screen.getByRole('menuitem', { name: 'transactionsExport.json' }));
+      await screen.findByText('transactionsExport.errors.UNKNOWN');
+
+      expect(getQueryList(LIST_PATH).at(LAST_INDEX)).toEqual({
+        ...view,
+        ...dates,
+        page: '1',
+        limit: '50',
+      });
+      expect(getQueryList(EXPORT_PATH)).toEqual([{ ...view, ...dates, format: 'json' }]);
     },
   );
 });

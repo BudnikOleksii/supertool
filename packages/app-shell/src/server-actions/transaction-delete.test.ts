@@ -30,6 +30,7 @@ describe('deleteTransaction', () => {
       await deleteTransaction({
         id: 'transaction-1',
         period: '2025-02',
+        isAllMonths: false,
         page: 1,
         locale: 'en',
         view: { sortBy: 'date', sortOrder: 'desc' },

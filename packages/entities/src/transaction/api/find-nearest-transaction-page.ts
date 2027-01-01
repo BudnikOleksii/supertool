@@ -7,10 +7,10 @@ import { fetchTransactions } from './fetch-transactions';
 
 const COUNT_PROBE_LIMIT = 1;
 
-interface FindNearestTransactionPageParams {
+export interface FindNearestTransactionPageParams {
   transactionsApi: TransactionsApi;
-  dateFrom: string;
-  dateTo: string;
+  dateFrom?: string | undefined;
+  dateTo?: string | undefined;
   type?: TransactionType | undefined;
   categoryId?: string | undefined;
   search?: string | undefined;

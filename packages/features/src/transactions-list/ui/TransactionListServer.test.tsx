@@ -25,6 +25,7 @@ const ROWS_OF_TWO_PAGES = 60;
 const THIRD_PAGE = 3;
 const PARAMS: TransactionsSearchParams = {
   period: '2025-03',
+  isAllMonths: false,
   page: 1,
   type: 'expense',
   search: 'coffee',
@@ -99,6 +100,47 @@ describe('TransactionListServer', () => {
     });
   });
 
+  it('reads one page of every month, without dates, while all months are shown', async () => {
+    answerWithRows(['a', 'b']);
+
+    await prepareList({ ...PARAMS, isAllMonths: true });
+
+    expect(findAll.mock.calls).toStrictEqual([
+      [
+        {
+          page: 1,
+          limit: PAGE_SIZE,
+          type: 'expense',
+          search: 'coffee',
+          sortBy: 'amount',
+          sortOrder: 'asc',
+        },
+      ],
+    ]);
+  });
+
+  it('opens the last page of all months with the same filters', async () => {
+    answerWithRows([], ROWS_OF_TWO_PAGES);
+
+    await prepareList({ ...PARAMS, isAllMonths: true, page: THIRD_PAGE });
+
+    expect(redirect).toHaveBeenCalledExactlyOnceWith({
+      href: {
+        pathname: '/transactions',
+        query: {
+          period: '2025-03',
+          allMonths: 'true',
+          page: '2',
+          type: 'expense',
+          search: 'coffee',
+          sortBy: 'amount',
+          sortOrder: 'asc',
+        },
+      },
+      locale: 'en',
+    });
+  });
+
   it('hands the view to the empty state when nothing is found', async () => {
     answerWithRows([]);
 
@@ -108,9 +150,15 @@ describe('TransactionListServer', () => {
     });
   });
 
-  it('shows an error, and not an empty month, when the read fails', async () => {
-    findAll.mockRejectedValue(new AppError({ code: UNKNOWN_ERROR_CODE, message: 'Down' }));
+  it.each([false, true])(
+    'shows an error, and not an empty list, when the read fails, with all months: %s',
+    async (isAllMonths) => {
+      findAll.mockRejectedValue(new AppError({ code: UNKNOWN_ERROR_CODE, message: 'Down' }));
 
-    expect(await prepareList(PARAMS)).toMatchObject({ type: TransactionError });
-  });
+      expect(await prepareList({ ...PARAMS, isAllMonths })).toMatchObject({
+        type: TransactionError,
+        props: { isAllMonths },
+      });
+    },
+  );
 });
