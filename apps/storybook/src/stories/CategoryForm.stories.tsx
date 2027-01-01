@@ -87,7 +87,7 @@ const meta = {
       </NextIntlClientProvider>
     ),
   ],
-} satisfies Meta<EditFormProps>;
+} satisfies Meta<typeof CategoryForm>;
 
 export default meta;
 
