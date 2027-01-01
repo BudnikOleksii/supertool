@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, it, vi } from 'vitest';
 
 import { TransactionError } from './TransactionError';
 
@@ -8,11 +8,14 @@ vi.mock('next-intl/server', () => ({
 }));
 
 describe('TransactionError', () => {
-  it('renders the localized error-state copy', async () => {
+  it.each([
+    { isAllMonths: false, description: 'error.description' },
+    { isAllMonths: true, description: 'error.allMonthsDescription' },
+  ])('shows $description with all months: $isAllMonths', async ({ isAllMonths, description }) => {
     const renderError = TransactionError;
-    render(await renderError({}));
+    render(await renderError({ isAllMonths }));
 
     screen.getByRole('heading', { level: 2, name: 'error.title' });
-    expect(screen.getByText('error.description')).toBeTruthy();
+    screen.getByText(description);
   });
 });

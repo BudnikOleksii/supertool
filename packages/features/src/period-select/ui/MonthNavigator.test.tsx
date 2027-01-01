@@ -5,6 +5,8 @@ import { NextIntlClientProvider } from 'next-intl';
 import { startTransition, use, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { LatestQueryProvider } from '@supertool/lib/src/i18n-navigation/LatestQueryProvider';
+
 import { MonthNavigator } from './MonthNavigator';
 
 const { replace, searchParams } = vi.hoisted(() => ({
@@ -43,7 +45,9 @@ const renderNavigator = (
 ): void => {
   render(
     <NextIntlClientProvider locale="en-US" messages={MESSAGES}>
-      <Navigator period={period} maxPeriod={MAX_PERIOD} />
+      <LatestQueryProvider>
+        <Navigator period={period} maxPeriod={MAX_PERIOD} />
+      </LatestQueryProvider>
     </NextIntlClientProvider>,
   );
 };

@@ -7,7 +7,11 @@ import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import styles from './TransactionError.module.scss';
 
-export const TransactionError: FC = async () => {
+interface Props {
+  isAllMonths: boolean;
+}
+
+export const TransactionError: FC<Props> = async ({ isAllMonths }) => {
   const translate = await getTranslations(I18N_NAMESPACE.transactionsList);
 
   return (
@@ -16,7 +20,7 @@ export const TransactionError: FC = async () => {
         {translate('error.title')}
       </Typography>
       <Typography variant="body-m" className={styles.description}>
-        {translate('error.description')}
+        {translate(isAllMonths ? 'error.allMonthsDescription' : 'error.description')}
       </Typography>
     </div>
   );

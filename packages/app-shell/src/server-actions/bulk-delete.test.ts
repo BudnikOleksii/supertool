@@ -32,7 +32,14 @@ describe('bulkDeleteTransactions', () => {
     expect(
       await bulkDeleteTransactions({
         idList: ['transaction-1'],
-        view: { kind: 'byDate', period: '2025-02', type: 'income', page: 2, locale: 'en' },
+        view: {
+          kind: 'byDate',
+          period: '2025-02',
+          isAllMonths: false,
+          type: 'income',
+          page: 2,
+          locale: 'en',
+        },
       }),
     ).toEqual({ status: 'success', deletedCount: 1, failedList: [], page: 1 });
     expect(bulkDelete).toHaveBeenCalledExactlyOnceWith({ idList: ['transaction-1'] });

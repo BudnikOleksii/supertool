@@ -5,6 +5,7 @@ import type { FC } from 'react';
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import {
   COPY_FROM_SEARCH_PARAM,
@@ -41,6 +42,7 @@ interface Props {
   deleteAction: DeleteTransactionAction;
   id: string;
   period: string;
+  isAllMonths: boolean;
   page: number;
   view: TransactionViewParams;
   formattedAmount: string;
@@ -51,6 +53,7 @@ export const TransactionRowActions: FC<Props> = ({
   deleteAction,
   id,
   period,
+  isAllMonths,
   page,
   view,
   formattedAmount,
@@ -59,14 +62,14 @@ export const TransactionRowActions: FC<Props> = ({
   const locale = useLocale();
   const translate = useTranslations(I18N_NAMESPACE.transactionDelete);
   const translateError = useTranslations(`${I18N_NAMESPACE.transactionDelete}.errors`);
-  const listQuery = {
+  const formQuery = {
     [PERIOD_SEARCH_PARAM]: period,
-    ...buildTransactionsRedirectQuery(page, view),
+    ...buildTransactionsRedirectQuery(isAllMonths ? FIRST_PAGE : page, view),
   };
   const { confirmRef, isOpen, isPending, errorCode, handleOpenChange, handleConfirm } =
     useDeleteTransaction({
       deleteAction,
-      input: { id, period, page, locale, view },
+      input: { id, period, isAllMonths, page, locale, view },
     });
 
   return (
@@ -75,7 +78,7 @@ export const TransactionRowActions: FC<Props> = ({
         component={Link}
         href={{
           pathname: ROUTES.transactionsNew,
-          query: { [COPY_FROM_SEARCH_PARAM]: id, ...listQuery },
+          query: { [COPY_FROM_SEARCH_PARAM]: id, ...formQuery },
         }}
         variant="ghost"
         size="icon"
@@ -85,7 +88,7 @@ export const TransactionRowActions: FC<Props> = ({
       </Button>
       <Button
         component={Link}
-        href={{ pathname: getTransactionEditPath(id), query: listQuery }}
+        href={{ pathname: getTransactionEditPath(id), query: formQuery }}
         variant="ghost"
         size="icon"
         aria-label={translate('actions.edit')}

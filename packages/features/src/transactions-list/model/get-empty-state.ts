@@ -1,25 +1,50 @@
 import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
-import { PERIOD_SEARCH_PARAM } from '@supertool/entities/src/period/model/search-params';
+import { buildPeriodQuery } from '@supertool/entities/src/period/model/list-period';
 
 import type { TransactionsSearchParams } from './parse-transactions-search-params';
 
 import { buildListQuery } from './build-list-query';
 import { checkHasActiveFilters } from './check-has-active-filters';
 
+type EmptyCopyKey = 'empty' | 'noMatches' | 'noSearchMatches';
+
 export interface EmptyState {
-  copyKey: 'empty' | 'noMatches' | 'noSearchMatches';
-  clearQuery?: Record<string, string>;
+  titleKey: `${EmptyCopyKey}.title` | 'empty.allMonthsTitle';
+  descriptionKey:
+    | `${EmptyCopyKey}.description`
+    | 'empty.allMonthsDescription'
+    | 'noSearchMatches.allMonthsDescription';
+  clear?: {
+    labelKey: 'noMatches.clear' | 'noSearchMatches.clear';
+    query: Record<string, string>;
+  };
 }
 
 export const getEmptyState = (params: TransactionsSearchParams): EmptyState => {
+  const { isAllMonths } = params;
+
   if (params.search !== undefined) {
     return {
-      copyKey: 'noSearchMatches',
-      clearQuery: buildListQuery({ ...params, search: undefined, page: FIRST_PAGE }),
+      titleKey: 'noSearchMatches.title',
+      descriptionKey: isAllMonths
+        ? 'noSearchMatches.allMonthsDescription'
+        : 'noSearchMatches.description',
+      clear: {
+        labelKey: 'noSearchMatches.clear',
+        query: buildListQuery({ ...params, search: undefined, page: FIRST_PAGE }),
+      },
     };
   }
 
-  return checkHasActiveFilters(params)
-    ? { copyKey: 'noMatches', clearQuery: { [PERIOD_SEARCH_PARAM]: params.period } }
-    : { copyKey: 'empty' };
+  if (checkHasActiveFilters(params)) {
+    return {
+      titleKey: 'noMatches.title',
+      descriptionKey: 'noMatches.description',
+      clear: { labelKey: 'noMatches.clear', query: buildPeriodQuery(params) },
+    };
+  }
+
+  return isAllMonths
+    ? { titleKey: 'empty.allMonthsTitle', descriptionKey: 'empty.allMonthsDescription' }
+    : { titleKey: 'empty.title', descriptionKey: 'empty.description' };
 };

@@ -13,9 +13,15 @@ export const MESSAGES = {
     errors: { UNKNOWN: 'The data could not be read.' },
   },
   transactionsList: {
+    error: {
+      title: 'No list',
+      description: 'This month could not be read.',
+      allMonthsDescription: 'The transactions could not be read.',
+    },
     noSearchMatches: {
       title: 'No match',
       description: 'Try another word.',
+      allMonthsDescription: 'No note of any month matches.',
       clear: 'Clear the search',
     },
     type: { income: 'Income', expense: 'Expense' },
@@ -50,6 +56,7 @@ export const MESSAGES = {
     next: 'Next month',
     previousYear: 'Previous year',
     nextYear: 'Next year',
+    allMonths: 'All months',
   },
   category: {
     picker: {

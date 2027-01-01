@@ -13,17 +13,18 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { CategoryPicker } from '@supertool/entities/src/category/ui/CategoryPicker';
 import { TRANSACTION_TYPE } from '@supertool/entities/src/transaction/model/transaction-type';
-import { usePathname, useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
+import { useLatestQuery } from '@supertool/lib/src/i18n-navigation/latest-query-context';
 import { useSearchField } from '@supertool/lib/src/search-field/use-search-field';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Input } from '@supertool/ui/src/input/Input';
 import { Select } from '@supertool/ui/src/select/Select';
 
+import type { FilterChange } from '../model/build-filter-query';
 import type { TransactionsSearchParams } from '../model/parse-transactions-search-params';
 
+import { buildFilterQuery } from '../model/build-filter-query';
 import { checkHasActiveFilters } from '../model/check-has-active-filters';
 import { getStaleCategoryId } from '../model/get-stale-category-id';
-import { useFilterQuery } from './transaction-filters/use-filter-query';
 import { useStaleCategoryDrop } from './transaction-filters/use-stale-category-drop';
 import styles from './TransactionFilters.module.scss';
 
@@ -66,11 +67,11 @@ const buildFilterOptionLists = (translate: TranslateFn): FilterOptionLists => ({
 
 export const TransactionFilters: FC<Props> = ({ categoryList, params }) => {
   const translate = useTranslations(`${I18N_NAMESPACE.transactionsList}.filters`);
-  const router = useRouter();
-  const pathname = usePathname();
-  const applyChange = useFilterQuery((query) => {
-    router.replace({ pathname, query }, { scroll: false });
-  });
+  const { latestQuery, replaceQuery } = useLatestQuery();
+
+  const applyChange = (change: FilterChange): void => {
+    replaceQuery(buildFilterQuery(latestQuery, change));
+  };
 
   const { searchTerm, handleTermChange, handleClear } = useSearchField({
     urlSearch: params.search ?? '',

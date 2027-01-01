@@ -4,15 +4,15 @@ import type {
   TransactionType,
 } from '@supertool/core/src/api-contract/types.gen';
 import type { AppErrorCode } from '@supertool/core/src/app-error/app-error';
+import type { ListPeriod } from '@supertool/entities/src/period/model/list-period';
 
 interface ListPlace {
   page: number;
   locale: string;
 }
 
-interface ByDateView extends ListPlace {
+interface ByDateView extends ListPlace, ListPeriod {
   kind: 'byDate';
-  period: string;
   type?: TransactionType | undefined;
   categoryId?: string | undefined;
   search?: string | undefined;

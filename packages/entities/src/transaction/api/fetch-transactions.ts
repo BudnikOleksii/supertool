@@ -11,8 +11,8 @@ import type { TransactionListQuery, TransactionsApi } from '@supertool/core/src/
 import { toReadFailure } from '@supertool/lib/src/i18n-navigation/to-read-failure';
 
 export interface FetchTransactionsParams {
-  dateFrom: string;
-  dateTo: string;
+  dateFrom?: string | undefined;
+  dateTo?: string | undefined;
   page: number;
   limit: number;
   type?: TransactionType | undefined;
@@ -27,10 +27,10 @@ export type FetchTransactionsResult =
   | { status: 'error' };
 
 const buildTransactionListQuery = (params: FetchTransactionsParams): TransactionListQuery => ({
-  dateFrom: params.dateFrom,
-  dateTo: params.dateTo,
   page: params.page,
   limit: params.limit,
+  ...(params.dateFrom === undefined ? {} : { dateFrom: params.dateFrom }),
+  ...(params.dateTo === undefined ? {} : { dateTo: params.dateTo }),
   ...(params.type === undefined ? {} : { type: params.type }),
   ...(params.categoryId === undefined ? {} : { categoryId: params.categoryId }),
   ...(params.search === undefined ? {} : { search: params.search }),
