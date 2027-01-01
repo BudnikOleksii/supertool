@@ -2,6 +2,7 @@ import type { Locator, Page, Request } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
+import type { TransactionDraft } from '../support/fill-expense';
 import type { FormField } from '../support/form-field';
 
 import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
@@ -15,6 +16,7 @@ import {
   getBox,
 } from '../support/element-box';
 import { exportAs, readDownload } from '../support/export-file';
+import { fillExpense } from '../support/fill-expense';
 import { forceTheme } from '../support/force-theme';
 import {
   ERROR_COLOR_BY_THEME,
@@ -100,29 +102,6 @@ const getAmountList = (page: Page): Locator =>
 
 const getRowByAmount = (page: Page, amount: string): Locator =>
   page.getByRole('main').getByRole('listitem').filter({ hasText: amount });
-
-interface TransactionDraft {
-  amount: string;
-  category: string;
-  subcategory: string;
-  date: string;
-  note: string;
-}
-
-const fillExpense = async (page: Page, draft: TransactionDraft): Promise<void> => {
-  await page.getByLabel('Amount').fill(draft.amount);
-  await page.getByRole('combobox', { name: 'Category' }).click();
-  await page
-    .getByRole('listbox', { name: 'Category' })
-    .getByRole('option', { name: draft.category })
-    .click();
-  await page
-    .getByRole('listbox', { name: draft.category })
-    .getByRole('option', { name: draft.subcategory })
-    .click();
-  await page.getByLabel('Date').fill(draft.date);
-  await page.getByLabel('Note').fill(draft.note);
-};
 
 const saveExpense = async (page: Page, draft: TransactionDraft): Promise<void> => {
   await fillExpense(page, draft);

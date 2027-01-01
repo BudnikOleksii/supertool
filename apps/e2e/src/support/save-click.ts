@@ -11,6 +11,7 @@ interface SaveCounter {
   expectOneSubmitWithoutRequest: () => Promise<void>;
   expectNoSubmit: () => Promise<void>;
   expectOneRequest: () => void;
+  expectNoRequest: () => void;
 }
 
 export const clickWithPressTime = async (page: Page, buttonName: string): Promise<void> => {
@@ -48,6 +49,9 @@ export const countSaves = async (page: Page): Promise<SaveCounter> => {
     },
     expectOneRequest: () => {
       expect(requestUrlList).toHaveLength(ONCE);
+    },
+    expectNoRequest: () => {
+      expect(requestUrlList).toHaveLength(NONE);
     },
   };
 };

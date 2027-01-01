@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@supertool/ui/src/card
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import { ReadFailureAlert } from './read-failure-alert/ReadFailureAlert';
+import { LastReadableContent } from './transaction-new-screen/LastReadableContent';
 import styles from './TransactionNewScreen.module.scss';
 
 interface Props {
@@ -38,8 +39,11 @@ export const TransactionNewScreen: FC<Props> = ({
 }) => {
   const translate = useTranslations(`${I18N_NAMESPACE.transactionsSurface}.new`);
 
+  const hasReadFailure =
+    categoryListResult.status === 'error' || copyFromResult?.status === 'error';
+
   const renderContent = (): ReactElement => {
-    if (categoryListResult.status === 'error' || copyFromResult?.status === 'error') {
+    if (hasReadFailure) {
       return <ReadFailureAlert />;
     }
 
@@ -74,7 +78,11 @@ export const TransactionNewScreen: FC<Props> = ({
         <CardHeader>
           <CardTitle tag="h1">{translate('title')}</CardTitle>
         </CardHeader>
-        <CardContent>{renderContent()}</CardContent>
+        <CardContent>
+          <LastReadableContent hasReadFailure={hasReadFailure}>
+            {renderContent()}
+          </LastReadableContent>
+        </CardContent>
       </Card>
     </div>
   );

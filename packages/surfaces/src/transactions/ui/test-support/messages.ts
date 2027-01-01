@@ -117,8 +117,10 @@ export const MESSAGES = {
     noteLabel: 'Note',
     notePlaceholder: 'Optional note',
     cancel: 'Cancel',
+    submitAndAddAnother: 'Save and add another',
     submit: 'Save the new transaction',
     save: 'Save changes',
+    saved: 'Saved: {amount}, {category}, {date}',
     errors: { NOT_FOUND: 'It could not be found.' },
   },
   transactionsImport: {

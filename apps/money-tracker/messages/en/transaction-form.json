@@ -13,8 +13,10 @@
   "noteLabel": "Note",
   "notePlaceholder": "Optional note",
   "cancel": "Cancel",
+  "submitAndAddAnother": "Save and add another",
   "submit": "Add transaction",
   "save": "Save changes",
+  "saved": "Saved: {amount}, {category}, {date}",
   "errors": {
     "typeInvalid": "Choose a valid type.",
     "amountInvalid": "Enter a positive amount with up to two decimals.",
