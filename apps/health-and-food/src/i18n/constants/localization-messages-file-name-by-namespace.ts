@@ -13,6 +13,7 @@ export const LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE = {
   [I18N_NAMESPACE.dishesSurface]: 'dishes-surface',
   [I18N_NAMESPACE.errorSurface]: 'error-surface',
   [I18N_NAMESPACE.profile]: 'profile',
+  [I18N_NAMESPACE.recipeCalories]: 'recipe-calories',
   [I18N_NAMESPACE.recipeDelete]: 'recipe-delete',
   [I18N_NAMESPACE.recipeForm]: 'recipe-form',
   [I18N_NAMESPACE.recipeView]: 'recipe-view',

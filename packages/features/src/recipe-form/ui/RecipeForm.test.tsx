@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RecipeResponseDto } from '@supertool/core/src/api-contract/types.gen';
@@ -25,25 +25,6 @@ const UNKNOWN_TEXT = 'Something went wrong. Please try again.';
 
 const saveAction = vi.fn<SaveRecipeAction>();
 
-const getField = (name: string): HTMLInputElement =>
-  screen.getByRole<HTMLInputElement>('textbox', { name });
-
-const getButton = (name: string): HTMLButtonElement =>
-  screen.getByRole<HTMLButtonElement>('button', { name });
-
-const type = (name: string, value: string): void => {
-  fireEvent.change(getField(name), { target: { value } });
-};
-
-const press = async (name: string): Promise<void> => {
-  const button = getButton(name);
-  button.focus();
-
-  await act(async () => {
-    fireEvent.click(button);
-  });
-};
-
 const writeSteps = async (first: string, second: string, third: string): Promise<void> => {
   type('Step 1', first);
   await press('Add step');
@@ -65,6 +46,37 @@ const pressUntilFull = async (name: string): Promise<void> => {
 const getStepTextList = (): string[] =>
   screen.getAllByRole<HTMLTextAreaElement>('textbox', { name: /^Step / }).map(({ value }) => value);
 
+const getField = (name: string): HTMLInputElement =>
+  screen.getByLabelText<HTMLInputElement>(name, { selector: 'input, textarea' });
+
+const getButton = (name: string): HTMLButtonElement =>
+  screen.getByRole<HTMLButtonElement>('button', { name });
+
+const type = (name: string, value: string): void => {
+  const field = getField(name);
+  field.focus();
+  fireEvent.input(field, { target: { value }, inputType: 'insertText' });
+};
+
+const press = async (name: string): Promise<void> => {
+  const button = screen.getByRole('button', { name, hidden: true });
+  button.focus();
+
+  await act(async () => {
+    fireEvent.click(button);
+  });
+};
+
+const choose = async (fieldName: string, optionName: string): Promise<void> => {
+  fireEvent.click(screen.getByRole('combobox', { name: fieldName }));
+  const option = await screen.findByRole('option', { name: optionName });
+
+  await act(async () => {
+    fireEvent.pointerDown(option);
+    fireEvent.click(option);
+  });
+};
+
 const getDescription = (name: string): string | undefined => {
   const id = getField(name).getAttribute('aria-describedby');
 
@@ -72,7 +84,10 @@ const getDescription = (name: string): string | undefined => {
 };
 
 const renderForm = (recipe: RecipeResponseDto | null = null): void => {
-  render(<RecipeForm recipe={recipe} saveAction={saveAction} />, { wrapper: TestMessages });
+  render(
+    <RecipeForm recipe={recipe} dishList={[]} saveAction={saveAction} addProductAction={vi.fn()} />,
+    { wrapper: TestMessages },
+  );
 };
 
 beforeEach(() => {
@@ -90,13 +105,17 @@ describe('the items of the form of a recipe', () => {
 
   it('starts with one empty ingredient in grams and one empty step', () => {
     expect(screen.getAllByRole('textbox').map((field) => field.getAttribute('aria-label'))).toEqual(
-      [null, null, 'Amount of ingredient 1', null],
+      [null, 'Amount of ingredient 1', null, null],
     );
     expect(getField('Ingredient 1').value).toBe('');
     expect(getField('Step 1').tagName).toBe('TEXTAREA');
     const unit = screen.getByRole('combobox', { name: 'Unit of ingredient 1' });
     expect(unit.textContent).toContain('grams');
-    expect(screen.getByText<HTMLLabelElement>('Unit').htmlFor).toBe(unit.id);
+    expect(
+      within(screen.getByRole('region', { name: 'Ingredients' })).getByText<HTMLLabelElement>(
+        'Unit',
+      ).htmlFor,
+    ).toBe(unit.id);
   });
 
   it('adds an ingredient and a step at the end and puts the focus into it', async () => {
@@ -153,7 +172,7 @@ describe('the items of the form of a recipe', () => {
 
     await press('Remove ingredient 1');
 
-    expect(screen.queryByRole('textbox', { name: 'Ingredient 1' })).toBeNull();
+    expect(screen.queryByLabelText('Ingredient 1')).toBeNull();
     expect(document.activeElement).toBe(getButton('Add ingredient'));
   });
 
@@ -189,10 +208,11 @@ describe('a save of a recipe', () => {
       values: {
         name: 'Borscht',
         ingredientList: [
-          { name: 'Beetroot', quantity: '300', unit: 'grams' },
-          { name: '', quantity: '', unit: 'grams' },
+          { ingredientId: null, name: 'Beetroot', quantity: '300', unit: 'grams', link: null },
+          { ingredientId: null, name: '', quantity: '', unit: 'grams', link: null },
         ],
         stepList: [{ text: 'Chop' }, { text: '' }, { text: 'Boil' }],
+        yield: { quantity: '', unit: 'portions' },
       },
       locale: 'en',
     });
@@ -234,12 +254,7 @@ describe('a save of a recipe', () => {
     await press('Save');
     expect(getDescription('Amount of ingredient 1')).toBe('Enter a whole number from 1 to 10,000.');
 
-    fireEvent.click(screen.getByRole('combobox', { name: 'Unit of ingredient 1' }));
-    const option = await screen.findByRole('option', { name: 'portions' });
-    await act(async () => {
-      fireEvent.pointerDown(option);
-      fireEvent.click(option);
-    });
+    await choose('Unit of ingredient 1', 'portions');
 
     expect(getDescription('Amount of ingredient 1')).toBeUndefined();
   });
@@ -315,8 +330,11 @@ describe('the form of a stored recipe', () => {
       id: 'recipe-1',
       values: {
         name: 'Borscht',
-        ingredientList: [{ name: 'Egg', quantity: '0.5', unit: 'portions' }],
+        ingredientList: [
+          { ingredientId: 'egg', name: 'Egg', quantity: '0.5', unit: 'portions', link: null },
+        ],
         stepList: [{ text: 'Chop' }, { text: 'Boil for an hour' }],
+        yield: { quantity: '', unit: 'portions' },
       },
       locale: 'en',
     });

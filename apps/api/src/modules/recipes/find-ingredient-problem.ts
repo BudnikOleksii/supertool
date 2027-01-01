@@ -1,7 +1,8 @@
+import { MEASURE_BY_UNIT } from '@supertool/config/src/api-limits/recipe';
+
 import type { RecipeIngredientDto } from './dtos/recipe-ingredient.dto';
 
 import { findQuantityProblem } from '../../shared/quantities/find-quantity-problem';
-import { MEASURE_BY_UNIT } from '../../shared/recipe-calories/measure-by-unit';
 
 const findProblem = ({ quantity, unit }: RecipeIngredientDto, index: number): string | null => {
   const path = `ingredientList.${index}`;

@@ -52,6 +52,7 @@ export const createDeleteDishAction =
     }
 
     revalidatePath(ROUTES.dishes);
+    revalidatePath(ROUTES.recipes);
 
     const page = await fetchNearestPage(dishes, place, locale);
 

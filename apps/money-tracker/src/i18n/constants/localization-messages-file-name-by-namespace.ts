@@ -9,6 +9,7 @@ export const LOCALIZATION_MESSAGES_FILE_NAME_BY_NAMESPACE: Record<
     | typeof I18N_NAMESPACE.diaryWeek
     | typeof I18N_NAMESPACE.dishesManage
     | typeof I18N_NAMESPACE.dishesSurface
+    | typeof I18N_NAMESPACE.recipeCalories
     | typeof I18N_NAMESPACE.recipeDelete
     | typeof I18N_NAMESPACE.recipeForm
     | typeof I18N_NAMESPACE.recipeView

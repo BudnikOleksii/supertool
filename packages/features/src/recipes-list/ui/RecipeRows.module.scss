@@ -41,3 +41,12 @@
     outline-offset: -2px;
   }
 }
+
+.calories {
+  display: block;
+
+  font-size: var(--font-body-s-size);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--font-body-s-line-height);
+  color: var(--on-surface-variant);
+}

@@ -2,10 +2,9 @@ import type { FC } from 'react';
 
 import { setRequestLocale } from 'next-intl/server';
 
-import { getServerPorts } from '@supertool/app-shell/src/composition/get-server-ports';
 import { preparePageMetadata } from '@supertool/app-shell/src/document/prepare-page-metadata';
-import { requireProfile } from '@supertool/app-shell/src/guards/require-profile';
-import { saveRecipe } from '@supertool/app-shell/src/server-actions/recipe-form';
+import { loadRecipeNewPage } from '@supertool/app-shell/src/page-loaders/load-recipe-form-page';
+import { addProduct, saveRecipe } from '@supertool/app-shell/src/server-actions/recipe-form';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { RecipeNewScreen } from '@supertool/surfaces/src/recipes/ui/RecipeNewScreen';
 
@@ -20,10 +19,15 @@ const NewRecipePage: FC<Props> = async (props) => {
 
   setRequestLocale(locale);
 
-  const { backendApi } = await getServerPorts();
-  await requireProfile({ backendApi, locale });
+  const { dishChoice } = await loadRecipeNewPage({ locale });
 
-  return <RecipeNewScreen saveRecipeAction={saveRecipe} />;
+  return (
+    <RecipeNewScreen
+      dishChoice={dishChoice}
+      saveRecipeAction={saveRecipe}
+      addProductAction={addProduct}
+    />
+  );
 };
 
 export default NewRecipePage;

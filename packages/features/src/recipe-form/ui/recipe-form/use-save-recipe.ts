@@ -4,14 +4,18 @@ import { useRef, useState, useTransition } from 'react';
 import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 
 import type { SaveRecipeAction } from '../../api/create-save-recipe-action';
+import type { IngredientProblem } from '../../model/ingredient-problem';
 import type { RecipeFormValues } from '../../model/recipe-form-schema';
+
+const INGREDIENTS_REFUSED_KEY = 'ingredientsRefused';
 
 interface UseSaveRecipeParams {
   id: string | null;
   saveAction: SaveRecipeAction;
+  onIngredientsRefused: (problemList: IngredientProblem[]) => void;
 }
 
-export const useSaveRecipe = ({ id, saveAction }: UseSaveRecipeParams) => {
+export const useSaveRecipe = ({ id, saveAction, onIngredientsRefused }: UseSaveRecipeParams) => {
   const locale = useLocale();
   const isSavingRef = useRef(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -31,9 +35,17 @@ export const useSaveRecipe = ({ id, saveAction }: UseSaveRecipeParams) => {
       const result = await requestAction(async () => saveAction({ id, values, locale }));
       isSavingRef.current = false;
 
-      if (result.status === 'error') {
-        setErrorCode(result.code);
+      if (result.status !== 'error') {
+        return;
       }
+
+      if ('ingredientProblemList' in result && result.ingredientProblemList !== undefined) {
+        setErrorCode(INGREDIENTS_REFUSED_KEY);
+        onIngredientsRefused(result.ingredientProblemList);
+        return;
+      }
+
+      setErrorCode(result.code);
     });
   };
 

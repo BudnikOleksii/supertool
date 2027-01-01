@@ -6,5 +6,6 @@
   "cancel": "Cancel",
   "errors": {
     "UNKNOWN": "Something went wrong. Please try again."
-  }
+  },
+  "descriptionWithDish": "“{name}” will be removed from your recipes. Its dish stays in your list of dishes. This action cannot be undone."
 }

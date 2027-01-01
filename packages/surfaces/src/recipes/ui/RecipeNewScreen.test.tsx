@@ -16,7 +16,14 @@ type Props = ComponentProps<typeof RecipeNewScreen>;
 
 it('saves a recipe with the action of its host', async () => {
   const saveAction = vi.fn<Props['saveRecipeAction']>().mockResolvedValue({ status: 'idle' });
-  render(<RecipeNewScreen saveRecipeAction={saveAction} />, { wrapper: TestMessages });
+  render(
+    <RecipeNewScreen
+      dishChoice={{ status: 'success', dishList: [] }}
+      saveRecipeAction={saveAction}
+      addProductAction={vi.fn()}
+    />,
+    { wrapper: TestMessages },
+  );
 
   screen.getByRole('heading', { level: 1, name: 'New recipe' });
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Borscht' } });
@@ -29,9 +36,24 @@ it('saves a recipe with the action of its host', async () => {
     id: null,
     values: {
       name: 'Borscht',
-      ingredientList: [{ name: '', quantity: '', unit: 'grams' }],
+      ingredientList: [{ ingredientId: null, name: '', quantity: '', unit: 'grams', link: null }],
       stepList: [{ text: 'Boil' }],
+      yield: { quantity: '', unit: 'portions' },
     },
     locale: 'en',
   });
+});
+
+it('says when the dishes could not be read and leaves the form', () => {
+  render(
+    <RecipeNewScreen
+      dishChoice={{ status: 'error' }}
+      saveRecipeAction={vi.fn()}
+      addProductAction={vi.fn()}
+    />,
+    { wrapper: TestMessages },
+  );
+
+  screen.getByText(/^Your dishes could not be loaded/u);
+  screen.getByRole('button', { name: 'Save' });
 });

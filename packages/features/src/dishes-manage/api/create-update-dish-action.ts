@@ -36,6 +36,7 @@ export const createUpdateDishAction =
     }
 
     revalidatePath(ROUTES.dishes);
+    revalidatePath(ROUTES.recipes);
 
     return {
       status: 'success',

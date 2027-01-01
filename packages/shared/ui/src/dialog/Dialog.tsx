@@ -15,6 +15,7 @@ export interface DialogProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   initialFocusRef?: RefObject<HTMLElement | null>;
+  getFinalFocus?: () => HTMLElement | null;
   title: string;
   description: string;
   closeLabel: string;
@@ -27,6 +28,7 @@ export const Dialog: FC<DialogProps> = ({
   open,
   onOpenChange,
   initialFocusRef,
+  getFinalFocus,
   title,
   description,
   closeLabel,
@@ -56,6 +58,7 @@ export const Dialog: FC<DialogProps> = ({
           data-slot="dialog-content"
           className={cn(styles.content, className)}
           initialFocus={initialFocusRef}
+          finalFocus={getFinalFocus}
         >
           <header className={styles.header}>
             <DialogPrimitive.Title

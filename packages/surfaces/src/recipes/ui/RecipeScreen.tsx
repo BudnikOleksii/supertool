@@ -41,10 +41,7 @@ export const RecipeScreen: FC<Props> = ({ recipeResult, isSaved, deleteRecipeAct
             <Button component={Link} href={getRecipeEditPath(recipe.id)} variant="outline">
               {translate('edit')}
             </Button>
-            <DeleteRecipeButton
-              recipe={{ id: recipe.id, name: recipe.name }}
-              deleteAction={deleteRecipeAction}
-            />
+            <DeleteRecipeButton recipe={recipe} deleteAction={deleteRecipeAction} />
           </div>
         )}
       />

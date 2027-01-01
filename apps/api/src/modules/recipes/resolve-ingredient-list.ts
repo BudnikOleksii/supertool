@@ -1,10 +1,9 @@
 import type { DishMeasure } from '@supertool/config/src/api-limits/dish';
+import { MEASURE_BY_UNIT } from '@supertool/config/src/api-limits/recipe';
 import type { RecipeQuantityUnit } from '@supertool/config/src/api-limits/recipe';
 
 import type { IngredientDish } from '../../shared/recipe-calories/recipe-calories.repository';
 import type { RecipeIngredientDto } from './dtos/recipe-ingredient.dto';
-
-import { MEASURE_BY_UNIT } from '../../shared/recipe-calories/measure-by-unit';
 
 export interface StoredIngredient {
   id: string;

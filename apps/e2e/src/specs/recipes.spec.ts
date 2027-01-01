@@ -59,10 +59,10 @@ test.describe('the recipes', () => {
     await expectNoSkippedHeadingLevel(page);
 
     await page.getByLabel('Name', { exact: true }).fill('Borscht');
-    await page.getByRole('textbox', { name: 'Ingredient 1', exact: true }).fill('Beetroot');
+    await page.getByRole('combobox', { name: 'Ingredient 1', exact: true }).fill('Beetroot');
     await page.getByLabel('Amount of ingredient 1').fill('300');
     await page.getByRole('button', { name: 'Add ingredient' }).press('Enter');
-    await expect(page.getByRole('textbox', { name: 'Ingredient 2', exact: true })).toBeFocused();
+    await expect(page.getByRole('combobox', { name: 'Ingredient 2', exact: true })).toBeFocused();
     await page.keyboard.type('Egg');
     await page.getByLabel('Amount of ingredient 2').fill('1,5');
     await page.getByRole('combobox', { name: 'Unit of ingredient 2' }).click();
@@ -110,7 +110,7 @@ test.describe('the recipes', () => {
 
     await page.getByLabel('Name', { exact: true }).fill('W'.repeat(NAME_MAX_LENGTH));
     await page
-      .getByRole('textbox', { name: 'Ingredient 1', exact: true })
+      .getByRole('combobox', { name: 'Ingredient 1', exact: true })
       .fill('W'.repeat(NAME_MAX_LENGTH));
     await page.getByLabel('Amount of ingredient 1').fill('10000');
     await page.getByLabel('Step 1', { exact: true }).fill('w'.repeat(STEP_MAX_LENGTH));
@@ -154,7 +154,7 @@ test.describe('the recipes', () => {
     await expect(page.getByLabel('Step 1', { exact: true })).toHaveValue('Boil it');
     await expectNoSkippedHeadingLevel(page);
     await page.getByLabel('Step 1', { exact: true }).fill('Boil it for an hour');
-    await page.getByRole('textbox', { name: 'Ingredient 1', exact: true }).fill('Salt');
+    await page.getByRole('combobox', { name: 'Ingredient 1', exact: true }).fill('Salt');
     await save(page);
     await page.reload();
     await expect(page.getByRole('region', { name: 'Ingredients' })).toContainText('Salt');

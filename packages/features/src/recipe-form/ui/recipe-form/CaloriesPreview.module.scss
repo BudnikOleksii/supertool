@@ -1,0 +1,10 @@
+.section {
+  display: flex;
+
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.hint {
+  color: var(--on-surface-variant);
+}

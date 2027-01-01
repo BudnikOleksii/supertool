@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DeleteRecipeAction } from '../api/create-delete-recipe-action';
@@ -24,7 +24,10 @@ const press = async (name: string): Promise<void> => {
 beforeEach(async () => {
   deleteAction.mockResolvedValue({ status: 'idle' });
   render(
-    <DeleteRecipeButton recipe={{ id: 'recipe-1', name: 'Borscht' }} deleteAction={deleteAction} />,
+    <DeleteRecipeButton
+      recipe={{ id: 'recipe-1', name: 'Borscht', dishId: null }}
+      deleteAction={deleteAction}
+    />,
     { wrapper: TestMessages },
   );
   await press('Delete');
@@ -62,4 +65,18 @@ describe('DeleteRecipeButton', () => {
     expect(screen.queryByText(ERROR_TEXT)).toBeNull();
     expect(deleteAction).toHaveBeenCalledTimes(TWICE);
   });
+});
+
+it('says that the dish of the recipe stays', async () => {
+  cleanup();
+  render(
+    <DeleteRecipeButton
+      recipe={{ id: 'recipe-1', name: 'Borscht', dishId: 'dish-1' }}
+      deleteAction={deleteAction}
+    />,
+    { wrapper: TestMessages },
+  );
+  await press('Delete');
+
+  screen.getByText(/Its dish stays in your list of dishes/u);
 });

@@ -82,73 +82,83 @@ afterEach(() => {
 });
 
 const SAVE_CASE_LIST = [
-  { name: 'create', save: createDish, request: create, requestArgumentList: [BODY] },
+  {
+    name: 'create',
+    save: createDish,
+    request: create,
+    requestArgumentList: [BODY],
+    changedPathList: [['/dishes']],
+  },
   {
     name: 'update',
     save: async (input: CreateDishInput) => updateDish({ ...input, id: 'new', isNameOnly: false }),
     request: update,
     requestArgumentList: ['new', BODY],
+    changedPathList: [['/dishes'], ['/recipes']],
   },
 ] as const;
 
-describe.each(SAVE_CASE_LIST)('$name a dish', ({ save, request, requestArgumentList }) => {
-  it('sends whole calories and a clean name, and refreshes the list', async () => {
-    expect(await save({ values: VALUES, place: FIRST_PLACE, locale: 'en' })).toEqual({
-      status: 'success',
-      place: FIRST_PLACE,
+describe.each(SAVE_CASE_LIST)(
+  '$name a dish',
+  ({ save, request, requestArgumentList, changedPathList }) => {
+    it('sends whole calories and a clean name, and refreshes the list', async () => {
+      expect(await save({ values: VALUES, place: FIRST_PLACE, locale: 'en' })).toEqual({
+        status: 'success',
+        place: FIRST_PLACE,
+      });
+      expect(request).toHaveBeenCalledExactlyOnceWith(...requestArgumentList);
+      expect(revalidatePath.mock.calls).toEqual(changedPathList);
     });
-    expect(request).toHaveBeenCalledExactlyOnceWith(...requestArgumentList);
-    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/dishes');
-  });
 
-  it('answers with the page that holds the dish', async () => {
-    answerWithDishes([...buildDishList(DISHES_OF_TWO_PAGES), buildDish('new', 'Борщ')]);
+    it('answers with the page that holds the dish', async () => {
+      answerWithDishes([...buildDishList(DISHES_OF_TWO_PAGES), buildDish('new', 'Борщ')]);
 
-    expect(await save({ values: VALUES, place: FIRST_PLACE, locale: 'en' })).toMatchObject({
-      place: { search: undefined, page: 2 },
+      expect(await save({ values: VALUES, place: FIRST_PLACE, locale: 'en' })).toMatchObject({
+        place: { search: undefined, page: 2 },
+      });
     });
-  });
 
-  it('keeps a search that finds the dish, and drops one that does not', async () => {
-    answerWithDishes([buildDish('other', 'Салат'), buildDish('new', 'Борщ')]);
+    it('keeps a search that finds the dish, and drops one that does not', async () => {
+      answerWithDishes([buildDish('other', 'Салат'), buildDish('new', 'Борщ')]);
 
-    expect(
-      await save({ values: VALUES, place: { search: 'Бор', page: 1 }, locale: 'en' }),
-    ).toMatchObject({ place: { search: 'Бор', page: 1 } });
-    expect(
-      await save({ values: VALUES, place: { search: 'Сал', page: 1 }, locale: 'en' }),
-    ).toMatchObject({ place: { search: undefined, page: 1 } });
-  });
-
-  it('stays in place when the list cannot be read after the save', async () => {
-    const place = { search: 'Бор', page: 2 };
-    findAll.mockRejectedValue(new AppError({ code: UNKNOWN_ERROR_CODE, message: 'Down' }));
-
-    expect(await save({ values: VALUES, place, locale: 'en' })).toEqual({
-      status: 'success',
-      place,
+      expect(
+        await save({ values: VALUES, place: { search: 'Бор', page: 1 }, locale: 'en' }),
+      ).toMatchObject({ place: { search: 'Бор', page: 1 } });
+      expect(
+        await save({ values: VALUES, place: { search: 'Сал', page: 1 }, locale: 'en' }),
+      ).toMatchObject({ place: { search: undefined, page: 1 } });
     });
-  });
 
-  it('refuses wrong values before it calls the API', async () => {
-    const values = { ...VALUES, calories: '10001' };
+    it('stays in place when the list cannot be read after the save', async () => {
+      const place = { search: 'Бор', page: 2 };
+      findAll.mockRejectedValue(new AppError({ code: UNKNOWN_ERROR_CODE, message: 'Down' }));
 
-    expect(await save({ values, place: FIRST_PLACE, locale: 'en' })).toEqual({
-      status: 'error',
-      code: 'VALIDATION_ERROR',
+      expect(await save({ values: VALUES, place, locale: 'en' })).toEqual({
+        status: 'success',
+        place,
+      });
     });
-    expect(request).not.toHaveBeenCalled();
-  });
 
-  it('reports a refusal of the API and refreshes nothing', async () => {
-    request.mockRejectedValue(NOT_FOUND);
+    it('refuses wrong values before it calls the API', async () => {
+      const values = { ...VALUES, calories: '10001' };
 
-    expect(await save({ values: VALUES, place: FIRST_PLACE, locale: 'en' })).toEqual(
-      NOT_FOUND_STATE,
-    );
-    expect(revalidatePath).not.toHaveBeenCalled();
-  });
-});
+      expect(await save({ values, place: FIRST_PLACE, locale: 'en' })).toEqual({
+        status: 'error',
+        code: 'VALIDATION_ERROR',
+      });
+      expect(request).not.toHaveBeenCalled();
+    });
+
+    it('reports a refusal of the API and refreshes nothing', async () => {
+      request.mockRejectedValue(NOT_FOUND);
+
+      expect(await save({ values: VALUES, place: FIRST_PLACE, locale: 'en' })).toEqual(
+        NOT_FOUND_STATE,
+      );
+      expect(revalidatePath).not.toHaveBeenCalled();
+    });
+  },
+);
 
 describe('a change of the name alone', () => {
   it('sends no calories, which the API would compare with those of the recipe', async () => {
@@ -172,7 +182,7 @@ describe('delete a dish', () => {
       await deleteDish({ id: 'new', place: { search: undefined, page: 2 }, locale: 'en' }),
     ).toEqual({ status: 'success' });
     expect(remove).toHaveBeenCalledExactlyOnceWith('new');
-    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/dishes');
+    expect(revalidatePath.mock.calls).toEqual([['/dishes'], ['/recipes']]);
     expect(redirect).not.toHaveBeenCalled();
   });
 

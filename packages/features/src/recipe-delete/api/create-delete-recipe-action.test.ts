@@ -26,7 +26,7 @@ const deleteRecipe = createDeleteRecipeAction(
 );
 
 const expectListOpened = (): void => {
-  expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/recipes');
+  expect(revalidatePath.mock.calls).toEqual([['/recipes'], ['/dishes']]);
   expect(redirect).toHaveBeenCalledExactlyOnceWith({
     href: { pathname: '/recipes', query: { deleted: 'true' } },
     locale: 'uk',

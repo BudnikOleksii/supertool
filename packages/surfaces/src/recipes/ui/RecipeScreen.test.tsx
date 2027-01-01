@@ -111,9 +111,17 @@ describe('the page of a recipe', () => {
 describe('the page that changes a recipe', () => {
   it('opens the form with the recipe and saves with the action of its host', async () => {
     saveAction.mockResolvedValue({ status: 'idle' });
-    render(<RecipeEditScreen recipeResult={RECIPE_RESULT} saveRecipeAction={saveAction} />, {
-      wrapper: TestMessages,
-    });
+    render(
+      <RecipeEditScreen
+        recipeResult={RECIPE_RESULT}
+        dishChoice={{ status: 'success', dishList: [] }}
+        saveRecipeAction={saveAction}
+        addProductAction={vi.fn()}
+      />,
+      {
+        wrapper: TestMessages,
+      },
+    );
 
     screen.getByRole('heading', { level: 1, name: 'Edit recipe' });
     await act(async () => {
@@ -126,9 +134,17 @@ describe('the page that changes a recipe', () => {
   });
 
   it('shows no empty form when the recipe could not be read', () => {
-    render(<RecipeEditScreen recipeResult={{ status: 'error' }} saveRecipeAction={saveAction} />, {
-      wrapper: TestMessages,
-    });
+    render(
+      <RecipeEditScreen
+        recipeResult={{ status: 'error' }}
+        dishChoice={{ status: 'success', dishList: [] }}
+        saveRecipeAction={saveAction}
+        addProductAction={vi.fn()}
+      />,
+      {
+        wrapper: TestMessages,
+      },
+    );
 
     screen.getByRole('heading', { level: 1, name: 'The recipe could not be loaded' });
     expect(screen.queryByRole('textbox')).toBeNull();
