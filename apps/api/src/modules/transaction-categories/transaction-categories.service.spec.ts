@@ -1,3 +1,5 @@
+import type { Mock } from 'vitest';
+
 import {
   BadRequestException,
   ConflictException,
@@ -9,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CATEGORY_DELETE_REFUSAL_REASON } from '@supertool/config/src/api-limits/category';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
+import type { UsersService } from '../users/users.service';
 import type { TransactionCategoriesRepository } from './transaction-categories.repository';
 
 import { CategoryNameTakenError } from '../../shared/errors/category-name-taken-error';
@@ -19,6 +22,7 @@ interface MockRepository {
   createDefaults: ReturnType<typeof vi.fn>;
   findAllByUserId: ReturnType<typeof vi.fn>;
   findByIdScoped: ReturnType<typeof vi.fn>;
+  lockByIdScoped: ReturnType<typeof vi.fn>;
   existsByNameTypeAndParent: ReturnType<typeof vi.fn>;
   create: ReturnType<typeof vi.fn>;
   update: ReturnType<typeof vi.fn>;
@@ -33,10 +37,14 @@ interface MockRepository {
   deleteScoped: ReturnType<typeof vi.fn>;
 }
 
-const buildRepository = (overrides: Partial<MockRepository> = {}): MockRepository => ({
+const buildRepository = ({
+  findByIdScoped = vi.fn(),
+  ...overrides
+}: Partial<MockRepository> = {}): MockRepository => ({
   createDefaults: vi.fn(),
   findAllByUserId: vi.fn(),
-  findByIdScoped: vi.fn(),
+  findByIdScoped,
+  lockByIdScoped: findByIdScoped,
   existsByNameTypeAndParent: vi.fn().mockResolvedValue(false),
   create: vi.fn(),
   update: vi.fn(),
@@ -63,10 +71,17 @@ const buildRepositoryOutsideTransaction = (transactionRepository: MockRepository
   ): Promise<T> => callback(transactionRepository),
 });
 
-const buildService = (repository: MockRepository): TransactionCategoriesService =>
+const buildService = (
+  repository: MockRepository,
+  {
+    analyticsCache = new AnalyticsCacheService(),
+    findDefaultCurrency = vi.fn().mockResolvedValue('UAH'),
+  }: { analyticsCache?: AnalyticsCacheService; findDefaultCurrency?: Mock } = {},
+): TransactionCategoriesService =>
   new TransactionCategoriesService(
     buildRepositoryOutsideTransaction(repository) as unknown as TransactionCategoriesRepository,
-    new AnalyticsCacheService(),
+    analyticsCache,
+    { findDefaultCurrency } as unknown as UsersService,
   );
 
 const buildCategory = (over: Record<string, unknown> = {}) => ({
@@ -74,6 +89,7 @@ const buildCategory = (over: Record<string, unknown> = {}) => ({
   name: 'Food',
   type: 'expense',
   parentId: null,
+  monthlyLimit: null,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
   ...over,
@@ -143,6 +159,7 @@ describe('TransactionCategoriesService.create', () => {
       name: 'Food',
       type: 'expense',
       parentId: null,
+      monthlyLimit: null,
     });
   });
 });
@@ -212,6 +229,37 @@ describe('TransactionCategoriesService.update', () => {
       userId: 'user-id',
       data: { parentId: null },
     });
+  });
+});
+
+describe('TransactionCategoriesService.update with a monthly limit', () => {
+  const monthlyLimit = { amount: '5000.00', currency: 'UAH' };
+
+  it.each([monthlyLimit, null])('clears the analytics cache after %j alone', async (limit) => {
+    const analyticsCache = new AnalyticsCacheService();
+    const invalidateUser = vi.spyOn(analyticsCache, 'invalidateUser');
+    const updatedCategory = buildCategory({ monthlyLimit: limit });
+    const repository = buildRepository({
+      findByIdScoped: vi.fn().mockResolvedValue(buildCategory()),
+      update: vi.fn().mockResolvedValue(updatedCategory),
+    });
+    const service = buildService(repository, { analyticsCache });
+
+    await expect(service.update('user-id', 'c1', { monthlyLimit: limit })).resolves.toEqual(
+      updatedCategory,
+    );
+    expect(invalidateUser).toHaveBeenCalledExactlyOnceWith('user-id');
+  });
+
+  it('answers an unknown category with 404 also when the currency is wrong', async () => {
+    const repository = buildRepository({ findByIdScoped: vi.fn().mockResolvedValue(undefined) });
+    const service = buildService(repository, {
+      findDefaultCurrency: vi.fn().mockResolvedValue(null),
+    });
+
+    await expect(service.update('user-id', 'c1', { monthlyLimit })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 });
 

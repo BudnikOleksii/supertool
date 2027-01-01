@@ -7,7 +7,10 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 
-import { CATEGORY_DELETE_REFUSAL_REASON } from '@supertool/config/src/api-limits/category';
+import {
+  CATEGORY_DELETE_REFUSAL_REASON,
+  CATEGORY_MONTHLY_LIMIT_REFUSAL_REASON,
+} from '@supertool/config/src/api-limits/category';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 
 import type { TransactionType } from '../../database/schemas/enums';
@@ -15,10 +18,12 @@ import type { CategoryResponseDto } from './dtos/category-response.dto';
 import type { CreateCategoryDto } from './dtos/create-category.dto';
 import type { DefaultCategoriesResponseDto } from './dtos/default-categories-response.dto';
 import type { DeleteCategoryDto } from './dtos/delete-category.dto';
+import type { MonthlyLimitDto } from './dtos/monthly-limit.dto';
 import type { UpdateCategoryDto } from './dtos/update-category.dto';
 
 import { CategoryNameTakenError } from '../../shared/errors/category-name-taken-error';
 import { AnalyticsCacheService } from '../analytics/analytics-cache.service';
+import { UsersService } from '../users/users.service';
 import { TransactionCategoriesRepository } from './transaction-categories.repository';
 
 interface NewParentParams {
@@ -34,6 +39,13 @@ interface DuplicateParams {
   type: TransactionType;
   parentId: string | null;
   excludeId?: string;
+}
+
+interface MonthlyLimitParams {
+  monthlyLimit: MonthlyLimitDto | null | undefined;
+  defaultCurrency: string | null;
+  type: TransactionType;
+  parentId: string | null;
 }
 
 interface TransactionTargetParams {
@@ -59,12 +71,21 @@ const convertDeleteError = (error: unknown): unknown =>
       })
     : error;
 
+const requireCategory = (category: CategoryResponseDto | undefined): CategoryResponseDto => {
+  if (!category) {
+    throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Category not found' });
+  }
+
+  return category;
+};
+
 @Injectable()
 export class TransactionCategoriesService {
   constructor(
     @Inject(TransactionCategoriesRepository)
     private readonly repository: TransactionCategoriesRepository,
     @Inject(AnalyticsCacheService) private readonly analyticsCache: AnalyticsCacheService,
+    @Inject(UsersService) private readonly usersService: UsersService,
   ) {}
 
   async findAll(userId: string): Promise<CategoryResponseDto[]> {
@@ -85,6 +106,7 @@ export class TransactionCategoriesService {
 
   async create(userId: string, dto: CreateCategoryDto): Promise<CategoryResponseDto> {
     const parentId = dto.parentId ?? null;
+    const defaultCurrency = await this.findLimitCurrency(userId, dto.monthlyLimit);
 
     const created = await this.repository.runInTransaction(async (repository) => {
       if (parentId !== null) {
@@ -98,7 +120,20 @@ export class TransactionCategoriesService {
         repository,
       );
 
-      return repository.create({ userId, name: dto.name, type: dto.type, parentId });
+      this.assertLimitAccepted({
+        monthlyLimit: dto.monthlyLimit,
+        defaultCurrency,
+        type: dto.type,
+        parentId,
+      });
+
+      return repository.create({
+        userId,
+        name: dto.name,
+        type: dto.type,
+        parentId,
+        monthlyLimit: dto.monthlyLimit ?? null,
+      });
     });
 
     this.analyticsCache.invalidateUser(userId);
@@ -107,18 +142,21 @@ export class TransactionCategoriesService {
   }
 
   async update(userId: string, id: string, dto: UpdateCategoryDto): Promise<CategoryResponseDto> {
-    if (dto.name === undefined && dto.parentId === undefined) {
+    if (dto.name === undefined && dto.parentId === undefined && dto.monthlyLimit === undefined) {
       throw new BadRequestException({
         code: ErrorCode.ValidationError,
         message: 'At least one field must be provided',
       });
     }
 
-    const updated = await this.repository.runInTransaction(async (repository) => {
-      const existing = await this.loadScopedOrThrow(id, userId, repository);
-      const resolvedParentId = dto.parentId !== undefined ? dto.parentId : existing.parentId;
+    const defaultCurrency = await this.findLimitCurrency(userId, dto.monthlyLimit);
 
-      if (resolvedParentId !== null && resolvedParentId !== existing.parentId) {
+    const updated = await this.repository.runInTransaction(async (repository) => {
+      const existing = requireCategory(await repository.lockByIdScoped(id, userId));
+      const resolvedParentId = dto.parentId !== undefined ? dto.parentId : existing.parentId;
+      const hasNewParent = resolvedParentId !== null && resolvedParentId !== existing.parentId;
+
+      if (hasNewParent) {
         await this.assertValidNewParent(
           { parentId: resolvedParentId, id, type: existing.type, userId },
           repository,
@@ -136,13 +174,20 @@ export class TransactionCategoriesService {
         repository,
       );
 
-      const updatedCategory = await repository.update({ id, userId, data: dto });
+      this.assertLimitAccepted({
+        monthlyLimit: dto.monthlyLimit,
+        defaultCurrency,
+        type: existing.type,
+        parentId: resolvedParentId,
+      });
 
-      if (!updatedCategory) {
-        throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Category not found' });
-      }
-
-      return updatedCategory;
+      return requireCategory(
+        await repository.update({
+          id,
+          userId,
+          data: hasNewParent ? { ...dto, monthlyLimit: null } : dto,
+        }),
+      );
     });
 
     this.analyticsCache.invalidateUser(userId);
@@ -208,13 +253,35 @@ export class TransactionCategoriesService {
     userId: string,
     repository: TransactionCategoriesRepository,
   ): Promise<CategoryResponseDto> {
-    const category = await repository.findByIdScoped(id, userId);
+    return requireCategory(await repository.findByIdScoped(id, userId));
+  }
 
-    if (!category) {
-      throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Category not found' });
+  private async findLimitCurrency(
+    userId: string,
+    monthlyLimit: MonthlyLimitDto | null | undefined,
+  ): Promise<string | null> {
+    return monthlyLimit ? this.usersService.findDefaultCurrency(userId) : null;
+  }
+
+  private assertLimitAccepted(params: MonthlyLimitParams): void {
+    if (!params.monthlyLimit) {
+      return;
     }
 
-    return category;
+    if (params.type !== 'expense' || params.parentId !== null) {
+      throw new UnprocessableEntityException({
+        code: ErrorCode.UnprocessableEntity,
+        message: 'Only a main expense category can have a monthly limit',
+      });
+    }
+
+    if (params.monthlyLimit.currency !== params.defaultCurrency) {
+      throw new UnprocessableEntityException({
+        code: ErrorCode.UnprocessableEntity,
+        message: 'A monthly limit must be in the default currency of the user',
+        details: { reason: CATEGORY_MONTHLY_LIMIT_REFUSAL_REASON.currencyNotDefault },
+      });
+    }
   }
 
   private async loadReassignTargetOrThrow(

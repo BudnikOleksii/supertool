@@ -27,6 +27,7 @@ const buildCategory = (id: string, name: string, parentId: string | null = null)
   id,
   name,
   parentId,
+  monthlyLimit: null,
   type: 'expense',
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,

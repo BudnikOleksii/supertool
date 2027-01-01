@@ -120,6 +120,13 @@
       "when": 1798793875384,
       "tag": "0016_fair_golden_guardian",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798803658934,
+      "tag": "0017_category_monthly_limit",
+      "breakpoints": true
     }
   ]
 }

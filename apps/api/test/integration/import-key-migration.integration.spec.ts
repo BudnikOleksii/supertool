@@ -27,6 +27,12 @@ import {
 import { runMigrationsBefore } from '../helpers/run-migrations-before.js';
 
 const KEY_MIGRATION_TAG = '0008_content_import_keys';
+const ADD_LATER_CATEGORY_COLUMNS = `
+  ALTER TABLE transaction_categories
+    ADD COLUMN monthly_limit_amount numeric(14, 2), ADD COLUMN monthly_limit_currency text`;
+const DROP_LATER_CATEGORY_COLUMNS = `
+  ALTER TABLE transaction_categories
+    DROP COLUMN monthly_limit_amount, DROP COLUMN monthly_limit_currency`;
 const LEGACY_KEY_LENGTH = 64;
 const UNPROVABLE_KEY = 'f'.repeat(LEGACY_KEY_LENGTH);
 const BY_HAND_COUNT = 2;
@@ -252,6 +258,7 @@ const createByHandAccount = async (): Promise<void> => {
 };
 
 const createOldState = async (): Promise<void> => {
+  await getPool().query(ADD_LATER_CATEGORY_COLUMNS);
   await Promise.all(
     CASE_LIST.map(async ({ accountSuffix, change }) => {
       const account = await createAccount(accountSuffix);
@@ -261,6 +268,11 @@ const createOldState = async (): Promise<void> => {
   );
   await createIdenticalRowAccounts();
   await createByHandAccount();
+};
+
+const runLaterMigrations = async (databaseUrl: string): Promise<void> => {
+  await getPool().query(DROP_LATER_CATEGORY_COLUMNS);
+  await runMigrations({ databaseUrl, migrationsFolder: MIGRATIONS_FOLDER });
 };
 
 beforeAll(async () => {
@@ -273,7 +285,7 @@ beforeAll(async () => {
 
   await createOldState();
   stateBefore = await loadState();
-  await runMigrations({ databaseUrl, migrationsFolder: MIGRATIONS_FOLDER });
+  await runLaterMigrations(databaseUrl);
   stateAfter = await loadState();
 }, BOOT_TIMEOUT_MS);
 

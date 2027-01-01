@@ -92,6 +92,7 @@ const buildCategory = (
   override: Partial<CategoryResponseDto> & Pick<CategoryResponseDto, 'id' | 'name' | 'type'>,
 ): CategoryResponseDto => ({
   parentId: null,
+  monthlyLimit: null,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
   ...override,

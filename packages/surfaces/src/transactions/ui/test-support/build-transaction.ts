@@ -10,6 +10,7 @@ export const FOOD_CATEGORY: CategoryResponseDto = {
   name: 'Food',
   type: 'expense',
   parentId: null,
+  monthlyLimit: null,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
 };

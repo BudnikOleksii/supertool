@@ -5,6 +5,7 @@ import type { DatabaseExecutor } from '../../database/database.types';
 import type { TransactionType } from '../../database/schemas/enums';
 import type { CategoryResponseDto } from './dtos/category-response.dto';
 import type { DefaultCategoriesResponseDto } from './dtos/default-categories-response.dto';
+import type { MonthlyLimitDto } from './dtos/monthly-limit.dto';
 
 import { checkIsCategoryLinkRefused } from '../../database/check-is-category-link-refused';
 import { checkIsCategoryNameTaken } from '../../database/check-is-category-name-taken';
@@ -21,6 +22,8 @@ const CATEGORY_RESPONSE_COLUMNS = {
   name: transactionCategories.name,
   type: transactionCategories.type,
   parentId: transactionCategories.parentId,
+  monthlyLimitAmount: transactionCategories.monthlyLimitAmount,
+  monthlyLimitCurrency: transactionCategories.monthlyLimitCurrency,
   createdAt: transactionCategories.createdAt,
   updatedAt: transactionCategories.updatedAt,
 };
@@ -40,7 +43,12 @@ const CATEGORY_CONFLICT_TARGET = [
 
 const getCategoryKey = (name: string, type: TransactionType): string => `${name}::${type}`;
 
-interface CategoryRow {
+interface MonthlyLimitColumns {
+  monthlyLimitAmount: string | null;
+  monthlyLimitCurrency: string | null;
+}
+
+interface CategoryRow extends MonthlyLimitColumns {
   id: string;
   name: string;
   type: TransactionType;
@@ -54,12 +62,13 @@ interface CreateCategoryData {
   name: string;
   type: TransactionType;
   parentId: string | null;
+  monthlyLimit: MonthlyLimitDto | null;
 }
 
 interface UpdateCategoryParams {
   id: string;
   userId: string;
-  data: { name?: string; parentId?: string | null };
+  data: { name?: string; parentId?: string | null; monthlyLimit?: MonthlyLimitDto | null };
 }
 
 interface DuplicateCheckParams {
@@ -88,11 +97,23 @@ interface ReassignChildrenParams {
   userId: string;
 }
 
+const toMonthlyLimitDto = ({
+  monthlyLimitAmount: amount,
+  monthlyLimitCurrency: currency,
+}: MonthlyLimitColumns): MonthlyLimitDto | null =>
+  amount === null || currency === null ? null : { amount, currency };
+
+const toMonthlyLimitColumns = (monthlyLimit: MonthlyLimitDto | null): MonthlyLimitColumns => ({
+  monthlyLimitAmount: monthlyLimit?.amount ?? null,
+  monthlyLimitCurrency: monthlyLimit?.currency ?? null,
+});
+
 const toResponseDto = (row: CategoryRow): CategoryResponseDto => ({
   id: row.id,
   name: row.name,
   type: row.type,
   parentId: row.parentId,
+  monthlyLimit: toMonthlyLimitDto(row),
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 });
@@ -207,6 +228,16 @@ export class TransactionCategoriesRepository {
     return row ? toResponseDto(row) : undefined;
   }
 
+  async lockByIdScoped(id: string, userId: string): Promise<CategoryResponseDto | undefined> {
+    const [row] = await this.db
+      .select(CATEGORY_RESPONSE_COLUMNS)
+      .from(transactionCategories)
+      .where(and(eq(transactionCategories.id, id), eq(transactionCategories.userId, userId)))
+      .for('no key update');
+
+    return row ? toResponseDto(row) : undefined;
+  }
+
   async existsByNameTypeAndParent(params: DuplicateCheckParams): Promise<boolean> {
     const conditionList = [
       eq(transactionCategories.userId, params.userId),
@@ -239,6 +270,7 @@ export class TransactionCategoriesRepository {
         name: data.name,
         type: data.type,
         parentId: data.parentId,
+        ...toMonthlyLimitColumns(data.monthlyLimit),
       })
       .returning(CATEGORY_RESPONSE_COLUMNS);
 
@@ -260,6 +292,10 @@ export class TransactionCategoriesRepository {
 
     if (params.data.parentId !== undefined) {
       updateValues.parentId = params.data.parentId;
+    }
+
+    if (params.data.monthlyLimit !== undefined) {
+      Object.assign(updateValues, toMonthlyLimitColumns(params.data.monthlyLimit));
     }
 
     const [row] = await this.db

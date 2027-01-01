@@ -48,11 +48,17 @@ export type UpdateUserDto = {
 
 export type TransactionType = 'income' | 'expense';
 
+export type MonthlyLimitDto = {
+    amount: string;
+    currency: CurrencyCode;
+};
+
 export type CategoryResponseDto = {
     id: string;
     name: string;
     type: TransactionType;
     parentId: string | null;
+    monthlyLimit: MonthlyLimitDto | null;
     createdAt: string;
     updatedAt: string;
 };
@@ -66,11 +72,19 @@ export type CreateCategoryDto = {
     name: string;
     type: TransactionType;
     parentId?: string;
+    /**
+     * Only for a main expense category, in the default currency of the user; a category without a limit leaves it out
+     */
+    monthlyLimit?: MonthlyLimitDto;
 };
 
 export type UpdateCategoryDto = {
     name?: string;
     parentId?: string | null;
+    /**
+     * null removes the stored limit; without the field it stays, unless the category gets a parent
+     */
+    monthlyLimit?: MonthlyLimitDto | null;
 };
 
 export type DeleteCategoryDto = {
