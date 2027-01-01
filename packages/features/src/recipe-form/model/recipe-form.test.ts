@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import type { RecipeQuantityUnit } from '@supertool/config/src/api-limits/recipe';
+
 import type { RecipeFormValues } from './recipe-form-schema';
 
 import { buildRecipeRequestBody } from './build-recipe-request-body';
@@ -56,7 +58,7 @@ describe('the values of the form of a recipe', () => {
     expect(getIssueList(change)).toEqual([issue]);
   });
 
-  it.each<[string, 'grams' | 'portions']>([
+  it.each<[string, RecipeQuantityUnit]>([
     ['0', 'grams'],
     ['1.5', 'grams'],
     ['10001', 'grams'],

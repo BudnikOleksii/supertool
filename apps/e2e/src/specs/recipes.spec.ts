@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
@@ -31,6 +31,9 @@ const save = async (page: Page): Promise<void> => {
   await expect(page.getByText(SAVED_TEXT)).toBeVisible();
   await expect(page).toHaveURL(RECIPE_URL_PATTERN);
 };
+
+const getFontSize = (text: Locator): Promise<number> =>
+  text.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
 
 test.describe('the recipes', () => {
   test('are written with the keyboard, read in their order and found in the list', async ({
@@ -83,6 +86,9 @@ test.describe('the recipes', () => {
     const stepList = page.getByRole('region', { name: 'Steps' }).getByRole('listitem');
     await expect(stepList).toHaveText(['Chop the beetroot', 'Boil it. Add salt.', 'Serve it']);
     expect(await stepList.allInnerTexts()).toContain('Boil it.\nAdd salt.');
+    expect(await getFontSize(stepList.getByText('Serve it'))).toBeGreaterThan(
+      await getFontSize(page.getByText('Salt', { exact: true })),
+    );
     await expectNoSkippedHeadingLevel(page);
 
     await page.goto(RECIPES_URL);
@@ -101,6 +107,7 @@ test.describe('the recipes', () => {
       .fill('W'.repeat(NAME_MAX_LENGTH));
     await page.getByLabel('Amount of ingredient 1').fill('10000');
     await page.getByLabel('Step 1', { exact: true }).fill('w'.repeat(STEP_MAX_LENGTH));
+    expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
     await save(page);
     expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
 

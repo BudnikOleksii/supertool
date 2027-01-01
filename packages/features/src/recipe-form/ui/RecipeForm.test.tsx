@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { ActionState } from '@supertool/lib/src/action-state/action-state';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
+
 import type { CreateRecipeAction } from '../api/create-create-recipe-action';
 
 import { RecipeForm } from './RecipeForm';
@@ -81,9 +84,9 @@ describe('the items of the form of a recipe', () => {
     );
     expect(getField('Ingredient 1').value).toBe('');
     expect(getField('Step 1').tagName).toBe('TEXTAREA');
-    expect(screen.getByRole('combobox', { name: 'Unit of ingredient 1' }).textContent).toContain(
-      'grams',
-    );
+    const unit = screen.getByRole('combobox', { name: 'Unit of ingredient 1' });
+    expect(unit.textContent).toContain('grams');
+    expect(screen.getByText<HTMLLabelElement>('Unit').htmlFor).toBe(unit.id);
   });
 
   it('adds an ingredient and a step at the end and puts the focus into it', async () => {
@@ -105,6 +108,20 @@ describe('the items of the form of a recipe', () => {
     expect(getStepTextList()).toEqual(['C', 'A', 'B']);
     expect(getButton('Move step 1 up').disabled).toBe(true);
     expect(document.activeElement).toBe(getButton('Move step 1 down'));
+  });
+
+  it('moves an ingredient with its amount', async () => {
+    type('Ingredient 1', 'Salt');
+    type('Amount of ingredient 1', '5');
+    await press('Add ingredient');
+    type('Ingredient 2', 'Egg');
+
+    await press('Move ingredient 2 up');
+
+    expect(getField('Ingredient 1').value).toBe('Egg');
+    expect(getField('Ingredient 2').value).toBe('Salt');
+    expect(getField('Amount of ingredient 2').value).toBe('5');
+    expect(document.activeElement).toBe(getButton('Move ingredient 1 down'));
   });
 
   it('moves a step down, and no further than the end', async () => {
@@ -228,7 +245,7 @@ describe('a save of a recipe', () => {
   });
 
   it('stores one recipe on a double click', async () => {
-    createAction.mockReturnValue(new Promise(() => {}));
+    createAction.mockReturnValue(prepareDeferred<ActionState>().promise);
     type('Name', 'Borscht');
     type('Step 1', 'Boil');
 

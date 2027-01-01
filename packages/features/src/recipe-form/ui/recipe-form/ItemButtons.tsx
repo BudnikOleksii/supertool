@@ -7,6 +7,8 @@ import { useEffect, useRef } from 'react';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { Button } from '@supertool/ui/src/button/Button';
 
+import type { ItemListKey } from './item-list-key';
+
 import styles from './ItemButtons.module.scss';
 
 const ICON_SIZE = 16;
@@ -14,7 +16,7 @@ const ONE_PLACE = 1;
 const FIRST_INDEX = 0;
 
 interface Props {
-  listKey: 'ingredients' | 'steps';
+  listKey: ItemListKey;
   index: number;
   count: number;
   onMove: (from: number, to: number) => void;

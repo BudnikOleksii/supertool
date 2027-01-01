@@ -37,7 +37,7 @@ export const RecipeView: FC<Props> = ({ recipe: { name, ingredientList, stepList
           <Typography id={ingredientsTitleId} variant="title-m" tag="h2">
             {translate('ingredients')}
           </Typography>
-          <ul className={styles.ingredients}>
+          <ul>
             {ingredientList.map((ingredient) => (
               <li key={ingredient.id} className={styles.ingredient}>
                 <Typography variant="body-l" tag="span" className={styles.text}>

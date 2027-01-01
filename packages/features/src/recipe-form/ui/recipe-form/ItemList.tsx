@@ -7,11 +7,13 @@ import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { Button } from '@supertool/ui/src/button/Button';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
+import type { ItemListKey } from './item-list-key';
+
 import { ItemButtons } from './ItemButtons';
 import styles from './ItemList.module.scss';
 
 interface Props {
-  listKey: 'ingredients' | 'steps';
+  listKey: ItemListKey;
   idList: string[];
   maxCount: number;
   renderFields: (index: number) => ReactNode;

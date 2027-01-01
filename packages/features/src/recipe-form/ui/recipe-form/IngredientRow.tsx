@@ -68,13 +68,14 @@ export const IngredientRow: FC<Props> = ({ index }) => {
       <LabelledField
         label={translate('unitLabel')}
         errorMessage={undefined}
-        renderControl={() => (
+        renderControl={({ id }) => (
           <Controller
             name={`ingredientList.${index}.unit`}
             control={control}
             rules={{ deps: [`ingredientList.${index}.quantity`] }}
             render={({ field: { value: unitValue, onChange: handleUnitChange } }) => (
               <Select
+                id={id}
                 value={unitValue}
                 onValueChange={handleUnitChange}
                 ariaLabel={translate('unitOf', { number })}
