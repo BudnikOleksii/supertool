@@ -316,6 +316,24 @@ describe('recipe calories: refuse an ingredient', () => {
 });
 
 describe('recipe calories: the dish of a recipe', () => {
+  it('appears when a stored recipe gets its yield', async () => {
+    const cookie = await createAccount();
+    const egg = await createDish(cookie);
+    const recipe = await createRecipe(cookie, {
+      ingredientList: [{ dishId: egg.id, ...TWO_EGGS }],
+      yield: null,
+    });
+    expect(recipe.dishId).toBeNull();
+    expect(await readList(cookie, DISHES_PATH)).toEqual([egg]);
+
+    const { dishId } = await changeRecipe(cookie, recipe.id, { yield: TWO_PORTIONS });
+
+    expect(await readList(cookie, DISHES_PATH)).toMatchObject([
+      { id: egg.id },
+      { id: dishId, name: 'Omelette', measure: 'portion', calories: 80, recipeId: recipe.id },
+    ]);
+  });
+
   it('appears with the first known calories and follows the recipe', async () => {
     const { cookie, egg, recipe } = await prepareRecipe();
     const dishId = getDishId(recipe);
@@ -466,6 +484,19 @@ describe('recipe calories: a dish that is an ingredient', () => {
       { id, name: 'Egg', measure: 'portion', caloriesPerMeasure: 80, calories: 240 },
     ]);
     expect(saved.calories).toMatchObject({ wholeRecipe: 240, perMeasure: 120 });
+  });
+
+  it('is a plain ingredient when it is sent without the dish that still exists', async () => {
+    const { cookie, recipe } = await prepareRecipe();
+    const { id } = getFirstIngredient(recipe);
+
+    const changed = await changeRecipe(cookie, recipe.id, {
+      ingredientList: [{ id, name: 'Egg', ...TWO_EGGS }],
+    });
+
+    expect(changed.ingredientList).toMatchObject([
+      { id, name: 'Egg', dishId: null, measure: null, calories: null },
+    ]);
   });
 
   it('refuses another unit for the kept values and forgets them with a new name', async () => {

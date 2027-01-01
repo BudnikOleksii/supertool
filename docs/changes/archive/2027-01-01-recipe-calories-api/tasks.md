@@ -13,7 +13,7 @@ Story: #515
 | B3 | `calculate`: "knows no total of ..."; `calories`: "says ... when the calories are not known" |
 | B4 | `calculate`: the table of the rounding |
 | B5 | `calculate`: "rounds every ingredient and the total ..."; `calories`: "takes the name of a dish and rounds ...", "says ..." |
-| B6 | `calories`: "appears with the first known calories and follows the recipe", "changes no entry of the diary" records the dish |
+| B6 | `calories`: "appears when a stored recipe gets its yield", "appears with the first known calories and follows the recipe", "changes no entry of the diary" records the dish |
 | B7 | `calories`: "changes every recipe with it and their dishes", "changes no entry of the diary" |
 | B8 | `calories`: "leaves its last values in the recipe when it is ...", "refuses another unit for the kept values ..." |
 | B9 | `calories`: "shares its name with the recipe ...", "keeps its last calories, and lets them change ..."; `dishes.service.spec.ts` |

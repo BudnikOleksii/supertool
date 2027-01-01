@@ -298,6 +298,17 @@ describe('recipes: store and read', () => {
     });
   });
 
+  it.each([
+    { quantity: 0.01, unit: 'portions' },
+    { quantity: 100, unit: 'portions' },
+    { quantity: 1, unit: 'grams' },
+    { quantity: 100_000, unit: 'grams' },
+  ])('stores the yield $quantity $unit at the edge of its bounds', async (recipeYield) => {
+    const recipe = await createRecipe(await createAccount(), { yield: recipeYield });
+
+    expect(recipe).toMatchObject({ yield: recipeYield });
+  });
+
   it('stores a recipe with only ingredients or only steps', async () => {
     const cookie = await createAccount();
 

@@ -18,7 +18,7 @@ An ingredient MAY name a dish of the person by `dishId`. It then SHALL have the 
 
 ### Requirement: An ingredient outlives its dish
 
-When the dish of an ingredient is deleted or gets another measure, the ingredient SHALL keep the last name, measure and calories and SHALL NOT follow the dish any more. An ingredient that is sent with its `id` and the same name SHALL keep these values, also with another amount; a unit that does not fit the kept measure SHALL be answered with 400. With another name it is a new ingredient without calories.
+When the dish of an ingredient is deleted or gets another measure, the ingredient SHALL keep the last name, measure and calories and SHALL NOT follow the dish any more. An ingredient that is sent with its `id` and the same name SHALL keep these values, also with another amount; a unit that does not fit the kept measure SHALL be answered with 400. With another name it is a new ingredient without calories. An ingredient that is sent without the `dishId` of a dish that still exists SHALL become a plain one without calories.
 
 #### Scenario: The amount of a kept ingredient is changed
 

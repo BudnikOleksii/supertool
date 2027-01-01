@@ -3,10 +3,9 @@ import type { ObjectValuesUnion } from '../utility-types/object-values-union';
 
 import { calculateEntryCalories } from './calculate-entry-calories';
 import { DISH_MEASURE_UNIT_COUNT } from './dish-measure-unit-count';
+import { divideHalfUp, QUANTITY_SCALE, scaleQuantity } from './scaled-quantity';
 
-const QUANTITY_SCALE = 100;
 const EXACT_SCALE = QUANTITY_SCALE * DISH_MEASURE_UNIT_COUNT.hundredGrams;
-const ROUNDING_FACTOR = 2;
 const NO_CALORIES = 0;
 const NO_ITEMS = 0;
 
@@ -47,11 +46,6 @@ export interface RecipeCalories {
   measure: DishMeasure | null;
   problemList: RecipeCaloriesProblem[];
 }
-
-const divideHalfUp = (dividend: number, divisor: number): number =>
-  Math.floor((ROUNDING_FACTOR * dividend + divisor) / (ROUNDING_FACTOR * divisor));
-
-const scaleQuantity = (quantity: number): number => Math.round(quantity * QUANTITY_SCALE);
 
 const findCounted = ({
   quantity,
