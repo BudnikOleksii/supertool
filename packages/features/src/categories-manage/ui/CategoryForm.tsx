@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC, FormEventHandler } from 'react';
+import type { FC, FormEventHandler, MouseEventHandler } from 'react';
 
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
@@ -30,14 +30,20 @@ import { Select } from '@supertool/ui/src/select/Select';
 
 import type { CategoryFormTarget } from './category-form/use-category-form';
 
+import { MonthlyLimitField } from './category-form/MonthlyLimitField';
 import { useCategoryForm } from './category-form/use-category-form';
 import styles from './CategoryForm.module.scss';
 
-type Props = CategoryFormTarget & {
-  categoryList: CategoryResponseDto[];
+const handleSaveMouseDown: MouseEventHandler = (event) => {
+  event.preventDefault();
 };
 
-export const CategoryForm: FC<Props> = ({ categoryList, ...target }) => {
+type Props = CategoryFormTarget & {
+  categoryList: CategoryResponseDto[];
+  defaultCurrency: string | null;
+};
+
+export const CategoryForm: FC<Props> = ({ categoryList, defaultCurrency, ...target }) => {
   const router = useRouter();
   const translate = useTranslations(I18N_NAMESPACE.categoriesManage);
   const translateError = useTranslations(`${I18N_NAMESPACE.categoriesManage}.form.errors`);
@@ -54,11 +60,12 @@ export const CategoryForm: FC<Props> = ({ categoryList, ...target }) => {
     isParentLocked,
     isPending,
     visibleState,
+    limitSource,
     parentOptionList,
     dismissMessage,
     removeParentOfOtherType,
     handleFormSubmit,
-  } = useCategoryForm({ categoryList, target, onSuccess: handleSuccess });
+  } = useCategoryForm({ categoryList, defaultCurrency, target, onSuccess: handleSuccess });
 
   const typeOptionList = TRANSACTION_TYPE_LIST.map((type) => ({
     value: type,
@@ -153,6 +160,13 @@ export const CategoryForm: FC<Props> = ({ categoryList, ...target }) => {
               />
             </FieldContent>
           </Field>
+
+          <MonthlyLimitField
+            register={register}
+            control={control}
+            errorKey={errors.monthlyLimit?.message}
+            {...limitSource}
+          />
         </FieldGroup>
       </FieldSet>
 
@@ -168,7 +182,7 @@ export const CategoryForm: FC<Props> = ({ categoryList, ...target }) => {
         <Button component={Link} href={ROUTES.categories} variant="outline">
           {translate('form.cancel')}
         </Button>
-        <Button type="submit" disabled={isPending}>
+        <Button type="submit" disabled={isPending} onMouseDown={handleSaveMouseDown}>
           {isEditing ? translate('form.submitSave') : translate('form.submitCreate')}
         </Button>
       </div>

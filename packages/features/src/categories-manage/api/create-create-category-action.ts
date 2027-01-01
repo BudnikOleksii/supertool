@@ -4,17 +4,17 @@ import { revalidatePath } from 'next/cache';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
-import type { ActionState } from '@supertool/lib/src/action-state/action-state';
-import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
 
-import type { CategoryFormValues } from '../model/category-form-schema';
+import type { CategoryInput } from '../model/category-form-schema';
+import type { CategoryFormState } from '../model/category-form-state';
 
-import { categoryFormSchema } from '../model/category-form-schema';
+import { categoryInputSchema } from '../model/category-form-schema';
+import { toCategoryFormState } from './to-category-form-state/to-category-form-state';
 
 export const createCreateCategoryAction =
   ({ backendApi }: Pick<ServerPorts, 'backendApi'>) =>
-  async (values: CategoryFormValues): Promise<ActionState> => {
-    const parsed = categoryFormSchema.safeParse(values);
+  async (values: CategoryInput): Promise<CategoryFormState> => {
+    const parsed = categoryInputSchema.safeParse(values);
 
     if (!parsed.success) {
       return { status: 'error', code: ErrorCode.ValidationError };
@@ -25,9 +25,10 @@ export const createCreateCategoryAction =
         name: parsed.data.name,
         type: parsed.data.type,
         ...(parsed.data.parentId ? { parentId: parsed.data.parentId } : {}),
+        ...(parsed.data.monthlyLimit ? { monthlyLimit: parsed.data.monthlyLimit } : {}),
       });
     } catch (error) {
-      return toActionState(error);
+      return toCategoryFormState(error);
     }
 
     revalidatePath(ROUTES.categories);

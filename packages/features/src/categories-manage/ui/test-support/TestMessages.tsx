@@ -21,12 +21,21 @@ const MESSAGES = {
       parentEmptyMessage: 'No matching categories',
       unknownCategoryLabel: 'Unknown category',
       parentLockedMessage: 'A category with subcategories cannot move.',
+      monthlyLimitLabel: 'Monthly limit',
+      monthlyLimitHelp: 'Only expenses in {currency} count towards this limit.',
+      monthlyLimitOtherCurrency:
+        'The saved limit is in {storedCurrency}. A changed amount will be saved in {defaultCurrency}.',
+      monthlyLimitNoCurrency: 'To set a limit, choose a default currency in the settings.',
+      monthlyLimitRemoved:
+        'The monthly limit of this category will be removed when you save: a subcategory cannot have a limit.',
       submitCreate: 'Create category',
       submitSave: 'Save changes',
       cancel: 'Cancel',
       errors: {
         nameRequired: 'Enter a category name.',
         nameTooLong: 'Use at most {maxLength} characters.',
+        monthlyLimitInvalid: 'Enter a correct amount.',
+        LIMIT_CURRENCY_NOT_DEFAULT: 'The currency has changed. Reload the page.',
         UNPROCESSABLE_ENTITY: 'This parent cannot be used.',
         CONFLICT: 'The name is taken.',
         UNKNOWN: 'Something went wrong.',

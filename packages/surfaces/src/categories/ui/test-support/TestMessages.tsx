@@ -30,6 +30,10 @@ const MESSAGES = {
       parentPlaceholder: 'Select a parent category',
       parentSearchLabel: 'Search categories',
       parentEmptyMessage: 'No matching categories',
+      monthlyLimitLabel: 'Monthly limit',
+      monthlyLimitHelp: 'Only expenses in {currency} count towards this limit.',
+      monthlyLimitOtherCurrency:
+        'The saved limit is in {storedCurrency}. A changed amount will be saved in {defaultCurrency}.',
       submitCreate: 'Create category',
       submitSave: 'Save changes',
       cancel: 'Cancel',

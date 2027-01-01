@@ -12,10 +12,15 @@ import { CategoryReadFailure } from './category-form-layout/CategoryReadFailure'
 
 interface Props {
   categoryListResult: FetchCategoryListResult;
+  defaultCurrency: string | null;
   createCategoryAction: CreateCategoryAction;
 }
 
-export const CategoryNewScreen: FC<Props> = ({ categoryListResult, createCategoryAction }) => {
+export const CategoryNewScreen: FC<Props> = ({
+  categoryListResult,
+  defaultCurrency,
+  createCategoryAction,
+}) => {
   const translate = useTranslations(`${I18N_NAMESPACE.categoriesSurface}.new`);
 
   return (
@@ -24,6 +29,7 @@ export const CategoryNewScreen: FC<Props> = ({ categoryListResult, createCategor
         <CategoryForm
           createAction={createCategoryAction}
           categoryList={categoryListResult.categoryList}
+          defaultCurrency={defaultCurrency}
         />
       ) : (
         <CategoryReadFailure />

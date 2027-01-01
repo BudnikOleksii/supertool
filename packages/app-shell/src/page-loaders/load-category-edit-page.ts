@@ -16,6 +16,7 @@ interface LoadCategoryEditPageParams {
 export interface CategoryEditPageData {
   category: CategoryResponseDto | undefined;
   categoryListResult: FetchCategoryListResult;
+  defaultCurrency: string | null;
 }
 
 export const loadCategoryEditPage = async ({
@@ -23,7 +24,7 @@ export const loadCategoryEditPage = async ({
   id,
 }: LoadCategoryEditPageParams): Promise<CategoryEditPageData> => {
   const { backendApi } = await getServerPorts();
-  await requireOnboardedProfile({ backendApi, locale });
+  const profile = await requireOnboardedProfile({ backendApi, locale });
 
   const categoryListResult = await fetchCategoryList(backendApi.categories, locale);
   const category =
@@ -35,5 +36,5 @@ export const loadCategoryEditPage = async ({
     return redirect({ href: ROUTES.categories, locale });
   }
 
-  return { category, categoryListResult };
+  return { category, categoryListResult, defaultCurrency: profile.defaultCurrency ?? null };
 };

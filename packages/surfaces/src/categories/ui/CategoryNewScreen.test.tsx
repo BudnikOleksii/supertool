@@ -21,6 +21,7 @@ const renderScreen = (categoryListResult: FetchCategoryListResult): void => {
   render(
     <CategoryNewScreen
       categoryListResult={categoryListResult}
+      defaultCurrency="UAH"
       createCategoryAction={createCategory}
     />,
     { wrapper: TestMessages },
@@ -43,6 +44,7 @@ describe('CategoryNewScreen', () => {
       '/categories',
     );
     expect(screen.getByLabelText('Name')).toHaveProperty('value', '');
+    screen.getByText('Only expenses in UAH count towards this limit.');
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Select a parent category' }));
     screen.getByRole('option', { name: 'Food' });
