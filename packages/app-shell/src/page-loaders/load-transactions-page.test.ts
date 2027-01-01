@@ -71,6 +71,7 @@ describe('loadTransactionsPage', () => {
       categoryListResult: CATEGORY_LIST_RESULT,
       params: {
         period: '2024-12',
+        isAllMonths: false,
         page: 3,
         type: 'expense',
         categoryId: undefined,
