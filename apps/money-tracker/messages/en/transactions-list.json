@@ -26,7 +26,9 @@
   },
   "empty": {
     "title": "No transactions for this month",
-    "description": "Once you add transactions for this period, they will show up here."
+    "description": "Once you add transactions for this period, they will show up here.",
+    "allMonthsTitle": "No transactions yet",
+    "allMonthsDescription": "Once you add transactions, they will show up here."
   },
   "noMatches": {
     "title": "No transactions match your filters",
@@ -36,10 +38,12 @@
   "noSearchMatches": {
     "title": "No transactions match your search",
     "description": "No notes in this period match your search. Try a different term or clear the search.",
+    "allMonthsDescription": "None of your notes match your search. Try a different term or clear the search.",
     "clear": "Clear search"
   },
   "error": {
     "title": "Couldn’t load transactions",
-    "description": "Something went wrong while loading this month. Please try again."
+    "description": "Something went wrong while loading this month. Please try again.",
+    "allMonthsDescription": "Something went wrong while loading your transactions. Please try again."
   }
 }

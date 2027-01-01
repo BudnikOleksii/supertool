@@ -13,6 +13,7 @@ import {
 import { MonthNavigator } from '@supertool/features/src/period-select/ui/MonthNavigator';
 import { ByCategoryAccordion } from '@supertool/features/src/transactions-by-category/ui/ByCategoryAccordion';
 import { ByCategorySkeleton } from '@supertool/features/src/transactions-by-category/ui/ByCategorySkeleton';
+import { LatestQueryProvider } from '@supertool/lib/src/i18n-navigation/LatestQueryProvider';
 import { Typography } from '@supertool/ui/src/typography/Typography';
 
 import styles from './TransactionsByCategoryScreen.module.scss';
@@ -30,22 +31,24 @@ export const TransactionsByCategoryScreen: FC<Props> = ({ analyticsApi, period, 
   const { dateFrom, dateTo } = getMonthDateRange(parsePeriod(period));
 
   return (
-    <section className={styles.container}>
-      <header className={styles.header}>
-        <Typography variant="title-l" tag="h1">
-          {translate('title')}
-        </Typography>
-        <MonthNavigator period={period} maxPeriod={getMaxPeriod()} />
-      </header>
-      <Suspense key={period} fallback={accordionFallback}>
-        <ByCategoryAccordion
-          analyticsApi={analyticsApi}
-          dateFrom={dateFrom}
-          dateTo={dateTo}
-          period={period}
-          locale={locale}
-        />
-      </Suspense>
-    </section>
+    <LatestQueryProvider>
+      <section className={styles.container}>
+        <header className={styles.header}>
+          <Typography variant="title-l" tag="h1">
+            {translate('title')}
+          </Typography>
+          <MonthNavigator period={period} maxPeriod={getMaxPeriod()} />
+        </header>
+        <Suspense key={period} fallback={accordionFallback}>
+          <ByCategoryAccordion
+            analyticsApi={analyticsApi}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            period={period}
+            locale={locale}
+          />
+        </Suspense>
+      </section>
+    </LatestQueryProvider>
   );
 };

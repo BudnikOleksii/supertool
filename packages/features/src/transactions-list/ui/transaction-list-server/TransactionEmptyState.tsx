@@ -19,23 +19,23 @@ interface Props {
 
 export const TransactionEmptyState: FC<Props> = async ({ params }) => {
   const translate = await getTranslations(I18N_NAMESPACE.transactionsList);
-  const { copyKey, clearQuery } = getEmptyState(params);
+  const { titleKey, descriptionKey, clear } = getEmptyState(params);
 
   return (
     <div className={styles.container}>
       <Typography variant="title-s" tag="h2">
-        {translate(`${copyKey}.title`)}
+        {translate(titleKey)}
       </Typography>
       <Typography variant="body-m" className={styles.description}>
-        {translate(`${copyKey}.description`)}
+        {translate(descriptionKey)}
       </Typography>
-      {clearQuery !== undefined && (
+      {clear !== undefined && (
         <Button
           component={Link}
-          href={{ pathname: ROUTES.transactions, query: clearQuery }}
+          href={{ pathname: ROUTES.transactions, query: clear.query }}
           variant="outline"
         >
-          {translate(`${copyKey}.clear`)}
+          {translate(clear.labelKey)}
         </Button>
       )}
     </div>

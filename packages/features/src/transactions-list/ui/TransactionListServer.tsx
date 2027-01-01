@@ -3,7 +3,7 @@ import type { FC } from 'react';
 import { DEFAULT_PAGE_SIZE } from '@supertool/config/src/api-limits/pagination';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
-import { getMonthDateRange, parsePeriod } from '@supertool/entities/src/period/model/period';
+import { getListDateRange } from '@supertool/entities/src/period/model/list-period';
 import { fetchTransactions } from '@supertool/entities/src/transaction/api/fetch-transactions';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
@@ -58,15 +58,15 @@ export const TransactionListServer: FC<Props> = async ({
   renderSelect,
   renderRowActions,
 }) => {
-  const { period, ...query } = params;
+  const { period, isAllMonths, ...query } = params;
   const result = await fetchTransactions(
     transactionsApi,
-    { ...getMonthDateRange(parsePeriod(period)), ...query, limit: DEFAULT_PAGE_SIZE },
+    { ...getListDateRange({ period, isAllMonths }), ...query, limit: DEFAULT_PAGE_SIZE },
     locale,
   );
 
   if (result.status === 'error') {
-    return <TransactionError />;
+    return <TransactionError isAllMonths={isAllMonths} />;
   }
 
   const { data: transactionList, meta } = result.transactions;

@@ -71,6 +71,18 @@ describe('fetchTransactions', () => {
     ]);
   });
 
+  it('sends no dates when it gets none', async () => {
+    findAll.mockResolvedValue(TRANSACTION_PAGE);
+
+    await fetchTransactions(
+      TRANSACTIONS_API,
+      { dateFrom: undefined, dateTo: undefined, page: 1, limit: 50 },
+      LOCALE,
+    );
+
+    expect(findAll.mock.calls).toStrictEqual([[{ page: 1, limit: 50 }]]);
+  });
+
   it('keeps the amount the string that the API sent', async () => {
     findAll.mockResolvedValue(TRANSACTION_PAGE);
 

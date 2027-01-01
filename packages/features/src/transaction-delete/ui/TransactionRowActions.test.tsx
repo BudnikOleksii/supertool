@@ -55,6 +55,7 @@ const VIEW = {
 const DELETE_INPUT = {
   id: 'transaction-1',
   period: '2025-02',
+  isAllMonths: false,
   page: 2,
   locale: 'en',
   view: VIEW,
@@ -65,13 +66,14 @@ const LIST_QUERY =
 
 const deleteAction = vi.fn<DeleteTransactionAction>();
 
-const renderActions = (): void => {
+const renderActions = ({ isAllMonths = false } = {}): void => {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <TransactionRowActions
         deleteAction={deleteAction}
         id="transaction-1"
         period="2025-02"
+        isAllMonths={isAllMonths}
         page={2}
         view={VIEW}
         formattedAmount="₴1,234.56"
@@ -177,6 +179,18 @@ describe('TransactionRowActions', () => {
     );
     expect(screen.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe(
       `/transactions/transaction-1/edit?${LIST_QUERY}`,
+    );
+  });
+
+  it('hands the forms the first page of the month while all months are shown', () => {
+    const formQuery = LIST_QUERY.replace('&page=2', '');
+    renderActions({ isAllMonths: true });
+
+    expect(screen.getByRole('link', { name: 'Duplicate' }).getAttribute('href')).toBe(
+      `/transactions/new?copyFrom=transaction-1&${formQuery}`,
+    );
+    expect(screen.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe(
+      `/transactions/transaction-1/edit?${formQuery}`,
     );
   });
 

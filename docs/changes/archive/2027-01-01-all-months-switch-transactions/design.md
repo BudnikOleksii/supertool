@@ -20,6 +20,7 @@ The pending address gets one owner: `LatestQueryProvider` and `useLatestQuery()`
 - `TransactionFilters` uses it instead of the state in `useFilterQuery`. What a change does to the query stays in `buildFilterQuery`.
 - `MonthNavigator` and the switch use it too. The shown month is the `period` of the latest query when it is valid and inside the bounds, else the `period` prop. For a loaded address both are the same, because the page loader uses a selectable `period` as it is; the prop covers an address without a month or with a wrong one. So no second optimistic state is needed, and turning the switch on writes the shown month.
 - The three screens with a `MonthNavigator` mount the provider around their content. The by-category screens do not change in behaviour.
+- `TransactionPagination` uses it too, or a step to another page right after a use of the switch would turn all months off. The list of recurring transactions shows the same pagination, so `RecurringTransactionsScreen` mounts the provider as well.
 
 Rejected: a provider inside one of the slices (a slice may not import another one); an optional context with a fallback (a missing provider would bring the defect back without an error).
 

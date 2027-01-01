@@ -8,6 +8,8 @@ import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
 import { ACCOUNT_CURRENCY } from '../support/account';
 import { accountTest as test } from '../support/account-test';
 import { createCategory } from '../support/categories';
+import { checkHasSideOverflow, getBox } from '../support/element-box';
+import { exportAs, readDownload } from '../support/export-file';
 import { forceTheme } from '../support/force-theme';
 import {
   ERROR_COLOR_BY_THEME,
@@ -350,15 +352,23 @@ const getSpaceBeforeText = (icon: Locator): Promise<number> =>
     return range.getBoundingClientRect().left - element.getBoundingClientRect().right;
   });
 
-const importIncomeRows = async (page: Page, rowCount: number): Promise<void> => {
-  const rowList = Array.from({ length: rowCount }, (_row, index) => ({
-    Date: '03/01/2024 09:00:00',
-    Category: 'Salary',
-    Type: 'Income',
-    Amount: `${index + ONE_ROW}.00`,
-    Currency: 'UAH',
-  }));
+const buildIncomeRow = (day: string, amount: string) => ({
+  Date: `${day} 09:00:00`,
+  Category: 'Salary',
+  Type: 'Income',
+  Amount: amount,
+  Currency: 'UAH',
+});
 
+const buildMarchRowList = (rowCount: number) =>
+  Array.from({ length: rowCount }, (_row, index) =>
+    buildIncomeRow('03/01/2024', `${index + ONE_ROW}.00`),
+  );
+
+const importRows = async (
+  page: Page,
+  rowList: ReturnType<typeof buildIncomeRow>[],
+): Promise<void> => {
   await page.goto('/transactions/import');
   await page.locator('input[type="file"]').setInputFiles({
     name: 'income.json',
@@ -366,8 +376,12 @@ const importIncomeRows = async (page: Page, rowCount: number): Promise<void> => 
     buffer: Buffer.from(JSON.stringify(rowList)),
   });
   await page.getByRole('button', { name: 'Preview import' }).click();
-  await page.getByRole('button', { name: `Import ${rowCount} transactions` }).click();
-  await expect(page.getByText(`Transactions imported: ${rowCount}`)).toBeVisible();
+  await page.getByRole('button', { name: `Import ${rowList.length} transactions` }).click();
+  await expect(page.getByText(`Transactions imported: ${rowList.length}`)).toBeVisible();
+};
+
+const importIncomeRows = async (page: Page, rowCount: number): Promise<void> => {
+  await importRows(page, buildMarchRowList(rowCount));
 };
 
 const editNote = async (page: Page, row: Locator, note: string): Promise<void> => {
@@ -1198,4 +1212,244 @@ test.describe('transactions: the first click on the save button', () => {
     await expect(getFieldMessageList(page)).toHaveText([AMOUNT_ERROR_TEXT]);
     await saveCounter.expectNoSubmit();
   });
+});
+
+const NARROW_PHONE_VIEWPORT = { width: 360, height: 800 };
+const HEADER_VIEWPORT_LIST = [
+  NARROW_PHONE_VIEWPORT,
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+];
+const LEFT_EDGE = 0;
+const BREAD_INDEX = 4;
+const FEBRUARY_AMOUNT = 'UAH 777.00';
+const OLD_AMOUNT = 'UAH 19.99';
+const FUTURE_AMOUNT = 'UAH 20.28';
+const TAB_COUNT_LIMIT = 40;
+const ALL_MONTHS_ADDRESS = `/transactions?period=${SAMPLE_PERIOD}&allMonths=true`;
+const HEADER_TEXT_LIST = [
+  {
+    language: 'English',
+    prefix: '',
+    title: 'Transactions',
+    nextMonth: 'Next month',
+    allMonths: 'All months',
+    exportName: 'Export',
+    addTransaction: 'Add transaction',
+  },
+  {
+    language: 'Ukrainian',
+    prefix: '/uk',
+    title: 'Транзакції',
+    nextMonth: 'Наступний місяць',
+    allMonths: 'Усі місяці',
+    exportName: 'Експорт',
+    addTransaction: 'Додати транзакцію',
+  },
+];
+
+const getAllMonthsSwitch = (page: Page): Locator =>
+  page.getByRole('button', { name: 'All months', exact: true });
+
+const expectAllMonths = async (page: Page): Promise<void> => {
+  await expect(getAllMonthsSwitch(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(new RegExp(`period=${SAMPLE_PERIOD}&allMonths=true`));
+};
+
+const addExpensesInTwoMonths = async (page: Page): Promise<void> => {
+  const draft = { category: 'Groceries', subcategory: 'Market' };
+  await addExpense(page, {
+    ...draft,
+    amount: '64.00',
+    date: '2024-01-08',
+    note: 'Farmers market honey',
+  });
+  await addExpense(page, { ...draft, amount: '65.00', date: '2024-03-08', note: 'Bread' });
+};
+
+test.describe('transactions: all months', () => {
+  test.beforeEach(async ({ page }) => {
+    await importSampleTransactions(page);
+  });
+
+  test('finds a note of another month, exports it, and returns to the first month', async ({
+    page,
+  }, testInfo) => {
+    await addExpensesInTwoMonths(page);
+    await openSampleTransactionList(page);
+    const marchAmountList = [...SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING];
+    marchAmountList.splice(BREAD_INDEX, NONE, 'UAH 65.00');
+    await expect(getAmountList(page)).toHaveText(marchAmountList);
+
+    await getAllMonthsSwitch(page).click();
+    await expect(getAmountList(page)).toHaveText([...marchAmountList, 'UAH 64.00']);
+    await expect(page.getByText(SAMPLE_PERIOD_LABEL)).toHaveCount(NONE);
+    await page.getByRole('searchbox', { name: 'Search transactions by note' }).fill('honey');
+    await expect(getAmountList(page)).toHaveText(['UAH 64.00']);
+    await expectAllMonths(page);
+    const download = await exportAs(page, 'Export as JSON');
+    expect(JSON.parse(await readDownload(download, testInfo))).toEqual([
+      expect.objectContaining({ Amount: '64.00', Note: 'Farmers market honey' }),
+    ]);
+
+    await page.getByRole('searchbox', { name: 'Search transactions by note' }).fill('');
+    await expect(getAmountList(page)).toHaveText([...marchAmountList, 'UAH 64.00']);
+    await getAllMonthsSwitch(page).click();
+
+    await expect(page.getByText(SAMPLE_PERIOD_LABEL)).toBeVisible();
+    await expect(getAmountList(page)).toHaveText(marchAmountList);
+  });
+
+  test('keeps the shown month through a reload and a change of the language', async ({
+    page,
+    account,
+  }) => {
+    await page.goto('/transactions');
+    await expect(page.getByText(SAMPLE_PERIOD_LABEL)).toBeVisible();
+    await getAllMonthsSwitch(page).click();
+    await expect(page).toHaveURL(new RegExp(`\\?period=${SAMPLE_PERIOD}&allMonths=true$`));
+
+    await page.reload();
+    await expectAllMonths(page);
+    await page.getByRole('button', { name: account.firstName }).click();
+    await page.getByRole('menuitemradio', { name: 'Ukrainian' }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+    const ukrainianSwitch = page.getByRole('button', { name: 'Усі місяці', exact: true });
+    await expect(ukrainianSwitch).toHaveAttribute('aria-pressed', 'true');
+    await ukrainianSwitch.click();
+
+    await expect(page.getByText('Березень 2024')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/uk/transactions\\?period=${SAMPLE_PERIOD}$`));
+  });
+
+  test('opens one month from the menu', async ({ page }) => {
+    await page.goto(ALL_MONTHS_ADDRESS);
+    await expectAllMonths(page);
+
+    await page.getByRole('navigation').getByRole('link', { name: 'By date', exact: true }).click();
+
+    await expect(page.getByText(SAMPLE_PERIOD_LABEL)).toBeVisible();
+    await expect(getAllMonthsSwitch(page)).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('works with the keyboard alone and keeps the focus', async ({ page }) => {
+    await importRows(page, [
+      buildIncomeRow('02/01/2024', '777.00'),
+      buildIncomeRow('02/02/2024', '778.00'),
+    ]);
+    await openSampleTransactionList(page);
+    await expect(getAmountList(page)).toHaveText(SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING);
+    const allMonthsSwitch = getAllMonthsSwitch(page);
+    await pressTabUntilFocused(page, allMonthsSwitch, TAB_COUNT_LIMIT);
+
+    await page.keyboard.press('Space');
+    await expect(allMonthsSwitch).toHaveAttribute('aria-pressed', 'true');
+    await expect(getRowByAmount(page, FEBRUARY_AMOUNT)).toBeVisible();
+    await expect(allMonthsSwitch).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(allMonthsSwitch).toHaveAttribute('aria-pressed', 'false');
+    await expect(getAmountList(page)).toHaveText(SAMPLE_AMOUNT_LIST_BY_DATE_DESCENDING);
+    await expect(allMonthsSwitch).toBeFocused();
+  });
+});
+
+const expectFirstPage = async (page: Page): Promise<void> => {
+  await expect(getAmountList(page)).toHaveCount(PAGE_SIZE);
+  await expectAllMonths(page);
+  await expect(page).toHaveURL(/type=income/);
+  await expect(page).not.toHaveURL(/page=2/);
+};
+
+test.describe('transactions: delete in all months', () => {
+  test.beforeEach(async ({ page }) => {
+    await importRows(page, [
+      ...buildMarchRowList(PAGE_SIZE),
+      buildIncomeRow('02/01/2024', '777.00'),
+    ]);
+    await page.goto(`${ALL_MONTHS_ADDRESS}&type=income&page=2`);
+    await expect(getAmountList(page)).toHaveText([FEBRUARY_AMOUNT]);
+  });
+
+  test('shows the page before when the only row of the last page is deleted', async ({ page }) => {
+    await confirmDelete(page, page.getByRole('main').getByRole('listitem'));
+
+    await expectFirstPage(page);
+  });
+
+  test('shows the page before when the last page is deleted as a selection', async ({ page }) => {
+    await page.getByRole('main').getByRole('listitem').getByRole('checkbox').check();
+    const dialog = await openBulkDeleteDialog(page, ONE_ROW);
+    await dialog.getByRole('button', { name: 'Delete' }).press('Enter');
+
+    await expectFirstPage(page);
+  });
+});
+
+test.describe('transactions: dates outside the bounds of the month', () => {
+  test('are shown in all months only, and can be deleted there', async ({ page }) => {
+    await importRows(page, [
+      buildIncomeRow('12/31/1999', '19.99'),
+      buildIncomeRow(`01/01/${LAST_YEAR + YEAR_STEP}`, '20.28'),
+    ]);
+    await page.goto(`/transactions?period=${LAST_YEAR}-12`);
+    await expect(page.getByText('No transactions for this month')).toBeVisible();
+    await page.goto('/transactions?period=2000-01');
+    await expect(page.getByText('January 2000')).toBeVisible();
+    await expect(page.getByText('No transactions for this month')).toBeVisible();
+
+    await getAllMonthsSwitch(page).click();
+    await expect(getAmountList(page)).toHaveText([FUTURE_AMOUNT, OLD_AMOUNT]);
+    await confirmDelete(page, getRowByAmount(page, OLD_AMOUNT));
+    await expect(getAmountList(page)).toHaveText([FUTURE_AMOUNT]);
+    await confirmDelete(page, getRowByAmount(page, FUTURE_AMOUNT));
+
+    await expect(page.getByText('No transactions yet')).toBeVisible();
+    await expect(getAllMonthsSwitch(page)).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+const expectWholeInside = async (locator: Locator, width: number): Promise<void> => {
+  await expect(locator).toBeVisible();
+  const box = await getBox(locator);
+
+  expect(box.x).toBeGreaterThanOrEqual(LEFT_EDGE);
+  expect(box.x + box.width).toBeLessThanOrEqual(width);
+  expect(await checkHasSideOverflow(locator)).toBe(false);
+};
+
+test.describe('transactions: the header of the list', () => {
+  for (const viewport of HEADER_VIEWPORT_LIST) {
+    for (const text of HEADER_TEXT_LIST) {
+      test(`is whole at ${viewport.width} px in ${text.language}, with the switch off and on`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(viewport);
+        await page.goto(`${text.prefix}/transactions?period=2024-11`);
+        const allMonthsSwitch = page.getByRole('button', { name: text.allMonths, exact: true });
+        const nextMonth = page.getByRole('button', { name: text.nextMonth, exact: true });
+        const alwaysShownList = [
+          page.getByRole('heading', { name: text.title, exact: true }),
+          allMonthsSwitch,
+          page.getByRole('button', { name: text.exportName, exact: true }),
+          page.getByRole('main').getByRole('link', { name: text.addTransaction, exact: true }),
+        ];
+        const expectWholeHeader = async (shownList: Locator[]): Promise<void> => {
+          await Promise.all(
+            shownList.map(async (shown) => expectWholeInside(shown, viewport.width)),
+          );
+          expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
+        };
+        await expect(allMonthsSwitch).toHaveAttribute('aria-pressed', 'false');
+        await page.evaluate(async () => document.fonts.ready);
+
+        await expectWholeHeader([...alwaysShownList, nextMonth.locator('..'), nextMonth]);
+
+        await allMonthsSwitch.click();
+        await expect(allMonthsSwitch).toHaveAttribute('aria-pressed', 'true');
+        await expect(nextMonth).toHaveCount(NONE);
+        await expectWholeHeader(alwaysShownList);
+      });
+    }
+  }
 });

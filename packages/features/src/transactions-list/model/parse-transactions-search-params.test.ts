@@ -20,12 +20,27 @@ describe('parseTransactionsSearchParams', () => {
   it('defaults the page and sort while passing the resolved period through', () => {
     expect(parseTransactionsSearchParams({}, PERIOD)).toEqual({
       period: PERIOD,
+      isAllMonths: false,
       page: FIRST_PAGE,
       type: undefined,
       categoryId: undefined,
       search: undefined,
       sortBy: 'date',
       sortOrder: 'desc',
+    });
+  });
+
+  it.each([
+    { allMonths: 'true', isAllMonths: true },
+    { allMonths: 'false', isAllMonths: false },
+    { allMonths: '1', isAllMonths: false },
+    { allMonths: '', isAllMonths: false },
+    { allMonths: ['true', 'false'], isAllMonths: true },
+    { allMonths: ['false', 'true'], isAllMonths: false },
+  ])('reads $allMonths as $isAllMonths and keeps the month', ({ allMonths, isAllMonths }) => {
+    expect(parseTransactionsSearchParams({ allMonths }, PERIOD)).toMatchObject({
+      period: PERIOD,
+      isAllMonths,
     });
   });
 

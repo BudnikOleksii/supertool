@@ -6,6 +6,7 @@ import { startTransition, use, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CategoryResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import { LatestQueryProvider } from '@supertool/lib/src/i18n-navigation/LatestQueryProvider';
 
 import type { TransactionsSearchParams } from '../model/parse-transactions-search-params';
 
@@ -93,7 +94,7 @@ const MESSAGES = {
 
 const TestMessages: FC<PropsWithChildren> = ({ children }) => (
   <NextIntlClientProvider locale="en" messages={MESSAGES}>
-    {children}
+    <LatestQueryProvider>{children}</LatestQueryProvider>
   </NextIntlClientProvider>
 );
 
@@ -124,6 +125,7 @@ const buildParams = (
   overrides: Partial<TransactionsSearchParams> = {},
 ): TransactionsSearchParams => ({
   period: '2025-03',
+  isAllMonths: false,
   page: 3,
   sortBy: 'date',
   sortOrder: 'desc',
@@ -131,23 +133,18 @@ const buildParams = (
 });
 
 const setSearchParams = (params: TransactionsSearchParams): void => {
-  const next = new URLSearchParams({ period: params.period, page: String(params.page) });
+  const { period, page, isAllMonths, type, categoryId, search, sortBy, sortOrder } = params;
 
-  if (params.type !== undefined) {
-    next.set('type', params.type);
-  }
-
-  if (params.categoryId !== undefined) {
-    next.set('categoryId', params.categoryId);
-  }
-
-  if (params.search !== undefined) {
-    next.set('search', params.search);
-  }
-
-  next.set('sortBy', params.sortBy);
-  next.set('sortOrder', params.sortOrder);
-  searchParams.value = next;
+  searchParams.value = new URLSearchParams({
+    period,
+    page: String(page),
+    ...(isAllMonths ? { allMonths: 'true' } : {}),
+    ...(type === undefined ? {} : { type }),
+    ...(categoryId === undefined ? {} : { categoryId }),
+    ...(search === undefined ? {} : { search }),
+    sortBy,
+    sortOrder,
+  });
 };
 
 const renderFilters = (params: TransactionsSearchParams) => {
@@ -569,5 +566,69 @@ describe('TransactionFilters while the last change still loads', () => {
     await changeSearchInOwnTask('coffee');
 
     expectLastQuery({ ...LOADED_QUERY, search: 'coffee', type: 'expense' });
+  });
+});
+
+describe('TransactionFilters while all months are shown', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    renderFilters(buildParams({ isAllMonths: true, type: 'expense' }));
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.useRealTimers();
+    searchParams.value = new URLSearchParams();
+  });
+
+  it.each([
+    {
+      name: 'the search',
+      change: () => {
+        changeSearch('coffee');
+      },
+      query: { type: 'expense', search: 'coffee', sortBy: 'date', sortOrder: 'desc' },
+    },
+    {
+      name: 'the type',
+      change: () => {
+        fireEvent.change(screen.getByLabelText('Filter by type'), { target: { value: 'income' } });
+      },
+      query: { type: 'income', sortBy: 'date', sortOrder: 'desc' },
+    },
+    {
+      name: 'the category',
+      change: () => {
+        fireEvent.click(screen.getByRole('button', { name: 'All categories' }));
+        fireEvent.click(screen.getByRole('option', { name: 'Food' }));
+      },
+      query: { type: 'expense', categoryId: 'food', sortBy: 'date', sortOrder: 'desc' },
+    },
+    {
+      name: 'the sort field',
+      change: () => {
+        fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'amount' } });
+      },
+      query: { type: 'expense', sortBy: 'amount', sortOrder: 'desc' },
+    },
+    {
+      name: 'the sort order',
+      change: () => {
+        fireEvent.change(screen.getByLabelText('Sort order'), { target: { value: 'asc' } });
+      },
+      query: { type: 'expense', sortBy: 'date', sortOrder: 'asc' },
+    },
+    {
+      name: '"Clear filters"',
+      change: clickClear,
+      query: { sortBy: 'date', sortOrder: 'desc' },
+    },
+  ])('keeps them and the month with a change of $name', ({ change, query }) => {
+    change();
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith(
+      { pathname: '/transactions', query: { period: '2025-03', allMonths: 'true', ...query } },
+      { scroll: false },
+    );
   });
 });

@@ -31,6 +31,7 @@ const EMPTY_TOTAL = 0;
 const INPUT: DeleteTransactionInput = {
   id: 'transaction-1',
   period: '2025-02',
+  isAllMonths: false,
   page: 3,
   locale: 'en',
   view: {
@@ -132,5 +133,37 @@ describe('createDeleteTransactionAction', () => {
     });
     expect(revalidatePath).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe('a delete while all months are shown', () => {
+  const ALL_MONTHS_INPUT: DeleteTransactionInput = { ...INPUT, isAllMonths: true };
+
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it.each([
+    ['the same page while it has rows', DEFAULT_PAGE_SIZE * INPUT.page, '3'],
+    ['the page before when the last page is empty', DEFAULT_PAGE_SIZE + DEFAULT_PAGE_SIZE, '2'],
+  ])('returns to %s, with the mode, the month and the filters', async (_name, total, page) => {
+    mockRemainingTotal(total);
+
+    await deleteTransaction(ALL_MONTHS_INPUT);
+
+    expect(redirect).toHaveBeenCalledExactlyOnceWith({
+      href: { pathname: '/transactions', query: { ...VIEW_QUERY, allMonths: 'true', page } },
+      locale: 'en',
+    });
+  });
+
+  it('counts the filtered rows of every month', async () => {
+    mockRemainingTotal(DEFAULT_PAGE_SIZE);
+
+    await deleteTransaction(ALL_MONTHS_INPUT);
+
+    expect(findAll.mock.calls).toStrictEqual([
+      [{ page: 1, limit: 1, type: 'expense', categoryId: 'category-1', search: 'coffee' }],
+    ]);
   });
 });

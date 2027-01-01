@@ -174,7 +174,7 @@ An entity is admitted when two or more slices use its types, rules or reads. Wit
 | `category` | Two-level hierarchy helpers, label lookup, the `fetch-category-list` reader, the two-pane `CategoryPicker` | `CategoryPicker` is used by `transaction-form`, `recurring-transaction-form` and `transactions-list`; the hierarchy by `categories-manage` and `transactions-by-category`; the label by the lists, `recurring-transactions-list` included |
 | `diary-day` | The comparison of a total with the limit of its day, the link to a day | Used by `diary-manage` and `diary-week` |
 | `dish` | The schema of the form of a dish and the request body built from its values | Used by `dishes-manage`; `diary-manage` checks and stores a new dish with them |
-| `period` | Month model (`parsePeriod`, `getMonthDateRange`, …) with its bounds (T-115), period label, period search-param names, first-run auto-fit (`resolve-default-period` + `fetch-latest-transaction-date`) | Read by `period-select`, `analytics`, `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete`, `bulk-delete`; `recurring-transaction-form` uses the bounds of a day |
+| `period` | Month model (`parsePeriod`, `getMonthDateRange`, …) with its bounds (T-115), the dates and the query of a list of one month or of all months (`list-period`), period label, period search-param names, first-run auto-fit (`resolve-default-period` + `fetch-latest-transaction-date`) | Read by `period-select`, `analytics`, `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete`, `bulk-delete`; `recurring-transaction-form` uses the bounds of a day |
 | `session` | The current profile read (`fetch-profile`, `fetch-profile-locale`), the profile type | Read by `app-shell` (layout, guards), `onboarding`, `profile`, the landing and auth surfaces |
 
 Entities never import each other. Where a transaction row needs a category label, the composing feature passes it in.
@@ -196,7 +196,7 @@ Entities never import each other. Where a transaction row needs a category label
 | `bulk-delete` | Selection context, select checkbox, action bar, confirm dialog for two kinds of items, transactions and recurring transactions: one provider and one bulk-delete action per kind, and the message above the list about items that were not deleted; both actions return the page to show | `ui`, `api`, `model` |
 | `transactions-import` | Dropzone, preview, error and result panels, near-duplicate alert, the import flow hook, file checks, preview and execute actions | `ui`, `api`, `model` |
 | `transactions-export` | Export menu, download helper, export action, result and filter types | `ui`, `api`, `model` |
-| `period-select` | Month navigator | `ui` |
+| `period-select` | Month navigator, and the switch "All months" of the list by date | `ui`, `model` |
 | `categories-manage` | Category tree, form, delete dialog, create/update/delete actions, form schema | `ui`, `api`, `model` |
 | `diary-manage` | One day of the food diary: the way to another day, the total and the daily limit, the form for a dish, a new dish or one-off food, the entries with their edit and delete dialogs, record/update/delete actions, search-param parsing | `ui`, `api`, `model` |
 | `diary-week` | Seven days of the food diary with the total and the state of each, the way to another week, search-param parsing | `ui`, `api`, `model` |
@@ -462,7 +462,7 @@ The target allow-list, per module:
 | `next-intl/middleware`, `next-intl/plugin` | `app-shell/src/proxy`, `next.config.ts` |
 | `next-themes` | `app-shell` (provider), `widgets/*/ui` (switchers) (T-50) |
 
-Never, in any form: `@supertool/core`, `@supertool/config`, `@supertool/ui`, any `model` segment, any `lib` segment, any adapter. `@supertool/lib` may import Next.js and next-intl only inside `i18n-navigation/`, the locale-aware `Link` / `redirect` / `useRouter` wrapper that 41 source files use today.
+Never, in any form: `@supertool/core`, `@supertool/config`, `@supertool/ui`, any `model` segment, any `lib` segment, any adapter. `@supertool/lib` may import Next.js and next-intl only inside `i18n-navigation/`, the locale-aware `Link` / `redirect` / `useRouter` wrapper that 41 source files use today. It also holds `LatestQueryProvider`, the one owner of the query that the controls of a screen write.
 
 **`process.env` (T-48).** It is read in `adapter-env` and in root-level `*.config.ts` files only; `next.config.ts` keeps a local parse of the one variable it needs, because build-time config is not application code. A `createToolNextConfig()` factory in `app-shell` was recorded for when a second tool app exists. It exists, and the factory is still not worth it: the two files share about 20 lines, and `next.config.ts` loads before the packages are transpiled. The next tool is the moment to look again.
 

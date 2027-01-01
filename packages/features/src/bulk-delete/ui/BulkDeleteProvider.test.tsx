@@ -62,6 +62,7 @@ const CURRENT_PAGE = 4;
 const VIEW: BulkDeleteView = {
   kind: 'byDate',
   period: '2025-02',
+  isAllMonths: false,
   type: 'expense',
   page: CURRENT_PAGE,
   locale: 'en',
@@ -496,6 +497,17 @@ describe('the page after a bulk delete', () => {
     expect(replace).toHaveBeenCalledExactlyOnceWith({ pathname: '/transactions', query });
     expect(refresh).toHaveBeenCalledOnce();
     expect(replace).toHaveBeenCalledBefore(refresh);
+  });
+
+  it('is the page before of all months, with the month and the filter', async () => {
+    searchParams.value = 'period=2025-02&allMonths=true&type=expense&page=4';
+    deleteBothRows({ ...SUCCESS, page: 3 });
+
+    await waitForClosedDialog();
+    expect(replace).toHaveBeenCalledExactlyOnceWith({
+      pathname: '/transactions',
+      query: { period: '2025-02', allMonths: 'true', type: 'expense', page: '3' },
+    });
   });
 });
 

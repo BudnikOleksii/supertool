@@ -8,6 +8,7 @@ const buildParams = (
   overrides: Partial<TransactionsSearchParams> = {},
 ): TransactionsSearchParams => ({
   period: '2025-03',
+  isAllMonths: false,
   page: 1,
   sortBy: 'date',
   sortOrder: 'desc',
