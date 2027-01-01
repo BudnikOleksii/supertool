@@ -22,6 +22,7 @@ import type { CreateTransactionAction } from '../../api/create-create-transactio
 import type { UpdateTransactionAction } from '../../api/create-update-transaction-action';
 import type { TransactionFormValues } from '../../model/transaction-form-schema';
 
+import { parseListPeriod } from '../../model/parse-list-period';
 import { transactionFormSchema } from '../../model/transaction-form-schema';
 
 const FIELD_NAME_LIST_IN_SCREEN_ORDER = ['amount', 'currency', 'categoryId', 'date'] as const;
@@ -44,6 +45,7 @@ interface UseTransactionFormParams {
   categoryList: CategoryResponseDto[];
   defaultCurrency: string | null;
   view: TransactionViewParams;
+  listQuery: Record<string, string>;
   target: TransactionFormTarget;
 }
 
@@ -87,6 +89,7 @@ export const useTransactionForm = ({
   categoryList,
   defaultCurrency,
   view,
+  listQuery,
   target,
 }: UseTransactionFormParams) => {
   const locale = useLocale();
@@ -126,12 +129,15 @@ export const useTransactionForm = ({
   }, [validCategoryIdSet, getValues, setValue]);
 
   const [state, submitAction] = useActionState(
-    async (_previousState: ActionState, values: TransactionFormValues): Promise<ActionState> =>
-      requestAction(async () =>
+    async (_previousState: ActionState, values: TransactionFormValues): Promise<ActionState> => {
+      const input = { values, view, listPeriod: parseListPeriod(listQuery), locale };
+
+      return requestAction(async () =>
         'transaction' in target
-          ? target.updateAction({ id: target.transaction.id, values, view, locale })
-          : target.createAction({ values, view, locale }),
-      ),
+          ? target.updateAction({ id: target.transaction.id, ...input })
+          : target.createAction(input),
+      );
+    },
     INITIAL_ACTION_STATE,
   );
   const { visibleState, dismissMessage } = useDismissibleState(state);

@@ -66,6 +66,7 @@ describe('TransactionNewScreen', () => {
     expect(createTransaction).toHaveBeenCalledExactlyOnceWith({
       values: expect.objectContaining({ amount: '1234.56', currency: 'UAH', categoryId: 'food' }),
       view: VIEW,
+      listPeriod: { isAllMonths: false, period: '2025-02' },
       locale: 'en',
     });
   });

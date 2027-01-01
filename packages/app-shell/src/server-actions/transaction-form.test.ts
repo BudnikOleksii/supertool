@@ -29,6 +29,7 @@ const BODY = {
 const INPUT = {
   values: BODY,
   view: { sortBy: 'date', sortOrder: 'desc' },
+  listPeriod: { isAllMonths: false },
   locale: 'en',
 } as const;
 

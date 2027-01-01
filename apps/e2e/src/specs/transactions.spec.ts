@@ -1422,6 +1422,132 @@ test.describe('transactions: dates outside the bounds of the month', () => {
   });
 });
 
+const returnToSamplePeriod = async (page: Page): Promise<void> => {
+  await getAllMonthsSwitch(page).click();
+  await expect(page.getByText(SAMPLE_PERIOD_LABEL)).toBeVisible();
+  await expect(getAllMonthsSwitch(page)).toHaveAttribute('aria-pressed', 'false');
+};
+
+test.describe('transactions: the form opened from all months', () => {
+  test('returns to the search after an edit, and then to the month from before', async ({
+    page,
+  }) => {
+    await importSampleTransactions(page);
+    await addExpensesInTwoMonths(page);
+    await openSampleTransactionList(page);
+    await getAllMonthsSwitch(page).click();
+    const searchField = page.getByRole('searchbox', { name: 'Search transactions by note' });
+    await searchField.fill('honey');
+    await expect(getAmountList(page)).toHaveText(['UAH 64.00']);
+    await expect(page).toHaveURL(/search=honey/);
+
+    await editNote(page, getRowByAmount(page, 'UAH 64.00'), 'Buckwheat honey');
+
+    await expect(getRowByAmount(page, 'UAH 64.00')).toContainText('Buckwheat honey');
+    await expect(getAmountList(page)).toHaveText(['UAH 64.00']);
+    await expect(searchField).toHaveValue('honey');
+    await expectAllMonths(page);
+    await returnToSamplePeriod(page);
+  });
+
+  test('returns to the filter and the sort after an add, also when the form was reloaded', async ({
+    page,
+  }) => {
+    await importSampleTransactions(page);
+    await page.goto(`${ALL_MONTHS_ADDRESS}&type=expense&sortBy=amount&sortOrder=asc`);
+    await page.getByRole('link', { name: 'Add transaction' }).click();
+    await expect(page).toHaveURL(/\/transactions\/new\?/);
+    await page.reload();
+
+    await saveExpense(page, {
+      amount: '1.00',
+      category: 'Transport',
+      subcategory: 'Taxi',
+      date: '2024-01-25',
+      note: 'Tip',
+    });
+
+    await expect(getAmountList(page).first()).toHaveText('UAH 1.00');
+    await expectAllMonths(page);
+    await expect(page).toHaveURL(/sortBy=amount&sortOrder=asc&type=expense/);
+    await returnToSamplePeriod(page);
+    await expect(getRowByAmount(page, 'UAH 30.00')).toBeVisible();
+    await expect(getRowByAmount(page, 'UAH 1.00')).toHaveCount(NONE);
+  });
+});
+
+const expectSecondPage = async (page: Page): Promise<void> => {
+  await expect(getAmountList(page)).toHaveText([FEBRUARY_AMOUNT]);
+  await expectAllMonths(page);
+  await expect(page).toHaveURL(/page=2&.*type=income/);
+};
+
+test.describe('transactions: the form opened from page 2 of all months', () => {
+  test.beforeEach(async ({ page }) => {
+    await importRows(page, [
+      ...buildMarchRowList(PAGE_SIZE),
+      buildIncomeRow('02/01/2024', '777.00'),
+    ]);
+    await page.goto(`${ALL_MONTHS_ADDRESS}&type=income&page=2`);
+    await expect(getAmountList(page)).toHaveText([FEBRUARY_AMOUNT]);
+  });
+
+  test('returns to page 2 after an edit', async ({ page }) => {
+    await editNote(page, getRowByAmount(page, FEBRUARY_AMOUNT), 'February salary');
+
+    await expect(getRowByAmount(page, FEBRUARY_AMOUNT)).toContainText('February salary');
+    await expectSecondPage(page);
+  });
+
+  for (const linkName of ['Edit', 'Duplicate', 'Add transaction']) {
+    test(`returns to page 2 after "${linkName}", a reload and "Cancel"`, async ({ page }) => {
+      await page.getByRole('main').getByRole('link', { name: linkName }).click();
+      await expect(page.getByRole('link', { name: 'Cancel' })).toBeVisible();
+      await page.reload();
+      await page.getByRole('link', { name: 'Cancel' }).click();
+
+      await expectSecondPage(page);
+      await returnToSamplePeriod(page);
+    });
+  }
+});
+
+test.describe('transactions: an edit of a date outside the bounds of the month', () => {
+  for (const { name, storedDate, date, shownDate } of [
+    {
+      name: 'before January 2000',
+      storedDate: '12/31/1999',
+      date: '2000-01-05',
+      shownDate: 'Jan 5, 2000',
+    },
+    {
+      name: 'after December of next year',
+      storedDate: `01/01/${LAST_YEAR + YEAR_STEP}`,
+      date: `${LAST_YEAR}-12-30`,
+      shownDate: `Dec 30, ${LAST_YEAR}`,
+    },
+  ]) {
+    test(`is saved after the date ${name} is corrected`, async ({ page }) => {
+      await importRows(page, [
+        buildIncomeRow('03/01/2024', '5.00'),
+        buildIncomeRow(storedDate, '19.99'),
+      ]);
+      await page.goto(`${ALL_MONTHS_ADDRESS}&sortBy=amount`);
+      await getRowByAmount(page, OLD_AMOUNT).getByRole('link', { name: 'Edit' }).click();
+      await expect(page.getByLabel('Amount')).toHaveValue('19.99');
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      await expect(page.getByText(DATE_ERROR_TEXT)).toBeVisible();
+      await expect(page).toHaveURL(/\/edit\?/);
+
+      await page.getByLabel('Date').fill(date);
+      await page.getByRole('button', { name: 'Save changes' }).click();
+
+      await expect(getRowByAmount(page, OLD_AMOUNT)).toContainText(shownDate);
+      await expectAllMonths(page);
+    });
+  }
+});
+
 const expectWholeInside = async (locator: Locator, width: number): Promise<void> => {
   await expect(locator).toBeVisible();
   const box = await getBox(locator);

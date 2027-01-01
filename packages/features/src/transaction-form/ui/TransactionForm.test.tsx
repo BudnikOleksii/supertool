@@ -77,6 +77,8 @@ const VIEW = {
 } as const;
 
 const LIST_QUERY = { period: '2025-02', page: '3', ...VIEW };
+const ALL_MONTHS_QUERY = { period: '2025-02', allMonths: 'true', page: '3', ...VIEW };
+const LIST_PERIOD = { isAllMonths: false, period: '2025-02' };
 
 const ACCEPTED_AMOUNT_LIST = ['12,5', '12,50', '12.5'];
 const REFUSED_AMOUNT_LIST = ['1,234.50', '1.234,50', '1,2,3', '1,234'];
@@ -480,6 +482,7 @@ describe('TransactionForm', () => {
           note: 'Groceries',
         },
         view: VIEW,
+        listPeriod: LIST_PERIOD,
         locale: 'en',
       });
     });
@@ -504,6 +507,7 @@ describe('TransactionForm', () => {
           note: 'Groceries',
         },
         view: VIEW,
+        listPeriod: LIST_PERIOD,
         locale: 'en',
       });
     });
@@ -606,6 +610,79 @@ describe('the way back without a save', () => {
 
     expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe(
       '/transactions?period=2025-02&page=3&type=expense&categoryId=food&search=coffee&sortBy=amount&sortOrder=asc',
+    );
+  });
+});
+
+const PLACE_LIST = [
+  { place: 'one month', listQuery: LIST_QUERY, listPeriod: LIST_PERIOD },
+  {
+    place: 'all months',
+    listQuery: ALL_MONTHS_QUERY,
+    listPeriod: { isAllMonths: true, period: '2025-02' },
+  },
+];
+
+describe.each(PLACE_LIST)('a form opened from $place', ({ listQuery, listPeriod }) => {
+  const formProps = {
+    categoryList: CATEGORY_LIST,
+    defaultCurrency: 'UAH',
+    view: VIEW,
+    listQuery,
+  };
+
+  it('sends its place with a new transaction', async () => {
+    createAction.mockResolvedValue({ status: 'success' });
+    renderForm(<TransactionForm {...formProps} createAction={createAction} />);
+    typeAmount('10');
+    chooseOption(getCategoryField(), 'Food');
+
+    clickButton('Add transaction');
+
+    await waitFor(() => {
+      expect(createAction.mock.calls).toMatchObject([[{ view: VIEW, listPeriod }]]);
+    });
+  });
+
+  it('sends its place with a copied transaction', async () => {
+    createAction.mockResolvedValue({ status: 'success' });
+    renderForm(
+      <TransactionForm
+        {...formProps}
+        createAction={createAction}
+        copyFrom={EXISTING_TRANSACTION}
+      />,
+    );
+
+    clickButton('Add transaction');
+
+    await waitFor(() => {
+      expect(createAction.mock.calls).toMatchObject([[{ view: VIEW, listPeriod }]]);
+    });
+  });
+
+  it('sends its place with an edited transaction', async () => {
+    updateAction.mockResolvedValue({ status: 'success' });
+    renderForm(
+      <TransactionForm
+        {...formProps}
+        updateAction={updateAction}
+        transaction={EXISTING_TRANSACTION}
+      />,
+    );
+
+    clickButton('Save changes');
+
+    await waitFor(() => {
+      expect(updateAction.mock.calls).toMatchObject([[{ view: VIEW, listPeriod }]]);
+    });
+  });
+
+  it('leads back to its place with "Cancel"', () => {
+    renderForm(<TransactionForm {...formProps} createAction={createAction} />);
+
+    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe(
+      `/transactions?${new URLSearchParams(listQuery).toString()}`,
     );
   });
 });

@@ -3,6 +3,7 @@ import type { CreateTransactionDto } from '@supertool/core/src/api-contract/type
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
+import type { ListPeriodFromAddress } from '@supertool/entities/src/period/model/list-period';
 import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
@@ -16,6 +17,7 @@ import { redirectToSavedTransaction } from './redirect-to-saved-transaction/redi
 export interface CreateTransactionInput {
   values: TransactionFormValues;
   view: TransactionViewParams;
+  listPeriod: ListPeriodFromAddress;
   locale: string;
 }
 
@@ -36,7 +38,7 @@ const createRow = async (
 
 export const createCreateTransactionAction =
   ({ backendApi }: Pick<ServerPorts, 'backendApi'>) =>
-  async ({ values, view, locale }: CreateTransactionInput): Promise<ActionState> => {
+  async ({ values, view, listPeriod, locale }: CreateTransactionInput): Promise<ActionState> => {
     const parsed = transactionFormSchema.safeParse(values);
 
     if (!parsed.success) {
@@ -56,6 +58,7 @@ export const createCreateTransactionAction =
       date: parsed.data.date,
       type: parsed.data.type,
       view,
+      listPeriod,
       locale,
     });
   };
