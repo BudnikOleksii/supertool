@@ -8,7 +8,12 @@ import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from '../constants/viewport';
 import { ACCOUNT_CURRENCY } from '../support/account';
 import { accountTest as test } from '../support/account-test';
 import { createCategory } from '../support/categories';
-import { checkHasSideOverflow, getBox } from '../support/element-box';
+import {
+  checkHasSideOverflow,
+  checkIsInside,
+  checkIsOverlapping,
+  getBox,
+} from '../support/element-box';
 import { exportAs, readDownload } from '../support/export-file';
 import { forceTheme } from '../support/force-theme';
 import {
@@ -352,7 +357,16 @@ const getSpaceBeforeText = (icon: Locator): Promise<number> =>
     return range.getBoundingClientRect().left - element.getBoundingClientRect().right;
   });
 
-const buildIncomeRow = (day: string, amount: string) => ({
+interface ImportRow {
+  Date: string;
+  Category: string;
+  Subcategory?: string;
+  Type: string;
+  Amount: string;
+  Currency: string;
+}
+
+const buildIncomeRow = (day: string, amount: string): ImportRow => ({
   Date: `${day} 09:00:00`,
   Category: 'Salary',
   Type: 'Income',
@@ -365,10 +379,7 @@ const buildMarchRowList = (rowCount: number) =>
     buildIncomeRow('03/01/2024', `${index + ONE_ROW}.00`),
   );
 
-const importRows = async (
-  page: Page,
-  rowList: ReturnType<typeof buildIncomeRow>[],
-): Promise<void> => {
+const importRows = async (page: Page, rowList: ImportRow[]): Promise<void> => {
   await page.goto('/transactions/import');
   await page.locator('input[type="file"]').setInputFiles({
     name: 'income.json',
@@ -1453,5 +1464,115 @@ test.describe('transactions: the header of the list', () => {
         await expectWholeHeader(alwaysShownList);
       });
     }
+  }
+});
+
+const DECEMBER_2024_AMOUNT = 'UAH 900.00';
+const DECEMBER_2023_AMOUNT = 'UAH 500.00';
+const DECEMBER_2024_DATE = 'Dec 31, 2024';
+const DECEMBER_2023_DATE = 'Dec 31, 2023';
+const DATE_PATTERN = /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/;
+const ROW_ACTION_COUNT = 3;
+const LONG_ROW: ImportRow = {
+  Date: '12/31/2024 09:00:00',
+  Category: 'Groceries',
+  Subcategory: 'Market',
+  Type: 'Expense',
+  Amount: '12345.67',
+  Currency: 'UAH',
+};
+const LONG_ROW_AMOUNT = 'UAH 12,345.67';
+const LONG_ROW_NOTE = 'Food for the whole family dinner';
+const ROW_TEXT_LIST = [
+  {
+    language: 'English',
+    prefix: '',
+    amount: LONG_ROW_AMOUNT,
+    date: DECEMBER_2024_DATE,
+    type: 'Expense',
+  },
+  {
+    language: 'Ukrainian',
+    prefix: '/uk',
+    amount: '12 345,67 ₴',
+    date: '31 груд. 2024 р.',
+    type: 'Витрата',
+  },
+];
+
+const getRowList = (page: Page): Locator => page.getByRole('main').getByRole('listitem');
+
+const getRowDateList = (page: Page): Locator => getRowList(page).getByText(DATE_PATTERN);
+
+test.describe('transactions: the dates of the rows', () => {
+  test('are in every row of all months sorted by amount, and in no other list', async ({
+    page,
+  }) => {
+    await importRows(page, [
+      buildIncomeRow('12/31/2024', '900.00'),
+      buildIncomeRow('12/31/2023', '500.00'),
+    ]);
+    await page.goto('/transactions?period=2024-12&sortBy=amount');
+    await expect(getAmountList(page)).toHaveText([DECEMBER_2024_AMOUNT]);
+    await expect(getRowDateList(page)).toHaveCount(NONE);
+
+    await getAllMonthsSwitch(page).click();
+    await expect(getAmountList(page)).toHaveText([DECEMBER_2024_AMOUNT, DECEMBER_2023_AMOUNT]);
+    await expect(getRowDateList(page)).toHaveText([DECEMBER_2024_DATE, DECEMBER_2023_DATE]);
+    await expect(getRowByAmount(page, DECEMBER_2024_AMOUNT)).toContainText(DECEMBER_2024_DATE);
+    await expect(getRowByAmount(page, DECEMBER_2023_AMOUNT)).toContainText(DECEMBER_2023_DATE);
+
+    await page.getByRole('combobox', { name: 'Sort order' }).click();
+    await page.getByRole('option', { name: 'Ascending' }).click();
+    await expect(getAmountList(page)).toHaveText([DECEMBER_2023_AMOUNT, DECEMBER_2024_AMOUNT]);
+    await expect(getRowByAmount(page, DECEMBER_2024_AMOUNT)).toContainText(DECEMBER_2024_DATE);
+    await expect(getRowByAmount(page, DECEMBER_2023_AMOUNT)).toContainText(DECEMBER_2023_DATE);
+
+    await page.getByRole('combobox', { name: 'Sort by' }).click();
+    await page.getByRole('option', { name: 'Date' }).click();
+    await expect(getRowDateList(page)).toHaveCount(NONE);
+    await expect(page.getByRole('main').getByText(DATE_PATTERN)).toHaveText([
+      DECEMBER_2023_DATE,
+      DECEMBER_2024_DATE,
+    ]);
+  });
+
+  for (const text of ROW_TEXT_LIST) {
+    test(`are whole and cover nothing at ${NARROW_PHONE_VIEWPORT.width} px in ${text.language}`, async ({
+      page,
+    }, testInfo) => {
+      await importRows(page, [LONG_ROW, buildIncomeRow('12/31/2023', '500.00')]);
+      await page.goto('/transactions?period=2024-12');
+      await editNote(page, getRowByAmount(page, LONG_ROW_AMOUNT), LONG_ROW_NOTE);
+      await expect(getRowByAmount(page, LONG_ROW_AMOUNT)).toContainText(LONG_ROW_NOTE);
+      await page.setViewportSize(NARROW_PHONE_VIEWPORT);
+      await page.goto(`${text.prefix}/transactions?period=2024-12&allMonths=true&sortBy=amount`);
+      const row = getRowList(page).filter({ hasText: LONG_ROW_NOTE });
+      const date = row.getByText(text.date, { exact: true });
+      const actionList = row.getByRole('link').or(row.getByRole('button'));
+      await expect(date).toBeVisible();
+      await expect(actionList).toHaveCount(ROW_ACTION_COUNT);
+      await page.evaluate(async () => document.fonts.ready);
+
+      await testInfo.attach('row-dates', {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+      expect(await checkIsInside(date, row)).toBe(true);
+      expect(await checkHasSideOverflow(date)).toBe(false);
+      expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
+      const otherPartList = [
+        row.getByText(text.amount, { exact: true }),
+        row.getByText(text.type, { exact: true }),
+        row.getByText('Groceries / Market', { exact: true }),
+        row.getByText(LONG_ROW_NOTE, { exact: true }),
+        row.getByRole('checkbox'),
+        ...(await actionList.all()),
+      ];
+      const overlapList = await Promise.all(
+        otherPartList.map(async (part) => checkIsOverlapping(date, part)),
+      );
+      expect(overlapList).toEqual(otherPartList.map(() => false));
+    });
   }
 });

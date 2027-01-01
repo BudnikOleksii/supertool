@@ -85,6 +85,7 @@ export const TransactionListServer: FC<Props> = async ({
           transactionList={transactionList}
           locale={locale}
           sortBy={params.sortBy}
+          isAllMonths={isAllMonths}
           renderSelect={renderSelect}
           renderRowActions={renderRowActions}
         />

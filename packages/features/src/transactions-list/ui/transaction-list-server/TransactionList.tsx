@@ -21,6 +21,7 @@ interface Props {
   transactionList: TransactionResponseDto[];
   locale: string;
   sortBy: TransactionSortBy;
+  isAllMonths: boolean;
   renderSelect: RenderSelect;
   renderRowActions: RenderRowActions;
 }
@@ -29,23 +30,27 @@ export const TransactionList: FC<Props> = async ({
   transactionList,
   locale,
   sortBy,
+  isAllMonths,
   renderSelect,
   renderRowActions,
 }) => {
   const translate = await getTranslations(I18N_NAMESPACE.transactionsList);
+
+  const isSortedByDate = sortBy === TRANSACTION_SORT_BY.date;
 
   const renderCard = (transaction: TransactionResponseDto) => (
     <TransactionCard
       key={transaction.id}
       transaction={transaction}
       locale={locale}
+      hasDate={isAllMonths && !isSortedByDate}
       typeLabel={translate(`type.${transaction.type}`)}
       renderSelect={renderSelect}
       renderRowActions={renderRowActions}
     />
   );
 
-  if (sortBy !== TRANSACTION_SORT_BY.date) {
+  if (!isSortedByDate) {
     return (
       <div className={styles.list}>
         <ul className={styles.cardList}>{transactionList.map(renderCard)}</ul>

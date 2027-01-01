@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type {
@@ -37,20 +37,39 @@ const buildTransaction = (overrides: Partial<TransactionResponseDto>): Transacti
   ...overrides,
 });
 
+interface ListOptions {
+  sortBy?: TransactionSortBy;
+  isAllMonths?: boolean;
+  locale?: string;
+}
+
 const renderList = async (
   transactionList: TransactionResponseDto[],
-  sortBy: TransactionSortBy = 'date',
+  { sortBy = 'date', isAllMonths = false, locale = LOCALE }: ListOptions = {},
 ): Promise<void> => {
   const renderTransactionList = TransactionList;
   render(
     await renderTransactionList({
       transactionList,
-      locale: LOCALE,
+      locale,
       sortBy,
+      isAllMonths,
       renderSelect,
       renderRowActions,
     }),
   );
+};
+
+const getRow = (amount: string): HTMLElement => {
+  const row = screen
+    .getAllByRole('listitem')
+    .find((item) => within(item).queryByText(amount) !== null);
+
+  if (row === undefined) {
+    throw new Error(`No row has the amount ${amount}`);
+  }
+
+  return row;
 };
 
 describe('TransactionList', () => {
@@ -90,11 +109,50 @@ describe('TransactionList', () => {
       buildTransaction({ id: 'transaction-3', date: '2025-02-03', amount: '100.00' }),
     ];
 
-    await renderList(transactionList, 'amount');
+    await renderList(transactionList, { sortBy: 'amount' });
 
     expect(screen.queryByText(formatTransactionDate('2025-02-03', LOCALE))).toBeNull();
     expect(screen.queryByText(formatTransactionDate('2025-02-02', LOCALE))).toBeNull();
     expect(screen.getAllByRole('listitem')).toHaveLength(transactionList.length);
+  });
+
+  it('shows in every row its own date when all months are sorted by amount', async () => {
+    await renderList(
+      [
+        buildTransaction({ id: 'transaction-1', date: '2024-12-31', amount: '900.00' }),
+        buildTransaction({ id: 'transaction-2', date: '2023-12-31', amount: '500.00' }),
+      ],
+      { sortBy: 'amount', isAllMonths: true },
+    );
+
+    within(getRow('$900.00')).getByText('Dec 31, 2024');
+    within(getRow('$500.00')).getByText('Dec 31, 2023');
+    screen.getByText('Dec 31, 2024');
+    screen.getByText('Dec 31, 2023');
+  });
+
+  it('shows the date of a row in Ukrainian', async () => {
+    await renderList([buildTransaction({ date: '2024-12-31' })], {
+      sortBy: 'amount',
+      isAllMonths: true,
+      locale: 'uk',
+    });
+
+    within(screen.getByRole('listitem')).getByText('31 груд. 2024 р.');
+  });
+
+  it('shows a date once above its rows when all months are sorted by date', async () => {
+    await renderList(
+      [
+        buildTransaction({ id: 'transaction-1', date: '2024-12-31' }),
+        buildTransaction({ id: 'transaction-2', date: '2024-12-31' }),
+      ],
+      { isAllMonths: true },
+    );
+
+    const dateHeader = screen.getByText('Dec 31, 2024');
+
+    expect(dateHeader.closest('li')).toBeNull();
   });
 
   it.each(['date', 'amount'] as const)(
@@ -102,7 +160,7 @@ describe('TransactionList', () => {
     async (sortBy) => {
       await renderList(
         [buildTransaction({ id: 'transaction-1' }), buildTransaction({ id: 'transaction-2' })],
-        sortBy,
+        { sortBy },
       );
 
       screen.getByText('select transaction-1');
