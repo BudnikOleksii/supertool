@@ -61,13 +61,13 @@ Ask for each step; one yes does not cover the next.
 
 1. **The pull request.** An issue with the label `story`, without `ready`, holds the lists `## Behaviour` and `## Acceptance criteria` for the brief. Work in a worktree on `TOOLS-<issue>/<slug>-brief`, open the pull request with the `create-pr` skill. It holds the brief only. The owner reads and merges it.
 2. **The concept.** After the merge, one issue for the first version only, with the labels `idea` and `initial concept`. Sections: `## Problem`, `## Idea`, `## What exists today`, `## Open questions for the PRD`, `## Not part of it`, and a link to the brief. A new tool also names the empty app in `apps/` and its entry in the tools registry as the first piece of work. The rest of "Later" gets no issue.
-3. **The way to the first code.** Tell the owner all of it now, with who does each step. Nothing after the concept starts by itself:
+3. **The way to the first code.** Tell the owner all of it now, with who does each step. The roles work only while their loop runs (`pnpm afk:loop <role>`), and the owner starts the loops:
    1. The owner sets `approved concept`.
-   2. `pnpm afk:loop product-manager --once` asks its questions in the concept issue.
+   2. `product-manager` asks its questions in the concept issue.
    3. The owner answers there, or here (below).
-   4. The product manager runs again and opens the pull request of the PRD; the PRD reviewer checks it.
+   4. `product-manager` runs again and opens the pull request of the PRD; `prd-reviewer` checks it.
    5. The owner sets `approved` on that pull request. After the merge the stories exist, without `ready`.
-   6. The owner sets `ready` on the stories that depend on nothing, and on the others when their dependency is merged. The team lead takes only a story with `ready`.
-4. **The questions of the product manager, in this session.** When the owner wants to answer here, show the questions of the last `kind=grill` comment with their recommendations, in the language of the conversation, and wait. Then post the answers as `docs/sdd/spec.md` §6 "Answers passed on from a session" says: only what the owner answered in this session, and a question without an answer is named as open.
+   6. The owner sets `ready` on the stories that depend on nothing. The others have `blocked`, and a script moves each to `ready` when its dependencies are closed. `team-lead` builds the stories with `ready`, and `code-reviewer` reviews them.
+4. **The questions of the product manager, in this session.** When the owner wants to answer here, show the questions of the last `kind=grill` comment, written by a login in `humans` of `afk.config.json`, with their recommendations, in the language of the conversation, and wait. Then post the answers as `docs/sdd/spec.md` §6 "Answers passed on from a session" says: only what the owner answered in this session, and a question without an answer is named as open.
 
 End with a few lines: what the tool is, what the first version does, what is left for later, what waits for the owner.

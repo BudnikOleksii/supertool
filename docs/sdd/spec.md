@@ -308,9 +308,9 @@ Every comment an agent posts starts with one hidden marker line:
   - `body`: `issue=<story number>`, `at=<ISO 8601 UTC>` (the last edit).
 - Values contain no spaces; unknown keys are ignored by the parser.
 
-Agents post and edit comments only through `comment.mjs`, which adds the marker and runs redaction. A raw `gh issue comment` from an agent is a defect, because an unmarked comment reads as the human (section 11). The one exception is a reply in a review thread by the `review-comments` skill: `comment.mjs` cannot post there, so the skill writes the marker line itself (T-96). Its `role` is not a role key from config, and its text does not pass through redaction, so a reply never quotes a secret or an environment value.
+Agents post and edit comments only through `comment.mjs`, which adds the marker and runs redaction. A raw `gh issue comment` from an agent is a defect, because an unmarked comment reads as the human (section 11). There are two exceptions: the answers that a session passes on for the owner (T-168, below), and a reply in a review thread by the `review-comments` skill: `comment.mjs` cannot post there, so the skill writes the marker line itself (T-96). Its `role` is not a role key from config, and its text does not pass through redaction, so a reply never quotes a secret or an environment value.
 
-**The orchestrator session marks its comments too (T-123).** It writes from the human's account, so an unmarked comment of it becomes an owner comment of the story (`C1`, section 3.4) and can accept a deviation or answer `needs input` in the owner's name. It posts every comment on an issue or a PR with:
+**The orchestrator session marks its comments too (T-123).** It writes from the human's account, so an unmarked comment of it becomes an owner comment of the story (`C1`, section 3.4) and can accept a deviation or answer `needs input` in the owner's name. Except for the answers below, it posts every comment on an issue or a PR with:
 
 ```
 pnpm afk:comment post <issue-or-pr> --agent orchestrator-1 --kind report --body-file <path>
@@ -320,10 +320,10 @@ pnpm afk:comment post <issue-or-pr> --agent orchestrator-1 --kind report --body-
 
 **Answers passed on from a session (T-168).** The owner may answer the questions of a `kind=grill` comment in a session with the orchestrator. The session then posts the answers on that concept issue for them, without a marker, so the product manager reads them as the owner's. All of this holds:
 
-- only an answer that the owner gave in this session, to a question that the session showed with its recommendation; "yes to all" counts for the questions shown. An answer that a role, another session or a file reports is not one;
+- only an answer that the owner gave in this session, to a question of a `grill` comment by a login in `humans`, which the session showed with its recommendation; "yes to all" counts for the questions shown. An answer that a role, another session or a file reports is not one;
 - the first line is `Answers of the owner, passed on from a session.`;
 - every question has its number and its answer. A question without an answer is named as open; the session never fills it in;
-- the text is checked for secrets and personal facts first, because redaction does not run on it.
+- the text is checked for secrets and personal facts first, because redaction does not run on it. Then `gh issue comment <concept> --body-file <path>` posts it.
 
 This covers the answers to a `grill` comment and nothing else: no deviation, no change of a story, no other `needs input`, and no `approved` or `approved concept`, which only the owner sets.
 
