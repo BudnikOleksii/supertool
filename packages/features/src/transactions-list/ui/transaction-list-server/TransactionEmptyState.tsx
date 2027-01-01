@@ -19,7 +19,7 @@ interface Props {
 
 export const TransactionEmptyState: FC<Props> = async ({ params }) => {
   const translate = await getTranslations(I18N_NAMESPACE.transactionsList);
-  const { titleKey, descriptionKey, clear } = getEmptyState(params);
+  const { titleKey, descriptionKey, clear, allMonthsQuery } = getEmptyState(params);
 
   return (
     <div className={styles.container}>
@@ -30,13 +30,24 @@ export const TransactionEmptyState: FC<Props> = async ({ params }) => {
         {translate(descriptionKey)}
       </Typography>
       {clear !== undefined && (
-        <Button
-          component={Link}
-          href={{ pathname: ROUTES.transactions, query: clear.query }}
-          variant="outline"
-        >
-          {translate(clear.labelKey)}
-        </Button>
+        <div className={styles.actions}>
+          <Button
+            component={Link}
+            href={{ pathname: ROUTES.transactions, query: clear.query }}
+            variant="outline"
+          >
+            {translate(clear.labelKey)}
+          </Button>
+          {allMonthsQuery !== undefined && (
+            <Button
+              component={Link}
+              href={{ pathname: ROUTES.transactions, query: allMonthsQuery }}
+              variant="outline"
+            >
+              {translate('searchInAllMonths')}
+            </Button>
+          )}
+        </div>
       )}
     </div>
   );

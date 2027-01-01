@@ -16,6 +16,13 @@ describe('the texts of the list of all months', () => {
     expect(TEXT_LIST.map(({ switchText }) => switchText)).toEqual(['All months', 'Усі місяці']);
   });
 
+  it('names the search in all months in both languages', () => {
+    expect(TEXT_LIST.map(({ list }) => list.searchInAllMonths)).toEqual([
+      'Search in all months',
+      'Шукати в усіх місяцях',
+    ]);
+  });
+
   it.each(TEXT_LIST)('speak of no month and no period in $language', ({ list }) => {
     const shownTextList = [
       list.empty.allMonthsTitle,

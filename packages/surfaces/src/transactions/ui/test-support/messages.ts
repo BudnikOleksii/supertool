@@ -24,6 +24,7 @@ export const MESSAGES = {
       allMonthsDescription: 'No note of any month matches.',
       clear: 'Clear the search',
     },
+    searchInAllMonths: 'Search every month',
     type: { income: 'Income', expense: 'Expense' },
     filters: {
       searchLabel: 'Search by note',

@@ -18,7 +18,13 @@ export interface EmptyState {
     labelKey: 'noMatches.clear' | 'noSearchMatches.clear';
     query: Record<string, string>;
   };
+  allMonthsQuery?: Record<string, string> | undefined;
 }
+
+const getAllMonthsQuery = (params: TransactionsSearchParams): EmptyState['allMonthsQuery'] =>
+  params.isAllMonths
+    ? undefined
+    : buildListQuery({ ...params, isAllMonths: true, page: FIRST_PAGE });
 
 export const getEmptyState = (params: TransactionsSearchParams): EmptyState => {
   const { isAllMonths } = params;
@@ -33,6 +39,7 @@ export const getEmptyState = (params: TransactionsSearchParams): EmptyState => {
         labelKey: 'noSearchMatches.clear',
         query: buildListQuery({ ...params, search: undefined, page: FIRST_PAGE }),
       },
+      allMonthsQuery: getAllMonthsQuery(params),
     };
   }
 
@@ -41,6 +48,7 @@ export const getEmptyState = (params: TransactionsSearchParams): EmptyState => {
       titleKey: 'noMatches.title',
       descriptionKey: 'noMatches.description',
       clear: { labelKey: 'noMatches.clear', query: buildPeriodQuery(params) },
+      allMonthsQuery: getAllMonthsQuery(params),
     };
   }
 
