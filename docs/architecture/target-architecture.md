@@ -173,9 +173,10 @@ An entity is admitted when two or more slices use its types, rules or reads. Wit
 | `recurring-transaction` | The shared `fetch-recurring-transactions` reader, `find-recurring-transaction-page` (the page of the list that holds a rule), `find-nearest-recurring-transaction-page` (the current page, or the last one when it has no rows), the search-param name of the status filter | Read by `recurring-transactions-list`; `recurring-transaction-form` and `recurring-transaction-manage` look for the page of a rule after a change; `recurring-transaction-manage` and `bulk-delete` look for the nearest page |
 | `category` | Two-level hierarchy helpers, label lookup, the `fetch-category-list` reader, the two-pane `CategoryPicker` | `CategoryPicker` is used by `transaction-form`, `recurring-transaction-form` and `transactions-list`; the hierarchy by `categories-manage` and `transactions-by-category`; the label by the lists, `recurring-transactions-list` included |
 | `diary-day` | The comparison of a total with the limit of its day, the link to a day | Used by `diary-manage` and `diary-week` |
-| `dish` | The schema of the form of a dish and the request body built from its values | Used by `dishes-manage`; `diary-manage` checks and stores a new dish with them |
+| `dish` | The schema of the form of a dish, the request body built from its values, the storing of a new dish, the reader of all dishes for a choice | Used by `dishes-manage`, `diary-manage` and `recipe-form` |
 | `period` | Month model (`parsePeriod`, `getMonthDateRange`, …) with its bounds (T-115), the dates and the query of a list of one month or of all months (`list-period`), period label, period search-param names, first-run auto-fit (`resolve-default-period` + `fetch-latest-transaction-date`) | Read by `period-select`, `analytics`, `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete`, `bulk-delete`; `recurring-transaction-form` uses the bounds of a day |
 | `quantity` | The bounds of an amount of food as a typed text, in portions and in grams | Used by `diary-manage` and `recipe-form` |
+| `recipe` | The calories of a recipe as text, or what is missing for them | Used by `recipe-form`, `recipe-view` and `recipes-list` |
 | `session` | The current profile read (`fetch-profile`, `fetch-profile-locale`), the profile type | Read by `app-shell` (layout, guards), `onboarding`, `profile`, the landing and auth surfaces |
 
 Entities never import each other. Where a transaction row needs a category label, the composing feature passes it in.
@@ -204,7 +205,7 @@ Entities never import each other. Where a transaction row needs a category label
 | `dishes-manage` | One page of the dishes with the search and the paging, the row with its delete dialog, one form for a new and a stored dish in a dialog above the list, create/update/delete actions, search-param parsing | `ui`, `api`, `model` |
 | `recipes-list` | One page of the recipes with their links, the search, the empty and error texts, the paging, the message after a deletion, search-param parsing | `ui`, `api`, `model` |
 | `recipe-view` | One recipe for reading, the message after its save, the single-recipe reader | `ui`, `api` |
-| `recipe-form` | The form of a recipe with its lists of ingredients and steps, its schema, request-body builder, one action that stores a new or a changed recipe, redirect to it | `ui`, `api`, `model` |
+| `recipe-form` | The form of a recipe with its lists of ingredients and steps, its schema, request-body builder, the calories while the person types, one action that stores a new or a changed recipe and one that adds a product, redirect to the recipe | `ui`, `api`, `model` |
 | `recipe-delete` | The button with its confirmation, the delete action, redirect to the list | `ui`, `api` |
 | `profile` | Profile form (names), update-profile, update-locale | `ui`, `api`, `model` |
 | `delete-account` | Danger-zone section, type-to-confirm schema, delete-account action | `ui`, `api`, `model` |

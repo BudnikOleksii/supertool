@@ -29,6 +29,7 @@ export const createDeleteRecipeAction =
     }
 
     revalidatePath(ROUTES.recipes);
+    revalidatePath(ROUTES.dishes);
 
     return redirect({
       href: { pathname: ROUTES.recipes, query: { [DELETED_SEARCH_PARAM]: 'true' } },

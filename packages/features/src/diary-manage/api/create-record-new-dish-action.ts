@@ -2,13 +2,12 @@ import 'server-only';
 import { revalidatePath } from 'next/cache';
 
 import { ROUTES } from '@supertool/config/src/routes/routes';
-import type { DishResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import { ErrorCode } from '@supertool/core/src/app-error/error-codes';
 import type { DishesApi } from '@supertool/core/src/ports/backend-api';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
-import { buildDishRequestBody } from '@supertool/entities/src/dish/model/build-dish-request-body';
+import type { StoreDishResult } from '@supertool/entities/src/dish/api/store-dish';
+import { storeDish } from '@supertool/entities/src/dish/api/store-dish';
 import type { DishFormValues } from '@supertool/entities/src/dish/model/dish-form-schema';
-import { toActionState } from '@supertool/lib/src/action-state/to-action-state';
 
 import type { ChangeDiaryResult } from '../model/change-diary-result';
 import type { NewDishFormValues } from '../model/new-dish-form-schema';
@@ -22,24 +21,18 @@ export interface RecordNewDishInput {
   shownDay: ShownDay;
 }
 
-type StoreDishResult =
-  | { status: 'success'; dish: DishResponseDto }
-  | ReturnType<typeof toActionState>;
-
-const storeDish = async (
+const storeNewDish = async (
   dishesApi: DishesApi,
   values: DishFormValues,
 ): Promise<StoreDishResult> => {
-  try {
-    const dish = await dishesApi.create(buildDishRequestBody(values));
+  const result = await storeDish(dishesApi, values);
 
+  if (result.status === 'success') {
     revalidatePath(ROUTES.dishes);
     revalidatePath(ROUTES.diary);
-
-    return { status: 'success', dish };
-  } catch (error) {
-    return toActionState(error);
   }
+
+  return result;
 };
 
 export const createRecordNewDishAction =
@@ -51,7 +44,7 @@ export const createRecordNewDishAction =
       return { status: 'error', code: ErrorCode.ValidationError };
     }
 
-    const stored = await storeDish(dishes, parsed.data);
+    const stored = await storeNewDish(dishes, parsed.data);
 
     if (stored.status === 'error') {
       return stored;

@@ -1,4 +1,5 @@
 import {
+  MEASURE_BY_UNIT,
   RECIPE_QUANTITY_UNIT,
   RECIPE_YIELD_MAX_GRAMS,
   RECIPE_YIELD_MIN_GRAMS,
@@ -7,7 +8,6 @@ import {
 import type { RecipeYieldDto } from './dtos/recipe-yield.dto';
 
 import { findQuantityProblem } from '../../shared/quantities/find-quantity-problem';
-import { MEASURE_BY_UNIT } from '../../shared/recipe-calories/measure-by-unit';
 
 const FIELD_NAME = 'yield.quantity';
 

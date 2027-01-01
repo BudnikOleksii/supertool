@@ -5,5 +5,12 @@
   "quantity": {
     "grams": "{quantity, number} г",
     "portions": "{quantity, plural, one {# порція} few {# порції} many {# порцій} other {# порції}}"
-  }
+  },
+  "yield": {
+    "title": "Скільки виходить",
+    "grams": "{quantity, number} г",
+    "portions": "{quantity, plural, one {# порція} few {# порції} many {# порцій} other {# порції}}"
+  },
+  "calories": "Калорії",
+  "ingredientCalories": "{calories, number} ккал"
 }

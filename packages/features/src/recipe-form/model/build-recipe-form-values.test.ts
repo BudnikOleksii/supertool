@@ -8,7 +8,8 @@ const WITHOUT_DISH = {
   caloriesPerMeasure: null,
   calories: null,
 };
-const EMPTY_INGREDIENT = { name: '', quantity: '', unit: 'grams' };
+const EMPTY_INGREDIENT = { ingredientId: null, name: '', quantity: '', unit: 'grams', link: null };
+const EMPTY_YIELD = { quantity: '', unit: 'portions' };
 
 describe('the first values of the form of a recipe', () => {
   it('are one empty ingredient and one empty step without a recipe', () => {
@@ -16,6 +17,7 @@ describe('the first values of the form of a recipe', () => {
       name: '',
       ingredientList: [EMPTY_INGREDIENT],
       stepList: [{ text: '' }],
+      yield: EMPTY_YIELD,
     });
   });
 
@@ -25,10 +27,20 @@ describe('the first values of the form of a recipe', () => {
       name: 'Borscht',
       ingredientList: [
         { ...WITHOUT_DISH, id: 'egg', name: 'Egg', quantity: 0.5, unit: 'portions' as const },
+        {
+          id: 'flour',
+          name: 'Flour',
+          quantity: null,
+          unit: null,
+          dishId: 'dish-1',
+          measure: 'portion' as const,
+          caloriesPerMeasure: 85,
+          calories: null,
+        },
         { ...WITHOUT_DISH, id: 'salt', name: 'Salt', quantity: null, unit: null },
       ],
       stepList: ['Chop\nand boil', 'Serve'],
-      yield: null,
+      yield: { quantity: 2.5, unit: 'portions' as const },
       calories: { wholeRecipe: null, perMeasure: null, measure: null, problemList: [] },
       dishId: null,
       createdAt: '2027-01-01T00:00:00.000Z',
@@ -37,10 +49,18 @@ describe('the first values of the form of a recipe', () => {
     const values = {
       name: 'Borscht',
       ingredientList: [
-        { name: 'Egg', quantity: '0.5', unit: 'portions' },
-        { name: 'Salt', quantity: '', unit: 'grams' },
+        { ingredientId: 'egg', name: 'Egg', quantity: '0.5', unit: 'portions', link: null },
+        {
+          ingredientId: 'flour',
+          name: 'Flour',
+          quantity: '',
+          unit: 'portions',
+          link: { dishId: 'dish-1', measure: 'portion', caloriesPerMeasure: 85 },
+        },
+        { ingredientId: 'salt', name: 'Salt', quantity: '', unit: 'grams', link: null },
       ],
       stepList: [{ text: 'Chop\nand boil' }, { text: 'Serve' }],
+      yield: { quantity: '2.5', unit: 'portions' },
     };
 
     expect(buildRecipeFormValues(recipe)).toEqual(values);

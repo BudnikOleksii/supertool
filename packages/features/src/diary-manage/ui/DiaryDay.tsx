@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 
 import type { DishesApi, FoodDiaryApi } from '@supertool/core/src/ports/backend-api';
+import { fetchDishChoice } from '@supertool/entities/src/dish/api/fetch-dish-choice';
 
 import type { DeleteEntryAction } from '../api/create-delete-entry-action';
 import type { RecordDishAction } from '../api/create-record-dish-action';
@@ -10,7 +11,6 @@ import type { SetDailyLimitAction } from '../api/create-set-daily-limit-action';
 import type { UpdateEntryAction } from '../api/create-update-entry-action';
 
 import { fetchDiaryDay } from '../api/fetch-diary-day';
-import { fetchDishChoice } from '../api/fetch-dish-choice';
 import { DayNavigation } from './DayNavigation';
 import { DayMessage } from './diary-day/DayMessage';
 import { DaySummary } from './diary-day/DaySummary';

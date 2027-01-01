@@ -55,6 +55,26 @@ const recordOnDays = async (cookie: string, name: string, dateList: string[]): P
   return dishId;
 };
 
+const recordDish = async (cookie: string, dishId: string): Promise<void> => {
+  const entry = { date: TODAY, dishId, quantity: 1.5 };
+  const response = await postJson('/api/v1/diary-entries', entry, cookie);
+  expect(response.status).toBe(HTTP_STATUS_CODE.Created);
+};
+
+const createRecipe = async (cookie: string, ingredientId: string): Promise<string> => {
+  const recipe = {
+    name: 'recipe',
+    ingredientList: [{ dishId: ingredientId, quantity: 4, unit: 'portions' }],
+    stepList: [],
+    yield: { quantity: 2, unit: 'portions' },
+  };
+  const response = await postJson('/api/v1/recipes', recipe, cookie);
+  expect(response.status).toBe(HTTP_STATUS_CODE.Created);
+  const { dishId } = await readJson<{ dishId: string }>(response);
+
+  return dishId;
+};
+
 const readNameList = async (cookie: string, query: string): Promise<string[]> => {
   const response = await getJson(`${DISHES_PATH}?${query}`, cookie);
   expect(response.status).toBe(HTTP_STATUS_CODE.Ok);
@@ -99,6 +119,25 @@ describe('the dishes with the most entries first', () => {
     await recordOnDays(cookie, 'a', [YESTERDAY]);
 
     expect(await readNameList(cookie, 'sortBy=mostRecorded')).toEqual(['c', 'b', 'a']);
+  });
+
+  it('offers the dish of a recipe in the same order', async () => {
+    const cookie = await createAccount();
+    await recordOnDays(cookie, 'dish', [YESTERDAY]);
+    const ingredientId = await createDish(cookie, 'ingredient');
+    const recipeDishId = await createRecipe(cookie, ingredientId);
+    expect(await readNameList(cookie, 'sortBy=mostRecorded')).toEqual([
+      'dish',
+      'ingredient',
+      'recipe',
+    ]);
+
+    await recordDish(cookie, recipeDishId);
+    expect(await readNameList(cookie, 'sortBy=mostRecorded')).toEqual([
+      'recipe',
+      'dish',
+      'ingredient',
+    ]);
   });
 
   it('keeps the search and the pages', async () => {

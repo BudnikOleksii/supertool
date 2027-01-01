@@ -15,7 +15,11 @@ const MESSAGES = {
     description: '“{name}” will be removed from your recipes. This action cannot be undone.',
     confirm: 'Delete',
     cancel: 'Cancel',
-    errors: { UNKNOWN: 'Something went wrong. Please try again.' },
+    errors: {
+      UNKNOWN: 'Something went wrong. Please try again.',
+    },
+    descriptionWithDish:
+      '“{name}” will be removed from your recipes. Its dish stays in your list of dishes. This action cannot be undone.',
   },
   session: { expired: 'The session is over. <link>Sign in</link> again.' },
 };
@@ -33,7 +37,7 @@ const meta = {
   tags: ['autodocs'],
   parameters: { layout: 'centered' },
   args: {
-    recipe: { id: 'recipe-1', name: 'Borscht' },
+    recipe: { id: 'recipe-1', name: 'Borscht', dishId: 'dish-1' },
     deleteAction: fn<DeleteRecipeAction>(async () => ({ status: 'error', code: 'UNKNOWN' })),
   },
   decorators: [
@@ -52,7 +56,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const LongName: Story = {
-  args: { recipe: { id: 'recipe-1', name: 'W'.repeat(NAME_MAX_LENGTH) } },
+  args: { recipe: { id: 'recipe-1', name: 'W'.repeat(NAME_MAX_LENGTH), dishId: null } },
   play: async ({ canvasElement }) => {
     await openDialog(canvasElement);
   },

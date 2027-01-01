@@ -1,0 +1,13 @@
+{
+  "wholeRecipe": "Увесь рецепт: {calories, number} ккал",
+  "perMeasure": {
+    "portion": "{calories, number} ккал на порцію",
+    "hundredGrams": "{calories, number} ккал на 100 г"
+  },
+  "problem": {
+    "noYield": "Щоб побачити калорії однієї порції або 100 г, вкажіть, скільки виходить.",
+    "noCountedIngredient": "Щоб побачити калорії, додайте інгредієнт із калоріями та його кількість.",
+    "ingredientWithoutCalories": "Невідомі калорії для: {names}.",
+    "tooManyCalories": "Виходить понад {max, number} ккал. Перевірте, скільки виходить."
+  }
+}

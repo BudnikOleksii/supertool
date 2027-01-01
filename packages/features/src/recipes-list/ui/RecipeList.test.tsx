@@ -57,6 +57,22 @@ afterEach(() => {
 });
 
 describe('RecipeList', () => {
+  it('shows the calories that are known', async () => {
+    findAll.mockResolvedValue({
+      data: [
+        { id: 'borscht', name: 'Borscht', calories: 50, measure: 'hundredGrams' },
+        { id: 'salad', name: 'Salad', calories: null, measure: null },
+      ],
+      meta: { page: 1, limit: PAGE_SIZE, total: 2 },
+    });
+    await renderList();
+
+    expect(screen.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+      'Borscht50 kcal per 100 g',
+      'Salad',
+    ]);
+  });
+
   it('leads from the names, in the order of the API, to the recipes and to the next page', async () => {
     answerWithNames(['Borscht', 'Apple pie'], RECIPES_OF_TWO_PAGES);
 

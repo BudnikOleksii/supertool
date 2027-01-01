@@ -27,11 +27,11 @@ import { useDeleteRecipe } from './delete-recipe-button/use-delete-recipe';
 import styles from './DeleteRecipeButton.module.scss';
 
 interface Props {
-  recipe: Pick<RecipeResponseDto, 'id' | 'name'>;
+  recipe: Pick<RecipeResponseDto, 'id' | 'name' | 'dishId'>;
   deleteAction: DeleteRecipeAction;
 }
 
-export const DeleteRecipeButton: FC<Props> = ({ recipe: { id, name }, deleteAction }) => {
+export const DeleteRecipeButton: FC<Props> = ({ recipe: { id, name, dishId }, deleteAction }) => {
   const translate = useTranslations(I18N_NAMESPACE.recipeDelete);
   const translateError = useTranslations(`${I18N_NAMESPACE.recipeDelete}.errors`);
   const { confirmRef, isOpen, isPending, errorCode, handleOpenChange, handleConfirm } =
@@ -46,7 +46,7 @@ export const DeleteRecipeButton: FC<Props> = ({ recipe: { id, name }, deleteActi
         <AlertDialogHeader>
           <AlertDialogTitle>{translate('title')}</AlertDialogTitle>
           <AlertDialogDescription className={styles.description}>
-            {translate('description', { name })}
+            {translate(dishId === null ? 'description' : 'descriptionWithDish', { name })}
           </AlertDialogDescription>
         </AlertDialogHeader>
 

@@ -54,4 +54,41 @@ describe('RecipeView', () => {
     expect(screen.queryByRole('heading', { name })).toBeNull();
     expect(screen.getByRole('list')).toBeDefined();
   });
+
+  it('shows the yield and the calories of the ingredients, the whole and one measure', () => {
+    const egg = buildRecipeIngredient({ id: 'egg', name: 'Egg', quantity: 2, unit: 'portions' });
+    render(
+      <RecipeView
+        recipe={{
+          ...RECIPE,
+          ingredientList: [{ ...egg, measure: 'portion', caloriesPerMeasure: 80, calories: 160 }],
+          yield: { quantity: 4, unit: 'portions' },
+          calories: { wholeRecipe: 160, perMeasure: 40, measure: 'portion', problemList: [] },
+        }}
+      />,
+      { wrapper: TestMessages },
+    );
+
+    expect(getItemTextList('Ingredients')).toEqual(['Egg2 portions160 kcal']);
+    screen.getByText('4 portions');
+    expect(screen.getByRole('region', { name: 'Calories' }).textContent).toBe(
+      'CaloriesWhole recipe: 160 kcal40 kcal per portion',
+    );
+  });
+
+  it('says what is missing for the calories', () => {
+    render(
+      <RecipeView
+        recipe={{
+          ...RECIPE,
+          calories: { ...RECIPE.calories, problemList: ['noYield', 'ingredientWithoutCalories'] },
+        }}
+      />,
+      { wrapper: TestMessages },
+    );
+
+    screen.getByText('No calories are known for: Beetroot, Egg, and Bread.');
+    screen.getByText(/say how much comes out\.$/u);
+    expect(screen.queryByRole('heading', { name: 'How much comes out' })).toBeNull();
+  });
 });

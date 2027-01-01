@@ -8,6 +8,19 @@ import { buildRecipeIngredient } from '@supertool/port-fakes/src/build-recipe-in
 import { UNKNOWN_RECIPE_CALORIES } from '@supertool/port-fakes/src/unknown-recipe-calories';
 
 const MESSAGES = {
+  recipeCalories: {
+    wholeRecipe: 'Whole recipe: {calories, number} kcal',
+    perMeasure: {
+      portion: '{calories, number} kcal per portion',
+      hundredGrams: '{calories, number} kcal per 100 g',
+    },
+    problem: {
+      noYield: 'To see the calories of one portion or of 100 g, say how much comes out.',
+      noCountedIngredient: 'To see the calories, add an ingredient with calories and its amount.',
+      ingredientWithoutCalories: 'No calories are known for: {names}.',
+      tooManyCalories: 'The result is above {max, number} kcal. Check how much comes out.',
+    },
+  },
   recipeView: {
     saved: 'The recipe was saved.',
     ingredients: 'Ingredients',
@@ -16,6 +29,13 @@ const MESSAGES = {
       grams: '{quantity, number} g',
       portions: '{quantity, plural, one {# portion} other {# portions}}',
     },
+    yield: {
+      title: 'How much comes out',
+      grams: '{quantity, number} g',
+      portions: '{quantity, plural, one {# portion} other {# portions}}',
+    },
+    calories: 'Calories',
+    ingredientCalories: '{calories, number} kcal',
   },
 };
 const NAME_MAX_LENGTH = 100;
@@ -88,3 +108,25 @@ export const ManySteps: Story = {
 };
 
 export const OnlyIngredients: Story = { args: { recipe: { ...RECIPE, stepList: [] } } };
+
+export const WithCalories: Story = {
+  args: {
+    recipe: {
+      ...RECIPE,
+      ingredientList: [
+        buildRecipeIngredient({
+          id: 'egg',
+          name: 'Egg',
+          quantity: 2,
+          unit: 'portions',
+          measure: 'portion',
+          caloriesPerMeasure: 80,
+          calories: 160,
+        }),
+        buildRecipeIngredient({ id: 'salt', name: 'Salt', quantity: null, unit: null }),
+      ],
+      yield: { quantity: 4, unit: 'portions' },
+      calories: { wholeRecipe: 160, perMeasure: 40, measure: 'portion', problemList: [] },
+    },
+  },
+};

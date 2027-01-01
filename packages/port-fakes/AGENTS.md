@@ -18,6 +18,7 @@ pnpm --filter @supertool/port-fakes lint
 - `src/create-fake-backend-api.ts`, `src/create-fake-auth-gateway.ts`: the fakes of the single ports.
 - `src/prepare-deferred.ts`: `prepareDeferred<T>()` returns `{ promise, resolve }`, for a request that a test keeps pending until it calls `resolve(value)`.
 - `src/build-recipe-ingredient.ts` and `src/unknown-recipe-calories.ts`: an ingredient without a dish, and the fields of a recipe whose calories are not known, for the recipes of tests and stories.
+- `src/build-dish.ts`: an ordinary dish, for the lists of dishes in tests and stories.
 - `src/ErrorCatcher.tsx`: `ErrorCatcher`, an error boundary that shows the `digest` of the error it caught, or `no digest`, for a test of what a component lets through (a redirect, a defect).
 
 ## Facts that are not obvious

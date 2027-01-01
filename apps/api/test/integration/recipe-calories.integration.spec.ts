@@ -486,6 +486,17 @@ describe('recipe calories: a dish that is an ingredient', () => {
     expect(saved.calories).toMatchObject({ wholeRecipe: 240, perMeasure: 120 });
   });
 
+  it('takes the new measure of its dish when it is sent without an amount', async () => {
+    const { cookie, egg, recipe } = await prepareRecipe();
+    await changeDish(cookie, egg.id, { measure: 'hundredGrams', calories: 150 });
+
+    const changed = await changeRecipe(cookie, recipe.id, { ingredientList: [{ dishId: egg.id }] });
+
+    expect(changed.ingredientList).toMatchObject([
+      { dishId: egg.id, quantity: null, measure: 'hundredGrams', calories: null },
+    ]);
+  });
+
   it('is a plain ingredient when it is sent without the dish that still exists', async () => {
     const { cookie, recipe } = await prepareRecipe();
     const { id } = getFirstIngredient(recipe);

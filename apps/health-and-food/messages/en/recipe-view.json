@@ -5,5 +5,12 @@
   "quantity": {
     "grams": "{quantity, number} g",
     "portions": "{quantity, plural, one {# portion} other {# portions}}"
-  }
+  },
+  "yield": {
+    "title": "How much comes out",
+    "grams": "{quantity, number} g",
+    "portions": "{quantity, plural, one {# portion} other {# portions}}"
+  },
+  "calories": "Calories",
+  "ingredientCalories": "{calories, number} kcal"
 }

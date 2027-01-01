@@ -4,6 +4,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, count, eq, sql } from 'drizzle-orm';
 
 import { FIRST_PAGE } from '@supertool/config/src/api-limits/pagination';
+import { MEASURE_BY_UNIT } from '@supertool/config/src/api-limits/recipe';
 
 import type { DatabaseExecutor } from '../../database/database.types';
 import type { RecipeYield } from '../../shared/recipe-calories/calculate-stored-calories';
@@ -16,7 +17,6 @@ import { DRIZZLE } from '../../database/database.constants';
 import { generateId } from '../../database/generate-id';
 import { recipeIngredients } from '../../database/schemas/recipe-ingredients';
 import { recipes } from '../../database/schemas/recipes';
-import { MEASURE_BY_UNIT } from '../../shared/recipe-calories/measure-by-unit';
 import { RecipeCaloriesRepository } from '../../shared/recipe-calories/recipe-calories.repository';
 
 interface FindAllByUserIdInput {
