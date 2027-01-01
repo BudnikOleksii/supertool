@@ -6,7 +6,7 @@ import type { RecipesApi } from '@supertool/core/src/ports/backend-api';
 import type { ServerPorts } from '@supertool/core/src/ports/registry';
 import { createFakeServerPorts } from '@supertool/port-fakes/src/create-fake-server-ports';
 
-import { createRecipe } from './recipe-form';
+import { saveRecipe } from './recipe-form';
 
 const { createServerPorts } = vi.hoisted(() => ({
   createServerPorts: vi.fn<() => Promise<Pick<ServerPorts, 'backendApi'>>>(),
@@ -18,7 +18,7 @@ vi.mock('../composition/create-server-ports', () => ({ createServerPorts }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({ redirect: vi.fn() }));
 
-it('creates a recipe with the ports of the request', async () => {
+it('saves a recipe with the ports of the request', async () => {
   const create = vi
     .fn<RecipesApi['create']>()
     .mockRejectedValue(new AppError({ code: ErrorCode.NotFound, message: 'Not found' }));
@@ -27,7 +27,8 @@ it('creates a recipe with the ports of the request', async () => {
   );
 
   expect(
-    await createRecipe({
+    await saveRecipe({
+      id: null,
       values: { name: 'Borscht', ingredientList: [], stepList: [{ text: 'Boil' }] },
       locale: 'en',
     }),

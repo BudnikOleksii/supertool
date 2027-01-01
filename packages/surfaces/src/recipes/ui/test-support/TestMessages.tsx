@@ -3,6 +3,14 @@ import type { FC, PropsWithChildren } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 
 const MESSAGES = {
+  recipeDelete: {
+    trigger: 'Delete',
+    title: 'Delete recipe?',
+    description: '“{name}” will be removed from your recipes. This action cannot be undone.',
+    confirm: 'Delete',
+    cancel: 'Cancel',
+    errors: { UNKNOWN: 'Something went wrong. Please try again.' },
+  },
   recipeForm: {
     nameLabel: 'Name',
     namePlaceholder: 'e.g. Borscht',
@@ -40,6 +48,7 @@ const MESSAGES = {
       },
       stepTooLong: 'Use at most {maxLength, number} characters.',
       contentRequired: 'Add at least one ingredient or one step.',
+      NOT_FOUND: 'This recipe no longer exists.',
       VALIDATION_ERROR: 'Check the values and try again.',
       UNKNOWN: 'Something went wrong. Please try again.',
     },
@@ -55,11 +64,14 @@ const MESSAGES = {
   },
   recipesList: {
     addFirst: 'Write the first recipe',
+    deleted: 'The recipe was deleted.',
+    search: { label: 'Search recipes by name', placeholder: 'Search recipes…' },
     pagination: { previous: 'Previous page', next: 'Next page', info: 'Page {page} of {total}' },
     empty: {
       title: 'No recipes yet',
       description: 'Write a recipe down with its ingredients and steps, and cook from it later.',
     },
+    noMatches: { title: 'No recipes found', description: 'No recipe has this text in its name.' },
     error: {
       title: 'The recipes could not be loaded',
       description: 'Something went wrong. Please try again.',
@@ -68,7 +80,8 @@ const MESSAGES = {
   recipesSurface: {
     list: { title: 'Recipes', add: 'New recipe' },
     new: { title: 'New recipe' },
-    view: { title: 'Recipe' },
+    view: { title: 'Recipe', edit: 'Edit' },
+    edit: { title: 'Edit recipe' },
     notFound: {
       title: 'Recipe not found',
       description: 'It does not exist, or it belongs to another person.',

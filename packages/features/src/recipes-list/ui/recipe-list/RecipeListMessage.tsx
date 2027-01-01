@@ -8,7 +8,7 @@ import { Typography } from '@supertool/ui/src/typography/Typography';
 import styles from './RecipeListMessage.module.scss';
 
 interface Props {
-  copyKey: 'empty' | 'error';
+  copyKey: 'empty' | 'noMatches' | 'error';
 }
 
 export const RecipeListMessage: FC<PropsWithChildren<Props>> = ({ copyKey, children }) => {

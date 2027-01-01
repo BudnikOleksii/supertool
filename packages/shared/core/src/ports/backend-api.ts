@@ -42,6 +42,7 @@ import type {
   SetDailyLimitDto,
   UpdateDiaryEntryDto,
   UpdateDishDto,
+  UpdateRecipeDto,
   UpdateRecurringTransactionDto,
   UpdateTransactionDto,
   UpdateUserDto,
@@ -107,6 +108,8 @@ export interface RecipesApi {
   findAll: (query: RecipeListQuery) => Promise<RecipeListResponseDto>;
   findOne: (id: string) => Promise<RecipeResponseDto>;
   create: (body: CreateRecipeDto) => Promise<RecipeResponseDto>;
+  update: (id: string, body: UpdateRecipeDto) => Promise<RecipeResponseDto>;
+  remove: (id: string) => Promise<void>;
 }
 
 export interface FoodDiaryApi {

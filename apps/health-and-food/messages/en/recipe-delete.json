@@ -1,0 +1,10 @@
+{
+  "trigger": "Delete",
+  "title": "Delete recipe?",
+  "description": "“{name}” will be removed from your recipes. This action cannot be undone.",
+  "confirm": "Delete",
+  "cancel": "Cancel",
+  "errors": {
+    "UNKNOWN": "Something went wrong. Please try again."
+  }
+}

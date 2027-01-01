@@ -3,13 +3,13 @@ import type { FC } from 'react';
 import { DEFAULT_PAGE_SIZE } from '@supertool/config/src/api-limits/pagination';
 import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { DishesApi } from '@supertool/core/src/ports/backend-api';
+import { buildListPlaceQuery } from '@supertool/entities/src/transaction/model/list-place';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
 
 import type { DeleteDishAction } from '../api/create-delete-dish-action';
 import type { DishListPlace } from '../model/parse-dishes-search-params';
 
 import { fetchDishes } from '../api/fetch-dishes';
-import { buildDishListQuery } from '../model/build-dish-list-query';
 import { AddDishButton } from './AddDishButton';
 import { DishListMessage } from './dish-list/DishListMessage';
 import { DishPagination } from './dish-list/DishPagination';
@@ -47,7 +47,7 @@ export const DishList: FC<Props> = async ({ dishesApi, place, locale, deleteActi
 
   if (place.page > lastPage) {
     return redirect({
-      href: { pathname: ROUTES.dishes, query: buildDishListQuery({ ...place, page: lastPage }) },
+      href: { pathname: ROUTES.dishes, query: buildListPlaceQuery({ ...place, page: lastPage }) },
       locale,
     });
   }

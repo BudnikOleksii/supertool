@@ -9,4 +9,7 @@ export const createRecipesApi = (client: Client, reader: ResponseReader): Recipe
   findAll: (query) => reader.readContent(RecipesApiService.recipesFindAll({ client, query })),
   findOne: (id) => reader.readContent(RecipesApiService.recipesFindOne({ client, path: { id } })),
   create: (body) => reader.readContent(RecipesApiService.recipesCreate({ client, body })),
+  update: (id, body) =>
+    reader.readContent(RecipesApiService.recipesUpdate({ client, path: { id }, body })),
+  remove: (id) => reader.readNothing(RecipesApiService.recipesRemove({ client, path: { id } })),
 });

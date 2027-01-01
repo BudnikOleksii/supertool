@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { RecipeResponseDto } from '@supertool/core/src/api-contract/types.gen';
 import type { ActionState } from '@supertool/lib/src/action-state/action-state';
 import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 
-import type { CreateRecipeAction } from '../api/create-create-recipe-action';
+import type { SaveRecipeAction } from '../api/create-save-recipe-action';
 
 import { RecipeForm } from './RecipeForm';
 import { TestMessages } from './test-support/TestMessages';
@@ -20,7 +21,7 @@ const TOO_LONG_STEP_LENGTH = 1001;
 const CONTENT_MESSAGE = 'Add at least one ingredient or one step.';
 const UNKNOWN_TEXT = 'Something went wrong. Please try again.';
 
-const createAction = vi.fn<CreateRecipeAction>();
+const saveAction = vi.fn<SaveRecipeAction>();
 
 const getField = (name: string): HTMLInputElement =>
   screen.getByRole<HTMLInputElement>('textbox', { name });
@@ -68,9 +69,12 @@ const getDescription = (name: string): string | undefined => {
   return id === null ? undefined : document.querySelector(`[id="${id}"]`)?.textContent;
 };
 
+const renderForm = (recipe: RecipeResponseDto | null = null): void => {
+  render(<RecipeForm recipe={recipe} saveAction={saveAction} />, { wrapper: TestMessages });
+};
+
 beforeEach(() => {
-  createAction.mockResolvedValue({ status: 'idle' });
-  render(<RecipeForm createAction={createAction} />, { wrapper: TestMessages });
+  saveAction.mockResolvedValue({ status: 'idle' });
 });
 
 afterEach(() => {
@@ -78,6 +82,10 @@ afterEach(() => {
 });
 
 describe('the items of the form of a recipe', () => {
+  beforeEach(() => {
+    renderForm();
+  });
+
   it('starts with one empty ingredient in grams and one empty step', () => {
     expect(screen.getAllByRole('textbox').map((field) => field.getAttribute('aria-label'))).toEqual(
       [null, null, 'Amount of ingredient 1', null],
@@ -161,6 +169,10 @@ describe('the items of the form of a recipe', () => {
 });
 
 describe('a save of a recipe', () => {
+  beforeEach(() => {
+    renderForm();
+  });
+
   it('sends what is typed, without the empty items', async () => {
     type('Name', 'Borscht');
     type('Ingredient 1', 'Beetroot');
@@ -170,7 +182,8 @@ describe('a save of a recipe', () => {
 
     await press('Save');
 
-    expect(createAction).toHaveBeenCalledExactlyOnceWith({
+    expect(saveAction).toHaveBeenCalledExactlyOnceWith({
+      id: null,
       values: {
         name: 'Borscht',
         ingredientList: [
@@ -189,7 +202,7 @@ describe('a save of a recipe', () => {
 
     await press('Save');
     screen.getByText(CONTENT_MESSAGE);
-    expect(createAction).not.toHaveBeenCalled();
+    expect(saveAction).not.toHaveBeenCalled();
 
     await act(async () => {
       type('Step 1', 'Boil');
@@ -197,7 +210,7 @@ describe('a save of a recipe', () => {
     expect(screen.queryByText(CONTENT_MESSAGE)).toBeNull();
 
     await press('Save');
-    expect(createAction).toHaveBeenCalledOnce();
+    expect(saveAction).toHaveBeenCalledOnce();
   });
 
   it('shows each wrong value at its field and sends nothing', async () => {
@@ -211,7 +224,22 @@ describe('a save of a recipe', () => {
     expect(getDescription('Amount of ingredient 1')).toBe('Enter a whole number from 1 to 10,000.');
     expect(getDescription('Step 1')).toBe('Use at most 1,000 characters.');
     expect(document.activeElement).toBe(getField('Name'));
-    expect(createAction).not.toHaveBeenCalled();
+    expect(saveAction).not.toHaveBeenCalled();
+  });
+
+  it('checks the amount again when the unit is changed', async () => {
+    type('Amount of ingredient 1', '1.5');
+    await press('Save');
+    expect(getDescription('Amount of ingredient 1')).toBe('Enter a whole number from 1 to 10,000.');
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Unit of ingredient 1' }));
+    const option = await screen.findByRole('option', { name: 'portions' });
+    await act(async () => {
+      fireEvent.pointerDown(option);
+      fireEvent.click(option);
+    });
+
+    expect(getDescription('Amount of ingredient 1')).toBeUndefined();
   });
 
   it('checks the name again when the amount is cleared', async () => {
@@ -228,7 +256,7 @@ describe('a save of a recipe', () => {
   });
 
   it('keeps the typed text after a failed save and saves on the second try', async () => {
-    createAction.mockRejectedValueOnce(new Error('offline'));
+    saveAction.mockRejectedValueOnce(new Error('offline'));
     type('Name', 'Borscht');
     type('Step 1', 'Chop');
 
@@ -241,11 +269,11 @@ describe('a save of a recipe', () => {
     await press('Save');
 
     expect(screen.queryByText(UNKNOWN_TEXT)).toBeNull();
-    expect(createAction).toHaveBeenCalledTimes(TWICE);
+    expect(saveAction).toHaveBeenCalledTimes(TWICE);
   });
 
   it('stores one recipe on a double click', async () => {
-    createAction.mockReturnValue(prepareDeferred<ActionState>().promise);
+    saveAction.mockReturnValue(prepareDeferred<ActionState>().promise);
     type('Name', 'Borscht');
     type('Step 1', 'Boil');
 
@@ -255,6 +283,53 @@ describe('a save of a recipe', () => {
     });
 
     expect(getButton('Save').disabled).toBe(true);
-    expect(createAction).toHaveBeenCalledOnce();
+    expect(saveAction).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the form of a stored recipe', () => {
+  beforeEach(() => {
+    renderForm({
+      id: 'recipe-1',
+      name: 'Borscht',
+      ingredientList: [{ id: 'egg', name: 'Egg', quantity: 0.5, unit: 'portions' }],
+      stepList: ['Chop', 'Boil'],
+      createdAt: '2027-01-01T00:00:00.000Z',
+      updatedAt: '2027-01-01T00:00:00.000Z',
+    });
+  });
+
+  it('opens with its values and sends the changed ones with its id', async () => {
+    expect(getField('Name').value).toBe('Borscht');
+    expect(getField('Amount of ingredient 1').value).toBe('0.5');
+    type('Step 2', 'Boil for an hour');
+
+    await press('Save');
+
+    expect(saveAction).toHaveBeenCalledExactlyOnceWith({
+      id: 'recipe-1',
+      values: {
+        name: 'Borscht',
+        ingredientList: [{ name: 'Egg', quantity: '0.5', unit: 'portions' }],
+        stepList: [{ text: 'Chop' }, { text: 'Boil for an hour' }],
+      },
+      locale: 'en',
+    });
+  });
+
+  it('leads back to the recipe with “Cancel”', () => {
+    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe(
+      '/recipes/recipe-1',
+    );
+  });
+
+  it('says that the recipe is gone and keeps what was typed', async () => {
+    saveAction.mockResolvedValue({ status: 'error', code: 'NOT_FOUND' });
+    type('Step 1', 'Slice');
+
+    await press('Save');
+
+    screen.getByText('This recipe no longer exists.');
+    expect(getStepTextList()).toEqual(['Slice', 'Boil']);
   });
 });

@@ -7,6 +7,7 @@ import { useRef } from 'react';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { ROUTES } from '@supertool/config/src/routes/routes';
+import { buildListPlaceQuery } from '@supertool/entities/src/transaction/model/list-place';
 import { useRouter } from '@supertool/lib/src/i18n-navigation/navigation';
 import { Dialog } from '@supertool/ui/src/dialog/Dialog';
 
@@ -14,7 +15,6 @@ import type { CreateDishAction } from '../api/create-create-dish-action';
 import type { UpdateDishAction } from '../api/create-update-dish-action';
 import type { DishListPlace } from '../model/parse-dishes-search-params';
 
-import { buildDishListQuery } from '../model/build-dish-list-query';
 import { useSaveDish } from './dish-form-provider/use-save-dish';
 import { DishForm } from './DishForm';
 import { DishFormContext } from './form-context/dish-form-context';
@@ -38,7 +38,7 @@ export const DishFormProvider: FC<PropsWithChildren<Props>> = ({
 
   const showPlace = (nextPlace: DishListPlace): void => {
     if (nextPlace.page !== place.page || nextPlace.search !== place.search) {
-      router.replace({ pathname: ROUTES.dishes, query: buildDishListQuery(nextPlace) });
+      router.replace({ pathname: ROUTES.dishes, query: buildListPlaceQuery(nextPlace) });
     }
   };
 

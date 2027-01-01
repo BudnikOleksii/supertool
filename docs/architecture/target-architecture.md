@@ -169,7 +169,7 @@ An entity is admitted when two or more slices use its types, rules or reads. Wit
 
 | Slice | Content | Why it is an entity |
 | --- | --- | --- |
-| `transaction` | Type constants (`income` / `expense`), the transactions-list URL contract (search-param names, redirect-query builder), date display helper, the shared `fetch-transactions` reader, `find-nearest-transaction-page` (the current page, or the last one when it has no rows) | Read by `transactions-list`, `transactions-by-category`, `analytics`, `transaction-form`, `transaction-delete`; `recurring-transactions-list` uses the type constants, the page param and the date helper; `recurring-transaction-form` uses the type constants and the page param; `recurring-transaction-manage` uses the page param; `transaction-delete` and `bulk-delete` look for the nearest page |
+| `transaction` | Type constants (`income` / `expense`), the transactions-list URL contract (search-param names, redirect-query builder), date display helper, the shared `fetch-transactions` reader, `find-nearest-transaction-page` (the current page, or the last one when it has no rows), `list-place` (the search and the page of a list in its address) | Read by `transactions-list`, `transactions-by-category`, `analytics`, `transaction-form`, `transaction-delete`; `recurring-transactions-list` uses the type constants, the page param and the date helper; `recurring-transaction-form` uses the type constants and the page param; `recurring-transaction-manage` uses the page param; `transaction-delete` and `bulk-delete` look for the nearest page; `dishes-manage` and `recipes-list` use `list-place` |
 | `recurring-transaction` | The shared `fetch-recurring-transactions` reader, `find-recurring-transaction-page` (the page of the list that holds a rule), `find-nearest-recurring-transaction-page` (the current page, or the last one when it has no rows), the search-param name of the status filter | Read by `recurring-transactions-list`; `recurring-transaction-form` and `recurring-transaction-manage` look for the page of a rule after a change; `recurring-transaction-manage` and `bulk-delete` look for the nearest page |
 | `category` | Two-level hierarchy helpers, label lookup, the `fetch-category-list` reader, the two-pane `CategoryPicker` | `CategoryPicker` is used by `transaction-form`, `recurring-transaction-form` and `transactions-list`; the hierarchy by `categories-manage` and `transactions-by-category`; the label by the lists, `recurring-transactions-list` included |
 | `diary-day` | The comparison of a total with the limit of its day, the link to a day | Used by `diary-manage` and `diary-week` |
@@ -202,9 +202,10 @@ Entities never import each other. Where a transaction row needs a category label
 | `diary-manage` | One day of the food diary: the way to another day, the total and the daily limit, the form for a dish, a new dish or one-off food, the entries with their edit and delete dialogs, record/update/delete actions, search-param parsing | `ui`, `api`, `model` |
 | `diary-week` | Seven days of the food diary with the total and the state of each, the way to another week, search-param parsing | `ui`, `api`, `model` |
 | `dishes-manage` | One page of the dishes with the search and the paging, the row with its delete dialog, one form for a new and a stored dish in a dialog above the list, create/update/delete actions, search-param parsing | `ui`, `api`, `model` |
-| `recipes-list` | One page of the recipes with their links, the empty and error texts, the paging, search-param parsing | `ui`, `api`, `model` |
+| `recipes-list` | One page of the recipes with their links, the search, the empty and error texts, the paging, the message after a deletion, search-param parsing | `ui`, `api`, `model` |
 | `recipe-view` | One recipe for reading, the message after its save, the single-recipe reader | `ui`, `api` |
-| `recipe-form` | The form of a recipe with its lists of ingredients and steps, its schema, request-body builder, create action, redirect to the stored recipe | `ui`, `api`, `model` |
+| `recipe-form` | The form of a recipe with its lists of ingredients and steps, its schema, request-body builder, one action that stores a new or a changed recipe, redirect to it | `ui`, `api`, `model` |
+| `recipe-delete` | The button with its confirmation, the delete action, redirect to the list | `ui`, `api` |
 | `profile` | Profile form (names), update-profile, update-locale | `ui`, `api`, `model` |
 | `delete-account` | Danger-zone section, type-to-confirm schema, delete-account action | `ui`, `api`, `model` |
 
@@ -240,7 +241,7 @@ One surface per screen group; a route file points at one public `ui` entry of a 
 | `diary` | `DiaryScreen`, the start page of Health and Food |
 | `week` | `WeekScreen`: a week of the food diary |
 | `dishes` | `DishesScreen` |
-| `recipes` | `RecipesScreen`, `RecipeNewScreen`, `RecipeScreen`, `RecipeNotFoundScreen` |
+| `recipes` | `RecipesScreen`, `RecipeNewScreen`, `RecipeScreen`, `RecipeEditScreen`, `RecipeNotFoundScreen` |
 | `dashboard` | `DashboardScreen` |
 | `transactions` | `TransactionsScreen`, `TransactionNewScreen`, `TransactionEditScreen`, `TransactionsByCategoryScreen`, `CategoryTransactionsScreen`, `TransactionsImportScreen` |
 | `recurring-transactions` | `RecurringTransactionsScreen`, `RecurringTransactionNewScreen`, `RecurringTransactionEditScreen` |
@@ -832,7 +833,7 @@ The current behaviour of the product is written down per **capability** in `docs
 | `onboarding` | `onboarding` | `onboarding`: `OnboardingScreen` |
 | `diary` | — (the start page; its day is `food-diary`) | `diary`: `DiaryScreen` |
 | `dishes` | `dishes-manage` | `dishes`: `DishesScreen` |
-| `recipes` | `recipes-list`, `recipe-view`, `recipe-form` | `recipes`: `RecipesScreen`, `RecipeNewScreen`, `RecipeScreen`, `RecipeNotFoundScreen` |
+| `recipes` | `recipes-list`, `recipe-view`, `recipe-form`, `recipe-delete` | `recipes`: `RecipesScreen`, `RecipeNewScreen`, `RecipeScreen`, `RecipeEditScreen`, `RecipeNotFoundScreen` |
 | `food-diary` | `diary-manage`, `diary-week` | `diary`: `DiaryScreen`, `week`: `WeekScreen` |
 | `dashboard` | `analytics` (the cards, recent transactions, the dashboard's period and type filters) | `dashboard`: `DashboardScreen` |
 | `transactions` | `transactions-list`, `transactions-by-category`, `transaction-form`, `transaction-delete`, `bulk-delete`, `period-select` | `transactions`: `TransactionsScreen`, `TransactionNewScreen`, `TransactionEditScreen`, `TransactionsByCategoryScreen`, `CategoryTransactionsScreen` |

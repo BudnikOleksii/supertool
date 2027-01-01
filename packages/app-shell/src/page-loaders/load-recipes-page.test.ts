@@ -42,9 +42,15 @@ describe('loadRecipesPage', () => {
   it('reads the place from the address, also before the onboarding of Money Tracker', async () => {
     me.mockResolvedValue(NEW_USER_PROFILE);
 
-    expect(await loadRecipesPage({ locale: LOCALE, searchParams: { page: '2' } })).toEqual({
+    expect(
+      await loadRecipesPage({
+        locale: LOCALE,
+        searchParams: { search: 'борщ', page: '2', deleted: 'true' },
+      }),
+    ).toEqual({
       recipesApi: PORTS.backendApi.recipes,
-      place: { page: 2 },
+      place: { search: 'борщ', page: 2 },
+      isDeleted: true,
     });
     expect(redirect).not.toHaveBeenCalled();
   });

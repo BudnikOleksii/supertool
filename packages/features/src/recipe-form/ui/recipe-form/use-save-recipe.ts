@@ -3,10 +3,15 @@ import { useRef, useState, useTransition } from 'react';
 
 import { requestAction } from '@supertool/lib/src/i18n-navigation/request-action';
 
-import type { CreateRecipeAction } from '../../api/create-create-recipe-action';
+import type { SaveRecipeAction } from '../../api/create-save-recipe-action';
 import type { RecipeFormValues } from '../../model/recipe-form-schema';
 
-export const useSaveRecipe = (createAction: CreateRecipeAction) => {
+interface UseSaveRecipeParams {
+  id: string | null;
+  saveAction: SaveRecipeAction;
+}
+
+export const useSaveRecipe = ({ id, saveAction }: UseSaveRecipeParams) => {
   const locale = useLocale();
   const isSavingRef = useRef(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -23,7 +28,7 @@ export const useSaveRecipe = (createAction: CreateRecipeAction) => {
 
     isSavingRef.current = true;
     startTransition(async () => {
-      const result = await requestAction(async () => createAction({ values, locale }));
+      const result = await requestAction(async () => saveAction({ id, values, locale }));
       isSavingRef.current = false;
 
       if (result.status === 'error') {

@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
@@ -16,9 +16,13 @@ const EMPTY_COUNT = 0;
 
 interface Props {
   recipe: RecipeResponseDto;
+  renderActions?: () => ReactNode;
 }
 
-export const RecipeView: FC<Props> = ({ recipe: { name, ingredientList, stepList } }) => {
+export const RecipeView: FC<Props> = ({
+  recipe: { name, ingredientList, stepList },
+  renderActions,
+}) => {
   const translate = useTranslations(I18N_NAMESPACE.recipeView);
   const ingredientsTitleId = useId();
   const stepsTitleId = useId();
@@ -28,9 +32,12 @@ export const RecipeView: FC<Props> = ({ recipe: { name, ingredientList, stepList
 
   return (
     <article className={styles.container}>
-      <Typography variant="title-l" tag="h1" className={styles.text}>
-        {name}
-      </Typography>
+      <header className={styles.header}>
+        <Typography variant="title-l" tag="h1" className={styles.text}>
+          {name}
+        </Typography>
+        {renderActions?.()}
+      </header>
 
       {ingredientList.length > EMPTY_COUNT && (
         <section aria-labelledby={ingredientsTitleId} className={styles.section}>

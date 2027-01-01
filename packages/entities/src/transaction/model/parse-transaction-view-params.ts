@@ -9,6 +9,7 @@ import { normalizeSearchParam } from '@supertool/core/src/primitives/search-para
 
 import type { TransactionViewParams } from './build-transactions-redirect-query';
 
+import { parseSearchParam } from './parse-search-param';
 import {
   CATEGORY_SEARCH_PARAM,
   SEARCH_SEARCH_PARAM,
@@ -18,15 +19,10 @@ import {
 } from './search-params';
 import { TRANSACTION_TYPE_LIST } from './transaction-type';
 
-const SEARCH_CLAMP_START = 0;
-
 const findListed = <TValue extends string>(
   valueList: readonly TValue[],
   value: string | undefined,
 ): TValue | undefined => valueList.find((listedValue) => listedValue === value);
-
-const parseSearch = (value: string | undefined): string | undefined =>
-  value?.trim().slice(SEARCH_CLAMP_START, TRANSACTION_SEARCH_MAX_LENGTH) || undefined;
 
 export const parseTransactionViewParams = (
   searchParams: Record<string, string | string[] | undefined>,
@@ -36,7 +32,7 @@ export const parseTransactionViewParams = (
   return {
     type: findListed(TRANSACTION_TYPE_LIST, getParam(TYPE_SEARCH_PARAM)),
     categoryId: getParam(CATEGORY_SEARCH_PARAM)?.trim() || undefined,
-    search: parseSearch(getParam(SEARCH_SEARCH_PARAM)),
+    search: parseSearchParam(getParam(SEARCH_SEARCH_PARAM), TRANSACTION_SEARCH_MAX_LENGTH),
     sortBy: findListed(TRANSACTION_SORT_BY_LIST, getParam(SORT_BY_SEARCH_PARAM)) ?? DEFAULT_SORT_BY,
     sortOrder:
       findListed(TRANSACTION_SORT_ORDER_LIST, getParam(SORT_ORDER_SEARCH_PARAM)) ??
