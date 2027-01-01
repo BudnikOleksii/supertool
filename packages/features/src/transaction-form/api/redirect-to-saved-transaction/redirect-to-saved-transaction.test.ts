@@ -148,6 +148,7 @@ const SAME_ORDER = 0;
 const BEFORE = -1;
 const AFTER = 1;
 const COUNT_LIMIT = 1;
+const FAILED_READ_COUNT = 1;
 const MATCHING_ROW = { type: 'expense', categoryId: 'category-1', note: 'Morning coffee' } as const;
 const ALL_MONTHS_QUERY = { period: '2024-11', allMonths: 'true', ...VIEW };
 
@@ -176,7 +177,7 @@ const buildHiddenRowList = (date: string): Omit<StoredRow, 'amount'>[] => [
   ...buildRowList(date, HIDDEN_ROW_COUNT, { id: '-note', note: 'Tea' }),
 ];
 
-const HISTORY: StoredRow[] = [
+const HISTORY_ROW_LIST: StoredRow[] = [
   ...buildRowList(NEWER_DATE, NEWER_ROW_COUNT),
   ...buildRowList(DATE, ROW_COUNT_OF_DATE),
   ...buildRowList(OLDER_DATE, OLDER_ROW_COUNT),
@@ -223,7 +224,7 @@ const answerLikeApi = (rowList: StoredRow[]): void => {
 };
 
 const failToAnswer = (checkIsFailing: (query: TransactionListQuery) => boolean): void => {
-  answerLikeApi(HISTORY);
+  answerLikeApi(HISTORY_ROW_LIST);
   const answer = findAll.getMockImplementation();
   findAll.mockImplementation(async (query) => {
     if (answer === undefined || checkIsFailing(query)) {
@@ -289,7 +290,7 @@ describe('redirectToSavedTransaction with all months on', () => {
   ] as const)(
     'opens the page of row $index of the day by $sortBy, $sortOrder',
     async ({ sortBy, sortOrder, index, query }) => {
-      answerLikeApi(HISTORY);
+      answerLikeApi(HISTORY_ROW_LIST);
 
       expect(await redirectToAllMonths({ id: buildRowId(DATE, index), sortBy, sortOrder })).toEqual(
         prepareRedirect({ ...ALL_MONTHS_QUERY, sortBy, sortOrder, ...query }),
@@ -304,7 +305,7 @@ describe('redirectToSavedTransaction with all months on', () => {
   ] as const)(
     'reads the day and counts the rows before it, $sortOrder',
     async ({ sortOrder, bound }) => {
-      answerLikeApi(HISTORY);
+      answerLikeApi(HISTORY_ROW_LIST);
       const view = { ...VIEW, sortBy: 'date', sortOrder };
 
       await redirectToAllMonths({ id: buildRowId(DATE, READ_SIZE), sortOrder });
@@ -322,7 +323,7 @@ describe('redirectToSavedTransaction with all months on', () => {
     { date: getMaxSelectableDate(), sortOrder: 'desc', query: {} },
     { date: getMaxSelectableDate(), sortOrder: 'asc', query: { page: '4' } },
   ] as const)('finds a row of $date, $sortOrder', async ({ date, sortOrder, query }) => {
-    answerLikeApi([...HISTORY, { ...MATCHING_ROW, id: 'edge', date, amount: '1.00' }]);
+    answerLikeApi([...HISTORY_ROW_LIST, { ...MATCHING_ROW, id: 'edge', date, amount: '1.00' }]);
 
     expect(await redirectToAllMonths({ id: 'edge', date, sortOrder })).toEqual(
       prepareRedirect({ ...ALL_MONTHS_QUERY, sortBy: 'date', sortOrder, ...query }),
@@ -330,7 +331,7 @@ describe('redirectToSavedTransaction with all months on', () => {
   });
 
   it('names no month when the address of the form had none', async () => {
-    answerLikeApi(HISTORY);
+    answerLikeApi(HISTORY_ROW_LIST);
 
     expect(await redirectToAllMonths({ id: ID_ON_SECOND_PAGE, period: undefined })).toEqual(
       prepareRedirect({
@@ -350,7 +351,7 @@ describe('redirectToSavedTransaction to the first page of all months', () => {
   });
 
   it('reads nothing when the type of the row is not the one of the view', async () => {
-    answerLikeApi(HISTORY);
+    answerLikeApi(HISTORY_ROW_LIST);
 
     expect(await redirectToAllMonths({ id: ID_ON_SECOND_PAGE, type: 'income' })).toEqual(
       prepareRedirect({ ...ALL_MONTHS_QUERY, sortBy: 'date', sortOrder: 'desc' }),
@@ -366,7 +367,7 @@ describe('redirectToSavedTransaction to the first page of all months', () => {
   ] as const)(
     'reads only the day when the $reason hides the row, by $sortBy',
     async ({ reason, sortBy }) => {
-      answerLikeApi(HISTORY);
+      answerLikeApi(HISTORY_ROW_LIST);
 
       expect(
         await redirectToAllMonths({
@@ -403,7 +404,9 @@ describe('redirectToSavedTransaction to the first page of all months', () => {
     expect(await redirectToAllMonths({ id: ID_ON_LATER_PAGE, sortBy })).toEqual(
       prepareRedirect({ ...ALL_MONTHS_QUERY, sortBy, sortOrder: 'desc' }),
     );
-    expect(findAll.mock.calls.filter(([query]) => checkIsFailing(query))).toHaveLength(FIRST_PAGE);
+    expect(findAll.mock.calls.filter(([query]) => checkIsFailing(query))).toHaveLength(
+      FAILED_READ_COUNT,
+    );
     expect(revalidatePath).toHaveBeenCalledOnce();
   });
 });
