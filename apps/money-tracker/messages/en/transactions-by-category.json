@@ -4,6 +4,11 @@
   "viewCategory": "View {category} transactions",
   "typeIncome": "Income",
   "typeExpense": "Expense",
+  "monthlyLimit": {
+    "left": "{amount} left of {limit}",
+    "over": "{amount} over the limit of {limit}",
+    "otherCurrency": "Limit set in {currency}"
+  },
   "empty": {
     "title": "No categories yet",
     "description": "Once you add a category, it will show up here with its total for the month."

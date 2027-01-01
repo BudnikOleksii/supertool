@@ -1,0 +1,12 @@
+.text {
+  flex-basis: 100%;
+
+  min-width: 0;
+
+  color: var(--on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.over {
+  color: var(--error);
+}

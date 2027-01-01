@@ -51,6 +51,11 @@ export const MESSAGES = {
     viewCategory: 'View {category} transactions',
     typeIncome: 'Income',
     typeExpense: 'Expense',
+    monthlyLimit: {
+      left: '{amount} left of {limit}',
+      over: '{amount} over the limit of {limit}',
+      otherCurrency: 'Limit set in {currency}',
+    },
   },
   periodSelect: {
     previous: 'Previous month',

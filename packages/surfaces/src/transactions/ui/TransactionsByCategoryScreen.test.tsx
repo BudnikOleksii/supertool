@@ -41,6 +41,7 @@ const FOOD = {
   type: 'expense',
   total: '420.00',
   transactionCount: 12,
+  monthlyLimit: null,
 } as const;
 const CAFE = {
   ...FOOD,

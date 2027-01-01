@@ -10,6 +10,7 @@ export const ANALYTICS_ENDPOINT = {
   topCategories: 'top-categories',
   dailySpending: 'daily-spending',
   byCategory: 'by-category',
+  byCategoryWithLimits: 'by-category-with-limits',
 } as const;
 
 export type AnalyticsEndpoint = ObjectValuesUnion<typeof ANALYTICS_ENDPOINT>;

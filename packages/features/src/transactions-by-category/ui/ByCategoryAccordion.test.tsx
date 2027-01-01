@@ -10,20 +10,10 @@ import { formatAmount } from '@supertool/core/src/primitives/money/format-amount
 import { createFakeBackendApi } from '@supertool/port-fakes/src/create-fake-backend-api';
 
 import { ByCategoryAccordion } from './ByCategoryAccordion';
+import { TestMessages } from './test-support/TestMessages';
 
 vi.mock('next-intl/server', () => ({
-  getTranslations: async () =>
-    Object.assign(
-      (key: string, values?: Record<string, unknown>) =>
-        values && 'count' in values
-          ? `count:${String(values.count)}`
-          : [key, ...Object.values(values ?? {})].join(' '),
-      { has: () => true },
-    ),
-}));
-
-vi.mock('./ByCategoryAccordion.module.scss', () => ({
-  default: new Proxy({}, { get: (_target, key) => key }),
+  getTranslations: async () => (key: string) => key,
 }));
 
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', () => ({
@@ -60,6 +50,7 @@ const buildNode = (over: Partial<ByCategoryNodeDto>): ByCategoryNodeDto => ({
   type: 'expense',
   total: '0.00',
   transactionCount: 0,
+  monthlyLimit: null,
   ...over,
 });
 
@@ -89,19 +80,19 @@ describe('ByCategoryAccordion', () => {
   it('renders each top-level category with its formatted total and count', async () => {
     getByCategory.mockResolvedValue({ categories: CATEGORY_LIST, currency: 'USD' });
 
-    render(await renderAccordion(PROPS));
+    render(await renderAccordion(PROPS), { wrapper: TestMessages });
 
     expect(screen.getByText('Food')).toBeTruthy();
     expect(screen.getByText('Salary')).toBeTruthy();
     expect(screen.getByText(formatAmount('420.00', 'USD', LOCALE))).toBeTruthy();
     expect(screen.getByText(formatAmount('3000.00', 'USD', LOCALE))).toBeTruthy();
-    expect(screen.getByText('count:12')).toBeTruthy();
+    expect(screen.getByText('12 transactions')).toBeTruthy();
   });
 
   it('reveals child categories with their own totals when a parent is expanded', async () => {
     getByCategory.mockResolvedValue({ categories: CATEGORY_LIST, currency: 'USD' });
 
-    render(await renderAccordion(PROPS));
+    render(await renderAccordion(PROPS), { wrapper: TestMessages });
 
     fireEvent.click(screen.getByRole('button', { name: /Food/u }));
 
@@ -112,7 +103,7 @@ describe('ByCategoryAccordion', () => {
   it('makes no heading of a category or of its total', async () => {
     getByCategory.mockResolvedValue({ categories: CATEGORY_LIST, currency: 'USD' });
 
-    render(await renderAccordion(PROPS));
+    render(await renderAccordion(PROPS), { wrapper: TestMessages });
     fireEvent.click(screen.getByRole('button', { name: /Food/u }));
 
     screen.getByText(formatAmount('420.00', 'USD', LOCALE));
@@ -124,7 +115,7 @@ describe('ByCategoryAccordion', () => {
   it('renders the empty state when there are no categories', async () => {
     getByCategory.mockResolvedValue({ categories: [], currency: 'USD' });
 
-    render(await renderAccordion(PROPS));
+    render(await renderAccordion(PROPS), { wrapper: TestMessages });
 
     screen.getByRole('heading', { level: 2, name: 'empty.title' });
   });
@@ -132,26 +123,26 @@ describe('ByCategoryAccordion', () => {
   it('marks every top-level category with its type', async () => {
     getByCategory.mockResolvedValue({ categories: CATEGORY_LIST, currency: 'USD' });
 
-    render(await renderAccordion(PROPS));
+    render(await renderAccordion(PROPS), { wrapper: TestMessages });
 
-    screen.getByRole('button', { name: /^Food\s*typeExpense/u });
-    expect(screen.getAllByText('typeIncome')).toHaveLength(ONE_ROW);
+    screen.getByRole('button', { name: /^Food\s*Expense/u });
+    expect(screen.getAllByText('Income')).toHaveLength(ONE_ROW);
   });
 
   it('offers nothing to expand on a category without children', async () => {
     getByCategory.mockResolvedValue({ categories: CATEGORY_LIST, currency: 'USD' });
 
-    render(await renderAccordion(PROPS));
+    render(await renderAccordion(PROPS), { wrapper: TestMessages });
 
     expect(screen.getAllByRole('button')).toHaveLength(ONE_ROW);
     expect(screen.queryByRole('button', { name: /Salary/u })).toBeNull();
-    screen.getByRole('link', { name: 'viewCategory Salary' });
+    screen.getByRole('link', { name: 'View Salary transactions' });
   });
 
   it('asks for a default currency when the user has none', async () => {
     getByCategory.mockResolvedValue({ categories: CATEGORY_LIST, currency: '' });
 
-    render(await renderAccordion(PROPS));
+    render(await renderAccordion(PROPS), { wrapper: TestMessages });
 
     screen.getByRole('heading', { level: 2, name: 'noCurrency.title' });
     screen.getByText('noCurrency.description');
@@ -161,7 +152,7 @@ describe('ByCategoryAccordion', () => {
   it('renders the error state when the request fails', async () => {
     getByCategory.mockRejectedValue(FAILURE);
 
-    render(await renderAccordion(PROPS));
+    render(await renderAccordion(PROPS), { wrapper: TestMessages });
 
     screen.getByRole('heading', { level: 2, name: 'error.title' });
   });
