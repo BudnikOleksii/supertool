@@ -65,3 +65,8 @@ export const holdDeletedDish = async (pool: Pool, dishId: string): Promise<HeldR
 
 export const holdPerson = async (pool: Pool, userId: string): Promise<HeldRow> =>
   holdRow(pool, 'SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE', [userId]);
+
+export const holdStoredCategory = async (pool: Pool, categoryId: string): Promise<HeldRow> =>
+  holdRow(pool, 'SELECT id FROM transaction_categories WHERE id = $1 FOR NO KEY UPDATE', [
+    categoryId,
+  ]);

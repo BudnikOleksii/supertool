@@ -7,6 +7,7 @@ export const buildCategory = (override: Partial<CategoryResponseDto>): CategoryR
   name: 'Name',
   type: 'expense',
   parentId: null,
+  monthlyLimit: null,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
   ...override,

@@ -33,6 +33,7 @@ const buildCategory = (
   name,
   type: 'expense',
   parentId: null,
+  monthlyLimit: null,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
   ...override,

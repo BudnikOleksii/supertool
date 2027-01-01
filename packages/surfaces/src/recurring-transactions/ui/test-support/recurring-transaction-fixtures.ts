@@ -13,6 +13,7 @@ export const RENT_CATEGORY: CategoryResponseDto = {
   name: 'Rent',
   type: 'expense',
   parentId: null,
+  monthlyLimit: null,
   ...TIMESTAMPS,
 };
 

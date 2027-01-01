@@ -9,8 +9,15 @@ const TIMESTAMPS = {
 };
 
 export const CATEGORY_LIST: CategoryResponseDto[] = [
-  { id: 'rent', name: 'Rent', type: 'expense', parentId: null, ...TIMESTAMPS },
-  { id: 'salary', name: 'Salary', type: 'income', parentId: null, ...TIMESTAMPS },
+  { id: 'rent', name: 'Rent', type: 'expense', parentId: null, monthlyLimit: null, ...TIMESTAMPS },
+  {
+    id: 'salary',
+    name: 'Salary',
+    type: 'income',
+    parentId: null,
+    monthlyLimit: null,
+    ...TIMESTAMPS,
+  },
 ];
 
 export const RULE: RecurringTransactionResponseDto = {

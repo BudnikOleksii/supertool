@@ -56,7 +56,7 @@ Each spec file, except `build-output.integration.spec.ts`, `database-outage.inte
 | `recurring-rules.ts` | on top of `fixed-date-api.ts`: accounts, rules and their transactions, `changeRule`, `refuseAmount` (Postgres refuses a transaction), `holdRule` (locks the row of a rule), and `signInOn`, which moves the date and signs in |
 | `run-migrations-before.ts` | `runMigrationsBefore({ databaseUrl, tag })`: applies only the migrations before the one with the tag, for a spec that checks what a migration does to stored rows |
 | `wait-for-blocked-connections.ts` | `waitForBlockedConnections(pool, count)`: waits until exactly that many connections of the database wait for a lock and returns their pids; `waitUntilFound` polls any other state until a deadline. Use them instead of a fixed sleep in a test of a race: a connection of the test holds the lock, and releases it when the others are blocked |
-| `hold-rows.ts` | `holdCategory`, `holdImportedTransaction` and `holdRecurringTransaction`: insert a row in an open database transaction, so an import that inserts the same row, or a delete of its category, waits until `commit` or `rollback` |
+| `hold-rows.ts` | `holdCategory`, `holdImportedTransaction` and `holdRecurringTransaction`: insert a row in an open database transaction, so an import that inserts the same row, or a delete of its category, waits until `commit` or `rollback`; `holdStoredCategory` locks a category that exists, so its updates wait in the order in which they were sent |
 | `decimal-safe-sums.ts` | sums of money per currency computed with `decimal.js`, for assertions that must not use floats |
 
 Skeleton (the full example is `apps/api/test/integration/users-profile.integration.spec.ts`):

@@ -36,6 +36,7 @@ const LONG_SUBCATEGORY_NAME = 'Workshops and conference talks';
 const buildCategory = (override: Pick<Category, 'id' | 'name'> & Partial<Category>): Category => ({
   type: 'expense',
   parentId: null,
+  monthlyLimit: null,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
   ...override,

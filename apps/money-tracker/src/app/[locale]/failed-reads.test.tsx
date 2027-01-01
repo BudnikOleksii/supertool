@@ -67,7 +67,16 @@ const BODY_BY_PATH = new Map<string, unknown>([
   ],
   [
     API_PATH.categoryList,
-    [{ id: 'category-1', name: 'Food', type: 'expense', parentId: null, ...TIMESTAMPS }],
+    [
+      {
+        id: 'category-1',
+        name: 'Food',
+        type: 'expense',
+        parentId: null,
+        monthlyLimit: null,
+        ...TIMESTAMPS,
+      },
+    ],
   ],
   [
     API_PATH.transaction,
