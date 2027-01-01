@@ -24,7 +24,6 @@ import { clickWithPressTime, countSaves, getFieldMessageList } from '../support/
 
 const ADD_ANOTHER = 'Save and add another';
 const ADD = 'Add transaction';
-const PRESS_TIME_MS = 80;
 const DATE_START = 0;
 const DATE_LENGTH = 'YYYY-MM-DD'.length;
 const ONE_DAY_MS = 86_400_000;
@@ -54,6 +53,7 @@ const LANGUAGE_LIST = [
     category: 'Category',
     buttonNameList: [ADD_ANOTHER, ADD],
     cancel: 'Cancel',
+    done: 'Done',
     addAnother: ADD_ANOTHER,
     savedStart: 'Saved: UAH 250.00, ',
   },
@@ -64,6 +64,7 @@ const LANGUAGE_LIST = [
     category: 'Категорія',
     buttonNameList: ['Зберегти й додати ще', 'Додати транзакцію'],
     cancel: 'Скасувати',
+    done: 'Готово',
     addAnother: 'Зберегти й додати ще',
     savedStart: 'Збережено: 250,00 ₴, ',
   },
@@ -119,6 +120,11 @@ const expectWholeButton = async (page: Page, button: Locator): Promise<void> => 
   expect(await checkIsInside(button, page.locator('form'))).toBe(true);
 };
 
+const expectWholeButtons = async (page: Page, buttonList: Locator[]): Promise<void> => {
+  await Promise.all(buttonList.map((button) => expectWholeButton(page, button)));
+  expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
+};
+
 test.describe('save and add another', () => {
   test.beforeEach(async ({ page }) => {
     await importSampleTransactions(page);
@@ -149,13 +155,13 @@ test.describe('save and add another', () => {
     );
   });
 
-  test('shows the saved transaction after "Cancel", and starts again with today', async ({
+  test('shows the saved transaction after "Done", and starts again with today', async ({
     page,
   }) => {
     await openSampleTransactionList(page);
     await page.getByRole('main').getByRole('link', { name: ADD }).click();
     await fillMarchAndStay(page);
-    await page.getByRole('link', { name: 'Cancel' }).click({ delay: PRESS_TIME_MS });
+    await clickWithPressTime(page, 'Done');
     await expect(page).toHaveURL(new RegExp(`/transactions\\?period=${SAMPLE_PERIOD}`));
     await expect(getRow(page, 'UAH 64.00')).toHaveCount(ONCE);
 
@@ -281,7 +287,7 @@ test.describe('save and add another', () => {
     await expect(page.getByLabel('Note')).toHaveValue('typed note');
 
     await restoreConnection(page);
-    await page.getByRole('link', { name: 'Cancel' }).click();
+    await clickWithPressTime(page, 'Done');
     await expect(getRow(page, 'UAH 64.00')).toHaveCount(ONCE);
     await expect(getRow(page, 'UAH 65.00')).toHaveCount(NONE);
   });
@@ -329,20 +335,40 @@ test.describe('save and add another', () => {
     });
   }
 
-  for (const { language, path, buttonNameList, cancel } of LANGUAGE_LIST) {
+  for (const {
+    language,
+    path,
+    amount,
+    category,
+    buttonNameList,
+    cancel,
+    done,
+    addAnother,
+  } of LANGUAGE_LIST) {
     for (const viewport of VIEWPORT_LIST) {
       test(`shows the whole text of every button in ${language} at ${viewport.width} px`, async ({
         page,
       }) => {
         await page.setViewportSize(viewport);
         await page.goto(path);
-        const buttonList = [
+        const saveButtonList = buttonNameList.map((name) => page.getByRole('button', { name }));
+        await expectWholeButtons(page, [
           page.getByRole('link', { name: cancel }),
-          ...buttonNameList.map((name) => page.getByRole('button', { name })),
-        ];
+          ...saveButtonList,
+        ]);
 
-        await Promise.all(buttonList.map((button) => expectWholeButton(page, button)));
-        expect(await checkHasSideOverflow(page.locator('html'))).toBe(false);
+        await page.getByLabel(amount).fill('250');
+        await chooseLongCategory(page, {
+          trigger: page.getByRole('combobox', { name: category }),
+          listName: category,
+          category: { main: 'Groceries', sub: 'Market' },
+        });
+        await clickWithPressTime(page, addAnother);
+
+        await expectWholeButtons(page, [
+          page.getByRole('button', { name: done, exact: true }),
+          ...saveButtonList,
+        ]);
       });
     }
   }

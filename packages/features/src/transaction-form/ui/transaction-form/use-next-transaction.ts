@@ -9,11 +9,11 @@ interface UseNextTransactionParams extends Pick<
   UseFormReturn<TransactionFormValues>,
   'register' | 'getValues' | 'reset'
 > {
-  state: TransactionFormState;
+  result: TransactionFormState;
 }
 
 export const useNextTransaction = ({
-  state,
+  result,
   register,
   getValues,
   reset,
@@ -23,7 +23,7 @@ export const useNextTransaction = ({
   const amountField = register('amount');
 
   useLayoutEffect(() => {
-    if (state.status !== 'saved') {
+    if (result.status !== 'saved') {
       return;
     }
 
@@ -31,7 +31,7 @@ export const useNextTransaction = ({
     reset({ type, currency, date, amount: '', categoryId: '', note: '' });
     amountInputRef.current?.focus();
     statusRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [state, getValues, reset]);
+  }, [result, getValues, reset]);
 
   return {
     statusRef,

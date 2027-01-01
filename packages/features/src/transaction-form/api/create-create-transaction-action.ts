@@ -53,6 +53,8 @@ const stayInForm = (transaction: TransactionResponseDto, locale: string): Transa
   return {
     status: 'saved',
     transaction: {
+      id: transaction.id,
+      type: transaction.type,
       amountText: formatAmount(transaction.amount, transaction.currency, locale),
       categoryLabel: getCategoryLabel(transaction),
       date: transaction.date,

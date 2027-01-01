@@ -4,7 +4,10 @@ import { setRequestLocale } from 'next-intl/server';
 
 import { preparePageMetadata } from '@supertool/app-shell/src/document/prepare-page-metadata';
 import { loadTransactionNewPage } from '@supertool/app-shell/src/page-loaders/load-transaction-new-page';
-import { createTransaction } from '@supertool/app-shell/src/server-actions/transaction-form';
+import {
+  createTransaction,
+  openSavedTransaction,
+} from '@supertool/app-shell/src/server-actions/transaction-form';
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
 import { TransactionNewScreen } from '@supertool/surfaces/src/transactions/ui/TransactionNewScreen';
 
@@ -33,6 +36,7 @@ const NewTransactionPage: FC<Props> = async (props) => {
       view={view}
       listQuery={listQuery}
       createTransactionAction={createTransaction}
+      openSavedTransactionAction={openSavedTransaction}
     />
   );
 };

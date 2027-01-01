@@ -1,9 +1,10 @@
 import type { ComponentProps, ReactElement } from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { CreateTransactionAction } from '@supertool/features/src/transaction-form/api/create-create-transaction-action';
+import type { OpenSavedTransactionAction } from '@supertool/features/src/transaction-form/api/create-open-saved-transaction-action';
 
 import { buildTransaction, FOOD_CATEGORY } from './test-support/build-transaction';
 import { TestMessages } from './test-support/TestMessages';
@@ -16,14 +17,22 @@ vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn() }));
 vi.mock('@supertool/lib/src/i18n-navigation/navigation', async () => {
   const { TestLink } = await import('./test-support/TestLink');
 
-  return { Link: TestLink };
+  return { Link: TestLink, useRouter: () => ({ push: vi.fn() }) };
 });
 
 const VIEW = { type: 'expense', sortBy: 'amount', sortOrder: 'asc' } as const;
 const LIST_QUERY = { period: '2025-02', page: '3' };
 const COPIED_TRANSACTION = buildTransaction();
+const SAVED_TRANSACTION = {
+  id: 'transaction-9',
+  type: 'expense',
+  amountText: 'UAH 250.00',
+  categoryLabel: 'Food',
+  date: '2026-12-30',
+} as const;
 
 const createTransaction = vi.fn<CreateTransactionAction>();
+const openSavedTransaction = vi.fn<OpenSavedTransactionAction>();
 
 const buildScreen = (
   override: Partial<ComponentProps<typeof TransactionNewScreen>> = {},
@@ -35,6 +44,7 @@ const buildScreen = (
     view={VIEW}
     listQuery={LIST_QUERY}
     createTransactionAction={createTransaction}
+    openSavedTransactionAction={openSavedTransaction}
     {...override}
   />
 );
@@ -78,6 +88,24 @@ describe('TransactionNewScreen', () => {
     });
   });
 
+  it('opens the transaction saved last with the action of its host', async () => {
+    createTransaction.mockResolvedValue({ status: 'saved', transaction: SAVED_TRANSACTION });
+    openSavedTransaction.mockRejectedValue(new TypeError('Failed to fetch'));
+    renderScreen({ copyFromResult: { status: 'success', transaction: COPIED_TRANSACTION } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save and add another' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Done' }));
+
+    await waitFor(() => {
+      expect(openSavedTransaction).toHaveBeenCalledExactlyOnceWith({
+        transaction: { id: 'transaction-9', date: '2026-12-30', type: 'expense' },
+        view: VIEW,
+        listPeriod: { isAllMonths: false, period: '2025-02' },
+        locale: 'en',
+      });
+    });
+  });
+
   it('opens a blank form when the transaction to copy no longer exists', () => {
     renderScreen({ copyFromResult: { status: 'notFound' } });
 
@@ -116,7 +144,7 @@ describe('TransactionNewScreen', () => {
       } as const;
       createTransaction.mockResolvedValue({
         status: 'saved',
-        transaction: { amountText: 'UAH 250.00', categoryLabel: 'Food', date: '2026-12-30' },
+        transaction: SAVED_TRANSACTION,
       });
       const { rerender } = renderScreen(copy);
       fireEvent.click(screen.getByRole('button', { name: 'Save and add another' }));

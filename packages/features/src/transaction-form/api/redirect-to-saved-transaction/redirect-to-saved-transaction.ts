@@ -11,16 +11,14 @@ import type { TransactionType } from '@supertool/core/src/api-contract/types.gen
 import type { TransactionsApi } from '@supertool/core/src/ports/backend-api';
 import { addCalendarDays } from '@supertool/core/src/primitives/date/add-calendar-days';
 import type { ListPeriodFromAddress } from '@supertool/entities/src/period/model/list-period';
-import {
-  buildPeriodQuery,
-  getListDateRange,
-} from '@supertool/entities/src/period/model/list-period';
+import { getListDateRange } from '@supertool/entities/src/period/model/list-period';
 import type { MonthDateRange } from '@supertool/entities/src/period/model/period';
 import { getPeriodFromDate } from '@supertool/entities/src/period/model/period';
 import { fetchTransactions } from '@supertool/entities/src/transaction/api/fetch-transactions';
 import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
-import { buildTransactionsRedirectQuery } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import { redirect } from '@supertool/lib/src/i18n-navigation/navigation';
+
+import { buildSavedTransactionQuery } from '../../model/build-saved-transaction-query';
 
 const NEXT_PAGE_STEP = 1;
 const ONE_DAY = 1;
@@ -132,10 +130,7 @@ export const redirectToSavedTransaction = async ({
   return redirect({
     href: {
       pathname: ROUTES.transactions,
-      query: {
-        ...buildPeriodQuery(listPeriod.isAllMonths ? listPeriod : periodOfDate),
-        ...buildTransactionsRedirectQuery(page, view),
-      },
+      query: buildSavedTransactionQuery({ date, listPeriod, view, page }),
     },
     locale,
   });

@@ -7,6 +7,7 @@ import { ROUTES } from '@supertool/config/src/routes/routes';
 import type { FetchCategoryListResult } from '@supertool/entities/src/category/api/fetch-category-list';
 import type { TransactionViewParams } from '@supertool/entities/src/transaction/model/build-transactions-redirect-query';
 import type { CreateTransactionAction } from '@supertool/features/src/transaction-form/api/create-create-transaction-action';
+import type { OpenSavedTransactionAction } from '@supertool/features/src/transaction-form/api/create-open-saved-transaction-action';
 import type { FetchTransactionResult } from '@supertool/features/src/transaction-form/api/fetch-transaction';
 import { TransactionForm } from '@supertool/features/src/transaction-form/ui/TransactionForm';
 import { Link } from '@supertool/lib/src/i18n-navigation/navigation';
@@ -25,6 +26,7 @@ interface Props {
   view: TransactionViewParams;
   listQuery: Record<string, string>;
   createTransactionAction: CreateTransactionAction;
+  openSavedTransactionAction: OpenSavedTransactionAction;
 }
 
 const EMPTY_CATEGORY_COUNT = 0;
@@ -36,6 +38,7 @@ export const TransactionNewScreen: FC<Props> = ({
   view,
   listQuery,
   createTransactionAction,
+  openSavedTransactionAction,
 }) => {
   const translate = useTranslations(`${I18N_NAMESPACE.transactionsSurface}.new`);
 
@@ -63,6 +66,7 @@ export const TransactionNewScreen: FC<Props> = ({
     return (
       <TransactionForm
         createAction={createTransactionAction}
+        openSavedAction={openSavedTransactionAction}
         categoryList={categoryList}
         defaultCurrency={defaultCurrency}
         view={view}
