@@ -6,8 +6,10 @@ import type {
   RecipeIngredientResponseDto,
   RecipeResponseDto,
 } from '@supertool/core/src/api-contract/types.gen';
+import type { StoreDishResult } from '@supertool/entities/src/dish/api/store-dish';
 import { buildDish } from '@supertool/port-fakes/src/build-dish';
 import { buildRecipeIngredient } from '@supertool/port-fakes/src/build-recipe-ingredient';
+import { prepareDeferred } from '@supertool/port-fakes/src/prepare-deferred';
 import { UNKNOWN_RECIPE_CALORIES } from '@supertool/port-fakes/src/unknown-recipe-calories';
 
 import type { AddProductAction } from '../api/create-add-product-action';
@@ -274,6 +276,9 @@ const openDialog = async (): Promise<void> => {
 const getInDialog = (label: string): HTMLInputElement =>
   within(screen.getByRole('dialog')).getByLabelText<HTMLInputElement>(label);
 
+const getInDialogButton = (name: string): HTMLButtonElement =>
+  within(screen.getByRole('dialog')).getByRole<HTMLButtonElement>('button', { name });
+
 describe('a new product in an ingredient', () => {
   it('is stored and chosen in the ingredient', async () => {
     addProductAction.mockResolvedValue({ status: 'success', dish: MILK });
@@ -303,6 +308,40 @@ describe('a new product in an ingredient', () => {
     await press('Add ingredient');
     await chooseDish('2', 'mil', 'Milk 60 kcal per 100 g');
     within(getIngredient('2')).getByText('Milk');
+  });
+
+  it('is stored once on a double click', async () => {
+    const { promise, resolve } = prepareDeferred<StoreDishResult>();
+    addProductAction.mockReturnValue(promise);
+    await openDialog();
+    fireEvent.change(getInDialog('Calories, kcal'), { target: { value: '60' } });
+    const button = getInDialogButton('Add');
+    await act(async () => {
+      fireEvent.click(button);
+      fireEvent.click(button);
+    });
+    await act(async () => {
+      resolve({ status: 'success', dish: MILK });
+      await promise;
+    });
+
+    expect(addProductAction).toHaveBeenCalledOnce();
+  });
+
+  it('stays open while the request runs, so that a failure is shown', async () => {
+    const { promise, resolve } = prepareDeferred<StoreDishResult>();
+    addProductAction.mockReturnValue(promise);
+    await openDialog();
+    fireEvent.change(getInDialog('Calories, kcal'), { target: { value: '60' } });
+    await press('Add');
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    fireEvent.click(getInDialogButton('Close'));
+    await act(async () => {
+      resolve({ status: 'error', code: 'INTERNAL_ERROR' });
+      await promise;
+    });
+
+    expect(screen.getByRole('dialog').textContent).toContain('Something went wrong.');
   });
 
   it('shows a wrong value and sends nothing', async () => {
@@ -348,6 +387,13 @@ describe('the yield and the calories of the form', () => {
     expect(getCaloriesText()).toBe('CaloriesWhole recipe: 190 kcal95 kcal per 100 g');
   });
 
+  it('asks for a check of a wrong amount instead of the total', () => {
+    renderForm(buildRecipe([KEPT_EGG]));
+    type('Amount of ingredient 1', '0');
+
+    expect(getCaloriesText()).toBe('CaloriesCheck the ingredients to see the calories.');
+  });
+
   it('sends the yield', async () => {
     await fillIngredients();
     type('Name', 'Omelette');
@@ -387,7 +433,7 @@ describe('the yield and the calories of the form', () => {
     renderForm(buildRecipe([KEPT_EGG]));
     type('Yield', '100.01');
     expect(getCaloriesText()).toBe(
-      'CaloriesCheck the ingredients and the yield to see the calories.',
+      'CaloriesWhole recipe: 160 kcalTo see the calories of one portion or of 100 g, say how much comes out.',
     );
     await press('Save');
 

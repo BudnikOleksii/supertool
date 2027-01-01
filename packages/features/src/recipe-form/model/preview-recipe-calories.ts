@@ -1,6 +1,7 @@
 import { DISH_MAX_CALORIES } from '@supertool/config/src/api-limits/dish';
 import { MEASURE_BY_UNIT } from '@supertool/config/src/api-limits/recipe';
 import type { RecipeResponseDto } from '@supertool/core/src/api-contract/types.gen';
+import type { RecipeMeasure } from '@supertool/core/src/primitives/calories/calculate-recipe-calories';
 import { calculateRecipeCalories } from '@supertool/core/src/primitives/calories/calculate-recipe-calories';
 import { findNamesWithoutCalories } from '@supertool/entities/src/recipe/model/find-names-without-calories';
 
@@ -34,6 +35,14 @@ const parseIngredient = (values: IngredientValues): PreviewIngredient | null => 
       };
 };
 
+const parseYield = (values: RecipeFormValues['yield']): RecipeMeasure | null => {
+  const { data } = yieldSchema.safeParse(values);
+
+  return data === undefined || data.quantity === ''
+    ? null
+    : { measure: MEASURE_BY_UNIT[data.unit], quantity: Number(data.quantity) };
+};
+
 export const previewIngredientCalories = (values: IngredientValues): number | null => {
   const ingredient = parseIngredient(values);
 
@@ -56,17 +65,14 @@ export const previewRecipeCalories = ({
 }: Pick<RecipeFormValues, 'ingredientList' | 'yield'>): RecipeCaloriesPreviewValues | null => {
   const filledList = ingredientList.filter((ingredient) => !checkIsIngredientEmpty(ingredient));
   const parsedList = filledList.map(parseIngredient).filter((ingredient) => ingredient !== null);
-  const { data: parsedYield } = yieldSchema.safeParse(yieldValues);
 
-  if (parsedList.length !== filledList.length || parsedYield === undefined) {
+  if (parsedList.length !== filledList.length) {
     return null;
   }
 
-  const { quantity, unit } = parsedYield;
   const { total, calories, measure, problemList } = calculateRecipeCalories({
     ingredientList: parsedList,
-    recipeYield:
-      quantity === '' ? null : { measure: MEASURE_BY_UNIT[unit], quantity: Number(quantity) },
+    recipeYield: parseYield(yieldValues),
     maxCalories: DISH_MAX_CALORIES,
   });
 

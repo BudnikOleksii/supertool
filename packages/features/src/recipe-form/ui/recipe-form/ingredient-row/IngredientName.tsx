@@ -25,6 +25,7 @@ interface Props {
 
 export const IngredientName: FC<Props> = ({ index, dishList, onChoose, onProductOpen }) => {
   const translate = useTranslations(`${I18N_NAMESPACE.recipeForm}.ingredients`);
+  const translateCalories = useTranslations(`${I18N_NAMESPACE.recipeCalories}.perMeasure`);
   const translateError = useTranslations(`${I18N_NAMESPACE.recipeForm}.errors`);
   const { control, formState } = useFormContext<RecipeFormValues>();
   const number = index + FIRST_NUMBER;
@@ -55,7 +56,7 @@ export const IngredientName: FC<Props> = ({ index, dishList, onChoose, onProduct
                 optionList={dishList.map(({ id, name, measure, calories }) => ({
                   value: id,
                   label: name,
-                  description: translate(`caloriesPerMeasure.${measure}`, { calories }),
+                  description: translateCalories(measure, { calories }),
                 }))}
                 listLabel={translate('suggestions')}
                 onValueChange={handleChange}

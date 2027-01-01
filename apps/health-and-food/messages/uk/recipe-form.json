@@ -18,10 +18,6 @@
     "moveDown": "Перемістити інгредієнт {number} нижче",
     "remove": "Прибрати інгредієнт {number}",
     "suggestions": "Позиції з вашого списку",
-    "caloriesPerMeasure": {
-      "portion": "{calories, number} ккал на порцію",
-      "hundredGrams": "{calories, number} ккал на 100 г"
-    },
     "calories": "{calories, number} ккал",
     "notFollowed": "Більше не пов’язано з вашим списком страв.",
     "unlink": "Прибрати зв’язок",
@@ -87,6 +83,6 @@
   },
   "calories": {
     "title": "Калорії",
-    "unfinished": "Перевірте інгредієнти та вихід, щоб побачити калорії."
+    "unfinished": "Перевірте інгредієнти, щоб побачити калорії."
   }
 }

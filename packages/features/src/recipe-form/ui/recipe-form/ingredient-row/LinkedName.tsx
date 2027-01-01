@@ -5,6 +5,7 @@ import { useId } from 'react';
 import { useFormContext } from 'react-hook-form';
 
 import { I18N_NAMESPACE } from '@supertool/config/src/i18n/i18n-namespace';
+import { CaloriesPerMeasure } from '@supertool/entities/src/recipe/ui/CaloriesPerMeasure';
 import { Button } from '@supertool/ui/src/button/Button';
 import { FieldError } from '@supertool/ui/src/field/Field';
 import { Typography } from '@supertool/ui/src/typography/Typography';
@@ -44,7 +45,7 @@ export const LinkedName: FC<Props> = ({
         {name}
       </Typography>
       <Typography variant="body-s" className={styles.note}>
-        {translate(`caloriesPerMeasure.${measure}`, { calories: caloriesPerMeasure })}
+        <CaloriesPerMeasure calories={caloriesPerMeasure} measure={measure} />
       </Typography>
       {dishId === null && (
         <Typography variant="body-s" className={styles.note}>

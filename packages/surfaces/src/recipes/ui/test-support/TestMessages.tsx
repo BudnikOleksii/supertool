@@ -48,10 +48,6 @@ const MESSAGES = {
       moveDown: 'Move ingredient {number} down',
       remove: 'Remove ingredient {number}',
       suggestions: 'Items of your list',
-      caloriesPerMeasure: {
-        portion: '{calories, number} kcal per portion',
-        hundredGrams: '{calories, number} kcal per 100 g',
-      },
       calories: '{calories, number} kcal',
       notFollowed: 'It no longer follows your list of dishes.',
       unlink: 'Remove the link',
@@ -120,7 +116,7 @@ const MESSAGES = {
     },
     calories: {
       title: 'Calories',
-      unfinished: 'Check the ingredients and the yield to see the calories.',
+      unfinished: 'Check the ingredients to see the calories.',
     },
   },
   recipeView: {
