@@ -31,7 +31,7 @@ catalog:
   '@types/react-dom': 19.3.0
   # moves with vitest
   '@vitest/browser-playwright': 5.1.2
-  better-auth: 1.7.31
+  better-auth: 1.7.32
   clsx: 2.1.1
   # moves with next-intl, which formats the messages with it
   intl-messageformat: 11.2.8
